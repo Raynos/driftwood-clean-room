@@ -21,6 +21,8 @@ export interface HappeningHost {
   setUsed(id: string, used: boolean): void;
   /** the galeRider side quest is active (storms spawn the rider below level 19 too) */
   wantsRider(): boolean;
+  /** happenings start by themselves only once this is true (after the intro) */
+  ready(): boolean;
 }
 
 export interface RaceRing { x: number; y: number; z: number; r: number; passed: boolean }
@@ -169,6 +171,8 @@ export class HappeningRunner {
       if (c.length) opts.push({ def, site: c[0] });
     }
     if (!opts.length) return false;
+    const storm = this.host.wantsRider() ? opts.find((o) => o.def.type === 'storm') : undefined;
+    if (storm) return this.begin(storm.def, storm.site);
     const o = opts[Math.floor(this.ctx.rand() * opts.length) % opts.length];
     return this.begin(o.def, o.site);
   }
@@ -325,7 +329,7 @@ export class HappeningRunner {
       this.cooldown -= dt;
       if (this.cooldown <= 0) {
         this.cooldown = RETRY;
-        if (!ctx.combat.activeBoss && ctx.player.alive) this.pick();
+        if (!ctx.combat.activeBoss && ctx.player.alive && this.host.ready()) this.pick();
       }
       return;
     }

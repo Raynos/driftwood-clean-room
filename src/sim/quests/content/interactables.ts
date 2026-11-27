@@ -71,7 +71,7 @@ const MAIN_OBJECTS: InteractDef[] = [
   // mq13: the Throne of Tides
   {
     id: 'throne_tides', kind: 'throne', at: [0, 0, 'deep'], prompt: 'Set the shards', radius: 4,
-    enabledWhen: { active: 'mq13_crown', items: SHARDS }, deny: 'Three hollows in the stone, each the shape of a shard.',
+    enabledWhen: { step: ['mq13_crown', 1], items: SHARDS }, deny: 'Three hollows in the stone, each the shape of a shard.',
     take: SHARDS.map((item) => ({ item })), flags: ['crown_set'], emit: 'crown:set',
     toast: 'The shards lock together. The Tide Crown is whole... and something below opens its eyes.', data: { model: 'throne' },
   },

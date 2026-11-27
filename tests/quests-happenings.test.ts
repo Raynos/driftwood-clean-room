@@ -37,6 +37,9 @@ describe('happenings', () => {
 
   it('starts by itself after a few minutes when something suits the player', () => {
     const h = setup(2, -70, 2.4, 103);
+    h.step(200);
+    expect(h.q.happening, 'not during the intro').toBeNull();
+    h.q.deserialize({ v: 1, quests: { mq01_ashore: { s: 'done' } } });
     h.step(140);
     expect(h.q.happening).toBeNull();
     h.step(30);

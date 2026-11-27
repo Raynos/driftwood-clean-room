@@ -90,6 +90,7 @@ export class QuestSystem implements QuestApi {
       place: (id, x, y, z) => { const r = this.iaMap.get(id); if (r) r.view.pos.set(x, y, z); },
       setUsed: (id, u) => { if (u) this.used.add(id); else this.used.delete(id); const r = this.iaMap.get(id); if (r) r.view.used = u; },
       wantsRider: () => this.isActive('sq_galerider'),
+      ready: () => this.st.get('mq01_ashore')?.s === 'done',
     });
     const bus = ctx.bus;
     bus.on('enemy:death', (e) => this.onKill(e.defId, e.pos, e.rare, e.id));
@@ -301,11 +302,28 @@ export class QuestSystem implements QuestApi {
     this.dirty();
   }
 
-  /** bump one objective of every active quest that matches */
-  private credit(match: (o: ObjDef, def: QuestDef) => boolean, amount = 1): void {
+  private static waypoint(s: StepDef): boolean { return s.objectives.every((o) => o.kind === 'trigger' || o.kind === 'reach'); }
+
+  /**
+   * Bump one objective of every active quest that matches. With `skip`, a match in a later
+   * step also counts when everything before it is only waypoints (set-piece triggers, places):
+   * killing Scuttle proves you boarded his ship even if the boarding trigger never fired.
+   */
+  private credit(match: (o: ObjDef, def: QuestDef) => boolean, amount = 1, skip = false): void {
     for (const def of this.defs) {
       const st = this.st.get(def.id);
       if (!st || st.s !== 'active') continue;
+      if (skip && QuestSystem.waypoint(def.steps[st.step])) {
+        let s = st.step;
+        while (s < def.steps.length && QuestSystem.waypoint(def.steps[s])) s++;
+        if (s > st.step && s < def.steps.length && def.steps[s].objectives.some((o) => match(o, def))) {
+          while (st.step < s && st.s === 'active') {
+            st.c = def.steps[st.step].objectives.map((o) => this.need(o));
+            this.finishStep(def, st);
+          }
+        }
+      }
+      if (st.s !== 'active') continue;
       const step = def.steps[st.step];
       let hit = false;
       step.objectives.forEach((o, i) => {
@@ -334,7 +352,7 @@ export class QuestSystem implements QuestApi {
       }
     }
     const night = this.night;
-    this.credit((o) => o.kind === 'kill' && o.enemies.includes(defId) && (!o.rare || rare) && (!o.night || night) && (!o.place || this.inPlace(pos, o.place)));
+    this.credit((o) => o.kind === 'kill' && o.enemies.includes(defId) && (!o.rare || rare) && (!o.night || night) && (!o.place || this.inPlace(pos, o.place)), 1, true);
     this.hap.onDeath(id);
     this.evaluate();
   }
@@ -711,7 +729,7 @@ export class QuestSystem implements QuestApi {
       if (list.length) {
         const sum = list.reduce((a, b) => a + b.reward, 0);
         const text = list.length === 1
-          ? `You beat a ${this.enemyName(list[0].enemyId)}! That's a bounty: ${sum} sand dollars. Want them?`
+          ? `${this.enemyName(list[0].enemyId)}! That one's on the board. ${sum} sand dollars. Want them?`
           : `You've got ${list.length} bounties on the board! ${sum} sand dollars. Want them?`;
         return this.show(npcId, [text], [{ text: 'Pay up!', kind: 'turnin' }, { text: 'Later', kind: 'bye' }], [() => {
           for (const b of list) this.claimBounty(b.enemyId);
@@ -811,7 +829,7 @@ export class QuestSystem implements QuestApi {
     ctx.bus.emit('interact', { id });
     if (def.collect) this.collected_(def.collect, id);
     const night = this.night;
-    this.credit((o) => o.kind === 'use' && o.ids.includes(id) && (!o.night || night));
+    this.credit((o) => o.kind === 'use' && o.ids.includes(id) && (!o.night || night), 1, true);
     if (def.emit) ctx.bus.emit('trigger', { id: def.emit });
     this.evaluate();
   }

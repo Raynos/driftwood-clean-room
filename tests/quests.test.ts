@@ -296,6 +296,41 @@ describe('main quest: The Tide Crown', () => {
   });
 });
 
+describe('set-piece fallbacks', () => {
+  it('a boss kill skips waypoint steps whose trigger never fired', () => {
+    const h = harness(world, { level: 12 });
+    const done = Object.fromEntries(MAIN_QUESTS.slice(0, 8).map((q) => [q.id, { s: 'done' }]));
+    h.q.deserialize({ v: 1, quests: done });
+    h.converse('odessa', ['accept']);
+    expect(h.q.questState('mq09_gull')).toEqual({ state: 'active', step: 0 });
+    h.kill('captainScuttle');
+    expect(h.q.questState('mq09_gull').state).toBe('ready');
+    expect(h.progress.m.inv.get('maelstromChart')).toBe(1);
+  });
+
+  it('position fallbacks finish waypoint steps', () => {
+    const h = harness(world, { level: 10 });
+    h.q.deserialize({ v: 1, quests: Object.fromEntries(MAIN_QUESTS.slice(0, 6).map((q) => [q.id, { s: 'done' }])) });
+    expect(h.q.questState('mq07_below')).toEqual({ state: 'active', step: 0 });
+    h.player.pos.set(-80, -168, 95);
+    h.step(0.5);
+    expect(h.q.questState('mq07_below')).toEqual({ state: 'active', step: 1 });
+  });
+
+  it('the throne stays shut until you reach it with all three shards', () => {
+    const h = harness(world, { level: 20 });
+    h.q.deserialize({ v: 1, quests: Object.fromEntries(MAIN_QUESTS.slice(0, 12).map((q) => [q.id, { s: 'done' }])) });
+    for (const s of ['shardWreck', 'shardStorm', 'shardPearl'] as const) h.progress.give(s);
+    const throne = h.q.interactables.find((i) => i.id === 'throne_tides')!;
+    h.q.step(0.6);
+    expect(throne.enabled).toBe(false);
+    h.converse('lumen');
+    h.player.pos.set(0, -212, 5);
+    h.step(0.5);
+    expect(throne.enabled).toBe(true);
+  });
+});
+
 describe('dialog', () => {
   it('opens, pages, offers, shops and closes', () => {
     const h = harness(world);
