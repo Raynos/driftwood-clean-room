@@ -217,6 +217,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           float g = sin(uTime * 1.6 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7 + position.x) * 0.4;
           transformed.x += g * h * ${sway.toFixed(4)};
           transformed.z += cos(uTime * 1.3 + ph * 0.7) * h * ${(sway * 0.6).toFixed(4)};
+          ${sway >= 0.1 ? 'vec3 cd = cameraPosition - ip; transformed.y *= smoothstep(0.9, 3.4, length(cd.xz) + max(0.0, cd.y - 2.0) * 0.6);' : ''}
         }` : ''}
         ${o.vertexExtra ?? ''}`)
       .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>

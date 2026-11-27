@@ -171,11 +171,11 @@
 .prompt small { font-size: calc(var(--s) * 11px); color: #cfd8ff; font-weight: 600; display: block; }
 .prompt.on { transform: translateX(-50%) scale(0.94); }
 @keyframes pop { 0% { transform: translateX(-50%) scale(0.7); opacity: 0; } 100% { transform: translateX(-50%); opacity: 1; } }
-.toasts { left: 50%; top: calc(var(--st) + var(--s) * 196px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 5px); width: 92vw; }
+.toasts { left: 50%; top: calc(var(--st) + var(--s) * 190px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 5px); width: 92vw; }
 .toast { padding: calc(var(--s) * 5px) calc(var(--s) * 13px); background: var(--panel); border-radius: 99px; border: calc(var(--s) * 1.5px) solid var(--line); font-size: calc(var(--s) * 12.5px); animation: tin 0.25s ease-out, tout 0.4s ease-in forwards; animation-delay: 0s, var(--life, 2.6s); max-width: 100%; text-align: center; }
 .toast.good { border-color: #9aff8a; color: #d8ffd0; } .toast.warn { border-color: var(--red); color: #ffd0c8; } .toast.loot { border-color: var(--gold); color: #fff0c0; } .toast.title { border-color: var(--gold); color: var(--gold); font-size: calc(var(--s) * 14px); }
 @keyframes tin { 0% { transform: translateY(-8px) scale(0.85); opacity: 0; } } @keyframes tout { 100% { transform: translateY(-6px); opacity: 0; } }
-.banner { left: 0; right: 0; top: 24%; text-align: center; animation: bin 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), bout 0.6s ease-in forwards; animation-delay: 0s, var(--life, 2.6s); }
+.banner { left: 0; right: 0; top: 33%; text-align: center; animation: bin 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), bout 0.6s ease-in forwards; animation-delay: 0s, var(--life, 2.6s); }
 .banner .k { font-size: calc(var(--s) * 11px); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); }
 .banner .t { font-size: calc(var(--s) * 30px); letter-spacing: 0.03em; line-height: 1.1; padding: 0 5vw; }
 .banner .d { font-size: calc(var(--s) * 12.5px); font-weight: 600; color: #e8eeff; padding: 0 9vw; margin-top: calc(var(--s) * 3px); }

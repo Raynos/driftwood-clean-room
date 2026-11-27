@@ -33,6 +33,7 @@ export class CameraRig {
   /** boom multiplier set by the game per activity (sailing pulls out) */
   boom = 1;
   private boomK = 1;
+  private groundLift = 0;
   trauma = 0;
   private fovKick = 0;
   private recoilP = 0; private recoilY = 0;
@@ -98,6 +99,14 @@ export class CameraRig {
     const side = (1 - portrait) * 0.45;
     this.tpP.copy(this.pivot).addScaledVector(this.dir, this.curDist);
     this.tpP.x += -Math.cos(this.yaw) * side; this.tpP.z += Math.sin(this.yaw) * side;
+
+    // keep the lens clear of the ground so slopes never slice through the frame
+    {
+      const gy = this.world.terrain.groundAt(this.tpP.x, this.tpP.z, this.tpP.y + 1.5);
+      const lift = gy + 0.85 - this.tpP.y;
+      this.groundLift = lift > this.groundLift ? damp(this.groundLift, lift, 18, dt) : damp(this.groundLift, Math.max(0, lift), 5, dt);
+      if (this.groundLift > 0.001 && f < 0.5) this.tpP.y += this.groundLift;
+    }
 
     // keep the lens off the waterline (either the sea surface or the ceiling of the Dry Deep)
     const sea = this.world.sea;

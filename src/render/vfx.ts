@@ -35,6 +35,7 @@ const VS = /* glsl */ `
     float type = iC.w;
     float size = mix(iD.x, iD.y, type == 2.0 ? 1.0 - (1.0 - k) * (1.0 - k) : k) * alive;
     vec4 mv = viewMatrix * vec4(p, 1.0);
+    size *= smoothstep(0.5, 2.8, -mv.z);
     vec2 q = position.xy;
     if (type == 3.0) {
       // streak: stretch along the screen-space velocity
@@ -242,7 +243,7 @@ export class Vfx {
   }
   /** Enemy death poof: toon smoke, stars, a ring. */
   poof(pos: THREE.Vector3, size = 1, color = 0xfff4e0): void {
-    this.burst(pos, { type: PT.puff, n: Math.round(9 * size), color, color2: 0xe0d8f0, speed: [1, 3.5 * size], up: 1.2, life: [0.4, 0.75], size: [0.35 * size, 0.7 * size], sizeEnd: 0.05, drag: 2.5, radius: 0.3 * size, additive: false });
+    this.burst(pos, { type: PT.puff, n: Math.round(8 * size), color, color2: 0xe0d8f0, speed: [1.5, 4 * size], up: 1.2, life: [0.35, 0.6], size: [0.2 * size, 0.42 * size], sizeEnd: 0.05, drag: 2.5, radius: 0.3 * size, additive: false });
     this.burst(pos, { type: PT.star, n: 6, color: 0xffe07a, speed: [3, 7], up: 3, life: [0.35, 0.6], size: [0.16, 0.3], sizeEnd: 0, gravity: 10 });
     this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.35, 0xffffff, 0.3, 2.2 * size);
   }

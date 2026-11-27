@@ -163,7 +163,13 @@ export class Hud {
     bus.on('player:xp', (e) => this.feed(`<span class="xp">+${e.amount} XP</span>`, 'ui-star'));
     bus.on('dollars', (e) => { if (e.amount > 0) this.feed(`<span class="gold">+${e.amount}</span>`, 'ui-dollar'); });
     bus.on('item:gain', (e) => { if (e.silent) return; const it = itemById(e.id); if (it) this.feed(`${esc(it.name)}${e.count > 1 ? ' ×' + e.count : ''}`, it.icon); });
-    bus.on('toast', (e) => this.toast(e.text, e.kind ?? 'info'));
+    bus.on('toast', (e) => {
+      // quest step changes are already shown by the tracker; keep the centre of the screen clear
+      const q = g.quests.tracked();
+      if ((e.kind ?? 'info') === 'info' && q && e.text.startsWith(q.name + ':')) return;
+      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:')) return;
+      this.toast(e.text, e.kind ?? 'info');
+    });
     bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
     bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
     bus.on('quest:start', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', q.kind === 'main' ? 'Main Quest' : q.kind === 'happening' ? 'Happening' : 'New Quest', q.name, '', 2.2); });
@@ -194,7 +200,7 @@ export class Hud {
     const life = Math.min(5, 1.8 + text.length * 0.04);
     const t = h('toast sh ' + kind, esc(text), this.toasts); t.style.setProperty('--life', life + 's');
     setTimeout(() => t.remove(), (life + 0.45) * 1000);
-    while (this.toasts.childElementCount > 3) this.toasts.firstElementChild!.remove();
+    while (this.toasts.childElementCount > 2) this.toasts.firstElementChild!.remove();
   }
   feed(html: string, ic: string): void {
     const d = h('sh', icon(ic) + html, this.loot);
