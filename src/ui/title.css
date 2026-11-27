@@ -18,3 +18,16 @@
 .title .play.on { transform: scale(0.95) translateY(4px); box-shadow: 0 2px 0 #a8482a; animation: none; }
 .title .again { font-size: min(3.6vw, 2.3vh); font-weight: 700; color: #e8eeff; padding: 0.5em 1.2em; border-radius: 99px; background: rgba(14, 18, 42, 0.55); border: 1.5px solid rgba(255, 244, 214, 0.5); }
 .title .tip { font-size: min(3vw, 1.9vh); font-weight: 600; color: #d4dcf8; opacity: 0.85; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); }
+
+/* ending */
+.ending { position: absolute; inset: 0; pointer-events: auto; z-index: 30; display: grid; place-items: center; text-align: center; background: linear-gradient(rgba(8, 12, 40, 0.5), transparent 30%, transparent 70%, rgba(8, 12, 40, 0.6)); transition: opacity 0.6s; }
+.ending.out { opacity: 0; pointer-events: none; }
+.ending .lines { position: absolute; left: 0; right: 0; bottom: 18%; padding: 0 8vw; }
+.ending .ln { font-size: min(5vw, 3.2vh); font-weight: 800; color: #fff6dc; text-shadow: 0 2px 4px rgba(8, 12, 40, 0.9), 0 0 16px rgba(8, 12, 40, 0.8); animation: lnin 4.2s ease both; }
+@keyframes lnin { 0% { opacity: 0; transform: translateY(14px); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
+.ending .fin { opacity: 0; pointer-events: none; transition: opacity 1.2s; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+.ending .fin.on { opacity: 1; pointer-events: auto; }
+.ending .l1, .ending .l2 { font-weight: 900; line-height: 0.92; color: #fff6dc; text-shadow: 0 2px 0 #f0a02a, 0 4px 0 #d9742a, 0 6px 0 #a8482a, 0 9px 0 #1a2456, 0 14px 22px rgba(8, 12, 40, 0.55); }
+.ending .l1 { font-size: min(15vw, 11vh); } .ending .l2 { font-size: min(22vw, 16vh); color: #ffd86a; letter-spacing: 0.08em; }
+.ending .tag { font-size: min(3.8vw, 2.5vh); font-weight: 700; color: #f4f8ff; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); padding: 0 9vw; margin: 1vh 0 3vh; }
+.ending .play { font-size: min(5.4vw, 3.6vh); font-weight: 900; color: #1a2456; padding: 0.55em 1.6em; border-radius: 99px; background: linear-gradient(#ffe48a, #f6a52a); border: 3px solid #fff6dc; box-shadow: 0 6px 0 #a8482a, 0 12px 24px rgba(8, 12, 40, 0.5); }

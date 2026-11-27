@@ -4,6 +4,7 @@ import { BoatView } from './render/boatView';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle } from './ui/title';
+import { attachEnding } from './ui/ending';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
@@ -16,6 +17,7 @@ Game.create(canvas, ui).then((game) => {
   const hud = new Hud(game, game.systems);
   const panels = new Panels(game, hud);
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
+  attachEnding(game, hud);
   game.start();
   if (!new URLSearchParams(location.search).has('nt')) showTitle(game, hud, (fresh) => { if (fresh) setTimeout(() => game.bus.emit('toast', { text: 'You wake on a beach, with sand in places sand should never be.', kind: 'info' }), 900); });
   // debug handle for automated looks and tests
