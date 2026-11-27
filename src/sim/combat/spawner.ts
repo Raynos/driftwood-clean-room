@@ -1,0 +1,326 @@
+// Deterministic spawn slots for the whole zone, plus activation around the player.
+//
+// Layout: for every banded place and every habitat present in it, sample valid points on a grid,
+// then place camp centres by farthest-point sampling until every valid point is within COVER metres
+// of a camp. Camps get 2-4 slots of one roster type. Named elites and lair bosses get fixed slots.
+
+import type { World } from '../api';
+import type { Terrain } from '../../world/terrain';
+import { inTrenchMassif } from '../../world/terrain';
+import { CEIL, PADS, PLACES, type PlaceDef } from '../../world/layout';
+import { rng } from '../../world/noise';
+import { RARE_CHANCE } from '../../data/balance';
+import { bossById, ROSTER, type EnemyId, type Habitat, type RosterEntry } from '../../data/roster';
+import { DEFS } from './defs';
+import type { Combat } from './index';
+import type { Enemy } from './enemy';
+import type { SlotDef } from './types';
+
+/** Max distance (m) from any valid point of a habitat in a place to a camp centre. */
+const COVER = 34;
+/** Natural slots in the whole zone (lairs included). */
+export const SLOT_BUDGET = 140;
+const GRID = 6;
+export const ACTIVATE_R = 75;
+export const DESPAWN_R = 110;
+export const MAX_LIVE = 26;
+export const RESPAWN_CLEAR = 30;
+
+/** Fixed lairs. Gale-Rider has none: a storm happening spawns it. */
+export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss' }[] = [
+  { defId: 'oldPincer', x: -104, z: 112, layer: 'upper', kind: 'elite' },      // tidepool on Driftwood's west beach
+  { defId: 'mossKing', x: 4, z: 205, layer: 'upper', kind: 'elite' },          // Mossback ruins pad
+  { defId: 'emberTyrant', x: 212, z: 5, layer: 'upper', kind: 'elite' },       // Emberpeak crater
+  { defId: 'hollowMother', x: -195, z: 195, layer: 'lower', kind: 'elite' },   // Anglers' Hollow, the Dry Deep
+  { defId: 'rustjaw', x: -172, z: 52, y: -2.6, layer: 'upper', kind: 'boss' },  // the Marigold's wreck floor
+  { defId: 'admiralMaw', x: 140, z: -145, y: -120, layer: 'lower', kind: 'boss' }, // Maelstrom Keep mesa top
+  { defId: 'pearlWarden', x: 165, z: 165, layer: 'water', kind: 'boss' },      // Sunken Palace chamber
+];
+
+type Cand = { x: number; y: number; z: number };
+
+function slope(T: Terrain, lower: boolean, x: number, z: number): number {
+  const f = lower ? (a: number, b: number) => T.lowerAt(a, b) : (a: number, b: number) => T.upperAt(a, b);
+  const hx = f(x + 1, z) - f(x - 1, z), hz = f(x, z + 1) - f(x, z - 1);
+  const s = Math.hypot(hx, hz) / 2;
+  return Number.isFinite(s) ? s : Infinity;
+}
+
+/** A valid spawn point for a habitat inside a place, or null. */
+export function validPoint(w: World, place: PlaceDef, hab: Habitat, x: number, z: number): Cand | null {
+  const T = w.terrain, sea = w.sea;
+  if (Math.hypot(x - place.x, z - place.z) > place.r) return null;
+  if (Math.abs(x) > 246 || Math.abs(z) > 246) return null;
+  let y: number;
+  switch (hab) {
+    case 'land': {
+      const u = T.upperAt(x, z);
+      if (!(u > 1.6) || slope(T, false, x, z) >= 0.6) return null;
+      for (const p of PADS) if (p.layer === 'upper' && Math.hypot(x - p.x, z - p.z) < p.r + 3) return null;
+      y = u;
+      if (w.placeAt(x, y + 0.5, z)?.id !== place.id) return null;
+      return { x, y, z };
+    }
+    case 'deep': {
+      const l = T.lowerAt(x, z);
+      if (!(l < CEIL - 10) || slope(T, true, x, z) >= 0.6) return null;
+      if (inTrenchMassif(x, z) || sea.inWater(x, l + 0.5, z)) return null;
+      for (const p of PADS) {
+        if (p.layer !== 'lower') continue;
+        const d = Math.hypot(x - p.x, z - p.z);
+        // the Keep's courtyard is the pad itself: allow its outer ring, keep the Admiral's centre clear
+        if (place.id === 'keep' && Math.abs(p.x - 140) < 1 && Math.abs(p.z + 145) < 1) { if (d < 14) return null; continue; }
+        if (d < p.r + 3) return null;
+      }
+      y = l;
+      if (w.placeAt(x, y + 0.5, z)?.id !== place.id) return null;
+      return { x, y, z };
+    }
+    case 'water': {
+      const f = sea.floorAt(x, z);
+      const depth = 0 - f;
+      if (depth < 2.5 || sea.inHole(x, z)) return null;
+      if (place.layer === 'surface') y = Math.max(f + 1.2, -4);
+      else y = f + Math.max(2, Math.min(depth * 0.3, inTrenchMassif(x, z) ? 8 : 10));
+      if (y > -1.2) return null;
+      if (!sea.inWater(x, y, z)) return null;
+      if (w.placeAt(x, y, z)?.id !== place.id) return null;
+      return { x, y, z };
+    }
+    case 'air': {
+      const u = T.upperAt(x, z);
+      const base = Math.max(u, 0);
+      if (w.placeAt(x, base + 0.5, z)?.id !== place.id) return null;
+      return { x, y: base + 8, z };
+    }
+    case 'deepair': {
+      const l = T.lowerAt(x, z);
+      if (!(l < CEIL - 10) || inTrenchMassif(x, z)) return null;
+      const u = T.upperAt(x, z);
+      const top = (u > -Infinity ? Math.min(T.rootAt(x, z), CEIL) : CEIL) - 1.2;
+      if (top - l < 9) return null;
+      if (w.placeAt(x, l + 0.5, z)?.id !== place.id) return null;
+      return { x, y: l + 3.5, z };
+    }
+  }
+}
+
+function sample(w: World, place: PlaceDef, hab: Habitat, grid = GRID): Cand[] {
+  const out: Cand[] = [];
+  const x0 = Math.ceil((place.x - place.r) / grid) * grid, z0 = Math.ceil((place.z - place.r) / grid) * grid;
+  for (let z = z0; z <= place.z + place.r; z += grid) {
+    for (let x = x0; x <= place.x + place.r; x += grid) {
+      const p = validPoint(w, place, hab, x, z);
+      if (p) out.push(p);
+    }
+  }
+  return out;
+}
+
+const cache = new WeakMap<Terrain, SlotDef[]>();
+
+interface GCand extends Cand { place: PlaceDef; hab: Habitat }
+
+function candidates(w: World): { all: GCand[]; byKey: Map<string, GCand[]>; entriesOf: Map<string, RosterEntry[]> } {
+  const all: GCand[] = [];
+  const byKey = new Map<string, GCand[]>();
+  const entriesOf = new Map<string, RosterEntry[]>();
+  for (const place of PLACES as readonly PlaceDef[]) {
+    if (!place.band || place.safe || place.id === 'throne') continue;
+    const entries = (ROSTER as readonly RosterEntry[]).filter((r) => (r.places as readonly string[]).includes(place.id));
+    if (!entries.length) continue;
+    entriesOf.set(place.id, entries);
+    for (const hab of new Set(entries.map((r) => r.habitat))) {
+      let pts = sample(w, place, hab);
+      if (pts.length < 3) pts = sample(w, place, hab, 2); // tiny habitats (reef tops, a sandbar) need a finer look
+      const list = pts.map((c) => ({ ...c, place, hab }));
+      byKey.set(place.id + '/' + hab, list);
+      // flyers share the airspace over everyone else's camps: coverage is driven by where the player walks and swims
+      if (hab !== 'air' && hab !== 'deepair') for (const c of list) all.push(c);
+    }
+  }
+  return { all, byKey, entriesOf };
+}
+
+/** Every valid spawn point of every banded place, per habitat present there (coverage checks). */
+export function coveragePoints(w: World): { x: number; y: number; z: number; place: string; hab: Habitat }[] {
+  return candidates(w).all.filter((c) => c.hab !== 'air' && c.hab !== 'deepair').map((c) => ({ x: c.x, y: c.y, z: c.z, place: c.place.id, hab: c.hab }));
+}
+
+/**
+ * The zone's spawn slots (deterministic for a terrain), within SLOT_BUDGET:
+ *  A. one camp per (roster type, place), each at the valid point farthest from the camps placed so far;
+ *  B. coverage camps by farthest-point sampling (3D) over the ground and water points until every point
+ *     is within COVER of a camp or the budget runs out (flyers share the airspace over everyone's camps);
+ *  C. leftover budget grows camps toward their pack size.
+ */
+export function generateSlots(w: World): SlotDef[] {
+  const hit = cache.get(w.terrain);
+  if (hit) return hit;
+  const R = rng(0x5eed);
+  const { all, byKey, entriesOf } = candidates(w);
+  const minD = new Float64Array(all.length).fill(Infinity);
+  const used = new Map<string, number>();
+  const camps: { c: Cand; place: PlaceDef; entry: RosterEntry; n: number }[] = [];
+  let count = LAIRS.length;
+  const nearest = (list: GCand[] | undefined, c: Cand, lim: number): GCand | null => {
+    let best: GCand | null = null, bd = lim;
+    if (list) for (const q of list) { const d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < bd) { bd = d; best = q; } }
+    return best;
+  };
+  const addCamp = (c: Cand, place: PlaceDef, entry: RosterEntry, n: number) => {
+    camps.push({ c, place, entry, n });
+    count += n;
+    const k = entry.id + '@' + place.id;
+    used.set(k, (used.get(k) ?? 0) + 1);
+    for (let i = 0; i < all.length; i++) {
+      const d = Math.hypot(all[i].x - c.x, all[i].y - c.y, all[i].z - c.z);
+      if (d < minD[i]) minD[i] = d;
+    }
+  };
+  // A: every type in every one of its places
+  for (const [pid, entries] of entriesOf) {
+    for (const e of entries) {
+      const list = byKey.get(pid + '/' + e.habitat);
+      if (!list?.length) continue;
+      const place = list[0].place;
+      let best = list[0], bs = -Infinity;
+      for (const q of list) {
+        let d = 60;
+        for (const cp of camps) d = Math.min(d, Math.hypot(q.x - cp.c.x, q.y - cp.c.y, q.z - cp.c.z));
+        const s = d - 0.08 * Math.hypot(q.x - place.x, q.z - place.z) + R() * 0.5;
+        if (s > bs) { bs = s; best = q; }
+      }
+      addCamp(best, place, e, DEFS[e.id as EnemyId].pack[0]);
+    }
+  }
+  // B: fill the biggest gaps
+  while (count + 2 <= SLOT_BUDGET && all.length) {
+    let far = -1, fd = -1;
+    for (let i = 0; i < all.length; i++) if (minD[i] > fd) { fd = minD[i]; far = i; }
+    if (fd < COVER) break;
+    const g = all[far];
+    let pick: { e: RosterEntry; c: GCand } | null = null, pu = Infinity;
+    for (const e of entriesOf.get(g.place.id)!) {
+      const c = e.habitat === g.hab ? g : nearest(byKey.get(g.place.id + '/' + e.habitat), g, 12);
+      if (!c) continue;
+      const u = (used.get(e.id + '@' + g.place.id) ?? 0) + R() * 0.5;
+      if (u < pu) { pu = u; pick = { e, c }; }
+    }
+    if (!pick) { minD[far] = 0; continue; }
+    addCamp(pick.c, g.place, pick.e, 2);
+  }
+  // C: grow camps toward their pack size
+  for (let guard = 0; count < SLOT_BUDGET && guard < 2000; guard++) {
+    const cp = camps[Math.floor(R() * camps.length)];
+    if (!cp || cp.n >= DEFS[cp.entry.id as EnemyId].pack[1]) continue;
+    cp.n++; count++;
+  }
+  const slots: SlotDef[] = [];
+  camps.forEach(({ c, place, entry: r, n }, camp) => {
+    for (let k = 0; k < n; k++) {
+      let p: Cand | null = c;
+      if (k > 0) {
+        p = null;
+        for (let t = 0; t < 6 && !p; t++) {
+          const ang = R() * Math.PI * 2, rr = 2 + R() * 2.5;
+          p = validPoint(w, place, r.habitat, c.x + Math.sin(ang) * rr, c.z + Math.cos(ang) * rr);
+        }
+        p ??= c;
+      }
+      slots.push({ index: slots.length, defId: r.id as EnemyId, x: p.x, y: p.y, z: p.z, place: place.id, band: place.band!, camp, kind: 'normal', habitat: r.habitat, nocturnal: !!r.nocturnal, respawn: [60, 90] });
+    }
+  });
+  let camp = camps.length;
+  for (const l of LAIRS) {
+    const T = w.terrain;
+    let y = l.y ?? (l.layer === 'upper' ? T.upperAt(l.x, l.z) : T.lowerAt(l.x, l.z));
+    if (l.layer === 'water') y = T.lowerAt(l.x, l.z) + 6;
+    const b = bossById(l.defId)!;
+    slots.push({ index: slots.length, defId: l.defId, x: l.x, y, z: l.z, place: b.place, band: [b.level, b.level], camp: camp++, kind: l.kind, habitat: b.habitat, nocturnal: false, respawn: [300, 300] });
+  }
+  cache.set(w.terrain, slots);
+  return slots;
+}
+
+interface SlotState { enemy: Enemy | null; readyAt: number; killed: boolean }
+
+export class Spawner {
+  slots: SlotDef[] = [];
+  state: SlotState[] = [];
+  private t = 0;
+  private cand: number[] = [];
+  private dist = new Float64Array(0);
+  private byDist = (a: number, b: number) => this.dist[a] - this.dist[b];
+
+  constructor(private c: Combat) {}
+
+  init(): void {
+    this.slots = generateSlots(this.c.ctx.world);
+    this.state = this.slots.map(() => ({ enemy: null, readyAt: 0, killed: false }));
+    this.dist = new Float64Array(this.slots.length);
+  }
+
+  onGone(e: Enemy, killed: boolean, delay = 5): void {
+    const s = e.slot;
+    if (!s) return;
+    const st = this.state[s.index];
+    if (st.enemy !== e) return;
+    st.enemy = null;
+    st.killed = killed;
+    st.readyAt = this.c.time + (killed ? s.respawn[0] + this.c.rand() * (s.respawn[1] - s.respawn[0]) : delay);
+  }
+
+  step(dt: number): void {
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = 0.25;
+    const c = this.c, w = c.ctx.world, P = c.ctx.player.pos;
+    // despawn idle enemies far away
+    for (const st of this.state) {
+      const e = st.enemy;
+      if (!e || !e.alive || e.removed) continue;
+      if (e.aggro || e.script?.engaged) continue;
+      if (e.pos.distanceTo(P) > DESPAWN_R) c.despawn(e, 0);
+    }
+    if (c.peace > 0 || !c.ctx.player.alive) return;
+    const night = w.env.night > 0.5;
+    this.cand.length = 0;
+    for (let i = 0; i < this.slots.length; i++) {
+      const st = this.state[i];
+      if (st.enemy || c.time < st.readyAt) continue;
+      const s = this.slots[i];
+      const d = Math.hypot(s.x - P.x, s.y - P.y, s.z - P.z);
+      if (d > ACTIVATE_R) continue;
+      if (st.killed && d < RESPAWN_CLEAR) continue;
+      if (s.nocturnal && !night) continue;
+      const hab = s.habitat;
+      if (hab === 'land' && s.kind === 'normal' && w.sea.level - s.y > 0.5) continue;
+      if (hab === 'water' && (!w.sea.inWater(s.x, s.y, s.z) || w.sea.surfaceAt(s.x, s.z) - w.sea.floorAt(s.x, s.z) < 1.2)) continue;
+      this.dist[i] = d;
+      this.cand.push(i);
+    }
+    if (!this.cand.length) return;
+    this.cand.sort(this.byDist);
+    let live = 0;
+    for (const e of c.enemies) if (e.alive && !e.removed) live++;
+    for (const i of this.cand) {
+      const s = this.slots[i];
+      if (live >= MAX_LIVE && s.kind !== 'boss') continue;
+      this.spawnSlot(i);
+      live++;
+    }
+  }
+
+  private spawnSlot(i: number): void {
+    const c = this.c, s = this.slots[i];
+    const normal = s.kind === 'normal';
+    const level = normal ? s.band[0] + Math.floor(c.rand() * (s.band[1] - s.band[0] + 1)) : undefined;
+    const rare = normal && c.rand() < RARE_CHANCE;
+    const e = c.spawnInternal(s.defId, s.x, s.y, s.z, { level, rare });
+    e.slot = s;
+    e.yaw = c.rand() * Math.PI * 2;
+    this.state[i].enemy = e;
+    this.state[i].killed = false;
+  }
+}

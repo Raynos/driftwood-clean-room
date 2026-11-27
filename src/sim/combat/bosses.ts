@@ -1,0 +1,686 @@
+// Boss scripts (v1: functional and data-driven; tune together later).
+//
+// Shared loop (BossBase): dormant at the lair until the player comes within engageR of the arena centre,
+// then `boss:start`, phases at 66% / 33% (`boss:phase` with the new phase number 1, 2), `boss:end`
+// on death (won) or when the player dies / leaves the arena + 10 m (lost; the boss resets to full).
+// Damage can never skip a phase: a hit is clamped just below the next threshold.
+//
+// ---- vars / parts published for the views (all numbers; absent = 0) ----------------------------------
+// every enemy:   vars.wind      0..1 windup progress of the current attack (0 when not winding up)
+// rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
+//                vars.tuck      1 during the 4 s bell tuck at 50% (takes 80% less damage)
+// captainScuttle vars.whistle   1 once he has whistled up his corsairs
+// admiralMaw:    vars.enrage    1 in phase 2 (faster windups, 1.3x speed)
+// pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
+//                vars.orbit     angle (rad) of its lap around the chamber centre
+// oldHunger:     pos            belly point of the body (capsule radius 5, height 9 above pos)
+//                vars.headX/headY/headZ  head position (the jaw / eye area)
+//                vars.t0..t3    tentacle raise 0..1 (parts 't0'..'t3' at the arena rim, phase 0 only)
+//                vars.sea       0..1 how far the Throne column has opened (phase 0 ease-in)
+//                vars.charge    1 while charging (phase 1)
+//                vars.whirl     0..1 whirlpool pull strength (phase 1)
+//                vars.beached   1 in phase 2 (head lying in the arena)
+//                vars.eye       0..1 eye open (phase 2; part 'eye', weak, takes x2)
+//                vars.trans     1 during a phase transition (invulnerable for 3 s)
+//                phases: 0 "The Sea Opens" (sea.throneMode 'hole', throneR 0 -> 46 over 4 s),
+//                        1 "The Flood" ('flood'), 2 "Stranded" ('hole'); death -> 'none' + trigger 'ending'.
+
+import { Vector3 } from 'three';
+import type { EnemyPart } from '../api';
+import type { EnemyId } from '../../data/roster';
+import type { Combat } from './index';
+import type { BossScript, Enemy } from './enemy';
+import type { EAtk } from './types';
+import { atkById, hasten } from './defs';
+import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
+import { moveEnemy, orient } from './move';
+import { clamp, turnTo, yawOf } from './geom';
+
+const chest = new Vector3();
+const tmp = new Vector3();
+
+function A(e: Enemy, id: string): EAtk {
+  const a = atkById(e.def, id);
+  if (!a) throw new Error(`no attack ${id} on ${e.defId}`);
+  return a;
+}
+
+function part(id: string, radius: number, hp: number, weak: boolean): EnemyPart {
+  return { id, pos: new Vector3(), radius, hp, maxHp: hp, alive: true, weak };
+}
+
+export abstract class BossBase implements BossScript {
+  engaged = false;
+  lists: EAtk[][] = [];
+  thresholds = [0.66, 0.33];
+  /** vertical tolerance for engage / leash */
+  vert = 14;
+  adds: Enemy[] = [];
+  gap = 0;
+
+  constructor(protected c: Combat, public ax: number, public ay: number, public az: number, readonly ar: number, readonly engageR: number) {}
+
+  init(_e: Enemy): void {}
+
+  step(e: Enemy, dt: number): void {
+    if (!this.gate(e, dt)) return;
+    if (!this.engaged) { this.dormant(e, dt); return; }
+    if (!this.keep(e)) return;
+    this.phaseCheck(e);
+    if (this.special(e, dt)) return;
+    this.fight(e, dt);
+  }
+
+  /** false = skip the rest of this frame (e.g. hidden by the tide) */
+  gate(_e: Enemy, _dt: number): boolean { return true; }
+  special(_e: Enemy, _dt: number): boolean { return false; }
+  onPhase(_e: Enemy, _phase: number): void {}
+  onReset(_e: Enemy): void {}
+  onEngage(_e: Enemy): void {}
+
+  playerDist(e: Enemy): { dh: number; dy: number } {
+    const P = this.c.ctx.player;
+    return { dh: Math.hypot(P.pos.x - this.ax, P.pos.z - this.az), dy: Math.abs(P.pos.y - this.ay) };
+  }
+
+  canEngage(e: Enemy): boolean {
+    if (!this.c.playerValid() || this.c.peace > 0 || !e.alive) return false;
+    const { dh, dy } = this.playerDist(e);
+    return dh < this.engageR && dy < this.vert;
+  }
+
+  dormant(e: Enemy, dt: number): void {
+    e.dv.set(0, 0, 0);
+    e.ai = 'idle';
+    if (e.pos.distanceTo(e.home) > 0.5) { tmp.copy(e.home).sub(e.pos); e.pos.addScaledVector(tmp, Math.min(1, dt * 2)); }
+    if (this.canEngage(e)) this.engage(e);
+  }
+
+  engage(e: Enemy): void {
+    if (this.engaged || !e.alive) return;
+    this.engaged = true;
+    e.aggro = true;
+    e.ai = 'alert'; e.aiT = 0;
+    this.c.activeBoss = e;
+    this.c.emit('boss:start', { id: e.id, defId: e.defId });
+    this.c.emit('enemy:aggro', { id: e.id });
+    this.c.emit('sfx', { name: 'boss_roar', pos: e.pos.clone() });
+    this.onEngage(e);
+  }
+
+  /** Leash / wipe / hold. false = do nothing else this frame. */
+  keep(e: Enemy): boolean {
+    const P = this.c.ctx.player;
+    const { dh, dy } = this.playerDist(e);
+    if (!P.alive || P.mode === 'dead' || dh > this.ar + 10 || dy > this.vert + 20) { this.wipe(e); return false; }
+    if (!this.c.playerValid() || this.c.peace > 0) {
+      if (e.ai === 'windup') { cancelAttack(this.c, e); e.ai = 'chase'; }
+      if (e.ai === 'attack' || e.ai === 'recover') { stepAttack(this.c, e, 0); }
+      e.dv.set(0, 0, 0);
+      return false;
+    }
+    return true;
+  }
+
+  wipe(e: Enemy): void {
+    this.c.emit('boss:end', { defId: e.defId, won: false });
+    if (this.c.activeBoss === e) this.c.activeBoss = null;
+    this.engaged = false;
+    this.reset(e);
+  }
+
+  reset(e: Enemy): void {
+    cancelAttack(this.c, e);
+    e.hp = e.maxHp; e.phase = 0;
+    e.cds.fill(0);
+    e.pos.copy(e.home); e.vel.set(0, 0, 0); e.dv.set(0, 0, 0);
+    e.ai = 'idle'; e.aggro = false; e.sp = ''; e.dmgIn = 1; e.invuln = false; e.targetable = true; e.speedMul = 1;
+    for (const k of Object.keys(e.vars)) e.vars[k] = 0;
+    for (const p of e.parts) { p.hp = p.maxHp; p.alive = true; }
+    this.clearAdds();
+    this.c.proj.clearOwner(e.id);
+    this.onReset(e);
+  }
+
+  clearAdds(): void {
+    for (const a of this.adds) if (!a.removed) this.c.despawn(a, 0);
+    this.adds.length = 0;
+  }
+
+  spawnAdd(e: Enemy, id: EnemyId, x: number, z: number, level: number): Enemy {
+    const g = this.c.ctx.world.groundAt(x, z, e.pos.y + 2);
+    const y = Number.isFinite(g) && Math.abs(g - e.pos.y) < 6 ? g : e.pos.y;
+    const add = this.c.spawnInternal(id, x, y, z, { level, tag: e.tag ?? `boss:${e.id}`, aggro: true });
+    this.adds.push(add);
+    return add;
+  }
+
+  phaseCheck(e: Enemy): void {
+    while (e.phase < this.thresholds.length && e.hp <= e.maxHp * this.thresholds[e.phase]) {
+      e.phase++;
+      this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase: e.phase });
+      this.c.emit('sfx', { name: 'boss_phase', pos: e.pos.clone() });
+      this.onPhase(e, e.phase);
+    }
+  }
+
+  onDamage(e: Enemy, amount: number, _part: EnemyPart | null): number {
+    if (!this.engaged) this.engage(e);
+    if (e.phase < this.thresholds.length) {
+      const floor = e.maxHp * this.thresholds[e.phase] - 1;
+      if (e.hp > floor) amount = Math.min(amount, e.hp - floor);
+    }
+    return amount;
+  }
+
+  onDeath(e: Enemy): void {
+    const was = this.engaged;
+    this.engaged = false;
+    if (this.c.activeBoss === e) this.c.activeBoss = null;
+    void was;
+    this.c.emit('boss:end', { defId: e.defId, won: true });
+    this.c.emit('sfx', { name: 'boss_down', pos: e.pos.clone() });
+    this.clearAdds();
+    this.c.proj.clearOwner(e.id);
+  }
+
+  /** distance used for attack ranges */
+  rangeTo(e: Enemy): number {
+    const P = this.c.ctx.player;
+    if (e.grounded) return Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+    this.c.playerChest(chest);
+    return Math.max(0, chest.distanceTo(e.pos) - e.radius * 0.5);
+  }
+
+  list(e: Enemy): EAtk[] { return this.lists[Math.min(e.phase, this.lists.length - 1)]; }
+
+  fight(e: Enemy, dt: number): void {
+    const c = this.c;
+    if (e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover') {
+      const moved = stepAttack(c, e, dt);
+      if ((e.ai as string) === 'chase') this.gap = 0.35;
+      if (!moved && e.ai !== 'windup') { e.dv.set(0, 0, 0); this.body(e, dt, false); }
+      return;
+    }
+    if (e.ai === 'alert') {
+      e.dv.set(0, 0, 0);
+      this.body(e, dt, false);
+      if (e.aiT < 0.8) return;
+      e.ai = 'chase';
+    }
+    this.gap -= dt;
+    if (this.gap <= 0) {
+      const a = pickAttack(c, e, this.rangeTo(e), this.list(e));
+      if (a) { this.begin(e, a); return; }
+    }
+    this.body(e, dt, true);
+  }
+
+  begin(e: Enemy, a: EAtk): void { beginAttack(this.c, e, a); }
+
+  /** Default body movement: walk/swim toward the player, staying inside the arena. */
+  body(e: Enemy, dt: number, chasing: boolean): void {
+    const c = this.c, P = c.ctx.player;
+    if (chasing) {
+      let tx = P.pos.x, tz = P.pos.z;
+      const dx = tx - this.ax, dz = tz - this.az, d = Math.hypot(dx, dz);
+      const lim = this.ar - e.radius - 1;
+      if (d > lim) { tx = this.ax + (dx / d) * lim; tz = this.az + (dz / d) * lim; }
+      const ex = tx - e.pos.x, ez = tz - e.pos.z, de = Math.hypot(ex, ez);
+      const stop = e.radius + P.radius + 1.2;
+      const sp = e.def.run * e.speedMul;
+      if (de > stop) e.dv.set((ex / de) * sp, 0, (ez / de) * sp); else e.dv.set(0, 0, 0);
+      if (!e.grounded) { c.playerChest(chest); e.dv.y = clamp(chest.y - e.pos.y, -sp, sp); }
+    }
+    moveEnemy(c.ctx.world, e, dt);
+    if (e.ai !== 'windup') orient(e, dt, P.pos.x, P.pos.z);
+  }
+}
+
+// ---------------------------------------------------------------- Bosun Rustjaw
+
+class Rustjaw extends BossBase {
+  tucked = false;
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, 15, 11);
+    const claw = A(e, 'clawSweep'), bell = A(e, 'bellSlam'), spin = A(e, 'shellSpin');
+    this.lists = [[claw, bell, spin], [claw, bell, spin].map((a) => hasten(a, 0.9)), [claw, bell, spin].map((a) => hasten(a, 0.8, 0.7))];
+  }
+
+  flooded(): boolean { return this.c.ctx.world.sea.level > this.ay - 0.15; }
+
+  gate(e: Enemy, _dt: number): boolean {
+    const wet = this.flooded();
+    e.vars.shell = wet ? 1 : 0;
+    if (wet) {
+      if (e.ai !== 'hidden') { cancelAttack(this.c, e); e.ai = 'hidden'; e.sp = ''; e.dmgIn = 1; e.vars.tuck = 0; }
+      e.invuln = true; e.vel.set(0, 0, 0);
+      if (this.engaged) this.keep(e);
+      return false;
+    }
+    if (e.ai === 'hidden') { e.ai = this.engaged ? 'chase' : 'idle'; e.invuln = false; }
+    return true;
+  }
+
+  special(e: Enemy, dt: number): boolean {
+    const busy = e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover';
+    if (!this.tucked && e.hp <= e.maxHp * 0.5 && !busy) {
+      this.tucked = true;
+      cancelAttack(this.c, e);
+      e.ai = 'special'; e.sp = 'tuck'; e.spT = 0; e.dmgIn = 0.2; e.vars.tuck = 1;
+    }
+    if (e.sp === 'tuck') {
+      e.spT += dt;
+      e.dv.set(0, 0, 0);
+      moveEnemy(this.c.ctx.world, e, dt);
+      if (e.spT >= 4) {
+        e.sp = ''; e.dmgIn = 1; e.vars.tuck = 0;
+        beginAttack(this.c, e, this.list(e).find((a) => a.id === 'shellSpin')!);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  onReset(): void { this.tucked = false; }
+}
+
+// ---------------------------------------------------------------- Captain Scuttle
+
+class Scuttle extends BossBase {
+  whistled = false;
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, 16, 12);
+    const fl = A(e, 'sabreFlurry'), pi = A(e, 'pistolShot'), keg = A(e, 'powderKeg'), lu = A(e, 'lunge');
+    const pi2 = { ...hasten(pi, 0.85), pulses: 2, active: 0.45 };
+    this.lists = [[fl, pi, lu], [fl, pi, lu, keg], [hasten(fl, 0.85), pi2, hasten(lu, 0.85), hasten(keg, 0.85)]];
+  }
+
+  special(e: Enemy, _dt: number): boolean {
+    const busy = e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover';
+    if (!this.whistled && e.hp <= e.maxHp * 0.5 && !busy) {
+      this.whistled = true;
+      beginAttack(this.c, e, A(e, 'whistle'));
+      return true;
+    }
+    return false;
+  }
+
+  onSummon(e: Enemy): void {
+    e.vars.whistle = 1;
+    const sx = Math.cos(e.yaw), sz = -Math.sin(e.yaw);
+    this.spawnAdd(e, 'gullCorsair', e.pos.x + sx * 3, e.pos.z + sz * 3, 11);
+    this.spawnAdd(e, 'gullCorsair', e.pos.x - sx * 3, e.pos.z - sz * 3, 11);
+  }
+
+  onReset(): void { this.whistled = false; }
+}
+
+// ---------------------------------------------------------------- Dread Admiral Maw
+
+class Admiral extends BossBase {
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, 26, 13);
+    const th = A(e, 'tridentThrust'), sw = A(e, 'tridentSweep'), ri = A(e, 'tidalRing'), sp = A(e, 'waterspouts'), li = A(e, 'lightning');
+    const p1 = [th, sw, ri, sp, li];
+    this.lists = [[th, sw, ri, sp], p1, p1.map((a) => hasten(a, 0.8, 0.6))];
+  }
+
+  onPhase(e: Enemy, phase: number): void {
+    if (phase === 2) { e.speedMul = 1.3; e.vars.enrage = 1; }
+  }
+
+  /** Waterspouts rise from the water wall at the arena's edge, around the player's side. */
+  points(e: Enemy, a: EAtk): number {
+    if (a.id !== 'waterspouts') return 0;
+    const P = this.c.ctx.player;
+    const base = yawOf(P.pos.x - this.ax, P.pos.z - this.az);
+    const r = this.ar - 3;
+    for (let i = 0; i < 3; i++) {
+      const ang = base + (i - 1) * 0.9;
+      const x = this.ax + Math.sin(ang) * r, z = this.az + Math.cos(ang) * r;
+      e.pts[i].set(x, this.c.ctx.world.groundAt(x, z, this.ay + 2), z);
+    }
+    return 3;
+  }
+
+  onReset(e: Enemy): void { e.speedMul = 1; }
+}
+
+// ---------------------------------------------------------------- The Pearl Warden
+
+class Warden extends BossBase {
+  ang = 0;
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, 24, 18);
+    this.vert = 26;
+    const ch = A(e, 'chargeThrough'), tl = A(e, 'tailSweep'), sp = A(e, 'pearlSparks');
+    const sp6 = { ...hasten(sp, 0.8), count: 6 };
+    this.lists = [[ch, tl, sp], [ch, tl, sp], [hasten(ch, 0.8), hasten(tl, 0.8), sp6]];
+  }
+
+  init(e: Enemy): void {
+    e.parts = [part('pearl', 0.8, e.maxHp, true)];
+    this.syncPearl(e);
+  }
+
+  canEngage(e: Enemy): boolean {
+    if (!this.c.playerValid() || this.c.peace > 0) return false;
+    const P = this.c.ctx.player;
+    return Math.hypot(P.pos.x - this.ax, P.pos.z - this.az) < this.engageR && Math.abs(P.pos.y - this.ay) < this.vert;
+  }
+
+  syncPearl(e: Enemy): void {
+    const p = e.parts[0];
+    if (!p) return;
+    const cp = Math.cos(e.pitch);
+    p.pos.set(e.pos.x + Math.sin(e.yaw) * cp * e.radius * 1.1, e.pos.y + Math.sin(e.pitch) * e.radius + 0.6, e.pos.z + Math.cos(e.yaw) * cp * e.radius * 1.1);
+    p.hp = e.hp; p.maxHp = e.maxHp; p.alive = e.alive;
+  }
+
+  step(e: Enemy, dt: number): void {
+    super.step(e, dt);
+    this.syncPearl(e);
+  }
+
+  onPhase(e: Enemy, phase: number): void {
+    if (phase === 1) { cancelAttack(this.c, e); beginAttack(this.c, e, A(e, 'call')); }
+  }
+
+  onSummon(e: Enemy): void {
+    const sx = Math.cos(e.yaw), sz = -Math.sin(e.yaw);
+    for (const s of [-1, 1]) {
+      const add = this.spawnAdd(e, 'abyssJelly', e.pos.x + sx * 5 * s, e.pos.z + sz * 5 * s, 17);
+      add.pos.y = e.pos.y + 2;
+    }
+  }
+
+  /** Laps around the chamber; closes in for the tail sweep when the player is near. */
+  body(e: Enemy, dt: number, chasing: boolean): void {
+    const c = this.c, P = c.ctx.player;
+    if (chasing) {
+      const R = 11, sp = e.def.run * e.speedMul;
+      c.playerChest(chest);
+      const near = chest.distanceTo(e.pos) < 9;
+      if (near) {
+        tmp.copy(chest).sub(e.pos);
+        const l = tmp.length() || 1;
+        e.dv.copy(tmp).multiplyScalar((sp * 0.6) / l);
+      } else {
+        this.ang += (sp / R) * dt;
+        const tx = this.ax + Math.sin(this.ang) * R, tz = this.az + Math.cos(this.ang) * R;
+        const ty = this.ay + Math.sin(c.time * 0.5) * 2;
+        tmp.set(tx - e.pos.x, ty - e.pos.y, tz - e.pos.z);
+        const l = tmp.length() || 1;
+        e.dv.copy(tmp).multiplyScalar(sp / Math.max(l, 1));
+      }
+      e.vars.orbit = this.ang;
+    }
+    moveEnemy(c.ctx.world, e, dt);
+    if (e.ai === 'windup') return;
+    if (chasing && Math.hypot(e.vel.x, e.vel.z) > 0.5) orient(e, dt);
+    else orient(e, dt, P.pos.x, P.pos.z);
+  }
+}
+
+// ---------------------------------------------------------------- Old Hunger, the Tide-Eater
+
+const RIM: [number, number][] = [[-30, -30], [30, -30], [40, 10], [-40, 10]];
+const FLOOR = -212;
+const WALL = { x: 0, y: -92, z: -50 };
+const BEACH = { x: 0, y: FLOOR, z: -24 };
+
+class OldHunger extends BossBase {
+  seaT = 0;
+  lap = 0;
+  readonly head = new Vector3();
+  tent = -1;
+  calls = 0;
+  whirlHurt = 0;
+
+  constructor(c: Combat, e: Enemy) {
+    super(c, 0, FLOOR, 0, 44, 44);
+    this.vert = 40;
+    this.lists = [
+      [A(e, 'tentacleSlam'), A(e, 'tentacleSweep')],
+      [A(e, 'charge'), A(e, 'ink'), A(e, 'whirl')],
+      [A(e, 'bite'), A(e, 'tidalRing'), A(e, 'tentacleRain')],
+    ];
+  }
+
+  init(e: Enemy): void {
+    e.parts = RIM.map((_, i) => part('t' + i, 2.4, Math.round(e.maxHp * 0.09), false));
+    e.parts.push(part('eye', 1.3, e.maxHp, true));
+    this.layoutParts(e);
+    this.pose(e, 0);
+  }
+
+  private get sea() { return this.c.ctx.world.sea; }
+
+  layoutParts(e: Enemy): void {
+    for (let i = 0; i < 4; i++) {
+      const p = e.parts[i];
+      p.pos.set(RIM[i][0], FLOOR + 3 + 5 * (e.vars['t' + i] ?? 0), RIM[i][1]);
+      if (e.phase !== 0) p.alive = false;
+    }
+    const eye = e.parts[4];
+    eye.alive = e.alive && e.phase === 2 && e.sp !== 'phase';
+    eye.hp = e.hp; eye.maxHp = e.maxHp;
+    eye.pos.set(this.head.x, this.head.y + 1.5, this.head.z);
+  }
+
+  /** Place the body for the current phase (no-op while swimming laps). */
+  pose(e: Enemy, phase: number): void {
+    if (phase === 0) { e.pos.set(WALL.x, WALL.y, WALL.z); e.yaw = 0; }
+    if (phase === 2) { e.pos.set(BEACH.x, BEACH.y, BEACH.z); }
+    this.updateHead(e);
+  }
+
+  updateHead(e: Enemy): void {
+    const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
+    if (e.phase === 0) this.head.set(e.pos.x, e.pos.y + 4.5, e.pos.z + 4);
+    else if (e.phase === 1) this.head.set(e.pos.x + fx * 6, e.pos.y + 4.5, e.pos.z + fz * 6);
+    else this.head.set(e.pos.x + fx * 3.5, e.pos.y + 3, e.pos.z + fz * 3.5);
+    e.vars.headX = this.head.x; e.vars.headY = this.head.y; e.vars.headZ = this.head.z;
+  }
+
+  canEngage(e: Enemy): boolean {
+    if (!this.c.playerValid() || !e.alive) return false;
+    const P = this.c.ctx.player;
+    return Math.hypot(P.pos.x, P.pos.z) < this.ar && Math.abs(P.pos.y - FLOOR) < this.vert;
+  }
+
+  onEngage(e: Enemy): void {
+    e.phase = 0; this.seaT = 0;
+    this.sea.throneMode = 'hole';
+    this.sea.throneR = 0;
+    this.pose(e, 0);
+  }
+
+  onReset(e: Enemy): void {
+    this.sea.throneMode = 'none';
+    this.sea.throneR = 0;
+    this.seaT = 0; this.calls = 0; this.tent = -1;
+    this.pose(e, 0);
+    this.layoutParts(e);
+  }
+
+  onDeath(e: Enemy): void {
+    super.onDeath(e);
+    this.sea.throneMode = 'none';
+    this.sea.throneR = 0;
+    this.c.emit('trigger', { id: 'ending' });
+  }
+
+  onDamage(e: Enemy, amount: number, p: EnemyPart | null): number {
+    if (e.sp === 'phase') return 0;
+    if (e.phase === 0 && !p) return 0;          // only the tentacles can be hurt while the sea is open
+    if (e.phase === 1 && p) return 0;
+    return super.onDamage(e, amount, p);
+  }
+
+  step(e: Enemy, dt: number): void {
+    const c = this.c;
+    if (!this.engaged) {
+      this.dormant(e, dt);
+      e.pos.set(WALL.x, WALL.y, WALL.z);
+      this.updateHead(e);
+      this.layoutParts(e);
+      return;
+    }
+    // the sea
+    if (e.phase === 0) {
+      this.seaT += dt;
+      const k = clamp(this.seaT / 4, 0, 1);
+      this.sea.throneMode = 'hole';
+      this.sea.throneR = 46 * k * k * (3 - 2 * k);
+      e.vars.sea = k;
+    } else {
+      this.sea.throneMode = e.phase === 1 ? 'flood' : 'hole';
+      this.sea.throneR = 46;
+      e.vars.sea = 1;
+    }
+    if (!this.keep(e)) { this.updateHead(e); this.layoutParts(e); return; }
+
+    // tentacle raise animation
+    for (let i = 0; i < 4; i++) {
+      const k = 't' + i;
+      const lifting = this.tent === i && (e.ai === 'windup' || e.ai === 'attack');
+      const target = !e.parts[i].alive || e.phase !== 0 ? 0 : lifting ? (e.ai === 'attack' ? 1 : e.vars.wind ?? 0) : 0.2;
+      e.vars[k] = (e.vars[k] ?? 0) + (target - (e.vars[k] ?? 0)) * Math.min(1, dt * 6);
+    }
+
+    // phase transitions
+    if (e.sp === 'phase') {
+      e.spT += dt;
+      e.vars.trans = 1;
+      if (e.spT >= 3) { e.sp = ''; e.vars.trans = 0; e.ai = 'chase'; e.aiT = 0; if (e.phase === 2) this.call(e); }
+      this.updateHead(e); this.layoutParts(e);
+      return;
+    }
+    const tentaclesDown = e.parts.slice(0, 4).every((p) => !p.alive);
+    if (e.phase === 0 && (e.hp <= e.maxHp * 0.66 || tentaclesDown)) this.enter(e, 1);
+    else if (e.phase === 1 && e.hp <= e.maxHp * 0.33) this.enter(e, 2);
+    else if (e.phase === 2 && this.calls < 2 && e.hp <= e.maxHp * 0.15 && e.ai === 'chase') this.call(e);
+    else this.fight(e, dt);
+
+    e.vars.charge = e.phase === 1 && e.cur?.id === 'charge' && e.ai === 'attack' ? 1 : 0;
+    if (!(e.cur?.id === 'whirl' && e.ai === 'attack')) e.vars.whirl = Math.max(0, (e.vars.whirl ?? 0) - dt * 2);
+    e.vars.eye = e.phase === 2 ? Math.min(1, (e.vars.eye ?? 0) + dt) : 0;
+    e.vars.beached = e.phase === 2 ? 1 : 0;
+    this.updateHead(e);
+    this.layoutParts(e);
+  }
+
+  enter(e: Enemy, phase: number): void {
+    cancelAttack(this.c, e);
+    e.phase = phase;
+    e.sp = 'phase'; e.spT = 0; e.ai = 'special';
+    this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase });
+    this.c.emit('sfx', { name: 'boss_phase', pos: this.head.clone() });
+    this.c.proj.clearOwner(e.id);
+    this.tent = -1;
+    if (phase === 1) { e.pos.set(0, FLOOR + 6, -24); this.lap = Math.PI; for (let i = 0; i < 4; i++) e.parts[i].alive = false; }
+    if (phase === 2) { this.pose(e, 2); e.yaw = 0; }
+  }
+
+  call(e: Enemy): void {
+    this.calls++;
+    beginAttack(this.c, e, A(e, 'call'));
+  }
+
+  onSummon(e: Enemy): void {
+    const sx = Math.cos(e.yaw), sz = -Math.sin(e.yaw);
+    for (const s of [-1, 1]) this.spawnAdd(e, 'boneHound', this.head.x + sx * 7 * s, this.head.z + sz * 7 * s + 4, 18);
+  }
+
+  rangeTo(e: Enemy): number {
+    const P = this.c.ctx.player;
+    if (e.phase === 2) return Math.hypot(P.pos.x - this.head.x, P.pos.z - this.head.z);
+    return 0;
+  }
+
+  begin(e: Enemy, a: EAtk): void {
+    const c = this.c, P = c.ctx.player;
+    if (e.phase === 0) {
+      // pick the tentacle: sweeps use the one nearest the player, slams a random living one
+      let pick = -1, best = Infinity;
+      for (let i = 0; i < 4; i++) {
+        const p = e.parts[i];
+        if (!p.alive) continue;
+        const d = a.id === 'tentacleSweep' ? Math.hypot(P.pos.x - p.pos.x, P.pos.z - p.pos.z) : c.rand();
+        if (d < best) { best = d; pick = i; }
+      }
+      if (pick < 0) return;
+      this.tent = pick;
+      tmp.set(RIM[pick][0], FLOOR, RIM[pick][1]);
+      beginAttack(c, e, a, tmp);
+      return;
+    }
+    if (e.phase === 2 && a.id !== 'tentacleRain') {
+      tmp.set(this.head.x, FLOOR, this.head.z);
+      beginAttack(c, e, a, tmp);
+      return;
+    }
+    beginAttack(c, e, a);
+  }
+
+  /** whirl: drag the player toward the beast and bite at the centre */
+  onActive(e: Enemy, a: EAtk, dt: number, first: boolean): void {
+    if (a.id !== 'whirl') return;
+    const c = this.c, P = c.ctx.player;
+    if (first) this.whirlHurt = 0;
+    e.vars.whirl = Math.min(1, (e.vars.whirl ?? 0) + dt * 3 + (first ? 0.2 : 0));
+    if (!c.playerValid()) return;
+    c.playerChest(chest);
+    e.centre(tmp);
+    const dx = tmp.x - chest.x, dy = tmp.y - chest.y, dz = tmp.z - chest.z, d = Math.hypot(dx, dy, dz) || 1;
+    const k = ((a.pull ?? 6) * dt) / d;
+    P.push(dx * k, dy * k, dz * k);
+    this.whirlHurt -= dt;
+    if (d < e.radius + 3 && this.whirlHurt <= 0) {
+      this.whirlHurt = 0.5;
+      c.hurtPlayer(c.baseDamage(e) * a.dmg, a.kind, e.id, e.pos, 2);
+    }
+  }
+
+  moveFree(e: Enemy, dt: number): void {
+    e.pos.addScaledVector(e.vel, dt);
+    const r = Math.hypot(e.pos.x, e.pos.z);
+    if (r > 38) { e.pos.x *= 38 / r; e.pos.z *= 38 / r; }
+    e.pos.y = clamp(e.pos.y, FLOOR + 1, FLOOR + 20);
+    orient(e, dt);
+  }
+
+  body(e: Enemy, dt: number, chasing: boolean): void {
+    const c = this.c, P = c.ctx.player;
+    if (e.phase === 1) {
+      // laps through the flooded arena
+      if (chasing) this.lap += (10 / 24) * dt;
+      const tx = Math.sin(this.lap) * 24, tz = Math.cos(this.lap) * 24, ty = FLOOR + 6 + Math.sin(c.time * 0.6) * 2;
+      tmp.set(tx - e.pos.x, ty - e.pos.y, tz - e.pos.z);
+      const l = tmp.length();
+      const sp = chasing ? 10 : 3;
+      e.vel.copy(tmp).multiplyScalar(l > 0.01 ? Math.min(sp, l * 2) / l : 0);
+      this.moveFree(e, dt);
+      return;
+    }
+    e.vel.set(0, 0, 0);
+    if (e.phase === 2 && e.ai !== 'windup') e.yaw = turnTo(e.yaw, yawOf(P.pos.x - e.pos.x, P.pos.z - e.pos.z), e.def.turn * dt);
+  }
+}
+
+// ---------------------------------------------------------------- factory
+
+export function makeBossScript(c: Combat, e: Enemy, x: number, y: number, z: number): BossScript | null {
+  let s: BossBase | null = null;
+  switch (e.defId) {
+    case 'rustjaw': s = new Rustjaw(c, e, x, y, z); break;
+    case 'captainScuttle': s = new Scuttle(c, e, x, y, z); break;
+    case 'admiralMaw': s = new Admiral(c, e, x, y, z); break;
+    case 'pearlWarden': s = new Warden(c, e, x, y, z); break;
+    case 'oldHunger': s = new OldHunger(c, e); break;
+  }
+  if (s) s.init(e);
+  return s;
+}

@@ -1,0 +1,538 @@
+// Combat system: enemies, AI, attacks, projectiles, hazards, spawning and bosses.
+// createCombat(ctx) returns a CombatApi plus a few read-only extras for the view:
+//   hazards     lingering ground/water hazards { id, pos, r, kind: 'burn'|'acid'|'ink'|'spout', remaining }
+//   shockwaves  expanding rings { id, pos, r, r1, width } (jump them)
+//   slots       the deterministic spawn slots (debug / map overlays)
+//   carry(tag, dx, dy, dz)  move every enemy with a tag (and its home) with a moving deck
+//   naturalSpawns  switch natural slot spawning off (tests, set pieces)
+//
+// Conventions: yaw forward = (sin yaw, 0, cos yaw) like three.js rotation.y on a +z-facing model.
+// Telegraph `pos` is the shape origin: feet for walkers, the ground under flyers, the body centre
+// for swimmers (draw those as volumes), the target point for `atTarget` circles.
+
+import { Vector3 } from 'three';
+import type {
+  CombatApi, DamageKind, EnemyPart, EnemyState, EventName, HitResult, MeleeSpec, PlayerProjectileSpec, ProjectileState,
+  RayEnemyHit, ShotSpec, SimContext, SimEvents, SpawnOpts,
+} from '../api';
+import type { WeaponId } from '../../data/items';
+import { bossById, rosterById, type EnemyId } from '../../data/roster';
+import { dealtMod, enemyDamage, takenMod } from '../../data/balance';
+import { Enemy } from './enemy';
+import { stepEnemy, toReturn } from './ai';
+import { cancelAttack } from './attacks';
+import { makeBossScript } from './bosses';
+import { ProjectileSystem, type Hazard, type Ring } from './projectiles';
+import { Spawner } from './spawner';
+import type { SlotDef } from './types';
+import { rayVsSphere, rayVsVertical, TAU } from './geom';
+
+export { DEFS, ALL_IDS } from './defs';
+export { generateSlots, LAIRS } from './spawner';
+
+export const MAX_TOKENS = 2;
+
+export interface CombatExtras {
+  readonly hazards: readonly Hazard[];
+  readonly shockwaves: readonly Ring[];
+  readonly slots: readonly SlotDef[];
+  /** translate tagged enemies (and their homes / arenas' bodies) with a moving deck */
+  carry(tag: string, dx: number, dy: number, dz: number): void;
+  naturalSpawns: boolean;
+}
+
+const v1 = new Vector3();
+const v2 = new Vector3();
+const sq = new Float64Array(1);
+type RayCand = { e: Enemy; t: number; part: EnemyPart | null };
+
+export class Combat implements CombatApi, CombatExtras {
+  readonly enemies: Enemy[] = [];
+  readonly proj: ProjectileSystem;
+  readonly spawner: Spawner;
+  activeBoss: Enemy | null = null;
+  inCombat = false;
+  /** natural slot spawning on/off (tests, cutscene sets) */
+  naturalSpawns = true;
+  time = 0;
+  peace = 0;
+  tokens = 0;
+  private lastToken = -10;
+  private started = false;
+  private rayCands: RayCand[] = [];
+
+  constructor(readonly ctx: SimContext) {
+    this.proj = new ProjectileSystem(this);
+    this.spawner = new Spawner(this);
+  }
+
+  get projectiles(): readonly ProjectileState[] { return this.proj.list; }
+  get hazards(): readonly Hazard[] { return this.proj.hazards; }
+  get shockwaves(): readonly Ring[] { return this.proj.rings; }
+  get slots(): readonly SlotDef[] { return this.spawner.slots; }
+
+  // ---------------------------------------------------------------- core helpers (used by modules)
+
+  emit<K extends EventName>(name: K, e: SimEvents[K]): void { this.ctx.bus.emit(name, e); }
+  rand(): number { return this.ctx.rand(); }
+
+  playerValid(): boolean {
+    const P = this.ctx.player;
+    return P.alive && P.mode !== 'dead' && P.mode !== 'scripted';
+  }
+
+  playerChest(out: Vector3): Vector3 { return this.ctx.player.aimPoint(out); }
+
+  tryToken(e: Enemy): boolean {
+    if (e.boss || e.token) return true;
+    if (this.tokens >= MAX_TOKENS || this.time - this.lastToken < 0.3) return false;
+    this.tokens++;
+    e.token = true;
+    this.lastToken = this.time;
+    return true;
+  }
+
+  canToken(e: Enemy): boolean {
+    return e.boss || e.token || (this.tokens < MAX_TOKENS && this.time - this.lastToken >= 0.3);
+  }
+
+  releaseToken(e: Enemy): void {
+    if (!e.token) return;
+    e.token = false;
+    this.tokens = Math.max(0, this.tokens - 1);
+  }
+
+  /** Base damage of one of this enemy's hits on the current player, before attack multipliers. */
+  baseDamage(e: Enemy): number {
+    const lvl = this.ctx.progress.sheet.level;
+    const named = !!bossById(e.defId);
+    return enemyDamage(e.level) * e.def.dmgMul * (e.rare ? 1.15 : 1) * (e.elite && !named ? 1.25 : 1) * takenMod(e.level - lvl);
+  }
+
+  /** Every enemy hit on the player goes through here. */
+  hurtPlayer(amount: number, kind: DamageKind, srcId: number, srcPos: Vector3, knock: number): number {
+    if (!this.playerValid() || amount <= 0) return 0;
+    return this.ctx.player.takeDamage(amount, kind, { id: srcId, pos: srcPos.clone(), knockback: knock });
+  }
+
+  aggroOn(e: Enemy, alert: boolean): void {
+    if (e.aggro || !e.alive || e.script) return;
+    e.aggro = true;
+    e.stuckT = 0;
+    e.vars.camo = 0;
+    if (e.ai === 'idle' || e.ai === 'wander' || e.ai === 'return' || e.ai === 'alert') { e.ai = alert ? 'alert' : 'chase'; e.aiT = 0; e.invuln = false; }
+    this.emit('enemy:aggro', { id: e.id });
+    this.emit('sfx', { name: 'enemy_alert', pos: e.pos.clone() });
+    if (e.slot) {
+      for (const o of this.enemies) {
+        if (o !== e && o.slot && o.slot.camp === e.slot.camp && o.alive && !o.aggro && o.pos.distanceTo(e.pos) < 16) this.aggroOn(o, true);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- lifecycle
+
+  private start(): void {
+    this.started = true;
+    this.spawner.init();
+    this.ctx.bus.on('trigger', (t) => { if (t.id === 'crown:set') this.startFinale(); });
+  }
+
+  startFinale(): void {
+    let e = this.enemies.find((q) => q.defId === 'oldHunger' && q.alive && !q.removed);
+    if (!e) e = this.spawnInternal('oldHunger', 0, -212, 0, {});
+    e.script?.engaged || (e.script as unknown as { engage(e: Enemy): void }).engage(e);
+  }
+
+  step(dt: number): void {
+    if (!(dt > 0)) return;
+    dt = Math.min(dt, 0.1);
+    if (!this.started) this.start();
+    this.time += dt;
+    if (this.peace > 0) this.peace = Math.max(0, this.peace - dt);
+    if (this.naturalSpawns) this.spawner.step(dt);
+    const list = this.enemies;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.removed) continue;
+      if (e.alive) stepEnemy(this, e, dt);
+      else {
+        e.deadT += dt;
+        if (e.deadT >= 2.5) { e.removed = true; this.emit('enemy:remove', { id: e.id }); }
+      }
+    }
+    this.proj.step(dt);
+    let n = 0, fighting = false;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.removed) continue;
+      list[n++] = e;
+      if (e.alive && e.aggro && e.ai !== 'return' && e.ai !== 'hidden') fighting = true;
+    }
+    list.length = n;
+    this.inCombat = fighting || !!this.activeBoss;
+  }
+
+  get(id: number): Enemy | undefined {
+    for (const e of this.enemies) if (e.id === id && !e.removed) return e;
+    return undefined;
+  }
+
+  spawnInternal(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOpts): Enemy {
+    const r = rosterById(defId), b = bossById(defId);
+    if (!r && !b) throw new Error(`unknown enemy ${defId}`);
+    let level = opts.level;
+    if (level === undefined) {
+      if (b && !r) level = b.level;
+      else {
+        const band = this.ctx.world.placeAt(x, y + 0.5, z)?.band ?? r!.band;
+        level = band[0] + Math.floor(this.rand() * (band[1] - band[0] + 1));
+      }
+    }
+    const e = new Enemy(defId, level, !!opts.rare, !!opts.elite);
+    if (e.grounded) {
+      const g = this.ctx.world.groundAt(x, z, y + 0.5);
+      if (Number.isFinite(g) && Math.abs(g - y) < 3) y = g;
+    }
+    e.pos.set(x, y, z);
+    e.home.copy(e.pos);
+    if (opts.leash) e.leash = opts.leash;
+    if (opts.tag) e.tag = opts.tag;
+    e.yaw = this.rand() * TAU;
+    e.script = makeBossScript(this, e, x, y, z);
+    if (e.def.lure) e.vars.lure = 1;
+    if (e.def.camo) e.vars.camo = 1;
+    this.enemies.push(e);
+    this.emit('enemy:spawn', { id: e.id });
+    if (opts.aggro) {
+      if (e.script) (e.script as unknown as { engage(e: Enemy): void }).engage(e);
+      else this.aggroOn(e, false);
+    }
+    return e;
+  }
+
+  /** Remove without a death (out of range, flooded, dawn, clearTag). */
+  despawn(e: Enemy, retryDelay: number): void {
+    if (e.removed) return;
+    cancelAttack(this, e);
+    if (e.script?.engaged) {
+      e.script.engaged = false;
+      this.emit('boss:end', { defId: e.defId, won: false });
+      if (this.activeBoss === e) this.activeBoss = null;
+      e.script.reset(e);
+    }
+    e.removed = true;
+    e.alive = false;
+    this.emit('enemy:remove', { id: e.id });
+    this.spawner.onGone(e, false, retryDelay);
+  }
+
+  kill(e: Enemy): void {
+    if (!e.alive) return;
+    e.alive = false;
+    e.ai = 'dead'; e.aiT = 0; e.deadT = 0; e.hp = 0;
+    cancelAttack(this, e);
+    e.vel.set(0, 0, 0);
+    e.sp = '';
+    e.targetable = false;
+    for (const p of e.parts) p.alive = false;
+    if (!e.deathSent) {
+      e.deathSent = true;
+      this.emit('enemy:death', { id: e.id, defId: e.defId, pos: e.pos.clone(), level: e.level, rare: e.rare, elite: e.elite, boss: e.boss });
+    }
+    this.spawner.onGone(e, true);
+    e.script?.onDeath?.(e);
+  }
+
+  // ---------------------------------------------------------------- damage to enemies
+
+  playerHit(e: Enemy, weapon: WeaponId, power: number, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null): HitResult | null {
+    const prog = this.ctx.progress, s = prog.sheet;
+    let amt = s.attack * prog.weaponPower(weapon) * power * dealtMod(e.level - s.level);
+    const crit = this.rand() < s.critChance;
+    if (crit) amt *= s.critMult;
+    return this.damageEnemy(e, amt, crit, kind, pos, dir, knock, part);
+  }
+
+  damageEnemy(e: Enemy, raw: number, crit: boolean, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null): HitResult | null {
+    if (!e.alive || e.removed || !e.targetable) return null;
+    const blockedHit = () => this.emit('hit', { targetId: e.id, amount: 0, crit: false, kind, pos: pos.clone(), dir: dir.clone(), killed: false, weak: false, blocked: true });
+    if (e.invuln) { blockedHit(); return null; }
+    let amt = raw * e.dmgIn;
+    let blocked = false, weak = false;
+    if (e.def.guard && !part && e.ai !== 'stagger') {
+      const f = Math.sin(e.yaw) * -dir.x + Math.cos(e.yaw) * -dir.z;
+      const l = Math.hypot(dir.x, dir.z) || 1;
+      if (f / l > 0.5 && knock < e.def.poise) { amt *= e.def.guard; blocked = true; }
+    }
+    if (part?.weak) { amt *= 2; weak = true; }
+    if (e.script?.onDamage) amt = e.script.onDamage(e, amt, part);
+    if (!(amt > 0)) { blockedHit(); return null; }
+    amt = Math.max(1, Math.round(amt));
+    if (part) { part.hp -= amt; if (part.hp <= 0) { part.hp = 0; part.alive = false; } }
+    e.hp -= amt;
+    e.hitT = 0;
+    e.hitDir.copy(dir);
+    const killed = e.hp <= 0;
+    if (killed) e.hp = 0;
+    const at = pos.clone();
+    this.emit('hit', { targetId: e.id, amount: amt, crit, kind, pos: at, dir: dir.clone(), killed, weak, blocked });
+    if (killed) this.kill(e);
+    else this.onHurt(e, knock, dir);
+    return { enemy: e, amount: amt, crit, killed, pos: at };
+  }
+
+  private onHurt(e: Enemy, knock: number, dir: Vector3): void {
+    if (e.script) return;
+    if (!e.aggro && e.ai !== 'return' && e.ai !== 'hidden') this.aggroOn(e, false);
+    const d = e.def;
+    if (d.dodge) {
+      e.hitCount = this.time - e.hitWin < 3 ? e.hitCount + 1 : 1;
+      e.hitWin = this.time;
+      if (e.hitCount >= d.dodge && e.ai !== 'special' && e.sp !== 'reel') {
+        e.hitCount = 0;
+        cancelAttack(this, e);
+        e.ai = 'special'; e.sp = 'dodge'; e.spT = 0; e.invuln = true;
+        return;
+      }
+    }
+    if (d.blink && e.flyer && e.blinkCd <= 0 && this.rand() < 0.35 && e.ai !== 'special') {
+      cancelAttack(this, e);
+      e.ai = 'special'; e.sp = 'blink'; e.spT = 0; e.flag = false;
+      return;
+    }
+    if (knock >= d.poise && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
+      cancelAttack(this, e);
+      e.ai = 'stagger'; e.aiT = 0; e.stagT = d.staggerT;
+      const k = Math.min(knock, 10) * 0.6;
+      e.vel.set(dir.x * k, e.grounded ? 0 : dir.y * k, dir.z * k);
+    } else if (knock > 0) {
+      const k = Math.min(knock, 4) * 0.15;
+      e.vel.x += dir.x * k; e.vel.z += dir.z * k;
+    }
+  }
+
+  // ---------------------------------------------------------------- player attacks
+
+  melee(s: MeleeSpec): HitResult[] {
+    const hits: HitResult[] = [];
+    const o = s.origin, vert = s.vertical ?? 1.2;
+    const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+    const full = s.arc >= TAU - 1e-3;
+    const half = s.arc / 2;
+    const inArc = (x: number, z: number, r: number): boolean => {
+      const dx = x - o.x, dz = z - o.z, dh = Math.hypot(dx, dz);
+      if (dh - r > s.range) return false;
+      if (full || dh <= r + 0.2) return true;
+      const allow = Math.min(Math.PI, half + Math.asin(Math.min(1, r / dh)));
+      return (dx * fx + dz * fz) / dh >= Math.cos(allow);
+    };
+    for (const e of this.enemies) {
+      if (!e.hittable || s.already?.has(e.id)) continue;
+      let part: EnemyPart | null = null;
+      for (const p of e.parts) {
+        if (!p.alive || Math.abs(p.pos.y - o.y) > vert + p.radius) continue;
+        if (inArc(p.pos.x, p.pos.z, p.radius) && (!part || (p.weak && !part.weak))) part = p;
+      }
+      let hx: number, hy: number, hz: number;
+      if (part) { hx = part.pos.x; hy = part.pos.y; hz = part.pos.z; }
+      else {
+        if (e.grounded) { if (e.pos.y > o.y + vert || e.pos.y + e.height < o.y - vert) continue; }
+        else if (Math.abs(e.pos.y - o.y) > vert + e.radius) continue;
+        if (!inArc(e.pos.x, e.pos.z, e.radius)) continue;
+        hx = e.pos.x; hz = e.pos.z;
+        hy = e.grounded ? Math.min(Math.max(o.y, e.pos.y), e.pos.y + e.height) : e.pos.y;
+      }
+      const dx = hx - o.x, dz = hz - o.z, dh = Math.hypot(dx, dz);
+      if (dh > 1e-3) v1.set(dx / dh, 0, dz / dh); else v1.set(fx, 0, fz);
+      const rr = part ? part.radius : e.radius;
+      v2.set(hx - v1.x * rr * 0.8, hy, hz - v1.z * rr * 0.8);
+      s.already?.add(e.id);
+      const res = this.playerHit(e, s.weapon, s.power, s.kind, v2, v1, s.knock ?? 0, part);
+      if (res) hits.push(res);
+    }
+    return hits;
+  }
+
+  /** Ray against one enemy (body or parts): t or -1, writing the part hit into out. */
+  private rayEnemy(e: Enemy, o: Vector3, d: Vector3, range: number, fat: number, out: { part: EnemyPart | null }): number {
+    let best = -1;
+    out.part = null;
+    for (const p of e.parts) {
+      if (!p.alive) continue;
+      const t = rayVsSphere(o.x, o.y, o.z, d.x, d.y, d.z, range, p.pos.x, p.pos.y, p.pos.z, p.radius + fat);
+      if (t >= 0 && (best < 0 || t < best)) { best = t; out.part = p; }
+    }
+    const r = e.radius + fat;
+    let t: number;
+    if (e.grounded) {
+      const y0 = e.pos.y + Math.min(e.radius, e.height * 0.5), y1 = Math.max(y0, e.pos.y + e.height - e.radius);
+      t = rayVsVertical(o.x, o.y, o.z, d.x, d.y, d.z, range, e.pos.x, y0, y1, e.pos.z, sq);
+      if (sq[0] > r * r) t = -1;
+      else t = Math.max(0, t - Math.sqrt(Math.max(0, r * r - sq[0])));
+    } else t = rayVsSphere(o.x, o.y, o.z, d.x, d.y, d.z, range, e.pos.x, e.pos.y, e.pos.z, r);
+    if (t >= 0 && (best < 0 || t < best - 0.3)) { best = t; out.part = null; }
+    return best;
+  }
+
+  shoot(s: ShotSpec): { hits: HitResult[]; end: Vector3; hitWorld: boolean } {
+    const o = s.origin, d = s.dir;
+    const wh = this.ctx.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, s.range);
+    const worldD = wh ? wh.dist : s.range;
+    const cands = this.rayCands;
+    cands.length = 0;
+    const out = { part: null as EnemyPart | null };
+    for (const e of this.enemies) {
+      if (!e.hittable) continue;
+      const t = this.rayEnemy(e, o, d, worldD, 0, out);
+      if (t >= 0 && t <= worldD) cands.push({ e, t, part: out.part });
+    }
+    cands.sort((a, b) => a.t - b.t);
+    const stops = 1 + Math.max(0, s.pierce ?? 0);
+    const hits: HitResult[] = [];
+    let endT = worldD, hitWorld = !!wh;
+    for (let i = 0; i < cands.length && i < stops; i++) {
+      const c = cands[i];
+      const p = new Vector3().copy(o).addScaledVector(d, c.t);
+      const res = this.playerHit(c.e, s.weapon, s.power, s.kind, p, d, s.knock ?? 1, c.part);
+      if (res) hits.push(res);
+      if (i === stops - 1) { endT = c.t; hitWorld = false; }
+    }
+    return { hits, end: new Vector3().copy(o).addScaledVector(d, endT), hitWorld };
+  }
+
+  fire(s: PlayerProjectileSpec): ProjectileState { return this.proj.firePlayer(s); }
+
+  strike(enemyId: number, weapon: WeaponId, power: number, kind: DamageKind, dir?: Vector3): HitResult | null {
+    const e = this.get(enemyId);
+    if (!e || !e.hittable) return null;
+    e.centre(v2);
+    if (dir) v1.copy(dir);
+    else { v1.copy(v2).sub(this.ctx.player.pos); v1.y = 0; if (v1.lengthSq() < 1e-6) v1.set(0, 0, 1); v1.normalize(); }
+    return this.playerHit(e, weapon, power, kind, v2.clone(), v1, 0, null);
+  }
+
+  chain(fromEnemyId: number, weapon: WeaponId, power: number, maxJumps: number, jumpRange: number): HitResult[] {
+    const first = this.get(fromEnemyId);
+    const out: HitResult[] = [];
+    if (!first || !first.hittable) return out;
+    const w = this.ctx.world;
+    const c0 = first.centre(new Vector3());
+    if (w.inWater(c0.x, c0.y, c0.z)) {
+      // lightning in water: everything wet nearby
+      const R = jumpRange * 1.5;
+      const wet: { e: Enemy; d: number; c: Vector3 }[] = [];
+      for (const e of this.enemies) {
+        if (!e.hittable) continue;
+        const c = e.centre(new Vector3());
+        const d = c.distanceTo(c0);
+        if (d <= R && w.inWater(c.x, c.y, c.z)) wet.push({ e, d, c });
+      }
+      wet.sort((a, b) => a.d - b.d);
+      for (const q of wet) {
+        const dir = q.d > 1e-3 ? q.c.clone().sub(c0).normalize() : new Vector3(0, 1, 0);
+        const r = this.playerHit(q.e, weapon, power, 'shock', q.c, dir, 0, null);
+        if (r) out.push(r);
+      }
+      return out;
+    }
+    const seen = new Set<number>([first.id]);
+    let cur = first, cp = c0;
+    const r0 = this.playerHit(first, weapon, power, 'shock', c0, new Vector3(0, 1, 0), 0, null);
+    if (r0) out.push(r0);
+    for (let j = 0; j < maxJumps; j++) {
+      let best: Enemy | null = null, bd = jumpRange, bc: Vector3 | null = null;
+      for (const e of this.enemies) {
+        if (!e.hittable || seen.has(e.id)) continue;
+        const c = e.centre(new Vector3());
+        const d = c.distanceTo(cp);
+        if (d <= bd) { bd = d; best = e; bc = c; }
+      }
+      if (!best || !bc) break;
+      seen.add(best.id);
+      const r = this.playerHit(best, weapon, power, 'shock', bc, bc.clone().sub(cp).normalize(), 0, null);
+      if (r) out.push(r);
+      cur = best; cp = bc;
+    }
+    void cur;
+    return out;
+  }
+
+  // ---------------------------------------------------------------- queries
+
+  near(x: number, y: number, z: number, radius: number): EnemyState[] {
+    const out: EnemyState[] = [];
+    for (const e of this.enemies) if (e.hittable && e.volumeDist(x, y, z) <= radius) out.push(e);
+    return out;
+  }
+
+  bestTarget(origin: Vector3, dir: Vector3, range: number, coneCos: number): EnemyState | null {
+    let best: Enemy | null = null, bs = Infinity;
+    for (const e of this.enemies) {
+      if (!e.hittable) continue;
+      e.centre(v1).sub(origin);
+      const d = v1.length();
+      if (d > range + e.radius) continue;
+      const cos = d > 1e-3 ? v1.dot(dir) / d : 1;
+      if (cos < coneCos && d > e.radius + 0.5) continue;
+      const score = d * (1.6 - cos) + (e.boss ? -2 : 0);
+      if (score < bs) { bs = score; best = e; }
+    }
+    return best;
+  }
+
+  rayEnemies(origin: Vector3, dir: Vector3, range: number, fat = 0): RayEnemyHit | null {
+    let best: Enemy | null = null, bt = Infinity;
+    const out = { part: null as EnemyPart | null };
+    for (const e of this.enemies) {
+      if (!e.hittable) continue;
+      const t = this.rayEnemy(e, origin, dir, range, fat, out);
+      if (t >= 0 && t < bt) { bt = t; best = e; }
+    }
+    if (!best) return null;
+    return { enemy: best, dist: bt, point: new Vector3().copy(origin).addScaledVector(dir, bt) };
+  }
+
+  reel(enemyId: number): boolean {
+    const e = this.get(enemyId);
+    if (!e || !e.hittable || !e.light || e.boss || e.elite || e.script) return false;
+    cancelAttack(this, e);
+    if (!e.aggro) this.aggroOn(e, false);
+    e.ai = 'special'; e.sp = 'reel'; e.spT = 0;
+    e.from.copy(e.pos);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- spawning
+
+  spawn(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOpts = {}): EnemyState {
+    if (!this.started) this.start();
+    return this.spawnInternal(defId, x, y, z, opts);
+  }
+
+  clearTag(tag: string): void {
+    for (const e of this.enemies) if (e.tag === tag && !e.removed) this.despawn(e, 0);
+  }
+
+  setPeace(seconds: number): void {
+    this.peace = Math.max(this.peace, seconds);
+    for (const e of this.enemies) {
+      if (!e.alive || e.script) continue;
+      if (e.aggro) { toReturn(this, e); e.ai = 'idle'; e.invuln = false; }
+    }
+  }
+
+  carry(tag: string, dx: number, dy: number, dz: number): void {
+    for (const e of this.enemies) {
+      if (e.tag !== tag || e.removed) continue;
+      e.pos.x += dx; e.pos.y += dy; e.pos.z += dz;
+      e.home.x += dx; e.home.y += dy; e.home.z += dz;
+      e.aim.x += dx; e.aim.y += dy; e.aim.z += dz;
+      if (e.script) { e.script.ax += dx; e.script.ay += dy; e.script.az += dz; }
+    }
+  }
+}
+
+export function createCombat(ctx: SimContext): CombatApi & CombatExtras {
+  return new Combat(ctx);
+}
