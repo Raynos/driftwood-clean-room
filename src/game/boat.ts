@@ -44,10 +44,18 @@ export const BOAT_TUNING = {
   summonDepth: 1.5,
   summonRange: 40,
   exitRange: 6,
+  /** rad/s the hull spins at (sculling round) while `pivot` is set, even at rest */
+  pivotTurn: 2.2,
 } as const;
 const B = BOAT_TUNING;
 
-export interface BoatInput { throttle: number; steer: number; boost: boolean }
+export interface BoatInput {
+  throttle: number;
+  steer: number;
+  boost: boolean;
+  /** turn on the spot: steer spins the hull at pivotTurn whatever the speed (steer > 0 still turns right) */
+  pivot?: boolean;
+}
 
 export type BoatEventType = 'hop' | 'splash' | 'beach' | 'bump' | 'sail';
 export interface BoatEvent { type: BoatEventType; strength: number }
@@ -262,7 +270,8 @@ export class Boat implements Mount {
     const as = Math.abs(sp);
     let rate = B.turn * (0.3 + 0.7 * clamp(as / 6, 0, 1)) * (1 - 0.25 * clamp((as - 10) / 7, 0, 1));
     if (sp < -0.1) rate = -rate;
-    const wantRate = -steer * rate; // steer > 0 turns right (yaw decreases)
+    let wantRate = -steer * rate; // steer > 0 turns right (yaw decreases)
+    if (I.pivot) wantRate = -steer * Math.max(Math.abs(rate), B.pivotTurn);
     this.yawRate += (wantRate - this.yawRate) * Math.min(1, 6 * dt);
     if (this.airborne) this.yawRate *= 0.98;
 
@@ -382,6 +391,13 @@ export class Boat implements Mount {
       const dOld = this.depthAt(this.pos.x + cfx * f + crx * r, this.pos.z + cfz * f + crz * r);
       if (dNew < dOld - 1e-4 || dNew === -Infinity) { this.lastBlockSolid = false; return false; }
     }
+    // turning: the bow and stern may not swing into a solid they were clear of (so you can always get out)
+    if (yaw !== this.yaw) {
+      const y = this.pos.y + 0.75;
+      for (const f of [1.7, -1.6]) {
+        if (this.physics.overlapSphere(x + fx * f, y, z + fz * f, 0.8) && !this.physics.overlapSphere(this.pos.x + cfx * f, y, this.pos.z + cfz * f, 0.8)) { this.lastBlockSolid = true; return false; }
+      }
+    }
     // registered solids (docks, ships, rocks): sweep spheres along the move from bow and stern
     const dx = x - this.pos.x, dz = z - this.pos.z;
     const dl = Math.hypot(dx, dz);
@@ -390,7 +406,8 @@ export class Boat implements Mount {
       for (const f of [1.5, -1.4, 0]) {
         const ox = this.pos.x + cfx * f, oz = this.pos.z + cfz * f;
         const h = this.physics.sphereCast(ox, y, oz, dx / dl, 0, dz / dl, 0.95, dl + 0.05, false);
-        if (h && h.ny < 0.6) { this.lastBlockSolid = true; return false; }
+        // walls only: a deck or beam overhead (ny < -0.6) is not something the hull runs into
+        if (h && Math.abs(h.ny) < 0.6) { this.lastBlockSolid = true; return false; }
       }
     }
     return true;

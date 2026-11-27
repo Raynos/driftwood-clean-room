@@ -51,6 +51,9 @@ export const SYSTEMS_TUNING = {
   autosave: 30,
   /** the whistle only works if the boat can come within this distance */
   whistleRange: 18,
+  /** steerToward pivots on the spot past this angle off the bow, until back within pivotEnd */
+  pivotStart: 1.75,
+  pivotEnd: 0.7,
   /** where the Sandpiper first floats: the end of the Castaway Camp dock */
   boatHome: { x: -49, z: 121 },
   summit: { x: 212, z: 5, r: 34, minY: 195 },
@@ -98,7 +101,7 @@ const KIND_LABEL: Record<InteractKind, string> = {
   forge: 'Forge', lamp: 'Lamp', net: 'Ghost Net',
 };
 const BOAT_NAME = 'The Sandpiper';
-const NO_INPUT: BoatInput = { throttle: 0, steer: 0, boost: false };
+const NO_INPUT: BoatInput = { throttle: 0, steer: 0, boost: false, pivot: false };
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
@@ -133,7 +136,7 @@ export class Systems {
   prompt: Prompt | null = null;
   boat: Boat | null = null;
   /** written by game.ts each step while sailing */
-  readonly boatInput: BoatInput = { throttle: 0, steer: 0, boost: false };
+  readonly boatInput: BoatInput = { throttle: 0, steer: 0, boost: false, pivot: false };
   /** what the quick-potion button would use, and how many are left */
   potionId: ItemId | null = null;
   potionCount = 0;
@@ -149,6 +152,8 @@ export class Systems {
   private readonly offs: (() => void)[] = [];
 
   private sailing_ = false;
+  private pivoting = false;
+  private stuckT = 0;
   private diedSailing = false;
   private boatStepped = false;
   private layerInit = false;
@@ -531,7 +536,8 @@ export class Systems {
     if (!b || P.mounted !== b) return false;
     P.dismount(b.exitPoint(this.tmp));
     this.sailing_ = false;
-    this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false;
+    this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false;
+    this.pivoting = false; this.stuckT = 0;
     return true;
   }
 
@@ -546,9 +552,24 @@ export class Systems {
   steerToward(moveX: number, moveZ: number, boost: boolean): void {
     const I = this.boatInput, b = this.boat;
     const mag = Math.min(1, Math.hypot(moveX, moveZ));
-    if (!b || mag < 0.08) { I.throttle = 0; I.steer = 0; I.boost = false; return; }
-    const d = wrapPi(Math.atan2(moveX, moveZ) - b.yaw);
-    I.steer = clamp(-d * 1.6, -1, 1); // steer > 0 turns right (yaw decreases)
+    if (!b || mag < 0.08) { I.throttle = 0; I.steer = 0; I.boost = false; I.pivot = false; this.pivoting = false; this.stuckT = 0; return; }
+    const d = wrapPi(Math.atan2(moveX, moveZ) - b.yaw), ad = Math.abs(d);
+    // blocked (pier, rocks, shallows) while pushing: count it up; a clear run resets it
+    if (b.grounded && b.speed > 0) this.stuckT += 1 / 60; else this.stuckT = Math.max(0, this.stuckT - 2 / 60);
+    // pivot on the spot when the stick is far off the bow, or when pinned and wanting to turn;
+    // hysteresis: keep pivoting until the bow is within 40 degrees
+    const far = ad > K.pivotStart || (this.stuckT > 0.35 && ad > 0.5);
+    this.pivoting = this.pivoting ? ad > K.pivotEnd : far;
+    if (this.pivoting) {
+      I.pivot = true;
+      I.steer = d > 0 ? -1 : 1; // steer > 0 turns right (yaw decreases)
+      // back off whatever we were pushing into; otherwise spin, and start sailing once the bow comes round
+      I.throttle = this.stuckT > 0.2 || b.grounded ? -0.8 : ad < K.pivotStart ? 0.7 * mag : 0;
+      I.boost = false;
+      return;
+    }
+    I.pivot = false;
+    I.steer = clamp(-d * 1.6, -1, 1);
     I.throttle = mag * clamp(0.5 + 0.5 * Math.cos(d), 0.25, 1);
     I.boost = boost;
   }
