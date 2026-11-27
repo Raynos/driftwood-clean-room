@@ -38,8 +38,8 @@ export class Wake {
           vec2 q = vec2(vW.x + vW.y, vW.x - vW.y) * 1.9 + vec2(0.0, uT * 0.12);
           vec2 c = floor(q), f = fract(q);
           float n = h(c + (f.x + f.y > 1.0 ? 17.0 : 0.0));
-          if (n > vA * 1.05) discard;
-          gl_FragColor = vec4(0.93, 1.0, 1.0, min(0.8, 0.28 + vA * 0.55));
+          if (n > vA * 0.9) discard;
+          gl_FragColor = vec4(0.93, 1.0, 1.0, min(0.7, 0.2 + vA * 0.5));
           #include <colorspace_fragment>
         }`,
     });
@@ -71,7 +71,7 @@ export class Wake {
         for (let e = 0; e < 2; e++) {
           const xo = e ? x1 : x0, px = sx + rx * xo, pz = sz + rz * xo, i = (o + e) * 3;
           P[i] = px; P[i + 1] = this.surface(px, pz) + 0.07; P[i + 2] = pz;
-          A[o + e] = s === 2 ? a * 0.5 * Math.max(0, 1 - age / (this.life * 0.4)) : a * (e ? 0.9 : 0.45);
+          A[o + e] = s === 2 ? a * 0.36 * Math.max(0, 1 - age / (this.life * 0.35)) : a * (e ? 0.9 : 0.45);
         }
       }
     };

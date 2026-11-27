@@ -253,7 +253,6 @@ export class Vfx {
   splash(x: number, y: number, z: number, k = 1): void {
     const pos = this.v.set(x, y, z);
     this.burst(pos, { type: PT.drop, n: Math.round(10 * k), color: 0xffffff, color2: 0xa8f0ff, speed: [2.5 * k, 6.5 * k], dir: UP, spread: 0.7, life: [0.4, 0.8], size: [0.07, 0.16 * k], sizeEnd: 0.02, gravity: 15, additive: false });
-    this.p(PT.ring, x, y + 0.05, z, 0, 0, 0, 0.6, 0xffffff, 0.3, 1.6 * k, 0, 0, false);
     if (k > 1.2) this.burst(pos, { type: PT.puff, n: 6, color: 0xffffff, speed: [1, 3], up: 3 * k, life: [0.3, 0.6], size: [0.3, 0.6], sizeEnd: 0.05, gravity: 9, additive: false });
   }
   bubbles(x: number, y: number, z: number, n = 3, spread = 0.3): void {

@@ -22,6 +22,7 @@ import { Actions } from './actions';
 import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
+import { SeaLife } from '../render/seaLife';
 
 const STEP = 1 / 60;
 
@@ -42,6 +43,7 @@ export class Game {
   readonly systems: Systems;
   readonly boatView: BoatView;
   readonly worldFx: WorldFx;
+  readonly seaLife: SeaLife;
   readonly player: PlayerController;
   readonly progress: Progress;
   readonly combat: Combat;
@@ -115,6 +117,7 @@ export class Game {
 
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
+    this.seaLife = new SeaLife(this.gfx.scene, this.world, this.vfx);
     this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
@@ -235,6 +238,11 @@ export class Game {
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
     this.worldFx.update(raw, this.gfx.camera.position);
+    {
+      const b = this.systems.sailing ? this.systems.boat : null;
+      this.seaLife.storm = this.storm;
+      this.seaLife.update(raw, b ? b.pos : this.player.pos, b ? b.vel.x : this.player.vel.x, b ? b.vel.z : this.player.vel.z, !!b, this.gfx.camera);
+    }
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);

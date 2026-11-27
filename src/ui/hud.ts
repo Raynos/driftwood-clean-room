@@ -207,7 +207,13 @@ export class Hud {
     setTimeout(() => d.remove(), 3800);
     while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
   }
-  banner(cls: string, k: string, t: string, d: string, life = 2.6): void { this.bannerQ.push({ cls, k, t, d, life }); }
+  banner(cls: string, k: string, t: string, d: string, life = 2.6): void {
+    // only the newest level-up or discovery matters; never let the queue run minutes behind the game
+    const Q = this.bannerQ;
+    for (let i = Q.length - 1; i >= 0; i--) if (Q[i].k === k && (k === 'Level Up' || k === 'Discovered')) Q.splice(i, 1);
+    Q.push({ cls, k, t, d, life });
+    while (Q.length > 3) Q.shift();
+  }
 
   // ---- dialog ----------------------------------------------------------------------------
   private choose(i: number): void {
@@ -448,6 +454,7 @@ export class Hud {
     this.bannerT -= dt;
     if (this.bannerT <= 0 && this.bannerQ.length && !talking) {
       const b = this.bannerQ.shift()!;
+      if (this.bannerQ.length) b.life = Math.min(b.life, 1.5);
       const e = h('h banner sh ' + b.cls, `<div class="k">${esc(b.k)}</div><div class="t">${esc(b.t)}</div>${b.d ? `<div class="d">${esc(b.d)}</div>` : ''}`, this.root);
       e.style.setProperty('--life', b.life + 's');
       setTimeout(() => e.remove(), (b.life + 0.65) * 1000);

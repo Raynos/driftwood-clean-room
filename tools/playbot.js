@@ -41,6 +41,18 @@
       await w(300);
       return bot.step();
     },
+    /** play the opening up to owning the boat, then take the helm */
+    async toBoat(x, z, yaw) {
+      await bot.talk('nana'); await bot.kill('sandCrab', 4); await bot.talk('nana');
+      for (const id of ['plank_1', 'plank_2', 'plank_3']) await bot.use(id);
+      const nest = q.interactables.find((i) => i.id === 'sailcloth_nest');
+      dw.tp(nest.pos.x, nest.pos.z, nest.pos.y + 2); await w(900); q.use('sailcloth_nest'); await w(100);
+      await bot.talk('nana'); await bot.talk('nana');
+      const s = g.systems;
+      dw.tp(s.boat.pos.x + 2.2, s.boat.pos.z + 0.5, 0.5); await w(900); s.interact(); await w(600);
+      if (x !== undefined) s.boat.place(x, z, yaw ?? 0);
+      return bot.step() + ' sailing=' + s.sailing;
+    },
     give(id, n = 1) { g.progress.give(id, n); },
     level(n) { while (g.progress.sheet.level < n) g.progress.addXp(g.progress.sheet.xpNext - g.progress.sheet.xp + 1); },
     state() { const p = g.player.pos, s = g.progress.sheet; return { pos: [p.x, p.y, p.z].map((v) => +v.toFixed(1)), mode: g.player.mode, lvl: s.level, hp: Math.round(s.hp), place: g.systems.place, layer: g.systems.layer, step: bot.step() }; },
