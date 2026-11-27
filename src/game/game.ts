@@ -18,6 +18,7 @@ import { Physics, initPhysics } from './physics';
 import { PlayerController, emptyIntent, type PlayerEvent } from './player';
 import { CameraRig, angDiff } from './camera';
 import { Input } from './input';
+import { Actions } from './actions';
 
 const STEP = 1 / 60;
 
@@ -34,6 +35,7 @@ export class Game {
   readonly vfx = new Vfx();
   readonly hero: HeroView;
   readonly actors: Actors;
+  readonly actions: Actions;
   readonly player: PlayerController;
   readonly progress: Progress;
   readonly combat: Combat;
@@ -98,6 +100,7 @@ export class Game {
     this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
     this.gfx.scene.add(this.actors.group);
     this.player.emitSfx = false;
+    this.actions = new Actions(this);
 
     const sp = this.quests.respawnPoint();
     this.player.teleport(sp.x, sp.y, sp.z, sp.yaw);
@@ -150,7 +153,7 @@ export class Game {
     const input = this.input, player = this.player, cam = this.cam;
     input.poll(raw);
     input.takeLook(this.look);
-    cam.look(this.look.x, this.look.y);
+    cam.look(this.look.x * this.actions.lookScale, this.look.y * this.actions.lookScale);
     if (input.wheel) cam.zoom = Math.max(0.6, Math.min(1.6, cam.zoom + input.wheel * 0.001));
     if (input.pressed('jump')) this.jumpQ = true;
     if (input.pressed('dodge')) this.dodgeQ = true;
@@ -184,6 +187,8 @@ export class Game {
     }
     if (steps === 4) this.acc = 0;
     const alpha = this.hitStop > 0 || this.paused ? 1 : Math.min(1, this.acc / STEP);
+
+    this.actions.update(this.hitStop > 0 || this.paused ? 0 : raw * this.timeScale, raw);
 
     // ---- view
     this.rpos.copy(this.prev).lerp(this.cur, alpha);
