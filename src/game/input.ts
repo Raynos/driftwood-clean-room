@@ -2,12 +2,12 @@
 // The HUD declares buttons with data-btn="name"; add data-look to let a held button also aim.
 
 export type Btn =
-  | 'attack' | 'heavy' | 'jump' | 'dodge' | 'skill' | 'interact' | 'ranged' | 'fire' | 'swap' | 'potion' | 'whistle'
+  | 'attack' | 'heavy' | 'jump' | 'dodge' | 'skill' | 'interact' | 'ranged' | 'fire' | 'swap' | 'potion' | 'whistle' | 'dive'
   | 'up' | 'down' | 'sprint' | 'map' | 'bag' | 'journal' | 'menu' | 'lock' | 'barrel';
 
 const KEYS: Record<string, Btn> = {
   Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', ControlLeft: 'dodge', AltLeft: 'dodge', KeyC: 'dodge',
-  KeyE: 'interact', KeyF: 'ranged', KeyQ: 'skill', KeyR: 'potion', KeyX: 'whistle', KeyV: 'heavy', KeyG: 'barrel',
+  KeyE: 'interact', KeyF: 'ranged', KeyQ: 'skill', KeyR: 'potion', KeyX: 'whistle', KeyZ: 'dive', KeyV: 'heavy', KeyG: 'barrel',
   Tab: 'swap', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'journal', KeyL: 'journal', Escape: 'menu', KeyT: 'lock',
 };
 

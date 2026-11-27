@@ -320,6 +320,9 @@ export class Sky {
   }
 
   /** Drive lighting and sky from the clock. focus = the point shadows centre on. */
+  /** 0..1 how stormy it is where the camera stands (set by the weather view) */
+  storm = 0;
+
   update(env: Env, camera: THREE.Camera, focus: THREE.Vector3, dt: number): void {
     const n = env.night, g = env.golden * (1 - n), d = Math.max(0, 1 - n - g);
     env.lightDir(this.sunDir);
@@ -379,6 +382,26 @@ export class Sky {
       U.uFogDensity.value = THREE.MathUtils.lerp(0.0015, 0.0052, k);
       U.uNight.value = n * (1 - k * 0.5);
       U.uShadowK.value = 1 - k * 0.35;
+    }
+
+    // weather: a storm overhead turns the day slate-blue (never grey, never black)
+    const st = this.storm * (1 - k);
+    if (st > 0.001) {
+      const dim = 1 - st * 0.5;
+      SKY_U.uZenith.value.lerp(ca.set(0x1c2f66).multiplyScalar(0.5 + 0.5 * dayAmt), st * 0.85);
+      SKY_U.uMid.value.lerp(ca.set(0x34508a).multiplyScalar(0.5 + 0.5 * dayAmt), st * 0.85);
+      SKY_U.uHorizon.value.lerp(ca.set(0x6a88b0).multiplyScalar(0.5 + 0.5 * dayAmt), st * 0.8);
+      SKY_U.uGlow.value.multiplyScalar(1 - st * 0.7);
+      SKY_U.uSunDisc.value.multiplyScalar(1 - st * 0.9);
+      SKY_U.uCloudLit.value.lerp(ca.set(0x7a8cb8).multiplyScalar(0.5 + 0.5 * dayAmt), st * 0.8);
+      SKY_U.uCloudShade.value.lerp(ca.set(0x2e3c6a).multiplyScalar(0.5 + 0.5 * dayAmt), st * 0.8);
+      SEA_U.uSkyZenith.value.multiplyScalar(dim); SEA_U.uSkyHorizon.value.multiplyScalar(dim);
+      U.uSunColor.value.multiplyScalar(1 - st * 0.55);
+      U.uAmbSky.value.lerp(ca.set(0x3a5a9a).multiplyScalar(0.9 * (0.5 + 0.5 * dayAmt)), st * 0.6);
+      U.uFogColor.value.lerp(ca.set(0x5a78a8).multiplyScalar(0.45 + 0.55 * dayAmt), st * 0.85);
+      U.uFogSun.value.lerp(U.uFogColor.value, st * 0.8);
+      U.uFogDensity.value *= 1 + st * 2.4;
+      U.uShadowK.value *= 1 - st * 0.5;
     }
 
     // sky objects follow the camera

@@ -9,7 +9,7 @@ import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { U } from './toon';
-import { Water } from './water';
+import { Water, SEA_U } from './water';
 
 export interface Quality { maxDpr: number; shadow: number; msaa: number }
 
@@ -84,6 +84,7 @@ export class Gfx {
     U.uCamDeepWater.value = this.camUnder && cy < CEIL ? 1 : 0;
     this.sky.update(env, cam, focus, dt);
     this.water.update(cam, env.time, this.camUnder);
+    SEA_U.uStorm.value.set(env.storm.x, env.storm.z, env.storm.r, env.storm.active ? env.storm.intensity : 0);
     this.water.setThrone(sea.throneMode === 'none' ? 0 : sea.throneR, sea.throneMode === 'flood');
 
     // layer visibility: don't draw the world you can't see

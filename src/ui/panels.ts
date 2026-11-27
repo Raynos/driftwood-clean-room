@@ -10,7 +10,7 @@ type PlaceId = (typeof PLACE_LIST)[number]['id'];
 const PLACES = PLACE_LIST as readonly (PlaceDef & { id: PlaceId })[];
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
-import { h, onTap, type Hud } from './hud';
+import { h, onTap, questMarker, type Hud } from './hud';
 
 type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -311,7 +311,7 @@ export class Panels {
     const here = (y: number) => (y < CEIL - 2) === lower;
     for (const n of g.quests.npcs) if (n.visible && here(n.pos.y) && n.marker && n.marker !== 'talk') dot(n.pos.x, n.pos.z, n.marker.startsWith('main') ? '#ffc83a' : n.marker === 'shop' ? '#7fe8ff' : '#9fe8ff', 3.4);
     const boat = g.systems.boat; if (boat && !lower) dot(boat.pos.x, boat.pos.z, '#ffffff', 4, true);
-    const q = g.quests.tracked(); if (q?.marker && here(q.marker.y)) dot(q.marker.x, q.marker.z, '#ffc83a', 5.5, true);
+    const q = g.quests.tracked(), qm = questMarker(g, q); if (qm && here(qm.y)) dot(qm.x, qm.z, '#ffc83a', 5.5, true);
     const pp = g.player.pos;
     if (here(pp.y)) { const [px, py] = P(pp.x, pp.z); x.save(); x.translate(px, py); x.rotate(Math.PI - g.player.yaw); x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.moveTo(0, -9 * dpr); x.lineTo(6.5 * dpr, 7 * dpr); x.lineTo(0, 3.5 * dpr); x.lineTo(-6.5 * dpr, 7 * dpr); x.closePath(); x.stroke(); x.fill(); x.restore(); }
     const env = g.world.env;

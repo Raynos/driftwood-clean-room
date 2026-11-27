@@ -23,6 +23,11 @@ import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { SeaLife } from '../render/seaLife';
+import { Traversal } from './traversal';
+import { SetPieces } from './setpieces';
+import { TraversalFx } from '../render/traversalFx';
+import { SetpieceFx } from '../render/setpieceFx';
+import { BossFx } from '../render/bossFx';
 
 const STEP = 1 / 60;
 
@@ -44,6 +49,11 @@ export class Game {
   readonly boatView: BoatView;
   readonly worldFx: WorldFx;
   readonly seaLife: SeaLife;
+  readonly traversal: Traversal;
+  readonly setPieces: SetPieces;
+  readonly traversalFx: TraversalFx;
+  readonly setpieceFx: SetpieceFx;
+  readonly bossFx: BossFx;
   readonly player: PlayerController;
   readonly progress: Progress;
   readonly combat: Combat;
@@ -117,9 +127,18 @@ export class Game {
 
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
+    const deps = { world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests, systems: this.systems };
+    this.setPieces = new SetPieces(deps);
+    this.onStep.push((dt) => this.setPieces.preStep(dt));
+    this.traversal = new Traversal(deps);
+    this.onStep.push((dt) => this.traversal.preStep(dt, this.intent));
     this.seaLife = new SeaLife(this.gfx.scene, this.world, this.vfx);
     this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
     { const lh = this.gfx.sites.find((s) => s.name === 'lighthouse')?.anchors.lamp; if (lh) this.worldFx.setLighthouse(lh); }
+    this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
+    this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
+    this.actors.place = (e, root) => this.bossFx.place(e, root);
+    this.setpieceFx = new SetpieceFx(this);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
     if (new URLSearchParams(location.search).has('new')) this.systems.reset();
@@ -177,8 +196,9 @@ export class Game {
     if (input.wheel) cam.zoom = Math.max(0.6, Math.min(1.6, cam.zoom + input.wheel * 0.001));
     if (input.pressed('jump')) this.jumpQ = true;
     if (input.pressed('dodge')) this.dodgeQ = true;
-    if (input.pressed('interact')) this.systems.interact();
-    if (input.pressed('whistle')) this.systems.whistle();
+    if (input.pressed('interact') && !this.setPieces.interact() && !this.traversal.interact()) this.systems.interact();
+    if (input.pressed('whistle')) this.traversal.whistle();
+    if (input.pressed('dive')) this.traversal.dive();
     if (input.pressed('potion')) this.systems.potion();
 
     // ---- fixed-step simulation
@@ -207,6 +227,8 @@ export class Game {
       this.combat.step(STEP);
       this.quests.step(STEP);
       this.systems.step(STEP);
+      this.setPieces.step(STEP);
+      this.traversal.step(STEP);
       this.cur.copy(player.pos);
       this.time += STEP;
     }
@@ -248,6 +270,10 @@ export class Game {
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);
+    this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
+    this.bossFx.update(raw, this.gfx.camera.position);
+    this.traversalFx.update(raw, this.gfx.camera.position);
+    this.setpieceFx.update(raw);
     for (const f of this.onFrame) f(raw, alpha);
     this.vfx.update(raw);
     this.gfx.frame(raw, this.rpos);

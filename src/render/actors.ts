@@ -93,6 +93,7 @@ function prop(key: string, f: () => THREE.BufferGeometry): THREE.Mesh {
   m.castShadow = true;
   return m;
 }
+const sat01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 let flameG: THREE.BufferGeometry | null = null;
 const flameGeo = () => (flameG ??= new Builder(31).octa(0.42, glowc(0xffd88a, 1.6), T(0, 0.75, 0, 0, 0, 0, 1, 1.9, 1)).octa(0.24, glowc(0xffffff, 1.8), T(0, 0.7, 0, 0, 0.8, 0, 1, 1.7, 1)).build());
 const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s); return s.b.build(); };
@@ -101,7 +102,18 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
   const I = T();
   const model = (it.data?.model as string | undefined) ?? '';
   switch (it.kind) {
-    case 'chest': return { obj: prop('chest', siteGeo((s) => s.chest(I, true))), glint: true, fire: false, bob: false };
+    case 'chest':
+      if (model === 'captainsChest') return { obj: prop('captainsChest', () => {
+        // the Marigold's strongbox: iron-bound, barnacled, a brass gull on the lid and gold showing at the seam
+        const s = new Site('cc'); s.chest(T(0, 0, 0, 0, 0, 0, 1.55), true);
+        const b = s.b;
+        for (const x of [-0.62, 0, 0.62]) b.box(0.1, 0.84, 0.9, 0x4a5266, T(x, 0.44, 0), { jitter: 0.03 });
+        b.box(1.6, 0.07, 0.07, glowc(0xffd24a, 0.7), T(0, 0.66, 0.44)).ico(0.13, 0, glowc(0xffe07a, 0.9), T(0, 0.62, 0.5)).box(0.5, 0.05, 0.16, 0xd9a03a, T(0, 0.98, 0.1, 0, 0, 0)).cone(0.07, 0.2, 4, 0xd9a03a, T(0, 1.0, 0.24, 1.3, 0, 0));
+        for (let i = 0; i < 9; i++) { const a = i * 2.4; b.cone(0.07, 0.1, 5, 0xc9c0d8, T(Math.cos(a) * 0.7, 0.12 + (i % 4) * 0.2, Math.sin(a) * 0.38, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2), { jitter: 0.03 }); }
+        b.ico(0.5, 1, 0xd9b26a, T(0.9, 0.02, 0.3, 0, 0, 0, 1, 0.3, 0.8), { jitter: 0.08 }).cyl(0.09, 0.09, 0.03, 7, glowc(0xffd24a, 0.6), T(0.85, 0.17, 0.3, 0.2, 0, 0.1)).cyl(0.09, 0.09, 0.03, 7, glowc(0xffd24a, 0.6), T(1.02, 0.14, 0.42, -0.3, 0, 0.2));
+        return b.build();
+      }), glint: true, fire: false, bob: false };
+      return { obj: prop('chest', siteGeo((s) => s.chest(I, true))), glint: true, fire: false, bob: false };
     case 'cache': return { obj: prop('cache', siteGeo((s) => s.chest(T(0, 0, 0, 0, 0, 0, 0.7), false))), glint: true, fire: false, bob: false };
     case 'bottle': return { obj: prop('bottle', () => new Builder(1).lathe([[0.001, 0], [0.1, 0.01], [0.11, 0.2], [0.04, 0.3], [0.04, 0.38], [0.001, 0.38]], 6, (p) => (p.y > 0.3 ? 0xc9a06a : glowc(0x7fffd8, 0.35)), T(0, 0.12, 0, 1.1, 0, 0.3), { jitter: 0.05 }).box(0.07, 0.12, 0.02, 0xfff4d8, T(0.02, 0.18, 0.06, 1.1, 0, 0.3)).build()), glint: true, fire: false, bob: true };
     case 'shell': return { obj: prop('shell', () => new Builder(2).cone(0.22, 0.42, 7, (p) => mixc(0xffe07a, 0xfff8d8, p.y * 2.4), T(0, 0.14, 0, 1.2, 0.4, 0), { jitter: 0.07 }).ico(0.09, 0, glowc(0xfff0a0, 0.6), T(0.0, 0.1, -0.05)).build()), glint: true, fire: false, bob: true };
@@ -112,7 +124,16 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
     case 'campfire': return { obj: prop('campfire', siteGeo((s) => s.campfire(I))), glint: false, fire: true, bob: false };
     case 'lever': return { obj: prop('lever', () => new Builder(3).box(0.5, 0.3, 0.5, 0x6a6460, T(0, 0.15, 0), { jitter: 0.06 }).cyl(0.04, 0.04, 0.9, 5, 0x7a5a3c, T(0, 0.25, 0, 0.5, 0, 0)).ico(0.1, 0, 0xd9483a, T(0, 1.05, 0.43)).build()), glint: true, fire: false, bob: false };
     case 'door': return { obj: prop('door', () => new Builder(4).box(2.2, 3.0, 0.3, 0x6a4a34, T(0, 1.5, 0), { jitter: 0.06 }).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 0.9, 0)).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 2.2, 0)).ico(0.16, 0, 0xffd24a, T(0.7, 1.5, 0.2)).build()), glint: false, fire: false, bob: false };
-    case 'lamp': return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
+    case 'lamp':
+      if (model === 'lighthouseLamp') return { obj: prop('lighthouseLamp', () => {
+        // a brass cradle with an empty ring where the lens goes
+        const b = new Builder(41);
+        b.cyl(0.9, 1.1, 0.35, 8, 0x8a6a34, I, { jitter: 0.04 }).cyl(0.22, 0.3, 1.3, 6, 0xd9a03a, T(0, 0.35, 0), { jitter: 0.04 }).cyl(0.6, 0.3, 0.25, 8, 0xb8862a, T(0, 1.55, 0), { jitter: 0.04 });
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.box(0.07, 1.5, 0.07, 0xd9a03a, T(Math.cos(a) * 0.62, 2.5, Math.sin(a) * 0.62), { jitter: 0.02 }); }
+        b.lathe([[0.7, 3.25], [0.75, 3.35], [0.4, 3.75], [0.001, 3.9]], 8, 0xc23a3a, I, { jitter: 0.04 }).lathe([[0.66, 1.75], [0.7, 1.85], [0.66, 1.9]], 8, 0xffd870, I);
+        return b.build();
+      }), glint: true, fire: false, bob: false };
+      return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
     case 'net': return { obj: prop('net', () => { const b = new Builder(5); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.tube([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(Math.cos(a) * 1.3, 1.5, Math.sin(a) * 1.3), new THREE.Vector3(Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9)], 0.035, 0.035, 3, 0xe8dcc0); } for (const y of [0.6, 1.4, 2.1]) b.lathe([[1.1 - Math.abs(y - 1.4) * 0.35, y], [1.14 - Math.abs(y - 1.4) * 0.35, y + 0.05]], 6, 0xd9c9a0); b.ico(0.16, 0, 0xd9483a, T(0, 2.7, 0)); return b.build(); }), glint: true, fire: false, bob: false };
     case 'throne': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
     case 'forge': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
@@ -120,6 +141,14 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
       if (model === 'buoy') return { obj: prop('buoy', () => new Builder(6).ico(0.45, 1, (p) => (p.y > 0 ? 0xd9483a : 0xffffff), T(0, 0, 0), { jitter: 0.05 }).cyl(0.03, 0.03, 0.9, 4, 0x3a3a48, T(0, 0.3, 0)).octa(0.1, glowc(0xffe07a, 1.2), T(0, 1.25, 0)).build()), glint: true, fire: false, bob: true };
       const id = it.id;
       if (model === 'gullNest') return { obj: prop('gullNest', () => { const b = new Builder(12); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283 + (i % 3) * 0.2, r = 0.5 + (i % 2) * 0.08; b.box(0.07, 0.07, 0.75, i % 3 ? WOOD.drift : WOOD.dark, T(Math.cos(a) * r, 0.1 + (i % 4) * 0.06, Math.sin(a) * r, 0.1 * ((i % 3) - 1), -a + 0.35, 0), { jitter: 0.03 }); } b.cyl(0.5, 0.36, 0.14, 8, 0xc8a878, T(0, 0.05, 0), { jitter: 0.04 }); b.box(0.5, 0.05, 0.62, 0xf4ead0, T(0.05, 0.3, 0, 0.15, 0.4, 0.1), { jitter: 0.05 }).box(0.34, 0.05, 0.44, 0xd9483a, T(-0.1, 0.34, 0.1, -0.1, 1.1, 0.12), { jitter: 0.04 }); b.ico(0.11, 1, 0xfff8ea, T(0.22, 0.28, -0.2, 0, 0, 0, 1, 1.25, 1)); b.ico(0.1, 1, 0xdff4f0, T(-0.2, 0.27, -0.18, 0, 0, 0, 1, 1.25, 1)); return b.build(); }), glint: true, fire: false, bob: false };
+      if (model === 'giantClam') return { obj: prop('giantClam', () => {
+        const b = new Builder(42), rim = (p: THREE.Vector3) => mixc(0x8a6ab8, 0xf0d8ff, sat01(Math.hypot(p.x, p.z) / 1.3));
+        b.ico(1.25, 1, rim, T(0, 0.3, 0, 0, 0, 0, 1, 0.32, 0.9), { jitter: 0.07 });
+        b.ico(1.25, 1, rim, T(0, 1.0, -0.62, -0.95, 0, 0, 1, 0.3, 0.9), { jitter: 0.07 });
+        for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.33; b.cone(0.16, 0.34, 4, 0xfff0fa, T(x, 0.5, 0.78 - Math.abs(x) * 0.28, 0.5, 0, 0), { jitter: 0.03 }); }
+        b.ico(0.6, 1, 0xff9ad8, T(0, 0.5, -0.05, 0, 0, 0, 1.3, 0.35, 1), { jitter: 0.06 }).ico(0.3, 1, glowc(0xffffff, 1.1), T(0, 0.82, 0.05), { jitter: 0.01 });
+        return b.build();
+      }), glint: true, fire: false, bob: false };
       if (model === 'emberHeart') return { obj: prop('emberHeart', () => new Builder(13).octa(0.34, glowc(0xff6a2a, 1.3), T(0, 0.9, 0, 0, 0, 0, 1, 1.35, 1)).octa(0.2, glowc(0xffe07a, 1.6), T(0, 0.9, 0, 0, 0.8, 0, 1, 1.5, 1)).cyl(0.5, 0.65, 0.3, 7, 0x2a2228, T(0, 0.15, 0), { jitter: 0.05 }).build()), glint: true, fire: false, bob: false };
       if (id.startsWith('plank')) return { obj: prop('plank', () => new Builder(7).box(0.34, 0.08, 1.7, WOOD.drift, T(0, 0.1, 0, 0, 0.3, 0.05), { jitter: 0.07 }).box(0.3, 0.08, 1.4, WOOD.pale, T(0.2, 0.18, 0.1, 0, -0.5, -0.04), { jitter: 0.07 }).build()), glint: true, fire: false, bob: false };
       if (id.startsWith('oyster') || id.startsWith('clam')) return { obj: prop('oyster', () => new Builder(8).ico(0.3, 1, 0xb9a7c9, T(0, 0.08, 0, 0, 0, 0, 1, 0.3, 0.85), { jitter: 0.07 }).ico(0.3, 1, 0xd8c8e8, T(0, 0.24, -0.14, -0.7, 0, 0, 1, 0.28, 0.85), { jitter: 0.07 }).ico(0.09, 1, glowc(0xffffff, 0.8), T(0, 0.17, 0.04)).build()), glint: true, fire: false, bob: false };
@@ -153,6 +182,8 @@ const PROJ_COLORS: Record<string, [number, number]> = {
 export class Actors {
   readonly group = new THREE.Group();
   private enemies = new Map<number, EnemyView>();
+  /** lets a bespoke boss view move the rig away from where the sim keeps the body */
+  place: ((e: EnemyState, root: THREE.Object3D) => void) | null = null;
   private npcs = new Map<string, NpcView>();
   private items = new Map<string, ItemView>();
   private projs = new Map<number, ProjView>();
@@ -256,6 +287,7 @@ export class Actors {
         sc *= Math.max(0.001, 1 - (e.deadT - 0.75) * 5);
       }
       v.root.scale.setScalar(sc);
+      if (e.boss && this.place) this.place(e, v.root);
       if (v.human) {
         const h = v.human;
         if (s.atk) h.setAttack(s.atk === 'quick' && v.slashAlt ? 'slash2' : HUMAN_ATK[s.atk] ?? 'slash1', s.atkPhase, s.atkU); else h.clearAttack();

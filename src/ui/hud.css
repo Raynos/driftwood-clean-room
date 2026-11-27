@@ -104,6 +104,8 @@
 .touch.port .b-swap { --w: 42px; --r: 32px; --b: 250px; }
 .touch.port .b-whistle { --w: 44px; --r: 176px; --b: 120px; }
 .touch.port .b-down { --w: 50px; --r: 176px; --b: 120px; }
+.touch.port .b-dive { --w: 50px; --r: 176px; --b: 120px; }
+.touch.port.swim .b-whistle { --r: 176px; --b: 182px; }
 .touch.port .b-barrel { --w: 54px; --r: 108px; --b: 140px; }
 .touch.port .b-boost { --w: 78px; --r: 22px; --b: 82px; }
 .touch.port .fire2 { --w: 62px; --b: 260px; }
@@ -118,7 +120,8 @@
 .touch.land .b-ranged { --w: 50px; --r: 96px; --b: 164px; }
 .touch.land .b-potion { --w: 48px; --r: 196px; --b: 24px; }
 .touch.land .b-swap { --w: 40px; --r: 34px; --b: 196px; }
-.touch.land .b-whistle, .touch.land .b-down { --w: 44px; --r: 184px; --b: 88px; }
+.touch.land.swim .b-whistle { --r: 184px; --b: 142px; }
+.touch.land .b-whistle, .touch.land .b-down, .touch.land .b-dive { --w: 44px; --r: 184px; --b: 88px; }
 .touch.land .b-barrel { --w: 50px; --r: 112px; --b: 96px; }
 .touch.land .b-boost { --w: 74px; --r: 32px; --b: 34px; }
 .touch.land .fire2 { --w: 58px; --b: 150px; }
@@ -144,7 +147,7 @@
 .desk .ab .cd { border-radius: inherit; }
 .desk .ab .key { display: grid; position: absolute; left: 50%; bottom: calc(var(--s) * -9px); transform: translateX(-50%); min-width: calc(var(--s) * 22px); height: calc(var(--s) * 15px); padding: 0 4px; place-items: center; font-size: calc(var(--s) * 9px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
 .desk .ab .bi { inset: 13%; }
-.desk .b-attack, .desk .b-fire { --r: 116px; } .desk .b-skill, .desk .b-barrel { --r: 58px; } .desk .b-ranged { --r: 0px; } .desk .b-potion { --r: -58px; } .desk .b-swap { --r: -116px; } .desk .b-whistle { --r: -174px; }
+.desk .b-attack, .desk .b-fire { --r: 116px; } .desk .b-skill, .desk .b-barrel { --r: 58px; } .desk .b-ranged { --r: 0px; } .desk .b-potion { --r: -58px; } .desk .b-swap { --r: -116px; } .desk .b-whistle, .desk .b-dive { --r: -174px; }
 .desk .b-jump, .desk .b-dodge, .desk .b-down, .desk .b-boost { display: none; }
 .desk .pf { left: 50%; top: auto; bottom: calc(var(--s) * 84px); transform: translateX(-50%); }
 .desk .pf .bar { width: calc(var(--s) * 300px); height: calc(var(--s) * 18px); }
@@ -254,7 +257,7 @@
 .aim .b-attack, .aim .b-skill, .aim .b-potion, .aim .b-whistle { display: none; }
 #ui:not(.aim) .b-fire, #ui:not(.aim) .fire2, #ui:not(.aim) .b-barrel { display: none; }
 #ui:not(.swim) .b-down { display: none; }
-.swim .b-whistle { display: none; }
+
 #ui:not(.sail) .b-boost { display: none; }
 .sail .b-attack, .sail .b-skill, .sail .b-dodge, .sail .b-swap, .sail .b-jump { display: none; }
 

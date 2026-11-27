@@ -31,3 +31,14 @@
 .ending .l1 { font-size: min(15vw, 11vh); } .ending .l2 { font-size: min(22vw, 16vh); color: #ffd86a; letter-spacing: 0.08em; }
 .ending .tag { font-size: min(3.8vw, 2.5vh); font-weight: 700; color: #f4f8ff; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); padding: 0 9vw; margin: 1vh 0 3vh; }
 .ending .play { font-size: min(5.4vw, 3.6vh); font-weight: 900; color: #1a2456; padding: 0.55em 1.6em; border-radius: 99px; background: linear-gradient(#ffe48a, #f6a52a); border: 3px solid #fff6dc; box-shadow: 0 6px 0 #a8482a, 0 12px 24px rgba(8, 12, 40, 0.5); }
+
+/* arrival intro */
+.intro { position: absolute; inset: 0; pointer-events: auto; z-index: 29; transition: opacity 0.9s ease-out; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro .cap { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 15%); padding: 0 9vw; text-align: center; font-size: min(4.6vw, 3vh); font-weight: 800; color: #fff6dc;
+  text-shadow: 0 2px 4px rgba(8, 12, 40, 0.9), 0 0 16px rgba(8, 12, 40, 0.8); animation: capin 4.6s ease both; }
+@keyframes capin { 0% { opacity: 0; transform: translateY(14px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.intro .flash { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity 0.22s ease-in; }
+.intro .flash.on { opacity: 1; }
+.intro.out .flash { opacity: 1; }
+.intro .skip { position: absolute; right: calc(var(--sr, 0px) + 16px); top: calc(var(--st) + 16px); font-size: 13px; font-weight: 700; color: #e8eeff; padding: 7px 14px; border-radius: 99px; background: rgba(14, 18, 42, 0.45); border: 1.5px solid rgba(255, 244, 214, 0.4); }

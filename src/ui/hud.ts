@@ -63,6 +63,7 @@ export class Hud {
   menuOpen = false;
   /** hide everything for cinematics */
   cine = false;
+  private hintT = 3; private hintLast: string | null = null;
   onShop: ((shopId: string) => void) | null = null;
   onMenu: ((which: 'bag' | 'map' | 'journal' | 'menu') => void) | null = null;
 
@@ -123,6 +124,7 @@ export class Hud {
     B('potion', 'potion', 'coconut', '', 'R', false, true, true);
     B('swap', 'swap', 'ui-swap', '', 'Tab');
     B('whistle', 'whistle', 'ui-whistle', '', 'X');
+    B('dive', 'dive', 'ui-dive', '', 'Z');
     B('down', 'down', 'ui-down');
     B('barrel', 'barrel', 'ui-barrel-air', '', 'G');
     B('boost', 'sprint', 'ui-sail');
@@ -332,7 +334,8 @@ export class Hud {
     for (const n of g.quests.npcs) if (n.visible && Math.abs(n.pos.y - p.y) < 40) dot(n.pos.x, n.pos.z, n.marker === 'main' || n.marker === 'main_turnin' ? '#ffc83a' : n.marker === 'quest' || n.marker === 'turnin' ? '#9fe8ff' : '#ffffff', n.marker && n.marker !== 'talk' ? 6 : 3.4);
     if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 6, true, 1);
     const q = g.quests.tracked();
-    if (q?.marker) dot(q.marker.x, q.marker.z, '#ffc83a', 7.5, true, 1);
+    const qm = questMarker(g, q);
+    if (qm) dot(qm.x, qm.z, '#ffc83a', 7.5, true, 1);
     // the hero
     x.save(); x.translate(W / 2, W / 2); x.rotate(Math.PI - g.player.yaw);
     x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill();
@@ -354,8 +357,12 @@ export class Hud {
     root.classList.toggle('sail', pl.mode === 'sail' || pl.mode === 'ride');
     root.classList.toggle('talk', talking);
     root.classList.toggle('menu', this.menuOpen);
-    root.classList.toggle('cine', this.cine || sys.dead);
-    g.input.blocked = talking || this.menuOpen || sys.dead || this.cine;
+    const cine = this.cine || g.setpieceFx.cine;
+    root.classList.toggle('cine', cine || sys.dead);
+    g.input.blocked = talking || this.menuOpen || sys.dead || cine;
+    while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
+    // traversal hints (lost in the Dry Deep, vents, the manta whistle)
+    if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); this.hintLast = hint; }
     A.locked = g.input.blocked;
 
     // ---- player frame
@@ -408,7 +415,7 @@ export class Hud {
     } else this.tgE = null;
 
     // ---- prompt
-    const pr = talking || sys.dead || this.menuOpen ? null : sys.prompt;
+    const pr = talking || sys.dead || this.menuOpen || cine ? null : g.setPieces.prompt ?? (g.setPieces.maelstrom.phase !== 'idle' ? null : sys.prompt);
     const ps = pr ? pr.kind + pr.id + pr.verb + pr.label : '';
     if (ps !== this.promptSig) {
       this.promptSig = ps;
@@ -435,7 +442,8 @@ export class Hud {
     if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
     this.btn.ranged.el.classList.toggle('hide', !P.ranged);
     this.btn.swap.el.classList.toggle('hide', P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length < 2);
-    this.btn.whistle.el.classList.toggle('hide', !P.has('boat') || pl.mode === 'sail');
+    this.btn.whistle.el.classList.toggle('hide', pl.mode === 'sail' || pl.mode === 'ride' || (pl.mode === 'swim' ? !P.has('mantaWhistle') : !P.has('boat')));
+    this.btn.dive.el.classList.toggle('hide', !g.traversal.canBell);
     this.btn.barrel.el.classList.toggle('hide', P.ranged !== 'flintlock');
     if (A.aimMode) {
       const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
@@ -473,7 +481,7 @@ export class Hud {
   }
 
   private marker(q: QuestView | null): void {
-    const g = this.g, m = q?.marker;
+    const g = this.g, m = questMarker(g, q);
     if (!m || g.quests.dialog || this.menuOpen) { this.wm.classList.add('hide'); return; }
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
     const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
@@ -508,4 +516,11 @@ export class Hud {
       n.el.style.opacity = String(k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
     }
   }
+}
+
+/** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */
+export function questMarker(g: Game, q: { id: string; marker?: { x: number; y: number; z: number } | null } | null | undefined): { x: number; y: number; z: number } | null {
+  if (!q) return null;
+  if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
+  return q.marker ?? null;
 }

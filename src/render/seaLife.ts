@@ -124,7 +124,7 @@ export class SeaLife {
           let x: number, z: number;
           if (escort) { x = focus.x + hx * (d.ahead + sp * 0.9) + -hz * d.side * (5 + Math.random() * 5); z = focus.z + hz * (d.ahead + sp * 0.9) + hx * d.side * (5 + Math.random() * 5); d.yaw = Math.atan2(hx, hz) + d.side * -0.12; }
           else { const a = Math.random() * 6.283, r = 30 + Math.random() * 40; x = cam.position.x + Math.sin(a) * r; z = cam.position.z + Math.cos(a) * r; d.yaw = a + 1.6; }
-          if (this.openSea(x, z, 5)) { d.x = x; d.z = z; d.t = 0; d.splashed = false; this.vfx.splash(x, S.surfaceAt(x, z), z, 0.8); }
+          if (this.openSea(x, z, 5) && this.openSea(x + Math.sin(d.yaw) * 11, z + Math.cos(d.yaw) * 11, 4)) { d.x = x; d.z = z; d.t = 0; d.splashed = false; this.vfx.splash(x, S.surfaceAt(x, z), z, 0.8); }
           d.wait = escort ? 1.2 + Math.random() * 1.6 : 2 + Math.random() * 3;
         }
       } else {

@@ -25,7 +25,7 @@ const COLUMN_FRAG = /* glsl */ `varying vec2 vUv; varying vec3 vW;
     #include <colorspace_fragment>
   }`;
 
-function columnMat(a: number, b: number, len: number, dir: number, cols: number, alpha: number): THREE.ShaderMaterial {
+export function columnMat(a: number, b: number, len: number, dir: number, cols: number, alpha: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COLUMN_VERT, fragmentShader: COLUMN_FRAG,
     uniforms: { uT: { value: 0 }, uDir: { value: dir }, uLen: { value: len }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uAlpha: { value: alpha }, uCols: { value: cols } },

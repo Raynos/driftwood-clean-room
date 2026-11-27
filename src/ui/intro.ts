@@ -1,0 +1,93 @@
+// The arrival: you sail in on a small boat, a swell throws you at the beach, and the game begins.
+
+import * as THREE from 'three';
+import type { Game } from '../game/game';
+import { BoatView } from '../render/boatView';
+import { PT } from '../render/vfx';
+import { h, onTap, type Hud } from './hud';
+import './title.css';
+
+const sstep = (t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+
+export function playIntro(g: Game, hud: Hud, done: () => void): void {
+  const p = g.player.pos.clone(), w = g.world;
+  // seaward: the bearing with the most deep water in front of the beach
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    let sum = 0;
+    for (const d of [25, 45, 70, 95]) sum += Math.max(-12, w.groundAt(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 400));
+    if (sum < bd) { bd = sum; best = a; }
+  }
+  const dx = Math.sin(best), dz = Math.cos(best);
+  // run in from 95 m out until the keel would touch
+  let land = 6;
+  for (let d = 95; d > 2; d -= 1) if (w.groundAt(p.x + dx * d, p.z + dz * d, 400) > -0.7) { land = d + 1.5; break; }
+  const D0 = 95, SPEED = 13.5, T1 = (D0 - land) / SPEED, T2 = T1 + 1.5;
+  const yaw = Math.atan2(-dx, -dz);
+
+  const view = new BoatView(g.vfx, g.gfx.scene, (x, z) => w.sea.surfaceAt(x, z));
+  g.gfx.scene.add(view.root);
+  const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ');
+  const boat = {
+    pos, quat, yaw, speed: SPEED, sailAmount: 1, wake: 1, bigSail: false, grounded: false, airborne: false,
+    local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); },
+  };
+  const el = h('h intro', '<div class="cap">Three days out from anywhere, with a driftwood sword and a bad map…</div><div class="flash"></div><div class="skip">Skip</div>', g.ui);
+  el.dataset.ui = '';
+  const flash = el.querySelector('.flash') as HTMLElement;
+  hud.cine = true;
+  g.heroMoveOverride = 'sail';
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), shot = { pos: camPos, look: camLook, fov: 60 }, seat = new THREE.Vector3(), tmp = new THREE.Vector3();
+  let t = 0, live = true, hit = false, ended = false;
+
+  const finish = () => {
+    if (ended) return;
+    ended = true; live = false;
+    g.heroMoveOverride = null; g.cam.shot = null; hud.cine = false;
+    // you come to on the sand where she struck, looking up the beach
+    { let d = land; while (d > 1 && w.groundAt(p.x + dx * d, p.z + dz * d, 400) < 1.1) d -= 0.5; const bx = p.x + dx * d, bz = p.z + dz * d; g.player.teleport(bx, w.groundAt(bx, bz, 400) + 0.1, bz, yaw); g.cam.snapBehind(yaw); }
+    g.gfx.scene.remove(view.root);
+    view.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry) m.geometry.dispose(); });
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 900);
+    done();
+  };
+  onTap(el.querySelector('.skip') as HTMLElement, () => { flash.classList.add('on'); setTimeout(finish, 180); });
+
+  g.onFrame.push((dt) => {
+    if (!live) return;
+    t += dt;
+    const port = innerHeight > innerWidth;
+    const k = Math.min(1, t / T1), d = D0 - (D0 - land) * k;
+    const x = p.x + dx * d, z = p.z + dz * d;
+    const y0 = w.sea.surfaceAt(x, z), yf = w.sea.surfaceAt(x - dx * 2.5, z - dz * 2.5), yb = w.sea.surfaceAt(x + dx * 2.5, z + dz * 2.5);
+    const crash = sstep((t - T1) / 0.45);
+    pos.set(x, y0 + 0.05 + crash * 0.5, z);
+    eul.set(-Math.atan2(yf - yb, 5) * 0.8 - crash * 0.42 + Math.sin(t * 2.1) * 0.03, yaw + crash * 0.5, Math.sin(t * 1.7) * 0.07 + crash * 0.5);
+    quat.setFromEuler(eul);
+    boat.speed = t < T1 ? SPEED : 0; boat.grounded = t >= T1;
+    view.update(dt, boat, Math.sin(t * 0.8) * 0.2, true);
+    // the hero rides the helm until the crash throws them clear
+    boat.local(-1.0, 0, 0.45, seat);
+    const hr = g.hero.root;
+    hr.visible = true;
+    hr.position.copy(seat); hr.rotation.set(0, yaw, 0);
+    if (t < T1 && Math.random() < dt * 26) { boat.local(2.3, (Math.random() - 0.5) * 1.6, 0.2, tmp); g.vfx.p(PT.drop, tmp.x, tmp.y, tmp.z, dx * 2 + (Math.random() - 0.5) * 3, 2.5 + Math.random() * 2.5, dz * 2 + (Math.random() - 0.5) * 3, 0.7, 0xffffff, 0.14, 0.03, -14, 0.4, false); }
+    if (t >= T1 && !hit) {
+      hit = true;
+      g.cam.shake(0.9);
+      g.bus.emit('sfx', { name: 'splash_big', vol: 1 });
+      g.vfx.splash(x - dx * 2, y0, z - dz * 2, 2.6);
+      g.vfx.dust(x - dx * 3, y0 + 0.2, z - dz * 3, 10, 0.5);
+      setTimeout(() => flash.classList.add('on'), 260);
+    }
+    // camera: a long chase that swings from the quarter to the beam as the island grows
+    const sw = sstep(k), side = (port ? 3.2 : 7) - sw * 1.2, back = (port ? 11.5 : 9) - sw * 3, up = 3.6 - sw * 1.2;
+    camPos.set(x + dx * back - dz * side, Math.max(y0 + 1.2, y0 + up), z + dz * back + dx * side);
+    camLook.set(x - dx * (port ? 9 : 16) - dz * (port ? 0.6 : 0), y0 + (port ? 6.2 : 4.2) - sw * 1.6, z - dz * (port ? 9 : 16) + dx * (port ? 0.6 : 0));
+    shot.fov = (port ? 74 : 56) + sstep((t - T1 + 0.5) / 0.5) * 8;
+    g.cam.shot = shot;
+    if (t > T2) finish();
+  });
+}
