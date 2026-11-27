@@ -65,7 +65,7 @@ export interface Pad { x: number; z: number; r: number; blend: number; y: number
 export const PADS: Pad[] = [
   // upper world
   { x: -70, z: 103, r: 9, blend: 7, y: 2.4, layer: 'upper' },      // Castaway Camp
-  { x: -93, z: 80, r: 5, blend: 6, y: 25, layer: 'upper' },        // Driftwood lookout
+  { x: -93, z: 80, r: 5, blend: 8, y: 15, layer: 'upper' },        // Driftwood lookout
   { x: -172, z: 52, r: 15, blend: 6, y: -2.6, layer: 'upper' },    // the Marigold wreck floor
   { x: -125, z: -140, r: 7, blend: 5, y: 32, layer: 'upper' },     // lighthouse
   { x: -224, z: -4, r: 9, blend: 6, y: 4, layer: 'upper' },        // Stiltwick landing

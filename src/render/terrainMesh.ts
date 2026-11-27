@@ -1,0 +1,282 @@
+// Terrain meshes: faceted, vertex-coloured chunks for the upper islands, their hanging
+// roots, and the Dry Deep floor. One flat colour per triangle, painted by biome.
+
+import * as THREE from 'three';
+import { CEIL, CELL, EXTENT, ISLE_LIST, MAELSTROM, PLACES, THRONE, TRENCH } from '../world/layout';
+import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise';
+import type { Terrain } from '../world/terrain';
+import { toonMaterial } from './toon';
+
+const c = (hex: number) => new THREE.Color(hex);
+const P = {
+  sand: c(0xf7e2a0), sandWet: c(0xd8b676), sandWhite: c(0xfff3d2), sandBlack: c(0x55484b), sandPink: c(0xf6cdb0),
+  grass: c(0x93d94a), grass2: c(0x62c24f), grassDry: c(0xc4d657), jungle: c(0x2fa35a), jungle2: c(0x1f8a5c), moss: c(0x6fae52),
+  rock: c(0xd9a878), rock2: c(0xb07a5c), rockWarm: c(0xc2a184), chalk: c(0xf3ede0), chalk2: c(0xd9d0c4),
+  slate: c(0x6c6878), slate2: c(0x514d60), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
+  cobble: c(0xc9b79a), dirt: c(0xa9825a),
+  bedSand: c(0xefe6b4), bedGreen: c(0xa9c79b), bedRock: c(0x5f7d8f), bedDeep: c(0x3d5a7a),
+  coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
+  root: c(0x4b4465), root2: c(0x362f4f), rootMoss: c(0x3f8f86), rootTip: c(0x7ad6d0),
+  // the Dry Deep
+  dSand: c(0x8d8fca), dSand2: c(0x7477b8), dRock: c(0x3c3a6c), dRock2: c(0x2a2852), dPearl: c(0xdcd6ec), dPearl2: c(0xb9b3d8),
+  dKelp: c(0x2c6a67), dKelp2: c(0x1f4f58), dBone: c(0xcfc8da), dAsh: c(0x33293a), dEmber: c(0x8a3524), dHollow: c(0x2b1f4d), dHollow2: c(0x47307a),
+  dGlass: c(0x8fd8f0), dFalls: c(0x6fa9d6), dKelpShelf: c(0x46643a), dKelpShelf2: c(0x2f4a36), dWood: c(0x6d5a58), dKeep: c(0x4d5373),
+};
+
+const tmp = new THREE.Color();
+const tmp2 = new THREE.Color();
+const isleIdx = (id: string) => ISLE_LIST.findIndex((i) => i.id === id);
+const IS = {
+  driftwood: isleIdx('driftwood'), sands: isleIdx('sands'), wreck: isleIdx('wreck'), stiltwick: isleIdx('stiltwick'), lighthouse: isleIdx('lighthouse'),
+  shoals: isleIdx('shoals'), port: isleIdx('port'), skull: isleIdx('skull'), ember: isleIdx('ember'), atoll: isleIdx('atoll'), mossback: isleIdx('mossback'),
+  teeth: isleIdx('teeth'), stormwatch: isleIdx('stormwatch'),
+};
+
+function mix3(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
+  return out.copy(a).lerp(b, saturate(t));
+}
+
+/** Rock colour for a steep upper-world face. */
+function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Color): THREE.Color {
+  const n1 = fbm(x / 23, z / 23, 3, 7);
+  const n2 = vnoise(x / 6.5, z / 6.5, 9);
+  let rockA = P.rock, rockB = P.rock2;
+  if (h < -3.4) { rockA = P.bedRock; rockB = P.bedDeep; }
+  else if (isle === IS.lighthouse) { rockA = P.chalk; rockB = P.chalk2; }
+  else if (isle === IS.ember) { rockA = h > 150 ? P.basalt : P.ash; rockB = h > 90 ? P.lavaRock : P.rust; }
+  else if (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch) { rockA = P.slate; rockB = P.slate2; }
+  else if (isle === IS.port) { rockA = P.rockWarm; rockB = P.rock; }
+  else if (isle === IS.mossback) { rockA = P.rock2; rockB = P.moss; }
+  // crisp strata: light and dark beds
+  const band = smoothstep(0.35, 0.65, Math.sin(h * 0.9 + n1 * 3) * 0.5 + 0.5);
+  return mix3(out, rockA, rockB, band * 0.75 + n2 * 0.25);
+}
+
+function lowerRock(x: number, z: number, h: number, out: THREE.Color): THREE.Color {
+  const n1 = fbm(x / 27, z / 27, 3, 71);
+  if (h > CEIL) return out.copy(P.bedRock);
+  return mix3(out, P.dRock, P.dRock2, Math.sin(h * 0.4 + n1 * 5) * 0.5 + 0.5);
+}
+
+/** Ground colour of an upper-world vertex. h = height, ny = normal.y (1 flat). */
+function upperColor(x: number, z: number, h: number, ny: number, isle: number, out: THREE.Color): THREE.Color {
+  const n1 = fbm(x / 23, z / 23, 3, 7);
+  const n2 = vnoise(x / 6.5, z / 6.5, 9);
+  const steep = 1 - smoothstep(0.56, 0.72, ny + n2 * 0.03);
+  // --- sea bed
+  if (h < -3.4) {
+    const d = -h;
+    mix3(out, P.bedSand, P.bedGreen, smoothstep(6, 26, d) + n1 * 0.25);
+    out.lerp(P.bedRock, saturate(smoothstep(22, 50, d)));
+    out.lerp(P.bedDeep, smoothstep(45, 78, d));
+    if (isle === IS.atoll && d < 30 && steep < 0.5) {
+      // coral gardens: patches of colour
+      const k = fbm(x / 9, z / 9, 3, 33);
+      const pick = hash2(Math.floor(x / 7 + n2), Math.floor(z / 7 - n2), 5);
+      if (k > 0.08) {
+        const cc = pick < 0.22 ? P.coralPink : pick < 0.44 ? P.coralOrange : pick < 0.62 ? P.coralPurple : pick < 0.8 ? P.coralYellow : P.coralTeal;
+        out.lerp(cc, smoothstep(0.08, 0.3, k) * 0.85);
+      }
+    } else if (isle === IS.ember) out.lerp(P.basalt, 0.55);
+    else if (isle === IS.wreck || isle === IS.teeth) out.lerp(P.slate, 0.4);
+    return out;
+  }
+  // --- ground
+  let sandC = P.sand;
+  if (isle === IS.atoll) sandC = P.sandWhite;
+  else if (isle === IS.ember) sandC = P.sandBlack;
+  else if (isle === IS.mossback) sandC = P.sandPink;
+  if (h < 1.1) {
+    mix3(out, P.sandWet, sandC, smoothstep(-1.5, 1.1, h) * 0.6 + n2 * 0.08);
+    if (isle === IS.ember) out.lerp(P.basalt, 0.5);
+    if (isle === IS.wreck || isle === IS.shoals) out.lerp(P.slate, isle === IS.wreck ? 0.55 : 0.2 + 0.3 * saturate(n1 * 2));
+  } else {
+    const beachTop = isle === IS.atoll ? 9 : isle === IS.sands ? 9 : 2.6 + n1 * 1.2;
+    let g1 = P.grass, g2 = P.grass2;
+    if (isle === IS.mossback) { g1 = P.jungle; g2 = P.jungle2; }
+    else if (isle === IS.ember) { g1 = h > 50 ? P.ash : P.jungle2; g2 = h > 110 ? P.basalt : h > 40 ? P.rust : P.jungle; }
+    else if (isle === IS.lighthouse) { g1 = P.grass; g2 = P.grassDry; }
+    else if (isle === IS.port) { g1 = P.cobble; g2 = h > 12 ? P.grass2 : P.rockWarm; }
+    else if (isle === IS.skull || isle === IS.teeth || isle === IS.stormwatch) { g1 = P.slate; g2 = P.moss; }
+    else if (isle === IS.stiltwick) { g1 = P.rock; g2 = P.moss; }
+    mix3(tmp, g1, g2, n1 * 0.9 + 0.5 + n2 * 0.25);
+    mix3(out, sandC, tmp, smoothstep(beachTop - 0.5, beachTop + 0.9, h + n2 * 0.5));
+  }
+  // sun-bleach the heights a little
+  out.multiplyScalar(0.93 + 0.1 * saturate(h / 60) + n2 * 0.04);
+  return out;
+}
+
+function rootColor(x: number, z: number, y: number, ny: number, out: THREE.Color): THREE.Color {
+  const n = fbm(x / 11, z / 11, 3, 61);
+  const depth = saturate((CEIL - y) / 55);
+  mix3(out, P.root, P.root2, n + 0.5);
+  out.lerp(P.rootMoss, saturate(0.5 - depth) * 0.6 * saturate(n * 2 + 0.6));
+  out.lerp(P.rootTip, smoothstep(0.55, 0.95, depth) * 0.55);
+  return out;
+}
+
+const placeW = (x: number, z: number, id: string, extra = 0): number => {
+  const p = (PLACES as readonly { id: string; x: number; z: number; r: number }[]).find((q) => q.id === id)!;
+  return 1 - smoothstep(p.r * 0.55 + extra, p.r * 1.15 + extra, Math.hypot(x - p.x, z - p.z));
+};
+
+/** Colour of a Dry Deep face. */
+function lowerColor(x: number, z: number, h: number, ny: number, out: THREE.Color): THREE.Color {
+  const n1 = fbm(x / 27, z / 27, 3, 71);
+  const n2 = vnoise(x / 7, z / 7, 73);
+  const steep = 1 - smoothstep(0.6, 0.82, ny);
+  // above the ceiling: the trench massif top is sea bed (Kelpwood Shelf)
+  if (h > CEIL) {
+    mix3(out, P.dKelpShelf, P.dKelpShelf2, n1 + 0.5);
+    return out;
+  }
+  mix3(out, P.dSand, P.dSand2, n1 + 0.5 + n2 * 0.2);
+  let w: number;
+  if ((w = placeW(x, z, 'dunes')) > 0) out.lerp(n2 > 0 ? P.dPearl : P.dPearl2, w * 0.9);
+  if ((w = placeW(x, z, 'kelpwood')) > 0) out.lerp(n1 > 0 ? P.dKelp : P.dKelp2, w * 0.85);
+  if ((w = placeW(x, z, 'falls')) > 0) out.lerp(P.dFalls, w * 0.55);
+  if ((w = placeW(x, z, 'bonefields')) > 0) out.lerp(P.dBone, w * 0.8);
+  if ((w = placeW(x, z, 'forge', 10)) > 0) { out.lerp(P.dAsh, w * 0.9); out.lerp(P.dEmber, w * saturate(ridged(x / 14, z / 14, 2, 77) - 0.72) * 3); }
+  if ((w = placeW(x, z, 'hollow')) > 0) out.lerp(n2 > 0.2 ? P.dHollow2 : P.dHollow, w * 0.9);
+  if ((w = placeW(x, z, 'quarry')) > 0) out.lerp(P.dGlass, w * (0.25 + 0.5 * saturate(n2)));
+  if ((w = placeW(x, z, 'fleet')) > 0) out.lerp(P.dWood, w * 0.45);
+  if ((w = placeW(x, z, 'lanternroot')) > 0) out.lerp(P.dPearl2, w * 0.5);
+  // the Throne: pale stone terraces
+  const dT = Math.hypot(x - THRONE.x, z - THRONE.z);
+  if (dT < 80) out.lerp(P.dPearl, (1 - smoothstep(60, 80, dT)) * (0.55 + 0.25 * Math.sin(dT * 1.05)));
+  const dM = Math.hypot(x - MAELSTROM.x, z - MAELSTROM.z);
+  if (dM < 60) out.lerp(P.dKeep, 1 - smoothstep(34, 60, dM));
+  // trench walls go dark
+  const e = Math.hypot((x - TRENCH.x) / TRENCH.rx, (z - TRENCH.z) / TRENCH.rz);
+  if (e < 1.5) out.lerp(P.dRock2, (1 - smoothstep(1.0, 1.5, e)) * 0.7);
+  out.multiplyScalar(0.92 + 0.14 * saturate((h + 245) / 120) + n2 * 0.04);
+  return out;
+}
+
+export interface TerrainMeshes {
+  upper: THREE.Group;
+  roots: THREE.Group;
+  lower: THREE.Group;
+  /** R16F texture of upper heights for the water shader */
+  heightTex: THREE.DataTexture;
+  material: THREE.Material;
+}
+
+const CHUNK = 40; // cells per chunk side
+
+export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
+  const n = T.n;
+  const mat = toonMaterial({ rim: 0.35 });
+  const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
+  upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
+  const col = new THREE.Color();
+  const X = (i: number) => T.origin + i * CELL;
+
+  const flush = (pos: number[], cols: number[], group: THREE.Group, cast: boolean) => {
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true;
+    m.castShadow = cast;
+    m.matrixAutoUpdate = false;
+    group.add(m);
+  };
+
+  // ---- colour per grid vertex (smooth blends between zones); lighting stays faceted
+  const vcol = (grid: Float32Array, kind: 0 | 1 | 2): Float32Array => {
+    const out = new Float32Array(n * n * 3);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      let h = grid[k];
+      if (kind === 0) { if (h <= CEIL - 30) continue; h = Math.max(h, CEIL); }
+      const i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, n - 1), j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, n - 1);
+      const gx = (grid[j * n + i1] - grid[j * n + i0]) / ((i1 - i0) * CELL), gz = (grid[j1 * n + i] - grid[j0 * n + i]) / ((j1 - j0) * CELL);
+      const ny = 1 / Math.sqrt(1 + gx * gx + gz * gz);
+      const x = X(i), z = X(j);
+      if (kind === 0) upperColor(x, z, h, ny, T.isle[k], col);
+      else if (kind === 1) rootColor(x, z, h, ny, col);
+      else lowerColor(x, z, h, ny, col);
+      out[k * 3] = col.r; out[k * 3 + 1] = col.g; out[k * 3 + 2] = col.b;
+    }
+    return out;
+  };
+  const colU = vcol(T.upper, 0), colR = vcol(T.root, 1), colL = vcol(T.lower, 2);
+
+  const rockC = new THREE.Color();
+  const tri = (pos: number[], cols: number[], src: Float32Array, grid: Float32Array | null, ia: number, ib: number, ic: number, floor: number, kind: 0 | 1 | 2, isle: number) => {
+    const ax = X(ia % n), az = X((ia / n) | 0), bx = X(ib % n), bz = X((ib / n) | 0), cx = X(ic % n), cz = X((ic / n) | 0);
+    const g = grid!;
+    const ay = Math.max(g[ia], floor), by = Math.max(g[ib], floor), cy = Math.max(g[ic], floor);
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    const j = 0.955 + 0.09 * hash2(ia + ib, ic * 7 + ib, 91);
+    let r0 = src[ia * 3], g0 = src[ia * 3 + 1], b0 = src[ia * 3 + 2], r1 = src[ib * 3], g1 = src[ib * 3 + 1], b1 = src[ib * 3 + 2], r2 = src[ic * 3], g2 = src[ic * 3 + 1], b2 = src[ic * 3 + 2];
+    if (kind !== 1) {
+      // steep faces turn to rock, one crisp facet at a time
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const nx = uy * vz - uz * vy, nyv = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const ny = Math.abs(nyv) / (Math.hypot(nx, nyv, nz) || 1);
+      const st = 1 - smoothstep(0.6, 0.7, ny);
+      if (st > 0) {
+        const my = (ay + by + cy) / 3;
+        if (kind === 0) upperRock((ax + bx + cx) / 3, (az + bz + cz) / 3, my, isle, rockC); else lowerRock((ax + bx + cx) / 3, (az + bz + cz) / 3, my, rockC);
+        r0 += (rockC.r - r0) * st; g0 += (rockC.g - g0) * st; b0 += (rockC.b - b0) * st;
+        r1 += (rockC.r - r1) * st; g1 += (rockC.g - g1) * st; b1 += (rockC.b - b1) * st;
+        r2 += (rockC.r - r2) * st; g2 += (rockC.g - g2) * st; b2 += (rockC.b - b2) * st;
+      }
+    }
+    cols.push(r0 * j, g0 * j, b0 * j, r1 * j, g1 * j, b1 * j, r2 * j, g2 * j, b2 * j);
+  };
+  /** two triangles for a cell, split along its flatter diagonal (must match Terrain.sample) */
+  const cell = (pos: number[], cols: number[], src: Float32Array, grid: Float32Array, k: number, floor: number, down: boolean, kind: 0 | 1 | 2, isle: number) => {
+    const a = k, b = k + 1, d = k + n, e = k + n + 1;
+    const ha = Math.max(grid[a], floor), hb = Math.max(grid[b], floor), hd = Math.max(grid[d], floor), he = Math.max(grid[e], floor);
+    if (Math.abs(ha - he) <= Math.abs(hb - hd)) {
+      if (!down) { tri(pos, cols, src, grid, a, e, b, floor, kind, isle); tri(pos, cols, src, grid, a, d, e, floor, kind, isle); }
+      else { tri(pos, cols, src, grid, a, b, e, floor, kind, isle); tri(pos, cols, src, grid, a, e, d, floor, kind, isle); }
+    } else {
+      if (!down) { tri(pos, cols, src, grid, a, d, b, floor, kind, isle); tri(pos, cols, src, grid, b, d, e, floor, kind, isle); }
+      else { tri(pos, cols, src, grid, a, b, d, floor, kind, isle); tri(pos, cols, src, grid, b, e, d, floor, kind, isle); }
+    }
+  };
+
+  for (let cj = 0; cj < n - 1; cj += CHUNK) {
+    for (let ci = 0; ci < n - 1; ci += CHUNK) {
+      const up: number[] = [], upC: number[] = [], rt: number[] = [], rtC: number[] = [], lo: number[] = [], loC: number[] = [];
+      for (let j = cj; j < Math.min(cj + CHUNK, n - 1); j++) {
+        for (let i = ci; i < Math.min(ci + CHUNK, n - 1); i++) {
+          const k = j * n + i;
+          if (T.upper[k] > CEIL || T.upper[k + 1] > CEIL || T.upper[k + n] > CEIL || T.upper[k + n + 1] > CEIL) {
+            cell(up, upC, colU, T.upper, k, CEIL, false, 0, T.isle[k]);
+            cell(rt, rtC, colR, T.root, k, -1e9, true, 1, -1);
+          }
+          cell(lo, loC, colL, T.lower, k, -1e9, false, 2, -1);
+        }
+      }
+      flush(up, upC, upper, true);
+      flush(rt, rtC, roots, false);
+      flush(lo, loC, lower, true);
+    }
+  }
+
+  // height texture for the water shader (upper heights; CEIL where there is only sea)
+  const data = new Uint16Array(n * n);
+  for (let k = 0; k < n * n; k++) data[k] = THREE.DataUtils.toHalfFloat(Math.max(T.upper[k], CEIL));
+  const heightTex = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.HalfFloatType);
+  heightTex.magFilter = THREE.LinearFilter;
+  heightTex.minFilter = THREE.LinearFilter;
+  heightTex.wrapS = heightTex.wrapT = THREE.ClampToEdgeWrapping;
+  heightTex.needsUpdate = true;
+
+  return { upper, roots, lower, heightTex, material: mat };
+}
+
+/** GLSL: world xz -> height-texture uv. */
+export const HEIGHT_UV_GLSL = /* glsl */ `
+vec2 heightUV(vec2 xz) {
+  return ((xz + ${EXTENT.toFixed(1)}) / ${CELL.toFixed(1)} + 0.5) / ${(EXTENT * 2 / CELL + 1).toFixed(1)};
+}`;

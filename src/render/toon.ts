@@ -1,0 +1,287 @@
+// Toon shading for everything solid: banded sun, coloured shadows, a rim of light,
+// aerial haze, and a physically-shaped water volume (things under the sea tint and fade
+// with the length of water you look through; caustics dance on what the sun reaches).
+
+import * as THREE from 'three';
+import { CEIL, TRENCH } from '../world/layout';
+
+/** Uniforms shared by every material. Mutate `.value`; never replace the objects. */
+export const U = {
+  uTime: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
+  uSunColor: { value: new THREE.Color(1.0, 0.95, 0.85) },
+  uAmbSky: { value: new THREE.Color(0.42, 0.55, 0.9) },
+  uAmbGround: { value: new THREE.Color(0.55, 0.45, 0.4) },
+  uRimColor: { value: new THREE.Color(1.0, 0.95, 0.8) },
+  uFogColor: { value: new THREE.Color(0.7, 0.85, 0.95) },
+  uFogSun: { value: new THREE.Color(1.0, 0.85, 0.65) },
+  uFogDensity: { value: 0.0016 },
+  uSeaLevel: { value: 0 },
+  uWaterShallow: { value: new THREE.Color(0.1, 0.62, 0.66) },
+  uWaterDeep: { value: new THREE.Color(0.02, 0.1, 0.3) },
+  uWaterDensity: { value: 0.03 },
+  /** 1 when the camera is inside the trench/flood column (water continues below the ceiling) */
+  uCamDeepWater: { value: 0 },
+  uCaustics: { value: 1 },
+  uNight: { value: 0 },
+  /** light the player carries: xyz + radius */
+  uLampPos: { value: new THREE.Vector4(0, -9999, 0, 1) },
+  uLampColor: { value: new THREE.Color(0, 0, 0) },
+  /** shadow strength 0..1 (fades out in the Dry Deep) */
+  uShadowK: { value: 1 },
+};
+
+export const TOON_PARS = /* glsl */ `
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uAmbSky;
+uniform vec3 uAmbGround;
+uniform vec3 uRimColor;
+uniform vec3 uFogColor;
+uniform vec3 uFogSun;
+uniform float uFogDensity;
+uniform float uSeaLevel;
+uniform vec3 uWaterShallow;
+uniform vec3 uWaterDeep;
+uniform float uWaterDensity;
+uniform float uCamDeepWater;
+uniform float uCaustics;
+uniform float uNight;
+uniform vec4 uLampPos;
+uniform vec3 uLampColor;
+uniform float uShadowK;
+
+const float CEIL_Y = ${CEIL.toFixed(1)};
+
+float caustic(vec2 p, float t) {
+  vec2 q = p;
+  q += 0.9 * vec2(sin(q.y * 0.9 + t * 0.9), cos(q.x * 0.8 - t * 0.7));
+  q += 0.5 * vec2(sin(q.y * 2.1 - t * 1.3), cos(q.x * 1.9 + t * 1.1));
+  float a = abs(sin(q.x * 1.2)) * abs(sin(q.y * 1.2));
+  float b = abs(sin((q.x + q.y) * 0.85 + t * 0.4)) * abs(sin((q.x - q.y) * 0.85));
+  float c = 1.0 - min(a, b);
+  return pow(c, 7.0);
+}
+
+float inTrench(vec2 xz) {
+  vec2 e = (xz - vec2(${TRENCH.x.toFixed(1)}, ${TRENCH.z.toFixed(1)})) / vec2(${(TRENCH.rx - 2).toFixed(1)}, ${(TRENCH.rz - 2).toFixed(1)});
+  return step(dot(e, e), 1.0);
+}
+
+/** Length of the camera->point segment that lies in the sea, and the mid height of that stretch. */
+vec2 waterPath(vec3 ro, vec3 p) {
+  vec3 rd = p - ro;
+  float L = length(rd);
+  rd /= max(L, 1e-4);
+  float top = uSeaLevel;
+  float bot = mix(CEIL_Y, -260.0, max(uCamDeepWater, inTrench(p.xz)));
+  float t0 = 0.0, t1 = L;
+  if (abs(rd.y) > 1e-4) {
+    float ta = (top - ro.y) / rd.y, tb = (bot - ro.y) / rd.y;
+    t0 = max(t0, min(ta, tb));
+    t1 = min(t1, max(ta, tb));
+  } else if (ro.y > top || ro.y < bot) {
+    t1 = t0;
+  }
+  float len = max(0.0, t1 - t0);
+  float midY = ro.y + rd.y * (t0 + t1) * 0.5;
+  return vec2(len, midY);
+}
+
+vec3 waterTint(float midY) {
+  return mix(uWaterShallow, uWaterDeep, clamp((uSeaLevel - midY) / 55.0, 0.0, 1.0));
+}
+
+/** Haze + water volume applied to a lit colour at a world position. */
+vec3 applyAtmosphere(vec3 col, vec3 wpos) {
+  vec3 toP = wpos - cameraPosition;
+  float dist = length(toP);
+  vec2 wp = waterPath(cameraPosition, wpos);
+  // water: absorb, then scatter toward the tint of that depth
+  float wf = 1.0 - exp(-wp.x * uWaterDensity);
+  vec3 wcol = waterTint(wp.y) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
+  col = mix(col, wcol, wf);
+  // air haze over the remaining distance, warmer toward the sun
+  float airDist = max(0.0, dist - wp.x);
+  float hf = 1.0 - exp(-airDist * uFogDensity);
+  float sunAmt = pow(max(dot(toP / max(dist, 1e-4), uSunDir), 0.0), 6.0);
+  col = mix(col, mix(uFogColor, uFogSun, sunAmt * 0.6), hf * (1.0 - wf));
+  return col;
+}
+`;
+
+const TOON_LIGHT = /* glsl */ `
+  // vertex colours above 1 are emissive
+  vec3 tEm = max(diffuseColor.rgb - 1.0, 0.0);
+  diffuseColor.rgb = min(diffuseColor.rgb, vec3(1.0));
+  vec3 tN = normalize(normal);
+  vec3 tNw = normalize((vec4(tN, 0.0) * viewMatrix).xyz);
+  vec3 tV = normalize(cameraPosition - vWPos);
+  float tNdl = dot(tNw, uSunDir);
+  float tShadow = mix(1.0, smoothstep(0.3, 0.7, getShadowMask()), uShadowK);
+  // two-step toon ramp
+  float tBand = smoothstep(-0.04, 0.06, tNdl) * 0.78 + smoothstep(0.5, 0.62, tNdl) * 0.22;
+  float tLit = tBand * tShadow * (0.66 + 0.34 * smoothstep(0.05, 0.95, tNdl));
+  // depth below the sea surface: sunlight thins and blues, caustics play
+  float tUnder = 0.0;
+  float tDepth = uSeaLevel - vWPos.y;
+  #ifndef TOON_NO_WATER
+    float inSea = step(0.0, tDepth) * step(mix(CEIL_Y, -260.0, inTrench(vWPos.xz)), vWPos.y);
+    tUnder = inSea;
+    float tC = caustic(vWPos.xz * 0.42 + vWPos.y * 0.13, uTime * 1.1);
+    float cFade = inSea * smoothstep(0.0, 1.5, tDepth) * (1.0 - smoothstep(18.0, 50.0, tDepth));
+    // under the ceiling: the whole Dry Deep is lit by light falling through the water
+    float deepAir = step(vWPos.y, CEIL_Y - 0.5) * (1.0 - inTrench(vWPos.xz));
+    float cDeep = caustic(vWPos.xz * 0.16, uTime * 0.6) * deepAir;
+    tLit += (tC * cFade * 0.85 + cDeep * 0.5) * uCaustics * max(tNw.y, 0.0) * tShadow;
+  #endif
+  vec3 tAmb = mix(uAmbGround, uAmbSky, tNw.y * 0.5 + 0.5);
+  vec3 tSun = uSunColor;
+  #ifndef TOON_NO_WATER
+    vec3 absorb = exp(-max(tDepth, 0.0) * vec3(0.045, 0.014, 0.008));
+    tSun *= mix(vec3(1.0), absorb, tUnder);
+    tAmb *= mix(vec3(1.0), absorb * vec3(0.8, 1.0, 1.15), tUnder);
+  #endif
+  vec3 tCol = diffuseColor.rgb * (tAmb + tSun * tLit);
+  // carried lamp
+  vec3 toLamp = uLampPos.xyz - vWPos;
+  float lampD = length(toLamp);
+  float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
+  tCol += diffuseColor.rgb * uLampColor * lampA;
+  // rim of light on every edge
+  float tRim = pow(1.0 - max(dot(tNw, tV), 0.0), 3.0) * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl)) * TOON_RIM;
+  tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);
+  tCol += totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));
+  #ifdef TOON_NO_FOG
+    gl_FragColor = vec4(tCol, diffuseColor.a);
+  #else
+    gl_FragColor = vec4(applyAtmosphere(tCol, vWPos), diffuseColor.a);
+  #endif
+`;
+
+export interface ToonOpts {
+  color?: THREE.ColorRepresentation;
+  vertexColors?: boolean;
+  flat?: boolean;
+  /** rim strength (default 0.5) */
+  rim?: number;
+  emissive?: THREE.ColorRepresentation;
+  emissiveIntensity?: number;
+  /** wind sway amplitude in metres per metre of local height (plants, flags) */
+  sway?: number;
+  side?: THREE.Side;
+  transparent?: boolean;
+  opacity?: number;
+  /** skip the water volume maths (things that never go under: clouds, birds) */
+  noWater?: boolean;
+  noFog?: boolean;
+  alphaTest?: number;
+  depthWrite?: boolean;
+  /** extra vertex GLSL injected after sway, can modify `transformed` */
+  vertexExtra?: string;
+  vertexPars?: string;
+  uniforms?: Record<string, THREE.IUniform>;
+}
+
+let matCount = 0;
+
+export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({
+    color: o.color ?? 0xffffff,
+    vertexColors: o.vertexColors ?? true,
+    flatShading: o.flat ?? true,
+    side: o.side ?? THREE.FrontSide,
+    transparent: o.transparent ?? false,
+    opacity: o.opacity ?? 1,
+    alphaTest: o.alphaTest ?? 0,
+    depthWrite: o.depthWrite ?? true,
+  });
+  if (o.emissive !== undefined) { m.emissive.set(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
+  const rim = (o.rim ?? 0.5).toFixed(3);
+  const sway = o.sway ?? 0;
+  const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra ? ++matCount : 0}`;
+  m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, o.uniforms ?? {});
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\n${o.vertexPars ?? ''}`)
+      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+        ${sway > 0 ? /* glsl */ `{
+          vec3 ip = vec3(0.0);
+          #ifdef USE_INSTANCING
+            ip = instanceMatrix[3].xyz;
+          #endif
+          float ph = ip.x * 0.31 + ip.z * 0.27;
+          float h = max(position.y, 0.0);
+          float g = sin(uTime * 1.6 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7 + position.x) * 0.4;
+          transformed.x += g * h * ${sway.toFixed(4)};
+          transformed.z += cos(uTime * 1.3 + ph * 0.7) * h * ${(sway * 0.6).toFixed(4)};
+        }` : ''}
+        ${o.vertexExtra ?? ''}`)
+      .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
+        {
+          vec4 wp4 = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            wp4 = instanceMatrix * wp4;
+          #endif
+          vWPos = (modelMatrix * wp4).xyz;
+        }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}`)
+      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+      .replace('#include <opaque_fragment>', TOON_LIGHT)
+      .replace('#include <fog_fragment>', '');
+  };
+  return m;
+}
+
+/** Unlit glow (lanterns, lava, glow flora, sparks). Still fogs and sinks into water. */
+export function glowMaterial(o: { color?: THREE.ColorRepresentation; vertexColors?: boolean; intensity?: number; transparent?: boolean; opacity?: number; side?: THREE.Side; additive?: boolean; depthWrite?: boolean; pulse?: number } = {}): THREE.ShaderMaterial {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uColor: { value: new THREE.Color(o.color ?? 0xffffff) }, uIntensity: { value: o.intensity ?? 1.5 }, uOpacity: { value: o.opacity ?? 1 }, uPulse: { value: o.pulse ?? 0 } },
+    vertexColors: o.vertexColors ?? false,
+    transparent: o.transparent ?? false,
+    side: o.side ?? THREE.FrontSide,
+    depthWrite: o.depthWrite ?? !(o.transparent ?? false),
+    blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: /* glsl */ `
+      varying vec3 vWPos;
+      varying vec3 vCol;
+      void main() {
+        vec4 wp = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          wp = instanceMatrix * wp;
+        #endif
+        wp = modelMatrix * wp;
+        vWPos = wp.xyz;
+        vCol = vec3(1.0);
+        #ifdef USE_COLOR
+          vCol = color;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vCol *= instanceColor;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vWPos;
+      varying vec3 vCol;
+      uniform vec3 uColor;
+      uniform float uIntensity;
+      uniform float uOpacity;
+      uniform float uPulse;
+      ${TOON_PARS}
+      void main() {
+        float k = uIntensity * (1.0 + uPulse * sin(uTime * 2.3 + vWPos.x * 0.7 + vWPos.z * 0.5));
+        vec3 c = uColor * vCol * k;
+        vec2 wp = waterPath(cameraPosition, vWPos);
+        float wf = 1.0 - exp(-wp.x * uWaterDensity * 0.55);
+        c = mix(c, waterTint(wp.y), wf);
+        float hf = 1.0 - exp(-max(0.0, length(vWPos - cameraPosition) - wp.x) * uFogDensity * 0.6);
+        c = mix(c, uFogColor, hf * (1.0 - wf));
+        gl_FragColor = vec4(c, uOpacity);
+      }`,
+  });
+  return mat;
+}

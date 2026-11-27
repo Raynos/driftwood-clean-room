@@ -85,7 +85,9 @@ function driftwood(x: number, z: number): IsleSample {
   if (m <= 0) h = shore(-m, 24, 16);
   else {
     const mask = smoothstep(3, 14, m);
-    h = beachLand(m) + mask * (bump(x, z, -93, 80, 30, 21) + bump(x, z, -72, 78, 16, 5) + 1.4 * fbm(x / 9, z / 9, 3, 3) + 0.8);
+    const bluff = smoothstep(-108, -97, x + 0.35 * (z - 80) + 2.5 * vnoise(z / 7, x / 7, 4));
+      const inland = smoothstep(5, 30, m);
+      h = beachLand(m) + inland * bump(x, z, -90, 82, 46, 12) * (0.1 + 0.9 * bluff) + mask * (bump(x, z, -68, 74, 18, 4) * inland + 1.2 * fbm(x / 9, z / 9, 3, 3) + 0.8);
   }
   return { h, mm: footM(m, 24, 16), rootK: 1.25 };
 }
@@ -423,7 +425,7 @@ export class Terrain {
   readonly lower = new Float32Array(GRID_N * GRID_N);
 
   constructor() {
-    const s: UpperSample = { h: 0, root: 0, isle: -1 };
+    const s: UpperSample = { h: 0, root: 0, isle: -1 }, s2: UpperSample = { h: 0, root: 0, isle: -1 };
     const n = this.n;
     for (let j = 0; j < n; j++) {
       const z = this.origin + j * CELL;
@@ -431,6 +433,12 @@ export class Terrain {
         const x = this.origin + i * CELL;
         upperRaw(x, z, s);
         let hu = s.h, hl = lowerRaw(x, z);
+        // faceted roughness: a little everywhere on land, more on cliffs
+        if (hu > 2.6) {
+          const g = Math.abs(upperRaw(x + 1, z, s2).h - hu) + Math.abs(upperRaw(x, z + 1, s2).h - hu);
+          hu += (hash2(i, j, 601) - 0.5) * (0.3 + Math.min(g, 2.2) * 0.9);
+        }
+        hl += (hash2(i, j, 602) - 0.5) * 0.5;
         for (const p of PADS) {
           const d = Math.hypot(x - p.x, z - p.z);
           if (d > p.r + p.blend) continue;
@@ -453,10 +461,15 @@ export class Terrain {
     const ix = Math.floor(fx), iz = Math.floor(fz);
     const tx = fx - ix, tz = fz - iz;
     const k = iz * n + ix;
-    const h00 = grid[k], h10 = grid[k + 1], h01 = grid[k + n], h11 = grid[k + n + 1];
-    // triangle-exact: cells are split along the (0,0)-(1,1) diagonal, matching the render mesh
-    if (tx > tz) return h00 + (h10 - h00) * tx + (h11 - h10) * tz;
-    return h00 + (h11 - h01) * tx + (h01 - h00) * tz;
+    let h00 = grid[k], h10 = grid[k + 1], h01 = grid[k + n], h11 = grid[k + n + 1];
+    if (grid === this.upper) { h00 = Math.max(h00, CEIL); h10 = Math.max(h10, CEIL); h01 = Math.max(h01, CEIL); h11 = Math.max(h11, CEIL); }
+    // triangle-exact: each cell is split along its flatter diagonal, matching the render mesh
+    if (Math.abs(h00 - h11) <= Math.abs(h10 - h01)) {
+      if (tx > tz) return h00 + (h10 - h00) * tx + (h11 - h10) * tz;
+      return h00 + (h11 - h01) * tx + (h01 - h00) * tz;
+    }
+    if (tx + tz < 1) return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
+    return h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz);
   }
 
   /** Upper-world rock height, or -Infinity where there is only sea. */
