@@ -347,6 +347,28 @@ describe('water', () => {
     expect(r.p.underwater).toBe(true);
   });
 
+  it('dodge in water is a swim dash', () => {
+    const r = rig();
+    r.p.teleport(-40, 0, 140);
+    r.run(1.5);
+    const x0 = r.p.pos.x;
+    r.run(DT, { moveX: 1, dodgePressed: true });
+    expect(r.has('swimDash')).toBe(true);
+    expect(r.p.invulnerable).toBe(true);
+    r.run(0.42 - DT, { moveX: 1 });
+    const d = r.p.pos.x - x0;
+    expect(d).toBeGreaterThan(3.8);
+    expect(d).toBeLessThan(4.6);
+    expect(r.p.mode).toBe('swim');
+    // under water it dashes in 3D along the swim direction
+    r.run(1.5, { vertical: -1 });
+    const y0 = r.p.pos.y;
+    r.run(0.8);
+    r.run(DT, { vertical: -1, dodgePressed: true });
+    r.run(0.4, { vertical: -1 });
+    expect(r.p.pos.y).toBeLessThan(y0 - 3);
+  });
+
   it('breach hop jumps out of the water', () => {
     const r = rig();
     r.p.teleport(-40, 0, 140);
@@ -589,6 +611,15 @@ describe('damage', () => {
     expect(r.progress.sheet.hp).toBe(r.progress.sheet.maxHp);
     expect(r.p.invulnerable).toBe(true);
     expect(r.bus_log.some((l) => l.name === 'player:respawn')).toBe(true);
+  });
+
+  it('per-step cost stays small', () => {
+    const r = rig();
+    standAt(r, CAMP.x, CAMP.z);
+    const t0 = performance.now();
+    r.run(10, (t) => ({ moveX: Math.cos(t * 0.8), moveZ: Math.sin(t * 0.8), sprint: t % 3 < 1.5, jumpPressed: t % 1.3 < DT, jumpHeld: t % 1.3 < 0.3 }));
+    const per = (performance.now() - t0) / 600;
+    expect(per).toBeLessThan(1);
   });
 
   it('survives dt spikes and never leaves the world', () => {

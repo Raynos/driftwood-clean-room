@@ -1,0 +1,411 @@
+// The Sandpiper: an arcade sailboat (~5 m hull) riding the animated sea. Headless.
+//
+// Frame: forward = (sin yaw, 0, cos yaw) (same as the player); pitch > 0 = bow up;
+// roll > 0 = starboard (right) side down. `quat` = Euler YXZ (-pitch, yaw, roll).
+// `pos` is the hull centre at the waterline.
+
+import { Euler, Quaternion, Vector3 } from 'three';
+import type { Bus, SfxName } from '../sim/api';
+import type { GameWorld } from '../world/world';
+import { EXTENT } from '../world/layout';
+import type { Physics } from './physics';
+import type { Mount } from './player';
+
+export const BOAT_TUNING = {
+  length: 5,
+  beam: 2.1,
+  /** deck height above the waterline */
+  deck: 0.45,
+  top: 13,
+  topBigSail: 17,
+  /** boost: multiplier on top speed and acceleration while held */
+  boostMult: 1.25,
+  reverse: 3,
+  accel: 5.5,
+  reverseAccel: 4,
+  /** slowing when throttle is below the current speed */
+  brake: 3,
+  /** coasting drag: dv/dt = -(dragK + dragV * |v|) */
+  dragK: 0.6,
+  dragV: 0.25,
+  /** rad/s at full steer */
+  turn: 1.3,
+  /** how fast the hull velocity follows the heading (1/s); lower = more drift */
+  grip: 3.2,
+  /** water needed under every hull probe */
+  minDepth: 0.5,
+  heel: 0.22,
+  heaveK: 55, heaveC: 7.5,
+  tiltK: 70, tiltC: 10,
+  hopGravity: 18,
+  /** the surface under the hull must have been rising at least this fast (m/s) for a crest hop */
+  hopCrest: 1.6,
+  hopBonus: 1.4,
+  summonDepth: 1.5,
+  summonRange: 40,
+  exitRange: 6,
+} as const;
+const B = BOAT_TUNING;
+
+export interface BoatInput { throttle: number; steer: number; boost: boolean }
+
+export type BoatEventType = 'hop' | 'splash' | 'beach' | 'bump' | 'sail';
+export interface BoatEvent { type: BoatEventType; strength: number }
+
+export interface BoatDeps { world: GameWorld; physics: Physics; bus?: Bus }
+
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
+
+/** hull probe points in the boat frame: [forward, right] */
+const PROBES: readonly [number, number][] = [
+  [2.5, 0], [-2.4, 0], [1.3, 0.95], [1.3, -0.95], [-1.2, 1.0], [-1.2, -1.0], [0, 1.05], [0, -1.05],
+];
+
+const _e = new Euler(0, 0, 0, 'YXZ');
+const _v = new Vector3();
+
+export class Boat implements Mount {
+  readonly kind = 'sail' as const;
+  readonly pos = new Vector3();
+  yaw = 0;
+  pitch = 0;
+  roll = 0;
+  /** forward throttle speed (m/s, negative = reverse) */
+  speed = 0;
+  /** actual horizontal hull velocity (lags the heading in turns) */
+  readonly vel = new Vector3();
+  /** set by the game for currents (the Maelstrom spiral, rivers); added to the hull motion */
+  readonly externalVel = new Vector3();
+  readonly quat = new Quaternion();
+  /** 0..1 sail fill for the view */
+  sailAmount = 0;
+  /** 0..1 wake strength for the view */
+  wake = 0;
+  /** blocked by shallows or a solid this step */
+  grounded = false;
+  /** in the air off a swell crest (or falling into a hole) */
+  airborne = false;
+  bigSail = false;
+  /** the game allows sailing into holes (the Maelstrom descent); otherwise their rims block like shallows */
+  allowHoles = false;
+  readonly onEvent: ((e: BoatEvent) => void)[] = [];
+
+  private readonly world: GameWorld;
+  private readonly physics: Physics;
+  private readonly bus: Bus | null;
+  private heaveV = 0;
+  private pitchV = 0;
+  private rollV = 0;
+  private yawRate = 0;
+  private prevTarget = NaN;
+  private svPrev = 0;
+  private svPeak = 0;
+  private hopCd = 0;
+  private bonus = 0;
+  private wasGrounded = false;
+  private wasSailing = false;
+  private readonly probeDepth = new Float64Array(PROBES.length);
+
+  constructor(deps: BoatDeps, x = 0, z = 0, yaw = 0) {
+    this.world = deps.world;
+    this.physics = deps.physics;
+    this.bus = deps.bus ?? null;
+    this.place(x, z, yaw);
+  }
+
+  // ---- Mount ----------------------------------------------------------------------------
+  /** the helm, at the stern on deck */
+  seat(out: Vector3): Vector3 {
+    return this.local(-1.0, 0, B.deck, out);
+  }
+
+  /** a point in the boat frame (forward, right, up) to world */
+  local(f: number, r: number, u: number, out: Vector3): Vector3 {
+    // local axes: +z forward, -x right, +y up
+    out.set(-r, u, f).applyQuaternion(this.quat);
+    return out.add(this.pos);
+  }
+
+  get deckY(): number { return this.pos.y + B.deck; }
+  get inHole(): boolean { return this.world.sea.inHole(this.pos.x, this.pos.z); }
+
+  // ---- placement ---------------------------------------------------------------------------
+  place(x: number, z: number, yaw = this.yaw): void {
+    const s = this.world.sea.surfaceAt(x, z);
+    this.pos.set(x, Number.isFinite(s) ? s : this.world.sea.level, z);
+    this.yaw = wrapPi(yaw);
+    this.speed = 0; this.vel.set(0, 0, 0);
+    this.pitch = this.roll = 0;
+    this.heaveV = this.pitchV = this.rollV = 0;
+    this.yawRate = 0; this.bonus = 0;
+    this.airborne = false; this.grounded = false;
+    this.prevTarget = NaN;
+    this.updateQuat();
+  }
+
+  /** Water depth (surface - sea floor) at a point; -Infinity in holes (unless allowed) and on land. */
+  depthAt(x: number, z: number): number {
+    const S = this.world.sea;
+    if (S.inHole(x, z)) return this.allowHoles ? Infinity : -Infinity;
+    if (Math.abs(x) > EXTENT - 3 || Math.abs(z) > EXTENT - 3) return -Infinity;
+    return S.surfaceAt(x, z) - S.floorAt(x, z);
+  }
+
+  /** Find the nearest spot with >= 1.5 m of water within 40 m and put the boat there. */
+  summonNear(playerPos: Vector3): boolean {
+    const px = playerPos.x, pz = playerPos.z;
+    let best = -1, bx = 0, bz = 0;
+    for (let r = 0; r <= B.summonRange; r += 2) {
+      const n = r === 0 ? 1 : Math.max(8, Math.round((Math.PI * 2 * r) / 2.5));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r;
+        if (this.depthAt(x, z) < B.summonDepth) continue;
+        const yaw = r > 0.5 ? a : this.yaw;
+        if (!this.fits(x, z, yaw)) continue;
+        best = r; bx = x; bz = z;
+        break;
+      }
+      if (best >= 0) break;
+    }
+    if (best < 0) return false;
+    // point the bow away from the player (out to sea)
+    const yaw = best > 0.5 ? Math.atan2(bx - px, bz - pz) : this.yaw;
+    this.place(bx, bz, yaw);
+    return true;
+  }
+
+  private fits(x: number, z: number, yaw: number): boolean {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    for (const [f, r] of PROBES) {
+      if (this.depthAt(x + fx * f + rx * r, z + fz * f + rz * r) < B.minDepth + 0.3) return false;
+    }
+    const s = this.world.sea.surfaceAt(x, z);
+    return !this.physics.overlapSphere(x, s + 0.9, z, 1.3) && !this.physics.overlapSphere(x + fx * 1.6, s + 0.9, z + fz * 1.6, 1.0) && !this.physics.overlapSphere(x - fx * 1.6, s + 0.9, z - fz * 1.6, 1.0);
+  }
+
+  /** Close enough to climb aboard (swimming alongside or standing on a dock). */
+  canBoardFrom(p: Vector3): boolean {
+    const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
+    if (dx * dx + dz * dz > 3.6 * 3.6) return false;
+    const dy = p.y - this.deckY;
+    return dy > -2.6 && dy < 2.2;
+  }
+
+  /** A safe dismount spot: walkable dry land within 6 m if any, else the water beside the hull. */
+  exitPoint(out: Vector3): Vector3 {
+    const S = this.world.sea, P = this.physics;
+    const deck = this.deckY;
+    let bestD = Infinity;
+    for (let r = 2.5; r <= B.exitRange + 1e-6; r += 0.75) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + this.yaw;
+        const x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r;
+        const g = P.groundAt(x, z, deck + 2);
+        if (g === null || g > deck + 2 || g < S.surfaceAt(x, z) + 0.15) continue;
+        // walkable: the ground around is not much higher or lower
+        let ok = true;
+        for (const [ox, oz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) {
+          const h = P.groundAt(x + ox, z + oz, g + 1);
+          if (h === null || Math.abs(h - g) > 0.6) { ok = false; break; }
+        }
+        if (!ok || P.overlapSphere(x, g + 1.0, z, 0.35)) continue;
+        if (r < bestD) { bestD = r; out.set(x, g + 0.05, z); }
+      }
+      if (bestD < Infinity) return out;
+    }
+    // water beside the hull (starboard, or port if starboard is blocked)
+    for (const side of [1, -1]) {
+      this.local(0, 2.6 * side, 0, out);
+      if (this.depthAt(out.x, out.z) > 1.4) { out.y = S.surfaceAt(out.x, out.z) - 1.35; return out; }
+    }
+    this.local(0, 2.6, 0, out);
+    out.y = Math.max(S.surfaceAt(out.x, out.z) - 1.35, (P.groundAt(out.x, out.z, this.deckY) ?? -Infinity) + 0.05);
+    return out;
+  }
+
+  // ---- stepping ---------------------------------------------------------------------------------
+  step(dt: number, input: BoatInput): void {
+    dt = Math.min(Math.max(dt, 0), 0.1);
+    if (dt <= 0) return;
+    const n = Math.max(1, Math.ceil(dt / (1 / 60) - 1e-4));
+    for (let i = 0; i < n; i++) this.tick(dt / n, input);
+  }
+
+  private tick(dt: number, I: BoatInput): void {
+    const S = this.world.sea;
+    const throttle = clamp(I.throttle || 0, -1, 1), steer = clamp(I.steer || 0, -1, 1);
+    const boost = !!I.boost && throttle > 0;
+    const top = (this.bigSail ? B.topBigSail : B.top) * (boost ? B.boostMult : 1);
+    this.hopCd -= dt;
+    this.bonus = Math.max(0, this.bonus - 0.6 * dt);
+
+    // ---- throttle
+    const target = throttle >= 0 ? throttle * top : throttle * B.reverse;
+    let sp = this.speed;
+    if (Math.abs(throttle) < 0.02) {
+      const d = (B.dragK + B.dragV * Math.abs(sp)) * dt;
+      sp = Math.abs(sp) <= d ? 0 : sp - Math.sign(sp) * d;
+    } else if (sp < target) {
+      sp = Math.min(target, sp + (sp < 0 ? B.reverseAccel + B.brake : B.accel * (boost ? 1.6 : 1)) * dt);
+    } else if (sp > target) {
+      sp = Math.max(target, sp - (sp > 0 ? Math.max(B.brake, (B.dragK + B.dragV * sp)) : B.reverseAccel) * dt);
+    }
+    if (this.grounded) sp *= Math.exp(-2 * dt);
+    this.speed = sp;
+    const eff = sp + (sp > 0 ? this.bonus : 0);
+
+    // ---- steering: scaled by speed, reversed when backing
+    const as = Math.abs(sp);
+    let rate = B.turn * (0.3 + 0.7 * clamp(as / 6, 0, 1)) * (1 - 0.25 * clamp((as - 10) / 7, 0, 1));
+    if (sp < -0.1) rate = -rate;
+    const wantRate = -steer * rate; // steer > 0 turns right (yaw decreases)
+    this.yawRate += (wantRate - this.yawRate) * Math.min(1, 6 * dt);
+    if (this.airborne) this.yawRate *= 0.98;
+
+    // ---- hull velocity follows the heading with a little drift
+    const newYaw = wrapPi(this.yaw + this.yawRate * dt);
+    const fx = Math.sin(newYaw), fz = Math.cos(newYaw);
+    const k = Math.min(1, (this.airborne ? 0.3 : B.grip) * dt);
+    this.vel.x += (fx * eff - this.vel.x) * k;
+    this.vel.z += (fz * eff - this.vel.z) * k;
+    const mx = (this.vel.x + this.externalVel.x) * dt, mz = (this.vel.z + this.externalVel.z) * dt;
+
+    // ---- collide: shallows (terrain vs surface) and registered solids
+    this.grounded = false;
+    let nx = this.pos.x + mx, nz = this.pos.z + mz, ny = newYaw;
+    if (!this.poseOk(nx, nz, ny)) {
+      this.grounded = true;
+      if (this.poseOk(nx, nz, this.yaw)) ny = this.yaw;
+      else if (this.poseOk(this.pos.x, this.pos.z, ny)) { nx = this.pos.x; nz = this.pos.z; }
+      else if (this.poseOk(nx, this.pos.z, this.yaw)) { nz = this.pos.z; ny = this.yaw; }
+      else if (this.poseOk(this.pos.x, nz, this.yaw)) { nx = this.pos.x; ny = this.yaw; }
+      else { nx = this.pos.x; nz = this.pos.z; ny = this.yaw; }
+    }
+    if (this.grounded) {
+      // soft stop: bleed the velocity that pushed us in
+      const ax = (nx - this.pos.x) / dt, az = (nz - this.pos.z) / dt;
+      this.vel.x += (ax - this.externalVel.x - this.vel.x) * Math.min(1, 10 * dt);
+      this.vel.z += (az - this.externalVel.z - this.vel.z) * Math.min(1, 10 * dt);
+      if (ny === this.yaw) this.yawRate *= 0.5;
+      if (!this.wasGrounded && Math.abs(this.speed) > 1.5) {
+        this.emit(this.lastBlockSolid ? 'bump' : 'beach', Math.abs(this.speed));
+        this.sfx(this.lastBlockSolid ? 'hit_wood' : 'boat_beach', clamp(Math.abs(this.speed) / 10, 0.2, 1));
+      }
+    }
+    this.wasGrounded = this.grounded;
+    this.pos.x = nx; this.pos.z = nz; this.yaw = ny;
+
+    // ---- ride the surface: heave, pitch, roll springs (underdamped: a little overshoot)
+    const fx2 = Math.sin(this.yaw), fz2 = Math.cos(this.yaw), rx = -fz2, rz = fx2;
+    const surf = (f: number, r: number) => {
+      const x = this.pos.x + fx2 * f + rx * r, z = this.pos.z + fz2 * f + rz * r;
+      const s = S.surfaceAt(x, z);
+      const u = this.world.terrain.upperAt(x, z);
+      // resting on the sand when the tide leaves us
+      return Math.max(Number.isFinite(s) ? s : S.level - 40, u + 0.3);
+    };
+    const hb = surf(2.2, 0), hs = surf(-2.2, 0), hp = surf(0, -1.0), hr = surf(0, 1.0), hc = surf(0, 0);
+    const holeHere = S.inHole(this.pos.x, this.pos.z);
+    let targetY = (hb + hs + hp + hr + 2 * hc) / 6;
+    if (holeHere) targetY = -Infinity;
+    const heelT = clamp(-this.yawRate / B.turn, -1, 1) * B.heel * clamp(Math.abs(this.speed) / B.top, 0, 1) * Math.sign(this.speed || 1);
+    // the bow lifts a little under way
+    const pitchT = Math.atan2(hb - hs, 4.4) + 0.05 * clamp(this.speed / B.top, 0, 1);
+    const rollT = Math.atan2(hp - hr, 2.0) + heelT;
+
+    if (this.airborne) {
+      this.heaveV -= B.hopGravity * dt;
+      this.pos.y += this.heaveV * dt;
+      if (this.pos.y <= targetY) {
+        this.pos.y = targetY;
+        this.emit('splash', Math.abs(this.heaveV));
+        this.sfx(this.heaveV < -7 ? 'splash_big' : 'splash_small', clamp(Math.abs(this.heaveV) / 8, 0.2, 1));
+        this.heaveV *= -0.25;
+        this.airborne = false;
+        this.prevTarget = targetY;
+      }
+      this.pitchV += (-1.2 * this.pitchV - 0.6 * this.pitch) * dt; // nose drops gently in the air
+    } else if (!Number.isFinite(targetY)) {
+      // over a hole: fall
+      this.airborne = true;
+      this.heaveV = Math.min(this.heaveV, 0);
+    } else {
+      // crest hop: the surface under us was rising fast and has turned to fall away
+      const sv = Number.isFinite(this.prevTarget) ? (targetY - this.prevTarget) / dt : 0;
+      this.prevTarget = targetY;
+      if (sv > 0) this.svPeak = Math.max(this.svPeak, sv); else if (this.svPrev <= 0) this.svPeak *= Math.exp(-3 * dt);
+      if (this.svPrev > 0 && sv <= 0 && this.svPeak > B.hopCrest && this.speed > 9 && this.hopCd <= 0 && !this.grounded) {
+        this.airborne = true;
+        this.heaveV = Math.min(5, Math.max(this.heaveV, 0) * 0.5 + 0.8 + 0.45 * this.svPeak + 0.05 * (this.speed - 9));
+        this.hopCd = 1.5;
+        this.bonus = Math.min(this.bonus + B.hopBonus, 3);
+        this.pitchV += 0.6;
+        this.svPeak = 0;
+        this.emit('hop', this.heaveV);
+      } else {
+        this.heaveV += (B.heaveK * (targetY - this.pos.y) - B.heaveC * this.heaveV) * dt;
+        this.pos.y += this.heaveV * dt;
+      }
+      this.svPrev = sv;
+      this.pitchV += (B.tiltK * (pitchT - this.pitch) - B.tiltC * this.pitchV) * dt;
+    }
+    this.rollV += (B.tiltK * (rollT - this.roll) - B.tiltC * this.rollV) * dt;
+    this.pitch = clamp(this.pitch + this.pitchV * dt, -0.6, 0.6);
+    this.roll = clamp(this.roll + this.rollV * dt, -0.6, 0.6);
+    this.updateQuat();
+
+    // ---- view values
+    const sailT = this.speed > 0 ? clamp(Math.max(throttle, this.speed / top), 0, 1) : 0;
+    this.sailAmount += (sailT - this.sailAmount) * Math.min(1, 3 * dt);
+    const sailing = throttle > 0.5;
+    if (sailing && !this.wasSailing) { this.emit('sail', throttle); this.sfx('sail_catch', 0.6); }
+    this.wasSailing = sailing;
+    const hsp = Math.hypot(this.vel.x, this.vel.z);
+    const wakeT = this.airborne ? 0 : clamp(hsp / B.top, 0, 1);
+    this.wake += (wakeT - this.wake) * Math.min(1, 4 * dt);
+  }
+
+  private lastBlockSolid = false;
+
+  /** can the hull occupy this pose? probes only block if they get shallower (so you can always back off) */
+  private poseOk(x: number, z: number, yaw: number): boolean {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    const cfx = Math.sin(this.yaw), cfz = Math.cos(this.yaw), crx = -cfz, crz = cfx;
+    for (let i = 0; i < PROBES.length; i++) {
+      const [f, r] = PROBES[i];
+      const dNew = this.depthAt(x + fx * f + rx * r, z + fz * f + rz * r);
+      if (dNew >= B.minDepth) continue;
+      const dOld = this.depthAt(this.pos.x + cfx * f + crx * r, this.pos.z + cfz * f + crz * r);
+      if (dNew < dOld - 1e-4 || dNew === -Infinity) { this.lastBlockSolid = false; return false; }
+    }
+    // registered solids (docks, ships, rocks): sweep spheres along the move from bow and stern
+    const dx = x - this.pos.x, dz = z - this.pos.z;
+    const dl = Math.hypot(dx, dz);
+    if (dl > 1e-5) {
+      const y = this.pos.y + 0.75;
+      for (const f of [1.5, -1.4, 0]) {
+        const ox = this.pos.x + cfx * f, oz = this.pos.z + cfz * f;
+        const h = this.physics.sphereCast(ox, y, oz, dx / dl, 0, dz / dl, 0.95, dl + 0.05, false);
+        if (h && h.ny < 0.6) { this.lastBlockSolid = true; return false; }
+      }
+    }
+    return true;
+  }
+
+  private updateQuat(): void {
+    _e.set(-this.pitch, this.yaw, this.roll, 'YXZ');
+    this.quat.setFromEuler(_e);
+  }
+
+  private emit(type: BoatEventType, strength: number): void {
+    if (!this.onEvent.length) return;
+    const e = { type, strength };
+    for (const fn of this.onEvent) fn(e);
+  }
+
+  private sfx(name: SfxName, vol: number): void {
+    this.bus?.emit('sfx', { name, pos: _v.copy(this.pos).clone(), vol });
+  }
+}

@@ -496,13 +496,16 @@ export class Physics implements SolidQuery {
     return { dist: t, x: ox + dx * t, y: oy + dy * t, z: oz + dz * t, nx, ny, nz, handle: h.collider.handle, platform: this.platformOf(h.collider.handle) };
   }
 
-  /** Sweep a sphere. Returns the first contact (point on the obstacle, its normal, travel distance) or null. */
-  sphereCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number): RayHit | null {
+  /**
+   * Sweep a sphere. Returns the first contact (point on the obstacle, its normal, travel distance) or null.
+   * With stopAtPenetration = false a sphere that starts overlapping can still move out of the overlap.
+   */
+  sphereCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration = true): RayHit | null {
     this.sync();
     this.ball.radius = radius;
     const p = this.tmpV; p.x = ox; p.y = oy; p.z = oz;
     const v = this.tmpV2; v.x = dx; v.y = dy; v.z = dz;
-    const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, true, undefined, Q_SOLID);
+    const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, stopAtPenetration, undefined, Q_SOLID);
     if (!h) return null;
     return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z };
   }
