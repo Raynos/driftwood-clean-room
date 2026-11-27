@@ -1,0 +1,344 @@
+// Full-screen panels: bag, journal (quests, bounties, collection), map, shop, menu, notes.
+
+import './panels.css';
+import type { Game } from '../game/game';
+import type { Progress } from '../sim/progress';
+import { itemById, type ItemId } from '../data/items';
+import { PLACES as PLACE_LIST, CEIL, type PlaceDef } from '../world/layout';
+
+type PlaceId = (typeof PLACE_LIST)[number]['id'];
+const PLACES = PLACE_LIST as readonly (PlaceDef & { id: PlaceId })[];
+import { SKILLS } from '../game/actions';
+import { icon } from './icons';
+import { h, onTap, type Hud } from './hud';
+
+type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
+const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
+const SETTINGS_KEY = 'driftwood-settings-v1';
+
+export class Panels {
+  private back: HTMLElement | null = null;
+  private kind: Kind | null = null;
+  private tab = 0;
+  private selItem: ItemId | null = null;
+  private selQuest: string | null = null;
+  private shopId = '';
+  private mapLower = false;
+  private sig = '';
+  private note: HTMLElement | null = null;
+  settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3 };
+
+  constructor(private g: Game, private hud: Hud) {
+    try { Object.assign(this.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')); } catch { /* defaults */ }
+    this.applySettings();
+    hud.onMenu = (k) => this.toggle(k);
+    hud.onShop = (id) => { this.shopId = id; this.open('shop'); };
+    g.bus.on('interact', (e) => {
+      const it = g.quests.interactables.find((i) => i.id === e.id);
+      if (!it) return;
+      if (it.kind === 'bountyBoard') this.open('board');
+      else if ((it.kind === 'sign' || it.kind === 'bottle') && typeof it.data?.text === 'string') this.showNote(it.kind === 'sign' ? 'It reads' : 'A message in a bottle', it.data.text as string);
+    });
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.note) { this.closeNote(); e.stopImmediatePropagation(); } }, true);
+  }
+
+  get isOpen(): boolean { return this.kind !== null || this.note !== null; }
+
+  applySettings(): void {
+    const s = this.settings, g = this.g;
+    g.audio?.setVolume(s.master / 5, s.music / 5, s.sfx / 5);
+    g.input.sens = 0.55 + s.sens * 0.15;
+    const rs = s.quality >= 3 ? 1 : s.quality === 2 ? 0.85 : 0.68;
+    if (g.gfx.resScale !== rs) { g.gfx.resScale = rs; g.gfx.resize(); }
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* private mode */ }
+  }
+
+  toggle(k: 'bag' | 'map' | 'journal' | 'menu'): void {
+    if (this.note) { this.closeNote(); return; }
+    if (this.kind === k || (k === 'menu' && this.kind)) this.close(); else this.open(k);
+  }
+
+  open(k: Kind): void {
+    if (this.g.quests.dialog || this.g.systems.dead) return;
+    this.close(true);
+    this.kind = k; this.tab = 0; this.sig = '';
+    this.back = h('h pn-back', '', this.g.ui); this.back.dataset.ui = '';
+    this.g.input.releasePointer();
+    this.g.bus.emit('sfx', { name: 'ui_open' });
+    this.hud.menuOpen = true;
+    this.g.paused = k === 'menu';
+    this.render();
+  }
+  close(silent = false): void {
+    if (!this.kind) return;
+    this.back?.remove(); this.back = null; this.kind = null;
+    this.hud.menuOpen = false; this.g.paused = false;
+    if (!silent) this.g.bus.emit('sfx', { name: 'ui_close' });
+  }
+
+  showNote(kicker: string, text: string): void {
+    this.closeNote();
+    this.note = h('h pn-back', `<div class="note"><div class="k">${esc(kicker)}</div><div class="t">${esc(text)}</div><div class="c">tap to close</div></div>`, this.g.ui); this.note.dataset.ui = '';
+    this.hud.menuOpen = true;
+    this.g.input.releasePointer();
+    onTap(this.note, () => this.closeNote());
+  }
+  private closeNote(): void { this.note?.remove(); this.note = null; if (!this.kind) this.hud.menuOpen = false; }
+
+  /** Called every frame: handles hotkeys and live refresh. */
+  update(): void {
+    const I = this.g.input;
+    if (I.pressedUi('bag')) this.toggle('bag');
+    if (I.pressedUi('journal')) this.toggle('journal');
+    if (I.pressedUi('map')) this.toggle('map');
+    if (I.pressedUi('menu')) { if (this.note) this.closeNote(); else if (this.kind) this.close(); else if (!this.g.quests.dialog) this.open('menu'); }
+    if (this.kind === 'map') this.drawMap();
+    if (this.kind === 'shop' || this.kind === 'bag') { const s = String(this.g.progress.sheet.dollars) + this.g.progress.inventory().length; if (s !== this.sig && this.sig) this.render(); this.sig = s; }
+  }
+
+  // ---- rendering ----------------------------------------------------------------------
+  private frame(title: string, tabs: [string, string][], cash = false): { body: HTMLElement } {
+    const b = this.back!; b.innerHTML = '';
+    const p = h('pnl', '', b);
+    const head = h('pn-h', '', p);
+    if (tabs.length) {
+      const t = h('tabs', '', head);
+      tabs.forEach(([name, ic], i) => { const e = h('tab' + (i === this.tab ? ' sel' : ''), icon(ic) + `<span>${name}</span>`, t); onTap(e, () => { this.tab = i; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); }); });
+    } else h('ttl', esc(title), head);
+    if (cash) h('cash', icon('ui-dollar') + `<span>${this.g.progress.sheet.dollars}</span>`, head);
+    const x = h('xbtn', icon('ui-close'), head); onTap(x, () => this.close());
+    return { body: h('pn-b', '', p) };
+  }
+
+  private render(): void {
+    if (!this.back) return;
+    switch (this.kind) {
+      case 'bag': this.renderBag(); break;
+      case 'journal': this.renderJournal(); break;
+      case 'board': this.renderBounties(this.frame('Bounty Board', []).body, true); break;
+      case 'map': this.renderMap(); break;
+      case 'shop': this.renderShop(); break;
+      case 'menu': this.renderMenu(); break;
+      default: break;
+    }
+  }
+
+  private tile(id: ItemId | null, count: number, sel: boolean, equipped: boolean, parent: HTMLElement, onPick: (() => void) | null): HTMLElement {
+    const it = id ? itemById(id) : null;
+    const t = h(`tile ${it ? it.kind : 'empty'}${sel ? ' sel' : ''}`, it ? icon(it.icon) + (count > 1 ? `<div class="n">${count}</div>` : '') + (equipped ? `<div class="e">${icon('ui-check')}</div>` : '') : '', parent);
+    if (onPick) onTap(t, onPick);
+    return t;
+  }
+
+  private renderBag(): void {
+    const g = this.g, P = g.progress as Progress, S = P.sheet;
+    const { body } = this.frame('', [['Bag', 'ui-bag'], ['Hero', 'ui-star']], true);
+    if (this.tab === 1) {
+      const sc = h('scroll', '', body); sc.dataset.scroll = '';
+      const c = h('card', '', sc);
+      const stat = (k: string, v: string) => h('stat', `<span>${k}</span><b>${v}</b>`, c);
+      stat('Level', String(S.level)); stat('Experience', S.xpNext === Infinity ? 'MAX' : `${S.xp} / ${S.xpNext}`); stat('Health', `${Math.ceil(S.hp)} / ${S.maxHp}`);
+      stat('Attack', String(Math.round(S.attack * P.weaponPower(P.melee)))); stat('Armour', Math.round(S.armor * 100) + '%'); stat('Critical hits', Math.round(S.critChance * 100) + '% for ×' + S.critMult.toFixed(1));
+      stat('Breath', P.has('breather') ? 'Unlimited' : Math.round(S.breathMax) + ' s'); stat('Sand dollars', String(S.dollars));
+      const sk = SKILLS[g.actions.skillId]; stat('Weapon skill', `${sk.name} (${sk.cd}s)`);
+      const t = g.quests.titles();
+      h('sub', `Titles earned · ${t.length}`, sc);
+      h('card muted', t.length ? t.map(esc).join(' · ') : 'Beat something new to earn your first title.', sc);
+      return;
+    }
+    const left = h('', '', body); left.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;min-width:0';
+    const inv = P.inventory();
+    if (!this.selItem || !P.has(this.selItem)) this.selItem = P.melee;
+    // equipment row
+    const eq = h('eq card', '', left);
+    const slot = (label: string, id: ItemId | null, onPick: () => void) => { const s = h('slot', '', eq); this.tile(id, 1, id !== null && id === this.selItem, false, s, onPick); h('', label, s); };
+    slot('Melee', P.melee, () => { this.selItem = P.melee; this.render(); });
+    slot('Ranged', P.ranged, () => { if (P.ranged) { this.selItem = P.ranged; this.render(); } });
+    slot('Charm', P.charms[0], () => { if (P.charms[0]) { this.selItem = P.charms[0]; this.render(); } });
+    slot('Charm', P.charms[1], () => { if (P.charms[1]) { this.selItem = P.charms[1]; this.render(); } });
+    h('sub', 'Everything you carry', left);
+    const sc = h('scroll', '', left); sc.dataset.scroll = '';
+    const grid = h('grid', '', sc);
+    const order = ['weapon', 'charm', 'consumable', 'key', 'boat', 'material'];
+    inv.sort((a, b) => order.indexOf(itemById(a.id)?.kind ?? '') - order.indexOf(itemById(b.id)?.kind ?? ''));
+    for (const it of inv) {
+      const equipped = it.id === P.melee || it.id === P.ranged || P.charms.includes(it.id);
+      this.tile(it.id, it.count, it.id === this.selItem, equipped, grid, () => { this.selItem = it.id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); });
+    }
+    // detail
+    const id = this.selItem, def = itemById(id)!;
+    const det = h('det card', '', body);
+    this.tile(id, 1, false, false, det, null);
+    const tx = h('', `<div class="nm">${esc(def.name)}${id === 'driftSword' && P.swordTier > 0 ? ` <span class="muted">· form ${P.swordTier + 1}</span>` : ''}</div><div class="muted">${esc(def.desc)}</div><div class="fx">${esc(P.effectText(id))}</div>`, det); tx.style.flex = '1';
+    const acts = h('acts', '', tx);
+    const btn = (label: string, fn: () => void, alt = false) => { const b = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(b, () => { fn(); this.render(); }); };
+    if (def.kind === 'weapon') {
+      const melee = P.ownedWeapons('melee').includes(id as never);
+      if (id !== P.melee && id !== P.ranged) btn('Equip', () => P.equip(melee ? 'melee' : 'ranged', id));
+      else h('muted', 'Equipped', acts);
+    } else if (def.kind === 'charm') {
+      const at = P.charms.indexOf(id);
+      if (at >= 0) btn('Take off', () => P.equip(at === 0 ? 'charm1' : 'charm2', null), true);
+      else btn('Wear', () => P.equip(P.charms[0] === null ? 'charm1' : P.charms[1] === null ? 'charm2' : 'charm1', id));
+    } else if (def.kind === 'consumable') btn('Use', () => { P.consume(id); });
+  }
+
+  private renderJournal(): void {
+    const g = this.g;
+    const { body } = this.frame('', [['Quests', 'ui-quest'], ['Bounties', 'ui-skull'], ['Finds', 'ui-compass']]);
+    if (this.tab === 1) return this.renderBounties(body, false);
+    if (this.tab === 2) {
+      const sc = h('scroll', '', body); sc.dataset.scroll = '';
+      h('sub', 'Collections', sc);
+      const c = h('card', '', sc);
+      for (const [k, name] of [['bottle', 'Messages in bottles'], ['shell', 'Golden shells'], ['vista', 'Vistas'], ['cache', 'Hidden caches']] as const) { const r = g.quests.collected(k); h('stat', `<span>${name}</span><b>${r.found} / ${r.total}</b>`, c); }
+      h('sub', 'Places discovered', sc);
+      const pl = h('card muted', '', sc);
+      const seen = PLACES.filter((p) => g.quests.discovered(p.id));
+      pl.innerHTML = `<b style="color:#fff">${seen.length} / ${PLACES.length}</b><br>` + seen.map((p) => esc(p.name)).join(' · ');
+      return;
+    }
+    const all = g.quests.quests().filter((q) => q.kind !== 'bounty' && (q.state === 'active' || q.state === 'ready' || q.state === 'done'));
+    const live = all.filter((q) => q.state !== 'done'), done = all.filter((q) => q.state === 'done');
+    const tracked = g.quests.tracked()?.id;
+    if (!this.selQuest || !all.some((q) => q.id === this.selQuest)) this.selQuest = tracked ?? live[0]?.id ?? null;
+    const list = h('scroll', '', body); list.dataset.scroll = '';
+    const row = (q: (typeof all)[number]) => {
+      const r = h(`row ${q.state === 'done' ? 'done dim' : q.kind}${q.id === this.selQuest ? ' sel' : ''}`, `<div class="ri">${icon(q.state === 'done' ? 'ui-check' : q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}</div><div class="rt"><b>${esc(q.name)}</b><span>${q.state === 'done' ? 'Complete' : esc(q.step)}</span></div><div class="rr">${q.id === tracked ? icon('ui-target') : ''}Lv ${q.level}</div>`, list);
+      onTap(r, () => { this.selQuest = q.id; this.render(); });
+    };
+    if (!live.length) h('muted', 'No quests under way. Talk to people with a mark over their head.', list);
+    live.forEach(row);
+    if (done.length) { h('sub', 'Finished', list); done.forEach(row); }
+    const q = all.find((x) => x.id === this.selQuest);
+    if (q) {
+      const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + q.objectives.map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
+      if (q.state !== 'done' && q.id !== tracked) { const b = h('sbtn', 'Track this quest', d); b.style.marginTop = '10px'; b.style.display = 'inline-block'; onTap(b, () => { g.quests.track(q.id); this.render(); }); }
+    }
+  }
+
+  private renderBounties(body: HTMLElement, atBoard: boolean): void {
+    const g = this.g, list = g.quests.bounties();
+    const sc = h('scroll', '', body); sc.dataset.scroll = '';
+    const done = list.filter((b) => b.done).length;
+    h('muted', `${done} of ${list.length} creatures bested. ${atBoard ? 'Claim your rewards, and your titles.' : 'Claim rewards at the bounty board in Castaway Camp.'}`, sc).style.marginBottom = '8px';
+    const sorted = [...list].sort((a, b) => Number(b.done && !b.claimed) - Number(a.done && !a.claimed) || Number(a.claimed) - Number(b.claimed));
+    for (const b of sorted) {
+      const r = h(`row${b.claimed ? ' dim done' : ''}`, `<div class="ri">${icon(b.claimed ? 'ui-check' : 'ui-skull')}</div><div class="rt"><b>${b.done ? esc(b.title) : '???'}</b><span>First ${esc(b.enemyName)} beaten</span></div><div class="rr"></div>`, sc);
+      const rr = r.querySelector('.rr') as HTMLElement;
+      if (b.done && !b.claimed && atBoard) { const c = h('sbtn', `${icon('ui-dollar')}`.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-0.12em"') + ' ' + b.reward, rr); onTap(c, () => { g.quests.claimBounty(b.enemyId); this.render(); }); }
+      else rr.innerHTML = b.claimed ? 'Claimed' : icon('ui-dollar') + b.reward;
+    }
+  }
+
+  private renderShop(): void {
+    const g = this.g, P = g.progress as Progress;
+    const { body } = this.frame('', [['Buy', 'ui-dollar'], ['Sell', 'ui-bag']], true);
+    const sc = h('scroll', '', body); sc.dataset.scroll = '';
+    if (this.tab === 0) {
+      const list = P.shop(this.shopId);
+      if (!list.length) h('muted', 'Nothing for sale today.', sc);
+      list.forEach((e, i) => {
+        const it = itemById(e.id)!;
+        const sold = e.stock <= 0;
+        const r = h(`row${sold ? ' dim' : ''}`, `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}${P.count(e.id) > 0 && it.kind !== 'weapon' && it.kind !== 'key' && it.kind !== 'boat' ? ` <span class="muted" style="display:inline">· have ${P.count(e.id)}</span>` : ''}</b><span>${esc(e.requires ? e.requires : P.effectText(e.id) || it.desc)}</span></div><div class="rr"></div>`, sc);
+        const rr = r.querySelector('.rr') as HTMLElement;
+        if (sold) rr.textContent = e.owned ? 'Owned' : 'Full';
+        else { const b = h(`sbtn${e.canAfford && !e.requires ? '' : ' off'}`, String(e.price), rr); onTap(b, () => { if (P.buy(this.shopId, i)) this.render(); }); }
+      });
+    } else {
+      const inv = P.inventory().filter((it) => P.sellPrice(it.id) > 0 && it.id !== P.charms[0] && it.id !== P.charms[1]);
+      if (!inv.length) h('muted', 'Nothing in your bag that a trader wants.', sc);
+      for (const e of inv) {
+        const it = itemById(e.id)!;
+        const r = h('row', `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)} ×${e.count}</b><span>${esc(it.desc)}</span></div><div class="rr"></div>`, sc);
+        const rr = r.querySelector('.rr') as HTMLElement;
+        const b = h('sbtn alt', `+${P.sellPrice(e.id)}`, rr); onTap(b, () => { if (P.sell(e.id, 1)) this.render(); });
+        if (e.count > 1) { const all = h('sbtn alt', 'All', rr); onTap(all, () => { if (P.sell(e.id, e.count)) this.render(); }); }
+      }
+    }
+  }
+
+  private mapCanvas: HTMLCanvasElement | null = null;
+  private mapZoom = 1;
+  private mapZ = 1;
+  private renderMap(): void {
+    const p = this.g.player.pos;
+    this.mapLower = p.y < CEIL - 2;
+    const draw = () => {
+      const { body } = this.frame('', [['The Isles', 'ui-map'], ['The Dry Deep', 'ui-dive']]);
+      const w = h('mapw', '<canvas></canvas><div class="mleg sh"></div>', body);
+      this.mapCanvas = w.querySelector('canvas');
+      onTap(w, () => { this.mapZoom = this.mapZoom > 1 ? 1 : 2.4; });
+    };
+    if (this.sig !== 'map') { this.tab = this.mapLower ? 1 : 0; this.sig = 'map'; }
+    draw();
+    this.drawMap();
+  }
+  private drawMap(): void {
+    const c = this.mapCanvas, g = this.g;
+    if (!c || !c.isConnected) return;
+    const lower = this.tab === 1;
+    const known = lower ? g.quests.flag('deep_found') : true;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+    if (!W || !H) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const x = c.getContext('2d')!;
+    x.fillStyle = lower ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, W, H);
+    const leg = c.parentElement!.querySelector('.mleg') as HTMLElement;
+    if (!known) { x.fillStyle = '#8a94c8'; x.font = `bold ${15 * dpr}px ui-rounded, system-ui`; x.textAlign = 'center'; x.fillText('Nobody has charted what lies under the sea.', W / 2, H / 2); leg.textContent = '???'; return; }
+    const img = this.hud.mapImage(lower ? 'lower' : 'upper'), T = g.world.terrain;
+    this.mapZ += (this.mapZoom - this.mapZ) * 0.2;
+    const size = Math.min(W, H) * this.mapZ, zk = Math.min(1, this.mapZ - 1), pq = g.player.pos;
+    const cl = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
+    const ox = cl((W - size) / 2 + (0.5 - (pq.x + 250) / 500) * size * zk, W - size, 0), oy = cl((H - size) / 2 + (0.5 - (pq.z + 250) / 500) * size * zk, H - size, 0);
+    // show the 500 m cube, not the scenery skirt
+    const m0 = (-250 - T.origin) / T.cell, m1 = (250 - T.origin) / T.cell;
+    x.imageSmoothingEnabled = true;
+    x.drawImage(img, m0, m0, m1 - m0, m1 - m0, ox, oy, size, size);
+    const P = (wx: number, wz: number): [number, number] => [ox + ((wx + 250) / 500) * size, oy + ((wz + 250) / 500) * size];
+    x.textAlign = 'center';
+    for (const pl of PLACES) {
+      const isDeep = pl.layer === 'deep';
+      if (isDeep !== lower || !g.quests.discovered(pl.id) || pl.r < 14) continue;
+      const [px, py] = P(pl.x, pl.z);
+      x.font = `bold ${(pl.r > 45 ? 11.5 : 10) * dpr}px ui-rounded, system-ui`;
+      x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(14,18,42,0.85)'; x.fillStyle = pl.safe ? '#ffe07a' : '#ffffff';
+      x.strokeText(pl.name, px, py - 6 * dpr); x.fillText(pl.name, px, py - 6 * dpr);
+      if (pl.band) { x.font = `bold ${8.5 * dpr}px ui-rounded, system-ui`; const t = pl.band[0] === pl.band[1] ? `Lv ${pl.band[0]}` : `Lv ${pl.band[0]}–${pl.band[1]}`; x.fillStyle = '#ffb8a8'; x.strokeText(t, px, py + 5 * dpr); x.fillText(t, px, py + 5 * dpr); }
+    }
+    const dot = (wx: number, wz: number, col: string, r: number, diamond = false) => { const [px, py] = P(wx, wz); x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2 * dpr; x.beginPath(); if (diamond) { x.moveTo(px, py - r * 1.3 * dpr); x.lineTo(px + r * dpr, py); x.lineTo(px, py + r * 1.3 * dpr); x.lineTo(px - r * dpr, py); x.closePath(); } else x.arc(px, py, r * dpr, 0, 6.283); x.stroke(); x.fill(); };
+    const here = (y: number) => (y < CEIL - 2) === lower;
+    for (const n of g.quests.npcs) if (n.visible && here(n.pos.y) && n.marker && n.marker !== 'talk') dot(n.pos.x, n.pos.z, n.marker.startsWith('main') ? '#ffc83a' : n.marker === 'shop' ? '#7fe8ff' : '#9fe8ff', 3.4);
+    const boat = g.systems.boat; if (boat && !lower) dot(boat.pos.x, boat.pos.z, '#ffffff', 4, true);
+    const q = g.quests.tracked(); if (q?.marker && here(q.marker.y)) dot(q.marker.x, q.marker.z, '#ffc83a', 5.5, true);
+    const pp = g.player.pos;
+    if (here(pp.y)) { const [px, py] = P(pp.x, pp.z); x.save(); x.translate(px, py); x.rotate(Math.PI - g.player.yaw); x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.moveTo(0, -9 * dpr); x.lineTo(6.5 * dpr, 7 * dpr); x.lineTo(0, 3.5 * dpr); x.lineTo(-6.5 * dpr, 7 * dpr); x.closePath(); x.stroke(); x.fill(); x.restore(); }
+    const env = g.world.env;
+    leg.textContent = `${this.mapZoom > 1 ? 'Tap to zoom out' : 'Tap to zoom in'} · ${env.isNight ? 'Night' : 'Day'} · tide ${env.lowness > 0.7 ? 'low' : env.lowness < 0.3 ? 'high' : 'turning'}${q?.marker && !here(q.marker.y) ? ` · your quest is ${lower ? 'above' : 'below'} the sea` : ''}`;
+  }
+
+  private renderMenu(): void {
+    const g = this.g, s = this.settings;
+    const { body } = this.frame('Driftwood Isle', []);
+    const sc = h('scroll', '', body); sc.dataset.scroll = '';
+    const opt = (label: string, key: keyof typeof s, max = 5) => {
+      const o = h('opt', `<span>${label}</span><div class="pips"></div>`, sc), p = o.querySelector('.pips') as HTMLElement;
+      for (let i = 1; i <= max; i++) { const e = h(i <= s[key] ? 'f' : '', '', p, 'i'); onTap(e, () => { s[key] = s[key] === i && i === 1 ? 0 : i; this.applySettings(); this.render(); }); }
+    };
+    opt('Master volume', 'master'); opt('Music', 'music'); opt('Sound effects', 'sfx'); opt('Look sensitivity', 'sens'); opt('Graphics detail', 'quality', 3);
+    const acts = h('acts', '', sc); acts.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:14px 0';
+    const b = (label: string, fn: () => void, alt = true) => { const e = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(e, fn); };
+    b('Back to the game', () => this.close(), false);
+    b('Save now', () => { g.systems.save(); g.bus.emit('toast', { text: 'Saved.', kind: 'good' }); this.close(); });
+    b('Unstick me', () => { const sp = g.quests.respawnPoint(); g.player.respawn(sp.x, sp.y, sp.z, sp.yaw); this.close(); });
+    b('New game', () => { if (acts.dataset.sure) { g.systems.reset(); location.search = ''; location.reload(); } else { acts.dataset.sure = '1'; g.bus.emit('toast', { text: 'Tap New game again to erase your save.', kind: 'warn' }); } });
+    h('sub', 'How to play', sc);
+    const touch = g.ui.classList.contains('touch');
+    const k = h('keys card', '', sc);
+    const rows: [string, string][] = touch
+      ? [['Left thumb', 'Move. Push all the way to sprint.'], ['Right thumb', 'Drag anywhere to look.'], ['Sword button', 'Combo. Hold on the last hit for a heavy finisher.'], ['Crosshair button', 'Draw your gun: first person. Drag on the fire button to aim while shooting.'], ['Arrow', 'Dodge roll. You cannot be hit mid-roll.'], ['Chevrons', 'Jump, double jump. Swim up when in the water.']]
+      : [['WASD', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump / double jump / swim up'], ['C or Ctrl', 'Dodge roll / dive down'], ['Mouse L / R', 'Attack / heavy attack'], ['Q', 'Weapon skill'], ['F', 'Draw or holster ranged weapon (first person)'], ['G', 'Flintlock: switch barrel'], ['Tab', 'Next weapon'], ['E', 'Talk, use, board'], ['R', 'Eat or drink'], ['X', 'Whistle for your boat'], ['M  B  J', 'Map, bag, journal']];
+    k.innerHTML = rows.map(([a, t]) => `<b>${a}</b><span>${t}</span>`).join('');
+  }
+}
