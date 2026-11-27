@@ -9,6 +9,7 @@ import { atkById } from './defs';
 import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { airBase, airCeil, moveEnemy, orient, swimBand, walkHeight } from './move';
 import { clamp, TAU, yawOf } from './geom';
+import { crowd, steerApart } from './crowd';
 
 const DUST: ProjDef = { kind: 'dust', speed: 1.4, radius: 0.35, range: 14, homing: 0.8, life: 6 };
 const chest = new Vector3();
@@ -25,12 +26,12 @@ function reachable(c: Combat, e: Enemy): boolean {
   return !P.submerged && P.mode !== 'ride';
 }
 
-/** Preferred fighting distance (melee styles): a little inside the shortest attack. */
-function engageDist(e: Enemy): number {
+/** Preferred fighting distance (melee styles): a little inside the shortest attack, never inside the player. */
+function engageDist(c: Combat, e: Enemy): number {
   let r = Infinity;
   for (const a of e.def.attacks) if (!a.auto && !a.minRange && a.range < r) r = a.range;
   if (!Number.isFinite(r)) r = 2;
-  return Math.max(e.radius + 0.7, r * 0.8);
+  return Math.max(e.radius + c.ctx.player.radius + 0.35, r * 0.8);
 }
 
 function hasRanged(e: Enemy): boolean {
@@ -46,27 +47,6 @@ function steerTo(e: Enemy, x: number, y: number, z: number, speed: number, arriv
   const k = (speed * Math.min(1, d / (arrive * 2 + 0.5))) / d;
   e.dv.set(dx * k, dy * k, dz * k);
   return false;
-}
-
-function separation(c: Combat, e: Enemy): void {
-  let sx = 0, sz = 0;
-  const list = c.enemies;
-  for (let i = 0; i < list.length; i++) {
-    const o = list[i];
-    if (o === e || !o.alive || o.habitat !== e.habitat) continue;
-    const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z;
-    const min = e.radius + o.radius + 0.5;
-    const d2 = dx * dx + dz * dz;
-    if (d2 >= min * min || d2 < 1e-8) continue;
-    const d = Math.sqrt(d2), k = (min - d) / min;
-    sx += (dx / d) * k; sz += (dz / d) * k;
-  }
-  // and keep off the player
-  const P = c.ctx.player;
-  const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
-  const min = e.radius + P.radius + 0.25, d2 = dx * dx + dz * dz;
-  if (d2 < min * min && d2 > 1e-8) { const d = Math.sqrt(d2); sx += (dx / d) * 2; sz += (dz / d) * 2; }
-  e.dv.x += sx * 3; e.dv.z += sz * 3;
 }
 
 /** Target altitude for a flyer at its current spot. */
@@ -183,7 +163,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
   if (a && (a.free || c.tryToken(e))) { beginAttack(c, e, a); return true; }
 
   // ---- movement by style
-  const want = engageDist(e);
+  const want = engageDist(c, e);
   const run = d.run * e.speedMul, walk = d.walk * e.speedMul;
   const ux = dx / dh, uz = dz / dh;
   let hovering = false;
@@ -199,7 +179,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
       // step in when a short attack is ready and a token is free (crabs sidestep, then pinch)
       let ready = 0;
       for (const q of d.attacks) if (!q.auto && e.cds[q.idx] <= 0 && q.range > ready) ready = q.range;
-      const R = ready > 0 && ready < d.orbitR + 0.5 && c.canToken(e) ? ready * 0.7 : d.orbitR;
+      const R = Math.max(e.radius + P.radius + 0.35, ready > 0 && ready < d.orbitR + 0.5 && c.canToken(e) ? ready * 0.7 : d.orbitR);
       const radial = clamp((dh - R) * 0.8, -1, 1);
       let vx = -uz * e.strafe * 0.85 + ux * radial, vz = ux * e.strafe * 0.85 + uz * radial;
       const l = Math.hypot(vx, vz) || 1;
@@ -236,7 +216,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
       if (e.flyer) e.dv.y = clamp((flyY(c, e) - e.pos.y) * 1.2, -run, run);
     }
   }
-  separation(c, e);
+  steerApart(c, e, 0.6, 3);
   e.ai = hovering ? 'circle' : 'chase';
   // give up if we cannot get there
   if (!hovering && d.style !== 'rooted' && dh > want + 1 && Math.hypot(e.vel.x, e.vel.z) < 0.3 && e.aiT > 1) e.stuckT += dt;
@@ -471,5 +451,6 @@ export function stepEnemy(c: Combat, e: Enemy, dt: number): void {
   if (e.ai === 'windup') orient(e, 0);
   else if (face && c.playerValid()) orient(e, dt, c.ctx.player.pos.x, c.ctx.player.pos.z);
   else orient(e, dt);
+  crowd(c, e, dt);
   passives(c, e, dt);
 }

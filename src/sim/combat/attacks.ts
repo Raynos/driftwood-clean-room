@@ -109,11 +109,18 @@ export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | nul
     e.npts = n;
   }
 
-  // leaps must land on valid ground
+  // leaps must land on valid ground; the body lands just short of the circle's centre (the player)
   if (a.fx === 'leap' && e.grounded) {
     const y = walkHeight(w, e, e.aim.x, e.aim.z, e.aim.y + 1);
     if (Number.isNaN(y)) { e.aim.copy(e.pos); } else e.aim.y = y;
     e.tgt.copy(e.aim);
+    const dx = e.aim.x - e.pos.x, dz = e.aim.z - e.pos.z, d = Math.hypot(dx, dz);
+    const back = e.radius + P.radius + 0.05;
+    if (d > back) {
+      const x = e.aim.x - (dx / d) * back, z = e.aim.z - (dz / d) * back;
+      const ly = walkHeight(w, e, x, z, e.aim.y + 1);
+      if (!Number.isNaN(ly) && Math.abs(ly - e.aim.y) < 1.5) e.tgt.set(x, ly, z);
+    }
   }
 
   if (a.shape) {
@@ -351,8 +358,8 @@ function activeTick(c: Combat, e: Enemy, a: EAtk, dt: number): boolean {
 function endActive(c: Combat, e: Enemy, a: EAtk): void {
   if (a.fx === 'leap') {
     e.pos.copy(e.tgt);
-    strikeAt(c, e, a, e.tgt.x, e.tgt.y, e.tgt.z, 0, 0, a.dmg);
-    c.emit('aoe', { pos: e.tgt.clone(), r: (a.shape as { r: number }).r, kind: a.kind, source: 'enemy' });
+    strikeAt(c, e, a, e.aim.x, e.aim.y, e.aim.z, 0, 0, a.dmg);
+    c.emit('aoe', { pos: e.aim.clone(), r: (a.shape as { r: number }).r, kind: a.kind, source: 'enemy' });
   }
   if (a.fx === 'pull') e.vars.lure = e.def.lure ? 1 : 0;
   e.ai = 'recover';

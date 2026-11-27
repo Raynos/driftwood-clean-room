@@ -36,6 +36,7 @@ import { atkById, hasten } from './defs';
 import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { moveEnemy, orient } from './move';
 import { clamp, turnTo, yawOf } from './geom';
+import { crowd } from './crowd';
 
 const chest = new Vector3();
 const tmp = new Vector3();
@@ -69,6 +70,7 @@ export abstract class BossBase implements BossScript {
     if (!this.keep(e)) return;
     this.phaseCheck(e);
     if (!this.special(e, dt)) this.fight(e, dt);
+    crowd(this.c, e, dt);
     this.confine(e);
   }
 

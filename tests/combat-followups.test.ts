@@ -108,3 +108,100 @@ describe('charm mods', () => {
     expect(plain.r).toBeLessThan(plain.n * 0.4);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+
+/** in a dash or leap active window (allowed to pass through the player) */
+const lunging = (e: Enemy) => e.ai === 'attack' && (e.cur?.fx === 'dash' || e.cur?.fx === 'leap');
+
+interface Crowding { inside: number; worst: number; stacked: number; pairs: number; frames: number }
+
+/** Step and watch: how often does a body end up inside the player, and how often do two enemies stack? */
+function watch(s: Sim, seconds: number, onlyIds?: Set<number>): Crowding {
+  const out: Crowding = { inside: 0, worst: 0, stacked: 0, pairs: 0, frames: 0 };
+  const P = s.player;
+  s.step(seconds, 1 / 60, () => {
+    out.frames++;
+    const live = s.combat.enemies.filter((e) => e.alive && !(e as Enemy).flyer && (!onlyIds || onlyIds.has(e.id))) as Enemy[];
+    for (const e of live) {
+      if (lunging(e) || e.ai === 'hidden' || e.sp === 'burrow' || e.def.style === 'rooted') continue;
+      const yo = e.grounded ? e.pos.y <= P.pos.y + P.height && e.pos.y + e.height >= P.pos.y : e.pos.y >= P.pos.y - e.radius && e.pos.y <= P.pos.y + P.height + e.radius;
+      if (!yo) continue;
+      const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z);
+      const short = e.radius + P.radius - d;
+      if (short > 0.02) { out.inside++; out.worst = Math.max(out.worst, short); }
+    }
+    if (out.frames % 10) return;
+    for (let i = 0; i < live.length; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i], b = live[j];
+        if (lunging(a) || lunging(b)) continue;
+        out.pairs++;
+        if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < (a.radius + b.radius) * 0.7) out.stacked++;
+      }
+    }
+  });
+  return out;
+}
+
+describe('body separation', () => {
+  it('walkers stop at range, never stand inside the player, and fan out', () => {
+    const s = sim(5);
+    s.player.invulnerable = true;
+    const ids: EnemyId[] = ['sandCrab', 'sandCrab', 'sandCrab', 'cutthroat', 'cutthroat', 'bilgeDeckhand', 'bilgeDeckhand', 'barnacleBruiser', 'puddleJelly'];
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2;
+      s.combat.spawn(id, CAMP.x + Math.sin(a) * 5, CAMP.y, CAMP.z + Math.cos(a) * 5, { level: 5, aggro: true });
+    });
+    const w = watch(s, 20);
+    console.log(`[crowd] walkers: inside ${w.inside}/${w.frames} frames (worst ${w.worst.toFixed(2)} m), stacked ${w.stacked}/${w.pairs} pair samples`);
+    expect(s.events('enemy:attack').length).toBeGreaterThan(10);
+    expect(w.inside).toBe(0);
+    expect(w.stacked / w.pairs).toBeLessThan(0.02);
+  });
+
+  it('a crab that is reeled in or knocked onto the player is pushed back out', () => {
+    const s = sim(3);
+    s.player.invulnerable = true;
+    const e = s.combat.spawn('sandCrab', CAMP.x + 0.2, CAMP.y, CAMP.z + 0.1, { level: 3, aggro: true }) as Enemy;
+    s.step(1 / 60);
+    expect(Math.hypot(e.pos.x - CAMP.x, e.pos.z - CAMP.z)).toBeGreaterThanOrEqual(e.radius + 0.4 - 0.02);
+  });
+
+  it('swimmers keep off a swimming player', () => {
+    const s = sim(5);
+    s.player.invulnerable = true;
+    const at = slots.find((q) => q.defId === 'snapjaw')!;
+    s.player.mode = 'swim';
+    s.player.submerged = true;
+    s.player.pos.set(at.x, at.y - 0.6, at.z);
+    for (let i = 0; i < 4; i++) s.combat.spawn('snapjaw', at.x + 3 * Math.sin(i * 1.6), at.y, at.z + 3 * Math.cos(i * 1.6), { level: 5, aggro: true });
+    s.combat.spawn('pufferpop', at.x - 3, at.y, at.z, { level: 5, aggro: true });
+    const w = watch(s, 15);
+    console.log(`[crowd] swimmers: inside ${w.inside}/${w.frames} frames (worst ${w.worst.toFixed(2)} m), stacked ${w.stacked}/${w.pairs}`);
+    expect(w.inside).toBe(0);
+    expect(w.stacked / w.pairs).toBeLessThan(0.05);
+  });
+
+  it('bosses respect their body: Rustjaw and the Admiral never end up on top of the player', () => {
+    const r = sim(6);
+    r.world.env.tidePhase = 0.5; // low tide: Rustjaw fights dry
+    r.player.invulnerable = true;
+    r.player.pos.set(-172, -2.6, 52 + 1.5);
+    const rj = r.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
+    r.step(0.1); // the tide settles; the bell lifts
+    const a = watch(r, 25, new Set([rj.id]));
+    console.log(`[crowd] rustjaw: inside ${a.inside}/${a.frames} (worst ${a.worst.toFixed(2)} m)`);
+    expect(r.combat.activeBoss).toBe(rj);
+    expect(a.inside).toBe(0);
+
+    const m = sim(15);
+    m.player.invulnerable = true;
+    m.player.pos.set(140, -120, -145 + 1);
+    const ad = m.combat.spawn('admiralMaw', 140, -120, -145) as Enemy;
+    m.step(1 / 60); // engages this frame
+    const b = watch(m, 25, new Set([ad.id]));
+    console.log(`[crowd] admiralMaw: inside ${b.inside}/${b.frames} (worst ${b.worst.toFixed(2)} m)`);
+    expect(b.inside).toBe(0);
+  });
+});

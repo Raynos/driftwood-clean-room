@@ -27,6 +27,7 @@ import { cancelAttack } from './attacks';
 import { makeBossScript } from './bosses';
 import { ProjectileSystem, type Hazard, type Ring } from './projectiles';
 import { Spawner } from './spawner';
+import { Crowd } from './crowd';
 import type { SlotDef } from './types';
 import { rayVsSphere, rayVsVertical, TAU } from './geom';
 
@@ -71,6 +72,8 @@ export class Combat implements CombatApi, CombatExtras {
   readonly enemies: Enemy[] = [];
   readonly proj: ProjectileSystem;
   readonly spawner: Spawner;
+  /** spatial hash of walking / swimming bodies, rebuilt every step (separation queries) */
+  readonly crowd = new Crowd();
   activeBoss: Enemy | null = null;
   inCombat = false;
   /** natural slot spawning on/off (tests, cutscene sets) */
@@ -176,6 +179,7 @@ export class Combat implements CombatApi, CombatExtras {
     if (this.peace > 0) this.peace = Math.max(0, this.peace - dt);
     if (this.naturalSpawns) this.spawner.step(dt);
     const list = this.enemies;
+    this.crowd.build(list);
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (e.removed) continue;
