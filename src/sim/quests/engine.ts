@@ -48,9 +48,13 @@ const SFX: Partial<Record<InteractKind, SfxName>> = {
 const MAIN_FIRST = (a: QuestDef, b: QuestDef) => (a.kind === b.kind ? 0 : a.kind === 'main' ? -1 : 1);
 
 export class QuestSystem implements QuestApi {
-  readonly npcs: NpcState[] = [];
-  readonly interactables: Interactable[] = [];
+  private readonly npcList: NpcState[] = [];
+  private readonly iaList: Interactable[] = [];
   dialog: DialogView | null = null;
+
+  /** built on first access once ctx.world exists; the array identity never changes */
+  get npcs(): readonly NpcState[] { this.ensure(); return this.npcList; }
+  get interactables(): readonly Interactable[] { this.ensure(); return this.iaList; }
 
   private built = false;
   private readonly defs: QuestDef[] = [...MAIN_QUESTS, ...SIDE_QUESTS];
@@ -64,7 +68,7 @@ export class QuestSystem implements QuestApi {
   private readonly kills = new Set<string>();
   private readonly claimed = new Set<string>();
   private readonly setsPaid = new Set<CollectKind>();
-  private readonly collectTotals: Record<CollectKind, number> = { bottle: 0, shell: 0, vista: 0, cache: 0 };
+  private readonly collectIds: Record<CollectKind, string[]> = { bottle: [], shell: [], vista: [], cache: [] };
   private respawnId: PlaceId = DEFAULT_SAFE;
   private trackedId: string | null = null;
   private beat: Beat | null = null;
@@ -78,7 +82,7 @@ export class QuestSystem implements QuestApi {
   private readonly tmp = new Vector3();
 
   constructor(readonly ctx: SimContext) {
-    for (const d of [...INTERACTABLES, ...COLLECTIBLES]) if (d.collect) this.collectTotals[d.collect]++;
+    for (const d of [...INTERACTABLES, ...COLLECTIBLES]) if (d.collect) this.collectIds[d.collect].push(d.id);
     this.hap = new HappeningRunner({
       ctx,
       toast: (text, kind) => this.toast(text, kind),
@@ -112,7 +116,7 @@ export class QuestSystem implements QuestApi {
     this.built = true;
     for (const def of NPCS) {
       const view: NpcState = { id: def.id, name: def.name, title: def.title, look: def.look, pos: snap(world, def.at), yaw: def.yaw, marker: null, visible: true };
-      this.npcs.push(view);
+      this.npcList.push(view);
       this.npcMap.set(def.id, { def, view, idle: 0 });
     }
     for (const def of [...INTERACTABLES, ...COLLECTIBLES, ...HappeningRunner.dynamicDefs()]) {
@@ -123,7 +127,7 @@ export class QuestSystem implements QuestApi {
         data: def.data ? { ...def.data } : undefined,
       };
       if (def.collect) view.data = { ...(view.data ?? {}), collect: def.collect };
-      this.interactables.push(view);
+      this.iaList.push(view);
       this.iaMap.set(def.id, { def, view, oneShot });
     }
     this.evaluate();
@@ -233,6 +237,7 @@ export class QuestSystem implements QuestApi {
     this.toast(`Quest complete: ${def.name}`, 'good');
     if (def.doneToast) this.toast(def.doneToast, 'info');
     if (this.trackedId === def.id) this.trackedId = null;
+    this.ctx.bus.emit('save', {});
     this.dirty();
   }
 
@@ -824,9 +829,10 @@ export class QuestSystem implements QuestApi {
   }
 
   collected(kind: CollectKind): { found: number; total: number } {
+    const ids = this.collectIds[kind] ?? [];
     let found = 0;
-    for (const d of [...COLLECTIBLES, ...INTERACTABLES]) if (d.collect === kind && this.used.has(d.id)) found++;
-    return { found, total: this.collectTotals[kind] };
+    for (let i = 0; i < ids.length; i++) if (this.used.has(ids[i])) found++;
+    return { found, total: ids.length };
   }
 
   // ===========================================================================================
@@ -924,7 +930,7 @@ export class QuestSystem implements QuestApi {
     reset(this.used, strs(d.used));
     reset(this.kills, strs(d.kills));
     reset(this.claimed, strs(d.claimed));
-    reset(this.setsPaid, strs(d.sets).filter((k): k is CollectKind => k in this.collectTotals));
+    reset(this.setsPaid, strs(d.sets).filter((k): k is CollectKind => k in this.collectIds));
     this.respawnId = typeof d.respawn === 'string' && SAFE_SPOTS[d.respawn as PlaceId] ? d.respawn as PlaceId : DEFAULT_SAFE;
     this.trackedId = typeof d.tracked === 'string' && this.defMap.has(d.tracked) ? d.tracked : null;
     this.hap.deserialize(d.happenings as { cooldown?: unknown } | undefined);
