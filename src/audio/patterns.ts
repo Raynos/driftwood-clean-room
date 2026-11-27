@@ -172,6 +172,8 @@ export interface StateDef {
   stepsPerBeat: number;
   /** swing amount 0..0.5 of a step for off-steps */
   swing?: number;
+  /** level trim for the whole state (mix balance between states) */
+  level?: number;
   /** crossfade time in seconds when entering this state */
   fade: number;
   /** music reverb return for this state */
@@ -306,7 +308,7 @@ const bossDrums = drumLoop({
 
 export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
   title: {
-    bpm: 88, stepsPerBar: 8, stepsPerBeat: 2, fade: 3, verb: 0.45,
+    bpm: 88, stepsPerBar: 8, stepsPerBeat: 2, fade: 3, verb: 0.45, level: 1.5,
     parts: [
       { inst: 'celesta', gain: 0.5, pan: 0.1, verb: 0.5, bar: onlyBars((i) => i % 16 < 8, loopBars(THEME)) },
       { inst: 'whistle', gain: 0.42, pan: 0, verb: 0.4, bar: onlyBars((i) => i % 16 >= 8, loopBars(THEME)) },
@@ -318,7 +320,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   explore_day: {
-    bpm: 104, stepsPerBar: 8, stepsPerBeat: 2, swing: 0.12, fade: 3, verb: 0.3,
+    bpm: 104, stepsPerBar: 8, stepsPerBeat: 2, swing: 0.12, fade: 3, verb: 0.3, level: 1.0,
     parts: [
       { inst: 'uke', gain: 0.32, pan: 0.25, bar: either((i) => i % 8 === 7, strum(THEME_PROG, 'D . . . . . . .', nm('F#4'), 4, 1, 6), strum(THEME_PROG, 'D . D U . U D U', nm('F#4'), 4)) },
       // the theme in fragments: two bars at a time, often left out for air
@@ -334,7 +336,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   explore_night: {
-    bpm: 72, stepsPerBar: 8, stepsPerBeat: 2, fade: 3.5, verb: 0.55,
+    bpm: 72, stepsPerBar: 8, stepsPerBeat: 2, fade: 3.5, verb: 0.55, level: 1.5,
     parts: [
       { inst: 'darkpad', gain: 0.22, verb: 0.6, bar: padChords(NIGHT_PROG, nm('F#3'), 3, 8) },
       { inst: 'celesta', gain: 0.4, pan: 0.2, verb: 0.6, bar: (i, rnd) => (Math.floor(i / 2) % 3 !== 2 ? loopBars(THEME, 12)(i, rnd) : []) },
@@ -344,7 +346,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   sail: {
-    bpm: 76, stepsPerBar: 6, stepsPerBeat: 3, fade: 2.5, verb: 0.3,
+    bpm: 76, stepsPerBar: 6, stepsPerBeat: 3, fade: 2.5, verb: 0.3, level: 0.9,
     parts: [
       { inst: 'whistle', gain: 0.42, verb: 0.35, bar: either((i) => i % 16 < 8, loopBars(THEME_68), loopBars(harmony(THEME_68, 2).map((b) => vel(b, 0.7)))) },
       { inst: 'concertina', gain: 0.3, pan: -0.25, bar: onlyBars((i) => i % 16 >= 8, loopBars(THEME_68)) },
@@ -354,7 +356,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   underwater: {
-    bpm: 64, stepsPerBar: 8, stepsPerBeat: 2, fade: 3, verb: 0.8,
+    bpm: 64, stepsPerBar: 8, stepsPerBeat: 2, fade: 3, verb: 0.8, level: 1.2,
     parts: [
       { inst: 'warmpad', gain: 0.26, verb: 0.8, bar: padChords(['Dmaj7', 'Bm7', 'Gmaj7', 'Asus4'], nm('F#3'), 4, 8, 2) },
       { inst: 'harp', gain: 0.36, pan: -0.2, verb: 0.8, bar: arpeggio(['Dmaj7', 'Dmaj7', 'Bm7', 'Bm7', 'Gmaj7', 'Gmaj7', 'Asus4', 'A'], '0 1 2 3 4 3 2 1', nm('D4'), 3) },
@@ -363,7 +365,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   deep: {
-    bpm: 56, stepsPerBar: 8, stepsPerBeat: 2, fade: 4, verb: 0.9,
+    bpm: 56, stepsPerBar: 8, stepsPerBeat: 2, fade: 4, verb: 0.9, level: 1.4,
     parts: [
       { inst: 'drone', gain: 0.3, verb: 0.5, bar: (i) => (i % 4 === 0 ? [{ step: 0, len: 32, midi: [nm('B1'), nm('F#2')], vel: 0.7 }] : []) },
       { inst: 'darkpad', gain: 0.16, verb: 0.9, bar: padChords(['Bm', 'G', 'Em', 'Bm'], nm('D3'), 3, 8, 4) },
@@ -373,7 +375,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   town: {
-    bpm: 150, stepsPerBar: 6, stepsPerBeat: 2, fade: 2.5, verb: 0.25,
+    bpm: 150, stepsPerBar: 6, stepsPerBeat: 2, fade: 2.5, verb: 0.25, level: 1.04,
     parts: [
       { inst: 'concertina', gain: 0.38, pan: 0.1, bar: either((i) => i % 16 < 8, loopBars(THEME_34), loopBars(harmony(THEME_34, -2))) },
       { inst: 'marimba', gain: 0.38, pan: -0.2, bar: onlyBars((i) => i % 16 >= 8, loopBars(THEME_34)) },
@@ -383,7 +385,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   combat: {
-    bpm: 144, stepsPerBar: 16, stepsPerBeat: 4, fade: 2, verb: 0.2,
+    bpm: 144, stepsPerBar: 16, stepsPerBeat: 4, fade: 2, verb: 0.2, level: 0.96,
     parts: [
       { inst: 'koto', gain: 0.3, pan: 0.25, bar: arpeggio(COMBAT_PROG, '0 0 2 0 3 0 2 0 0 0 2 0 3 2 3 4', nm('B3'), 1, 1, 0.6) },
       { inst: 'bass', gain: 0.55, bar: bassline(COMBAT_PROG, 'R . R . R . R . R . R . 5 . R .', nm('A1')) },
@@ -398,7 +400,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   boss: {
-    bpm: 132, stepsPerBar: 16, stepsPerBeat: 4, fade: 2, verb: 0.35,
+    bpm: 132, stepsPerBar: 16, stepsPerBeat: 4, fade: 2, verb: 0.35, level: 0.5,
     parts: [
       { inst: 'lowbrass', gain: 0.42, bar: ostFollow(BOSS_PROG) },
       { inst: 'koto', gain: 0.26, pan: 0.3, bar: urgent(BOSS_PROG) },
@@ -408,7 +410,7 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   finale: {
-    bpm: 132, stepsPerBar: 16, stepsPerBeat: 4, fade: 3, verb: 0.45,
+    bpm: 132, stepsPerBar: 16, stepsPerBeat: 4, fade: 3, verb: 0.45, level: 0.45,
     parts: [
       { inst: 'lowbrass', gain: 0.4, bar: ostFollow(FINALE_PROG) },
       { inst: 'koto', gain: 0.22, pan: 0.3, bar: urgent(FINALE_PROG) },
@@ -420,12 +422,13 @@ export const MUSIC: Record<Exclude<MusicState, 'silence'>, StateDef> = {
     ],
   },
   victory: {
-    bpm: 112, stepsPerBar: 8, stepsPerBeat: 2, fade: 1, verb: 0.45, thenCalmAfter: 6,
+    bpm: 112, stepsPerBar: 8, stepsPerBeat: 2, fade: 1, verb: 0.45, thenCalmAfter: 5, level: 0.65,
     parts: [
       { inst: 'brass', gain: 0.42, verb: 0.4, bar: loopBars(parseLine('D5! - F#5 A5 - - F#5 A5 | B5 - A5 - G5 - E5 - | F#5! - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . .', 8)) },
       { inst: 'brass', gain: 0.3, pan: -0.2, bar: loopBars(parseLine('D4+F#4+A4! - . . D4+F#4+A4 - - . | G4+B4+D5 - . . A4+C#5+E5 - - . | D4+F#4+A4+D5! - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . .', 8)) },
       { inst: 'uke', gain: 0.32, pan: 0.3, bar: (i, r) => (i < 2 ? strum(['D', 'G'], 'D . D U D U D U', nm('F#4'), 4)(i, r) : i === 2 ? strum(['D'], 'D . . . . . . .', nm('F#4'), 4, 1, 8)(i, r) : []) },
-      { inst: 'harp', gain: 0.32, verb: 0.6, bar: (i, r) => (i >= 3 ? arpeggio(['D', 'D', 'D', 'G', 'A', 'D'], '0 1 2 3 4 3 2 1', nm('D4'), 3)(i, r) : []) },
+      { inst: 'harp', gain: 0.6, verb: 0.6, bar: (i, r) => (i >= 3 ? arpeggio(['D', 'D', 'D', 'G', 'D', 'D'], '0 1 2 3 4 3 2 1', nm('D4'), 3)(i, r) : []) },
+      { inst: 'warmpad', gain: 0.3, verb: 0.6, bar: (i) => (i === 2 ? [{ step: 0, len: 24, midi: voicing('D', nm('F#3'), 4), vel: 0.7 }] : []) },
       { inst: 'bass', gain: 0.5, bar: (i, r) => (i < 3 ? bassline(['D', 'G', 'D'], 'R - - - 5 - - -', nm('D2'))(i, r) : []) },
       { inst: 'kit', gain: 0.45, bar: loopBars(parseDrums({ I: 'x...x...|x...x.xx|x.......|........|........|........', Y: '........|......x.|x.......|........|........|........' }, 8)) },
     ],

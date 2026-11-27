@@ -160,14 +160,14 @@ function fanfare(v: Voice, notes: [number, number, number][], g: number): number
 
 export const SFX: Record<SfxName, Recipe> = {
   // ---- footsteps: quiet, 4 variations each, pitch jittered
-  step_sand: { vol: 0.32, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'sand') },
-  step_grass: { vol: 0.32, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'grass') },
-  step_wood: { vol: 0.3, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'wood') },
-  step_stone: { vol: 0.3, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'stone') },
-  step_water: { vol: 0.32, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'water') },
+  step_sand: { vol: 0.57, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'sand') },
+  step_grass: { vol: 0.57, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'grass') },
+  step_wood: { vol: 0.4, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'wood') },
+  step_stone: { vol: 0.54, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'stone') },
+  step_water: { vol: 0.57, cat: 'foley', jitter: 0.08, play: (v) => step(v, 'water') },
 
   jump: {
-    vol: 0.4, cat: 'foley',
+    vol: 1.0, cat: 'foley',
     play: (v) => Math.max(
       whoosh(v, 500, 1400, 0.2, 0.5, 1.0),
       tone(v, { type: 'triangle', f: 330, f1: 560, glide: 0.08, a: 0.004, d: 0.1, g: 0.08 }),
@@ -175,7 +175,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   land: {
-    vol: 0.55, cat: 'foley',
+    vol: 0.35, cat: 'foley',
     play: (v) => Math.max(
       thump(v, { f0: 130, f1: 48, d: 0.18, g: 0.9 }),
       noise(v, { c: 'pink', type: 'lowpass', f: 1200, f1: 300, a: 0.002, d: 0.16, g: 0.4 }),
@@ -194,10 +194,10 @@ export const SFX: Record<SfxName, Recipe> = {
 
   // ---- melee: light/heavy/anchor have clearly different weight
   swing_light: {
-    vol: 0.5, cat: 'combat', jitter: 0.07,
+    vol: 1.0, cat: 'combat', jitter: 0.07,
     play: (v) => Math.max(
-      whoosh(v, 800, 2600, 0.15, 0.7, 1.6),
-      whoosh(v, 400, 1100, 0.13, 0.3, 0.9, 0.01),
+      whoosh(v, 800, 2600, 0.15, 1.9, 1.6),
+      whoosh(v, 400, 1100, 0.13, 0.85, 0.9, 0.01),
     ),
   },
   swing_heavy: {
@@ -209,7 +209,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   swing_anchor: {
-    vol: 0.68, cat: 'combat', jitter: 0.04,
+    vol: 0.47, cat: 'combat', jitter: 0.04,
     play: (v) => {
       let end = Math.max(
         whoosh(v, 160, 950, 0.5, 0.8, 1.1),
@@ -222,9 +222,9 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   thrust: {
-    vol: 0.5, cat: 'combat', jitter: 0.06,
+    vol: 1.0, cat: 'combat', jitter: 0.06,
     play: (v) => Math.max(
-      whoosh(v, 1100, 2400, 0.11, 0.6, 2),
+      whoosh(v, 1100, 2400, 0.11, 1.8, 2),
       fm(v, { f: 1650, ratio: 2.76, index: 1.5, d: 0.18, g: 0.07, at: 0.02 }),
       thump(v, { f0: 160, f1: 90, d: 0.06, g: 0.15 }),
     ),
@@ -239,13 +239,13 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   lightning: {
-    vol: 0.6, cat: 'combat', verb: 0.35,
+    vol: 1.0, cat: 'combat', verb: 0.35,
     play: (v) => {
       const bp = filt(v, 'bandpass', 1400, 1.2);
       const w = sub(v, bp);
       return Math.max(
-        noise(v, { type: 'highpass', f: 1200, a: 0.0005, d: 0.08, g: 0.6, type2: 'lowpass', f2: 6500 }),
-        tone(w, { type: 'sawtooth', f: 85, f1: 60, a: 0.002, d: 0.35, g: 0.9, vib: [37, 400] }),
+        noise(v, { type: 'highpass', f: 1200, a: 0.0005, d: 0.08, g: 0.8, type2: 'lowpass', f2: 6500 }),
+        tone(w, { type: 'sawtooth', f: 85, f1: 60, a: 0.002, d: 0.35, g: 1.3, vib: [37, 400] }),
         noise(v, { type: 'bandpass', f: 2600, q: 2, a: 0.001, d: 0.3, g: 0.2, am: [45, 0.9] }),
         noise(v, { c: 'brown', type: 'lowpass', f: 300, a: 0.02, d: 0.8, g: 0.6, at: 0.03 }),
       );
@@ -275,7 +275,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   hit_ghost: {
-    vol: 0.75, cat: 'impact', verb: 0.4,
+    vol: 0.95, cat: 'impact', verb: 0.4,
     play: (v) => Math.max(
       thump(v, { f0: 140, f1: 60, d: 0.12, g: 0.6 }),
       noise(v, { type: 'bandpass', f: 1800, f1: 500, glide: 0.25, q: 2, a: 0.003, d: 0.3, g: 0.4 }),
@@ -295,7 +295,7 @@ export const SFX: Record<SfxName, Recipe> = {
   },
   kill: {
     // pop + sparkle, layered over the final hit
-    vol: 0.65, cat: 'impact', verb: 0.25, jitter: 0.02,
+    vol: 0.85, cat: 'impact', verb: 0.25, jitter: 0.02,
     play: (v) => {
       let end = Math.max(
         thump(v, { f0: 260, f1: 70, d: 0.16, g: 0.8 }),
@@ -306,7 +306,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   block: {
-    vol: 0.7, cat: 'impact', verb: 0.2,
+    vol: 0.88, cat: 'impact', verb: 0.2,
     play: (v) => Math.max(
       fm(v, { f: 720, ratio: 1.41, index: 3, index1: 0.3, a: 0.001, d: 0.45, g: 0.3 }),
       fm(v, { f: 1130, ratio: 1.73, index: 1.5, a: 0.001, d: 0.3, g: 0.12 }),
@@ -326,7 +326,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   death: {
-    vol: 0.6, cat: 'stinger', verb: 0.4,
+    vol: 0.46, cat: 'stinger', verb: 0.4,
     play: (v) => Math.max(
       thump(v, { f0: 120, f1: 40, d: 0.35, g: 0.7 }),
       whoosh(v, 1200, 200, 0.8, 0.3, 0.8),
@@ -335,7 +335,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   heal: {
-    vol: 0.45, cat: 'stinger', verb: 0.4,
+    vol: 0.47, cat: 'stinger', verb: 0.4,
     play: (v) => {
       let end = noise(v, { type: 'bandpass', f: 3000, q: 1.5, a: 0.2, d: 0.6, g: 0.06 });
       [N.D5, N.Fs5, N.A5, N.D6].forEach((f, i) => (end = Math.max(end, chime(v, f, i * 0.07, 0.22, 0.9, 1.0, 0.5))));
@@ -343,7 +343,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   levelup: {
-    vol: 0.6, cat: 'stinger', verb: 0.45, jitter: 0,
+    vol: 0.61, cat: 'stinger', verb: 0.45, jitter: 0,
     play: (v) => {
       let end = fanfare(v, [[N.D5, 0, 0.12], [N.Fs5, 0.11, 0.12], [N.A5, 0.22, 0.12], [N.D6, 0.34, 0.9]], 0.8);
       end = Math.max(end, brass(v, N.Fs5, 0.34, 0.9, 0.25), brass(v, N.A4, 0.34, 0.9, 0.25));
@@ -353,7 +353,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   equip: {
-    vol: 0.45, cat: 'foley',
+    vol: 0.57, cat: 'foley',
     play: (v) => Math.max(
       fm(v, { f: 1250, ratio: 3.0, index: 1.2, a: 0.01, d: 0.35, g: 0.18, f1: 1400, glide: 0.1 }),
       noise(v, { type: 'bandpass', f: 2600, f1: 4000, glide: 0.12, q: 2, a: 0.03, d: 0.15, g: 0.2 }),
@@ -361,7 +361,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   holster: {
-    vol: 0.4, cat: 'foley',
+    vol: 0.63, cat: 'foley',
     play: (v) => Math.max(
       noise(v, { type: 'bandpass', f: 2200, f1: 900, glide: 0.12, q: 1.5, a: 0.02, d: 0.14, g: 0.3 }),
       thump(v, { f0: 180, f1: 90, d: 0.06, g: 0.4, at: 0.12 }),
@@ -384,17 +384,17 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   harpoon_hit: {
-    vol: 0.75, cat: 'impact',
+    vol: 0.95, cat: 'impact',
     play: (v) => Math.max(
       impact(v, { sub: 60, subG: 0.8, body: 800, bodyG: 0.5, crack: 2400, crackG: 0.3 }),
       tone(v, { type: 'triangle', f: 230, f1: 180, glide: 0.1, a: 0.001, d: 0.2, g: 0.25, vib: [14, 50] }),
     ),
   },
   harpoon_reel: {
-    vol: 0.45, cat: 'combat',
+    vol: 1.0, cat: 'combat',
     play: (v) => Math.max(
-      clicks(v, 12, 0.45, 3000, 0.35, 0, 0.92),
-      noise(v, { type: 'bandpass', f: 600, f1: 1100, glide: 0.4, q: 2.5, a: 0.05, d: 0.45, g: 0.25, am: [30, 0.7] }),
+      clicks(v, 12, 0.45, 2200, 1.2, 0, 0.92),
+      noise(v, { type: 'bandpass', f: 600, f1: 1100, glide: 0.4, q: 2.5, a: 0.05, d: 0.45, g: 1.2, am: [30, 0.7] }),
     ),
   },
   gun_fire: {
@@ -437,15 +437,15 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   gun_dry: {
-    vol: 0.4, cat: 'foley',
+    vol: 1.0, cat: 'foley',
     play: (v) => Math.max(
-      noise(v, { type: 'bandpass', f: 2800, q: 4, a: 0.0005, d: 0.015, g: 0.6 }),
-      fm(v, { f: 1900, ratio: 1.5, index: 1, d: 0.04, g: 0.12 }),
-      noise(v, { type: 'bandpass', f: 2200, q: 4, a: 0.0005, d: 0.02, g: 0.4, at: 0.07 }),
+      noise(v, { type: 'bandpass', f: 2800, q: 4, a: 0.0005, d: 0.015, g: 0.9 }),
+      fm(v, { f: 1900, ratio: 1.5, index: 1, d: 0.04, g: 0.18 }),
+      noise(v, { type: 'bandpass', f: 2200, q: 4, a: 0.0005, d: 0.02, g: 0.6, at: 0.07 }),
     ),
   },
   bullet_hit: {
-    vol: 0.6, cat: 'impact', jitter: 0.08,
+    vol: 1.0, cat: 'impact', jitter: 0.08,
     play: (v) => {
       let end = Math.max(
         noise(v, { type: 'bandpass', f: 2400, q: 1.5, a: 0.0005, d: 0.035, g: 0.6 }),
@@ -459,7 +459,7 @@ export const SFX: Record<SfxName, Recipe> = {
 
   // ---- water and travel
   splash_small: {
-    vol: 0.5, cat: 'water',
+    vol: 0.9, cat: 'water',
     play: (v) => Math.max(
       tone(v, { f: 320, f1: 160, glide: 0.06, a: 0.002, d: 0.08, g: 0.35 }),
       noise(v, { type: 'bandpass', f: 1600, f1: 700, glide: 0.2, q: 1, a: 0.004, d: 0.28, g: 0.45 }),
@@ -467,7 +467,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   splash_big: {
-    vol: 0.75, cat: 'water', verb: 0.2,
+    vol: 0.63, cat: 'water', verb: 0.2,
     play: (v) => Math.max(
       thump(v, { f0: 160, f1: 50, d: 0.3, g: 0.8 }),
       noise(v, { c: 'pink', type: 'lowpass', f: 3500, f1: 500, glide: 0.6, a: 0.005, d: 0.9, g: 0.7 }),
@@ -486,19 +486,19 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   surface: {
-    vol: 0.55, cat: 'water',
+    vol: 1.0, cat: 'water',
     play: (v) => Math.max(
-      noise(v, { c: 'pink', type: 'bandpass', f: 500, f1: 1800, glide: 0.15, q: 0.9, a: 0.02, d: 0.35, g: 0.6 }),
-      noise(v, { type: 'bandpass', f: 1400, q: 1, a: 0.1, d: 0.6, g: 0.15, at: 0.1 }),
+      noise(v, { c: 'pink', type: 'bandpass', f: 500, f1: 1800, glide: 0.15, q: 0.9, a: 0.02, d: 0.35, g: 1.5 }),
+      noise(v, { type: 'bandpass', f: 1400, q: 1, a: 0.1, d: 0.6, g: 0.55, at: 0.1 }),
       droplets(v, 7, 0.9, 0.15, 0.05),
     ),
   },
   bubbles: {
-    vol: 0.45, cat: 'water', jitter: 0.1,
+    vol: 0.57, cat: 'water', jitter: 0.1,
     play: (v) => bubbles(v, 9, 0.6, 300, 1100, 0.3),
   },
   gasp: {
-    vol: 0.45, cat: 'water',
+    vol: 1.0, cat: 'water',
     play: (v) => {
       const bp = filt(v, 'bandpass', 1300, 3);
       return Math.max(
@@ -508,7 +508,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   swim_stroke: {
-    vol: 0.4, cat: 'water', jitter: 0.08,
+    vol: 1.0, cat: 'water', jitter: 0.08,
     play: (v) => Math.max(
       noise(v, { c: 'pink', type: 'bandpass', f: 450, f1: 1100, glide: 0.25, q: 1.2, a: 0.1, d: 0.3, g: 0.6 }),
       bubble(v, 0.1, rr(v, 400, 700), 0.12),
@@ -524,9 +524,9 @@ export const SFX: Record<SfxName, Recipe> = {
       creak(v, 110, 0.5, 0.15, 0.1),
     ),
   },
-  boat_creak: { vol: 0.4, cat: 'world', jitter: 0.12, play: (v) => Math.max(creak(v, rr(v, 85, 130), 0.7, 0.5), creak(v, rr(v, 140, 180), 0.4, 0.2, 0.3)) },
+  boat_creak: { vol: 1.0, cat: 'world', jitter: 0.12, play: (v) => Math.max(creak(v, rr(v, 85, 130), 0.7, 0.8), creak(v, rr(v, 140, 180), 0.4, 0.3, 0.3)) },
   boat_beach: {
-    vol: 0.6, cat: 'world',
+    vol: 0.42, cat: 'world',
     play: (v) => Math.max(
       thump(v, { f0: 100, f1: 45, d: 0.3, g: 0.7 }),
       noise(v, { c: 'brown', type: 'bandpass', f: 400, f1: 250, q: 0.8, a: 0.03, d: 0.9, g: 1.0 }),
@@ -535,7 +535,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   whistle: {
-    vol: 0.45, cat: 'world', verb: 0.3, jitter: 0.01,
+    vol: 0.33, cat: 'world', verb: 0.3, jitter: 0.01,
     play: (v) => Math.max(
       tone(v, { f: N.A5, f1: N.A5, a: 0.03, hold: 0.12, d: 0.12, g: 0.4, vib: [6, 15] }),
       tone(v, { f: N.A5, f1: N.D6, glide: 0.06, a: 0.02, hold: 0.32, d: 0.3, g: 0.4, at: 0.22, vib: [6, 20] }),
@@ -543,7 +543,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   manta_call: {
-    vol: 0.5, cat: 'world', verb: 0.6,
+    vol: 0.35, cat: 'world', verb: 0.6,
     play: (v) => Math.max(
       tone(v, { f: 380, f1: 900, glide: 0.35, a: 0.08, hold: 0.25, d: 0.5, g: 0.35, vib: [5, 30] }),
       tone(v, { f: 760, f1: 1800, glide: 0.35, a: 0.08, hold: 0.2, d: 0.4, g: 0.06 }),
@@ -551,7 +551,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   zipline: {
-    vol: 0.5, cat: 'world',
+    vol: 0.75, cat: 'world',
     play: (v) => Math.max(
       fm(v, { f: 900, ratio: 2.4, index: 2, d: 0.3, g: 0.2 }),
       noise(v, { type: 'bandpass', f: 2000, f1: 3200, glide: 0.4, q: 8, a: 0.05, d: 0.6, g: 0.3 }),
@@ -559,7 +559,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   bell: {
-    vol: 0.45, cat: 'world', verb: 0.4, jitter: 0.01,
+    vol: 0.47, cat: 'world', verb: 0.4, jitter: 0.01,
     play: (v) => Math.max(
       fm(v, { f: N.D5, ratio: 3.5, index: 2, index1: 0.1, a: 0.002, d: 2.2, g: 0.35 }),
       fm(v, { f: N.D5 * 2.01, ratio: 1.0, index: 0.5, a: 0.002, d: 1.2, g: 0.1 }),
@@ -567,7 +567,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   geyser: {
-    vol: 0.7, cat: 'world', verb: 0.2,
+    vol: 0.58, cat: 'world', verb: 0.2,
     play: (v) => Math.max(
       noise(v, { c: 'pink', type: 'bandpass', f: 300, f1: 1500, glide: 0.4, q: 0.7, a: 0.12, hold: 0.6, d: 1.2, g: 0.8 }),
       noise(v, { type: 'highpass', f: 2500, a: 0.2, hold: 0.5, d: 1.0, g: 0.1, type2: 'lowpass', f2: 6000 }),
@@ -578,7 +578,7 @@ export const SFX: Record<SfxName, Recipe> = {
 
   // ---- world
   chest_open: {
-    vol: 0.55, cat: 'world', verb: 0.3,
+    vol: 0.64, cat: 'world', verb: 0.3,
     play: (v) => {
       let end = Math.max(creak(v, 120, 0.45, 0.4), thump(v, { f0: 150, f1: 70, d: 0.15, g: 0.6, at: 0.4 }));
       end = Math.max(end, arp(v, [N.A5, N.D6, N.Fs6, N.A6], 0.07, 0.3, 0.9, 'koto', 0.48));
@@ -587,18 +587,18 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   pickup: {
-    vol: 0.4, cat: 'world', jitter: 0.01,
-    play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.4, g: 0.6 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.5, g: 0.6, at: 0.06 })),
+    vol: 0.7, cat: 'world', jitter: 0.01,
+    play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.4, g: 0.6, lp: 3200 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.5, g: 0.6, at: 0.06, lp: 3200 })),
   },
   coin: {
-    vol: 0.35, cat: 'world', jitter: 0.015,
+    vol: 0.52, cat: 'world', jitter: 0.015,
     play: (v) => Math.max(
       fm(v, { type: 'triangle', f: N.A6, ratio: 2, index: 0.5, d: 0.08, g: 0.35 }),
       fm(v, { type: 'triangle', f: N.D7, ratio: 2, index: 0.4, d: 0.35, g: 0.35, at: 0.06 }),
     ),
   },
   collect: {
-    vol: 0.5, cat: 'stinger', verb: 0.45, jitter: 0,
+    vol: 0.8, cat: 'stinger', verb: 0.45, jitter: 0,
     play: (v) => {
       let end = tone(v, { type: 'triangle', f: N.D4, a: 0.1, hold: 0.4, d: 0.8, g: 0.12 });
       [N.D6, N.Fs6, N.A6, N.D7].forEach((f, i) => (end = Math.max(end, chime(v, f, i * 0.09, 0.2, 1.1, 2.0, 0.8))));
@@ -607,7 +607,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   discover: {
-    vol: 0.45, cat: 'stinger', verb: 0.6, jitter: 0,
+    vol: 0.46, cat: 'stinger', verb: 0.6, jitter: 0,
     play: (v) => {
       let end = tone(v, { type: 'triangle', f: N.D3, a: 0.5, hold: 0.8, d: 1.5, g: 0.18 });
       end = Math.max(end, tone(v, { type: 'triangle', f: N.A3, a: 0.6, hold: 0.6, d: 1.5, g: 0.12 }));
@@ -616,18 +616,18 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   quest_start: {
-    vol: 0.5, cat: 'stinger', verb: 0.35, jitter: 0,
+    vol: 0.53, cat: 'stinger', verb: 0.35, jitter: 0,
     play: (v) => Math.max(
       fanfare(v, [[N.A4, 0, 0.15], [N.D5, 0.16, 0.5]], 0.7),
       arp(v, [N.D5, N.Fs5, N.A5], 0.05, 0.25, 0.8, 'harp', 0.16),
     ),
   },
   quest_step: {
-    vol: 0.4, cat: 'stinger', verb: 0.3, jitter: 0,
-    play: (v) => Math.max(pluck(v, { f: N.E6, timbre: 'koto', d: 0.5, g: 0.5 }), chime(v, N.A6, 0.08, 0.2, 0.8, 2.0, 0.6)),
+    vol: 0.56, cat: 'stinger', verb: 0.3, jitter: 0,
+    play: (v) => Math.max(pluck(v, { f: N.E6, timbre: 'koto', d: 0.5, g: 0.5, lp: 3500 }), chime(v, N.A6, 0.08, 0.2, 0.8, 2.0, 0.6)),
   },
   quest_done: {
-    vol: 0.6, cat: 'stinger', verb: 0.45, jitter: 0,
+    vol: 0.53, cat: 'stinger', verb: 0.45, jitter: 0,
     play: (v) => {
       let end = fanfare(v, [[N.D5, 0, 0.14], [N.Fs5, 0.15, 0.14], [N.A5, 0.3, 0.28], [N.B5, 0.6, 0.14], [N.A5, 0.75, 0.14], [N.D6, 0.9, 1.0]], 0.75);
       end = Math.max(end, brass(v, N.Fs5, 0.9, 1.0, 0.25), brass(v, N.A4, 0.9, 1.0, 0.25), brass(v, N.D4, 0.9, 1.0, 0.22));
@@ -648,7 +648,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   tide_bell: {
-    vol: 0.6, cat: 'world', verb: 0.6, jitter: 0.005,
+    vol: 0.95, cat: 'world', verb: 0.6, jitter: 0.005,
     play: (v) => {
       // a real bell: hum, prime, minor third, fifth, nominal and upper partials, each decaying at its own rate
       const f = N.D4;
@@ -672,11 +672,11 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   door: {
-    vol: 0.55, cat: 'world', verb: 0.3,
+    vol: 0.5, cat: 'world', verb: 0.3,
     play: (v) => Math.max(creak(v, 100, 0.6, 0.45), creak(v, 150, 0.4, 0.2, 0.2), thump(v, { f0: 120, f1: 55, d: 0.2, g: 0.7, at: 0.6 }), noise(v, { c: 'pink', type: 'bandpass', f: 600, q: 1.2, a: 0.001, d: 0.12, g: 0.35, at: 0.6 })),
   },
   lever: {
-    vol: 0.55, cat: 'world', verb: 0.3,
+    vol: 0.5, cat: 'world', verb: 0.3,
     play: (v) => Math.max(
       clicks(v, 4, 0.25, 2200, 0.35),
       fm(v, { f: 600, ratio: 1.41, index: 2.5, d: 0.35, g: 0.2, at: 0.3 }),
@@ -685,7 +685,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   explosion: {
-    vol: 0.95, cat: 'impact', verb: 0.45,
+    vol: 0.6, cat: 'impact', verb: 0.45,
     play: (v) => Math.max(
       thump(v, { f0: 110, f1: 28, d: 0.9, g: 1.1 }),
       noise(v, { c: 'pink', type: 'lowpass', f: 4000, f1: 250, glide: 0.6, a: 0.001, d: 1.3, g: 0.9 }),
@@ -694,7 +694,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   cannon: {
-    vol: 0.95, cat: 'impact', verb: 0.5,
+    vol: 0.56, cat: 'impact', verb: 0.5,
     play: (v) => {
       const tail = echo(v, 0.21, 0.4, 900, 0.9);
       const w = sub(v, tail);
@@ -709,15 +709,15 @@ export const SFX: Record<SfxName, Recipe> = {
 
   // ---- enemies
   enemy_alert: {
-    vol: 0.4, cat: 'enemy', jitter: 0.08,
+    vol: 0.63, cat: 'enemy', jitter: 0.08,
     play: (v) => Math.max(
       fm(v, { f: 520, f1: 980, glide: 0.08, ratio: 1.5, index: 1.2, a: 0.005, d: 0.18, g: 0.35 }),
       tone(v, { type: 'triangle', f: 1300, a: 0.002, d: 0.08, g: 0.12, at: 0.09 }),
     ),
   },
-  enemy_swing: { vol: 0.45, cat: 'enemy', jitter: 0.08, play: (v) => Math.max(whoosh(v, 450, 1500, 0.2, 0.7, 1.2), whoosh(v, 250, 600, 0.2, 0.3, 0.8, 0.02)) },
+  enemy_swing: { vol: 0.94, cat: 'enemy', jitter: 0.08, play: (v) => Math.max(whoosh(v, 450, 1500, 0.2, 1.4, 1.2), whoosh(v, 250, 600, 0.2, 0.6, 0.8, 0.02)) },
   enemy_slam: {
-    vol: 0.85, cat: 'enemy', verb: 0.3,
+    vol: 0.55, cat: 'enemy', verb: 0.3,
     play: (v) => Math.max(
       thump(v, { f0: 110, f1: 32, d: 0.45, g: 1.0 }),
       noise(v, { c: 'pink', type: 'lowpass', f: 1600, f1: 250, glide: 0.3, a: 0.002, d: 0.5, g: 0.7 }),
@@ -725,7 +725,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   enemy_spit: {
-    vol: 0.5, cat: 'enemy', jitter: 0.1,
+    vol: 0.7, cat: 'enemy', jitter: 0.1,
     play: (v) => Math.max(
       noise(v, { type: 'bandpass', f: 1500, q: 3, a: 0.003, d: 0.1, g: 0.5 }),
       tone(v, { f: 480, f1: 200, glide: 0.08, a: 0.003, d: 0.12, g: 0.4 }),
@@ -733,11 +733,11 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   enemy_zap: {
-    vol: 0.5, cat: 'enemy', verb: 0.2,
+    vol: 1.0, cat: 'enemy', verb: 0.2,
     play: (v) => {
       const bp = filt(v, 'bandpass', 1500, 1.5);
       return Math.max(
-        tone(sub(v, bp), { type: 'sawtooth', f: 62, a: 0.002, d: 0.35, g: 0.9, vib: [41, 250] }),
+        tone(sub(v, bp), { type: 'sawtooth', f: 62, a: 0.002, d: 0.35, g: 1.4, vib: [41, 250] }),
         tone(v, { f: 2000, f1: 700, glide: 0.15, a: 0.001, d: 0.18, g: 0.12 }),
         noise(v, { type: 'bandpass', f: 3000, q: 2, a: 0.001, d: 0.25, g: 0.15, am: [55, 0.9] }),
       );
@@ -765,7 +765,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   boss_roar: {
-    vol: 0.95, cat: 'enemy', verb: 0.5, jitter: 0.04,
+    vol: 0.64, cat: 'enemy', verb: 0.5, jitter: 0.04,
     play: (v) => {
       const lp = filt(v, 'lowpass', 650, 2);
       const am = v.ctx.createGain();
@@ -790,7 +790,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   boss_phase: {
-    vol: 0.85, cat: 'enemy', verb: 0.6,
+    vol: 0.57, cat: 'enemy', verb: 0.6,
     play: (v) => Math.max(
       thump(v, { f0: 90, f1: 30, d: 0.8, g: 1.0 }),
       fm(v, { f: 110, ratio: 1.41, index: 4, index1: 0.5, a: 0.002, d: 2.5, g: 0.35 }),
@@ -799,7 +799,7 @@ export const SFX: Record<SfxName, Recipe> = {
     ),
   },
   boss_down: {
-    vol: 0.9, cat: 'enemy', verb: 0.6,
+    vol: 0.6, cat: 'enemy', verb: 0.6,
     play: (v) => {
       let end = Math.max(
         thump(v, { f0: 100, f1: 25, d: 1.2, g: 1.1 }),
@@ -812,20 +812,20 @@ export const SFX: Record<SfxName, Recipe> = {
   },
 
   // ---- ui: quiet, never muffled
-  ui_tap: { vol: 0.18, cat: 'ui', jitter: 0.02, play: (v) => Math.max(tone(v, { type: 'triangle', f: 880, a: 0.001, d: 0.05, g: 0.5 }), noise(v, { type: 'bandpass', f: 2000, q: 3, a: 0.0005, d: 0.01, g: 0.15 })) },
-  ui_open: { vol: 0.22, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.3, g: 0.5 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.4, g: 0.5, at: 0.05 }), whoosh(v, 600, 1500, 0.12, 0.12)) },
-  ui_close: { vol: 0.2, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.D6, timbre: 'koto', d: 0.3, g: 0.5 }), pluck(v, { f: N.A5, timbre: 'koto', d: 0.35, g: 0.5, at: 0.05 }), whoosh(v, 1400, 600, 0.12, 0.1)) },
+  ui_tap: { vol: 0.39, cat: 'ui', jitter: 0.02, play: (v) => Math.max(tone(v, { type: 'triangle', f: 880, a: 0.001, d: 0.05, g: 0.5 }), noise(v, { type: 'bandpass', f: 2000, q: 3, a: 0.0005, d: 0.01, g: 0.15 })) },
+  ui_open: { vol: 0.31, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.3, g: 0.5, lp: 3000 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.4, g: 0.5, at: 0.05, lp: 3000 }), whoosh(v, 600, 1500, 0.12, 0.12)) },
+  ui_close: { vol: 0.27, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.D6, timbre: 'koto', d: 0.3, g: 0.5, lp: 3000 }), pluck(v, { f: N.A5, timbre: 'koto', d: 0.35, g: 0.5, at: 0.05, lp: 3000 }), whoosh(v, 1100, 500, 0.12, 0.1)) },
   ui_deny: {
-    vol: 0.22, cat: 'ui', jitter: 0,
+    vol: 0.07, cat: 'ui', jitter: 0,
     play: (v) => {
       const lp = filt(v, 'lowpass', 900, 1);
       const w = sub(v, lp);
       return Math.max(tone(w, { type: 'square', f: 196, a: 0.003, hold: 0.05, d: 0.06, g: 0.4 }), tone(w, { type: 'square', f: 185, a: 0.003, hold: 0.07, d: 0.08, g: 0.4, at: 0.11 }));
     },
   },
-  ui_confirm: { vol: 0.24, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.5, g: 0.45 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.6, g: 0.45, at: 0.04 }), chime(v, N.A6, 0.06, 0.1, 0.5, 2, 0.5)) },
+  ui_confirm: { vol: 0.29, cat: 'ui', jitter: 0, play: (v) => Math.max(pluck(v, { f: N.A5, timbre: 'koto', d: 0.5, g: 0.45, lp: 3000 }), pluck(v, { f: N.D6, timbre: 'koto', d: 0.6, g: 0.45, at: 0.04, lp: 3000 }), chime(v, N.A6, 0.06, 0.1, 0.5, 2, 0.5)) },
   dialog_blip: {
-    vol: 0.14, cat: 'ui', jitter: 0,
+    vol: 0.21, cat: 'ui', jitter: 0,
     play: (v) => tone(v, { type: 'triangle', f: pick(v, [N.D5, N.E5, N.Fs5, N.A5, N.B5]), a: 0.003, d: 0.06, g: 0.5 }),
   },
 };
@@ -833,7 +833,7 @@ export const SFX: Record<SfxName, Recipe> = {
 export const EXTRA: Record<ExtraSfx, Recipe> = {
   telegraph: {
     // a soft rising warning swell: readable, never alarming
-    vol: 0.35, cat: 'enemy', jitter: 0.03,
+    vol: 0.55, cat: 'enemy', jitter: 0.03,
     play: (v) => Math.max(
       noise(v, { c: 'pink', type: 'bandpass', f: 300, f1: 1400, glide: 0.4, q: 3, a: 0.35, d: 0.15, g: 0.6 }),
       tone(v, { type: 'triangle', f: 220, f1: 440, glide: 0.4, a: 0.3, d: 0.15, g: 0.15 }),
@@ -841,11 +841,11 @@ export const EXTRA: Record<ExtraSfx, Recipe> = {
   },
   hit_weak: {
     // weak-point hit: a bright glassy tick layered on the material hit
-    vol: 0.4, cat: 'impact', jitter: 0.03,
+    vol: 0.63, cat: 'impact', jitter: 0.03,
     play: (v) => Math.max(fm(v, { f: N.E6, ratio: 2.0, index: 1, d: 0.25, g: 0.3 }), noise(v, { type: 'bandpass', f: 3000, q: 2, a: 0.0005, d: 0.02, g: 0.3 })),
   },
   loot_spill: {
-    vol: 0.3, cat: 'world', jitter: 0.03,
+    vol: 0.47, cat: 'world', jitter: 0.03,
     play: (v) => {
       let end = 0;
       for (let i = 0; i < 4; i++) end = Math.max(end, fm(v, { type: 'triangle', f: pick(v, [N.A6, N.D7, N.Fs6, N.B6]), ratio: 2, index: 0.4, d: 0.12, g: 0.25, at: i * rr(v, 0.04, 0.07) }));

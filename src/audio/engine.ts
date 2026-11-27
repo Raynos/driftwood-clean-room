@@ -23,7 +23,8 @@ export interface SfxOpts { x?: number; y?: number; z?: number; vol?: number; pit
 interface ActiveVoice { name: SoundName; t0: number; end: number; out: GainNode; tail: AudioNode[]; level: number }
 
 /** mix levels of the three buses before the user volume */
-const MUSIC_LEVEL = 0.55;
+const MASTER_LEVEL = 0.75;
+const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 1.0;
 const AMB_LEVEL = 0.55;
 
@@ -42,12 +43,17 @@ export class Engine {
   private uiBus: GainNode;
   private ambBus: GainNode;
   private verbIn: GainNode;
+  /** per-bus reverb sends, so volumes scale the reverb tails too */
+  private sfxVerb: GainNode;
+  private musicVerb: GainNode;
+  private ambVerb: GainNode;
   private verbRet: GainNode;
 
   private voices: ActiveVoice[] = [];
   private lastPlay = new Map<SoundName, number>();
   private lx = 0; private ly = 0; private lz = 0; private lyaw = 0;
   private underwater = 0;
+  private lastDeep = 0;
   private extraVerb = 0;
   private vol = { master: 1, music: 1, sfx: 1, amb: 1 };
 
@@ -64,16 +70,16 @@ export class Engine {
     this.muffle.frequency.value = 20000;
     this.muffle.Q.value = 0.9;
     this.post = g(1);
-    this.master = g(0.9);
+    this.master = g(MASTER_LEVEL);
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 10;
-    comp.ratio.value = 3;
+    comp.threshold.value = -12;
+    comp.knee.value = 12;
+    comp.ratio.value = 2;
     comp.attack.value = 0.004;
     comp.release.value = 0.25;
     const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -3;
+    lim.threshold.value = -2;
     lim.knee.value = 0;
     lim.ratio.value = 20;
     lim.attack.value = 0.001;
@@ -89,10 +95,16 @@ export class Engine {
     this.uiBus = g(SFX_LEVEL);
     this.ambBus = g(AMB_LEVEL);
     this.verbIn = g(1);
+    this.sfxVerb = g(SFX_LEVEL);
+    this.musicVerb = g(MUSIC_LEVEL);
+    this.ambVerb = g(AMB_LEVEL);
+    this.sfxVerb.connect(this.verbIn);
+    this.musicVerb.connect(this.verbIn);
+    this.ambVerb.connect(this.verbIn);
     this.verbRet = g(0.3);
     const conv = ctx.createConvolver();
     conv.normalize = false;
-    conv.buffer = this.res.impulse(2.2, 3.2, 0.55);
+    conv.buffer = this.res.impulse(1.8, 3.0, 0.55);
     // keep lows out of the reverb so it never muddies
     const verbHp = ctx.createBiquadFilter();
     verbHp.type = 'highpass';
@@ -108,15 +120,21 @@ export class Engine {
     this.mix.connect(this.muffle);
     this.muffle.connect(this.post);
     this.uiBus.connect(this.post);
-    this.post.connect(this.master);
+    // DC / subsonic blocker: phone speakers cannot use it and it only eats headroom
+    const dcBlock = ctx.createBiquadFilter();
+    dcBlock.type = 'highpass';
+    dcBlock.frequency.value = 25;
+    dcBlock.Q.value = 0.6;
+    this.post.connect(dcBlock);
+    dcBlock.connect(this.master);
     this.master.connect(comp);
     comp.connect(lim);
     lim.connect(pre);
     pre.connect(clip);
     clip.connect(output);
 
-    this.music = new Music(ctx, this.res, this.musicBus, this.verbIn);
-    this.amb = new Ambience(ctx, this.res, this.ambBus, this.verbIn);
+    this.music = new Music(ctx, this.res, this.musicBus, this.musicVerb);
+    this.amb = new Ambience(ctx, this.res, this.ambBus, this.ambVerb);
     this.loops = new Loops(ctx, this.res, this.sfxBus);
   }
 
@@ -180,7 +198,7 @@ export class Engine {
       const s = ctx.createGain();
       s.gain.value = r.verb;
       out.connect(s);
-      s.connect(this.verbIn);
+      s.connect(this.sfxVerb);
       tail.push(s);
     }
     const jit = r.jitter ?? 0.04;
@@ -230,8 +248,9 @@ export class Engine {
 
   setAmbience(p: Partial<AmbienceParams>, instant = false) {
     this.amb.set(p, instant);
-    if (p.underwater !== undefined || p.deep !== undefined) {
-      const u = Math.max(0, Math.min(1, this.amb.target.underwater));
+    const u = Math.max(0, Math.min(1, this.amb.target.underwater));
+    if (instant || Math.abs(u - this.underwater) > 0.004 || this.amb.target.deep !== this.lastDeep) {
+      this.lastDeep = this.amb.target.deep;
       this.underwater = u;
       const now = this.ctx.currentTime;
       const f = Math.exp(Math.log(20000) * (1 - u) + Math.log(480) * u);
@@ -264,11 +283,14 @@ export class Engine {
     const c = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 1);
     this.vol = { master: c(master), music: c(music), sfx: c(sfx), amb: c(amb) };
     const now = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(0.9 * this.vol.master, now, 0.05);
+    this.master.gain.setTargetAtTime(MASTER_LEVEL * this.vol.master, now, 0.05);
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music, now, 0.05);
     this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.uiBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
+    this.sfxVerb.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
+    this.musicVerb.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music, now, 0.05);
+    this.ambVerb.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
   }
 
   /** schedule music and ambience events up to `until` (context time) */

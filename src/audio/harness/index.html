@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audio Harness</title>
+  <style>
+    body { font: 12px/1.4 ui-monospace, Menlo, monospace; background: #10141a; color: #dde; margin: 16px; }
+    pre { white-space: pre-wrap; }
+    button { font: inherit; padding: 6px 10px; margin: 0 6px 10px 0; }
+  </style>
+</head>
+<body>
+  <!-- Offline measurement harness for src/audio. Not linked from the game. -->
+  <div>
+    <button id="all">render all (offline)</button>
+    <span>listen live:</span>
+    <select id="pick"></select>
+    <button id="play">play</button>
+  </div>
+  <pre id="out">loading...</pre>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -10,12 +10,14 @@ export const BED_NAMES: readonly BedName[] = ['surf', 'openSea', 'wind', 'birds'
 
 /** relative bed loudness at level 1 (tuned by measurement) */
 const BED_VOL: Record<BedName, number> = {
-  surf: 0.6, openSea: 0.55, wind: 0.5, birds: 0.5, jungle: 0.42, night: 0.45,
-  underwater: 0.6, deep: 0.55, storm: 0.5, fire: 0.5, maelstrom: 0.6,
+  surf: 0.24, openSea: 0.17, wind: 0.5, birds: 1.0, jungle: 0.93, night: 0.42,
+  underwater: 0.25, deep: 0.22, storm: 0.25, fire: 0.17, maelstrom: 0.2,
 };
 
 interface Built {
   out: GainNode;
+  /** reverb send that follows the bed level */
+  wet: GainNode;
   srcs: AudioScheduledSourceNode[];
   /** stochastic events: return seconds until the next event */
   event?: (v: Voice, level: number) => number;
@@ -85,7 +87,7 @@ function panned(ctx: Ctx, res: Res, out: AudioNode, t: number, pan: number): Voi
   return { ctx, res, t, out: dest, p: 1, rnd: Math.random };
 }
 
-type Builder = (k: Kit, out: GainNode, verb: AudioNode) => Pick<Built, 'event'>;
+type Builder = (k: Kit, out: GainNode, wet: AudioNode) => Pick<Built, 'event'>;
 
 const BEDS: Record<BedName, Builder> = {
   surf: (k, out) => {
@@ -135,21 +137,21 @@ const BEDS: Record<BedName, Builder> = {
         const bp = filt(v, 'bandpass', 1800, 1.5);
         const w = sub(v, bp);
         for (let i = 0; i < n; i++) {
-          tone(w, { type: 'sawtooth', f: f * 1.25, f1: f * 0.8, glide: 0.22, a: 0.03, d: 0.3, g: 0.22, at: i * 0.3, vib: [24, 30] });
+          tone(w, { type: 'sawtooth', f: f * 1.25, f1: f * 0.8, glide: 0.22, a: 0.03, d: 0.3, g: 0.3, at: i * 0.3, vib: [24, 30] });
         }
       } else {
         // songbird chirps
         const n = 3 + Math.floor(Math.random() * 4);
         const f = rr(2600, 3600);
-        for (let i = 0; i < n; i++) tone(v, { f: f * rr(0.9, 1.1), f1: f * rr(1.2, 1.5), glide: 0.04, a: 0.004, d: 0.06, g: 0.12, at: i * rr(0.07, 0.11) });
+        for (let i = 0; i < n; i++) tone(v, { f: f * rr(0.9, 1.1), f1: f * rr(1.2, 1.5), glide: 0.04, a: 0.004, d: 0.06, g: 0.17, at: i * rr(0.07, 0.11) });
       }
       return rr(1.5, 6) / Math.max(0.3, level);
     },
   }),
   jungle: (k, out) => {
     // two insect trills
-    const a = k.band('white', 'bandpass', 4200, 7, 0.18, out);
-    k.mod(a.g.gain, 27, 0.16, 'square');
+    const a = k.band('white', 'bandpass', 3600, 7, 0.1, out);
+    k.mod(a.g.gain, 27, 0.09, 'square');
     const b = k.band('white', 'bandpass', 2900, 10, 0.12, out);
     k.mod(b.g.gain, 17, 0.1, 'square');
     k.mod(b.f.frequency, 0.2, 120);
@@ -214,7 +216,7 @@ const BEDS: Record<BedName, Builder> = {
     };
   },
   underwater: (k, out) => {
-    const r = k.band('brown', 'lowpass', 220, 0.8, 0.8, out);
+    const r = k.band('brown', 'lowpass', 220, 0.8, 0.4, out);
     k.mod(r.g.gain, 0.08, 0.3);
     k.band('pink', 'lowpass', 500, 0.7, 0.1, out);
     return {
@@ -230,7 +232,7 @@ const BEDS: Record<BedName, Builder> = {
       },
     };
   },
-  deep: (k, out, verb) => {
+  deep: (k, out, wet) => {
     // glow hum: two close sines beating, a fifth above, and a faint shimmer
     const hum = k.gain(0.06, out);
     k.osc('sine', 110, hum);
@@ -239,8 +241,7 @@ const BEDS: Record<BedName, Builder> = {
     const sh = k.gain(0.008, out);
     k.osc('sine', 1760, sh);
     k.mod(sh.gain, 0.3, 0.006);
-    k.band('brown', 'lowpass', 160, 0.7, 0.25, out);
-    const wet = k.gain(1.0, verb);
+    k.band('brown', 'lowpass', 160, 0.7, 0.06, out);
     return {
       event: (v) => {
         const vw = { ...v, out: wet };
@@ -255,15 +256,15 @@ const BEDS: Record<BedName, Builder> = {
         const f0 = rr(160, 220);
         const lp = filt(vw, 'lowpass', 900, 0.7);
         const w = sub(vw, lp);
-        tone(w, { f: f0, f1: f0 * rr(1.8, 2.4), glide: 1.6, a: 0.8, hold: 0.6, d: 2.2, g: 0.4, vib: [3, 20] });
+        tone(w, { f: f0, f1: f0 * rr(1.8, 2.4), glide: 1.6, a: 0.8, hold: 0.6, d: 2.2, g: 0.25, vib: [3, 20] });
         tone(w, { f: f0 * 2, f1: f0 * 3.6, glide: 1.6, a: 0.8, hold: 0.5, d: 1.8, g: 0.05 });
-        tone(w, { f: f0 * 2.2, f1: f0 * 1.3, glide: 1.8, a: 0.6, hold: 0.4, d: 2.0, g: 0.3, at: 2.4, vib: [3.5, 25] });
+        tone(w, { f: f0 * 2.2, f1: f0 * 1.3, glide: 1.8, a: 0.6, hold: 0.4, d: 2.0, g: 0.18, at: 2.4, vib: [3.5, 25] });
         return rr(4, 9);
       },
     };
   },
   storm: (k, out) => {
-    k.band('white', 'highpass', 900, 0.7, 0.18, k.filter('lowpass', 5500, 0.7, out));
+    k.band('white', 'highpass', 900, 0.7, 0.18, k.filter('lowpass', 4500, 0.7, out));
     const drops = k.band('pink', 'bandpass', 1500, 0.8, 0.35, out);
     k.mod(drops.g.gain, 0.15, 0.1);
     k.band('brown', 'lowpass', 300, 0.7, 0.3, out);
@@ -287,7 +288,7 @@ const BEDS: Record<BedName, Builder> = {
     };
   },
   maelstrom: (k, out) => {
-    k.band('brown', 'lowpass', 170, 0.8, 0.9, out);
+    k.band('brown', 'lowpass', 170, 0.8, 0.5, out);
     const mid = k.band('pink', 'bandpass', 380, 0.8, 0.45, out);
     k.mod(mid.g.gain, 0.2, 0.2);
     k.mod(mid.f.frequency, 0.13, 120);
@@ -312,16 +313,20 @@ export class Ambience {
       const v = p[k];
       if (v === undefined || !Number.isFinite(v)) continue;
       const lv = Math.max(0, Math.min(1, v));
+      // called every frame by the game: only touch the graph when the value really moves
+      if (!instant && Math.abs(lv - this.target[k]) < 0.004) continue;
       this.target[k] = lv;
       let b = this.beds.get(k);
       if (!b && lv > 0.001) b = this.build(k);
       if (!b) continue;
       const g = Math.pow(lv, 1.3) * BED_VOL[k];
-      b.out.gain.cancelScheduledValues(now);
-      if (instant) b.out.gain.setValueAtTime(g, now);
-      else {
-        b.out.gain.setValueAtTime(b.out.gain.value, now);
-        b.out.gain.setTargetAtTime(g, now, 0.7);
+      for (const node of [b.out, b.wet]) {
+        node.gain.cancelScheduledValues(now);
+        if (instant) node.gain.setValueAtTime(g, now);
+        else {
+          node.gain.setValueAtTime(node.gain.value, now);
+          node.gain.setTargetAtTime(g, now, 0.7);
+        }
       }
     }
   }
@@ -330,9 +335,12 @@ export class Ambience {
     const out = this.ctx.createGain();
     out.gain.value = 0;
     out.connect(this.out);
+    const wet = this.ctx.createGain();
+    wet.gain.value = 0;
+    wet.connect(this.verbIn);
     const kit = new Kit(this.ctx, this.res);
-    const r = BEDS[k](kit, out, this.verbIn);
-    const b: Built = { out, srcs: kit.srcs, event: r.event, nextT: this.ctx.currentTime + Math.random() * 0.5 };
+    const r = BEDS[k](kit, out, wet);
+    const b: Built = { out, wet, srcs: kit.srcs, event: r.event, nextT: this.ctx.currentTime + Math.random() * 0.5 };
     this.beds.set(k, b);
     return b;
   }
@@ -360,6 +368,7 @@ export class Ambience {
         if (s > 6) {
           for (const src of b.srcs) try { src.stop(); } catch { /* already stopped */ }
           b.out.disconnect();
+          b.wet.disconnect();
           this.beds.delete(k);
           this.silentFor.delete(k);
         }
@@ -382,6 +391,7 @@ interface LoopImpl {
   set: (i: number, t: number) => void;
   vol: number;
   offAt: number;
+  last: number;
 }
 
 type LoopBuilder = (k: Kit, out: GainNode) => { set: (i: number, t: number) => void; vol: number };
@@ -398,7 +408,7 @@ const LOOPS: Record<string, LoopBuilder> = {
     const wash = k.band('pink', 'lowpass', 500, 0.7, 0.5, out);
     const hiss = k.band('white', 'bandpass', 2000, 0.6, 0.05, out);
     return {
-      vol: 0.5,
+      vol: 0.46,
       set: (i, t) => {
         flutter.g.gain.setTargetAtTime(0.1 + 0.25 * i, t, tc);
         flutter.f.frequency.setTargetAtTime(500 + 600 * i, t, tc);
@@ -409,16 +419,16 @@ const LOOPS: Record<string, LoopBuilder> = {
     };
   },
   reel: (k, out) => {
-    const whirr = k.band('white', 'bandpass', 900, 3, 0.4, out);
+    const whirr = k.band('pink', 'bandpass', 600, 3, 1.1, out);
     const am = k.gain(0.6, out);
     whirr.g.disconnect();
     whirr.g.connect(am);
     const rate = k.osc('square', 20, k.gain(0.4, am.gain));
     return {
-      vol: 0.4,
+      vol: 1.0,
       set: (i, t) => {
         rate.frequency.setTargetAtTime(12 + 40 * i, t, tc);
-        whirr.f.frequency.setTargetAtTime(700 + 900 * i, t, tc);
+        whirr.f.frequency.setTargetAtTime(500 + 700 * i, t, tc);
       },
     };
   },
@@ -430,7 +440,7 @@ const LOOPS: Record<string, LoopBuilder> = {
     b.detune.value = 9;
     k.mod(g.gain, 7, 0.1);
     return {
-      vol: 0.35,
+      vol: 0.2,
       set: (i, t) => {
         const f = 110 * Math.pow(2, i * 1.5);
         a.frequency.setTargetAtTime(f, t, 0.08);
@@ -443,7 +453,7 @@ const LOOPS: Record<string, LoopBuilder> = {
     const whine = k.band('white', 'bandpass', 2000, 12, 0.35, out);
     const rumble = k.band('brown', 'lowpass', 300, 0.7, 0.5, out);
     return {
-      vol: 0.45,
+      vol: 0.3,
       set: (i, t) => {
         whine.f.frequency.setTargetAtTime(1400 + 1600 * i, t, tc);
         whine.g.gain.setTargetAtTime(0.15 + 0.3 * i, t, tc);
@@ -456,7 +466,7 @@ const LOOPS: Record<string, LoopBuilder> = {
     k.mod(whoosh.g.gain, 0.6, 0.15);
     const low = k.band('brown', 'lowpass', 200, 0.7, 0.5, out);
     return {
-      vol: 0.5,
+      vol: 0.33,
       set: (i, t) => {
         whoosh.f.frequency.setTargetAtTime(300 + 700 * i, t, tc);
         whoosh.g.gain.setTargetAtTime(0.2 + 0.5 * i, t, tc);
@@ -467,9 +477,9 @@ const LOOPS: Record<string, LoopBuilder> = {
   geyser: (k, out) => {
     const roar = k.band('pink', 'bandpass', 900, 0.6, 0.5, out);
     const low = k.band('brown', 'lowpass', 220, 0.7, 0.6, out);
-    k.band('white', 'highpass', 3000, 0.7, 0.04, out);
+    k.band('white', 'highpass', 3000, 0.7, 0.012, out);
     return {
-      vol: 0.5,
+      vol: 0.3,
       set: (i, t) => {
         roar.g.gain.setTargetAtTime(0.2 + 0.6 * i, t, tc);
         roar.f.frequency.setTargetAtTime(600 + 800 * i, t, tc);
@@ -483,7 +493,7 @@ const LOOPS: Record<string, LoopBuilder> = {
     const crackle = k.band('white', 'bandpass', 2500, 2, 0.08, out);
     k.mod(crackle.g.gain, 13, 0.08, 'square');
     return {
-      vol: 0.45,
+      vol: 0.22,
       set: (i, t) => {
         roar.f.frequency.setTargetAtTime(300 + 300 * i, t, tc);
         roar.g.gain.setTargetAtTime(0.4 + 0.5 * i, t, tc);
@@ -511,16 +521,20 @@ export class Loops {
         out.connect(this.out);
         const kit = new Kit(this.ctx, this.res);
         const r = b(kit, out);
-        l = { out, srcs: kit.srcs, set: r.set, vol: r.vol, offAt: Infinity };
+        l = { out, srcs: kit.srcs, set: r.set, vol: r.vol, offAt: Infinity, last: -1 };
         this.loops.set(id, l);
         r.set(i, now);
       }
-      if (l.offAt !== Infinity) l.offAt = Infinity;
+      // called every frame by the game: only update when the intensity moves
+      if (l.offAt === Infinity && Math.abs(i - l.last) < 0.01) return;
+      l.offAt = Infinity;
+      l.last = i;
       l.out.gain.setTargetAtTime(l.vol * (0.4 + 0.6 * i), now, 0.08);
       l.set(i, now);
     } else if (l && l.offAt === Infinity) {
       l.out.gain.setTargetAtTime(0, now, 0.1);
       l.offAt = now + 0.8;
+      l.last = -1;
     }
   }
 

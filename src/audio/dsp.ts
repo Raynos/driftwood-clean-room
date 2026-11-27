@@ -86,7 +86,14 @@ export class Res {
         if (at < n) d[at] += (Math.random() < 0.5 ? -1 : 1) * 0.5 * (1 - k / 7);
       }
     }
-    normalise(buf, 0.6);
+    // unit energy per channel, so a reverb send of 1 returns roughly the dry level
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let e = 0;
+      for (let i = 0; i < n; i++) e += d[i] * d[i];
+      const k = e > 0 ? 1 / Math.sqrt(e) : 0;
+      for (let i = 0; i < n; i++) d[i] *= k;
+    }
     return buf;
   }
 }

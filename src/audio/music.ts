@@ -55,9 +55,10 @@ export class Music {
     if (!def) return;
     const bus = this.ctx.createGain();
     const send = this.ctx.createGain();
-    bus.gain.setValueAtTime(instant ? 1 : 0.0001, t0);
-    if (!instant) bus.gain.linearRampToValueAtTime(1, t0 + fade * 0.6);
-    send.gain.value = def.verb;
+    const lv = def.level ?? 1;
+    bus.gain.setValueAtTime(instant ? lv : 0.0001, t0);
+    if (!instant) bus.gain.linearRampToValueAtTime(lv, t0 + fade * 0.6);
+    send.gain.value = def.verb * lv;
     bus.connect(this.out);
     send.connect(this.verbIn);
     const parts = def.parts.map((p) => {
