@@ -5,9 +5,15 @@
 //   slots       the deterministic spawn slots (debug / map overlays)
 //   carry(tag, dx, dy, dz)  move every enemy with a tag (and its home) with a moving deck
 //   naturalSpawns  switch natural slot spawning off (tests, set pieces)
+//   spawnEcho(defId, x, y, z, opts?)  a level-20 echo of a boss / named elite; echoAwake(defId)
 //
 // Notice: an enemy that aggroes always spends an 'alert' beat long enough that its first hit lands no sooner
 // than NOTICE_MIN (1 s) after `enemy:aggro`.
+//
+// Echoes (side quest sq_rematch "Seconds, Anyone?"): once quest flag ECHO_FLAG ('ending_seen') is set, the
+// lairs of the beaten ECHO_IDS spawn level-20 echoes (vars.echo = 1, tag 'echo:<defId>'); Captain Scuttle,
+// who has no lair, gets an echo-only lair on the Skull Cove camp pad. spawnEcho() / an 'echo' tag spawns one
+// anywhere. Kills are plain enemy:death events with the real defId.
 //
 // Charms: reads ctx.progress.mods structurally (CharmMods): burnOnHit/burnSeconds (player melee, shots and
 // projectiles set foes burning), shockPower ('shock' damage), rareBonus (natural rare chance).
@@ -41,6 +47,15 @@ export const MAX_TOKENS = 2;
 /** No enemy may land its first hit sooner than this after it aggroes: the 'alert' beat covers the gap. */
 export const NOTICE_MIN = 1.0;
 
+/** Bosses and named elites that come back as echoes once the ending has been seen (side quest sq_rematch). */
+export const ECHO_IDS: readonly EnemyId[] = ['rustjaw', 'captainScuttle', 'admiralMaw', 'pearlWarden', 'hollowMother'];
+/** quest flag that wakes the echoes (set by the main quest's last turn-in) */
+export const ECHO_FLAG = 'ending_seen';
+export const ECHO_LEVEL = 20;
+
+/** spawn options plus the echo switch (internal; `spawn` derives it from an 'echo' tag) */
+export type SpawnOptsX = SpawnOpts & { echo?: boolean };
+
 export interface CombatExtras {
   readonly hazards: readonly Hazard[];
   readonly shockwaves: readonly Ring[];
@@ -48,6 +63,14 @@ export interface CombatExtras {
   /** translate tagged enemies (and their homes / arenas' bodies) with a moving deck */
   carry(tag: string, dx: number, dy: number, dz: number): void;
   naturalSpawns: boolean;
+  /**
+   * Spawn the level-20 echo of a boss / named elite (default tag `echo:<defId>`, vars.echo = 1, name
+   * "Echo of ..."). Its death is an ordinary `enemy:death` with the real defId, which is what sq_rematch counts.
+   * Same as spawn(defId, x, y, z, { tag: 'echo...' }).
+   */
+  spawnEcho(defId: EnemyId, x: number, y: number, z: number, opts?: SpawnOpts): EnemyState;
+  /** true when the lair of this boss / elite now spawns its echo (ending seen, beaten before) */
+  echoAwake(defId: EnemyId): boolean;
 }
 
 /**
@@ -249,10 +272,11 @@ export class Combat implements CombatApi, CombatExtras {
     return undefined;
   }
 
-  spawnInternal(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOpts): Enemy {
+  spawnInternal(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOptsX): Enemy {
     const r = rosterById(defId), b = bossById(defId);
     if (!r && !b) throw new Error(`unknown enemy ${defId}`);
-    let level = opts.level;
+    const echo = !!opts.echo && !!b && !r;
+    let level = opts.level ?? (echo ? ECHO_LEVEL : undefined);
     if (level === undefined) {
       if (b && !r) level = b.level;
       else {
@@ -260,7 +284,7 @@ export class Combat implements CombatApi, CombatExtras {
         level = band[0] + Math.floor(this.rand() * (band[1] - band[0] + 1));
       }
     }
-    const e = new Enemy(defId, level, !!opts.rare, !!opts.elite);
+    const e = new Enemy(defId, level, !!opts.rare, !!opts.elite, echo);
     if (e.grounded) {
       const g = this.ctx.world.groundAt(x, z, y + 0.5);
       if (Number.isFinite(g) && Math.abs(g - y) < 3) y = g;
@@ -619,7 +643,18 @@ export class Combat implements CombatApi, CombatExtras {
 
   spawn(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOpts = {}): EnemyState {
     if (!this.started) this.start();
-    return this.spawnInternal(defId, x, y, z, opts);
+    return this.spawnInternal(defId, x, y, z, { ...opts, echo: !!opts.tag?.startsWith('echo') });
+  }
+
+  spawnEcho(defId: EnemyId, x: number, y: number, z: number, opts: SpawnOpts = {}): EnemyState {
+    if (!this.started) this.start();
+    return this.spawnInternal(defId, x, y, z, { ...opts, tag: opts.tag ?? `echo:${defId}`, echo: true });
+  }
+
+  echoAwake(defId: EnemyId): boolean {
+    if (!ECHO_IDS.includes(defId) || !this.ctx.quests?.flag?.(ECHO_FLAG)) return false;
+    const p = this.ctx.progress as { firstKilled?(id: string): boolean };
+    return p.firstKilled ? p.firstKilled(defId) : true;
   }
 
   clearTag(tag: string): void {

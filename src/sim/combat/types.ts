@@ -168,4 +168,6 @@ export interface SlotDef {
   nocturnal: boolean;
   /** seconds before a killed slot may respawn: [min, max] */
   respawn: [number, number];
+  /** lair that only exists for the boss's echo (after the ending) */
+  echoOnly?: boolean;
 }

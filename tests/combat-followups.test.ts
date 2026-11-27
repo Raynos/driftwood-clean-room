@@ -8,6 +8,7 @@ import { generateSlots } from '../src/sim/combat/spawner';
 import { calmWorld, makeSim, type Sim } from '../src/sim/combat/testkit';
 import type { Enemy } from '../src/sim/combat/enemy';
 import type { CharmMods } from '../src/sim/combat';
+import { createQuests } from '../src/sim/quests';
 
 const world = new GameWorld();
 const slots = generateSlots(world);
@@ -257,5 +258,86 @@ describe('notice beat', () => {
     s.step(1, 1 / 60, () => { if (e.ai === 'alert') alerted = true; });
     expect(e.aggro).toBe(true);
     expect(alerted).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+
+describe('boss echoes (sq_rematch)', () => {
+  const lairOf = (id: EnemyId) => slots.find((q) => q.defId === id && q.kind !== 'normal')!;
+
+  /** walk up to a lair and wait for its occupant */
+  function visit(s: Sim, id: EnemyId): Enemy | undefined {
+    const l = lairOf(id);
+    const water = l.habitat === 'water';
+    s.player.mode = water ? 'swim' : 'ground';
+    s.player.submerged = water;
+    s.player.pos.set(l.x + 9, water ? l.y : s.world.groundAt(l.x + 9, l.z, l.y + 3), l.z);
+    s.step(1);
+    return s.combat.enemies.find((q) => q.defId === id && q.alive) as Enemy | undefined;
+  }
+
+  function slay(s: Sim, e: Enemy): void {
+    for (let i = 0; i < 400 && e.alive; i++) { s.combat.strike(e.id, 'driftSword', 400, 'slash'); s.step(1 / 30); }
+  }
+
+  it('after the ending the five lairs hold level-20 echoes; laying them to rest completes the quest', () => {
+    const s = makeSim({ level: 20, world });
+    calmWorld(s.world);
+    s.player.invulnerable = true;
+    const q = createQuests(s.ctx);
+    s.ctx.quests = q;
+    // before the ending: the real Rustjaw at level 6, no Scuttle anywhere
+    const real = visit(s, 'rustjaw')!;
+    expect(real.level).toBe(6);
+    expect(real.echo).toBe(false);
+    expect(visit(s, 'captainScuttle')).toBeUndefined();
+    expect(s.combat.echoAwake('rustjaw')).toBe(false);
+
+    q.deserialize({ quests: { sq_rematch: { s: 'active', step: 0, c: [0, 0, 0, 0, 0] } }, flags: ['ending_seen'] });
+    expect(s.combat.echoAwake('rustjaw')).toBe(true);
+    expect(s.combat.echoAwake('sandCrab')).toBe(false);
+    // the old Rustjaw is still standing until it despawns out of range; then the lair wakes its echo
+    s.player.pos.set(-60, 2, 100);
+    s.step(1);
+    expect(real.alive && !(real as Enemy).removed).toBe(false);
+
+    s.world.env.tidePhase = 0.5; // Rustjaw only fights at low tide
+    for (const id of ['rustjaw', 'captainScuttle', 'admiralMaw', 'pearlWarden', 'hollowMother'] as EnemyId[]) {
+      const e = visit(s, id);
+      expect(e, id).toBeDefined();
+      expect(e!.echo, id).toBe(true);
+      expect(e!.level, id).toBe(20);
+      expect(e!.vars.echo, id).toBe(1);
+      expect(e!.name.startsWith('Echo of'), e!.name).toBe(true);
+      expect(e!.tag).toBe(`echo:${id}`);
+      slay(s, e!);
+      expect(e!.alive, id).toBe(false);
+      expect(s.events('enemy:death').some((d) => d.id === e!.id && d.defId === id && d.level === 20)).toBe(true);
+    }
+    const view = q.quests().find((v) => v.id === 'sq_rematch')!;
+    expect(view.objectives.every((o) => o.done), JSON.stringify(view.objectives)).toBe(true);
+    expect(view.state).toBe('ready');
+  });
+
+  it('spawnEcho and an echo tag spawn echoes anywhere; echoes keep their mark through a wipe', () => {
+    const s = sim(20);
+    const a = s.combat.spawnEcho('admiralMaw', 140, -120, -145) as Enemy;
+    expect(a.echo && a.level === 20 && a.tag === 'echo:admiralMaw').toBe(true);
+    const plain = s.combat.spawn('admiralMaw', 140, -120, -145) as Enemy;
+    expect(plain.echo).toBe(false);
+    expect(plain.level).toBe(15);
+    const b = s.combat.spawn('captainScuttle', CAMP.x, CAMP.y, CAMP.z + 4, { tag: 'echo-ship', aggro: true }) as Enemy;
+    expect(b.echo && b.level === 20).toBe(true);
+    expect(b.maxHp).toBeGreaterThan(plain.maxHp * 0.8);
+    s.step(0.5);
+    s.player.alive = false; s.player.mode = 'dead';
+    s.step(0.2);
+    expect(s.events('boss:end').some((x) => x.defId === 'captainScuttle' && !x.won)).toBe(true);
+    expect(b.vars.echo).toBe(1);
+    // a plain roster id ignores the echo switch
+    const crab = s.combat.spawn('sandCrab', CAMP.x, CAMP.y, CAMP.z, { tag: 'echo', level: 3 }) as Enemy;
+    expect(crab.echo).toBe(false);
+    expect(crab.level).toBe(3);
   });
 });

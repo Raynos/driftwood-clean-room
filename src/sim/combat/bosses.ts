@@ -7,6 +7,7 @@
 //
 // ---- vars / parts published for the views (all numbers; absent = 0) ----------------------------------
 // every enemy:   vars.wind      0..1 windup progress of the current attack (0 when not winding up)
+//                vars.echo      1 for a level-20 echo (sq_rematch rematch version; name "Echo of ...")
 //                vars.burn      1 while burning (charm burnOnHit; ticks arrive as 'hit' events of kind 'fire')
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
 //                vars.tuck      1 during the 4 s bell tuck at 50% (takes 80% less damage)
@@ -160,6 +161,7 @@ export abstract class BossBase implements BossScript {
     e.pos.copy(e.home); e.vel.set(0, 0, 0); e.dv.set(0, 0, 0);
     e.ai = 'idle'; e.aggro = false; e.sp = ''; e.dmgIn = 1; e.invuln = false; e.targetable = true; e.speedMul = 1;
     for (const k of Object.keys(e.vars)) e.vars[k] = 0;
+    if (e.echo) e.vars.echo = 1;
     for (const p of e.parts) { p.hp = p.maxHp; p.alive = true; }
     this.c.douse(e);
     this.clearAdds();
@@ -175,7 +177,7 @@ export abstract class BossBase implements BossScript {
   spawnAdd(e: Enemy, id: EnemyId, x: number, z: number, level: number): Enemy {
     const g = this.c.ctx.world.groundAt(x, z, e.pos.y + 2);
     const y = Number.isFinite(g) && Math.abs(g - e.pos.y) < 6 ? g : e.pos.y;
-    const add = this.c.spawnInternal(id, x, y, z, { level, tag: e.tag ?? `boss:${e.id}`, aggro: true });
+    const add = this.c.spawnInternal(id, x, y, z, { level: e.echo ? Math.max(level, e.level) : level, tag: e.tag ?? `boss:${e.id}`, aggro: true });
     this.adds.push(add);
     return add;
   }

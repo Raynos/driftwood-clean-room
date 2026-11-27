@@ -27,7 +27,7 @@ export const MAX_LIVE = 26;
 export const RESPAWN_CLEAR = 30;
 
 /** Fixed lairs. Gale-Rider has none: a storm happening spawns it. */
-export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss' }[] = [
+export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss'; echoOnly?: boolean; place?: string }[] = [
   { defId: 'oldPincer', x: -104, z: 112, layer: 'upper', kind: 'elite' },      // tidepool on Driftwood's west beach
   { defId: 'mossKing', x: 4, z: 205, layer: 'upper', kind: 'elite' },          // Mossback ruins pad
   { defId: 'emberTyrant', x: 212, z: 5, layer: 'upper', kind: 'elite' },       // Emberpeak crater
@@ -35,6 +35,8 @@ export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: '
   { defId: 'rustjaw', x: -172, z: 52, y: -2.6, layer: 'upper', kind: 'boss' },  // the Marigold's wreck floor
   { defId: 'admiralMaw', x: 140, z: -145, y: -120, layer: 'lower', kind: 'boss' }, // Maelstrom Keep mesa top
   { defId: 'pearlWarden', x: 165, z: 165, layer: 'water', kind: 'boss' },      // Sunken Palace chamber
+  // echo only: Scuttle's ship is gone after the main quest, so his echo haunts the corsairs' Skull Cove camp
+  { defId: 'captainScuttle', x: 91, z: -66, layer: 'upper', kind: 'boss', echoOnly: true, place: 'skull' },
 ];
 
 type Cand = { x: number; y: number; z: number };
@@ -237,7 +239,7 @@ export function generateSlots(w: World): SlotDef[] {
     let y = l.y ?? (l.layer === 'upper' ? T.upperAt(l.x, l.z) : T.lowerAt(l.x, l.z));
     if (l.layer === 'water') y = T.lowerAt(l.x, l.z) + 6;
     const b = bossById(l.defId)!;
-    slots.push({ index: slots.length, defId: l.defId, x: l.x, y, z: l.z, place: b.place, band: [b.level, b.level], camp: camp++, kind: l.kind, habitat: b.habitat, nocturnal: false, respawn: [300, 300] });
+    slots.push({ index: slots.length, defId: l.defId, x: l.x, y, z: l.z, place: l.place ?? b.place, band: [b.level, b.level], camp: camp++, kind: l.kind, habitat: b.habitat, nocturnal: false, respawn: [300, 300], echoOnly: l.echoOnly });
   }
   cache.set(w.terrain, slots);
   return slots;
@@ -294,6 +296,7 @@ export class Spawner {
       if (d > ACTIVATE_R) continue;
       if (st.killed && d < RESPAWN_CLEAR) continue;
       if (s.nocturnal && !night) continue;
+      if (s.echoOnly && !c.echoAwake(s.defId)) continue;
       const hab = s.habitat;
       if (hab === 'land' && s.kind === 'normal' && w.sea.level - s.y > 0.5) continue;
       if (hab === 'water' && (!w.sea.inWater(s.x, s.y, s.z) || w.sea.surfaceAt(s.x, s.z) - w.sea.floorAt(s.x, s.z) < 1.2)) continue;
@@ -317,7 +320,8 @@ export class Spawner {
     const normal = s.kind === 'normal';
     const level = normal ? s.band[0] + Math.floor(c.rand() * (s.band[1] - s.band[0] + 1)) : undefined;
     const rare = normal && c.rand() < RARE_CHANCE * (1 + Math.max(0, c.mods().rareBonus ?? 0));
-    const e = c.spawnInternal(s.defId, s.x, s.y, s.z, { level, rare });
+    const echo = !normal && c.echoAwake(s.defId);
+    const e = c.spawnInternal(s.defId, s.x, s.y, s.z, echo ? { echo, tag: `echo:${s.defId}` } : { level, rare });
     e.slot = s;
     e.yaw = c.rand() * Math.PI * 2;
     this.state[i].enemy = e;
