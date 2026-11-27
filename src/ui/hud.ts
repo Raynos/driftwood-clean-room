@@ -452,7 +452,7 @@ export class Hud {
 
     // ---- banners (one at a time)
     this.bannerT -= dt;
-    if (this.bannerT <= 0 && this.bannerQ.length && !talking) {
+    if (this.bannerT <= 0 && this.bannerQ.length && !talking && !this.cine) {
       const b = this.bannerQ.shift()!;
       if (this.bannerQ.length) b.life = Math.min(b.life, 1.5);
       const e = h('h banner sh ' + b.cls, `<div class="k">${esc(b.k)}</div><div class="t">${esc(b.t)}</div>${b.d ? `<div class="d">${esc(b.d)}</div>` : ''}`, this.root);

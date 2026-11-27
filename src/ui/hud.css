@@ -257,3 +257,6 @@
 .swim .b-whistle { display: none; }
 #ui:not(.sail) .b-boost { display: none; }
 .sail .b-attack, .sail .b-skill, .sail .b-dodge, .sail .b-swap, .sail .b-jump { display: none; }
+
+/* cinematics and the title own the whole screen */
+#ui.cine .banner, #ui.cine .toasts, #ui.cine .loot, #ui.cine .dn, #ui.cine .wm { display: none; }

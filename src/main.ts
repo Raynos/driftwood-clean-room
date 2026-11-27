@@ -3,6 +3,7 @@ import { Game } from './game/game';
 import { BoatView } from './render/boatView';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
+import { showTitle } from './ui/title';
 import { attachSound } from './game/sound';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -14,6 +15,7 @@ Game.create(canvas, ui).then((game) => {
   const panels = new Panels(game, hud);
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
   game.start();
+  if (!new URLSearchParams(location.search).has('nt')) showTitle(game, hud, (fresh) => { if (fresh) setTimeout(() => game.bus.emit('toast', { text: 'You wake on a beach, with sand in places sand should never be.', kind: 'info' }), 900); });
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
