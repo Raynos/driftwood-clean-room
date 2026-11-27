@@ -446,9 +446,10 @@ describe('the Dry Deep', () => {
     r.p.teleport(x, floor + 0.5, z);
     r.run(0.5);
     expect(r.p.grounded).toBe(true);
-    r.p.addUpdraft({ x, z, r: 4, y0: floor - 2, y1: CEIL + 6 });
+    const u1 = r.p.addUpdraft({ x, z, r: 4, y0: floor - 2, y1: CEIL + 6 });
     r.run(0.3);
     expect(r.p.inUpdraft).toBe(true);
+    expect(r.has('updraftEnter')).toBe(true);
     expect(r.p.anim.state).toBe('updraft');
     r.run(15, {}, () => r.p.mode === 'swim');
     expect(r.p.mode).toBe('swim');
@@ -458,6 +459,12 @@ describe('the Dry Deep', () => {
     r.run(1);
     expect(r.p.pos.y).toBeGreaterThan(CEIL + 2);
     expect(r.p.mode).toBe('swim');
+    // a riser that tops out in the air hands back to the glide
+    r.p.teleport(x, floor + 0.5, z);
+    r.p.removeUpdraft(u1);
+    r.p.addUpdraft({ x, z, r: 4, y0: floor - 2, y1: floor + 30 });
+    r.run(6, {}, () => r.p.gliding);
+    expect(r.p.gliding).toBe(true);
   });
 });
 

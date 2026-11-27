@@ -90,6 +90,8 @@ export class Boat implements Mount {
   /** the game allows sailing into holes (the Maelstrom descent); otherwise their rims block like shallows */
   allowHoles = false;
   readonly onEvent: ((e: BoatEvent) => void)[] = [];
+  /** emit 'sfx' bus events (needs a bus) */
+  emitSfx = true;
 
   private readonly world: GameWorld;
   private readonly physics: Physics;
@@ -406,6 +408,6 @@ export class Boat implements Mount {
   }
 
   private sfx(name: SfxName, vol: number): void {
-    this.bus?.emit('sfx', { name, pos: _v.copy(this.pos).clone(), vol });
+    if (this.emitSfx) this.bus?.emit('sfx', { name, pos: _v.copy(this.pos).clone(), vol });
   }
 }

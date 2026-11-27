@@ -135,6 +135,8 @@ export class PlayerController implements PlayerApi {
   /** game sets this while aiming/attacking: facing is then driven by the game */
   lockYaw = false;
   aiming = false;
+  /** emit 'sfx' bus events for movement sounds (turn off if the game voices onEvent itself) */
+  emitSfx = true;
   /** callbacks for movement events not (yet) in SimEvents */
   readonly onEvent: ((e: PlayerEvent) => void)[] = [];
   readonly anim: PlayerAnim = { state: 'idle', stateTime: 0, speed: 0, vy: 0, grounded: false, landImpact: 0, moveYaw: 0, pitch: 0, waterDepth: 0, surfaceY: -Infinity };
@@ -388,7 +390,13 @@ export class PlayerController implements PlayerApi {
     }
     const dodgeReq = edges && I.dodgePressed && this.rootT <= 0;
     this.sampleWater();
-    this.inUpdraft = this.updraftAt() !== null;
+    const draft = this.updraftAt() !== null;
+    if (draft !== this.inUpdraft) {
+      this.event(draft ? 'updraftEnter' : 'updraftExit', 0);
+      // dropped out of a riser below the water ceiling: back to the bubble glide
+      if (!draft && this._mode === 'air' && this.pos.y < CEIL - 2) this.startGlide();
+    }
+    this.inUpdraft = draft;
     if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
     this.safety();
@@ -1024,6 +1032,7 @@ export class PlayerController implements PlayerApi {
   }
 
   private sfx(name: SfxName, vol = 1): void {
+    if (!this.emitSfx) return;
     this.bus.emit('sfx', { name, pos: this.pos.clone(), vol });
   }
 
