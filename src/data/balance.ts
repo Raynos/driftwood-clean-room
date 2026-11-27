@@ -29,7 +29,7 @@ export function takenMod(delta: number): number {
 
 /** XP needed to go from `level` to `level + 1`. About 20,600 in total to reach 20. */
 export const xpToNext = (level: number) => (level >= MAX_LEVEL ? Infinity : 60 + 40 * (level - 1) + 6 * (level - 1) * (level - 1));
-/** XP for killing a normal enemy of a level. Rare x3, elite x6, boss x25. Quarter if 5+ levels below the player. */
+/** XP for killing a normal enemy of a level. Rare x3, elite x3, boss x8. Quarter if 5+ levels below the player. */
 export const killXp = (level: number) => 12 + 5 * level;
 /** Suggested XP for finishing a quest recommended at a level (main quests: use x1; side quests: x0.5). */
 export const questXp = (level: number) => Math.round(xpToNext(Math.min(level, MAX_LEVEL - 1)) * 0.6);

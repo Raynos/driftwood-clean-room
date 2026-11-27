@@ -24,7 +24,7 @@ export const CONSUME_COOLDOWN = 1.2;
 export const BAG_CAP = 99;
 
 /** Kill XP multipliers (killXp in balance.ts is the base). */
-export const XP_MULT = { rare: 3, elite: 6, boss: 25, lowLevel: 0.25, lowLevelGap: 5 } as const;
+export const XP_MULT = { rare: 3, elite: 3, boss: 8, lowLevel: 0.25, lowLevelGap: 5 } as const;
 
 // -----------------------------------------------------------------------------
 // Weapons

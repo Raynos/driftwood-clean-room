@@ -133,10 +133,10 @@ describe('kill rewards', () => {
     kill(r, 'sandCrab', 2, { rare: true });
     expect(r.p.totalXp).toBe(killXp(2) * 4);
     kill(r, 'oldPincer', 3, { elite: true });
-    expect(r.p.totalXp).toBe(killXp(2) * 4 + killXp(3) * 6);
+    expect(r.p.totalXp).toBe(killXp(2) * 4 + killXp(3) * 3);
     const before = r.p.totalXp;
     kill(r, 'rustjaw', 6, { boss: true });
-    expect(r.p.totalXp - before).toBe(killXp(6) * 25);
+    expect(r.p.totalXp - before).toBe(killXp(6) * 8);
   });
 
   it('quarters xp from enemies 5+ levels below the player', () => {
