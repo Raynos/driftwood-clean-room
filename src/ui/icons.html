@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Driftwood Icons</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 12px; background: #0f1520; color: #cfd8e6; font: 11px/1.2 system-ui, sans-serif; }
+      h2 { margin: 10px 2px 6px; font-size: 12px; font-weight: 600; color: #8ea0b8; text-transform: uppercase; letter-spacing: 0.08em; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+      .tile { background: #1c2636; border-radius: 10px; padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+      .row { display: flex; align-items: center; gap: 8px; }
+      .big .ic { width: 64px; height: 64px; display: block; }
+      .small .ic { width: 28px; height: 28px; display: block; }
+      .ui { color: #f8fbff; }
+      .ui .small { color: #ffc83a; }
+      .name { font-size: 10.5px; color: #9fb0c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { icon, ICON_GROUPS } from './icons.ts';
+      const root = document.getElementById('root');
+      const groups = { ...ICON_GROUPS, other: ['unknown'] };
+      for (const [group, names] of Object.entries(groups)) {
+        const h = document.createElement('h2');
+        h.textContent = `${group} (${names.length})`;
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+        for (const n of names) {
+          const t = document.createElement('div');
+          t.className = 'tile' + (group === 'ui' ? ' ui' : '');
+          t.innerHTML = `<div class="row"><div class="big">${icon(n)}</div><div class="small">${icon(n)}</div></div><div class="name">${n}</div>`;
+          grid.appendChild(t);
+        }
+        root.append(h, grid);
+      }
+    </script>
+  </body>
+</html>
