@@ -25,6 +25,8 @@ export const ACTIVATE_R = 75;
 export const DESPAWN_R = 110;
 export const MAX_LIVE = 32;
 export const RESPAWN_CLEAR = 30;
+/** [place, enemy, minimum slots]: quest targets that must be on hand (mq01, mq03) */
+const QUEST_MIN: readonly [string, string, number][] = [['driftwood', 'sandCrab', 6], ['lighthouse', 'bilgeDeckhand', 4], ['lighthouse', 'barnacleBruiser', 3]];
 
 /** Fixed lairs. Gale-Rider has none: a storm happening spawns it. */
 export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss'; echoOnly?: boolean; place?: string }[] = [
@@ -217,6 +219,13 @@ export function generateSlots(w: World): SlotDef[] {
     const cp = camps[Math.floor(R() * camps.length)];
     if (!cp || cp.n >= DEFS[cp.entry.id as EnemyId].pack[1]) continue;
     cp.n++; count++;
+  }
+  // D: early main-quest steps ask for these by name; the place must supply them without a wait for respawns
+  for (const [pl, id, min] of QUEST_MIN) {
+    const mine = camps.filter((cp) => cp.place.id === pl && cp.entry.id === id);
+    let have = 0;
+    for (const cp of mine) have += cp.n;
+    for (let i = 0; have < min && mine.length; i++) { mine[i % mine.length].n++; have++; count++; }
   }
   const slots: SlotDef[] = [];
   camps.forEach(({ c, place, entry: r, n }, camp) => {

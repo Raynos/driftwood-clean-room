@@ -119,6 +119,7 @@ export class Game {
     this.onStep.push((dt) => this.systems.preStep(dt));
     this.seaLife = new SeaLife(this.gfx.scene, this.world, this.vfx);
     this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
+    { const lh = this.gfx.sites.find((s) => s.name === 'lighthouse')?.anchors.lamp; if (lh) this.worldFx.setLighthouse(lh); }
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
     if (new URLSearchParams(location.search).has('new')) this.systems.reset();
@@ -237,7 +238,8 @@ export class Game {
     cam.boom = player.mode === 'sail' ? 2.3 : player.gliding ? 1.35 : player.mode === 'grapple' || player.mode === 'zip' ? 1.25 : 1;
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
-    this.worldFx.update(raw, this.gfx.camera.position);
+    this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
+    this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night);
     {
       const b = this.systems.sailing ? this.systems.boat : null;
       this.seaLife.storm = this.storm;

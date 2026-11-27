@@ -58,6 +58,29 @@ export class WorldFx {
     }
   }
 
+  private beam: THREE.Group | null = null;
+  private beamMat: THREE.ShaderMaterial | null = null;
+  private beamA = 0;
+  /** set true once the lens is back in the lighthouse */
+  lighthouseLit = false;
+
+  /** The lighthouse beam: sweeps once, then holds on the Crown Stones (the quest's clue). */
+  setLighthouse(lamp: THREE.Vector3): void {
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 } },
+      vertexShader: 'varying float vU; void main(){ vU = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying float vU; uniform float uK; void main(){ float a = (1.0 - smoothstep(0.0, 300.0, vU)) * uK; gl_FragColor = vec4(1.0, 0.92, 0.62, a); }',
+    });
+    const g = new THREE.CylinderGeometry(15, 0.8, 300, 10, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 150);
+    const grp = new THREE.Group();
+    const a = new THREE.Mesh(g, m), b = new THREE.Mesh(g, m); b.rotation.y = Math.PI; b.scale.set(0.6, 0.6, 0.4);
+    a.renderOrder = b.renderOrder = 14;
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(1.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6) }));
+    grp.add(a, b, orb); grp.position.copy(lamp); grp.rotation.x = 0.05; grp.visible = false;
+    this.group.parent!.add(grp);
+    this.beam = grp; this.beamMat = m;
+  }
+
   /** Bubble columns that carry you up out of the Dry Deep. */
   addRisers(list: readonly RiserSpec[]): void {
     for (const r of list) {
@@ -72,8 +95,19 @@ export class WorldFx {
     }
   }
 
-  update(dt: number, cam: THREE.Vector3): void {
+  update(dt: number, cam: THREE.Vector3, night = 0): void {
     this.t += dt; this.acc += dt;
+    if (this.beam && this.beamMat) {
+      this.beam.visible = this.lighthouseLit && cam.y > CEIL;
+      if (this.lighthouseLit) {
+        // one full sweep on lighting, then a slow sway about the bearing of the Crown Stones
+        const target = Math.atan2(0 - this.beam.position.x, 0 - this.beam.position.z);
+        this.beamA = Math.min(this.beamA + dt, 1e6);
+        const sweep = Math.max(0, 1 - this.beamA / 5);
+        this.beam.rotation.y = target + sweep * sweep * 6.283 + Math.sin(this.t * 0.25) * 0.1;
+        this.beamMat.uniforms.uK.value = 0.12 + night * 0.34;
+      } else this.beamA = 0;
+    }
     for (const m of this.mats) m.uniforms.uT.value = this.t;
     this.group.visible = cam.y < CEIL + 30;
     if (this.acc < 0.05) return;
