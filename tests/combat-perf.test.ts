@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GameWorld } from '../src/world/world';
 import { PLACES } from '../src/world/layout';
 import type { EnemyId } from '../src/data/roster';
-import { generateSlots, MAX_LIVE } from '../src/sim/combat/spawner';
+import { generateSlots, MAX_LIVE, SLOT_BUDGET } from '../src/sim/combat/spawner';
 import { calmWorld, makeSim, type Sim } from '../src/sim/combat/testkit';
 
 const world = new GameWorld();
@@ -84,4 +84,66 @@ describe('combat soak', () => {
     expect(s.player.taken.length).toBeGreaterThan(20);
     expect(per).toBeLessThan(0.25);
   });
+
+  it('zone tour: 25 m loops through every banded place, step cost and live counts', () => {
+    const s = makeSim({ level: 10, seed: 9, world });
+    calmWorld(s.world);
+    s.world.env.dayPhase = 0.75;
+    s.player.invulnerable = true;
+    const stops = PLACES.filter((p) => p.band).map((p) => slots.find((q) => q.place === p.id && q.kind === 'normal' && q.habitat !== 'air' && q.habitat !== 'deepair')).filter((q) => !!q);
+    let steps = 0, peak = 0, liveSum = 0, fullSum = 0, worst = 0;
+    const times: number[] = [];
+    s.step(1, 1 / 60);
+    for (const at of stops) {
+      const swim = at.habitat === 'water';
+      s.player.mode = swim ? 'swim' : 'ground';
+      s.player.submerged = swim;
+      const t0 = s.t;
+      for (let i = 0; i < 60 * 20; i++) {
+        const a = (s.t - t0) * 0.35;
+        const x = at.x + Math.sin(a) * 25, z = at.z + Math.cos(a) * 25;
+        const y = swim ? at.y : s.world.groundAt(x, z, at.y + 6);
+        s.player.pos.set(x, Number.isFinite(y) && Math.abs(y - at.y) < 25 ? y : at.y, z);
+        const c0 = performance.now();
+        s.step(1 / 60, 1 / 60);
+        const ms = performance.now() - c0;
+        times.push(ms);
+        worst = Math.max(worst, ms);
+        steps++;
+        let live = 0, full = 0;
+        for (const e of s.combat.enemies) if (e.alive) { live++; if (!(e as unknown as { lod: boolean }).lod) full++; }
+        liveSum += live; fullSum += full; peak = Math.max(peak, live);
+      }
+    }
+    times.sort((a, b) => a - b);
+    const mean = times.reduce((a, b) => a + b, 0) / times.length;
+    console.log(`[tour] ${slots.length} slots (budget ${SLOT_BUDGET}), cap ${MAX_LIVE}: mean ${mean.toFixed(3)} ms/step, p99 ${times[Math.floor(times.length * 0.99)].toFixed(3)} ms, worst ${worst.toFixed(2)} ms; live mean ${(liveSum / steps).toFixed(1)} (full-rate ${(fullSum / steps).toFixed(1)}), peak ${peak} over ${steps} steps`);
+    expect(mean).toBeLessThan(0.5);
+    expect(peak).toBeLessThanOrEqual(MAX_LIVE + 2);
+  }, 120_000);
+
+  it('every slot populated at once: LOD keeps the cost with the enemies near the player', () => {
+    const run = (lodR: number) => {
+      const s = makeSim({ level: 10, seed: 4, world, log: false });
+      calmWorld(s.world);
+      s.world.env.dayPhase = 0.9;
+      s.combat.naturalSpawns = false;
+      s.combat.lodR = lodR;
+      s.player.invulnerable = true;
+      const at = slots.find((q) => q.place === 'driftwood' && q.kind === 'normal' && q.habitat === 'land')!;
+      s.player.pos.set(at.x, at.y, at.z);
+      for (const q of slots) if (!q.echoOnly) s.combat.spawn(q.defId, q.x, q.y, q.z, { level: q.band[0] });
+      s.step(2, 1 / 60);
+      const N = 1200, t0 = performance.now();
+      for (let i = 0; i < N; i++) s.step(1 / 60, 1 / 60);
+      const per = (performance.now() - t0) / N;
+      const live = s.combat.enemies.filter((e) => e.alive);
+      return { per, live: live.length, full: live.filter((e) => !(e as unknown as { lod: boolean }).lod).length };
+    };
+    const lod = run(48), all = run(Infinity);
+    console.log(`[lod] ${lod.live} enemies alive: ${lod.per.toFixed(3)} ms/step with LOD (${lod.full} at full rate) vs ${all.per.toFixed(3)} ms/step all full rate`);
+    expect(lod.full).toBeLessThan(lod.live / 4);
+    expect(lod.per).toBeLessThan(all.per);
+    expect(lod.per).toBeLessThan(0.5);
+  }, 60_000);
 });

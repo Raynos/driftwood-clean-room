@@ -7,6 +7,9 @@
 //   naturalSpawns  switch natural slot spawning off (tests, set pieces)
 //   spawnEcho(defId, x, y, z, opts?)  a level-20 echo of a boss / named elite; echoAwake(defId)
 //
+// LOD: calm enemies farther than LOD_R from the player are stepped every LOD_DT seconds (e.lod), so cost
+// tracks the handful fighting near the player, not the zone's total. Natural spawns: see spawner.ts.
+//
 // Notice: an enemy that aggroes always spends an 'alert' beat long enough that its first hit lands no sooner
 // than NOTICE_MIN (1 s) after `enemy:aggro`.
 //
@@ -44,6 +47,10 @@ export { DEFS, ALL_IDS } from './defs';
 export { generateSlots, LAIRS } from './spawner';
 
 export const MAX_TOKENS = 2;
+/** Beyond this distance (m) from the player, a calm enemy thinks and moves at a reduced rate. */
+export const LOD_R = 48;
+/** step interval (s) of reduced-rate enemies */
+export const LOD_DT = 0.2;
 /** No enemy may land its first hit sooner than this after it aggroes: the 'alert' beat covers the gap. */
 export const NOTICE_MIN = 1.0;
 
@@ -106,6 +113,8 @@ export class Combat implements CombatApi, CombatExtras {
   inCombat = false;
   /** natural slot spawning on/off (tests, cutscene sets) */
   naturalSpawns = true;
+  /** LOD radius (benchmarks set Infinity to step everything at full rate) */
+  lodR = LOD_R;
   time = 0;
   peace = 0;
   tokens = 0;
@@ -249,7 +258,19 @@ export class Combat implements CombatApi, CombatExtras {
       if (e.removed) continue;
       if (e.alive) {
         if (e.burnT > 0) this.tickBurn(e, dt);
-        if (e.alive && !e.removed) stepEnemy(this, e, dt);
+        if (!e.alive || e.removed) continue;
+        e.lod = this.calmFar(e);
+        if (e.lod) {
+          e.lodT += dt;
+          if (e.lodT < LOD_DT) continue;
+          const t = e.lodT;
+          e.lodT = 0;
+          stepEnemy(this, e, t);
+        } else if (e.lodT > 0) {
+          const t = Math.min(LOD_DT, e.lodT + dt);
+          e.lodT = 0;
+          stepEnemy(this, e, t);
+        } else stepEnemy(this, e, dt);
       } else {
         e.deadT += dt;
         if (e.deadT >= 2.5) { e.removed = true; this.emit('enemy:remove', { id: e.id }); }
@@ -265,6 +286,15 @@ export class Combat implements CombatApi, CombatExtras {
     }
     list.length = n;
     this.inCombat = fighting || !!this.activeBoss;
+  }
+
+  /** Far from the player and not fighting: may be stepped at the reduced LOD rate. */
+  private calmFar(e: Enemy): boolean {
+    if (e.script || e.aggro) return false;
+    if (e.ai !== 'idle' && e.ai !== 'wander' && e.ai !== 'return' && e.ai !== 'hidden') return false;
+    const P = this.ctx.player.pos;
+    const dx = e.pos.x - P.x, dy = e.pos.y - P.y, dz = e.pos.z - P.z;
+    return dx * dx + dy * dy + dz * dz > this.lodR * this.lodR;
   }
 
   get(id: number): Enemy | undefined {

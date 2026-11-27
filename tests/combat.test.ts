@@ -6,7 +6,7 @@ import { GameWorld } from '../src/world/world';
 import { CEIL, PLACES } from '../src/world/layout';
 import { BOSSES, ROSTER, type EnemyId } from '../src/data/roster';
 import { ALL_IDS, DEFS, generateSlots, MAX_TOKENS } from '../src/sim/combat';
-import { coveragePoints, MAX_LIVE, validPoint } from '../src/sim/combat/spawner';
+import { coveragePoints, MAX_LIVE, SLOT_BUDGET, validPoint } from '../src/sim/combat/spawner';
 import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
 import { ELITE_HP, type Enemy } from '../src/sim/combat/enemy';
 import type { SlotDef } from '../src/sim/combat/types';
@@ -102,9 +102,9 @@ describe('tuning', () => {
 });
 
 describe('spawner', () => {
-  it('lays out 110+ slots, every type placed, every point valid for its habitat', () => {
-    expect(slots.length).toBeGreaterThanOrEqual(110);
-    expect(slots.length).toBeLessThanOrEqual(160);
+  it('lays out ~SLOT_BUDGET slots, every type placed, every point valid for its habitat', () => {
+    expect(slots.length).toBeGreaterThanOrEqual(SLOT_BUDGET - 10);
+    expect(slots.length).toBeLessThanOrEqual(SLOT_BUDGET + 10);
     for (const r of ROSTER) expect(slots.some((q) => q.defId === r.id), r.id).toBe(true);
     for (const b of BOSSES) if (!['galeRider', 'captainScuttle', 'oldHunger'].includes(b.id)) expect(slots.some((q) => q.defId === b.id), b.id).toBe(true);
     const T = world.terrain, sea = world.sea;

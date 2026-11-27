@@ -18,12 +18,12 @@ import type { SlotDef } from './types';
 
 /** Max distance (m) from any valid point of a habitat in a place to a camp centre. */
 const COVER = 34;
-/** Natural slots in the whole zone (lairs included). */
-export const SLOT_BUDGET = 140;
+/** Natural slots in the whole zone (lairs included). 200: about 3/4 of walk/swim ground within 35 m of a camp. */
+export const SLOT_BUDGET = 200;
 const GRID = 6;
 export const ACTIVATE_R = 75;
 export const DESPAWN_R = 110;
-export const MAX_LIVE = 26;
+export const MAX_LIVE = 32;
 export const RESPAWN_CLEAR = 30;
 
 /** Fixed lairs. Gale-Rider has none: a storm happening spawns it. */

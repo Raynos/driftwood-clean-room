@@ -146,7 +146,9 @@ export class Enemy implements EnemyState {
   noticeT = 0.45;
   /** seconds during which hits cannot stagger again (after a stagger ends) */
   stagImmune = 0;
-  /** level-of-detail: sim time owed to a far, calm enemy that is stepped at a reduced rate */
+  /** level-of-detail: true while far and calm (stepped every LOD_DT instead of every frame) */
+  lod = false;
+  /** sim time owed to a reduced-rate enemy */
   lodT = 0;
   /** a level-20 rematch version of a beaten boss or named elite (vars.echo = 1) */
   readonly echo: boolean;
