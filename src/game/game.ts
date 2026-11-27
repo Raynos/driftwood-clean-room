@@ -53,6 +53,10 @@ export class Game {
   /** slow motion factor (1 = normal), eases back by itself */
   timeScale = 1;
   paused = false;
+  /** 0..1 storm intensity (weather system) */
+  storm = 0;
+  musicOverride: import('../sim/api').MusicState | null = null;
+  audio: import('../audio').DriftwoodAudio | null = null;
   fps = 60;
 
   private acc = 0;
@@ -72,6 +76,7 @@ export class Game {
   heroAttack: { name: import('../render/models/humanoid').AttackName; phase: number; u: number; full: boolean; trail: boolean } | null = null;
   heroMoveOverride: MoveAnim | null = null;
   heroArmed = true;
+  heroHidden = false;
   heroHand: 'melee' | 'ranged' = 'melee';
 
   static async create(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
@@ -215,7 +220,7 @@ export class Game {
       x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
       move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
-      visible: !fp, ground: this.groundKind(),
+      visible: !fp && !this.heroHidden, ground: this.groundKind(),
     });
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }
     this.hero.setWeapons(this.progress.melee, this.progress.swordTier, this.progress.ranged, this.heroHand);

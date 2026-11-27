@@ -1,0 +1,498 @@
+// In-play HUD: one DOM tree, three layouts (touch portrait, touch landscape, desktop).
+// Pure presentation: reads the game every frame, listens to the bus for one-shot feedback.
+
+import './hud.css';
+import * as THREE from 'three';
+import type { Game } from '../game/game';
+import type { DialogView, EnemyState, QuestView } from '../sim/api';
+import { itemById } from '../data/items';
+import { PLACES, CEIL } from '../world/layout';
+import { SKILLS } from '../game/actions';
+import { icon } from './icons';
+
+export interface SystemsLike {
+  prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
+  breath: number; breathMax: number;
+  dead: boolean; deathT: number; respawn(): void;
+  potionId: string | null; potionCount: number;
+  boat: { pos: { x: number; z: number } } | null;
+}
+
+export function h(cls: string, html = '', parent?: HTMLElement, tag = 'div'): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (html) e.innerHTML = html;
+  parent?.appendChild(e);
+  return e;
+}
+/** Tap that works with the game's global touch handling (no reliance on click events). */
+export function onTap(el: HTMLElement, fn: (e: PointerEvent) => void): void {
+  let id = -1, sx = 0, sy = 0;
+  el.addEventListener('pointerdown', (e) => { id = e.pointerId; sx = e.clientX; sy = e.clientY; el.classList.add('on'); });
+  el.addEventListener('pointerup', (e) => { el.classList.remove('on'); if (e.pointerId === id && Math.hypot(e.clientX - sx, e.clientY - sy) < 16) fn(e); id = -1; });
+  el.addEventListener('pointercancel', () => { el.classList.remove('on'); id = -1; });
+  el.addEventListener('pointerleave', () => el.classList.remove('on'));
+}
+const FORCE_TOUCH = new URLSearchParams(location.search).has('touch');
+const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
+
+interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; on: boolean }
+interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
+
+export class Hud {
+  readonly root: HTMLElement;
+  private pf: HTMLElement; private lv: HTMLElement; private hpB: HTMLElement; private hpU: HTMLElement; private hpT: HTMLElement; private brBar: HTMLElement; private brB: HTMLElement; private money: HTMLElement;
+  private tr: HTMLElement; private trSig = '';
+  private mm: HTMLElement; private mmC: HTMLCanvasElement; private mmX: CanvasRenderingContext2D; private pn: HTMLElement; private tide: HTMLElement; private mmT = 0;
+  private tg: HTMLElement; private tgN: HTMLElement; private tgB: HTMLElement; private tgU: HTMLElement; private tgE: EnemyState | null = null;
+  private boss: HTMLElement; private bossN: HTMLElement; private bossB: HTMLElement; private bossU: HTMLElement;
+  private stick: HTMLElement; private pad: HTMLElement;
+  private btn: Record<string, Btn> = {};
+  private prompt: HTMLElement; private promptSig = '';
+  private toasts: HTMLElement; private loot: HTMLElement; private bannerQ: { cls: string; k: string; t: string; d: string; life: number }[] = []; private bannerT = 0; private layer: HTMLElement;
+  private nums: Num[] = []; private wm: HTMLElement; private wmD: HTMLElement;
+  private xh: HTMLElement; private hm: HTMLElement; private ammo: HTMLElement;
+  private vg: HTMLElement; private vgK = 0; readonly fade: HTMLElement; private click: HTMLElement;
+  private dlg: HTMLElement | null = null; private dlgView: DialogView | null = null; private dlgChars = 0; private dlgTx: HTMLElement | null = null; private dlgOps: HTMLElement | null = null; private dlgMore: HTMLElement | null = null;
+  private dead: HTMLElement | null = null;
+  private maps: Record<string, HTMLCanvasElement> = {};
+  private v = new THREE.Vector3();
+  private skillIc = ''; private potIc = ''; private rangedIc = ''; private pips = -1; private ammoSig = '';
+  private lastHp = -1; private lastLv = -1; private lastMoney = -1;
+  /** set by the panel layer: a menu covers the screen */
+  menuOpen = false;
+  /** hide everything for cinematics */
+  cine = false;
+  onShop: ((shopId: string) => void) | null = null;
+  onMenu: ((which: 'bag' | 'map' | 'journal' | 'menu') => void) | null = null;
+
+  constructor(private g: Game, private sys: SystemsLike) {
+    const ui = g.ui;
+    this.root = ui;
+    // ---- player frame
+    this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span></div></div>`, ui);
+    this.lv = this.pf.querySelector('.lv') as HTMLElement;
+    this.hpB = this.pf.querySelector('.bar b') as HTMLElement; this.hpU = this.pf.querySelector('.bar u') as HTMLElement; this.hpT = this.pf.querySelector('.bar span') as HTMLElement;
+    this.brBar = this.pf.querySelector('.breath') as HTMLElement; this.brB = this.brBar.querySelector('b') as HTMLElement;
+    this.money = this.pf.querySelector('.money span') as HTMLElement;
+    // ---- tracker
+    this.tr = h('h tr sh', '', ui); this.tr.dataset.ui = '';
+    onTap(this.tr, () => this.onMenu?.('journal'));
+    // ---- minimap
+    this.mm = h('h mm', `<canvas width="192" height="192"></canvas><div class="tide"><b></b></div><div class="pn sh"></div>`, ui); this.mm.dataset.ui = '';
+    this.mmC = this.mm.querySelector('canvas') as HTMLCanvasElement; this.mmX = this.mmC.getContext('2d')!;
+    this.pn = this.mm.querySelector('.pn') as HTMLElement; this.tide = this.mm.querySelector('.tide b') as HTMLElement;
+    onTap(this.mm, () => this.onMenu?.('map'));
+    const mb = h('h mb', '', ui); mb.dataset.ui = '';
+    for (const [k, ic, key] of [['bag', 'ui-bag', 'B'], ['journal', 'ui-journal', 'J'], ['menu', 'ui-settings', 'Esc']] as const) {
+      const b = h('rb', icon(ic), mb); b.dataset.key = key;
+      onTap(b, () => this.onMenu?.(k));
+    }
+    // ---- target + boss
+    this.tg = h('h tg hide', `<div class="nm sh"></div><div class="bar"><u></u><b></b></div>`, ui);
+    this.tgN = this.tg.querySelector('.nm') as HTMLElement; this.tgB = this.tg.querySelector('b') as HTMLElement; this.tgU = this.tg.querySelector('u') as HTMLElement;
+    this.boss = h('h boss hide', `<div class="sub sh"></div><div class="nm sh"></div><div class="bar"><u></u><b></b></div>`, ui);
+    this.bossN = this.boss.querySelector('.nm') as HTMLElement; this.bossB = this.boss.querySelector('b') as HTMLElement; this.bossU = this.boss.querySelector('u') as HTMLElement;
+    // ---- world layer: markers and numbers
+    this.layer = h('h', '', ui); this.layer.style.inset = '0';
+    this.wm = h('h wm hide', `${icon('ui-quest')}<div class="arr"></div><span class="sh"></span>`, this.layer); this.wmD = this.wm.querySelector('span') as HTMLElement;
+    for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, on: false });
+    // ---- crosshair
+    this.xh = h('h xh', '<i></i><i></i><i></i><i></i><i></i><div class="hm"></div>', ui); this.hm = this.xh.querySelector('.hm') as HTMLElement;
+    this.ammo = h('h ammo', '', ui);
+    this.vg = h('h vg', '', ui);
+    // ---- feedback layers
+    this.toasts = h('h toasts', '', ui);
+    this.loot = h('h loot', '', ui);
+    // ---- controls
+    this.stick = h('h stick', '<div class="knob"></div>', ui);
+    g.input.setStick(this.stick, this.stick.firstElementChild as HTMLElement);
+    this.pad = h('h pad', '', ui);
+    const B = (name: string, btn: string, ic: string, cls = '', key = '', look = false, cd = false, n = false) => {
+      const e = h(`ab b-${name} ${cls}`, `<div class="bi">${icon(ic)}</div>${cd ? '<div class="cd"></div>' : ''}${n ? '<div class="n"></div>' : ''}${key ? `<div class="key">${key}</div>` : ''}`, this.pad);
+      e.dataset.btn = btn; if (look) e.dataset.look = '';
+      this.btn[name] = { el: e, ic: e.querySelector('.bi') as HTMLElement, cd: e.querySelector('.cd'), n: e.querySelector('.n'), key };
+      return e;
+    };
+    B('attack', 'attack', 'slash', 'big', 'LMB');
+    B('fire', 'fire', 'ui-fire', 'fire', 'LMB', true);
+    B('dodge', 'dodge', 'ui-dodge');
+    B('jump', 'jump', 'ui-jump');
+    B('skill', 'skill', 'whirl', '', 'Q', false, true);
+    B('ranged', 'ranged', 'ui-aim', '', 'F');
+    B('potion', 'potion', 'coconut', '', 'R', false, true, true);
+    B('swap', 'swap', 'ui-swap', '', 'Tab');
+    B('whistle', 'whistle', 'ui-whistle', '', 'X');
+    B('down', 'down', 'ui-down');
+    B('barrel', 'barrel', 'ui-barrel-air', '', 'G');
+    B('boost', 'sprint', 'ui-sail');
+    const f2 = h('ab fire fire2', `<div class="bi">${icon('ui-fire')}</div>`, ui); f2.dataset.btn = 'fire'; f2.dataset.look = '';
+    f2.style.position = 'absolute'; f2.style.bottom = 'calc(var(--sb) + var(--s) * var(--b))';
+    this.btn.skill.el.insertAdjacentHTML('beforeend', '<div class="pips"></div>');
+    this.prompt = h('h prompt hide', '', ui); this.prompt.dataset.btn = 'interact';
+    this.click = h('h click sh hide', 'Click to play', ui);
+    this.fade = h('h fade', '', ui);
+
+    this.bind();
+    addEventListener('keydown', (e) => this.key(e));
+    addEventListener('resize', () => this.layout());
+    this.layout();
+  }
+
+  // ---- layout ------------------------------------------------------------------------
+  private mode = '';
+  private layout(): void {
+    const w = innerWidth, hh = innerHeight, touch = this.g.input.device === 'touch' || FORCE_TOUCH;
+    const port = hh > w;
+    const s = touch ? Math.max(0.78, Math.min(1.5, Math.min(w, hh) / 400)) : Math.max(0.85, Math.min(1.5, hh / 900));
+    this.root.style.setProperty('--s', s.toFixed(3));
+    const m = (touch ? 'touch ' : 'desk ') + (port ? 'port' : 'land');
+    if (m !== this.mode) { for (const c of ['touch', 'desk', 'port', 'land']) this.root.classList.toggle(c, m.includes(c)); this.mode = m; }
+  }
+
+  // ---- bus -----------------------------------------------------------------------------
+  private bind(): void {
+    const g = this.g, bus = g.bus;
+    bus.on('hit', (e) => {
+      if (e.kind === 'fire' || e.kind === 'poison') { if (e.amount >= 1) this.num(e.pos.x, e.pos.y + 0.3, e.pos.z, String(Math.round(e.amount)), 'weak', 0.6); return; }
+      if (e.blocked) return this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, 'Blocked', 'block', 0.7);
+      this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(e.amount) + (e.crit ? '!' : ''), e.crit ? 'crit' : e.weak ? 'weak' : '', e.crit ? 1 : 0.8);
+    });
+    bus.on('player:damaged', (e) => { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '-' + Math.round(e.amount), 'hurt', 0.9); this.vgK = Math.min(1, this.vgK + 0.45 + e.amount / g.progress.sheet.maxHp); });
+    bus.on('player:heal', (e) => { if (e.amount >= 4) { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '+' + Math.round(e.amount), 'heal', 0.9); } });
+    bus.on('player:xp', (e) => this.feed(`<span class="xp">+${e.amount} XP</span>`, 'ui-star'));
+    bus.on('dollars', (e) => { if (e.amount > 0) this.feed(`<span class="gold">+${e.amount}</span>`, 'ui-dollar'); });
+    bus.on('item:gain', (e) => { if (e.silent) return; const it = itemById(e.id); if (it) this.feed(`${esc(it.name)}${e.count > 1 ? ' ×' + e.count : ''}`, it.icon); });
+    bus.on('toast', (e) => this.toast(e.text, e.kind ?? 'info'));
+    bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
+    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
+    bus.on('quest:start', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', q.kind === 'main' ? 'Main Quest' : q.kind === 'happening' ? 'Happening' : 'New Quest', q.name, '', 2.2); });
+    bus.on('quest:complete', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', 'Quest Complete', q.name, '', 2.4); });
+    bus.on('quest:update', () => { this.tr.classList.remove('flash'); void this.tr.offsetWidth; this.tr.classList.add('flash'); });
+    bus.on('bounty:claim', (e) => this.banner('', 'Title Earned', e.title, '', 2.6));
+    bus.on('boss:end', (e) => { if (e.won) this.banner('lvl', 'Victory', 'Boss Defeated', '', 3); });
+    bus.on('collect', (e) => this.toast(`${e.kind[0].toUpperCase() + e.kind.slice(1)} found · ${e.found}/${e.total}`, 'loot'));
+    bus.on('happening:end', (e) => { if (e.success) this.toast('Happening complete!', 'good'); });
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (this.dlgView) {
+      if (e.code.startsWith('Digit')) { const i = Number(e.code.slice(5)) - 1; if (i >= 0 && i < this.dlgView.options.length) this.choose(i); }
+      else if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { if (this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else this.choose(0); e.preventDefault(); }
+      else if (e.code === 'Escape') { const i = this.dlgView.options.findIndex((o) => o.kind === 'bye'); if (i >= 0) this.choose(i); }
+    } else if (this.dead && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && this.sys.deathT > 1.2) this.sys.respawn();
+  }
+
+  // ---- feedback primitives ---------------------------------------------------------------
+  num(x: number, y: number, z: number, text: string, cls: string, life: number): void {
+    let n = this.nums.find((q) => !q.on);
+    if (!n) n = this.nums.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+    n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.jx = (Math.random() - 0.5) * 36;
+    n.el.className = 'h dn sh ' + cls; n.el.textContent = text;
+  }
+  toast(text: string, kind = 'info'): void {
+    const life = Math.min(5, 1.8 + text.length * 0.04);
+    const t = h('toast sh ' + kind, esc(text), this.toasts); t.style.setProperty('--life', life + 's');
+    setTimeout(() => t.remove(), (life + 0.45) * 1000);
+    while (this.toasts.childElementCount > 3) this.toasts.firstElementChild!.remove();
+  }
+  feed(html: string, ic: string): void {
+    const d = h('sh', icon(ic) + html, this.loot);
+    setTimeout(() => d.remove(), 3800);
+    while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
+  }
+  banner(cls: string, k: string, t: string, d: string, life = 2.6): void { this.bannerQ.push({ cls, k, t, d, life }); }
+
+  // ---- dialog ----------------------------------------------------------------------------
+  private choose(i: number): void {
+    const g = this.g, v = this.dlgView;
+    if (!v) return;
+    const o = v.options[i];
+    g.bus.emit('sfx', { name: o?.kind === 'accept' || o?.kind === 'turnin' ? 'ui_confirm' : 'ui_tap' });
+    const shop = o?.kind === 'shop' ? v.shopId : undefined;
+    g.quests.choose(i);
+    if (shop) this.onShop?.(shop);
+  }
+  private syncDialog(dt: number): void {
+    const g = this.g, v = g.quests.dialog;
+    if (v !== this.dlgView) {
+      this.dlgView = v;
+      if (!v) {
+        this.dlg?.remove(); this.dlg = null; g.cam.shot = null; g.heroHidden = false;
+        return;
+      }
+      if (!this.dlg) {
+        this.dlg = h('h dlg', '<div class="in"><div class="who"></div><div class="tx"></div><div class="more">tap ▸</div><div class="ops"></div></div>', this.root); this.dlg.dataset.ui = '';
+        this.dlgTx = this.dlg.querySelector('.tx'); this.dlgOps = this.dlg.querySelector('.ops'); this.dlgMore = this.dlg.querySelector('.more');
+        onTap(this.dlgTx!.parentElement!, (e) => { if ((e.target as HTMLElement).closest('.op')) return; if (this.dlgView && this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else if (this.dlgView && this.dlgView.options.length <= 1) this.choose(0); });
+        g.input.releasePointer();
+      }
+      const npc = g.quests.npcs.find((n) => n.id === v.npcId);
+      (this.dlg.querySelector('.who') as HTMLElement).innerHTML = esc(v.speaker) + (npc && npc.title && npc.name === v.speaker ? `<small>${esc(npc.title)}</small>` : '');
+      this.dlgChars = 0;
+      this.dlgOps!.innerHTML = '';
+      v.options.forEach((o, i) => {
+        const ic = o.kind === 'accept' ? 'ui-quest' : o.kind === 'turnin' ? 'ui-check' : o.kind === 'shop' ? 'ui-dollar' : o.kind === 'bye' ? 'ui-close' : o.kind === 'ask' ? 'ui-talk' : 'ui-chevron';
+        const b = h('op ' + (o.kind ?? ''), icon(ic) + `<span>${esc(o.text)}</span>`, this.dlgOps!);
+        onTap(b, () => this.choose(i));
+      });
+      // frame the speaker
+      if (npc) {
+        const p = g.player.pos, dx = p.x - npc.pos.x, dz = p.z - npc.pos.z, d = Math.hypot(dx, dz) || 1;
+        const a = Math.atan2(dx, dz) + 0.55, port = innerHeight > innerWidth;
+        const r = port ? 4.7 : 3.3;
+        g.cam.shot = { pos: new THREE.Vector3(npc.pos.x + Math.sin(a) * r, npc.pos.y + 1.55, npc.pos.z + Math.cos(a) * r), look: new THREE.Vector3(npc.pos.x + (dx / d) * 0.3, npc.pos.y + (port ? 0.75 : 1.25), npc.pos.z + (dz / d) * 0.3), fov: port ? 52 : 36 };
+        g.heroHidden = true;
+      }
+    }
+    if (v && this.dlgTx) {
+      const before = Math.floor(this.dlgChars);
+      this.dlgChars += dt * 55;
+      const n = Math.min(v.text.length, Math.floor(this.dlgChars));
+      if (n !== before || n === v.text.length) {
+        if (this.dlgTx.dataset.n !== String(n) || this.dlgTx.dataset.t !== v.text) {
+          this.dlgTx.textContent = v.text.slice(0, n); this.dlgTx.dataset.n = String(n); this.dlgTx.dataset.t = v.text;
+          if (n < v.text.length && n % 3 === 0) g.bus.emit('sfx', { name: 'dialog_blip', vol: 0.35 });
+        }
+      }
+      const done = n >= v.text.length;
+      this.dlgOps!.style.visibility = done ? 'visible' : 'hidden';
+      this.dlgMore!.style.display = done && v.options.length ? 'none' : '';
+    }
+  }
+
+  // ---- minimap -----------------------------------------------------------------------------
+  /** Top-down picture of one world layer, 1 px per terrain cell. */
+  mapImage(layer: 'upper' | 'lower'): HTMLCanvasElement {
+    let c = this.maps[layer];
+    if (c) return c;
+    const T = this.g.world.terrain, n = T.n;
+    c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d')!, im = x.createImageData(n, n), d = im.data;
+    const A = layer === 'upper' ? T.upper : T.lower;
+    const mix = (a: number[], b: number[], t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i, hh = A[k];
+      const hx = A[j * n + Math.min(n - 1, i + 1)] - A[j * n + Math.max(0, i - 1)], hz = A[Math.min(n - 1, j + 1) * n + i] - A[Math.max(0, j - 1) * n + i];
+      const shade = Math.max(-0.35, Math.min(0.35, (-hx - hz) * 0.06));
+      let col: number[];
+      if (layer === 'upper') {
+        if (hh > 34) col = mix([176, 140, 104], [232, 214, 190], (hh - 34) / 40);
+        else if (hh > 2.8) col = mix([118, 204, 84], [70, 150, 78], (hh - 2.8) / 30);
+        else if (hh > 0.2) col = [244, 224, 164];
+        else if (hh > -4) col = mix([120, 232, 214], [64, 196, 214], -hh / 4);
+        else col = mix([52, 150, 220], [30, 84, 180], (-hh - 4) / 30);
+        if (hh <= 0.2) col = mix(col, [255, 255, 255], hh > -0.6 ? 0.35 : 0);
+      } else {
+        const t = (hh + 250) / 170;
+        col = mix([22, 18, 60], [70, 110, 150], t);
+        if (hh > CEIL - 1) col = [14, 12, 34];
+      }
+      const s = 1 + (hh > 0.2 || layer === 'lower' ? shade : shade * 0.25);
+      d[k * 4] = Math.min(255, col[0] * s); d[k * 4 + 1] = Math.min(255, col[1] * s); d[k * 4 + 2] = Math.min(255, col[2] * s); d[k * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    this.maps[layer] = c;
+    return c;
+  }
+
+  private drawMini(): void {
+    const g = this.g, x = this.mmX, W = 192, p = g.player.pos, T = g.world.terrain;
+    const lower = p.y < CEIL - 2;
+    const img = this.mapImage(lower ? 'lower' : 'upper');
+    const R = g.player.mode === 'sail' ? 110 : 62; // metres from centre to edge
+    const px = (p.x - T.origin) / T.cell, pz = (p.z - T.origin) / T.cell, r = R / T.cell;
+    x.imageSmoothingEnabled = true;
+    x.fillStyle = lower ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, W, W);
+    x.drawImage(img, px - r, pz - r, r * 2, r * 2, 0, 0, W, W);
+    const k = W / (R * 2);
+    const dot = (wx: number, wz: number, col: string, rad: number, clamp = false, shape = 0) => {
+      let dx = (wx - p.x) * k, dz = (wz - p.z) * k;
+      const d = Math.hypot(dx, dz), lim = W / 2 - 9;
+      if (d > lim) { if (!clamp) return; dx *= lim / d; dz *= lim / d; }
+      x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2.5;
+      x.beginPath();
+      if (shape === 1) { x.moveTo(W / 2 + dx, W / 2 + dz - rad * 1.3); x.lineTo(W / 2 + dx + rad, W / 2 + dz); x.lineTo(W / 2 + dx, W / 2 + dz + rad * 1.3); x.lineTo(W / 2 + dx - rad, W / 2 + dz); x.closePath(); }
+      else x.arc(W / 2 + dx, W / 2 + dz, rad, 0, 6.283);
+      x.stroke(); x.fill();
+    };
+    for (const e of g.combat.enemies) if (e.alive && e.ai !== 'hidden' && Math.abs(e.pos.y - p.y) < 30) dot(e.pos.x, e.pos.z, e.aggro ? '#ff4a3a' : '#e88a6a', e.boss ? 8 : e.elite ? 5.5 : 3.6);
+    for (const n of g.quests.npcs) if (n.visible && Math.abs(n.pos.y - p.y) < 40) dot(n.pos.x, n.pos.z, n.marker === 'main' || n.marker === 'main_turnin' ? '#ffc83a' : n.marker === 'quest' || n.marker === 'turnin' ? '#9fe8ff' : '#ffffff', n.marker && n.marker !== 'talk' ? 6 : 3.4);
+    if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 6, true, 1);
+    const q = g.quests.tracked();
+    if (q?.marker) dot(q.marker.x, q.marker.z, '#ffc83a', 7.5, true, 1);
+    // the hero
+    x.save(); x.translate(W / 2, W / 2); x.rotate(Math.PI - g.player.yaw);
+    x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill();
+    x.restore();
+    // camera heading tick
+    x.save(); x.translate(W / 2, W / 2); x.rotate(Math.PI - g.cam.yaw);
+    x.fillStyle = 'rgba(255,255,255,0.16)'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, W * 0.42, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); x.closePath(); x.fill();
+    x.restore();
+    x.fillStyle = '#fff4d6'; x.font = 'bold 20px ui-rounded, system-ui'; x.textAlign = 'center'; x.fillText('N', W / 2, 22);
+  }
+
+  // ---- per frame -----------------------------------------------------------------------------
+  update(dt: number): void {
+    const g = this.g, P = g.progress, S = P.sheet, A = g.actions, pl = g.player, sys = this.sys, root = this.root;
+    this.layout();
+    const talking = !!g.quests.dialog;
+    root.classList.toggle('aim', A.aimMode);
+    root.classList.toggle('swim', pl.mode === 'swim');
+    root.classList.toggle('sail', pl.mode === 'sail' || pl.mode === 'ride');
+    root.classList.toggle('talk', talking);
+    root.classList.toggle('menu', this.menuOpen);
+    root.classList.toggle('cine', this.cine || sys.dead);
+    g.input.blocked = talking || this.menuOpen || sys.dead || this.cine;
+    A.locked = g.input.blocked;
+
+    // ---- player frame
+    const hp = Math.max(0, S.hp), f = hp / S.maxHp;
+    if (hp !== this.lastHp) { this.hpB.style.transform = this.hpU.style.transform = `scaleX(${f})`; this.hpT.textContent = `${Math.ceil(hp)} / ${S.maxHp}`; this.lastHp = hp; }
+    if (S.level !== this.lastLv) { (this.lv.lastElementChild as HTMLElement).textContent = String(S.level); this.lastLv = S.level; }
+    this.lv.style.setProperty('--xp', String(S.xpNext === Infinity ? 1 : S.xp / S.xpNext));
+    if (S.dollars !== this.lastMoney) { this.money.textContent = String(S.dollars); this.lastMoney = S.dollars; }
+    const showBr = sys.breath < sys.breathMax - 0.05;
+    this.brBar.classList.toggle('hide', !showBr);
+    if (showBr) this.brB.style.transform = `scaleX(${Math.max(0, sys.breath / sys.breathMax)})`;
+    // low health + hurt vignette
+    this.vgK = Math.max(0, this.vgK - dt * 1.6);
+    const low = f < 0.3 && pl.alive ? (0.3 - f) / 0.3 * (0.45 + 0.2 * Math.sin(performance.now() / 180)) : 0;
+    this.vg.style.opacity = String(Math.min(1, this.vgK + low));
+
+    // ---- tracker
+    const q = g.quests.tracked();
+    const sig = q ? q.id + q.step + q.objectives.map((o) => o.have + (o.done ? 'd' : '')).join() : '';
+    if (sig !== this.trSig) {
+      this.trSig = sig;
+      this.tr.classList.toggle('side', !!q && q.kind !== 'main');
+      this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : '';
+    }
+    this.marker(q);
+
+    // ---- minimap
+    this.mmT -= dt;
+    if (this.mmT <= 0) {
+      this.mmT = 0.1; this.drawMini();
+      const place = g.world.placeAt(pl.pos.x, pl.pos.y, pl.pos.z);
+      const name = place?.name ?? (pl.pos.y < CEIL ? 'The Dry Deep' : 'Open Sea');
+      if (this.pn.textContent !== name) this.pn.textContent = name;
+      this.tide.style.height = Math.round((1 - g.world.env.lowness) * 78 + 12) + '%';
+    }
+
+    // ---- target frame / boss bar
+    const boss = g.combat.activeBoss;
+    this.boss.classList.toggle('hide', !boss);
+    if (boss) {
+      const bf = Math.max(0, boss.hp / boss.maxHp);
+      this.bossB.style.transform = this.bossU.style.transform = `scaleX(${bf})`;
+      if (this.bossN.textContent !== boss.name) { this.bossN.textContent = boss.name; (this.boss.querySelector('.sub') as HTMLElement).textContent = `Level ${boss.level} · Boss`; }
+    }
+    const te = boss ? null : g.actors.focus;
+    this.tg.classList.toggle('hide', !te);
+    if (te) {
+      if (te !== this.tgE) { this.tgE = te; this.tgN.innerHTML = `<em>Lv ${te.level}</em>${esc(te.name)}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
+      this.tgB.style.transform = this.tgU.style.transform = `scaleX(${Math.max(0, te.hp / te.maxHp)})`;
+    } else this.tgE = null;
+
+    // ---- prompt
+    const pr = talking || sys.dead || this.menuOpen ? null : sys.prompt;
+    const ps = pr ? pr.kind + pr.id + pr.verb + pr.label : '';
+    if (ps !== this.promptSig) {
+      this.promptSig = ps;
+      this.prompt.classList.toggle('hide', !pr);
+      if (pr) {
+        const ic = pr.kind === 'talk' ? 'ui-talk' : pr.kind === 'board' ? 'ui-sail' : pr.kind === 'disembark' ? 'ui-anchor' : 'ui-interact';
+        this.prompt.innerHTML = `<div class="pi">${this.mode.startsWith('touch') ? icon(ic) : 'E'}</div><div>${esc(pr.verb)}${pr.label ? `<small>${esc(pr.label)}</small>` : ''}</div>`;
+        this.prompt.style.animation = 'none'; void this.prompt.offsetWidth; this.prompt.style.animation = '';
+      }
+    }
+
+    // ---- buttons
+    const sk = A.skillId;
+    if (sk !== this.skillIc) { this.skillIc = sk; this.btn.skill.ic.innerHTML = icon(sk === 'drop' ? 'anchordrop' : sk === 'storm' ? 'bolt' : sk); }
+    this.btn.skill.el.style.setProperty('--cd', String(A.skillCd / Math.max(0.01, A.skillCdMax)));
+    const pips = P.melee === 'trident' ? A.charge : -1;
+    if (pips !== this.pips) { this.pips = pips; (this.btn.skill.el.querySelector('.pips') as HTMLElement).innerHTML = pips < 0 ? '' : Array.from({ length: 6 }, (_, i) => `<i class="${i < pips ? 'f' : ''}"></i>`).join(''); this.btn.skill.el.classList.toggle('dim', pips === 0); }
+    const pid = sys.potionId ?? 'coconut', pic = itemById(pid)?.icon ?? 'coconut';
+    if (pic !== this.potIc) { this.potIc = pic; this.btn.potion.ic.innerHTML = icon(pic); }
+    this.btn.potion.n!.textContent = String(sys.potionCount);
+    this.btn.potion.el.classList.toggle('dim', sys.potionCount <= 0);
+    this.btn.potion.el.style.setProperty('--cd', String((P as unknown as { consumeCooldown: number; consumeCooldownMax: number }).consumeCooldown / Math.max(0.01, (P as unknown as { consumeCooldownMax: number }).consumeCooldownMax)));
+    const ric = A.aimMode ? 'ui-holster' : P.ranged ?? 'ui-aim';
+    if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
+    this.btn.ranged.el.classList.toggle('hide', !P.ranged);
+    this.btn.swap.el.classList.toggle('hide', P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length < 2);
+    this.btn.whistle.el.classList.toggle('hide', !P.has('boat') || pl.mode === 'sail');
+    this.btn.barrel.el.classList.toggle('hide', P.ranged !== 'flintlock');
+    if (A.aimMode) {
+      const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
+      if (this.btn.barrel.el.dataset.ic !== bic) { this.btn.barrel.el.dataset.ic = bic; this.btn.barrel.ic.innerHTML = icon(bic); }
+      this.xh.classList.toggle('t', A.onTarget);
+      this.xh.style.setProperty('--sp', String(Math.min(14, pl.anim.speed * 0.9 + A.rangedCd * 10)));
+      this.hm.style.opacity = String(Math.max(0, 1 - A.hitMarkT / 0.25));
+      this.hm.style.transform = `scale(${1 + Math.max(0, 1 - A.hitMarkT / 0.12) * 0.5})`;
+      this.hm.classList.toggle('k', A.killMarkT < 0.35);
+      const as = P.ranged === 'flintlock' ? 'f' + A.clip : '';
+      if (as !== this.ammoSig) { this.ammoSig = as; this.ammo.innerHTML = as ? [0, 1].map((i) => `<i class="${i < A.clip ? '' : 'e'}"></i>`).join('') : ''; }
+    }
+    this.click.classList.toggle('hide', !(this.mode.startsWith('desk') && !g.input.pointerLocked && !g.input.blocked));
+
+    // ---- banners (one at a time)
+    this.bannerT -= dt;
+    if (this.bannerT <= 0 && this.bannerQ.length && !talking) {
+      const b = this.bannerQ.shift()!;
+      const e = h('h banner sh ' + b.cls, `<div class="k">${esc(b.k)}</div><div class="t">${esc(b.t)}</div>${b.d ? `<div class="d">${esc(b.d)}</div>` : ''}`, this.root);
+      e.style.setProperty('--life', b.life + 's');
+      setTimeout(() => e.remove(), (b.life + 0.65) * 1000);
+      this.bannerT = b.life + 0.5;
+    }
+
+    this.numbers(dt);
+    this.syncDialog(dt);
+
+    // ---- death
+    if (sys.dead && !this.dead && sys.deathT > 0.9) {
+      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div><div class="d sh">The tide carries you back to camp.</div><div class="btn">Get back up</div></div>`, this.root); this.dead.dataset.ui = '';
+      onTap(this.dead.querySelector('.btn') as HTMLElement, () => this.sys.respawn());
+      g.input.releasePointer();
+    } else if (!sys.dead && this.dead) { this.dead.remove(); this.dead = null; }
+  }
+
+  private marker(q: QuestView | null): void {
+    const g = this.g, m = q?.marker;
+    if (!m || g.quests.dialog || this.menuOpen) { this.wm.classList.add('hide'); return; }
+    const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
+    const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
+    if (dist < 4) { this.wm.classList.add('hide'); return; }
+    v.applyMatrix4(cam.matrixWorldInverse);
+    const behind = v.z > -0.1;
+    v.applyMatrix4(cam.projectionMatrix);
+    let sx = v.x, sy = v.y;
+    if (behind) { sx = -sx; sy = -Math.abs(sy) - 2; }
+    const lx = 0.84, ly = innerHeight > innerWidth ? 0.6 : 0.74;
+    let edge = false;
+    if (behind || Math.abs(sx) > lx || Math.abs(sy) > ly) { const k = Math.min(lx / Math.max(1e-3, Math.abs(sx)), ly / Math.max(1e-3, Math.abs(sy))); sx *= k; sy *= k; edge = true; }
+    this.wm.classList.remove('hide');
+    this.wm.classList.toggle('edge', edge);
+    this.wm.style.transform = `translate(${((sx + 1) / 2) * innerWidth}px, ${((1 - sy) / 2) * innerHeight}px)`;
+    const txt = dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m';
+    if (this.wmD.textContent !== txt) this.wmD.textContent = txt;
+  }
+
+  private numbers(dt: number): void {
+    const cam = this.g.gfx.camera, w = innerWidth, hh = innerHeight;
+    for (const n of this.nums) {
+      if (!n.on) continue;
+      n.t += dt;
+      if (n.t >= n.life) { n.on = false; n.el.classList.add('hide'); continue; }
+      const v = this.v.set(n.x, n.y, n.z).applyMatrix4(cam.matrixWorldInverse);
+      if (v.z > -0.2) { n.el.style.opacity = '0'; continue; }
+      v.applyMatrix4(cam.projectionMatrix);
+      const k = n.t / n.life, pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.75 : 1.35 - Math.min(1, (k - 0.12) / 0.15) * 0.35;
+      const x = ((v.x + 1) / 2) * w + n.jx * (0.3 + k), y = ((1 - v.y) / 2) * hh - 58 * (1 - (1 - k) * (1 - k));
+      n.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${pop.toFixed(2)})`;
+      n.el.style.opacity = String(k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
+    }
+  }
+}

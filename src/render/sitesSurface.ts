@@ -119,7 +119,7 @@ export function stiltwick(g: G): Site {
   const huts: [number, number, number, number, number][] = [[-209, -16, 5.6, 0xe8a84a, 0.4], [-204, 2, 6.4, 0xe8483a, -1.2], [-212, 17, 5.2, 0x6ab84a, 2.4], [-236, 15, 6.0, 0x4a7ad8, 2.9], [-240, -17, 5.4, 0xd96a9a, 0.2]];
   const edge: [number, number][] = [[-216.5, -9.5], [-215.5, 0], [-218.5, 6.5], [-229, 6], [-231.5, -10]];
   huts.forEach(([hx, hz, hy, roof, yaw], i) => {
-    const gy = g(hx, hz);
+    const gy = Math.max(-6, g(hx, hz));
     s.hut(3.6, 3.2, 2.3, T(hx, hy, hz, 0, yaw, 0), { roof, wall: WOOD.pale, thatch: i % 2 === 0, stilts: hy - gy + 0.5 });
     const [ex, ez] = edge[i];
     const a = V(ex, y + 0.05, ez), d = V(hx - ex, 0, hz - ez), L = d.length(); d.normalize();
@@ -391,14 +391,14 @@ export function westRoad(g: G): Site {
   // a plank causeway on stilts across the shallows to the edge of the world
   let px = -233.5, py = 4.0;
   for (let x = -236; x > -281; x -= 4) {
-    const z = -4 + Math.sin(x * 0.12) * 2.5, gy = g(x, z), y = Math.max(2.4, gy + 0.3);
+    const z = -4 + Math.sin(x * 0.12) * 2.5, gy = Math.max(-7, g(x, z)), y = Math.max(2.4, gy + 0.3);
     s.deck(2.4, 4.3, T(x, y, z, 0, Math.PI / 2 + Math.cos(x * 0.12) * 0.25, 0), x % 8 ? WOOD.a : WOOD.b);
     for (const e of [1, -1]) s.post(y - gy + 1.2, 0.13, T(x, gy - 0.6, z + e * 1.1));
     if (Math.round(x) % 12 === 0) s.lanternPost(T(x, y, z + 1.0, 0, 0, 0), 2.0);
     px = x; py = y;
   }
   void px; void py;
-  const ax = -248, az = -4 + Math.sin(ax * 0.12) * 2.5, ay = Math.max(2.4, g(ax, az) + 0.3);
+  const ax = -248, az = -4 + Math.sin(ax * 0.12) * 2.5, ay = Math.max(2.4, Math.max(-7, g(ax, az)) + 0.3);
   for (const e of [1, -1]) s.post(5.2, 0.2, T(ax, ay - 1, az + e * 1.9), WOOD.dark, true);
   s.beam(V(ax, ay + 4.0, az - 2.4), V(ax, ay + 4.0, az + 2.4), 0.16); s.beam(V(ax, ay + 3.3, az - 2.1), V(ax, ay + 3.3, az + 2.1), 0.1);
   s.b.box(0.1, 0.7, 1.9, WOOD.pale, T(ax, ay + 3.65, az));

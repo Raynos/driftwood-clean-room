@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import { Game } from './game/game';
 import { BoatView } from './render/boatView';
+import { Hud } from './ui/hud';
+import { attachSound } from './game/sound';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
 Game.create(canvas, ui).then((game) => {
+  attachSound(game);
+  const hud = new Hud(game, game.systems);
+  game.onFrame.push((dt) => hud.update(dt));
   game.start();
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
-    game, gfx: g, world: game.world,
+    game, hud, gfx: g, world: game.world,
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },

@@ -129,14 +129,14 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
 function markerMesh(kind: string): THREE.Mesh {
   const g = propCache.get('mk:' + kind) ?? (() => {
     const b = new Builder(12);
-    const main = kind.startsWith('main'), col = glowc(main ? 0xffc23a : kind === 'shop' ? 0x7fe8ff : kind === 'talk' ? 0xffffff : 0xffe07a, main ? 1.4 : 0.9);
+    const main = kind.startsWith('main'), col = new THREE.Color(main ? 0xffb820 : kind === 'shop' ? 0x5fd8ff : kind === 'talk' ? 0xf0f0ff : 0xffd860);
     if (kind === 'quest' || kind === 'main') b.box(0.16, 0.5, 0.16, col, T(0, 0.42, 0, 0, 0, 0)).box(0.16, 0.16, 0.16, col, T(0, 0, 0));
     else if (kind === 'turnin' || kind === 'main_turnin') { b.box(0.14, 0.14, 0.14, col, T(0, 0, 0)).box(0.14, 0.2, 0.14, col, T(0, 0.25, 0)).box(0.14, 0.2, 0.14, col, T(0.12, 0.4, 0, 0, 0, -0.6)).box(0.14, 0.2, 0.14, col, T(0.1, 0.6, 0, 0, 0, 0.5)).box(0.26, 0.14, 0.14, col, T(-0.04, 0.72, 0)).box(0.14, 0.18, 0.14, col, T(-0.18, 0.62, 0, 0, 0, 0.4)); }
     else if (kind === 'shop') b.cyl(0.2, 0.2, 0.06, 8, col, T(0, 0.3, 0, Math.PI / 2, 0, 0));
     else b.ico(0.1, 0, col, T(0, 0.3, 0)).ico(0.07, 0, col, T(-0.22, 0.3, 0)).ico(0.07, 0, col, T(0.22, 0.3, 0));
     const gg = b.build(); propCache.set('mk:' + kind, gg); return gg;
   })();
-  markMat ??= toonMaterial({ rim: 0, noFog: true });
+  markMat ??= toonMaterial({ rim: 0.9, noFog: true, emissive: 0x4a3a18 });
   return new THREE.Mesh(g, markMat);
 }
 let markMat: THREE.Material | null = null;
@@ -345,7 +345,7 @@ export class Actors {
       }
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
-      v.h.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70;
+      v.h.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       const hd = Math.hypot(hero.x - p.x, hero.z - p.z);
@@ -382,7 +382,7 @@ export class Actors {
       if (v.bob) v.obj.rotation.y += dt * 1.2;
       if (d2 < 45 * 45) {
         v.spark -= dt;
-        if (v.fire) { this.vfx.fire(it.pos.x, it.pos.y + 0.3, it.pos.z); if (Math.random() < 0.5) this.vfx.fire(it.pos.x, it.pos.y + 0.3, it.pos.z, 0.7); }
+        if (v.fire && Math.random() < dt * 14) this.vfx.fire(it.pos.x, it.pos.y + 0.25, it.pos.z, 0.55);
         if (v.glint && it.enabled && !it.used && v.spark < 0) {
           v.spark = 0.25 + Math.random() * 0.35;
           const r = Math.min(1.2, it.radius * 0.5);
