@@ -21,6 +21,7 @@ import { Input } from './input';
 import { Actions } from './actions';
 import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
+import { WorldFx } from '../render/worldFx';
 
 const STEP = 1 / 60;
 
@@ -40,6 +41,7 @@ export class Game {
   readonly actions: Actions;
   readonly systems: Systems;
   readonly boatView: BoatView;
+  readonly worldFx: WorldFx;
   readonly player: PlayerController;
   readonly progress: Progress;
   readonly combat: Combat;
@@ -113,6 +115,7 @@ export class Game {
 
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
+    this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
     if (new URLSearchParams(location.search).has('new')) this.systems.reset();
@@ -231,6 +234,7 @@ export class Game {
     cam.boom = player.mode === 'sail' ? 2.3 : player.gliding ? 1.35 : player.mode === 'grapple' || player.mode === 'zip' ? 1.25 : 1;
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
+    this.worldFx.update(raw, this.gfx.camera.position);
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);

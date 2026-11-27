@@ -367,6 +367,13 @@ export class Sky {
       U.uFogSun.value.lerp(ca, k);
       ca.set(DEEP.rim);
       U.uRimColor.value.lerp(ca, k);
+      // beyond the cube the Deep fades into dark water, with a faint band of light where sea meets floor
+      const dk = 0.5 + 0.5 * dayAmt;
+      SKY_U.uZenith.value.lerp(ca.set(0x0a1a52).multiplyScalar(dk), k);
+      SKY_U.uMid.value.lerp(ca.set(0x123070).multiplyScalar(dk), k);
+      SKY_U.uHorizon.value.lerp(ca.set(0x2456a0).multiplyScalar(dk), k);
+      SKY_U.uGlow.value.lerp(ca.set(0x123070).multiplyScalar(dk), k);
+      SKY_U.uSunDisc.value.multiplyScalar(1 - k);
       this.tmp.set(0.18, 1, 0.12).normalize();
       U.uSunDir.value.lerp(this.tmp, k).normalize();
       U.uFogDensity.value = THREE.MathUtils.lerp(0.0015, 0.0052, k);

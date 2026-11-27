@@ -8,6 +8,7 @@ import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import type { Terrain } from '../world/terrain';
 import * as SF from './sitesSurface';
+import * as DP from './sitesDeep';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type G = (x: number, z: number) => number;
@@ -55,9 +56,13 @@ export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.Bu
 
 export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
+  const gL: G = (x, z) => terrain.lowerAt(x, z);
+  const gR: G = (x, z) => terrain.rootAt(x, z);
   const list: [Site, 'upper' | 'lower'][] = [
     [camp(gU), 'upper'],
     [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
+    [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
+    [DP.palace(gL), 'lower'], [DP.beacons(gL), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
     [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'],
   ];
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide });
