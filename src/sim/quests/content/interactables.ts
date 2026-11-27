@@ -10,7 +10,7 @@ const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
 const MAIN_OBJECTS: InteractDef[] = [
   // mq02: three planks on Driftwood's beaches and the sailcloth in the gull nest on the lookout
   { id: 'plank_1', kind: 'pickup', at: [-111, 100, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
-  { id: 'plank_2', kind: 'pickup', at: [-76, 63, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_2', kind: 'pickup', at: [-82, 66, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   { id: 'plank_3', kind: 'pickup', at: [-94, 122, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   {
     id: 'sailcloth_nest', kind: 'questItem', at: [-91, 82, 'land'], prompt: 'Take', give: [{ item: 'sailcloth' }],
@@ -108,7 +108,7 @@ const SIDE_OBJECTS: InteractDef[] = [
     visibleWhen: { active: 'sq_pearls' }, toast: 'The clam yawns. You take the pearl before it changes its mind.', data: { model: 'giantClam' },
   })),
   // Glow Up: wild glowcaps in the Dry Deep
-  ...([[-110, -30], [-170, -10], [-43, 149], [6, 185], [-132, 129], [-49, 60]] as const).map(([x, z], i): InteractDef => ({
+  ...([[-110, -30], [-170, -10], [-43, 149], [6, 185], [-133, 131], [-49, 60]] as const).map(([x, z], i): InteractDef => ({
     id: `glowcap_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Pick', give: [{ item: 'glowcap' }],
     visibleWhen: { active: 'sq_glowcaps' }, data: { model: 'glowcap' },
   })),

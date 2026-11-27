@@ -17,9 +17,9 @@ export const HAPPENINGS: HappeningDef[] = [
     successText: 'The ghost tide ebbs. The lost sailors are at rest, for tonight.',
     failText: 'The ghost tide slips back into the sea, still restless.',
     sites: [
-      { id: 'driftwood_west', name: 'the Driftwood beach', at: [-113, 97, 'land'], band: [2, 4], enemies: ['lostSailor'] },
-      { id: 'lighthouse_south', name: 'the lighthouse beach', at: [-124, -84, 'land'], band: [4, 6], enemies: ['lostSailor'] },
-      { id: 'wreck_rim', name: "Wrecker's Teeth", at: [-190, 46, 'land'], band: [5, 7], enemies: ['lostSailor'] },
+      { id: 'driftwood_west', name: 'the Driftwood beach', at: [-110, 97, 'land'], band: [2, 4], enemies: ['lostSailor'] },
+      { id: 'lighthouse_south', name: 'the lighthouse beach', at: [-128, -89, 'land'], band: [4, 6], enemies: ['lostSailor'] },
+      { id: 'wreck_rim', name: "Wrecker's Teeth", at: [-192, 48, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'stiltwick_beach', name: 'the Stiltwick shore', at: [-213, -12, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'mossback_beach', name: 'the Mossback shore', at: [-25, 177, 'land'], band: [7, 9], enemies: ['lostSailor'] },
       { id: 'port_beach', name: 'the Port Barnacle strand', at: [28, -190, 'land'], band: [8, 11], enemies: ['lostSailor'] },

@@ -8,7 +8,7 @@ import type { At, Grant, InteractDef } from '../types';
 
 const BOTTLE_TEXT: [At, string][] = [
   // surface
-  [[-113, 95, 'land'], 'Day 40. Still on this island. Made friends with a coconut.\nThe coconut has stopped talking to me.'],
+  [[-111, 94, 'land'], 'Day 40. Still on this island. Made friends with a coconut.\nThe coconut has stopped talking to me.'],
   [[-7, 127, 'land'], 'To whoever finds this: the hammock at Twin Palms is MINE.\nI will know if you have used it.'],
   [[-192, 48, 'land'], 'The Marigold went down with her lamp lens and her cook.\nThe lens we could replace. The cook made pies.'],
   [[-215, -10, 'land'], 'Stiltwick rule one: never ask Granny Wren her age.\nRule two: never let her see you not eating.'],
@@ -33,21 +33,21 @@ const BOTTLE_TEXT: [At, string][] = [
   [[-180, -40, 'deep'], 'A note for the folk up top: your sea is leaking.\nSincerely, the folk down here.'],
   [[60, -90, 'deep'], 'Every ship the Maelstrom swallowed ends up here.\nMine has a duck figurehead. Please return it.'],
   [[83, 94, 'deep'], 'The bones here are older than the sea.\nSomething ate the something that was this big.'],
-  [[-200, 213, 'deep'], "If you see pretty lights in Anglers' Hollow, don't follow them.\nIf you're reading this, you followed them."],
+  [[-197, 212, 'deep'], "If you see pretty lights in Anglers' Hollow, don't follow them.\nIf you're reading this, you followed them."],
 ];
 
 // ---- 40 golden shells ------------------------------------------------------------------------
 
 const SHELL_AT: At[] = [
   // surface (18)
-  [-95, 120, 'land'], [-55, 85, 'land'], [-142, 67, 'tidal'], [-166, 28, 'land'], [-232, 3, 'land'], [-134, -105, 'land'],
-  [-79, -64, 'tidal'], [-25, -210, 'land'], [37, -201, 'land'], [89, -60, 'land'], [183, -17, 'land'], [244, 38, 'land'],
+  [-95, 120, 'land'], [-55, 85, 'land'], [-142, 67, 'tidal'], [-166, 28, 'land'], [-232, 3, 'land'], [-136, -104, 'land'],
+  [-79, -64, 'tidal'], [-24, -211, 'land'], [37, -201, 'land'], [89, -60, 'land'], [184, -16, 'land'], [244, 38, 'land'],
   [95, 105, 'land'], [20, 200, 'land'], [-41, 232, 'land'], [-209, -211, 'land'], [217, -218, 'land'], [-205, 208, 'land'],
   // the sea (10)
   [-113, 133, 'shelf'], [-202, -25, 'shelf'], [-126, -164, 'shelf'], [-34, -35, 'shelf'], [56, -212, 'shelf'],
-  [78, -62, 'shelf'], [46, 158, 'shelf'], [121, 66, 'shelf'], [180, 130, 'massif'], [60, 198, 'shelf'],
+  [78, -62, 'shelf'], [46, 158, 'shelf'], [121, 66, 'shelf'], [194, 171, 'massif'], [60, 198, 'shelf'],
   // the Dry Deep (12)
-  [-63, 117, 'deep'], [-126, 32, 'deep'], [-200, -100, 'deep'], [-99, -199, 'deep'], [1, -159, 'deep'], [90, -190, 'deep'],
+  [-63, 117, 'deep'], [-126, 32, 'deep'], [-200, -100, 'deep'], [-99, -199, 'deep'], [3, -158, 'deep'], [90, -190, 'deep'],
   [220, -120, 'deep'], [210, 60, 'deep'], [61, 27, 'deep'], [30, 200, 'deep'], [-150, 160, 'deep'], [-40, -60, 'deep'],
 ];
 
@@ -56,7 +56,7 @@ const SHELL_AT: At[] = [
 const VISTA_AT: [string, At, string][] = [
   ['vista_lookout', [-95, 78, 'land'], 'Driftwood Lookout'],
   ['vista_lighthouse', [-125, -146, 'land'], 'The Lighthouse Brow'],
-  ['vista_summit', [205, -7, 'land'], 'Rim of Emberpeak'],
+  ['vista_summit', [208, 0, 'land'], 'Rim of Emberpeak'],
   ['vista_mossback', [-24, 216, 'land'], 'Mossback Spire'],
   ['vista_skull', [101, -73, 'land'], "Skull Cove's Brow"],
   ['vista_portgate', [1, -244, 'land'], 'Port Barnacle North Gate'],
@@ -72,7 +72,7 @@ const CACHE_AT: [At, number, Grant[], string][] = [
   // under water
   [[-146, 77, 'shelf'], 30, [{ item: 'bubbleweed', count: 2 }], 'sands_reef'],
   [[80, 50, 'shelf'], 60, [{ item: 'coral', count: 3 }], 'coral_ledge'],
-  [[200, 140, 'massif'], 140, [{ item: 'pearl', count: 2 }], 'kelpshelf'],
+  [[217, 182, 'massif'], 140, [{ item: 'pearl', count: 2 }], 'kelpshelf'],
   [[-116, -66, 'shelf'], 50, [{ item: 'crabShell', count: 3 }], 'shoals_drop'],
   // only reachable at low tide
   [[-180, 60, 'tidal'], 45, [{ item: 'ghostRope' }], 'marigold_stern'],
