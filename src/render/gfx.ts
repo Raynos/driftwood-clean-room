@@ -5,6 +5,7 @@ import { CEIL, MAELSTROM } from '../world/layout';
 import type { GameWorld } from '../world/world';
 import { Post } from './post';
 import { Scatter } from './scatter';
+import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { U } from './toon';
@@ -27,6 +28,7 @@ export class Gfx {
   readonly terrain: TerrainMeshes;
   readonly quality: Quality;
   readonly scatter: Scatter;
+  readonly sites: BuiltSite[];
   /** resolution scale on top of dpr (dynamic resolution) */
   resScale = 1;
   width = 1; height = 1;
@@ -46,6 +48,8 @@ export class Gfx {
     this.scene.add(this.sky.group);
     this.terrain = buildTerrainMeshes(world.terrain);
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
+    this.sites = buildSites(world.terrain);
+    for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
     this.scatter = new Scatter(world.terrain);
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);
