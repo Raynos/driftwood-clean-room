@@ -1,0 +1,523 @@
+// Rapier-backed static collision world: terrain trimeshes that match the render
+// mesh exactly, registered structures, kinematic moving platforms, scene
+// queries, and a capsule character mover. Headless: no DOM, no WebGL.
+//
+// There are no dynamic bodies. Rapier 0.21 only refreshes its query BVH inside
+// World.step(), so every mutation marks the world dirty and the next query (or
+// update()) runs one step first. Nothing moved -> no step -> near-zero cost.
+
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import type { RayHit } from '../sim/api';
+import type { SolidQuery } from '../world/world';
+import { CEIL, CELL, EXTENT } from '../world/layout';
+import type { Terrain } from '../world/terrain';
+
+let ready: Promise<void> | null = null;
+/** Load the Rapier WASM once. Safe to call repeatedly. */
+export function initPhysics(): Promise<void> {
+  return (ready ??= RAPIER.init().then(() => undefined));
+}
+
+// ---- collision groups ------------------------------------------------------------
+export const G_TERRAIN = 0x0001;
+export const G_STRUCT = 0x0002;
+export const G_PLATFORM = 0x0004;
+export const G_CHAR = 0x0008;
+const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (filter & 0xffff);
+/** query group that sees everything solid */
+const Q_SOLID = groups(0xffff, G_TERRAIN | G_STRUCT | G_PLATFORM);
+const Q_STRUCT = groups(0xffff, G_STRUCT | G_PLATFORM);
+
+export type ColliderHandle = number;
+
+export interface PlatformBox { hx: number; hy: number; hz: number; x?: number; y?: number; z?: number; yaw?: number }
+/** Shape of a kinematic platform, in its local frame (origin = the pose you pass to setPose). */
+export interface PlatformSpec {
+  boxes?: PlatformBox[];
+  mesh?: { positions: Float32Array; indices?: Uint32Array | null };
+}
+
+export interface RayHitEx extends RayHit {
+  /** collider handle that was hit */
+  handle: ColliderHandle;
+  /** the platform hit, if the collider belongs to one */
+  platform: Platform | null;
+}
+
+const _q = new Quaternion();
+const _v = new Vector3();
+const _v2 = new Vector3();
+const UP = new Vector3(0, 1, 0);
+
+/** A kinematic moving platform (a ship deck). Set its pose every frame; anything standing on it is carried. */
+export class Platform {
+  readonly pos = new Vector3();
+  readonly quat = new Quaternion();
+  /** velocity over the last physics.update() */
+  readonly linVel = new Vector3();
+  readonly angVel = new Vector3();
+  /** yaw change over the last update (radians) */
+  dYaw = 0;
+  readonly handles: ColliderHandle[] = [];
+  /** pose as of the previous update */
+  private readonly refPos = new Vector3();
+  private readonly refQuat = new Quaternion();
+  /** carry() maps points from (fromPos, rotation dq) to the current pose */
+  private readonly fromPos = new Vector3();
+  private readonly dq = new Quaternion();
+  private moved = false;
+  private poseSet = false;
+
+  constructor(readonly body: RAPIER.RigidBody) {}
+
+  setPose(pos: { x: number; y: number; z: number }, quat: { x: number; y: number; z: number; w: number }): void {
+    this.pos.set(pos.x, pos.y, pos.z);
+    this.quat.set(quat.x, quat.y, quat.z, quat.w).normalize();
+    if (!this.poseSet) { this.refPos.copy(this.pos); this.refQuat.copy(this.quat); this.fromPos.copy(this.pos); this.poseSet = true; }
+    this.moved = true;
+  }
+
+  /** world velocity of a point riding the platform */
+  velocityAt(point: { x: number; y: number; z: number }, out: Vector3): Vector3 {
+    _v.set(point.x - this.pos.x, point.y - this.pos.y, point.z - this.pos.z);
+    return out.copy(this.angVel).cross(_v).add(this.linVel);
+  }
+
+  /** displacement that a point riding the platform (given in the previous pose) underwent during the last update */
+  carry(point: { x: number; y: number; z: number }, out: Vector3): Vector3 {
+    out.set(point.x - this.fromPos.x, point.y - this.fromPos.y, point.z - this.fromPos.z).applyQuaternion(this.dq).add(this.pos);
+    return out.set(out.x - point.x, out.y - point.y, out.z - point.z);
+  }
+
+  /** @internal called by Physics.update; returns true if the body moved */
+  _update(dt: number): boolean {
+    if (!this.moved) {
+      this.linVel.set(0, 0, 0); this.angVel.set(0, 0, 0); this.dYaw = 0;
+      this.dq.identity(); this.fromPos.copy(this.pos);
+      return false;
+    }
+    this.moved = false;
+    const inv = dt > 1e-6 ? 1 / dt : 0;
+    const q = this.dq.copy(this.quat).multiply(_q.copy(this.refQuat).invert());
+    if (q.w < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; }
+    this.fromPos.copy(this.refPos);
+    this.linVel.copy(this.pos).sub(this.refPos).multiplyScalar(inv);
+    const s = Math.sqrt(Math.max(0, 1 - q.w * q.w));
+    const ang = 2 * Math.acos(Math.min(1, q.w));
+    if (s > 1e-6) this.angVel.set(q.x / s, q.y / s, q.z / s).multiplyScalar(ang * inv);
+    else this.angVel.set(0, 0, 0);
+    _v2.set(0, 0, 1).applyQuaternion(q);
+    this.dYaw = Math.atan2(_v2.x, _v2.z);
+    this.refPos.copy(this.pos); this.refQuat.copy(this.quat);
+    // position-based kinematic: set both the current and the target pose so the query step lands exactly here
+    const t = { x: this.pos.x, y: this.pos.y, z: this.pos.z }, r = { x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w };
+    this.body.setTranslation(t, false);
+    this.body.setRotation(r, false);
+    this.body.setNextKinematicTranslation(t);
+    this.body.setNextKinematicRotation(r);
+    return true;
+  }
+}
+
+export interface MoveResult {
+  /** translation actually applied */
+  dx: number; dy: number; dz: number;
+  grounded: boolean;
+  /** hit something above while moving up */
+  ceiling: boolean;
+  /** hit a wall (steep surface) */
+  wall: boolean;
+  /** walkable ground normal (0,1,0 when unknown) */
+  nx: number; ny: number; nz: number;
+  /** platform under the feet, if any */
+  platform: Platform | null;
+}
+export const newMoveResult = (): MoveResult => ({ dx: 0, dy: 0, dz: 0, grounded: false, ceiling: false, wall: false, nx: 0, ny: 1, nz: 0, platform: null });
+
+/** Capsule character mover wrapping Rapier's KinematicCharacterController. `feet` positions throughout. */
+export class CharacterMover {
+  readonly collider: RAPIER.Collider;
+  readonly kcc: RAPIER.KinematicCharacterController;
+  private readonly half: number;
+  private snap = true;
+  private readonly desired = { x: 0, y: 0, z: 0 };
+  private readonly moved = { x: 0, y: 0, z: 0 };
+  private col: RAPIER.CharacterCollision | null = null;
+  private readonly ray: RAPIER.Ray;
+  /** cos of the steepest walkable slope */
+  readonly walkCos: number;
+  private readonly probe: RAPIER.Ball;
+  private readonly probePos = { x: 0, y: 0, z: 0 };
+  private readonly down = { x: 0, y: -1, z: 0 };
+  private readonly ident = { x: 0, y: 0, z: 0, w: 1 };
+
+  constructor(private readonly phys: Physics, readonly radius: number, readonly height: number, opts: { step?: number; maxSlopeDeg?: number; snap?: number } = {}) {
+    const w = phys.world;
+    this.half = height / 2;
+    const segHalf = Math.max(0.01, height / 2 - radius);
+    this.collider = w.createCollider(RAPIER.ColliderDesc.capsule(segHalf, radius).setCollisionGroups(groups(G_CHAR, 0)).setSolverGroups(groups(G_CHAR, 0)));
+    const k = (this.kcc = w.createCharacterController(0.02));
+    k.setUp({ x: 0, y: 1, z: 0 });
+    k.setSlideEnabled(true);
+    const slope = ((opts.maxSlopeDeg ?? 50) * Math.PI) / 180;
+    k.setMaxSlopeClimbAngle(slope);
+    k.setMinSlopeSlideAngle(slope);
+    k.enableAutostep(opts.step ?? 0.45, 0.2, false);
+    k.enableSnapToGround(opts.snap ?? 0.4);
+    k.setApplyImpulsesToDynamicBodies(false);
+    this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    this.walkCos = Math.cos(slope) - 0.02;
+    this.probe = new RAPIER.Ball(radius * 0.9);
+  }
+
+  setFeet(p: { x: number; y: number; z: number }): void {
+    this.collider.setTranslation({ x: p.x, y: p.y + this.half, z: p.z });
+  }
+
+  setSnap(on: boolean): void {
+    if (on === this.snap) return;
+    this.snap = on;
+    if (on) this.kcc.enableSnapToGround(0.4); else this.kcc.disableSnapToGround();
+  }
+
+  private supported = false;
+  private sNx = 0; private sNy = 0; private sNz = 0;
+
+  /** one controller sweep; accumulates into out and the support fields; returns the controller's grounded flag */
+  private sweep(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): boolean {
+    const d = this.desired; d.x = dx; d.y = dy; d.z = dz;
+    this.kcc.computeColliderMovement(this.collider, d, undefined, Q_SOLID);
+    const m = this.kcc.computedMovement(this.moved as RAPIER.Vector);
+    out.dx += m.x; out.dy += m.y; out.dz += m.z;
+    feet.x += m.x; feet.y += m.y; feet.z += m.z;
+    this.setFeet(feet);
+    const walk = this.walkCos;
+    const n = this.kcc.numComputedCollisions();
+    for (let i = 0; i < n; i++) {
+      const c = this.kcc.computedCollision(i, this.col ?? undefined);
+      if (!c) continue;
+      this.col = c;
+      const cy = c.normal1.y;
+      if (cy < -0.5 && dy > 0) out.ceiling = true;
+      else if (cy < walk && cy > -0.5 && (dx !== 0 || dz !== 0)) out.wall = true;
+      if (cy >= walk && cy > this.sNy) {
+        this.supported = true; this.sNx = c.normal1.x; this.sNy = cy; this.sNz = c.normal1.z;
+        if (c.collider) out.platform = this.phys.platformOf(c.collider.handle);
+      }
+    }
+    return this.kcc.computedGrounded();
+  }
+
+  /**
+   * Move `feet` by (dx,dy,dz) with collide-and-slide. Mutates feet; fills out.
+   * Horizontal and vertical motion run as two sweeps: Rapier 0.21's controller intermittently
+   * refuses to slide when a single sweep combines horizontal motion with a downward push into flat ground.
+   */
+  move(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): MoveResult {
+    const P = this.phys;
+    P.sync();
+    this.setFeet(feet);
+    out.ceiling = false; out.wall = false; out.platform = null;
+    out.dx = 0; out.dy = 0; out.dz = 0;
+    this.sNy = 0; this.sNx = 0; this.sNz = 0; this.supported = false;
+    const split = (dx !== 0 || dz !== 0) && dy !== 0;
+    let kccGrounded: boolean;
+    if (split) {
+      this.sweep(feet, dx, 0, dz, out);
+      kccGrounded = this.sweep(feet, 0, dy, 0, out);
+    } else kccGrounded = this.sweep(feet, dx, dy, dz, out);
+    const walk = this.walkCos;
+    let supported = this.supported, nx = this.sNx, ny = this.sNy, nz = this.sNz;
+    if (kccGrounded) {
+      // confirm a walkable support right under the feet (the KCC also reports "grounded" against steep walls)
+      const r = this.ray;
+      r.origin.x = feet.x; r.origin.y = feet.y + 0.3; r.origin.z = feet.z;
+      r.dir.x = 0; r.dir.y = -1; r.dir.z = 0;
+      const h = P.world.castRayAndGetNormal(r, 0.6, true, undefined, Q_SOLID);
+      if (h && h.normal.y >= walk) {
+        supported = true; nx = h.normal.x; ny = h.normal.y; nz = h.normal.z;
+        const pl = P.platformOf(h.collider.handle);
+        if (pl) out.platform = pl;
+      } else if (!supported) {
+        // standing on an edge: sweep a sphere a little narrower than the capsule down
+        const c = this.probePos; c.x = feet.x; c.y = feet.y + this.radius + 0.02; c.z = feet.z;
+        const sh = P.world.castShape(c, this.ident, this.down, this.probe, 0, 0.3, false, undefined, Q_SOLID);
+        if (sh && sh.normal1.y >= walk) {
+          supported = true; nx = sh.normal1.x; ny = sh.normal1.y; nz = sh.normal1.z;
+          const pl = P.platformOf(sh.collider.handle);
+          if (pl) out.platform = pl;
+        }
+      }
+    }
+    out.grounded = kccGrounded && supported;
+    if (!supported) { nx = 0; ny = 1; nz = 0; out.platform = null; }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    out.nx = nx / l; out.ny = ny / l; out.nz = nz / l;
+    return out;
+  }
+
+  dispose(): void {
+    this.phys.world.removeCharacterController(this.kcc);
+    this.phys.world.removeCollider(this.collider, false);
+  }
+}
+
+/**
+ * Build trimesh buffers for a grid layer over the given cells, split along each cell's flatter
+ * diagonal exactly like Terrain.sample and the render mesh. `height(k)` gives the vertex height;
+ * triangles for which `skip(a, b, c)` is true are left out.
+ */
+function gridMesh(T: Terrain, height: (k: number) => number, down: boolean, include: (k: number) => boolean, skip: (a: number, b: number, c: number) => boolean): { pos: Float32Array; idx: Uint32Array } | null {
+  const n = T.n;
+  const remap = new Int32Array(n * n).fill(-1);
+  const verts: number[] = [];
+  const idx: number[] = [];
+  const v = (k: number) => {
+    let r = remap[k];
+    if (r < 0) {
+      r = remap[k] = verts.length / 3;
+      verts.push(T.origin + (k % n) * CELL, height(k), T.origin + Math.floor(k / n) * CELL);
+    }
+    return r;
+  };
+  const tri = (a: number, b: number, c: number) => { if (!skip(a, b, c)) idx.push(v(a), v(b), v(c)); };
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const k = j * n + i;
+      if (!include(k)) continue;
+      const a = k, b = k + 1, d = k + n, e = k + n + 1;
+      const ha = height(a), hb = height(b), hd = height(d), he = height(e);
+      if (Math.abs(ha - he) <= Math.abs(hb - hd)) {
+        if (!down) { tri(a, e, b); tri(a, d, e); } else { tri(a, b, e); tri(a, e, d); }
+      } else {
+        if (!down) { tri(a, d, b); tri(b, d, e); } else { tri(a, b, d); tri(b, e, d); }
+      }
+    }
+  }
+  if (!idx.length) return null;
+  return { pos: new Float32Array(verts), idx: new Uint32Array(idx) };
+}
+
+export class Physics implements SolidQuery {
+  readonly world: RAPIER.World;
+  readonly terrain: Terrain;
+  /** terrain collider handles: upper top, root underside, lower floor */
+  readonly terrainHandles: ColliderHandle[] = [];
+  private dirty = true;
+  private readonly platforms: Platform[] = [];
+  private readonly platformByCollider = new Map<ColliderHandle, Platform>();
+  private readonly ray: RAPIER.Ray;
+  private readonly ball = new RAPIER.Ball(0.5);
+  private readonly ident = { x: 0, y: 0, z: 0, w: 1 };
+  private readonly tmpV = { x: 0, y: 0, z: 0 };
+  private readonly tmpV2 = { x: 0, y: 0, z: 0 };
+  /** number of query-BVH refresh steps taken (for perf tests) */
+  steps = 0;
+
+  /** Requires `await initPhysics()` first. */
+  constructor(terrain: Terrain) {
+    this.terrain = terrain;
+    this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    const T = terrain, n = T.n, U = T.upper, R = T.root, L = T.lower;
+    const hasRock = (k: number) => U[k] > CEIL || U[k + 1] > CEIL || U[k + n] > CEIL || U[k + n + 1] > CEIL;
+    const top = (k: number) => Math.max(U[k], CEIL);
+    // the root never rises above the top surface (it can near the trench massif, where the floor is high)
+    const under = (k: number) => Math.min(R[k], top(k));
+    // triangles lying flat on the ceiling with no rock at any corner are zero-thickness sheets where
+    // upperAt() says there is only sea: leave them out so nothing stands on the water ceiling
+    const noRockTri = (a: number, b: number, c: number) => U[a] <= CEIL && U[b] <= CEIL && U[c] <= CEIL;
+    const layers: [(k: number) => number, boolean, (k: number) => boolean, (a: number, b: number, c: number) => boolean][] = [
+      [top, false, hasRock, noRockTri],
+      [under, true, hasRock, noRockTri],
+      [(k) => L[k], false, () => true, () => false],
+    ];
+    for (const [height, down, inc, skip] of layers) {
+      const m = gridMesh(T, height, down, inc, skip);
+      if (!m) continue;
+      const desc = RAPIER.ColliderDesc.trimesh(m.pos, m.idx, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setCollisionGroups(groups(G_TERRAIN, 0xffff));
+      this.terrainHandles.push(this.world.createCollider(desc).handle);
+    }
+  }
+
+  /** Per fixed step, before anything moves against platforms: applies platform poses and refreshes queries. */
+  update(dt: number): void {
+    for (const p of this.platforms) if (p._update(dt)) this.dirty = true;
+    this.sync();
+  }
+
+  /** Refresh the query BVH if anything changed. Called automatically by every query. */
+  sync(): void {
+    if (!this.dirty) return;
+    this.dirty = false;
+    this.world.step();
+    this.steps++;
+  }
+
+  // ---- static colliders ------------------------------------------------------------
+
+  private add(desc: RAPIER.ColliderDesc, member = G_STRUCT): ColliderHandle {
+    desc.setCollisionGroups(groups(member, 0xffff));
+    this.dirty = true;
+    return this.world.createCollider(desc).handle;
+  }
+
+  addBox(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw = 0): ColliderHandle {
+    _q.setFromAxisAngle(UP, yaw);
+    return this.add(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }));
+  }
+
+  addCylinder(x: number, yBase: number, z: number, r: number, h: number): ColliderHandle {
+    return this.add(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, yBase + h / 2, z));
+  }
+
+  addBall(x: number, y: number, z: number, r: number): ColliderHandle {
+    return this.add(RAPIER.ColliderDesc.ball(r).setTranslation(x, y, z));
+  }
+
+  /** Static trimesh. positions are xyz triples; indices default to sequential triangles; matrix transforms to world. */
+  addMesh(positions: Float32Array, indices?: Uint32Array | null, matrix?: Matrix4): ColliderHandle {
+    let pos = positions;
+    if (matrix) {
+      pos = new Float32Array(positions.length);
+      const e = matrix.elements;
+      for (let i = 0; i < positions.length; i += 3) {
+        const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+        pos[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        pos[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        pos[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      }
+    }
+    let idx = indices ?? null;
+    if (!idx) { idx = new Uint32Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i; }
+    return this.add(RAPIER.ColliderDesc.trimesh(pos, idx));
+  }
+
+  remove(handle: ColliderHandle): void {
+    const c = this.world.getCollider(handle);
+    if (!c) return;
+    this.platformByCollider.delete(handle);
+    this.world.removeCollider(c, false);
+    this.dirty = true;
+  }
+
+  setEnabled(handle: ColliderHandle, on: boolean): void {
+    const c = this.world.getCollider(handle);
+    if (!c || c.isEnabled() === on) return;
+    c.setEnabled(on);
+    this.dirty = true;
+  }
+
+  // ---- platforms ---------------------------------------------------------------------
+
+  addPlatform(spec: PlatformSpec): Platform {
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    const p = new Platform(body);
+    const g = groups(G_PLATFORM, 0xffff);
+    for (const b of spec.boxes ?? []) {
+      _q.setFromAxisAngle(UP, b.yaw ?? 0);
+      const d = RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x ?? 0, b.y ?? 0, b.z ?? 0)
+        .setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }).setCollisionGroups(g);
+      p.handles.push(this.world.createCollider(d, body).handle);
+    }
+    if (spec.mesh) {
+      const pos = spec.mesh.positions;
+      let idx = spec.mesh.indices ?? null;
+      if (!idx) { idx = new Uint32Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i; }
+      p.handles.push(this.world.createCollider(RAPIER.ColliderDesc.trimesh(pos, idx).setCollisionGroups(g), body).handle);
+    }
+    for (const h of p.handles) this.platformByCollider.set(h, p);
+    this.platforms.push(p);
+    this.dirty = true;
+    return p;
+  }
+
+  removePlatform(p: Platform): void {
+    const i = this.platforms.indexOf(p);
+    if (i < 0) return;
+    this.platforms.splice(i, 1);
+    for (const h of p.handles) this.platformByCollider.delete(h);
+    this.world.removeRigidBody(p.body);
+    this.dirty = true;
+  }
+
+  platformOf(handle: ColliderHandle): Platform | null {
+    return this.platformByCollider.get(handle) ?? null;
+  }
+
+  // ---- queries -------------------------------------------------------------------------
+
+  /** Highest solid surface at or below y + 1.5 (terrain exact from the heightfields, plus structures and platforms). */
+  groundAt(x: number, z: number, y: number): number | null {
+    if (!(Math.abs(x) <= EXTENT && Math.abs(z) <= EXTENT)) return null;
+    const T = this.terrain;
+    let g = T.groundAt(x, z, y);
+    const s = this.structureGround(x, z, y + 1.5, Math.max(4, y + 1.5 - g + 0.1));
+    if (s !== null && s > g) g = s;
+    return g;
+  }
+
+  /** Top of the highest structure/platform surface under (x, top, z) within maxDist, ignoring faces seen from inside. */
+  structureGround(x: number, z: number, top: number, maxDist: number): number | null {
+    this.sync();
+    const r = this.ray;
+    let oy = top, left = maxDist;
+    for (let it = 0; it < 4 && left > 0; it++) {
+      r.origin.x = x; r.origin.y = oy; r.origin.z = z;
+      r.dir.x = 0; r.dir.y = -1; r.dir.z = 0;
+      const h = this.world.castRayAndGetNormal(r, left, false, undefined, Q_STRUCT);
+      if (!h) return null;
+      const hy = oy - h.timeOfImpact;
+      if (h.normal.y > 0.05) return hy;
+      // hit an inside face: continue just below it
+      const step = h.timeOfImpact + 0.01;
+      oy -= step; left -= step;
+    }
+    return null;
+  }
+
+  /** Ray against all static solids and platforms. dir must be normalised. */
+  raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number): RayHit | null {
+    return this.raycastEx(ox, oy, oz, dx, dy, dz, maxDist);
+  }
+
+  raycastEx(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number, mask = G_TERRAIN | G_STRUCT | G_PLATFORM): RayHitEx | null {
+    this.sync();
+    const r = this.ray;
+    r.origin.x = ox; r.origin.y = oy; r.origin.z = oz;
+    r.dir.x = dx; r.dir.y = dy; r.dir.z = dz;
+    const h = this.world.castRayAndGetNormal(r, maxDist, true, undefined, groups(0xffff, mask));
+    if (!h) return null;
+    const t = h.timeOfImpact;
+    let nx = h.normal.x, ny = h.normal.y, nz = h.normal.z;
+    // report the normal facing the ray (trimeshes are two-sided)
+    if (nx * dx + ny * dy + nz * dz > 0) { nx = -nx; ny = -ny; nz = -nz; }
+    return { dist: t, x: ox + dx * t, y: oy + dy * t, z: oz + dz * t, nx, ny, nz, handle: h.collider.handle, platform: this.platformOf(h.collider.handle) };
+  }
+
+  /** Sweep a sphere. Returns the first contact (point on the obstacle, its normal, travel distance) or null. */
+  sphereCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number): RayHit | null {
+    this.sync();
+    this.ball.radius = radius;
+    const p = this.tmpV; p.x = ox; p.y = oy; p.z = oz;
+    const v = this.tmpV2; v.x = dx; v.y = dy; v.z = dz;
+    const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, true, undefined, Q_SOLID);
+    if (!h) return null;
+    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z };
+  }
+
+  /** True if a sphere overlaps any solid. */
+  overlapSphere(x: number, y: number, z: number, r: number): boolean {
+    this.sync();
+    this.ball.radius = r;
+    const p = this.tmpV; p.x = x; p.y = y; p.z = z;
+    return this.world.intersectionWithShape(p, this.ident, this.ball, undefined, Q_SOLID) !== null;
+  }
+
+  createMover(radius: number, height: number, opts?: { step?: number; maxSlopeDeg?: number; snap?: number }): CharacterMover {
+    return new CharacterMover(this, radius, height, opts);
+  }
+
+  dispose(): void { this.world.free(); }
+}
