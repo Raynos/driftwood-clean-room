@@ -1,0 +1,37 @@
+// Shared balance curves. Combat and progression both read these so their numbers agree.
+
+export const MAX_LEVEL = 20;
+
+/** Player max health before charms. 100 at level 1, 518 at level 20. */
+export const playerMaxHp = (level: number) => 100 + 22 * (level - 1);
+/** Player base attack before weapon multipliers. 10 at level 1, 67 at level 20. */
+export const playerAttack = (level: number) => 10 + 3 * (level - 1);
+
+/**
+ * Enemy health: a same-level normal enemy with hpMul 1 dies to about 3.6 plain light hits.
+ * Multiply by the type's hpMul (0.6 fragile .. 2.5 tanky), rare x2, elite x5.
+ * Bosses use bossHp.
+ */
+export const enemyHp = (level: number) => Math.round(playerAttack(level) * 3.6);
+/** Boss health in the same units: roughly a two-minute fight at that level. */
+export const bossHp = (level: number) => Math.round(playerAttack(level) * 130);
+/** Damage of a normal enemy hit before the type's dmgMul. About 12 hits kill a same-level player. */
+export const enemyDamage = (level: number) => 6 + 2.2 * (level - 1);
+
+/** Damage multiplier the player deals to an enemy `delta` levels above (+) or below (-) them. */
+export function dealtMod(delta: number): number {
+  return delta > 0 ? Math.max(0.4, 1 - 0.08 * delta) : Math.min(1.5, 1 - 0.05 * delta);
+}
+/** Damage multiplier the player takes from an enemy `delta` levels above (+) or below (-) them. */
+export function takenMod(delta: number): number {
+  return delta > 0 ? Math.min(2.5, 1 + 0.1 * delta) : Math.max(0.5, 1 + 0.06 * delta);
+}
+
+/** XP needed to go from `level` to `level + 1`. About 20,600 in total to reach 20. */
+export const xpToNext = (level: number) => (level >= MAX_LEVEL ? Infinity : 60 + 40 * (level - 1) + 6 * (level - 1) * (level - 1));
+/** XP for killing a normal enemy of a level. Rare x3, elite x6, boss x25. Quarter if 5+ levels below the player. */
+export const killXp = (level: number) => 12 + 5 * level;
+/** Suggested XP for finishing a quest recommended at a level (main quests: use x1; side quests: x0.5). */
+export const questXp = (level: number) => Math.round(xpToNext(Math.min(level, MAX_LEVEL - 1)) * 0.6);
+
+export const RARE_CHANCE = 1 / 16;
