@@ -1,0 +1,215 @@
+// The game: owns every system, runs the fixed-step sim and the per-frame view.
+
+import * as THREE from 'three';
+import { EventBus } from '../sim/bus';
+import type { SimContext } from '../sim/api';
+import { createProgress, type Progress } from '../sim/progress';
+import { createCombat } from '../sim/combat';
+import { createQuests } from '../sim/quests';
+import { GameWorld } from '../world/world';
+import { CEIL } from '../world/layout';
+import { rng } from '../world/noise';
+import { Gfx } from '../render/gfx';
+import { Vfx } from '../render/vfx';
+import { HeroView } from '../render/hero';
+import { Actors } from '../render/actors';
+import type { MoveAnim } from '../render/models/humanoid';
+import { Physics, initPhysics } from './physics';
+import { PlayerController, emptyIntent, type PlayerEvent } from './player';
+import { CameraRig, angDiff } from './camera';
+import { Input } from './input';
+
+const STEP = 1 / 60;
+
+export type Combat = ReturnType<typeof createCombat>;
+export type Quests = ReturnType<typeof createQuests>;
+
+export class Game {
+  readonly world = new GameWorld();
+  readonly bus = new EventBus();
+  readonly gfx: Gfx;
+  readonly physics: Physics;
+  readonly input: Input;
+  readonly cam: CameraRig;
+  readonly vfx = new Vfx();
+  readonly hero: HeroView;
+  readonly actors: Actors;
+  readonly player: PlayerController;
+  readonly progress: Progress;
+  readonly combat: Combat;
+  readonly quests: Quests;
+  readonly ctx: SimContext;
+
+  /** seconds of simulated time */
+  time = 0;
+  /** freeze the sim for a few frames on big hits */
+  hitStop = 0;
+  /** slow motion factor (1 = normal), eases back by itself */
+  timeScale = 1;
+  paused = false;
+  fps = 60;
+
+  private acc = 0;
+  private last = 0;
+  private intent = emptyIntent();
+  private look = { x: 0, y: 0 };
+  private mv = { x: 0, z: 0 };
+  private prev = new THREE.Vector3(); private cur = new THREE.Vector3(); private rpos = new THREE.Vector3();
+  private prevYaw = 0; private turn = 0;
+  private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
+  private frames = 0; private fpsAcc = 0;
+  private jumpQ = false; private dodgeQ = false;
+  /** systems added by other modules; called in order */
+  readonly onStep: ((dt: number) => void)[] = [];
+  readonly onFrame: ((dt: number, alpha: number) => void)[] = [];
+  /** hero animation overrides from the action system */
+  heroAttack: { name: import('../render/models/humanoid').AttackName; phase: number; u: number; full: boolean; trail: boolean } | null = null;
+  heroMoveOverride: MoveAnim | null = null;
+  heroArmed = true;
+  heroHand: 'melee' | 'ranged' = 'melee';
+
+  static async create(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
+    await initPhysics();
+    return new Game(canvas, ui);
+  }
+
+  private constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement) {
+    const world = this.world;
+    this.gfx = new Gfx(canvas, world);
+    this.physics = new Physics(world.terrain);
+    world.solids = this.physics;
+    for (const s of this.gfx.sites) if (s.collision) this.physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
+    for (const c of this.gfx.scatter.colliders) this.physics.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3);
+    this.physics.sync();
+
+    const ctx = { bus: this.bus, world, rand: rng(20261127) } as unknown as SimContext;
+    this.ctx = ctx;
+    this.progress = createProgress(ctx); ctx.progress = this.progress;
+    this.player = new PlayerController({ world, physics: this.physics, bus: this.bus, progress: this.progress }); ctx.player = this.player;
+    this.combat = createCombat(ctx); ctx.combat = this.combat;
+    this.quests = createQuests(ctx); ctx.quests = this.quests;
+
+    this.input = new Input(canvas, ui);
+    this.cam = new CameraRig(this.gfx.camera, world);
+    this.gfx.scene.add(this.vfx.group);
+    this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
+    this.hero = new HeroView(this.gfx.scene, this.vfx);
+
+    this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
+    this.gfx.scene.add(this.actors.group);
+    this.player.emitSfx = false;
+
+    const sp = this.quests.respawnPoint();
+    this.player.teleport(sp.x, sp.y, sp.z, sp.yaw);
+    this.cur.copy(this.player.pos); this.prev.copy(this.cur);
+    this.cam.snapBehind(this.player.yaw);
+    this.player.onEvent.push((e) => this.playerEvent(e));
+  }
+
+  start(): void {
+    this.last = performance.now();
+    const loop = (now: number) => { this.frame(now); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+
+  private playerEvent(e: PlayerEvent): void {
+    const v = this.vfx;
+    switch (e.type) {
+      case 'jump': v.dust(e.x, e.y, e.z, 3, 0.2); this.bus.emit('sfx', { name: 'jump' }); break;
+      case 'doubleJump': v.p(2, e.x, e.y + 0.1, e.z, 0, 0, 0, 0.3, 0xffffff, 0.2, 1.1); this.bus.emit('sfx', { name: 'jump', pitch: 1.25 }); break;
+      case 'land': if (e.strength > 6) { v.dust(e.x, e.y, e.z, Math.min(8, 2 + Math.round(e.strength / 4)), 0.26); this.hero.body.bump(-Math.min(1.6, e.strength / 14)); if (e.strength > 16) this.cam.shake(Math.min(0.45, e.strength / 60)); } this.bus.emit('sfx', { name: 'land', vol: Math.min(1, e.strength / 14) }); break;
+      case 'dodge': case 'airDash': v.dust(e.x, e.y, e.z, 4, 0.26); this.bus.emit('sfx', { name: 'roll' }); break;
+      case 'swimDash': v.bubbles(e.x, e.y + 0.8, e.z, 8, 0.8); this.bus.emit('sfx', { name: 'swim_stroke' }); break;
+      case 'splash': v.splash(e.x, e.y, e.z, Math.min(2.6, 0.6 + e.strength / 9)); if (e.strength > 12) this.cam.shake(0.25); this.bus.emit('sfx', { name: e.strength > 9 ? 'splash_big' : 'splash_small' }); break;
+      case 'enterWater': v.splash(e.x, e.y, e.z, 0.7); this.bus.emit('sfx', { name: 'splash_small' }); break;
+      case 'dive': v.bubbles(e.x, e.y + 1, e.z, 10, 0.9); this.bus.emit('sfx', { name: 'dive' }); break;
+      case 'surface': case 'breach': v.splash(e.x, e.y, e.z, e.type === 'breach' ? 1.4 : 0.8); this.bus.emit('sfx', { name: 'surface' }); break;
+      case 'stroke': if (this.player.underwater) v.bubbles(e.x, e.y + 1.2, e.z, 2, 0.5); else v.splash(e.x, e.y, e.z, 0.35); this.bus.emit('sfx', { name: 'swim_stroke', vol: 0.5 }); break;
+      case 'glideStart': v.p(2, e.x, e.y + 1, e.z, 0, 0, 0, 0.5, 0xbffff8, 0.4, 2.2); this.bus.emit('sfx', { name: 'bubbles' }); break;
+      case 'glideEnd': v.dust(e.x, e.y, e.z, 5, 0.3, 0xb8b8f0); break;
+      case 'updraftEnter': this.bus.emit('sfx', { name: 'geyser' }); break;
+      default: break;
+    }
+  }
+
+  /** Material under the hero's feet, for footsteps. */
+  groundKind(): 'sand' | 'grass' | 'wood' | 'stone' | 'water' {
+    const p = this.player.pos;
+    if (this.player.anim.waterDepth > 0.08) return 'water';
+    const tg = p.y > CEIL ? this.world.terrain.upperAt(p.x, p.z) : this.world.terrain.lowerAt(p.x, p.z);
+    if (Math.abs(tg - p.y) > 0.35) return 'wood';
+    if (p.y < CEIL) return 'stone';
+    return p.y < 2.9 ? 'sand' : 'grass';
+  }
+
+  private frame(now: number): void {
+    const raw = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    this.frames++; this.fpsAcc += raw;
+    if (this.fpsAcc > 0.5) { this.fps = this.frames / this.fpsAcc; this.frames = 0; this.fpsAcc = 0; }
+    const input = this.input, player = this.player, cam = this.cam;
+    input.poll(raw);
+    input.takeLook(this.look);
+    cam.look(this.look.x, this.look.y);
+    if (input.wheel) cam.zoom = Math.max(0.6, Math.min(1.6, cam.zoom + input.wheel * 0.001));
+    if (input.pressed('jump')) this.jumpQ = true;
+    if (input.pressed('dodge')) this.dodgeQ = true;
+
+    // ---- fixed-step simulation
+    if (this.hitStop > 0) this.hitStop -= raw;
+    this.timeScale += (1 - this.timeScale) * Math.min(1, raw * 3);
+    if (!this.paused && this.hitStop <= 0) this.acc += raw * this.timeScale;
+    let steps = 0;
+    while (this.acc >= STEP && steps < 4) {
+      this.acc -= STEP; steps++;
+      const it = this.intent;
+      cam.moveDir(input.move.x, input.move.y, this.mv);
+      it.moveX = this.mv.x; it.moveZ = this.mv.z;
+      const mag = Math.hypot(input.move.x, input.move.y);
+      it.sprint = input.held('sprint') || (input.device !== 'mouse' && mag > 0.92);
+      it.jumpPressed = this.jumpQ; it.jumpHeld = input.held('jump'); it.dodgePressed = this.dodgeQ;
+      it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') ? 1 : 0);
+      it.camYaw = cam.yaw; it.camPitch = cam.pitch;
+      this.jumpQ = this.dodgeQ = false;
+      this.prev.copy(this.cur);
+      this.world.env.step(STEP);
+      this.physics.update(STEP);
+      for (const f of this.onStep) f(STEP);
+      player.step(STEP, it);
+      this.progress.step(STEP);
+      this.combat.step(STEP);
+      this.quests.step(STEP);
+      this.cur.copy(player.pos);
+      this.time += STEP;
+    }
+    if (steps === 4) this.acc = 0;
+    const alpha = this.hitStop > 0 || this.paused ? 1 : Math.min(1, this.acc / STEP);
+
+    // ---- view
+    this.rpos.copy(this.prev).lerp(this.cur, alpha);
+    if (this.prev.distanceToSquared(this.cur) > 36) this.rpos.copy(this.cur); // teleports
+    const a = player.anim;
+    const dyaw = angDiff(this.prevYaw, player.yaw); this.prevYaw = player.yaw;
+    this.turn += ((raw > 0 ? dyaw / raw : 0) * 0.12 - this.turn) * Math.min(1, raw * 8);
+    const fp = cam.fp > 0.7;
+    const atk = this.heroAttack;
+    const foot = this.hero.update(raw, this.vfx.now, {
+      x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
+      move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
+      armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
+      visible: !fp, ground: this.groundKind(),
+    });
+    if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }
+    this.hero.setWeapons(this.progress.melee, this.progress.swordTier, this.progress.ranged, this.heroHand);
+
+    const ct = this.camTarget;
+    ct.pos.copy(this.rpos); ct.eye = 1.6; ct.speed = a.speed; ct.moveYaw = a.moveYaw;
+    ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 0.5 : 0;
+    cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
+    this.actors.update(raw, this.rpos, this.gfx.camera.position);
+    for (const f of this.onFrame) f(raw, alpha);
+    this.vfx.update(raw);
+    this.gfx.frame(raw, this.rpos);
+    input.endFrame();
+  }
+}

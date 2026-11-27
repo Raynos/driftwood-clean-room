@@ -1,0 +1,145 @@
+// Camera rig: third-person orbit with collision, a smooth slide into first person for ranged
+// weapons, shake, recoil and scripted shots.
+// Yaw convention everywhere: forward = (sin yaw, 0, cos yaw). Pitch > 0 looks up.
+
+import * as THREE from 'three';
+import type { World } from '../sim/api';
+
+const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
+export function angDiff(a: number, b: number): number { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+
+export interface CamTarget {
+  /** feet */
+  pos: THREE.Vector3;
+  /** eye height above the feet */
+  eye: number;
+  /** horizontal speed and move yaw for auto-follow */
+  speed: number;
+  moveYaw: number;
+  /** vertical framing nudge (swimming flat, riding) */
+  lift: number;
+}
+
+export class CameraRig {
+  yaw = 2.4;
+  pitch = -0.2;
+  /** 0 third person .. 1 first person */
+  fp = 0;
+  wantFp = false;
+  dist = 5;
+  /** multiplier from the zoom wheel / settings */
+  zoom = 1;
+  trauma = 0;
+  private fovKick = 0;
+  private recoilP = 0; private recoilY = 0;
+  private curDist = 5;
+  private t = 0;
+  private pivot = new THREE.Vector3(); private first = true;
+  /** scripted shot: when set, blends in over `blend` seconds */
+  shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number } | null = null;
+  private shotK = 0;
+  private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private eyeP = new THREE.Vector3(); private tpP = new THREE.Vector3();
+  readonly forward = new THREE.Vector3();
+  /** world-space point the first-person crosshair looks from */
+  readonly eyePos = new THREE.Vector3();
+  autoFollow = true;
+
+  constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
+
+  look(dx: number, dy: number): void {
+    this.yaw -= dx;
+    this.pitch = Math.max(-1.35, Math.min(1.25, this.pitch - dy));
+  }
+  shake(k: number): void { this.trauma = Math.min(1, this.trauma + k); }
+  kick(fov: number): void { this.fovKick += fov; }
+  recoil(pitch: number, yaw = 0): void { this.recoilP += pitch; this.recoilY += yaw; }
+  snapBehind(yaw: number): void { this.yaw = yaw; this.pitch = -0.2; this.first = true; }
+
+  update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
+    const cam = this.camera;
+    this.t += dt;
+    const aspect = cam.aspect, portrait = smooth((1.25 - aspect) / 0.7);
+    // recoil settles back
+    const rp = this.recoilP * Math.min(1, dt * 14), ry = this.recoilY * Math.min(1, dt * 14);
+    this.pitch = Math.min(1.25, this.pitch + rp); this.yaw += ry; this.recoilP -= rp; this.recoilY -= ry;
+    this.fp = Math.max(0, Math.min(1, this.fp + (this.wantFp ? dt : -dt) / 0.26));
+    const f = smooth(this.fp);
+
+    // gentle auto-follow behind the direction of travel when the thumb is off the look pad
+    if (this.autoFollow && !this.wantFp && lookIdle > 1.1 && tg.speed > 2.5) {
+      const d = angDiff(this.yaw, tg.moveYaw);
+      if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
+      this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
+    }
+
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    this.forward.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
+
+    // pivot follows the player with a little lag on y so jumps read
+    const pivotH = 1.5 + portrait * 0.4 + tg.lift;
+    if (this.first) { this.pivot.set(tg.pos.x, tg.pos.y + pivotH, tg.pos.z); this.first = false; }
+    this.pivot.x = tg.pos.x; this.pivot.z = tg.pos.z;
+    this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, 16, dt);
+    if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > 3) this.pivot.y = tg.pos.y + pivotH;
+
+    // third-person boom with collision
+    const want = (4.7 + (1 - portrait) * 0.6) * this.zoom * (1 + Math.max(0, -this.pitch) * 0.25);
+    this.dir.copy(this.forward).multiplyScalar(-1);
+    const hit = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, this.dir.x, this.dir.y, this.dir.z, want + 0.5);
+    let d = want;
+    if (hit) d = Math.max(0.6, Math.min(want, hit.dist - 0.45));
+    this.curDist = d < this.curDist ? damp(this.curDist, d, 30, dt) : damp(this.curDist, d, 4, dt);
+    this.dist = this.curDist;
+    const side = (1 - portrait) * 0.45;
+    this.tpP.copy(this.pivot).addScaledVector(this.dir, this.curDist);
+    this.tpP.x += -Math.cos(this.yaw) * side; this.tpP.z += Math.sin(this.yaw) * side;
+
+    // keep the lens off the waterline (either the sea surface or the ceiling of the Dry Deep)
+    const sea = this.world.sea;
+    const surf = sea.surfaceAt(this.tpP.x, this.tpP.z);
+    if (surf > -1e5 && Math.abs(this.tpP.y - surf) < 0.3 && f < 0.5) this.tpP.y = surf + (underwater ? -0.3 : 0.3);
+
+    // first-person eye
+    this.eyeP.set(tg.pos.x + Math.sin(this.yaw) * 0.12, tg.pos.y + tg.eye, tg.pos.z + Math.cos(this.yaw) * 0.12);
+    this.eyePos.copy(this.eyeP);
+
+    cam.position.copy(this.tpP).lerp(this.eyeP, f);
+    this.tmp.copy(cam.position).add(this.forward);
+    // look slightly above the pivot line in third person so the horizon sits high
+    cam.up.set(0, 1, 0);
+    cam.lookAt(this.tmp);
+
+    const fovTP = 54 + portrait * 22, fovFP = 68 + portrait * 16;
+    let fov = fovTP + (fovFP - fovTP) * f + this.fovKick;
+    this.fovKick = damp(this.fovKick, 0, 7, dt);
+
+    // scripted shot
+    this.shotK = Math.max(0, Math.min(1, this.shotK + (this.shot ? dt / 0.8 : -dt / 0.6)));
+    if (this.shot && this.shotK > 0) {
+      const k = smooth(this.shotK);
+      cam.position.lerp(this.shot.pos, k);
+      const q0 = cam.quaternion.clone();
+      cam.lookAt(this.shot.look);
+      cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), k);
+      fov += (this.shot.fov - fov) * k;
+    }
+
+    // trauma shake
+    if (this.trauma > 0) {
+      const s = this.trauma * this.trauma, t = this.t * 38;
+      cam.position.x += (Math.sin(t * 1.3) + Math.sin(t * 2.9)) * 0.06 * s;
+      cam.position.y += (Math.sin(t * 1.7 + 1) + Math.sin(t * 3.3)) * 0.06 * s;
+      cam.rotateZ(Math.sin(t * 2.1) * 0.03 * s);
+      cam.rotateX(Math.sin(t * 1.9 + 2) * 0.02 * s);
+      this.trauma = Math.max(0, this.trauma - dt * 1.9);
+    }
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  }
+
+  /** Convert stick input to a world-space direction on the ground. */
+  moveDir(x: number, y: number, out: { x: number; z: number }): void {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    out.x = s * y - c * x; out.z = c * y + s * x;
+  }
+}

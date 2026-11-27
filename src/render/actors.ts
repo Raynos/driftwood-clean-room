@@ -1,0 +1,411 @@
+// Views for everything the sim owns: enemies, projectiles, hazards, NPCs, interactables.
+// Reconciles against the sim every frame; listens to the bus for one-shot effects.
+
+import * as THREE from 'three';
+import type { Bus, CombatApi, EnemyState, Interactable, NpcState, ProjectileState, QuestApi, World } from '../sim/api';
+import { Builder, T, mixc } from './geo';
+import { makeCreature, type Creature, type CreatureInput } from './models/creatures';
+import { glowc } from './models/flora';
+import { Humanoid, type AttackName } from './models/humanoid';
+import { HUMAN_LOOKS } from './models/looks';
+import { Site, WOOD } from './models/kit';
+import { weaponModel } from './models/weapons';
+import { glowMaterial, toonMaterial } from './toon';
+import { PT, type Vfx } from './vfx';
+
+const HUMAN_ATK: Record<string, AttackName> = { quick: 'slash1', heavy: 'slam', lunge: 'thrust', ranged: 'shoot', slam: 'slam', spin: 'spin', cast: 'cast', charge: 'thrust', burst: 'cast', special1: 'slash3', special2: 'cast', special3: 'cast' };
+const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+
+interface EnemyView {
+  e: EnemyState;
+  root: THREE.Object3D;
+  creature: Creature | null;
+  human: Humanoid | null;
+  input: CreatureInput;
+  yOff: number;
+  spawnT: number;
+  knock: THREE.Vector3;
+  prevYaw: number;
+  poofed: boolean;
+  slashAlt: boolean; lastAtk: unknown;
+  height: number;
+  water: boolean;
+}
+interface NpcView { n: NpcState; h: Humanoid; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string }
+interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
+interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }
+
+export interface HazardLike { id: number; pos: THREE.Vector3; r: number; kind: string; remaining: number }
+export interface RingLike { id: number; pos: THREE.Vector3; r: number; r1: number; width: number }
+
+// ---- health bars: one instanced draw call ------------------------------------------
+class Bars {
+  readonly mesh: THREE.InstancedMesh;
+  private data: THREE.InstancedBufferAttribute;
+  private n = 0;
+  constructor(cap = 48) {
+    const g = new THREE.PlaneGeometry(1, 1);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec4 iBar; // fill, width, kind, alpha
+        varying vec2 vUv; varying vec4 vBar;
+        void main() {
+          vUv = uv; vBar = iBar;
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          mv.xy += position.xy * vec2(iBar.y, 0.13 + 0.04 * step(1.5, iBar.z));
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv; varying vec4 vBar;
+        void main() {
+          float bx = 0.035 / vBar.y * 1.0, by = 0.22;
+          float inner = step(bx, vUv.x) * step(vUv.x, 1.0 - bx) * step(by, vUv.y) * step(vUv.y, 1.0 - by);
+          float fx = (vUv.x - bx) / (1.0 - 2.0 * bx);
+          vec3 full = vBar.z > 1.5 ? vec3(1.0, 0.72, 0.2) : vBar.z > 0.5 ? vec3(1.0, 0.85, 0.3) : vec3(1.0, 0.32, 0.3);
+          vec3 c = mix(vec3(0.08, 0.07, 0.12), mix(vec3(0.16, 0.12, 0.16), full * (0.85 + 0.25 * vUv.y), step(fx, vBar.x)), inner);
+          gl_FragColor = vec4(c, vBar.w * mix(0.85, 1.0, inner));
+        }`,
+      transparent: true, depthWrite: false, depthTest: true,
+    });
+    this.mesh = new THREE.InstancedMesh(g, mat, cap);
+    this.data = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+    g.setAttribute('iBar', this.data);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.count = 0;
+  }
+  begin(): void { this.n = 0; }
+  add(x: number, y: number, z: number, fill: number, width: number, kind: number, alpha: number): void {
+    if (this.n >= this.data.count) return;
+    M.makeTranslation(x, y, z); this.mesh.setMatrixAt(this.n, M);
+    this.data.setXYZW(this.n, fill, width, kind, alpha); this.n++;
+  }
+  end(): void { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.data.needsUpdate = true; }
+}
+const M = new THREE.Matrix4();
+
+// ---- small prop meshes -------------------------------------------------------------
+const propCache = new Map<string, THREE.BufferGeometry>();
+let propMat: THREE.Material | null = null;
+function prop(key: string, f: () => THREE.BufferGeometry): THREE.Mesh {
+  let g = propCache.get(key);
+  if (!g) { g = f(); propCache.set(key, g); }
+  propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(g, propMat);
+  m.castShadow = true;
+  return m;
+}
+const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s); return s.b.build(); };
+
+function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
+  const I = T();
+  const model = (it.data?.model as string | undefined) ?? '';
+  switch (it.kind) {
+    case 'chest': return { obj: prop('chest', siteGeo((s) => s.chest(I, true))), glint: true, fire: false, bob: false };
+    case 'cache': return { obj: prop('cache', siteGeo((s) => s.chest(T(0, 0, 0, 0, 0, 0, 0.7), false))), glint: true, fire: false, bob: false };
+    case 'bottle': return { obj: prop('bottle', () => new Builder(1).lathe([[0.001, 0], [0.1, 0.01], [0.11, 0.2], [0.04, 0.3], [0.04, 0.38], [0.001, 0.38]], 6, (p) => (p.y > 0.3 ? 0xc9a06a : glowc(0x7fffd8, 0.35)), T(0, 0.12, 0, 1.1, 0, 0.3), { jitter: 0.05 }).box(0.07, 0.12, 0.02, 0xfff4d8, T(0.02, 0.18, 0.06, 1.1, 0, 0.3)).build()), glint: true, fire: false, bob: true };
+    case 'shell': return { obj: prop('shell', () => new Builder(2).cone(0.22, 0.42, 7, (p) => mixc(0xffe07a, 0xfff8d8, p.y * 2.4), T(0, 0.14, 0, 1.2, 0.4, 0), { jitter: 0.07 }).ico(0.09, 0, glowc(0xfff0a0, 0.6), T(0.0, 0.1, -0.05)).build()), glint: true, fire: false, bob: true };
+    case 'vista': return { obj: prop('vista', () => { const s = new Site('v'); s.post(1.5, 0.04, T(-0.25, 0, 0.1, 0, 0, 0.18)).post(1.5, 0.04, T(0.25, 0, 0.1, 0, 0, -0.18)).post(1.5, 0.04, T(0, 0, -0.3, 0.2, 0, 0)); s.b.cyl(0.07, 0.1, 0.7, 6, 0xd9a03a, T(0, 1.45, -0.3, 1.35, 0, 0), { jitter: 0.05 }).cyl(0.11, 0.11, 0.06, 6, 0xffe07a, T(0, 1.6, 0.36, 1.35, 0, 0)); return s.b.build(); }), glint: true, fire: false, bob: false };
+    case 'tideBell': return { obj: prop('bell', siteGeo((s) => s.bell(I))), glint: false, fire: false, bob: false };
+    case 'sign': return { obj: prop('sign', siteGeo((s) => s.sign(I))), glint: false, fire: false, bob: false };
+    case 'bountyBoard': return { obj: prop('board', siteGeo((s) => s.board(I))), glint: false, fire: false, bob: false };
+    case 'campfire': return { obj: prop('campfire', siteGeo((s) => s.campfire(I))), glint: false, fire: true, bob: false };
+    case 'lever': return { obj: prop('lever', () => new Builder(3).box(0.5, 0.3, 0.5, 0x6a6460, T(0, 0.15, 0), { jitter: 0.06 }).cyl(0.04, 0.04, 0.9, 5, 0x7a5a3c, T(0, 0.25, 0, 0.5, 0, 0)).ico(0.1, 0, 0xd9483a, T(0, 1.05, 0.43)).build()), glint: true, fire: false, bob: false };
+    case 'door': return { obj: prop('door', () => new Builder(4).box(2.2, 3.0, 0.3, 0x6a4a34, T(0, 1.5, 0), { jitter: 0.06 }).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 0.9, 0)).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 2.2, 0)).ico(0.16, 0, 0xffd24a, T(0.7, 1.5, 0.2)).build()), glint: false, fire: false, bob: false };
+    case 'lamp': return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
+    case 'net': return { obj: prop('net', () => { const b = new Builder(5); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.tube([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(Math.cos(a) * 1.3, 1.5, Math.sin(a) * 1.3), new THREE.Vector3(Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9)], 0.035, 0.035, 3, 0xe8dcc0); } for (const y of [0.6, 1.4, 2.1]) b.lathe([[1.1 - Math.abs(y - 1.4) * 0.35, y], [1.14 - Math.abs(y - 1.4) * 0.35, y + 0.05]], 6, 0xd9c9a0); b.ico(0.16, 0, 0xd9483a, T(0, 2.7, 0)); return b.build(); }), glint: true, fire: false, bob: false };
+    case 'throne': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
+    case 'forge': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
+    case 'pickup': case 'questItem': default: {
+      if (model === 'buoy') return { obj: prop('buoy', () => new Builder(6).ico(0.45, 1, (p) => (p.y > 0 ? 0xd9483a : 0xffffff), T(0, 0, 0), { jitter: 0.05 }).cyl(0.03, 0.03, 0.9, 4, 0x3a3a48, T(0, 0.3, 0)).octa(0.1, glowc(0xffe07a, 1.2), T(0, 1.25, 0)).build()), glint: true, fire: false, bob: true };
+      const id = it.id;
+      if (id.startsWith('plank')) return { obj: prop('plank', () => new Builder(7).box(0.34, 0.08, 1.7, WOOD.drift, T(0, 0.1, 0, 0, 0.3, 0.05), { jitter: 0.07 }).box(0.3, 0.08, 1.4, WOOD.pale, T(0.2, 0.18, 0.1, 0, -0.5, -0.04), { jitter: 0.07 }).build()), glint: true, fire: false, bob: false };
+      if (id.startsWith('oyster') || id.startsWith('clam')) return { obj: prop('oyster', () => new Builder(8).ico(0.3, 1, 0xb9a7c9, T(0, 0.08, 0, 0, 0, 0, 1, 0.3, 0.85), { jitter: 0.07 }).ico(0.3, 1, 0xd8c8e8, T(0, 0.24, -0.14, -0.7, 0, 0, 1, 0.28, 0.85), { jitter: 0.07 }).ico(0.09, 1, glowc(0xffffff, 0.8), T(0, 0.17, 0.04)).build()), glint: true, fire: false, bob: false };
+      if (id.startsWith('glowcap')) return { obj: prop('glowcap', () => new Builder(9).cyl(0.05, 0.07, 0.3, 5, 0xd8d8ff).cone(0.22, 0.2, 7, glowc(0x9aff6a, 1.1), T(0, 0.26, 0)).cyl(0.03, 0.04, 0.18, 4, 0xd8d8ff, T(0.2, 0, 0.1)).cone(0.12, 0.12, 6, glowc(0x9aff6a, 0.9), T(0.2, 0.15, 0.1)).build()), glint: true, fire: false, bob: false };
+      if (id.startsWith('stormglass')) return { obj: prop('stormglass', () => new Builder(10).cone(0.14, 0.6, 5, glowc(0x9fe8ff, 0.9), T(0, 0, 0, 0.1, 0, 0.15)).cone(0.1, 0.4, 5, glowc(0xffffff, 0.7), T(0.16, 0, 0.05, -0.2, 0, -0.4)).cone(0.09, 0.32, 5, glowc(0xb0a0ff, 0.8), T(-0.12, 0, -0.1, 0.3, 0, 0.5)).build()), glint: true, fire: false, bob: false };
+      return { obj: prop('item', () => new Builder(11).octa(0.2, glowc(0xffe07a, 0.9), T(0, 0.75, 0, 0, 0, 0, 1, 1.5, 1)).build()), glint: true, fire: false, bob: true };
+    }
+  }
+}
+
+function markerMesh(kind: string): THREE.Mesh {
+  const g = propCache.get('mk:' + kind) ?? (() => {
+    const b = new Builder(12);
+    const main = kind.startsWith('main'), col = glowc(main ? 0xffc23a : kind === 'shop' ? 0x7fe8ff : kind === 'talk' ? 0xffffff : 0xffe07a, main ? 1.4 : 0.9);
+    if (kind === 'quest' || kind === 'main') b.box(0.16, 0.5, 0.16, col, T(0, 0.42, 0, 0, 0, 0)).box(0.16, 0.16, 0.16, col, T(0, 0, 0));
+    else if (kind === 'turnin' || kind === 'main_turnin') { b.box(0.14, 0.14, 0.14, col, T(0, 0, 0)).box(0.14, 0.2, 0.14, col, T(0, 0.25, 0)).box(0.14, 0.2, 0.14, col, T(0.12, 0.4, 0, 0, 0, -0.6)).box(0.14, 0.2, 0.14, col, T(0.1, 0.6, 0, 0, 0, 0.5)).box(0.26, 0.14, 0.14, col, T(-0.04, 0.72, 0)).box(0.14, 0.18, 0.14, col, T(-0.18, 0.62, 0, 0, 0, 0.4)); }
+    else if (kind === 'shop') b.cyl(0.2, 0.2, 0.06, 8, col, T(0, 0.3, 0, Math.PI / 2, 0, 0));
+    else b.ico(0.1, 0, col, T(0, 0.3, 0)).ico(0.07, 0, col, T(-0.22, 0.3, 0)).ico(0.07, 0, col, T(0.22, 0.3, 0));
+    const gg = b.build(); propCache.set('mk:' + kind, gg); return gg;
+  })();
+  markMat ??= toonMaterial({ rim: 0, noFog: true });
+  return new THREE.Mesh(g, markMat);
+}
+let markMat: THREE.Material | null = null;
+
+const PROJ_COLORS: Record<string, [number, number]> = {
+  bolt: [0xffffff, 0xffe8a0], waterbolt: [0x7fe8ff, 0xffffff], shell: [0xffd8a8, 0xff9a5a], wave: [0x7ffff0, 0xffffff], spit: [0x9aff6a, 0x5fc84a], glob: [0xc070ff, 0x7a4ad8], spine: [0xfff0c0, 0xffb23a],
+  bomb: [0x2a2a34, 0xff8a2a], bullet: [0xffe07a, 0xffffff], spear: [0xcfd8e8, 0xffffff], spark: [0xbfe8ff, 0xffffff], ember: [0xff8a2a, 0xffd24a], ink: [0x2a1a4a, 0x6a4a9a], cannonball: [0x2a2a34, 0xff8a2a], dust: [0xd9c9a0, 0xfff0d0],
+};
+
+export class Actors {
+  readonly group = new THREE.Group();
+  private enemies = new Map<number, EnemyView>();
+  private npcs = new Map<string, NpcView>();
+  private items = new Map<string, ItemView>();
+  private projs = new Map<number, ProjView>();
+  private bars = new Bars();
+  private projGeo = new Map<string, THREE.BufferGeometry>();
+  private projMat = glowMaterial({ vertexColors: true, intensity: 1.6 });
+  private time = 0;
+  private hazT = 0;
+  private v = new THREE.Vector3();
+  /** ids whose props are part of a static site already */
+  readonly staticIds = new Set<string>(['board_camp', 'campfire_camp']);
+  /** the enemy the hero last hit or is facing (HUD target frame) */
+  focus: EnemyState | null = null; focusT = 0;
+
+  constructor(private combat: CombatApi & { hazards: readonly HazardLike[]; shockwaves: readonly RingLike[] }, private quests: QuestApi, private world: World, private vfx: Vfx, bus: Bus) {
+    this.group.add(this.bars.mesh);
+    bus.on('hit', (h) => {
+      const v = this.enemies.get(h.targetId);
+      if (!v) return;
+      (v.creature?.rig ?? v.human!.rig).flash(h.crit ? 1.3 : 1);
+      v.knock.addScaledVector(h.dir, h.killed ? 0.9 : 0.4);
+      this.focus = v.e; this.focusT = 6;
+    });
+    bus.on('enemy:telegraph', (t) => {
+      const v = this.enemies.get(t.id);
+      this.vfx.telegraph(t.shape, t.pos as THREE.Vector3, t.yaw, t.duration, t.follow && v ? (v.e.pos as THREE.Vector3) : null, v?.e.boss ? 0xff7a2a : 0xff4a3a);
+    });
+    bus.on('enemy:aggro', (a) => { const v = this.enemies.get(a.id); if (v) { const p = v.e.pos; this.vfx.p(PT.star, p.x, p.y + v.height + 0.5, p.z, 0, 1.2, 0, 0.5, 0xff5a4a, 0.5, 0.1); } });
+    bus.on('projectile:hit', (h) => {
+      const c = PROJ_COLORS[h.kind] ?? PROJ_COLORS.bolt;
+      if (h.kind === 'bomb' || h.kind === 'cannonball' || h.kind === 'shell') this.vfx.explosion(h.pos as THREE.Vector3, h.kind === 'cannonball' ? 3 : 2);
+      else { this.vfx.spark(h.pos, c[0], 7, 6); this.vfx.p(PT.ring, h.pos.x, h.pos.y, h.pos.z, 0, 0, 0, 0.25, c[1], 0.15, 0.9); }
+    });
+    bus.on('aoe', (a) => { if (a.source === 'enemy') { this.vfx.p(PT.ring, a.pos.x, a.pos.y + 0.15, a.pos.z, 0, 0, 0, 0.4, 0xffb27a, a.r * 0.3, a.r * 1.1); this.vfx.dust(a.pos.x, a.pos.y, a.pos.z, 8, 0.4); } });
+  }
+
+  private makeEnemy(e: EnemyState): EnemyView {
+    const r = e.roster as { archetype: string; look: string; habitat?: string };
+    let creature: Creature | null = null, human: Humanoid | null = null, root: THREE.Object3D, height = e.height;
+    if (r.archetype === 'humanoid') {
+      const d = HUMAN_LOOKS[r.look] ?? HUMAN_LOOKS.deckhand;
+      human = new Humanoid(d.look);
+      if (d.weapon) human.handR.add(weaponModel(d.weapon).mesh);
+      if (d.offhand) { const w = weaponModel(d.offhand).mesh; human.handL.add(w); }
+      if (d.tint) human.rig.setTint(d.tint[0], d.tint[1]);
+      root = human.root; height = 1.75;
+    } else {
+      creature = makeCreature(r.archetype, r.look, e.rare) ?? makeCreature('blob', 'puddle', e.rare)!;
+      root = creature.root; height = creature.height;
+    }
+    const rig = creature?.rig ?? human!.rig;
+    if (e.rare) rig.setTint(0xffc83a, 0.22);
+    else if (e.elite && !e.boss) rig.setTint(0xff5a3a, 0.12);
+    root.scale.setScalar(0.01);
+    this.group.add(root);
+    const hab = r.habitat ?? 'land';
+    return {
+      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
+      water: hab === 'water',
+      input: { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: Math.random() * 10 },
+    };
+  }
+
+  private syncEnemies(dt: number, cam: THREE.Vector3): void {
+    const seen = new Set<number>();
+    this.bars.begin();
+    for (const e of this.combat.enemies) {
+      seen.add(e.id);
+      let v = this.enemies.get(e.id);
+      if (!v) { v = this.makeEnemy(e); this.enemies.set(e.id, v); }
+      const dx = e.pos.x - cam.x, dy = e.pos.y - cam.y, dz = e.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
+      const hidden = e.ai === 'hidden';
+      v.root.visible = d2 < 150 * 150 && !hidden;
+      if (!v.root.visible) { v.spawnT = hidden ? 0 : v.spawnT; continue; }
+      // pop in
+      if (v.spawnT < 1) { if (v.spawnT === 0 && d2 < 60 * 60) this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.5, e.pos.z), 0.7 * e.scale, 0xffffff); v.spawnT = Math.min(1, v.spawnT + dt * 4); }
+      const pop = v.spawnT < 1 ? 1 + Math.sin(v.spawnT * Math.PI) * 0.25 - (1 - v.spawnT) : 1;
+      const s = v.input;
+      s.time += dt;
+      s.speed = v.water || v.yOff ? Math.hypot(e.vel.x, e.vel.y, e.vel.z) : Math.hypot(e.vel.x, e.vel.z);
+      const atkOn = e.atk && (e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover');
+      if (atkOn) {
+        const a = e.atk!;
+        s.atk = a.anim;
+        if (e.atkT < a.windup) { s.atkPhase = 0; s.atkU = e.atkT / Math.max(a.windup, 0.01); }
+        else if (e.atkT < a.windup + a.active) { s.atkPhase = 1; s.atkU = (e.atkT - a.windup) / Math.max(a.active, 0.01); }
+        else { s.atkPhase = 2; s.atkU = sat((e.atkT - a.windup - a.active) / Math.max(a.recover, 0.01)); }
+        if (v.lastAtk !== a || (e.atkT < 0.05 && s.atkPhase === 0)) { if (v.lastAtk !== a || e.atkT < dt * 1.5) v.slashAlt = !v.slashAlt; v.lastAtk = a; }
+      } else { s.atk = null; }
+      s.dead = e.alive ? -1 : e.deadT;
+      s.hurt = sat(1 - e.hitT / 0.25);
+      s.aggro = e.aggro; s.pitch = e.pitch; s.stagger = e.ai === 'stagger'; s.special = e.ai === 'special';
+      const dyaw = Math.atan2(Math.sin(e.yaw - v.prevYaw), Math.cos(e.yaw - v.prevYaw)); v.prevYaw = e.yaw;
+      s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * Math.min(1, dt * 6);
+      v.knock.multiplyScalar(Math.max(0, 1 - dt * 9));
+      v.root.position.set(e.pos.x + v.knock.x, e.pos.y + v.yOff * e.scale, e.pos.z + v.knock.z);
+      v.root.rotation.y = e.yaw;
+      let sc = e.scale * pop;
+      if (!e.alive && e.deadT > 0.75) {
+        if (!v.poofed) { v.poofed = true; this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.4 * e.scale, e.pos.z), Math.min(3, e.scale * (e.boss ? 2 : 1))); }
+        sc *= Math.max(0.001, 1 - (e.deadT - 0.75) * 5);
+      }
+      v.root.scale.setScalar(sc);
+      if (v.human) {
+        const h = v.human;
+        if (s.atk) h.setAttack(s.atk === 'quick' && v.slashAlt ? 'slash2' : HUMAN_ATK[s.atk] ?? 'slash1', s.atkPhase, s.atkU); else h.clearAttack();
+        h.params.speed = s.speed; h.params.armed = true; h.params.pitch = e.pitch;
+        h.setMove(!e.alive ? 'dead' : s.stagger ? 'stagger' : v.water ? (s.speed > 0.5 ? 'dive' : 'diveIdle') : s.speed > 6.5 ? 'sprint' : s.speed > 0.4 ? 'run' : 'idle');
+        h.update(dt);
+      } else v.creature!.update(dt, s);
+      // health bar
+      if (e.alive && !e.boss && (e.hp < e.maxHp || e.aggro) && d2 < 45 * 45) {
+        const w = Math.min(2.2, 0.9 + e.radius * 0.6) * (e.elite ? 1.3 : 1);
+        this.bars.add(e.pos.x, e.pos.y + (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0), e.pos.z, e.hp / e.maxHp, w, e.elite ? 2 : e.rare ? 1 : 0, 1);
+      }
+      // rare shimmer
+      if (e.rare && e.alive && Math.random() < dt * 5) this.vfx.p(PT.star, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * v.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.6, 0, 0.6, 0xffe07a, 0.16, 0);
+    }
+    this.bars.end();
+    for (const [id, v] of this.enemies) if (!seen.has(id)) { this.group.remove(v.root); (v.creature?.rig ?? v.human!.rig).dispose(); this.enemies.delete(id); if (this.focus === v.e) this.focus = null; }
+    if (this.focus && (!this.focus.alive || (this.focusT -= dt) < 0)) this.focus = null;
+  }
+
+  private syncProjectiles(dt: number): void {
+    const seen = new Set<number>();
+    for (const p of this.combat.projectiles) {
+      seen.add(p.id);
+      let v = this.projs.get(p.id);
+      const c = PROJ_COLORS[p.kind] ?? PROJ_COLORS.bolt;
+      if (!v) {
+        let g = this.projGeo.get(p.kind);
+        if (!g) {
+          const b = new Builder(20);
+          const k = p.kind;
+          if (k === 'wave') { for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.5; b.cone(0.32, 1.2 - Math.abs(i - 3) * 0.22, 4, glowc(i % 2 ? 0x7ffff0 : 0xffffff, 0.8), T(x, -0.3, -Math.abs(i - 3) * 0.2, 0.5, 0, 0)); } }
+          else if (k === 'spear' || k === 'spine' || k === 'bolt') b.cone(0.07, 0.9, 4, glowc(c[0], 0.6), T(0, 0, -0.4, Math.PI / 2, 0, 0));
+          else if (k === 'bomb' || k === 'cannonball') b.ico(1, 1, 0x2a2a34).octa(0.3, glowc(0xff8a2a, 1.3), T(0, 1.05, 0));
+          else b.ico(1, 0, glowc(c[0], 0.9)).octa(0.6, glowc(c[1], 1.2));
+          g = b.build(); this.projGeo.set(k, g);
+        }
+        const mesh = new THREE.Mesh(g, p.kind === 'bomb' || p.kind === 'cannonball' ? (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide })) : this.projMat);
+        this.group.add(mesh);
+        v = { p, mesh, t: 0 }; this.projs.set(p.id, v);
+      }
+      v.t += dt;
+      const m = v.mesh, k = p.kind;
+      m.position.set(p.pos.x, p.pos.y, p.pos.z);
+      const unit = k === 'wave' || k === 'spear' || k === 'spine' || k === 'bolt';
+      m.scale.setScalar(unit ? (k === 'wave' ? Math.max(1, p.radius / 1.4) : 1) : Math.max(0.12, p.radius));
+      if (unit) { this.v.set(p.pos.x + p.vel.x, p.pos.y + p.vel.y, p.pos.z + p.vel.z); m.lookAt(this.v); } else { m.rotation.x += dt * 9; m.rotation.y += dt * 7; }
+      // trail
+      if (k === 'wave') { for (let i = 0; i < 2; i++) this.vfx.p(PT.drop, p.pos.x + (Math.random() - 0.5) * p.radius * 2, p.pos.y + Math.random() * 0.8, p.pos.z + (Math.random() - 0.5) * p.radius * 2, 0, 2 + Math.random() * 2, 0, 0.4, 0xffffff, 0.1, 0.02, 9, 0, false); }
+      else if (Math.random() < dt * 40) this.vfx.p(k === 'bomb' || k === 'cannonball' || k === 'ink' || k === 'dust' ? PT.puff : PT.glow, p.pos.x, p.pos.y, p.pos.z, 0, 0.2, 0, 0.3, k === 'bomb' || k === 'cannonball' ? 0x8a8088 : c[0], Math.max(0.12, p.radius * 0.9), 0.02, 0, 0, !(k === 'bomb' || k === 'cannonball' || k === 'ink' || k === 'dust'));
+    }
+    for (const [id, v] of this.projs) if (!seen.has(id)) { this.group.remove(v.mesh); this.projs.delete(id); }
+  }
+
+  private syncHazards(dt: number): void {
+    this.hazT += dt;
+    if (this.hazT < 0.06) return;
+    this.hazT = 0;
+    for (const h of this.combat.hazards) {
+      const n = Math.max(1, Math.round(h.r * 0.8));
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * h.r, x = h.pos.x + Math.cos(a) * r, z = h.pos.z + Math.sin(a) * r;
+        if (h.kind === 'burn') this.vfx.fire(x, h.pos.y + 0.1, z, 1.2);
+        else if (h.kind === 'acid') this.vfx.p(PT.bubble, x, h.pos.y + 0.1, z, 0, 0.8, 0, 0.6, 0x9aff6a, 0.12, 0.02, 0, 0, false);
+        else if (h.kind === 'ink') this.vfx.p(PT.puff, x, h.pos.y + (Math.random() - 0.5) * h.r, z, 0, 0.2, 0, 0.9, 0x2a1a4a, 0.6, 0.1, 0, 0, false);
+        else this.vfx.p(PT.drop, x, h.pos.y + 0.1, z, (Math.random() - 0.5) * 2, 7 + Math.random() * 4, (Math.random() - 0.5) * 2, 0.7, 0xdffaff, 0.16, 0.03, 12, 0, false);
+      }
+      // rim so the edge reads
+      for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283; this.vfx.p(PT.diamond, h.pos.x + Math.cos(a) * h.r, h.pos.y + 0.12, h.pos.z + Math.sin(a) * h.r, 0, 0.5, 0, 0.35, h.kind === 'burn' ? 0xff7a2a : h.kind === 'acid' ? 0x9aff6a : 0xbfe8ff, 0.1, 0); }
+    }
+    for (const r of this.combat.shockwaves) {
+      const n = Math.min(40, Math.round(r.r * 2.2) + 8);
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; const x = r.pos.x + Math.cos(a) * r.r, z = r.pos.z + Math.sin(a) * r.r; this.vfx.p(PT.streak, x, r.pos.y + 0.15, z, Math.cos(a) * 3, 2.5 + Math.random() * 2, Math.sin(a) * 3, 0.22, i % 2 ? 0xffb27a : 0xffffff, 0.14, 0.03, 10); }
+    }
+  }
+
+  private syncNpcs(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
+    for (const n of this.quests.npcs) {
+      let v = this.npcs.get(n.id);
+      if (!v) {
+        const d = HUMAN_LOOKS[n.look] ?? HUMAN_LOOKS.villager_a;
+        const h = new Humanoid(d.look);
+        if (d.weapon) { const w = weaponModel(d.weapon).mesh; if (d.weapon === 'staff') h.handR.add(w); else { h.back.add(w); w.position.set(0.1, 0.4, -0.05); w.rotation.set(-Math.PI / 2 - 0.25, 0, 0.5); } }
+        if (d.tint) h.rig.setTint(d.tint[0], d.tint[1]);
+        h.root.scale.setScalar(d.scale ?? 1);
+        h.params.time = Math.random() * 10;
+        const marker = markerMesh('talk');
+        this.group.add(h.root, marker);
+        v = { n, h, marker, yaw: n.yaw, baseScale: d.scale ?? 1, markerKind: 'talk' };
+        this.npcs.set(n.id, v);
+      }
+      const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
+      const vis = n.visible && d2 < 130 * 130;
+      v.h.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70;
+      if (!vis) continue;
+      // turn to the hero when close
+      const hd = Math.hypot(hero.x - p.x, hero.z - p.z);
+      const want = hd < 7 && Math.abs(hero.y - p.y) < 3 ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
+      v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
+      v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw;
+      v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : 'idle', 0.25);
+      v.h.update(dt);
+      if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
+      v.marker.position.set(p.x, p.y + 2.25 * v.baseScale + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
+      v.marker.rotation.y = this.time * 1.6;
+      v.marker.scale.setScalar(n.marker === 'main' || n.marker === 'main_turnin' ? 1.25 : 1);
+    }
+  }
+
+  private syncItems(dt: number, cam: THREE.Vector3): void {
+    for (const it of this.quests.interactables) {
+      let v = this.items.get(it.id);
+      const d2 = (it.pos.x - cam.x) ** 2 + (it.pos.y - cam.y) ** 2 + (it.pos.z - cam.z) ** 2;
+      const want = it.visible && d2 < 110 * 110;
+      if (!v) {
+        if (!want) continue;
+        const pr = this.staticIds.has(it.id) ? { obj: new THREE.Group(), glint: false, fire: it.kind === 'campfire', bob: false } : interactProp(it);
+        pr.obj.position.set(it.pos.x, it.pos.y, it.pos.z);
+        pr.obj.rotation.y = (it.pos.x * 12.9898 + it.pos.z * 78.233) % 6.283;
+        this.group.add(pr.obj);
+        v = { it, obj: pr.obj, t: Math.random() * 6, spark: 0, glint: pr.glint, fire: pr.fire, baseY: it.pos.y, bob: pr.bob };
+        this.items.set(it.id, v);
+      }
+      v.obj.visible = want && !(it.used && (it.kind === 'pickup' || it.kind === 'questItem' || it.kind === 'bottle' || it.kind === 'shell' || it.kind === 'net'));
+      if (!v.obj.visible) continue;
+      v.t += dt;
+      v.obj.position.set(it.pos.x, it.pos.y + (v.bob ? 0.25 + Math.sin(v.t * 2.2) * 0.12 : 0), it.pos.z);
+      if (v.bob) v.obj.rotation.y += dt * 1.2;
+      if (d2 < 45 * 45) {
+        v.spark -= dt;
+        if (v.fire) { this.vfx.fire(it.pos.x, it.pos.y + 0.3, it.pos.z); if (Math.random() < 0.5) this.vfx.fire(it.pos.x, it.pos.y + 0.3, it.pos.z, 0.7); }
+        if (v.glint && it.enabled && !it.used && v.spark < 0) {
+          v.spark = 0.25 + Math.random() * 0.35;
+          const r = Math.min(1.2, it.radius * 0.5);
+          this.vfx.p(PT.star, it.pos.x + (Math.random() - 0.5) * r * 2, it.pos.y + 0.3 + Math.random() * 1.4, it.pos.z + (Math.random() - 0.5) * r * 2, 0, 0.5, 0, 0.7, it.kind === 'lamp' || it.kind === 'net' ? 0x7ffff0 : 0xffe07a, 0.16, 0);
+        }
+      }
+    }
+  }
+
+  /** World position above an enemy (for damage numbers). */
+  enemyTop(id: number, out: THREE.Vector3): THREE.Vector3 | null {
+    const v = this.enemies.get(id);
+    if (!v) return null;
+    return out.set(v.e.pos.x, v.e.pos.y + (v.height + 0.3) * v.e.scale, v.e.pos.z);
+  }
+
+  update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
+    this.time += dt;
+    this.syncEnemies(dt, cam);
+    this.syncProjectiles(dt);
+    this.syncHazards(dt);
+    this.syncNpcs(dt, hero, cam);
+    this.syncItems(dt, cam);
+  }
+}
+void (0 as unknown as World);
