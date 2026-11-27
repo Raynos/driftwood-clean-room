@@ -357,6 +357,10 @@ const descentG = (u: number) => { const f = clamp(u, 0, 1) * DESCENT_N, i = Math
 // =============================================================================================
 
 export const WRECK = { x: -172, z: 52, yaw: 0.9 } as const;
+
+/** standing low-intensity weather cells (used when no front or happening is running) */
+export const LOCAL_STORMWATCH = { x: -212, z: -212, r: 75, i: 0.35 } as const;
+export const LOCAL_MAELSTROM = { x: MAELSTROM.x, z: MAELSTROM.z, r: 95, i: 0.3 } as const;
 /** the Stepping Sands beach the flood sweeps you onto (72 m from the wreck: counts as escaped) */
 export const FLOOD_SWEEP_TO = { x: -108, z: 86 } as const;
 
@@ -830,13 +834,16 @@ export class SetPieces {
     }
 
     // ---- crew
-    G.crew = G.crew.filter((id) => { const e = this.combat.get(id); return !!e && e.alive; });
+    let n = 0;
+    for (let i = 0; i < G.crew.length; i++) { const e = this.combat.get(G.crew[i]); if (e && e.alive) G.crew[n++] = G.crew[i]; }
+    G.crew.length = n;
     if (G.friendly) {
       if (G.crew.length) { for (const id of G.crew) this.despawnTag(this.tagFor(id)); G.crew.length = 0; }
     } else if (G.hostile && dist < GT.spawnR && G.crew.length === 0 && !this.crewSpawned) {
       this.spawnCrew();
     } else if (dist > GT.despawnR) {
-      const calm = G.crew.every((id) => !this.combat.get(id)?.aggro);
+      let calm = true;
+      for (const id of G.crew) if (this.combat.get(id)?.aggro) calm = false;
       if (calm) { for (const id of G.crew) this.despawnTag(this.tagFor(id)); G.crew.length = 0; this.crewSpawned = false; }
     }
 
@@ -897,7 +904,7 @@ export class SetPieces {
     if (Math.abs(ref.y - G.pos.y) > 4) return null;
     this.boardSide = lx >= 0 ? 1 : -1;
     const o = this.promptObj;
-    this.gullToWorld([this.boardSide * GULL.boardSpot[0], GULL.boardSpot[1], GULL.boardSpot[2]], _v);
+    this.gullToWorld(_v.set(this.boardSide * GULL.boardSpot[0], GULL.boardSpot[1], GULL.boardSpot[2]), _v);
     o.pos.x = _v.x; o.pos.y = _v.y; o.pos.z = _v.z;
     return o;
   }
@@ -1208,7 +1215,10 @@ export class SetPieces {
       this.emitM('fling');
     }
     // safety: a boat left in the hole outside a descent (a load mid-way, a swim down) goes to the dock or the rescue spot
-    if (b && D.phase === 'idle' && !D.docked && b.inHole && P.mounted !== b) {
+    if (b && D.phase === 'idle' && !D.docked && b.inHole && P.mounted === b) {
+      // riding a boat in the hole outside a descent (a save loaded mid-ride): finish it at the dock
+      this.land(b);
+    } else if (b && D.phase === 'idle' && !D.docked && b.inHole && P.mounted !== b) {
       if (P.pos.y < CEIL && Math.hypot(P.pos.x - M.x, P.pos.z - M.z) < 70) { D.docked = true; this.pinDocked(b); }
       else { b.allowHoles = false; this.holdBoat(b, false); b.place(BOAT_RESCUE.x, BOAT_RESCUE.z, BOAT_RESCUE.yaw); }
     }
@@ -1359,7 +1369,7 @@ export class SetPieces {
   }
 
   private localBase(x: number, z: number): { x: number; z: number; r: number; i: number } | null {
-    const SW = { x: -212, z: -212, r: 75, i: 0.35 }, ML = { x: MAELSTROM.x, z: MAELSTROM.z, r: 95, i: 0.3 };
+    const SW = LOCAL_STORMWATCH, ML = LOCAL_MAELSTROM;
     const dS = Math.hypot(x - SW.x, z - SW.z), dM = Math.hypot(x - ML.x, z - ML.z);
     if (dS < SW.r + 60 && dS - SW.r <= dM - ML.r) return SW;
     if (dM < ML.r + 60) return ML;
