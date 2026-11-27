@@ -502,8 +502,11 @@ export class Actions {
       this.vmWeapon.mesh.rotation.set(0, Math.PI, 0);
     }
     const c = cam.camera, aspect = c.aspect;
-    const half = Math.tan((c.fov * Math.PI) / 360), z = -0.78;
-    const x = Math.min(0.3, half * aspect * -z * 0.52), y = -half * -z * (aspect < 1 ? 0.42 : 0.6);
+    // on a portrait phone the right thumb's buttons own the bottom-right corner, so the gun rides higher and nearer the middle;
+    // the wide portrait lens also needs it further out or the stock balloons
+    const port = aspect < 0.8;
+    const half = Math.tan((c.fov * Math.PI) / 360), z = port ? -1.08 : -0.78;
+    const x = Math.min(0.3, half * aspect * -z * (port ? 0.4 : 0.52)), y = -half * -z * (port ? 0.26 : aspect < 1 ? 0.42 : 0.6);
     // sway lags behind the look, bob follows the feet
     const dyaw = Math.atan2(Math.sin(cam.yaw - this.lastYaw), Math.cos(cam.yaw - this.lastYaw)), dp = cam.pitch - this.lastPitch;
     this.lastYaw = cam.yaw; this.lastPitch = cam.pitch;

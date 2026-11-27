@@ -272,9 +272,10 @@ export class Vfx {
     this.burst(pos, { type: PT.diamond, n: Math.min(14, 3 + n), color: 0xffd24a, color2: 0xfff0a0, speed: [2, 5], up: 5, life: [0.5, 0.8], size: [0.09, 0.15], sizeEnd: 0.05, gravity: 16 });
   }
   muzzle(pos: THREE.Vector3, dir: THREE.Vector3, color = 0xffd88a, k = 1): void {
-    this.p(PT.star, pos.x + dir.x * 0.2, pos.y + dir.y * 0.2, pos.z + dir.z * 0.2, 0, 0, 0, 0.08, 0xffffff, 0.9 * k, 0.3);
-    this.burst(pos, { type: PT.streak, n: Math.round(7 * k), color, color2: 0xffffff, speed: [8, 22], dir, spread: 0.35 * k, life: [0.06, 0.16], size: [0.08, 0.14] });
-    this.burst(pos, { type: PT.puff, n: Math.round(4 * k), color: 0xe8e8f0, speed: [1, 3], dir, spread: 0.6, life: [0.35, 0.7], size: [0.15, 0.32 * k], sizeEnd: 0.03, drag: 3, additive: false });
+    // flash sizes are tuned for first person, a metre or two from the lens: small, hot, gone in a blink
+    this.p(PT.star, pos.x + dir.x * 0.25, pos.y + dir.y * 0.25, pos.z + dir.z * 0.25, 0, 0, 0, 0.07, color, 0.3 + 0.12 * k, 0.12);
+    this.burst(pos, { type: PT.streak, n: Math.round(7 * k), color, color2: 0xffffff, speed: [8, 22], dir, spread: 0.35 * k, life: [0.06, 0.16], size: [0.06, 0.11] });
+    this.burst(pos, { type: PT.puff, n: Math.round(3 * k), color: 0xe8e8f0, speed: [2, 5], dir, spread: 0.5, life: [0.3, 0.55], size: [0.06, 0.12 + 0.04 * k], sizeEnd: 0.02, drag: 3, additive: false });
   }
   spark(pos: { x: number; y: number; z: number }, color: number, n = 6, speed = 5): void {
     this.burst(pos, { type: PT.streak, n, color, color2: 0xffffff, speed: [speed * 0.4, speed], life: [0.12, 0.3], size: [0.07, 0.14], gravity: 6, drag: 2 });

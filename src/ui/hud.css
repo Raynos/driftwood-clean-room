@@ -134,6 +134,7 @@
 .touch.land .tg, .touch.land .boss { top: calc(var(--st) + var(--s) * 12px); }
 .touch.land .tg .bar { width: calc(var(--s) * 200px); }
 .touch.land .toasts { top: calc(var(--st) + var(--s) * 62px); }
+.touch.port .loot { top: calc(var(--st) + var(--s) * 168px); bottom: auto; }
 .touch.land .loot { right: calc(var(--sr) + var(--s) * 12px); top: calc(var(--st) + var(--s) * 56px); bottom: auto; }
 
 /* ---------------------------------------------------------------- desktop */
