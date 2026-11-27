@@ -1,0 +1,158 @@
+// Set pieces, quest objects, tide bells, signs, campfires and the bounty board.
+// Collectibles (bottles, shells, vistas, caches) live in collectibles.ts.
+
+import type { InteractDef } from '../types';
+
+const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
+
+// ---- main quest set pieces ---------------------------------------------------------------
+
+const MAIN_OBJECTS: InteractDef[] = [
+  // mq02: three planks on Driftwood's beaches and the sailcloth in the gull nest on the lookout
+  { id: 'plank_1', kind: 'pickup', at: [-111, 100, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_2', kind: 'pickup', at: [-76, 63, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_3', kind: 'pickup', at: [-94, 122, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  {
+    id: 'sailcloth_nest', kind: 'questItem', at: [-91, 82, 'land'], prompt: 'Take', give: [{ item: 'sailcloth' }],
+    visibleWhen: { active: 'mq02_boat' }, toast: 'You pry the sailcloth out of the nest. The gull is furious.', data: { model: 'gullNest' },
+  },
+  // mq04: tide bells (the Stepping Sands one is the quest's) and the captain's chest in the Marigold
+  {
+    id: 'bell_sands', kind: 'tideBell', at: [-126, 81, 'tidal'], prompt: 'Ring', radius: 2.5,
+    enabledWhen: { items: ['tideBell'] }, deny: 'The bell has no clapper. Keeper Fitch might have one.',
+  },
+  {
+    id: 'chest_marigold', kind: 'chest', at: [-172, 52, 'tidal'], prompt: 'Open', radius: 2,
+    enabledWhen: { killed: 'rustjaw' }, deny: 'Bosun Rustjaw is still guarding the hold.',
+    give: [{ item: 'lens' }, { item: 'breather' }, { item: 'shardWreck' }], dollars: 60,
+    toast: 'The Stormglass Lens, a Brass Breather... and a shard of something old. It pulls toward the sea.',
+    data: { model: 'captainsChest' },
+  },
+  // mq05: the lighthouse lamp (at the tower door; the lead may move it to the lamp room)
+  {
+    id: 'lighthouse_lamp', kind: 'lamp', at: [-125, -135, 'land'], prompt: 'Set the lens', radius: 2.5,
+    enabledWhen: { active: 'mq05_lamp', items: ['lens'] }, deny: 'The great lamp is dark. It needs a lens.',
+    take: [{ item: 'lens' }], flags: ['lighthouse_lit'], emit: 'lighthouse:lit',
+    toast: 'The lamp blazes! The beam swings round... and stops, pointing at the Crown Stones.', data: { model: 'lighthouseLamp' },
+  },
+  // mq06: four ghost-net anchors on the Coral Gardens shelf around Halo Atoll (-8..-20)
+  ...([[122, 105], [76, 158], [25, 105], [73, 51]] as const).map(([x, z], i): InteractDef => ({
+    id: `net_${i + 1}`, kind: 'net', at: [x, z, 'shelf'], prompt: 'Cut', radius: 2.5,
+    enabledWhen: { active: 'mq06_skimmer' }, deny: 'Old ghost net, anchored fast. Best leave it for now.',
+    visibleWhen: { notDone: 'mq06_skimmer' }, toast: i === 3 ? undefined : 'Snip! The net sags.',
+  })),
+  // mq08: three great lanterns in the Dry Deep
+  {
+    id: 'beacon_falls', kind: 'lamp', at: [-140, -10, 'deep'], prompt: 'Light', radius: 3, enabledWhen: { active: 'mq08_beacons' },
+    deny: 'A great lantern, cold and dark. Elder Lumen knows how to light it.', flags: ['beacon_falls'],
+    toast: 'The lantern at Glasswater Falls roars alight!', data: { name: 'Glasswater Lantern', model: 'greatLantern' },
+  },
+  {
+    id: 'beacon_kelp', kind: 'lamp', at: [-150, -150, 'deep'], prompt: 'Light', radius: 3, enabledWhen: { active: 'mq08_beacons' },
+    deny: 'A great lantern, cold and dark. Elder Lumen knows how to light it.', flags: ['beacon_kelp'],
+    toast: 'The lantern in the Standing Kelp roars alight!', data: { name: 'Kelpwood Lantern', model: 'greatLantern' },
+  },
+  {
+    id: 'beacon_dunes', kind: 'lamp', at: [-15, 170, 'deep'], prompt: 'Light', radius: 3, enabledWhen: { active: 'mq08_beacons' },
+    deny: 'A great lantern, cold and dark. Elder Lumen knows how to light it.', flags: ['beacon_dunes'],
+    toast: 'The lantern on the Shell Dunes roars alight!', data: { name: 'Dune Lantern', model: 'greatLantern' },
+  },
+  // mq11: the Ember Heart appears in the caldera when Cindermaw dies; the forge at Emberroot
+  {
+    id: 'ember_heart', kind: 'questItem', at: [213, 5, 'land'], prompt: 'Take', radius: 2.5, give: [{ item: 'emberHeart' }],
+    visibleWhen: { killed: 'emberTyrant', active: 'mq11_ember' }, toast: "The Ember Heart. It's warm, and it beats.", data: { model: 'emberHeart' },
+  },
+  {
+    id: 'forge_emberroot', kind: 'forge', at: [165, 22, 'deep'], prompt: 'Feed the forge', radius: 3,
+    enabledWhen: { active: 'mq11_ember', items: ['emberHeart'] }, deny: 'The forge is banked low. Brakka needs a heart for it.',
+    take: [{ item: 'emberHeart' }], give: [{ item: 'pressureLamp' }], flags: ['forge_lit'],
+    toast: 'The forge roars white! Brakka hammers out a Pressure Lamp.', data: { model: 'forge' },
+  },
+  // mq13: the Throne of Tides
+  {
+    id: 'throne_tides', kind: 'throne', at: [0, 0, 'deep'], prompt: 'Set the shards', radius: 4,
+    enabledWhen: { active: 'mq13_crown', items: SHARDS }, deny: 'Three hollows in the stone, each the shape of a shard.',
+    take: SHARDS.map((item) => ({ item })), flags: ['crown_set'], emit: 'crown:set',
+    toast: 'The shards lock together. The Tide Crown is whole... and something below opens its eyes.', data: { model: 'throne' },
+  },
+];
+
+// ---- tide bells elsewhere ------------------------------------------------------------------
+
+const BELLS: InteractDef[] = [
+  { id: 'bell_atoll', kind: 'tideBell', at: [70, 105, 'land'], prompt: 'Ring', radius: 2.5, enabledWhen: { items: ['tideBell'] }, deny: 'The bell has no clapper. Keeper Fitch might have one.', onPad: true },
+  { id: 'bell_lastlight', kind: 'tideBell', at: [224, 224, 'land'], prompt: 'Ring', radius: 2.5, enabledWhen: { items: ['tideBell'] }, deny: 'The bell has no clapper. Keeper Fitch might have one.' },
+  { id: 'bell_stiltwick', kind: 'tideBell', at: [-226, 2, 'land'], prompt: 'Ring', radius: 2.5, enabledWhen: { items: ['tideBell'] }, deny: 'The bell has no clapper. Keeper Fitch might have one.', onPad: true },
+];
+
+// ---- side quest objects ----------------------------------------------------------------------
+
+const SIDE_OBJECTS: InteractDef[] = [
+  // Gerald Is Missing
+  { id: 'clue_gerald_1', kind: 'questItem', at: [-212, 192, 'land'], prompt: 'Inspect', visibleWhen: { active: 'sq_gerald' }, toast: 'Tiny, dignified footprints, heading east into the surf.' },
+  { id: 'clue_gerald_2', kind: 'questItem', at: [-136, 70, 'tidal'], prompt: 'Inspect', visibleWhen: { step: ['sq_gerald', 1] }, toast: 'A sandcastle. Crab-built. Its tiny flag points toward Castaway Camp.' },
+  // Race the Tide: stilt-oysters on the reef, bared only at low tide
+  ...([[-212, -24], [-238, -24], [-213, 16]] as const).map(([x, z], i): InteractDef => ({
+    id: `oyster_${i + 1}`, kind: 'pickup', at: [x, z, 'tidal'], prompt: 'Pick', give: [{ item: 'pearl' }],
+    visibleWhen: { step: ['sq_tide_race', 1] }, toast: 'A stilt-oyster! With a pearl inside.',
+  })),
+  // Ghost Light: Amos's lantern, only there at night
+  { id: 'amos_lantern', kind: 'questItem', at: [-121, -90, 'land'], prompt: 'Take', visibleWhen: { active: 'sq_ghost', night: true }, toast: 'The lantern is ice cold. Somewhere behind you, someone sighs.' },
+  // The Long Breath: pearl buoys at three depths on the Halo shelf
+  ...([[26, 132], [27, 145], [72, 169]] as const).map(([x, z], i): InteractDef => ({
+    id: `buoy_${i + 1}`, kind: 'questItem', at: [x, z, 'shelf'], prompt: 'Touch', radius: 2.5, visibleWhen: { active: 'sq_dive' }, data: { model: 'buoy' },
+  })),
+  // Clam Jam: giant clams on the Coral Gardens shelf
+  ...([[30, 71], [42, 148], [113, 135], [112, 74], [96, 150]] as const).map(([x, z], i): InteractDef => ({
+    id: `clam_${i + 1}`, kind: 'pickup', at: [x, z, 'shelf'], prompt: 'Pry open', give: [{ item: 'pearl' }],
+    visibleWhen: { active: 'sq_pearls' }, toast: 'The clam yawns. You take the pearl before it changes its mind.', data: { model: 'giantClam' },
+  })),
+  // Glow Up: wild glowcaps in the Dry Deep
+  ...([[-110, -30], [-170, -10], [-43, 149], [6, 185], [-132, 129], [-49, 60]] as const).map(([x, z], i): InteractDef => ({
+    id: `glowcap_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Pick', give: [{ item: 'glowcap' }],
+    visibleWhen: { active: 'sq_glowcaps' }, data: { model: 'glowcap' },
+  })),
+  // Afraid of the Dark
+  { id: 'clue_dim_1', kind: 'questItem', at: [-167, -134, 'deep'], prompt: 'Search', visibleWhen: { active: 'sq_dim' }, toast: 'Scorched kelp. Something small and warm rolled east, toward the Drowned Fleet.' },
+  { id: 'clue_dim_2', kind: 'questItem', at: [40, -100, 'deep'], prompt: 'Search', visibleWhen: { step: ['sq_dim', 1] }, toast: 'Tiny glowing footprints. And big, heavy, coral ones. Something picked the spark up.' },
+  // X Marks the Spot (Skull Cove)
+  {
+    id: 'skull_map', kind: 'sign', at: [91, -66, 'land'], prompt: 'Read', onPad: true,
+    data: { text: "SKULL COVE. KEEP OUT. Scratched underneath: 'one by the tide, one by the bones, one by the sky'." },
+  },
+  { id: 'lever_skull_1', kind: 'lever', at: [97, -56, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_1'], toast: 'Clunk. Something deep in the rock goes clunk too.' },
+  { id: 'lever_skull_2', kind: 'lever', at: [86, -75, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_2'], toast: 'Clunk. Somewhere, gravel trickles.' },
+  { id: 'lever_skull_3', kind: 'lever', at: [108, -59, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_3'], toast: 'Clunk. A deep grinding sound, from the cove.' },
+  { id: 'door_skull', kind: 'door', at: [94, -72, 'land'], prompt: 'Open', enabledWhen: { flags: ['lever_skull_1', 'lever_skull_2', 'lever_skull_3'] }, deny: 'Locked tight. Three levers somewhere must open it.', flags: ['door_skull_open'], toast: 'The vault door grinds open.' },
+  { id: 'chest_skull', kind: 'chest', at: [90, -73, 'land'], prompt: 'Open', visibleWhen: { flag: 'door_skull_open' }, dollars: 200, give: [{ item: 'pearl', count: 3 }], toast: 'Corsair gold! And pearls. And a very old sandwich.' },
+  // Lightning in a Bottle: stormglass in the quarry
+  ...([[195, -200], [210, -215], [187, -215], [204, -190], [215, -205]] as const).map(([x, z], i): InteractDef => ({
+    id: `stormglass_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Chip off', give: [{ item: 'stormglass' }],
+    visibleWhen: { active: 'sq_quarry' }, data: { model: 'stormglass' },
+  })),
+];
+
+// ---- towns: signs, campfires, the bounty board -----------------------------------------------
+
+const sign = (id: string, x: number, z: number, kind: 'land' | 'deep', text: string, onPad = true): InteractDef =>
+  ({ id, kind: 'sign', at: [x, z, kind], prompt: 'Read', onPad, data: { text } });
+
+const TOWN: InteractDef[] = [
+  { id: 'board_camp', kind: 'bountyBoard', at: [-65, 103, 'land'], prompt: 'Bounties', radius: 2, onPad: true },
+  { id: 'campfire_camp', kind: 'campfire', at: [-70, 105, 'land'], prompt: 'Rest', safe: 'camp', radius: 2.5, onPad: true },
+  { id: 'campfire_port', kind: 'campfire', at: [3, -202, 'land'], prompt: 'Rest', safe: 'port', radius: 2.5, onPad: true },
+  { id: 'campfire_stiltwick', kind: 'campfire', at: [-226, -6, 'land'], prompt: 'Rest', safe: 'stiltwick', radius: 2.5, onPad: true },
+  { id: 'campfire_lanternroot', kind: 'campfire', at: [-82, 98, 'deep'], prompt: 'Rest', safe: 'lanternroot', radius: 2.5, onPad: true },
+  sign('sign_camp', -64, 108, 'land', "CASTAWAY CAMP. Pop: 2, plus crabs. Fire's free, kettle's on, bounty board's right there."),
+  sign('sign_port', 0, -186, 'land', 'PORT BARNACLE. A Free Port. Mooring fees apply. Mooring fees ALWAYS apply. -- The Harbourmaster'),
+  sign('sign_stiltwick', -219, 2, 'land', 'STILTWICK. Mind the gaps. Mind the gulls. Mind Granny Wren.'),
+  sign('sign_lighthouse', -124, -94, 'land', 'LIGHTHOUSE ROCK. Private. Keeper grumpy. Knock loudly. Wait. Knock again.', false),
+  sign('sign_ember', 150, 25, 'land', 'EMBERPEAK. Warning: hot. Very hot. No, hotter than that.'),
+  sign('sign_atoll', 72, 107, 'land', "HALO ATOLL. Bell for tide use only. Not for 'ringing for fun', Teo."),
+  sign('sign_mossback', -3, 175, 'land', 'MOSSBACK ISLE. Please do not feed the plants. The plants will feed themselves.'),
+  sign('sign_lastlight', 228, 225, 'land', "LAST LIGHT. Beyond here: dark water. Ring the bell if you're lost. Somebody might come.", false),
+  sign('sign_lanternroot', -74, 100, 'deep', 'LANTERNROOT. Welcome, sky-walkers! Please wipe the sea off your feet.'),
+  sign('sign_forge', 160, 28, 'deep', 'EMBERROOT FORGE. Knock. If nobody answers, knock harder. Brakka is deaf in the anvil ear.'),
+];
+
+export const INTERACTABLES: InteractDef[] = [...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN];

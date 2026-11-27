@@ -1,0 +1,456 @@
+// Happenings runtime: picks a suitable event every few minutes, runs it, pays out.
+// Content (names, sites, courses) lives in content/happenings.ts.
+
+import { Vector3 } from 'three';
+import type { HappeningView, SimContext } from '../api';
+import { questXp } from '../../data/balance';
+import type { ItemId } from '../../data/items';
+import { bossById, rosterById, type EnemyId } from '../../data/roster';
+import { CEIL } from '../../world/layout';
+import { HAPPENINGS } from './content/happenings';
+import { hintFor, spotProblem } from './positions';
+import type { At, HappeningDef, HappeningSite, InteractDef } from './types';
+
+/** What the runner needs from the quest system. */
+export interface HappeningHost {
+  readonly ctx: SimContext;
+  toast(text: string, kind?: 'info' | 'good' | 'warn' | 'loot' | 'title'): void;
+  grant(xp: number, dollars: number, items: readonly { item: ItemId; count?: number }[]): void;
+  /** move a dynamic interactable (the whale cache) */
+  place(id: string, x: number, y: number, z: number): void;
+  setUsed(id: string, used: boolean): void;
+  /** the galeRider side quest is active (storms spawn the rider below level 19 too) */
+  wantsRider(): boolean;
+}
+
+export interface RaceRing { x: number; y: number; z: number; r: number; passed: boolean }
+export interface WhaleState {
+  /** current whale position (body centre) and heading */
+  x: number; y: number; z: number; dirX: number; dirZ: number;
+  /** straight path it swims along */
+  path: { ax: number; az: number; bx: number; bz: number; y: number };
+  /** 0..1 along the path */
+  t: number;
+  singing: boolean;
+  /** where it sang: the cache lies on the ground below */
+  cache: { x: number; y: number; z: number } | null;
+}
+
+const FIRST_DELAY = 150;
+const RETRY = 20;
+const STORM_R = 85;
+const STORM_SPEED = 2.2;
+const STORM_INSIDE_NEED = 40;
+const RACE_RING_R = 7;
+const RING_Y = 1.5;
+const WHALE_Y = -112;
+const WHALE_SWIM = 60;
+const WHALE_SING_AT = 0.45;
+export const WHALE_CACHE_ID = 'whale_cache';
+const TAG = (id: string) => `hap:${id}`;
+
+interface Run {
+  def: HappeningDef;
+  site: HappeningSite;
+  t: number;
+  x: number; z: number; r: number;
+  progress: number;
+  // combat
+  ids: Set<number>;
+  wave: number;
+  killed: number;
+  total: number;
+  // storm
+  vx: number; vz: number;
+  inside: number;
+  riderId: number | null;
+  riderDead: boolean;
+  // race
+  rings: RaceRing[];
+  ring: number;
+  // dig
+  dig: Set<string>;
+  dug: number;
+  // whale
+  whale: WhaleState | null;
+  found: boolean;
+}
+
+const lvlClamp = (l: number, band: [number, number]) => Math.max(band[0], Math.min(band[1], l));
+const isFlyer = (id: EnemyId) => {
+  const r = rosterById(id);
+  const h = r ? r.habitat : bossById(id)?.habitat;
+  return h === 'air' || h === 'deepair';
+};
+
+export class HappeningRunner {
+  view: HappeningView | null = null;
+  private run: Run | null = null;
+  private cooldown = FIRST_DELAY;
+  private stormFade = 0;
+  private readonly tmp = new Vector3();
+
+  constructor(private host: HappeningHost) {}
+
+  private get ctx() { return this.host.ctx; }
+
+  /** Dig spots and the whale cache: hidden until a happening shows them. */
+  static dynamicDefs(): InteractDef[] {
+    const out: InteractDef[] = [];
+    for (const d of HAPPENINGS) {
+      if (d.type !== 'dig') continue;
+      for (const s of d.sites) (s.spots ?? []).forEach((at, i) => out.push({ id: `dig_${s.id}_${i + 1}`, kind: 'chest', at, prompt: 'Dig', happening: true, data: { model: 'digSpot' } }));
+    }
+    // placeholder spot; moved under the whale when it sings
+    out.push({ id: WHALE_CACHE_ID, kind: 'chest', at: [-40, -64, 'deep'], prompt: 'Open', happening: true, data: { model: 'whaleCache' } });
+    return out;
+  }
+
+  get active(): boolean { return this.run !== null; }
+  get activeId(): string | null { return this.run?.def.id ?? null; }
+
+  /** dynamic interactable currently shown */
+  shows(id: string): boolean {
+    const r = this.run;
+    if (!r) return false;
+    if (id === WHALE_CACHE_ID) return !!r.whale?.cache && !r.found;
+    return r.dig.has(id);
+  }
+
+  raceRings(): readonly RaceRing[] | null { return this.run?.def.type === 'race' ? this.run.rings : null; }
+  nextRing(): number { return this.run?.def.type === 'race' ? this.run.ring : -1; }
+  whale(): WhaleState | null { return this.run?.whale ?? null; }
+
+  // ---- choosing ----------------------------------------------------------------------------
+
+  private playerLayer(): 'surface' | 'deep' {
+    const p = this.ctx.player.pos;
+    return this.ctx.world.layerAt(p.x, p.y, p.z) === 'deep' ? 'deep' : 'surface';
+  }
+
+  private level(): number { return this.ctx.progress.sheet.level; }
+
+  /** sites of a happening that suit the player right now, nearest first */
+  candidates(def: HappeningDef, force = false): HappeningSite[] {
+    const ctx = this.ctx, env = ctx.world.env, lvl = this.level();
+    if (!force) {
+      const layer = this.playerLayer();
+      if (def.layer !== 'any' && def.layer !== layer) return [];
+      if (def.night && !env.isNight) return [];
+      if (def.needsLowTide && !(env.lowness > 0.7 && env.lowRemaining > 40)) return [];
+      if (def.needsItem && !ctx.progress.has(def.needsItem)) return [];
+      if (def.minLevel && lvl < def.minLevel) return [];
+      if (def.type === 'race' && ctx.player.mode !== 'sail') return [];
+    }
+    const p = ctx.player.pos;
+    const layer = this.playerLayer();
+    const out: { s: HappeningSite; d: number }[] = [];
+    for (const s of def.sites) {
+      if (!force && (lvl < s.band[0] - 1 || lvl > s.band[1] + 4)) continue;
+      let d = 0;
+      if (s.at) {
+        if (!force && (s.at[2] === 'deep') !== (layer === 'deep')) continue;
+        d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
+        if (!force && d > 150) continue;
+      } else if (s.rings) {
+        d = Math.hypot(s.rings[0][0] - p.x, s.rings[0][1] - p.z);
+        if (!force && d > 200) continue;
+      }
+      out.push({ s, d });
+    }
+    out.sort((a, b) => a.d - b.d);
+    return out.map((o) => o.s);
+  }
+
+  private pick(): boolean {
+    const opts: { def: HappeningDef; site: HappeningSite }[] = [];
+    for (const def of HAPPENINGS) {
+      const c = this.candidates(def);
+      if (c.length) opts.push({ def, site: c[0] });
+    }
+    if (!opts.length) return false;
+    const o = opts[Math.floor(this.ctx.rand() * opts.length) % opts.length];
+    return this.begin(o.def, o.site);
+  }
+
+  /** Start a happening by id (debug, tests, set pieces). Ignores timing/suitability unless `strict`. */
+  start(id: string, siteId?: string, strict = false): boolean {
+    const def = HAPPENINGS.find((h) => h.id === id);
+    if (!def) return false;
+    if (this.run) this.end(false, true);
+    const c = this.candidates(def, !strict);
+    const site = siteId ? def.sites.find((s) => s.id === siteId) : c[0];
+    if (!site) return false;
+    return this.begin(def, site);
+  }
+
+  private begin(def: HappeningDef, site: HappeningSite): boolean {
+    const ctx = this.ctx, p = ctx.player.pos;
+    const run: Run = {
+      def, site, t: 0, x: p.x, z: p.z, r: 40, progress: 0,
+      ids: new Set(), wave: 0, killed: 0, total: (def.waves ?? 1) * (def.perWave ?? 0),
+      vx: 0, vz: 0, inside: 0, riderId: null, riderDead: false,
+      rings: [], ring: 0, dig: new Set(), dug: 0, whale: null, found: false,
+    };
+    if (site.at) { run.x = site.at[0]; run.z = site.at[1]; }
+    this.run = run;
+    switch (def.type) {
+      case 'storm': {
+        const a = ctx.rand() * Math.PI * 2;
+        run.x = clampCube(p.x + Math.cos(a) * 150);
+        run.z = clampCube(p.z + Math.sin(a) * 150);
+        const dx = p.x - run.x, dz = p.z - run.z, d = Math.hypot(dx, dz) || 1;
+        run.vx = (dx / d) * STORM_SPEED; run.vz = (dz / d) * STORM_SPEED;
+        run.r = STORM_R;
+        const s = ctx.world.env.storm;
+        s.active = true; s.x = run.x; s.z = run.z; s.r = STORM_R; s.intensity = 0;
+        this.stormFade = 0;
+        if (this.level() > 18 || this.host.wantsRider()) {
+          const e = ctx.combat.spawn('galeRider', run.x, 30, run.z, { level: 20, tag: TAG(def.id), aggro: false, leash: 200 });
+          run.riderId = e.id;
+          run.ids.add(e.id);
+        }
+        break;
+      }
+      case 'ghosts': case 'raid': case 'swarm':
+        run.r = 30;
+        this.spawnWave(run);
+        break;
+      case 'dig':
+        run.r = 18;
+        (site.spots ?? []).forEach((_, i) => { const id = `dig_${site.id}_${i + 1}`; run.dig.add(id); this.host.setUsed(id, false); });
+        break;
+      case 'race': {
+        run.rings = (site.rings ?? []).map(([x, z]) => ({ x, y: RING_Y, z, r: RACE_RING_R, passed: false }));
+        run.x = run.rings[0]?.x ?? p.x; run.z = run.rings[0]?.z ?? p.z; run.r = 60;
+        break;
+      }
+      case 'whale': {
+        const a = ctx.rand() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        const ax = clampCube(p.x - c * 180), az = clampCube(p.z - s * 180);
+        const bx = clampCube(p.x + c * 180), bz = clampCube(p.z + s * 180);
+        run.whale = { x: ax, y: WHALE_Y, z: az, dirX: c, dirZ: s, path: { ax, az, bx, bz, y: WHALE_Y }, t: 0, singing: false, cache: null };
+        run.r = 60;
+        this.host.setUsed(WHALE_CACHE_ID, false);
+        break;
+      }
+    }
+    this.refreshView();
+    ctx.bus.emit('happening:start', { id: def.id });
+    ctx.bus.emit('sfx', { name: def.type === 'storm' ? 'thunder' : 'quest_start' });
+    this.host.toast(`${def.name}! ${def.text.replace('{site}', site.name)}`, 'info');
+    return true;
+  }
+
+  private spawnWave(run: Run): void {
+    const ctx = this.ctx, site = run.site;
+    const n = run.def.perWave ?? 3;
+    const kinds = site.enemies ?? ['sandCrab'];
+    const lvl = lvlClamp(this.level(), site.band);
+    const at = site.at!;
+    for (let i = 0; i < n; i++) {
+      const id = kinds[(run.wave * n + i) % kinds.length];
+      const a = (i / n) * Math.PI * 2 + ctx.rand() * 0.8;
+      const rad = 6 + ctx.rand() * 6;
+      let x = at[0] + Math.cos(a) * rad, z = at[1] + Math.sin(a) * rad;
+      const probe: At = [x, z, at[2]];
+      if (spotProblem(ctx.world, probe) && at[2] !== 'deep') { x = at[0]; z = at[1]; }
+      let y = ctx.world.groundAt(x, z, hintFor(at[2]));
+      if (isFlyer(id)) y += 7;
+      const e = ctx.combat.spawn(id, x, y, z, { level: lvl, tag: TAG(run.def.id), aggro: true, leash: 45 });
+      run.ids.add(e.id);
+    }
+    run.wave++;
+  }
+
+  // ---- events ------------------------------------------------------------------------------
+
+  onDeath(enemyId: number): void {
+    const run = this.run;
+    if (!run || !run.ids.has(enemyId)) return;
+    run.ids.delete(enemyId);
+    if (run.def.type === 'storm') {
+      if (enemyId === run.riderId) run.riderDead = true;
+    } else {
+      run.killed++;
+      if (run.ids.size === 0) {
+        if (run.wave < (run.def.waves ?? 1)) this.spawnWave(run);
+        else run.progress = 1;
+      }
+    }
+    this.refreshView();
+    if (run.progress >= 1 || run.riderDead) this.end(true);
+  }
+
+  /** a dynamic interactable was used; returns true if it belonged to the running happening */
+  use(id: string): boolean {
+    const run = this.run;
+    if (!run) return false;
+    if (run.dig.has(id)) {
+      run.dig.delete(id);
+      run.dug++;
+      this.host.setUsed(id, true);
+      const lvl = this.level();
+      this.host.grant(0, 8 + 3 * lvl, this.ctx.rand() < 0.35 ? [{ item: 'pearl' }] : []);
+      this.host.toast('Treasure! Sand dollars, and sand in your boots.', 'loot');
+      run.progress = run.dug / (run.dug + run.dig.size);
+      this.refreshView();
+      if (run.dig.size === 0) this.end(true);
+      return true;
+    }
+    if (id === WHALE_CACHE_ID && run.whale?.cache && !run.found) {
+      run.found = true;
+      this.host.setUsed(id, true);
+      this.host.grant(0, 0, [{ item: 'glowcap', count: 2 }, { item: 'pearl', count: 2 }]);
+      run.progress = 1;
+      this.end(true);
+      return true;
+    }
+    return false;
+  }
+
+  // ---- per frame ---------------------------------------------------------------------------
+
+  step(dt: number): void {
+    const ctx = this.ctx;
+    // storms fade out after their happening ends
+    if (this.stormFade > 0) {
+      const s = ctx.world.env.storm;
+      this.stormFade -= dt;
+      s.intensity = Math.max(0, s.intensity - dt / 8);
+      if (this.stormFade <= 0 || s.intensity <= 0) { s.active = false; s.intensity = 0; this.stormFade = 0; }
+    }
+    const run = this.run;
+    if (!run) {
+      this.cooldown -= dt;
+      if (this.cooldown <= 0) {
+        this.cooldown = RETRY;
+        if (!ctx.combat.activeBoss && ctx.player.alive) this.pick();
+      }
+      return;
+    }
+    run.t += dt;
+    const p = ctx.player.pos, env = ctx.world.env;
+    switch (run.def.type) {
+      case 'storm': {
+        run.x = clampCube(run.x + run.vx * dt);
+        run.z = clampCube(run.z + run.vz * dt);
+        const s = env.storm, dur = run.def.duration;
+        s.active = true; s.x = run.x; s.z = run.z; s.r = run.r;
+        s.intensity = Math.min(1, run.t / 20, Math.max(0, (dur - run.t) / 15));
+        const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > CEIL;
+        if (inside) run.inside += dt;
+        run.progress = run.riderId !== null ? (run.riderDead ? 1 : 0) : Math.min(1, run.inside / STORM_INSIDE_NEED);
+        if (run.progress >= 1) { this.end(true); return; }
+        break;
+      }
+      case 'ghosts':
+        if (!env.isNight) { this.end(false); return; }
+        break;
+      case 'dig':
+        if (env.lowness < 0.2) { this.end(false); return; }
+        break;
+      case 'race': {
+        const ring = run.rings[run.ring];
+        if (ring && Math.hypot(p.x - ring.x, p.z - ring.z) < ring.r && Math.abs(p.y - ring.y) < 6) {
+          ring.passed = true;
+          run.ring++;
+          ctx.bus.emit('sfx', { name: run.ring >= run.rings.length ? 'quest_done' : 'quest_step', pos: this.tmp.set(ring.x, ring.y, ring.z) });
+          run.progress = run.ring / run.rings.length;
+          if (run.ring >= run.rings.length) { this.end(true); return; }
+          const nx = run.rings[run.ring];
+          run.x = nx.x; run.z = nx.z;
+        }
+        break;
+      }
+      case 'whale': {
+        const w = run.whale!;
+        w.t = Math.min(1, run.t / WHALE_SWIM);
+        w.x = w.path.ax + (w.path.bx - w.path.ax) * w.t;
+        w.z = w.path.az + (w.path.bz - w.path.az) * w.t;
+        w.singing = w.t >= WHALE_SING_AT && w.t < WHALE_SING_AT + 0.12;
+        if (!w.cache && w.t >= WHALE_SING_AT) {
+          const c = findDeepGround(ctx, w.x, w.z) ?? findDeepGround(ctx, p.x, p.z) ?? { x: p.x, z: p.z };
+          const y = ctx.world.groundAt(c.x, c.z, -100);
+          w.cache = { x: c.x, y, z: c.z };
+          this.host.place(WHALE_CACHE_ID, c.x, y, c.z);
+          run.x = c.x; run.z = c.z; run.r = 12;
+          ctx.bus.emit('sfx', { name: 'geyser', pos: this.tmp.set(w.x, w.y, w.z) });
+          this.host.toast('The whale sings! Something drifts down to the sand below it.', 'info');
+        }
+        break;
+      }
+    }
+    if (run.t >= run.def.duration) { this.end(false); return; }
+    this.refreshView();
+  }
+
+  private refreshView(): void {
+    const run = this.run;
+    if (!run) { this.view = null; return; }
+    const v = this.view ?? (this.view = { id: '', name: '', text: '', x: 0, z: 0, r: 0, remaining: 0, progress: 0 });
+    v.id = run.def.id;
+    v.name = run.def.name;
+    v.text = run.def.text.replace('{site}', run.site.name);
+    v.x = run.x; v.z = run.z; v.r = run.r;
+    v.remaining = Math.max(0, run.def.duration - run.t);
+    v.progress = run.total > 0 && run.def.type !== 'storm' ? run.killed / run.total : run.progress;
+  }
+
+  /** end the running happening; `silent` skips rewards and toasts (deserialize, restarts) */
+  end(success: boolean, silent = false): void {
+    const run = this.run;
+    if (!run) return;
+    this.run = null;
+    this.view = null;
+    const ctx = this.ctx;
+    ctx.combat.clearTag(TAG(run.def.id));
+    for (const id of run.dig) this.host.setUsed(id, true);
+    if (run.def.type === 'storm') this.stormFade = 8;
+    this.cooldown = 180 + ctx.rand() * 120;
+    if (silent) {
+      if (run.def.type === 'storm') { ctx.world.env.storm.active = false; ctx.world.env.storm.intensity = 0; this.stormFade = 0; }
+      return;
+    }
+    ctx.bus.emit('happening:end', { id: run.def.id, success });
+    if (success) {
+      const lvl = this.level();
+      const items: { item: ItemId; count?: number }[] = [];
+      switch (run.def.type) {
+        case 'storm': items.push({ item: 'stormglass' }); break;
+        case 'ghosts': items.push({ item: 'ghostRope' }); break;
+        case 'raid': items.push({ item: 'gingerFizz' }); break;
+        case 'swarm': items.push({ item: 'coconut', count: 2 }); break;
+        case 'race': items.push({ item: 'bubbleweed' }); break;
+        default: break;
+      }
+      this.host.grant(Math.round(questXp(lvl) * 0.25), 25 + 10 * lvl, items);
+      ctx.bus.emit('sfx', { name: 'quest_done' });
+      this.host.toast(run.def.successText, 'good');
+    } else {
+      ctx.bus.emit('sfx', { name: 'ui_deny' });
+      this.host.toast(run.def.failText, 'warn');
+    }
+  }
+
+  serialize(): { cooldown: number } { return { cooldown: Math.round(this.cooldown) }; }
+  deserialize(d: { cooldown?: unknown } | undefined): void {
+    this.end(false, true);
+    this.cooldown = typeof d?.cooldown === 'number' && isFinite(d.cooldown) ? Math.max(30, d.cooldown) : FIRST_DELAY;
+  }
+}
+
+function clampCube(v: number): number { return Math.max(-235, Math.min(235, v)); }
+
+/** a dry, flat Dry Deep spot near (x, z), or null */
+function findDeepGround(ctx: SimContext, x: number, z: number): { x: number; z: number } | null {
+  for (let r = 0; r <= 30; r += 3) {
+    const n = Math.max(1, r * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const px = Math.round(x + r * Math.cos(a)), pz = Math.round(z + r * Math.sin(a));
+      if (!spotProblem(ctx.world, [px, pz, 'deep'])) return { x: px, z: pz };
+    }
+  }
+  return null;
+}
