@@ -1,0 +1,633 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { initPhysics, Physics } from '../src/game/physics';
+import { emptyIntent, PlayerController } from '../src/game/player';
+import { Systems, type SaveStorage } from '../src/game/systems';
+import {
+  BOAT_RESCUE, FLOOD_SWEEP_TO, GULL, GULL_ROUTE_LENGTH, gullBoxes, gullHalfBeam, gullRouteAt, KEEP_DOCK, KEEP_LANDING,
+  KEEP_RISER, SetPieces, WRECK, type MaelstromEvent,
+} from '../src/game/setpieces';
+import { EventBus } from '../src/sim/bus';
+import type { EventName, SimContext, SimEvents } from '../src/sim/api';
+import { createCombat, type Combat } from '../src/sim/combat';
+import { createProgress, type Progress } from '../src/sim/progress';
+import { createQuests, type QuestSystem } from '../src/sim/quests';
+import { Env } from '../src/world/env';
+import { CEIL, MAELSTROM, THRONE, TIDE_LOW } from '../src/world/layout';
+import { getTerrain } from '../src/world/terrain';
+import { GameWorld } from '../src/world/world';
+
+const DT = 1 / 60;
+const T = getTerrain();
+let physics: Physics;
+
+beforeAll(async () => {
+  await initPhysics();
+  physics = new Physics(T);
+});
+
+class MemStorage implements SaveStorage {
+  map = new Map<string, string>();
+  getItem(k: string) { return this.map.get(k) ?? null; }
+  setItem(k: string, v: string) { this.map.set(k, v); }
+  removeItem(k: string) { this.map.delete(k); }
+}
+
+interface Rig {
+  sp: SetPieces;
+  sys: Systems;
+  p: PlayerController;
+  world: GameWorld;
+  env: Env;
+  bus: EventBus;
+  progress: Progress;
+  quests: QuestSystem;
+  combat: Combat;
+  log: { name: EventName; e: unknown }[];
+  of<K extends EventName>(name: K): SimEvents[K][];
+  triggers(id: string): number;
+  run(seconds: number, each?: () => void | boolean): number;
+  stand(x: number, z: number, yaw?: number, hint?: number): void;
+}
+
+const rigs: Rig[] = [];
+afterEach(() => { for (const r of rigs) r.sp.dispose(); rigs.length = 0; });
+
+function rig(opts: { tidePhase?: number; frozen?: boolean } = {}): Rig {
+  const env = new Env();
+  env.tidePhase = opts.tidePhase ?? 0;
+  env.dayPhase = 0.3;
+  if (opts.frozen) env.rate = 0;
+  const world = new GameWorld(env, T);
+  world.solids = physics;
+  const bus = new EventBus();
+  const log: { name: EventName; e: unknown }[] = [];
+  const emit = bus.emit.bind(bus);
+  bus.emit = (name, e) => { log.push({ name, e }); emit(name, e); };
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const ctx = { bus, world, rand } as unknown as SimContext;
+  const progress = createProgress(ctx); ctx.progress = progress;
+  const p = new PlayerController({ world, physics, bus, progress }); ctx.player = p;
+  const quests = createQuests(ctx); ctx.quests = quests;
+  const combat = createCombat(ctx) as Combat; ctx.combat = combat;
+  combat.naturalSpawns = false;
+  const sys = new Systems({ world, physics, bus, player: p, progress, combat, quests, storage: new MemStorage() });
+  const sp = new SetPieces({ world, physics, bus, player: p, progress, combat, quests, systems: sys });
+  const intent = emptyIntent();
+  const r: Rig = {
+    sp, sys, p, world, env, bus, progress, quests, combat, log,
+    of: <K extends EventName>(name: K) => log.filter((l) => l.name === name).map((l) => l.e as SimEvents[K]),
+    triggers: (id) => log.filter((l) => l.name === 'trigger' && (l.e as { id: string }).id === id).length,
+    run(seconds, each) {
+      const n = Math.round(seconds / DT);
+      for (let i = 0; i < n; i++) {
+        env.step(DT);
+        physics.update(DT);
+        sys.preStep(DT);
+        sp.preStep(DT);
+        p.step(DT, intent);
+        progress.step(DT);
+        combat.step(DT);
+        quests.step(DT);
+        sys.step(DT);
+        sp.step(DT);
+        if (each?.() === true) return i + 1;
+      }
+      return n;
+    },
+    stand(x, z, yaw = 0, hint = 300) {
+      p.teleport(x, physics.groundAt(x, z, hint)! + 0.05, z, yaw);
+      r.run(0.4);
+      expect(p.mode, `stand ${x.toFixed(1)},${z.toFixed(1)}`).toBe('ground');
+    },
+  };
+  rigs.push(r);
+  return r;
+}
+
+/** sea floor under (x, z): the shelf if there is one, else the deep floor */
+const floorAt = (x: number, z: number) => { const u = T.upperAt(x, z); return u > -Infinity ? u : Math.max(CEIL, T.lowerAt(x, z)); };
+
+function sail(r: Rig, x: number, z: number, yaw: number) {
+  r.progress.give('boat');
+  r.run(DT);
+  const b = r.sys.boat!;
+  b.place(x, z, yaw);
+  r.p.mount(b);
+  r.run(DT);
+  expect(r.sys.sailing).toBe(true);
+  return b;
+}
+
+// =============================================================================================
+
+describe('the Grinning Gull', () => {
+  it('route: a closed loop in deep open water, clear of land, stones and the Maelstrom', () => {
+    const pt = { x: 0, z: 0, yaw: 0 };
+    const end = { x: 0, z: 0, yaw: 0 };
+    gullRouteAt(0, pt); gullRouteAt(GULL_ROUTE_LENGTH, end);
+    expect(Math.hypot(pt.x - end.x, pt.z - end.z)).toBeLessThan(0.01);
+    expect(GULL_ROUTE_LENGTH).toBeGreaterThan(400);
+    let land = Infinity, depth = Infinity, stone = Infinity, mael = Infinity, turn = 0, prevYaw = NaN;
+    for (let s = 0; s < GULL_ROUTE_LENGTH; s += 2) {
+      gullRouteAt(s, pt);
+      // terrain dry at low tide within 25 m (sampled every 2.5 m)
+      for (let dz = -25; dz <= 25; dz += 2.5) for (let dx = -25; dx <= 25; dx += 2.5) {
+        const d = Math.hypot(dx, dz);
+        if (d <= 25 && d < land && T.upperAt(pt.x + dx, pt.z + dz) > TIDE_LOW) land = d;
+      }
+      // water under the whole hull footprint at low tide
+      for (let f = -12; f <= 12; f += 3) for (let l = -3.5; l <= 3.5; l += 3.5) {
+        const x = pt.x + Math.sin(pt.yaw) * f + Math.cos(pt.yaw) * l, z = pt.z + Math.cos(pt.yaw) * f - Math.sin(pt.yaw) * l;
+        depth = Math.min(depth, TIDE_LOW - floorAt(x, z));
+      }
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2;
+        stone = Math.min(stone, Math.hypot(pt.x - Math.sin(a) * THRONE.rStones, pt.z - Math.cos(a) * THRONE.rStones) - 2);
+      }
+      mael = Math.min(mael, Math.hypot(pt.x - MAELSTROM.x, pt.z - MAELSTROM.z) - MAELSTROM.rOuter);
+      if (Number.isFinite(prevYaw)) turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(pt.yaw - prevYaw), Math.cos(pt.yaw - prevYaw))) / 2);
+      prevYaw = pt.yaw;
+    }
+    console.log(`[gull] route ${GULL_ROUTE_LENGTH.toFixed(0)} m: land ${land === Infinity ? '>25' : land.toFixed(1)} m, depth ${depth.toFixed(1)} m, stones ${stone.toFixed(1)} m, maelstrom dish ${mael.toFixed(0)} m, max turn ${(turn * 180 / Math.PI).toFixed(1)} deg/m`);
+    expect(land).toBe(Infinity);
+    expect(depth).toBeGreaterThanOrEqual(6);
+    expect(stone).toBeGreaterThan(10);
+    expect(mael).toBeGreaterThan(25);
+  });
+
+  it('sails a full lap at ~6 m/s at low tide with deep water under her the whole way', () => {
+    const r = rig({ tidePhase: 0.5, frozen: true });
+    r.stand(-70, 103); // camp, far from the route
+    const G = r.sp.gull;
+    r.run(DT);
+    const s0 = G.s;
+    let travelled = 0, prevS = G.s, minDepth = Infinity, maxHeave = 0, maxRoll = 0, maxPitch = 0;
+    const want = { x: 0, z: 0, yaw: 0 };
+    let worstOff = 0;
+    const steps = r.run(90, () => {
+      let ds = G.s - prevS; if (ds < 0) ds += GULL_ROUTE_LENGTH;
+      travelled += ds; prevS = G.s;
+      gullRouteAt(G.s, want);
+      // the collider pose lags the queued one by one step (6 m/s / 60)
+      worstOff = Math.max(worstOff, Math.hypot(G.pos.x - want.x, G.pos.z - want.z));
+      minDepth = Math.min(minDepth, r.world.sea.level - floorAt(G.pos.x, G.pos.z));
+      maxHeave = Math.max(maxHeave, Math.abs(G.pos.y - r.world.sea.level));
+      maxRoll = Math.max(maxRoll, Math.abs(G.roll)); maxPitch = Math.max(maxPitch, Math.abs(G.pitch));
+      return travelled >= GULL_ROUTE_LENGTH;
+    });
+    const lap = steps * DT;
+    console.log(`[gull] lap ${lap.toFixed(1)} s from s=${s0.toFixed(0)}; min depth ${minDepth.toFixed(1)} m; heave ${maxHeave.toFixed(2)} m; roll ${maxRoll.toFixed(3)} pitch ${maxPitch.toFixed(3)}`);
+    expect(travelled).toBeGreaterThanOrEqual(GULL_ROUTE_LENGTH);
+    expect(lap).toBeGreaterThan(GULL_ROUTE_LENGTH / 6.5);
+    expect(lap).toBeLessThan(GULL_ROUTE_LENGTH / 5.5);
+    expect(worstOff).toBeLessThan(0.3);
+    expect(minDepth).toBeGreaterThan(6);
+    expect(maxHeave).toBeLessThan(2.5);
+    expect(maxRoll).toBeGreaterThan(0.001); // she does move with the swell
+    expect(maxRoll).toBeLessThan(0.3);
+    // the deck colliders are where the pose says: ground under the main deck amidships
+    r.run(DT);
+    const deck = r.sp.gullToWorld([0, GULL.deckY, 1], new Vector3());
+    const g = physics.groundAt(deck.x, deck.z, deck.y + 1)!;
+    expect(Math.abs(g - deck.y)).toBeLessThan(0.35);
+  });
+
+  it('collision boxes: decks, rails, masts; the main mast is tall enough to harpoon', () => {
+    const boxes = gullBoxes();
+    expect(boxes.length).toBeGreaterThan(30);
+    const tall = boxes.filter((b) => b.hx < 0.5 && b.hz < 0.5 && b.hy > 4);
+    expect(tall.length).toBe(3);
+    expect(Math.max(...tall.map((b) => (b.y ?? 0) + b.hy))).toBeCloseTo(GULL.mastTop[1], 3);
+    expect(gullHalfBeam(0)).toBeGreaterThan(3);
+    expect(gullHalfBeam(GULL.bowZ + 1)).toBe(0);
+  });
+
+  it('board from the Sandpiper alongside: Board prompt, onto the deck, carried, ship:boarded once', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    const G = r.sp.gull;
+    const side = r.sp.gullToWorld([gullHalfBeam(0) + 2.6, 0, 0], new Vector3());
+    const b = sail(r, side.x, side.z, G.yaw);
+    expect(r.sp.prompt).toMatchObject({ kind: 'board', verb: 'Board', id: 'gull' });
+    expect(r.sp.interact()).toBe(true);
+    expect(r.p.mounted).toBe(null);
+    r.run(1);
+    expect(r.sys.sailing).toBe(false);
+    expect(r.p.platform).toBe(r.sp.platform);
+    expect(r.p.grounded).toBe(true);
+    expect(r.sp.gull.aboard).toBe(true);
+    expect(r.triggers('ship:boarded')).toBe(1);
+    // she sails on with the player on her deck
+    const local = r.sp.gullToLocal(r.p.pos, new Vector3());
+    const start = r.p.pos.clone();
+    r.run(5);
+    const local2 = r.sp.gullToLocal(r.p.pos, new Vector3());
+    expect(r.p.pos.distanceTo(start)).toBeGreaterThan(20);
+    expect(Math.hypot(local2.x - local.x, local2.z - local.z)).toBeLessThan(0.6);
+    expect(r.triggers('ship:boarded')).toBe(1);
+    expect(r.sp.prompt).toBe(null);
+    // the boat was left behind, outside her hull
+    expect(Math.abs(r.sp.gullToLocal(b.pos, new Vector3()).x) > 3 || Math.hypot(b.pos.x - G.pos.x, b.pos.z - G.pos.z) > 12).toBe(true);
+  });
+
+  it('harpoon to the main mast from the boat: lands on deck, ship:boarded', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    const G = r.sp.gull;
+    const at = r.sp.gullToWorld([gullHalfBeam(0) + 12, 0, 4], new Vector3());
+    sail(r, at.x, at.z, G.yaw);
+    // what the harpoon hit (a point on the mast) counts as the Gull; aim at the predicted grab point
+    expect(r.sp.onGull(G.mast)).toBe(true);
+    expect(r.sp.onGull(r.p.pos)).toBe(false);
+    const aim = r.sp.gullGrapplePoint(r.p.pos, 30, new Vector3());
+    r.p.grappleTo(aim, 30);
+    let boardedAt = -1, t = 0;
+    r.run(4, () => { t += DT; if (boardedAt < 0 && r.triggers('ship:boarded')) boardedAt = t; });
+    expect(boardedAt).toBeGreaterThan(0);
+    expect(r.p.platform).toBe(r.sp.platform);
+    expect(r.sp.onGull(r.p.pos)).toBe(true);
+  });
+
+  it('crew aboard and carried; the captain appears on the quarterdeck at the boss step; beaten, she turns friendly', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 0 } } });
+    r.run(DT);
+    const G = r.sp.gull;
+    const side = r.sp.gullToWorld([gullHalfBeam(0) + 2.6, 0, 0], new Vector3());
+    sail(r, side.x, side.z, G.yaw);
+    expect(G.hostile).toBe(true);
+    r.run(0.3);
+    // step 0: the crew is aboard, the captain is not
+    const crew = r.combat.enemies.filter((e) => e.alive && G.crew.includes(e.id));
+    expect(crew.length).toBe(GULL.crew.length);
+    expect(crew.every((e) => r.sp.onGull(e.pos))).toBe(true);
+    expect(r.combat.enemies.some((e) => e.defId === 'captainScuttle')).toBe(false);
+    expect(r.sp.interact()).toBe(true);
+    r.run(0.5);
+    // boarding completes mq09 step 0 -> step 1 (the captain)
+    expect(r.triggers('ship:boarded')).toBe(1);
+    r.run(0.2);
+    expect(r.quests.questState('mq09_gull')).toMatchObject({ state: 'active', step: 1 });
+    r.run(0.2);
+    const cap = r.combat.enemies.find((e) => e.defId === 'captainScuttle' && e.alive)!;
+    expect(cap).toBeDefined();
+    expect(G.captainId).toBe(cap.id);
+    const qd = r.sp.gullToWorld(GULL.captain, new Vector3());
+    expect(Math.hypot(cap.pos.x - qd.x, cap.pos.z - qd.z)).toBeLessThan(1.5);
+    // keep the player alive and still; everyone stays on deck while she sails 30 m
+    const start = G.pos.clone();
+    r.run(5, () => { r.progress.sheet.hp = r.progress.sheet.maxHp; });
+    expect(G.pos.distanceTo(start)).toBeGreaterThan(25);
+    for (const e of r.combat.enemies.filter((q) => q.alive && (G.crew.includes(q.id) || q.id === cap.id))) {
+      expect(r.sp.onGull(e.pos), `${e.defId} at ${e.pos.x.toFixed(1)},${e.pos.y.toFixed(1)},${e.pos.z.toFixed(1)}`).toBe(true);
+      expect(e.pos.y).toBeGreaterThan(G.pos.y + 1);
+    }
+    // beat the captain
+    (r.combat as Combat).kill(cap as never);
+    r.run(0.5);
+    expect(G.friendly).toBe(true);
+    expect(G.hostile).toBe(false);
+    expect(r.combat.enemies.filter((e) => e.alive && e.defId === 'gullCorsair').length).toBe(0);
+    expect(G.crew.length).toBe(0);
+    expect(r.quests.questState('mq09_gull').state).not.toBe('active');
+  });
+
+  it('broadsides at the Sandpiper abeam: telegraph, fire, splash, hits shove; none once friendly', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 0 } } });
+    r.run(DT);
+    const G = r.sp.gull;
+    // a fixed spot 24 m off her starboard side, 12 m ahead: she sails past it
+    const at = r.sp.gullToWorld([-24, 0, 12], new Vector3());
+    const b = sail(r, at.x, at.z, G.yaw);
+    let warned = 0, fired = 0, splashes = 0, hits = 0;
+    r.sp.onCannonWarn.push(() => warned++);
+    r.sp.onCannonFire.push(() => fired++);
+    r.sp.onSplash.push((e) => { if (e.kind === 'cannon') { splashes++; if (e.hit) hits++; } });
+    const hp0 = r.progress.sheet.hp;
+    let flash = 0;
+    r.run(7, () => {
+      flash = Math.max(flash, G.cannonFlash.length);
+      r.progress.sheet.hp = Math.max(r.progress.sheet.hp, 1);
+    });
+    expect(warned).toBeGreaterThanOrEqual(3);
+    expect(fired).toBeGreaterThanOrEqual(3);
+    expect(splashes).toBeGreaterThanOrEqual(3);
+    expect(flash).toBeGreaterThan(0);
+    expect(hits).toBeGreaterThan(0);
+    expect(r.progress.sheet.hp).toBeLessThan(hp0);
+    // friendly: no more shots
+    r.progress.give('maelstromChart');
+    r.run(0.5);
+    const n = warned;
+    r.run(8, () => { r.sp.gullToWorld([-24, 0, 0], at); b.pos.x = at.x; b.pos.z = at.z; });
+    expect(G.friendly).toBe(true);
+    expect(warned).toBe(n);
+  });
+});
+
+// =============================================================================================
+
+describe('the Maelstrom', () => {
+  const M = MAELSTROM;
+  const inbound = (r: Rig, rad: number, theta: number) => {
+    const x = M.x + Math.sin(theta) * rad, z = M.z + Math.cos(theta) * rad;
+    return sail(r, x, z, Math.atan2(M.x - x, M.z - z));
+  };
+
+  it('without the chart the current throws the Sandpiper back out', () => {
+    const r = rig({ frozen: true });
+    const events: MaelstromEvent[] = [];
+    r.sp.onMaelstrom.push((e) => events.push(e));
+    const b = inbound(r, 52, 2.4);
+    r.sys.boatInput.throttle = 1;
+    let minR = Infinity;
+    r.run(8, () => { minR = Math.min(minR, Math.hypot(b.pos.x - M.x, b.pos.z - M.z)); });
+    expect(minR).toBeGreaterThan(40);
+    expect(Math.hypot(b.pos.x - M.x, b.pos.z - M.z)).toBeGreaterThan(50);
+    expect(events).toContain('repelled');
+    expect(r.of('toast').some((t) => /chart/.test(t.text))).toBe(true);
+    expect(r.sp.maelstrom.phase).toBe('idle');
+    expect(r.triggers('maelstrom:descended')).toBe(0);
+  });
+
+  it('with the chart: captured, spirals down the wall in 12-14 s, lands at the Keep, trigger, player steps out; riser fling', () => {
+    const r = rig({ frozen: true });
+    r.progress.give('maelstromChart');
+    const D = r.sp.maelstrom;
+    const events: MaelstromEvent[] = [];
+    r.sp.onMaelstrom.push((e) => events.push(e));
+    const b = inbound(r, 50, 2.4);
+    r.sys.boatInput.throttle = 1;
+    let tCap = -1, tLand = -1, t = 0, prevY = Infinity, rising = 0, rMin = Infinity, rMax = 0, maxBank = 0, maxSpeed = 0;
+    r.run(40, () => {
+      t += DT;
+      if (tCap < 0 && D.phase !== 'idle') tCap = t;
+      if (D.phase === 'spiral') {
+        rMin = Math.min(rMin, D.radius); rMax = Math.max(rMax, D.radius);
+        maxBank = Math.max(maxBank, D.bank); maxSpeed = Math.max(maxSpeed, D.speed);
+        if (b.pos.y > prevY + 1e-6) rising++;
+        prevY = b.pos.y;
+        // the rider is glued to the boat all the way down
+        expect(r.p.mounted).toBe(b);
+        // and cannot get out
+        expect(r.sp.interact()).toBe(true);
+      }
+      if (tLand < 0 && D.docked) { tLand = t; return true; }
+    });
+    expect(tCap).toBeGreaterThan(0);
+    expect(tLand).toBeGreaterThan(0);
+    const ride = tLand - tCap;
+    console.log(`[maelstrom] captured at ${tCap.toFixed(1)} s, ride ${ride.toFixed(1)} s, wall r ${rMin.toFixed(1)}..${rMax.toFixed(1)}, top speed ${maxSpeed.toFixed(1)} m/s, bank ${maxBank.toFixed(2)}`);
+    expect(ride).toBeGreaterThanOrEqual(12 - 0.05);
+    expect(ride).toBeLessThanOrEqual(14 + 0.05);
+    expect(events).toEqual(['captured', 'spiral', 'landing', 'landed']);
+    expect(rising).toBe(0);
+    expect(rMin).toBeGreaterThan(23);
+    expect(rMax).toBeLessThan(M.rHole);
+    expect(maxBank).toBeGreaterThan(0.3);
+    expect(r.triggers('maelstrom:descended')).toBe(1);
+    // on the Dry Deep floor at the Keep
+    expect(Math.hypot(b.pos.x - KEEP_DOCK.x, b.pos.z - KEEP_DOCK.z)).toBeLessThan(0.5);
+    expect(r.p.mounted).toBe(null);
+    r.run(1);
+    expect(r.p.mode).toBe('ground');
+    expect(r.p.pos.y).toBeLessThan(M.floorY + 2);
+    expect(Math.hypot(r.p.pos.x - KEEP_LANDING.x, r.p.pos.z - KEEP_LANDING.z)).toBeLessThan(1.5);
+    expect(r.world.layerAt(r.p.pos.x, r.p.pos.y, r.p.pos.z)).toBe('deep');
+    // the boat stays put at the dock while the player explores
+    r.run(3);
+    expect(Math.hypot(b.pos.x - KEEP_DOCK.x, b.pos.z - KEEP_DOCK.z)).toBeLessThan(0.5);
+    expect(b.pos.y).toBeGreaterThan(M.floorY - 1);
+    // the way out: rising out of the top of the hole flings you over the wall; the boat waits outside
+    r.p.teleport(KEEP_RISER.x, r.world.sea.level - 2, KEEP_RISER.z);
+    r.p.push(0, 20, 0);
+    r.run(DT * 2);
+    expect(events).toContain('fling');
+    let landed = false;
+    r.run(6, () => { if (r.p.mode === 'swim' || r.p.mode === 'ground') { landed = true; return true; } });
+    expect(landed).toBe(true);
+    const rr = Math.hypot(r.p.pos.x - M.x, r.p.pos.z - M.z);
+    expect(rr).toBeGreaterThan(M.rWall);
+    expect(r.sp.maelstrom.docked).toBe(false);
+    expect(Math.hypot(b.pos.x - BOAT_RESCUE.x, b.pos.z - BOAT_RESCUE.z)).toBeLessThan(6);
+    // sailing straight back in right away does not capture again
+    b.place(M.x + 45, M.z, -Math.PI / 2);
+    r.p.mount(b);
+    r.run(4);
+    expect(r.sp.maelstrom.phase).toBe('idle');
+  });
+});
+
+// =============================================================================================
+
+describe('storms', () => {
+  it('lightning: 0.9 s telegraph, then it hurts whoever is still on the mark', () => {
+    const r = rig({ frozen: true });
+    r.stand(-70, 103);
+    const warn: Vector3[] = [], hits: boolean[] = [];
+    r.sp.onStrikeWarn.push((p) => warn.push(p.clone()));
+    r.sp.onStrike.push((_p, hit) => hits.push(hit));
+    const hp0 = r.progress.sheet.hp;
+    r.sp.strikeAt(r.p.pos.x + 1, r.p.pos.z);
+    expect(warn.length).toBe(1);
+    r.run(0.8);
+    expect(hits.length).toBe(0);
+    expect(r.progress.sheet.hp).toBe(hp0);
+    r.run(0.2);
+    expect(hits).toEqual([true]);
+    expect(r.progress.sheet.hp).toBeLessThan(hp0);
+    // dodged: a strike 6 m away does nothing
+    r.run(2);
+    const hp1 = r.progress.sheet.hp;
+    r.sp.strikeAt(r.p.pos.x + 6, r.p.pos.z);
+    r.run(1.2);
+    expect(hits).toEqual([true, false]);
+    expect(r.progress.sheet.hp).toBe(hp1);
+  });
+
+  it('a front drives env.storm (stronger swell), brings waterspouts and lightning; a spout launches the boat', () => {
+    const r = rig({ frozen: true });
+    const b = sail(r, -10, 80, 0);
+    r.sp.startFront(b.pos.x, b.pos.z, 0, 0, 1, 150, 30);
+    r.run(0.2);
+    const W = r.sp.storm;
+    expect(W.source).toBe('front');
+    expect(W.intensity).toBeGreaterThan(0.9);
+    expect(r.world.env.storm.active).toBe(true);
+    expect(r.world.env.storm.intensity).toBeGreaterThan(0.9);
+    expect(W.spouts.length).toBeGreaterThanOrEqual(2);
+    expect(W.spouts.length).toBeLessThanOrEqual(4);
+    // drag the nearest spout onto the boat
+    const s = W.spouts[0];
+    s.x = b.pos.x; s.z = b.pos.z; s.cool = 0;
+    const launched: boolean[] = [];
+    r.sp.onSpoutLaunch.push((e) => launched.push(e.boat));
+    let maxAir = 0;
+    r.run(2, () => {
+      const sy = r.world.sea.surfaceAt(b.pos.x, b.pos.z);
+      maxAir = Math.max(maxAir, b.pos.y - sy);
+      r.progress.sheet.hp = r.progress.sheet.maxHp;
+    });
+    expect(launched[0]).toBe(true);
+    expect(maxAir).toBeGreaterThan(3);
+    expect(r.p.mounted).toBe(b); // fun, not deadly
+    // lightning falls inside the front
+    let strikes = 0;
+    r.sp.onStrike.push(() => strikes++);
+    r.run(15, () => { r.progress.sheet.hp = r.progress.sheet.maxHp; });
+    expect(strikes).toBeGreaterThan(1);
+  });
+
+  it('the storm_front happening owns env.storm; SetPieces follows it', () => {
+    const r = rig({ frozen: true });
+    r.stand(-70, 103);
+    r.sp.startFront(-70, 103, 0, 0, 1, 150, 30);
+    r.run(0.2);
+    expect(r.sp.storm.source).toBe('front');
+    r.quests.startHappening('storm_front');
+    r.run(1);
+    expect(r.sp.storm.source).toBe('happening');
+    const es = r.world.env.storm;
+    expect(r.sp.storm.x).toBe(es.x);
+    expect(r.sp.storm.z).toBe(es.z);
+  });
+
+  it('the Stormwatch spire and the Maelstrom are always a little stormy', () => {
+    const r = rig({ frozen: true });
+    r.sp.storm.nextFront = 1e9;
+    r.stand(-70, 103);
+    r.run(0.2);
+    expect(r.sp.storm.source).toBe('none');
+    expect(r.world.env.storm.active).toBe(false);
+    sail(r, MAELSTROM.x - 80, MAELSTROM.z, 0);
+    r.run(0.2);
+    expect(r.sp.storm.source).toBe('local');
+    expect(r.sp.storm.intensity).toBeGreaterThan(0.2);
+    expect(r.sp.storm.intensity).toBeLessThan(0.45);
+    expect(r.sp.storm.spouts.length).toBe(0);
+  });
+});
+
+// =============================================================================================
+
+describe('the Marigold flood', () => {
+  it('the tide pours back ~15 s after the chest; anyone still inside is swept out to the Stepping Sands', () => {
+    const r = rig({ tidePhase: 0.5 });
+    r.quests.deserialize({ quests: { mq04_wreck: { s: 'active', step: 4 } }, kills: ['rustjaw'] });
+    r.stand(WRECK.x, WRECK.z);
+    r.run(0.5);
+    expect(r.triggers('wreck:entered')).toBe(1);
+    r.quests.use('chest_marigold');
+    expect(r.of('interact').some((e) => e.id === 'chest_marigold')).toBe(true);
+    const F = r.sp.flood;
+    expect(F.active).toBe(true);
+    const sweeps: string[] = [];
+    r.sp.onFloodSweep.push((e) => sweeps.push(e));
+    let tSweep = -1, t = 0;
+    r.run(25, () => {
+      t += DT;
+      if (tSweep < 0 && F.sweep) tSweep = t;
+      if (sweeps.includes('end')) return true;
+    });
+    console.log(`[flood] swept at ${tSweep.toFixed(1)} s after the chest; level ${F.level.toFixed(2)}`);
+    expect(tSweep).toBeGreaterThan(12);
+    expect(tSweep).toBeLessThan(19);
+    expect(sweeps).toEqual(['start', 'end']);
+    expect(r.p.alive).toBe(true);
+    expect(r.p.mode).not.toBe('scripted');
+    expect(Math.hypot(r.p.pos.x - FLOOD_SWEEP_TO.x, r.p.pos.z - FLOOD_SWEEP_TO.z)).toBeLessThan(1.5);
+    expect(F.level).toBeGreaterThan(0.5);
+    r.run(1);
+    expect(r.triggers('wreck:escaped')).toBe(1);
+    expect(r.quests.questState('mq04_wreck').state).not.toBe('active');
+  });
+
+  it('out in time: no sweep', () => {
+    const r = rig({ tidePhase: 0.5 });
+    r.quests.deserialize({ quests: { mq04_wreck: { s: 'active', step: 4 } }, kills: ['rustjaw'] });
+    r.stand(WRECK.x, WRECK.z);
+    r.quests.use('chest_marigold');
+    r.run(1);
+    r.stand(FLOOD_SWEEP_TO.x - 4, FLOOD_SWEEP_TO.z - 2);
+    let swept = false;
+    r.run(20, () => { if (r.sp.flood.sweep) swept = true; });
+    expect(swept).toBe(false);
+    expect(r.sp.flood.active).toBe(false);
+  });
+});
+
+// =============================================================================================
+
+describe('the finale', () => {
+  it('crown:set: the column opens, phases follow the fight, the ending beat follows the kill', () => {
+    const r = rig({ frozen: true });
+    r.p.teleport(0, THRONE.floorY + 0.2, 12);
+    r.run(0.2);
+    const F = r.sp.finale;
+    const ended: number[] = [];
+    let t = 0;
+    r.sp.onEnding.push(() => ended.push(t));
+    r.bus.emit('trigger', { id: 'crown:set' });
+    const keep = () => { t += DT; r.progress.sheet.hp = r.progress.sheet.maxHp; };
+    r.run(0.1, keep);
+    expect(F.active).toBe(true);
+    expect(F.phase).toBe(0);
+    r.run(4.5, keep);
+    expect(F.columnR).toBeCloseTo(46, 0);
+    expect(F.mode).toBe('hole');
+    const e = r.combat.enemies.find((q) => q.defId === 'oldHunger')!;
+    e.hp = e.maxHp * 0.6;
+    r.run(0.5, keep);
+    expect(F.phase).toBe(1);
+    r.run(4, keep);
+    expect(F.mode).toBe('flood');
+    e.hp = e.maxHp * 0.3;
+    r.run(0.5, keep);
+    expect(F.phase).toBe(2);
+    r.run(4, keep);
+    expect(F.mode).toBe('hole');
+    const tKill = t;
+    r.combat.kill(e as never);
+    r.run(0.2, keep);
+    expect(F.victory).toBe(true);
+    expect(F.columnR).toBe(0);
+    r.run(5, keep);
+    expect(ended.length).toBe(1);
+    expect(ended[0] - tKill).toBeGreaterThan(3.9);
+    expect(ended[0] - tKill).toBeLessThan(4.4);
+    // combat fires 'ending' at the kill; SetPieces does not fire a second one
+    expect(r.triggers('ending')).toBe(1);
+    expect(F.active).toBe(false);
+  });
+
+  it('fires the ending itself, after the beat, if nothing else did', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    r.bus.emit('boss:start', { id: 999, defId: 'oldHunger' });
+    r.bus.emit('boss:phase', { id: 999, defId: 'oldHunger', phase: 1 });
+    expect(r.sp.finale.phase).toBe(1);
+    r.bus.emit('boss:end', { defId: 'oldHunger', won: true });
+    r.run(3.5);
+    expect(r.triggers('ending')).toBe(0);
+    r.run(1);
+    expect(r.triggers('ending')).toBe(1);
+  });
+
+  it('the Gull waits out the finale outside the column', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    r.world.sea.throneMode = 'hole';
+    r.world.sea.throneR = 46;
+    r.run(1);
+    const G = r.sp.gull;
+    expect(G.parked).toBe(true);
+    expect(G.speed).toBe(0);
+    expect(Math.hypot(G.pos.x - THRONE.x, G.pos.z - THRONE.z)).toBeGreaterThan(THRONE.rArena + 15);
+    r.world.sea.throneMode = 'none';
+    r.run(0.5);
+    expect(G.parked).toBe(false);
+  });
+});
