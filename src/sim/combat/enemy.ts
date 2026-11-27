@@ -142,6 +142,8 @@ export class Enemy implements EnemyState {
   burnLeft = 0;
   burnT = 0;
   burnTick = 0;
+  /** length of the current 'alert' (notice) beat in seconds */
+  noticeT = 0.45;
   /** seconds during which hits cannot stagger again (after a stagger ends) */
   stagImmune = 0;
   /** level-of-detail: sim time owed to a far, calm enemy that is stepped at a reduced rate */

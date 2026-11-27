@@ -6,6 +6,9 @@
 //   carry(tag, dx, dy, dz)  move every enemy with a tag (and its home) with a moving deck
 //   naturalSpawns  switch natural slot spawning off (tests, set pieces)
 //
+// Notice: an enemy that aggroes always spends an 'alert' beat long enough that its first hit lands no sooner
+// than NOTICE_MIN (1 s) after `enemy:aggro`.
+//
 // Charms: reads ctx.progress.mods structurally (CharmMods): burnOnHit/burnSeconds (player melee, shots and
 // projectiles set foes burning), shockPower ('shock' damage), rareBonus (natural rare chance).
 //
@@ -35,6 +38,8 @@ export { DEFS, ALL_IDS } from './defs';
 export { generateSlots, LAIRS } from './spawner';
 
 export const MAX_TOKENS = 2;
+/** No enemy may land its first hit sooner than this after it aggroes: the 'alert' beat covers the gap. */
+export const NOTICE_MIN = 1.0;
 
 export interface CombatExtras {
   readonly hazards: readonly Hazard[];
@@ -147,7 +152,10 @@ export class Combat implements CombatApi, CombatExtras {
     e.aggro = true;
     e.stuckT = 0;
     e.vars.camo = 0;
-    if (e.ai === 'idle' || e.ai === 'wander' || e.ai === 'return' || e.ai === 'alert') { e.ai = alert ? 'alert' : 'chase'; e.aiT = 0; e.invuln = false; }
+    if (e.ai === 'idle' || e.ai === 'wander' || e.ai === 'return' || e.ai === 'alert') {
+      const beat = this.noticeBeat(e, alert);
+      e.ai = beat > 0 ? 'alert' : 'chase'; e.aiT = 0; e.invuln = false; e.noticeT = beat;
+    }
     this.emit('enemy:aggro', { id: e.id });
     this.emit('sfx', { name: 'enemy_alert', pos: e.pos.clone() });
     if (e.slot) {
@@ -155,6 +163,39 @@ export class Combat implements CombatApi, CombatExtras {
         if (o !== e && o.slot && o.slot.camp === e.slot.camp && o.alive && !o.aggro && o.pos.distanceTo(e.pos) < 16) this.aggroOn(o, true);
       }
     }
+  }
+
+  /**
+   * The 'alert' beat after aggro: the usual notice pause when it spotted the player (`alert`), stretched
+   * so that its quickest possible first hit lands no sooner than NOTICE_MIN after aggro.
+   */
+  noticeBeat(e: Enemy, alert: boolean): number {
+    const d = e.def;
+    const base = alert ? (d.camo || d.style === 'ambush' ? 0.12 : 0.45) : 0;
+    return Math.max(base, NOTICE_MIN - this.firstHitTime(e));
+  }
+
+  /** Earliest time (s) any of this enemy's attacks could hurt the player from where both stand now. */
+  firstHitTime(e: Enemy): number {
+    const P = this.ctx.player, d = e.def;
+    this.playerChest(v1);
+    const dist = e.grounded ? Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) : Math.max(0, e.pos.distanceTo(v1) - e.radius * 0.5);
+    const run = Math.max(d.run * 1.35, 0.01); // howl-buffed
+    let best = Infinity;
+    for (const a of d.attacks) {
+      if (a.auto || a.fx === 'buff' || a.fx === 'summon' || !(a.dmg > 0 || a.next)) continue;
+      const reach = a.range + (e.grounded ? 0.25 : e.radius * 0.5);
+      let t = Math.max(0, dist - reach) / run;
+      if (d.style === 'rooted' && dist > reach) continue;
+      if (a.next) { const n = d.attacks.find((q) => q.id === a.next); t += a.windup + a.active + a.recover; if (n) t += n.windup; }
+      else t += a.windup;
+      if (a.fx === 'leap') t += a.active;
+      if (a.fx === 'dash') t += Math.max(0, Math.min(dist, reach) - e.radius - P.radius) / ((a.speed ?? 10) * 1.35);
+      if (a.proj) t += a.proj.lob ? a.proj.lob + (a.proj.fuse ?? 0) : Math.max(0, Math.min(dist, reach) - 1) / Math.max(1, a.proj.speed);
+      if (t < best) best = t;
+    }
+    if (d.blink) best = Math.min(best, 0.7 + Math.min(...d.attacks.filter((a) => !a.auto).map((a) => a.windup)));
+    return best;
   }
 
   // ---------------------------------------------------------------- lifecycle

@@ -205,3 +205,57 @@ describe('body separation', () => {
     expect(b.inside).toBe(0);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+
+/** A spot r m from (x, y, z) that suits the habitat (dry ground / water), or null. */
+function spotNear(x: number, y: number, z: number, r: number, water: boolean): Vector3 | null {
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+    if (water) { if (world.sea.inWater(px, y, pz) && world.sea.floorAt(px, pz) < y - 0.8) return new Vector3(px, y, pz); continue; }
+    const g = world.groundAt(px, pz, y + 1.5);
+    if (Number.isFinite(g) && Math.abs(g - y) < 1 && !world.sea.inWater(px, g + 0.3, pz)) return new Vector3(px, g, pz);
+  }
+  return null;
+}
+
+describe('notice beat', () => {
+  it('no enemy can land a hit in the first second after it aggroes, even spawned on top of the player', () => {
+    const rows: string[] = [];
+    let worst = Infinity, worstId = '';
+    for (const at of slots) {
+      if (at.kind === 'boss' || slots.find((q) => q.defId === at.defId) !== at) continue;
+      for (const r of [1.6, 3, 6]) {
+        const s = sim(Math.max(at.band[0], 1));
+        s.world.env.dayPhase = 0.9;
+        const water = at.habitat === 'water', flyer = at.habitat === 'air' || at.habitat === 'deepair';
+        s.player.mode = water ? 'swim' : 'ground';
+        s.player.submerged = water;
+        const p = flyer ? new Vector3(at.x, world.groundAt(at.x, at.z, at.y), at.z) : spotNear(at.x, at.y, at.z, r, water);
+        if (!p) continue;
+        s.player.pos.set(p.x, water ? p.y - 0.8 : p.y, p.z);
+        const e = s.combat.spawn(at.defId, at.x, at.y, at.z, { level: at.band[0], aggro: true }) as Enemy;
+        s.step(3);
+        const ag = s.log.find((l) => l.name === 'enemy:aggro' && (l.e as { id: number }).id === e.id);
+        const first = s.player.taken.find((t) => t.id === e.id);
+        if (!ag || !first) continue;
+        const dt = first.t - ag.t;
+        if (dt < worst) { worst = dt; worstId = `${at.defId} @${r} m`; }
+        if (dt < 1.2) rows.push(`${at.defId.padEnd(16)} @${r} m: first hit ${dt.toFixed(2)} s after aggro`);
+      }
+    }
+    console.log(`[notice] earliest first hit ${worst.toFixed(2)} s (${worstId})\n` + rows.join('\n'));
+    expect(worst).toBeGreaterThanOrEqual(1.0 - 1e-6);
+  });
+
+  it('a noticed enemy shows the alert beat before it moves', () => {
+    const s = sim(3);
+    const e = s.combat.spawn('sandCrab', CAMP.x, CAMP.y, CAMP.z + 1.6, { level: 3 }) as Enemy;
+    e.yaw = Math.PI; // facing the player
+    let alerted = false;
+    s.step(1, 1 / 60, () => { if (e.ai === 'alert') alerted = true; });
+    expect(e.aggro).toBe(true);
+    expect(alerted).toBe(true);
+  });
+});

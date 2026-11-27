@@ -123,9 +123,10 @@ function idle(c: Combat, e: Enemy, dt: number): void {
   }
 }
 
+/** The notice beat (length set by Combat.noticeBeat when it aggroed). */
 function alert(c: Combat, e: Enemy): void {
   e.dv.set(0, 0, 0);
-  if (e.aiT >= (e.def.camo || e.def.style === 'ambush' ? 0.12 : 0.45)) { e.ai = 'chase'; e.aiT = 0; e.vars.camo = 0; }
+  if (e.aiT >= e.noticeT) { e.ai = 'chase'; e.aiT = 0; e.vars.camo = 0; }
 }
 
 /** Returns true when the enemy should face the player. */
