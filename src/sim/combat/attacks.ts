@@ -23,6 +23,14 @@ function playerBehind(c: Combat, e: Enemy): boolean {
   return (Math.sin(e.yaw) * dx + Math.cos(e.yaw) * dz) / d < -0.35;
 }
 
+/** Melee strikes that close in while winding up may start this far (m) outside their range. */
+export const REACH_IN = 1.2;
+
+/** A melee strike whose telegraph follows the body: it steps in during the tracking part of the windup. */
+export function stepsIn(e: Enemy, a: EAtk): boolean {
+  return a.fx === 'strike' && !!a.follow && !a.atTarget && !e.script && !e.flyer && e.def.style !== 'rooted' && e.def.run > 0;
+}
+
 /** Weighted random pick among attacks that are off cooldown and in range. */
 export function pickAttack(c: Combat, e: Enemy, d: number, list: readonly EAtk[] = e.def.attacks): EAtk | null {
   scratch.length = 0;
@@ -31,7 +39,7 @@ export function pickAttack(c: Combat, e: Enemy, d: number, list: readonly EAtk[]
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
     if (a.auto || e.cds[a.idx] > 0) continue;
-    if (d > a.range + slack || d < (a.minRange ?? 0)) continue;
+    if (d > a.range + slack + (stepsIn(e, a) ? REACH_IN : 0) || d < (a.minRange ?? 0)) continue;
     if (a.when === 'behind' && !playerBehind(c, e)) continue;
     scratch.push(a);
     total += a.weight ?? 1;
@@ -209,7 +217,9 @@ function openActive(c: Combat, e: Enemy, a: EAtk): void {
         for (let i = 0; i < e.npts; i++) strikeAt(c, e, a, e.pts[i].x, e.pts[i].y, e.pts[i].z, e.aimYaw, 0, a.dmg);
         c.emit('aoe', { pos: e.pts[0].clone(), r: (a.shape as { r?: number }).r ?? 2, kind: a.kind, source: 'enemy' });
       } else {
-        e.atkHit = strikeAt(c, e, a, e.aim.x, e.aim.y, e.aim.z, e.aimYaw, e.aimPitch, a.dmg);
+        // a body-following telegraph strikes from where the body is now
+        const o = stepsIn(e, a) ? e.pos : e.aim;
+        e.atkHit = strikeAt(c, e, a, o.x, o.y, o.z, e.aimYaw, e.aimPitch, a.dmg);
         if (a.anim === 'slam' || a.anim === 'burst') c.emit('aoe', { pos: e.aim.clone(), r: (a.shape as { r?: number; len?: number }).r ?? 2, kind: a.kind, source: 'enemy' });
       }
       e.pulse = 1;
@@ -398,6 +408,16 @@ export function stepAttack(c: Combat, e: Enemy, dt: number): boolean {
       }
     }
     e.dv.set(0, 0, 0);
+    // close the last metre while winding up (the telegraph follows the body)
+    const stepEnd = a.windup - 0.12;
+    if (stepsIn(e, a) && e.atkT < stepEnd && c.playerValid()) {
+      const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dh = Math.hypot(dx, dz);
+      const want = Math.max(e.radius + P.radius + 0.3, a.range * 0.75);
+      if (dh > want) {
+        const sp = Math.min(Math.max(e.def.run, 3) * e.speedMul, (dh - want) / Math.max(0.1, stepEnd - e.atkT) + 0.5);
+        e.dv.set((dx / dh) * sp, 0, (dz / dh) * sp);
+      }
+    }
     e.yaw = turnTo(e.yaw, a.back ? wrap(e.aimYaw + Math.PI) : e.aimYaw, e.def.turn * 1.6 * dt);
     if (e.atkT >= a.windup) openActive(c, e, a);
     return false;

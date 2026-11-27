@@ -38,7 +38,7 @@ export type Special =
 let NEXT_ID = 1;
 
 /** Health multipliers: generic elites (opts.elite) and the named lair elites. */
-export const ELITE_HP = 5;
+export const ELITE_HP = 3;
 export const NAMED_ELITE_HP = 5;
 /** Echoes are a little weaker than the real thing ("usually"). */
 export const ECHO_HP = 0.8;

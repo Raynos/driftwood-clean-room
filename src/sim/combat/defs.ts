@@ -51,20 +51,20 @@ function D(id: EnemyId, base: Base, attacks: EAtk[]): EnemyDef {
 const list: EnemyDef[] = [
   // ---- band 1-3
   D('sandCrab', { hpMul: 0.8, dmgMul: 0.8, walk: 1.6, run: 4.2, turn: 7, aggro: 11, leash: 28, style: 'orbit', orbitR: 2.8, poise: 2.5, skittish: 0.3 }, [
-    A('pinch', 'quick', 0.5, 0.4, 0.5, 1.8, cone(1.9, 1.5), 'slash', 'strike', 0.55, 1.4, { pulses: 2, follow: true, track: 4 }),
+    A('pinch', 'quick', 0.5, 0.4, 0.5, 1.8, cone(1.9, 1.5), 'slash', 'strike', 0.75, 1.4, { pulses: 2, follow: true, track: 4 }),
   ]),
   D('puddleJelly', { walk: 1.1, run: 2.6, turn: 4, aggro: 10, poise: 3, hop: true }, [
-    A('flop', 'slam', 0.9, 0.35, 0.9, 4.0, circle(1.8), 'water', 'leap', 1.3, 2.2, { atTarget: true }),
+    A('flop', 'slam', 0.65, 0.35, 0.9, 4.0, circle(1.8), 'water', 'leap', 1.5, 2.2, { atTarget: true }),
   ]),
   D('biscuitGull', { hpMul: 0.7, dmgMul: 0.9, walk: 4, run: 7, turn: 3.5, aggro: 15, leash: 34, style: 'flyer', orbitR: 5, alt: [6, 9], poise: 2, pack: [2, 3] }, [
-    A('dive', 'charge', 0.75, 0.55, 0.4, 11, line(9, 1.2), 'pierce', 'dash', 1.1, 2.6, { speed: 15, follow: true, track: 3, groundedOnMiss: 1.6 }),
+    A('dive', 'charge', 0.75, 0.55, 0.4, 11, line(9, 1.2), 'pierce', 'dash', 1.1, 2.6, { speed: 20, follow: true, track: 3, groundedOnMiss: 1.6 }),
   ]),
   // ---- band 4-6
   D('barnacleBruiser', { hpMul: 2.2, dmgMul: 1.3, walk: 1.1, run: 2.4, turn: 2.5, aggro: 9, poise: 7, guard: 0.35, pack: [2, 3] }, [
     A('slam', 'heavy', 1.1, 0.25, 1.0, 2.6, line(3.0, 2.0), 'blunt', 'strike', 1.7, 3.0, { knock: 6, follow: true, track: 2 }),
     A('pinch', 'quick', 0.55, 0.25, 0.6, 1.9, cone(2.1, 1.3), 'slash', 'strike', 0.8, 1.8, { follow: true, track: 3 }),
   ]),
-  D('snapjaw', { hpMul: 0.6, dmgMul: 0.75, walk: 2.5, run: 5.5, turn: 6, aggro: 13, leash: 26, style: 'orbit', orbitR: 4, poise: 2, fleeAfter: 1.6, pack: [3, 4] }, [
+  D('snapjaw', { hpMul: 0.8, dmgMul: 0.75, walk: 2.5, run: 5.5, turn: 6, aggro: 13, leash: 26, style: 'orbit', orbitR: 4, poise: 2, fleeAfter: 1.6, pack: [3, 4] }, [
     A('bite', 'lunge', 0.5, 0.3, 0.3, 4.5, line(4.5, 1.0), 'pierce', 'dash', 1.0, 2.2, { speed: 12, follow: true, track: 4 }),
   ]),
   D('bilgeDeckhand', { hpMul: 1.1, walk: 1.8, run: 4.4, turn: 5, backoff: 1.0 }, [
@@ -107,7 +107,7 @@ const list: EnemyDef[] = [
     A('bite', 'quick', 0.6, 0.2, 0.6, 2.6, cone(3.0, 1.2), 'pierce', 'strike', 1.1, 2.2, { follow: true, track: 2 }),
   ]),
   D('gullCorsair', { hpMul: 1.6, dmgMul: 1.3, walk: 1.8, run: 4.0, turn: 4, poise: 6 }, [
-    A('overhead', 'heavy', 1.0, 0.2, 0.9, 2.8, line(3.2, 1.6), 'slash', 'strike', 1.7, 3.2, { knock: 5, follow: true, track: 2 }),
+    A('overhead', 'heavy', 1.0, 0.2, 0.9, 2.8, line(3.2, 1.6), 'slash', 'strike', 1.4, 3.2, { knock: 5, follow: true, track: 2 }),
     A('shoulder', 'charge', 0.7, 0.5, 0.8, 8, line(8, 1.4), 'blunt', 'dash', 1.2, 5.5, { minRange: 3, speed: 13, knock: 8, follow: true, track: 2 }),
     A('slash', 'quick', 0.55, 0.2, 0.55, 2.4, cone(2.6, 1.6), 'slash', 'strike', 0.9, 1.8, { follow: true, track: 3 }),
   ]),
@@ -117,22 +117,22 @@ const list: EnemyDef[] = [
     A('pinch', 'quick', 0.55, 0.25, 0.6, 2.0, cone(2.2, 1.4), 'slash', 'strike', 0.9, 1.8, { follow: true, track: 3 }),
   ]),
   D('lanternMoth', { hpMul: 0.8, dmgMul: 0.9, walk: 2.5, run: 5, turn: 4, aggro: 14, style: 'flyer', orbitR: 4, alt: [2.5, 5], poise: 2, dust: 2.2 }, [
-    A('swoop', 'charge', 0.7, 0.6, 0.5, 9, line(8, 1.2), 'blunt', 'dash', 1.1, 3.2, { speed: 11, follow: true, track: 2.5 }),
+    A('swoop', 'charge', 0.7, 0.6, 0.5, 9, line(8, 1.2), 'blunt', 'dash', 1.1, 3.2, { speed: 15, follow: true, track: 2.5 }),
   ]),
   D('coralGolem', { hpMul: 2.5, dmgMul: 1.5, walk: 1.1, run: 2.0, turn: 1.6, aggro: 12, poise: 9, staggerT: 0.6, pack: [2, 2], accel: 6 }, [
     A('slam', 'slam', 1.2, 1.0, 1.2, 5, ring(1.5, 10), 'blunt', 'ring', 1.3, 6, { inner: 2.4, knock: 6 }),
     A('sweep', 'heavy', 1.0, 0.3, 1.0, 3.6, cone(4.2, 2.6), 'blunt', 'strike', 1.4, 3, { knock: 7, follow: true, track: 1.2 }),
   ]),
   // ---- band 13-15
-  D('cinderCrab', { hpMul: 1.4, dmgMul: 1.2, walk: 1.5, run: 3.3, turn: 4, poise: 5, trail: { ...BURN, r: 1.3, every: 1.2 } }, [
+  D('cinderCrab', { hpMul: 1.4, dmgMul: 1.1, walk: 1.5, run: 3.3, turn: 4, poise: 5, trail: { ...BURN, r: 1.3, every: 1.2 } }, [
     A('glob', 'ranged', 0.8, 0.1, 0.7, 13, circle(1.8), 'fire', 'proj', 1.2, 3.2, { minRange: 4, atTarget: true, proj: MAGMA }),
     A('pinch', 'quick', 0.55, 0.25, 0.6, 2.0, cone(2.2, 1.4), 'slash', 'strike', 0.9, 1.8, { follow: true, track: 3 }),
   ]),
   D('ashHawk', { hpMul: 0.9, dmgMul: 1.2, walk: 5, run: 10, turn: 2.6, aggro: 18, leash: 40, style: 'flyer', orbitR: 9, alt: [9, 14], poise: 2, pack: [2, 3] }, [
     A('strafe', 'charge', 0.8, 1.1, 0.5, 16, line(18, 2.0), 'fire', 'dash', 1.2, 4.2, { speed: 19, follow: true, track: 2, embers: 0.14 }),
   ]),
-  D('keepMarine', { hpMul: 1.5, dmgMul: 1.3, walk: 1.6, run: 3.8, turn: 3.5, aggro: 14, poise: 6, guard: 0.5, formation: true, pack: [3, 4] }, [
-    A('thrust', 'lunge', 0.8, 0.25, 0.7, 3.6, line(3.8, 1.0), 'pierce', 'strike', 1.4, 2.4, { follow: true, track: 2 }),
+  D('keepMarine', { hpMul: 1.5, dmgMul: 1.3, walk: 1.6, run: 3.8, turn: 3.5, aggro: 14, poise: 6, guard: 0.65, formation: true, pack: [3, 4] }, [
+    A('thrust', 'lunge', 0.8, 0.25, 0.7, 3.6, line(3.8, 1.0), 'pierce', 'strike', 1.2, 2.4, { follow: true, track: 2 }),
     A('bash', 'quick', 0.6, 0.2, 0.6, 2.0, cone(2.2, 1.4), 'blunt', 'strike', 0.9, 4, { knock: 7, follow: true, track: 3 }),
   ]),
   D('boneHound', { dmgMul: 1.1, walk: 2.5, run: 7, turn: 6, aggro: 16, flank: true, howl: true, pack: [3, 4] }, [
@@ -146,7 +146,7 @@ const list: EnemyDef[] = [
   // ---- band 16-18
   D('trenchAngler', { hpMul: 1.5, dmgMul: 1.6, walk: 1.2, run: 3, turn: 2.5, aggro: 14, style: 'ambush', lure: true, poise: 6, wander: 2, pack: [2, 2] }, [
     A('lure', 'cast', 0.8, 1.6, 0.1, 11, circle(10), 'water', 'pull', 0, 8, { pull: 7, next: 'bite', minRange: 3.5, weight: 3 }),
-    A('bite', 'heavy', 0.6, 0.25, 1.0, 3.6, cone(3.6, 1.4), 'pierce', 'strike', 2.0, 3, { follow: true, track: 2 }),
+    A('bite', 'heavy', 0.7, 0.25, 1.0, 3.6, cone(3.6, 1.4), 'pierce', 'strike', 1.4, 3, { follow: true, track: 2 }),
   ]),
   D('drownedSentinel', { hpMul: 1.8, dmgMul: 1.4, walk: 1.8, run: 3.6, turn: 3, aggro: 15, poise: 7, guard: 0.6 }, [
     A('thrust', 'lunge', 0.8, 0.25, 0.7, 4, line(4.2, 1.0), 'pierce', 'strike', 1.4, 2.2, { follow: true, track: 2 }),
@@ -159,7 +159,7 @@ const list: EnemyDef[] = [
   ]),
   D('hollowStalker', { hpMul: 1.6, dmgMul: 1.5, walk: 1.8, run: 5.2, turn: 5, aggro: 15, poise: 6, lure: true, pack: [2, 3] }, [
     A('web', 'ranged', 0.75, 0.1, 0.6, 13, line(14, 1.0), 'poison', 'proj', 0.5, 5, { minRange: 4, follow: true, track: 2.5, proj: WEB }),
-    A('leap', 'lunge', 0.8, 0.5, 0.8, 10, circle(1.9), 'pierce', 'leap', 1.8, 4, { minRange: 3, atTarget: true }),
+    A('leap', 'lunge', 0.8, 0.5, 0.8, 10, circle(1.9), 'pierce', 'leap', 1.3, 4, { minRange: 3, atTarget: true }),
     A('stab', 'quick', 0.55, 0.2, 0.6, 2.6, cone(2.8, 1.2), 'pierce', 'strike', 1.0, 1.8, { follow: true, track: 3 }),
   ]),
   D('stormWisp', { hpMul: 0.8, dmgMul: 1.2, walk: 2, run: 3.5, turn: 4, aggro: 16, style: 'flyer', orbitR: 8, alt: [1.8, 3.5], blink: 3.5, poise: 3, arcs: true }, [

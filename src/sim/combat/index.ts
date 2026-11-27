@@ -35,7 +35,7 @@ import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { dealtMod, enemyDamage, takenMod } from '../../data/balance';
 import { Enemy } from './enemy';
 import { stepEnemy, toReturn } from './ai';
-import { cancelAttack } from './attacks';
+import { cancelAttack, REACH_IN, stepsIn } from './attacks';
 import { makeBossScript } from './bosses';
 import { ProjectileSystem, type Hazard, type Ring } from './projectiles';
 import { Spawner } from './spawner';
@@ -51,6 +51,17 @@ export const MAX_TOKENS = 2;
 export const LOD_R = 48;
 /** step interval (s) of reduced-rate enemies */
 export const LOD_DT = 0.2;
+/** After a stagger ends, hits cannot stagger again for this long (no stun-lock from a button masher). */
+export const STAGGER_IMMUNE = 1.2;
+/** A committed attack (windup / active) is only interrupted by knock >= poise * this. */
+export const COMMIT_POISE = 2;
+/**
+ * Hit damage base for every non-boss enemy, in place of balance.enemyDamage (which bosses keep). Pacing: a
+ * careless player loses 15-30% hp to a same-level normal enemy, which usually lands one or two hits before
+ * it dies. About 1.5x enemyDamage, with a flatter curve so level-1 foes still sting (16.5 at L1, 72 at L20).
+ */
+export const FOE_DMG = 1.5;
+export const foeDamage = (level: number) => FOE_DMG * (11 + 1.95 * (level - 1));
 /** No enemy may land its first hit sooner than this after it aggroes: the 'alert' beat covers the gap. */
 export const NOTICE_MIN = 1.0;
 
@@ -98,6 +109,8 @@ const NO_MODS: CharmMods = {};
 export const BURN_TICK = 0.5;
 
 const v1 = new Vector3();
+/** firstHitTime's own scratch: it runs inside a hit, while v1 still holds the hit direction */
+const vChest = new Vector3();
 const v2 = new Vector3();
 const UP = new Vector3(0, 1, 0);
 const sq = new Float64Array(1);
@@ -170,7 +183,7 @@ export class Combat implements CombatApi, CombatExtras {
   baseDamage(e: Enemy): number {
     const lvl = this.ctx.progress.sheet.level;
     const named = !!bossById(e.defId);
-    return enemyDamage(e.level) * e.def.dmgMul * (e.rare ? 1.15 : 1) * (e.elite && !named ? 1.25 : 1) * takenMod(e.level - lvl);
+    return (e.boss ? enemyDamage(e.level) : foeDamage(e.level)) * e.def.dmgMul * (e.rare ? 1.15 : 1) * (e.elite && !named ? 1.25 : 1) * takenMod(e.level - lvl);
   }
 
   /** Every enemy hit on the player goes through here. */
@@ -210,13 +223,13 @@ export class Combat implements CombatApi, CombatExtras {
   /** Earliest time (s) any of this enemy's attacks could hurt the player from where both stand now. */
   firstHitTime(e: Enemy): number {
     const P = this.ctx.player, d = e.def;
-    this.playerChest(v1);
-    const dist = e.grounded ? Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) : Math.max(0, e.pos.distanceTo(v1) - e.radius * 0.5);
+    this.playerChest(vChest);
+    const dist = e.grounded ? Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) : Math.max(0, e.pos.distanceTo(vChest) - e.radius * 0.5);
     const run = Math.max(d.run * 1.35, 0.01); // howl-buffed
     let best = Infinity;
     for (const a of d.attacks) {
       if (a.auto || a.fx === 'buff' || a.fx === 'summon' || !(a.dmg > 0 || a.next)) continue;
-      const reach = a.range + (e.grounded ? 0.25 : e.radius * 0.5);
+      const reach = a.range + (e.grounded ? 0.25 : e.radius * 0.5) + (stepsIn(e, a) ? REACH_IN : 0);
       let t = Math.max(0, dist - reach) / run;
       if (d.style === 'rooted' && dist > reach) continue;
       if (a.next) { const n = d.attacks.find((q) => q.id === a.next); t += a.windup + a.active + a.recover; if (n) t += n.windup; }
@@ -467,7 +480,9 @@ export class Combat implements CombatApi, CombatExtras {
       e.ai = 'special'; e.sp = 'blink'; e.spT = 0; e.flag = false;
       return;
     }
-    if (knock >= d.poise && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
+    const committed = e.ai === 'windup' || e.ai === 'attack';
+    const poise = committed ? d.poise * COMMIT_POISE : d.poise;
+    if (knock >= poise && e.stagImmune <= 0 && e.ai !== 'stagger' && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
       cancelAttack(this, e);
       e.ai = 'stagger'; e.aiT = 0; e.stagT = d.staggerT;
       const k = Math.min(knock, 10) * 0.6;

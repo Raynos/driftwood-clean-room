@@ -2,7 +2,7 @@
 // stagger, flee, leash home, plus the per-type specials (burrow, blink, duck, dodge, backoff, flop...).
 
 import { Vector3 } from 'three';
-import type { Combat } from './index';
+import { STAGGER_IMMUNE, type Combat } from './index';
 import type { Enemy } from './enemy';
 import type { ProjDef } from './types';
 import { atkById } from './defs';
@@ -157,8 +157,11 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     if (er && e.cds[er.idx] <= 0 && c.tryToken(e)) { e.ai = 'special'; e.sp = 'burrow'; e.spT = 0; return true; }
   }
   if (d.howl && !e.howled) {
+    // a pack call: a lone hound does not waste its opening on it
     const h = atkById(d, 'howl');
-    if (h) { e.howled = true; beginAttack(c, e, h); return true; }
+    let kin = false;
+    for (const o of c.enemies) if (o !== e && o.alive && o.defId === e.defId && o.pos.distanceTo(e.pos) < 18) { kin = true; break; }
+    if (h && kin) { e.howled = true; beginAttack(c, e, h); return true; }
   }
   const a = pickAttack(c, e, dist);
   if (a && (a.free || c.tryToken(e))) { beginAttack(c, e, a); return true; }
@@ -231,6 +234,7 @@ function stagger(c: Combat, e: Enemy, dt: number): void {
   if (e.sp === 'flop') { e.spT += dt; return; }
   e.stagT -= dt;
   if (e.stagT <= 0) {
+    e.stagImmune = STAGGER_IMMUNE;
     if (e.sp === 'grounded') { e.sp = ''; e.vars.grounded = 0; }
     e.ai = e.aggro ? 'chase' : 'idle'; e.aiT = 0;
   }
@@ -405,7 +409,8 @@ function passives(c: Combat, e: Enemy, dt: number): void {
       c.proj.fireEnemy(e, DUST, c.baseDamage(e) * 0.5, 'blunt', e.pos.x, e.pos.y - 0.2, e.pos.z, tmp.x, tmp.y, tmp.z);
     }
   }
-  if (d.trail && e.grounded && Math.hypot(e.vel.x, e.vel.z) > 0.6) {
+  // no trail from the telegraphed step-in of a windup (it would land at the player's feet unannounced)
+  if (d.trail && e.grounded && e.ai !== 'windup' && Math.hypot(e.vel.x, e.vel.z) > 0.6) {
     e.trailT -= dt;
     if (e.trailT <= 0) {
       e.trailT = d.trail.every;
@@ -423,6 +428,7 @@ export function stepEnemy(c: Combat, e: Enemy, dt: number): void {
   if (e.buffT > 0) { e.buffT -= dt; if (e.buffT <= 0) e.speedMul = 1; }
   if (e.blinkCd > 0) e.blinkCd -= dt;
   if (e.skitCd > 0) e.skitCd -= dt;
+  if (e.stagImmune > 0) e.stagImmune -= dt;
   if (e.sp === 'reel') { stepReel(c, e, dt); return; }
   if (e.script) { e.script.step(e, dt); return; }
 
