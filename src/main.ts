@@ -20,6 +20,7 @@ Game.create(canvas, ui).then((game) => {
       const fake = { pos, quat, yaw, speed: 8 * fill, sailAmount: fill, wake: 1, bigSail: big, grounded: false, airborne: false, local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); } };
       game.onFrame.push((dt) => { pos.y = game.world.sea.surfaceAt(x, z); bv.update(dt, fake, 0.5, true); });
     },
+    shot(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 60) { game.cam.shot = { pos: new THREE.Vector3(x, y, z), look: new THREE.Vector3(tx, ty, tz), fov }; game.player.teleport(tx, game.world.groundAt(tx, tz, ty + 30) + 0.1, tz); (game.cam as any).shotK = 1; },
     stats() { const i = g.renderer.info; return { fps: Math.round(game.fps), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
   };
 });

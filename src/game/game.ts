@@ -19,6 +19,8 @@ import { PlayerController, emptyIntent, type PlayerEvent } from './player';
 import { CameraRig, angDiff } from './camera';
 import { Input } from './input';
 import { Actions } from './actions';
+import { Systems } from './systems';
+import { BoatView } from '../render/boatView';
 
 const STEP = 1 / 60;
 
@@ -36,6 +38,8 @@ export class Game {
   readonly hero: HeroView;
   readonly actors: Actors;
   readonly actions: Actions;
+  readonly systems: Systems;
+  readonly boatView: BoatView;
   readonly player: PlayerController;
   readonly progress: Progress;
   readonly combat: Combat;
@@ -102,8 +106,12 @@ export class Game {
     this.player.emitSfx = false;
     this.actions = new Actions(this);
 
-    const sp = this.quests.respawnPoint();
-    this.player.teleport(sp.x, sp.y, sp.z, sp.yaw);
+    this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
+    this.onStep.push((dt) => this.systems.preStep(dt));
+    this.boatView = new BoatView(this.vfx);
+    this.gfx.scene.add(this.boatView.root);
+    if (new URLSearchParams(location.search).has('new')) this.systems.reset();
+    if (!this.systems.load()) { const sp = this.quests.respawnPoint(); this.player.teleport(sp.x, sp.y, sp.z, sp.yaw); }
     this.cur.copy(this.player.pos); this.prev.copy(this.cur);
     this.cam.snapBehind(this.player.yaw);
     this.player.onEvent.push((e) => this.playerEvent(e));
@@ -157,6 +165,9 @@ export class Game {
     if (input.wheel) cam.zoom = Math.max(0.6, Math.min(1.6, cam.zoom + input.wheel * 0.001));
     if (input.pressed('jump')) this.jumpQ = true;
     if (input.pressed('dodge')) this.dodgeQ = true;
+    if (input.pressed('interact')) this.systems.interact();
+    if (input.pressed('whistle')) this.systems.whistle();
+    if (input.pressed('potion')) this.systems.potion();
 
     // ---- fixed-step simulation
     if (this.hitStop > 0) this.hitStop -= raw;
@@ -177,11 +188,13 @@ export class Game {
       this.prev.copy(this.cur);
       this.world.env.step(STEP);
       this.physics.update(STEP);
+      if (player.mode === 'sail') this.systems.steerToward(this.mv.x, this.mv.z, it.sprint);
       for (const f of this.onStep) f(STEP);
       player.step(STEP, it);
       this.progress.step(STEP);
       this.combat.step(STEP);
       this.quests.step(STEP);
+      this.systems.step(STEP);
       this.cur.copy(player.pos);
       this.time += STEP;
     }
@@ -209,8 +222,12 @@ export class Game {
 
     const ct = this.camTarget;
     ct.pos.copy(this.rpos); ct.eye = 1.6; ct.speed = a.speed; ct.moveYaw = a.moveYaw;
-    ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 0.5 : 0;
+    ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 1.3 : 0;
+    cam.boom = player.mode === 'sail' ? 2.3 : player.gliding ? 1.35 : player.mode === 'grapple' || player.mode === 'zip' ? 1.25 : 1;
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
+    const bt = this.systems.boat;
+    this.boatView.lanternOn = this.progress.has('boatLantern');
+    this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);
     for (const f of this.onFrame) f(raw, alpha);
     this.vfx.update(raw);

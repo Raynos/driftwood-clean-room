@@ -7,6 +7,7 @@ import { Site, WOOD, STONE, type LightPoint } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import type { Terrain } from '../world/terrain';
+import * as SF from './sitesSurface';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type G = (x: number, z: number) => number;
@@ -56,6 +57,8 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
   const list: [Site, 'upper' | 'lower'][] = [
     [camp(gU), 'upper'],
+    [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
+    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'],
   ];
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide });
   return list.map(([s, layer]) => {

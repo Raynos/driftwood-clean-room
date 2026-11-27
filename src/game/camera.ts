@@ -30,6 +30,9 @@ export class CameraRig {
   dist = 5;
   /** multiplier from the zoom wheel / settings */
   zoom = 1;
+  /** boom multiplier set by the game per activity (sailing pulls out) */
+  boom = 1;
+  private boomK = 1;
   trauma = 0;
   private fovKick = 0;
   private recoilP = 0; private recoilY = 0;
@@ -84,7 +87,8 @@ export class CameraRig {
     if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > 3) this.pivot.y = tg.pos.y + pivotH;
 
     // third-person boom with collision
-    const want = (4.7 + (1 - portrait) * 0.6) * this.zoom * (1 + Math.max(0, -this.pitch) * 0.25);
+    this.boomK = damp(this.boomK, this.boom, 2.2, dt);
+    const want = (4.7 + (1 - portrait) * 0.6) * this.zoom * this.boomK * (1 + Math.max(0, -this.pitch) * 0.25);
     this.dir.copy(this.forward).multiplyScalar(-1);
     const hit = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, this.dir.x, this.dir.y, this.dir.z, want + 0.5);
     let d = want;
