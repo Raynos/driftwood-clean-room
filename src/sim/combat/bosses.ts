@@ -67,8 +67,29 @@ export abstract class BossBase implements BossScript {
     if (!this.engaged) { this.dormant(e, dt); return; }
     if (!this.keep(e)) return;
     this.phaseCheck(e);
-    if (this.special(e, dt)) return;
-    this.fight(e, dt);
+    if (!this.special(e, dt)) this.fight(e, dt);
+    this.confine(e);
+  }
+
+  /** half-height of the band swimmers/flyers keep around the anchor height */
+  band = 7;
+
+  /** Keep the body inside its arena (dashes, chases and knockback must not drag a boss out of its lair). */
+  confine(e: Enemy): void {
+    const lim = Math.max(1, this.ar - e.radius - 0.5);
+    const dx = e.pos.x - this.ax, dz = e.pos.z - this.az, d = Math.hypot(dx, dz);
+    if (d > lim) {
+      e.pos.x = this.ax + (dx / d) * lim; e.pos.z = this.az + (dz / d) * lim;
+      // kill the outward velocity so a dash slides along the wall
+      const nx = dx / d, nz = dz / d, vn = e.vel.x * nx + e.vel.z * nz;
+      if (vn > 0) { e.vel.x -= nx * vn; e.vel.z -= nz * vn; }
+      if (e.grounded) { const g = this.c.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 2); if (Number.isFinite(g)) e.pos.y = g; }
+    }
+    if (!e.grounded) {
+      const lo = this.ay - this.band, hi = this.ay + this.band;
+      if (e.pos.y < lo) { e.pos.y = lo; if (e.vel.y < 0) e.vel.y = 0; }
+      else if (e.pos.y > hi) { e.pos.y = hi; if (e.vel.y > 0) e.vel.y = 0; }
+    }
   }
 
   /** false = skip the rest of this frame (e.g. hidden by the tide) */
@@ -425,6 +446,8 @@ class Warden extends BossBase {
 
 // ---------------------------------------------------------------- Old Hunger, the Tide-Eater
 
+const TK = ['t0', 't1', 't2', 't3'];
+
 const RIM: [number, number][] = [[-30, -30], [30, -30], [40, 10], [-40, 10]];
 const FLOOR = -212;
 const WALL = { x: 0, y: -92, z: -50 };
@@ -460,7 +483,7 @@ class OldHunger extends BossBase {
   layoutParts(e: Enemy): void {
     for (let i = 0; i < 4; i++) {
       const p = e.parts[i];
-      p.pos.set(RIM[i][0], FLOOR + 3 + 5 * (e.vars['t' + i] ?? 0), RIM[i][1]);
+      p.pos.set(RIM[i][0], FLOOR + 3 + 5 * (e.vars[TK[i]] ?? 0), RIM[i][1]);
       if (e.phase !== 0) p.alive = false;
     }
     const eye = e.parts[4];
@@ -544,10 +567,11 @@ class OldHunger extends BossBase {
 
     // tentacle raise animation
     for (let i = 0; i < 4; i++) {
-      const k = 't' + i;
+      const k = TK[i];
       const lifting = this.tent === i && (e.ai === 'windup' || e.ai === 'attack');
       const target = !e.parts[i].alive || e.phase !== 0 ? 0 : lifting ? (e.ai === 'attack' ? 1 : e.vars.wind ?? 0) : 0.2;
-      e.vars[k] = (e.vars[k] ?? 0) + (target - (e.vars[k] ?? 0)) * Math.min(1, dt * 6);
+      const v = (e.vars[k] ?? 0) + (target - (e.vars[k] ?? 0)) * Math.min(1, dt * 6);
+      e.vars[k] = Math.abs(v - target) < 1e-3 ? target : v;
     }
 
     // phase transitions
