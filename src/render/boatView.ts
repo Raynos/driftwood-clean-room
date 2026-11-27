@@ -1,0 +1,171 @@
+// The Sandpiper: a chunky toy sailboat. Hull is one mesh, the rig (sails, boom) swings and fills.
+// Boat frame: +Z bow, +X port (left), +Y up; origin at the waterline amidships.
+
+import * as THREE from 'three';
+import { Builder, T, mixc } from './geo';
+import { glowc } from './models/flora';
+import { toonMaterial } from './toon';
+import { PT, type Vfx } from './vfx';
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+// stations: z, half-beam, keel depth, gunwale height
+const ST: [number, number, number, number][] = [
+  [-2.45, 0.7, -0.22, 0.62], [-1.5, 0.98, -0.46, 0.56], [-0.3, 1.06, -0.55, 0.52], [0.9, 0.94, -0.5, 0.54], [1.8, 0.58, -0.36, 0.64], [2.4, 0.2, -0.12, 0.8], [2.78, 0.02, 0.34, 0.98],
+];
+
+function hullGeo(): THREE.BufferGeometry {
+  const b = new Builder(301);
+  const RED = 0xd9483a, CREAM = 0xfff0d8, TRIM = 0x7a5236, DECK = 0xcf9e66;
+  const sec = (s: [number, number, number, number]) => {
+    const [z, hb, keel, gy] = s;
+    return [V(hb, gy, z), V(hb * 0.98, 0.16, z), V(hb * 0.62, keel * 0.72, z), V(0, keel, z), V(-hb * 0.62, keel * 0.72, z), V(-hb * 0.98, 0.16, z), V(-hb, gy, z)];
+  };
+  for (let i = 0; i < ST.length - 1; i++) {
+    const a = sec(ST[i]), c = sec(ST[i + 1]);
+    for (let k = 0; k < 6; k++) {
+      const upper = k === 0 || k === 5;
+      const col = upper ? mixc(CREAM, 0xe8d8c0, (i % 2) * 0.5) : mixc(RED, 0xb83a34, k === 2 || k === 3 ? 0.5 : 0.1 + (i % 2) * 0.15);
+      b.quad(a[k], c[k], c[k + 1], a[k + 1], col, true);
+    }
+    // gunwale trim and deck
+    const ga = ST[i], gc = ST[i + 1];
+    for (const sx of [1, -1]) {
+      b.quad(V(sx * ga[1], ga[3], ga[0]), V(sx * gc[1], gc[3], gc[0]), V(sx * gc[1] * 0.86, gc[3] + 0.05, gc[0]), V(sx * ga[1] * 0.86, ga[3] + 0.05, ga[0]), TRIM, true);
+      b.quad(V(sx * ga[1] * 0.86, ga[3] + 0.05, ga[0]), V(sx * gc[1] * 0.86, gc[3] + 0.05, gc[0]), V(sx * gc[1] * 0.86, 0.45, gc[0]), V(sx * ga[1] * 0.86, 0.45, ga[0]), 0x9a6a44, true);
+    }
+    b.quad(V(ga[1] * 0.86, 0.45, ga[0]), V(gc[1] * 0.86, 0.45, gc[0]), V(-gc[1] * 0.86, 0.45, gc[0]), V(-ga[1] * 0.86, 0.45, ga[0]), mixc(DECK, 0xb98a56, (i % 2) * 0.6), true);
+  }
+  // transom
+  const t = sec(ST[0]);
+  b.quad(t[0], t[1], t[5], t[6], CREAM, true).quad(t[1], t[2], t[4], t[5], RED, true).quad(t[2], t[3], t[3], t[4], RED, true);
+  // foredeck, bench, mast step, cleats
+  b.box(1.0, 0.07, 1.0, 0xb98a56, T(0, 0.6, 1.75, 0, 0, 0), { jitter: 0.06 });
+  b.box(1.7, 0.08, 0.34, 0xb07a4c, T(0, 0.62, -1.25), { jitter: 0.06 });
+  b.box(0.34, 0.2, 0.34, TRIM, T(0, 0.5, 0.55));
+  b.cyl(0.075, 0.095, 5.3, 6, 0x9a6a44, T(0, 0.45, 0.55), { jitter: 0.05 });
+  b.cyl(0.05, 0.05, 0.3, 5, 0xffc83a, T(0, 5.7, 0.55));
+  // bowsprit and figurehead bird
+  b.cyl(0.04, 0.055, 1.3, 5, TRIM, T(0, 0.92, 2.5, 1.25, 0, 0));
+  b.octa(0.16, 0xfff8e8, T(0, 1.32, 3.62, 0, 0, 0, 0.8, 0.9, 1.4)).cone(0.05, 0.22, 4, 0xffa23a, T(0, 1.34, 3.8, Math.PI / 2, 0, 0));
+  // rudder and tiller
+  b.box(0.06, 0.95, 0.42, TRIM, T(0, 0.05, -2.62, 0.08, 0, 0));
+  b.cyl(0.03, 0.035, 1.0, 5, 0x9a6a44, T(0, 0.74, -2.5, 1.45, 0, 0));
+  // cargo: crate, barrel, coiled rope, oar
+  b.box(0.42, 0.36, 0.42, 0xc9955f, T(0.42, 0.63, 0.0, 0, 0.3, 0), { jitter: 0.07 }).box(0.44, 0.05, 0.44, TRIM, T(0.42, 0.72, 0.0, 0, 0.3, 0));
+  b.cyl(0.19, 0.19, 0.42, 7, 0xa8703c, T(-0.5, 0.45, 0.25), { jitter: 0.07 }).cyl(0.2, 0.2, 0.05, 7, 0x5a6478, T(-0.5, 0.58, 0.25)).cyl(0.2, 0.2, 0.05, 7, 0x5a6478, T(-0.5, 0.74, 0.25));
+  b.lathe([[0.2, 0], [0.26, 0.05], [0.2, 0.1]], 7, 0xe8dcc0, T(0.45, 0.46, 1.1));
+  b.cyl(0.025, 0.025, 1.9, 4, 0xb07a4c, T(-0.82, 0.62, -1.6, Math.PI / 2 - 0.05, 0.08, 0)).box(0.04, 0.5, 0.16, 0xb07a4c, T(-0.75, 0.66, 0.5, Math.PI / 2 - 0.05, 0.08, 0));
+  // stays
+  for (const sx of [1, -1]) b.tube([V(0, 5.5, 0.55), V(sx * 0.95, 0.6, -0.1)], 0.012, 0.012, 3, 0xe8dcc0);
+  b.tube([V(0, 5.5, 0.55), V(0, 1.05, 3.1)], 0.012, 0.012, 3, 0xe8dcc0);
+  return b.build();
+}
+
+function sailGeo(big: boolean): THREE.BufferGeometry {
+  // mainsail in the rig frame: luff on the mast (z=0), boom runs back to -z; belly bulges to +x
+  const b = new Builder(302);
+  const H = big ? 4.9 : 4.3, L = big ? 2.9 : 2.5, N = 6, Mx = 5;
+  const P = (u: number, v: number) => { const w = L * (1 - v) * u; const belly = Math.sin(u * Math.PI * 0.85) * Math.sin(Math.min(1, v * 1.1 + 0.12) * Math.PI) * 0.42 * (1 - v * 0.4); return V(belly, 0.15 + v * H, -w); };
+  for (let j = 0; j < N; j++) for (let i = 0; i < Mx; i++) {
+    const u0 = i / Mx, u1 = (i + 1) / Mx, v0 = j / N, v1 = (j + 1) / N;
+    const stripe = j === 2 || (big && j === 4);
+    const col = stripe ? mixc(0xe8483a, 0xd03c34, i / Mx) : mixc(0xfff6e0, 0xf0e0c0, (i + j) % 2 ? 0.5 : 0);
+    b.quad(P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1), col, true);
+  }
+  // the emblem: a sun disc on the stripe-free panel
+  b.cyl(0.42, 0.42, 0.02, 8, 0xffc83a, T(0.36, 1.25, -0.95, 0, 0, Math.PI / 2));
+  // boom
+  b.cyl(0.045, 0.055, L + 0.25, 5, 0x9a6a44, T(0, 0.12, 0.1, -Math.PI / 2, 0, 0));
+  return b.build();
+}
+
+function jibGeo(): THREE.BufferGeometry {
+  const b = new Builder(303);
+  const top = V(0, 4.9, 0.6), tack = V(0, 1.0, 3.0), clew = V(0.0, 1.05, 0.8);
+  const N = 4;
+  const P = (u: number, v: number) => { const a = tack.clone().lerp(top, v), c = clew.clone().lerp(top, v); const p = a.lerp(c, u); p.x += Math.sin(u * Math.PI) * Math.sin(Math.min(1, v + 0.15) * Math.PI) * 0.3; return p; };
+  for (let j = 0; j < N; j++) for (let i = 0; i < 3; i++) b.quad(P(i / 3, j / N), P((i + 1) / 3, j / N), P((i + 1) / 3, (j + 1) / N), P(i / 3, (j + 1) / N), (i + j) % 2 ? 0xfff6e0 : 0xf2e4c8, true);
+  return b.build();
+}
+
+export interface BoatLike {
+  pos: THREE.Vector3; quat: THREE.Quaternion; yaw: number; speed: number; sailAmount: number; wake: number; bigSail: boolean; grounded: boolean; airborne: boolean;
+  local(f: number, r: number, u: number, out: THREE.Vector3): THREE.Vector3;
+}
+
+export class BoatView {
+  readonly root = new THREE.Group();
+  private rig = new THREE.Group();
+  private sail: THREE.Mesh; private jib: THREE.Mesh; private flag: THREE.Mesh; private lantern: THREE.Mesh;
+  private big = false;
+  private tack = 1; private swing = 0; private fill = 0;
+  private t = 0; private wakeT = 0;
+  private a = new THREE.Vector3(); private b = new THREE.Vector3();
+  private mat = toonMaterial({ rim: 0.55, side: THREE.DoubleSide });
+  lanternOn = false;
+
+  constructor(private vfx: Vfx) {
+    const hull = new THREE.Mesh(hullGeo(), this.mat);
+    hull.castShadow = true; hull.receiveShadow = true;
+    this.sail = new THREE.Mesh(sailGeo(false), this.mat); this.sail.castShadow = true;
+    this.jib = new THREE.Mesh(jibGeo(), this.mat); this.jib.castShadow = true;
+    this.rig.position.set(0, 1.05, 0.55);
+    this.rig.add(this.sail);
+    const fb = new Builder(304);
+    for (let i = 0; i < 4; i++) fb.quad(V(0, 0.16 - i * 0.02, -i * 0.22), V(0, -0.16 + i * 0.02, -i * 0.22), V(0, -0.16 + (i + 1) * 0.02 + (i === 3 ? 0.1 : 0), -(i + 1) * 0.22), V(0, 0.16 - (i + 1) * 0.02 - (i === 3 ? 0.1 : 0), -(i + 1) * 0.22), i % 2 ? 0xe8483a : 0xff6a4a, true);
+    this.flag = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.3, side: THREE.DoubleSide, vertexPars: 'uniform float uFlap;', vertexExtra: 'transformed.x += sin(uTime * 9.0 + position.z * 5.0) * position.z * -0.35;' }));
+    this.flag.position.set(0, 5.82, 0.55);
+    const lb = new Builder(305).cyl(0.03, 0.03, 0.7, 4, 0x3a3a48, T(0, 0.9, 2.55)).box(0.2, 0.26, 0.2, glowc(0xffd88a, 1.5), T(0, 1.55, 2.55)).cone(0.18, 0.14, 4, 0x3a3a48, T(0, 1.68, 2.55, 0, Math.PI / 4, 0));
+    this.lantern = new THREE.Mesh(lb.build(), this.mat); this.lantern.visible = false;
+    this.root.add(hull, this.rig, this.jib, this.flag, this.lantern);
+    this.root.visible = false;
+  }
+
+  update(dt: number, boat: BoatLike | null, steer: number, manned: boolean): void {
+    if (!boat) { this.root.visible = false; return; }
+    this.root.visible = true;
+    this.t += dt;
+    if (boat.bigSail !== this.big) { this.big = boat.bigSail; this.sail.geometry.dispose(); this.sail.geometry = sailGeo(this.big); }
+    this.lantern.visible = this.lanternOn;
+    this.root.position.copy(boat.pos);
+    this.root.quaternion.copy(boat.quat);
+    // the sail fills as the boat gathers way and swings to the leeward side of a turn
+    const want = manned ? Math.max(0.25, boat.sailAmount) : 0.12;
+    this.fill += (want - this.fill) * Math.min(1, dt * 3);
+    if (Math.abs(steer) > 0.25) this.tack = steer > 0 ? 1 : -1;
+    const sw = this.tack * (0.32 + this.fill * 0.22) + Math.sin(this.t * 1.3) * 0.03;
+    this.swing += (sw - this.swing) * Math.min(1, dt * 2.6);
+    this.rig.rotation.y = this.swing;
+    const luff = 1 + Math.sin(this.t * 7) * 0.05 * (1 - this.fill);
+    this.sail.scale.set(this.tack * (0.25 + this.fill * 0.9) * luff, 0.3 + this.fill * 0.7, 1);
+    this.jib.scale.set(this.tack * (0.3 + this.fill * 0.9), 1, 1);
+    this.jib.visible = this.fill > 0.2;
+    this.flag.rotation.y = -this.swing * 0.5;
+
+    // ---- wake and spray
+    const sp = Math.abs(boat.speed);
+    if (sp > 1.5 && !boat.airborne) {
+      this.wakeT -= dt * sp;
+      const k = Math.min(1, sp / 13);
+      // bow spray, both sides
+      for (const side of [1, -1]) {
+        if (Math.random() < dt * 60 * k) {
+          boat.local(2.3, side * 0.35, 0.05, this.a);
+          boat.local(1.2, side * 3.2, 1.6, this.b).sub(boat.pos);
+          const s = (1.2 + Math.random() * 1.8) * k;
+          this.vfx.p(PT.drop, this.a.x, this.a.y, this.a.z, this.b.x * s * 0.6, this.b.y * s + 1, this.b.z * s * 0.6, 0.5 + Math.random() * 0.3, 0xffffff, 0.14 + Math.random() * 0.12, 0.03, 12, 0.5, false);
+        }
+      }
+      // foam flecks astern, low on the water
+      if (this.wakeT <= 0) {
+        this.wakeT = 0.5;
+        for (const side of [1, -1, 0.3, -0.3]) {
+          boat.local(-2.5 - Math.random() * 0.6, side * (0.5 + Math.random() * 0.4), 0.04, this.a);
+          boat.local(-1, side * 1.6, 0, this.b).sub(boat.pos);
+          this.vfx.p(PT.puff, this.a.x, this.a.y, this.a.z, this.b.x * 0.45, 0.05, this.b.z * 0.45, 0.9 + k * 0.9, 0xffffff, 0.16 + k * 0.12, 0.34 + k * 0.2, 0, 0.8, false);
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,6 @@
+import * as THREE from 'three';
 import { Game } from './game/game';
+import { BoatView } from './render/boatView';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
@@ -12,6 +14,12 @@ Game.create(canvas, ui).then((game) => {
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },
+    boatPreview(x: number, z: number, yaw = 0, fill = 1, big = false) {
+      const bv = new BoatView(game.vfx); g.scene.add(bv.root);
+      const pos = new THREE.Vector3(x, game.world.sea.surfaceAt(x, z), z), quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0));
+      const fake = { pos, quat, yaw, speed: 8 * fill, sailAmount: fill, wake: 1, bigSail: big, grounded: false, airborne: false, local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); } };
+      game.onFrame.push((dt) => { pos.y = game.world.sea.surfaceAt(x, z); bv.update(dt, fake, 0.5, true); });
+    },
     stats() { const i = g.renderer.info; return { fps: Math.round(game.fps), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
   };
 });
