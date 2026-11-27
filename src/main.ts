@@ -4,6 +4,8 @@ import { BoatView } from './render/boatView';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { showTitle } from './ui/title';
+import { MAIN_QUESTS } from './sim/quests/content/main';
+import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -19,7 +21,7 @@ Game.create(canvas, ui).then((game) => {
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
-    game, hud, panels, gfx: g, world: game.world,
+    game, hud, panels, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },

@@ -93,6 +93,8 @@ function prop(key: string, f: () => THREE.BufferGeometry): THREE.Mesh {
   m.castShadow = true;
   return m;
 }
+let flameG: THREE.BufferGeometry | null = null;
+const flameGeo = () => (flameG ??= new Builder(31).octa(0.42, glowc(0xffd88a, 1.6), T(0, 0.75, 0, 0, 0, 0, 1, 1.9, 1)).octa(0.24, glowc(0xffffff, 1.8), T(0, 0.7, 0, 0, 0.8, 0, 1, 1.7, 1)).build());
 const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s); return s.b.build(); };
 
 function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
@@ -373,6 +375,10 @@ export class Actors {
         const pr = this.staticIds.has(it.id) ? { obj: new THREE.Group(), glint: false, fire: it.kind === 'campfire', bob: false } : interactProp(it);
         pr.obj.position.set(it.pos.x, it.pos.y, it.pos.z);
         pr.obj.rotation.y = (it.pos.x * 12.9898 + it.pos.z * 78.233) % 6.283;
+        if (it.kind === 'lamp') {
+          // the flame of a lit lamp: hidden until the lamp is used
+          const f = new THREE.Mesh(flameGeo(), (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide }))); f.name = 'flame'; f.visible = false; f.position.y = 2.1; pr.obj.add(f);
+        }
         this.group.add(pr.obj);
         v = { it, obj: pr.obj, t: Math.random() * 6, spark: 0, glint: pr.glint, fire: pr.fire, baseY: it.pos.y, bob: pr.bob };
         this.items.set(it.id, v);
@@ -382,6 +388,10 @@ export class Actors {
       v.t += dt;
       v.obj.position.set(it.pos.x, it.pos.y + (v.bob ? 0.25 + Math.sin(v.t * 2.2) * 0.12 : 0), it.pos.z);
       if (v.bob) v.obj.rotation.y += dt * 1.2;
+      if (it.kind === 'lamp') {
+        const f = v.obj.getObjectByName('flame');
+        if (f) { f.visible = it.used; if (it.used) { f.rotation.y += dt * 1.5; f.scale.setScalar(1 + Math.sin(v.t * 9) * 0.07); if (d2 < 70 * 70 && Math.random() < dt * 10) this.vfx.fire(it.pos.x, it.pos.y + 2.9, it.pos.z, 0.9); } }
+      }
       if (d2 < 45 * 45) {
         v.spark -= dt;
         if (v.fire && Math.random() < dt * 14) this.vfx.fire(it.pos.x, it.pos.y + 0.25, it.pos.z, 0.55);
