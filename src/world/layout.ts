@@ -77,6 +77,11 @@ export const PADS: Pad[] = [
   { x: 70, z: 105, r: 4.5, blend: 4, y: 1.8, layer: 'upper' },     // Atoll bell islet
   { x: -3, z: 172, r: 9, blend: 6, y: 3, layer: 'upper' },         // Mossback landing
   { x: 4, z: 205, r: 10, blend: 6, y: 16, layer: 'upper' },        // Mossback ruins
+  // Emberpeak vent ledges (game/traversal.ts VENTS climb from the landing to the caldera)
+  { x: 169, z: 24, r: 3.5, blend: 3, y: 38, layer: 'upper' },      // ledge 1
+  { x: 180, z: 19, r: 3.5, blend: 2.5, y: 72, layer: 'upper' },    // ledge 2
+  { x: 188, z: 9, r: 3.5, blend: 2.5, y: 133, layer: 'upper' },    // ledge 3
+  { x: 192.8, z: 1, r: 3.4, blend: 1.5, y: 190, layer: 'upper' },  // ledge 4
   // lower world (the Dry Deep)
   { x: -80, z: 95, r: 24, blend: 10, y: -168, layer: 'lower' },    // Lanternroot village
   { x: 0, z: 0, r: 44, blend: 6, y: -212, layer: 'lower' },        // Throne of Tides arena

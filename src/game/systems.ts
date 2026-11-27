@@ -140,6 +140,8 @@ export class Systems {
   /** what the quick-potion button would use, and how many are left */
   potionId: ItemId | null = null;
   potionCount = 0;
+  /** something keeps the player's head dry under water (the diving bell): no breath loss */
+  dry = false;
 
   private readonly world: GameWorld;
   private readonly physics: Physics;
@@ -358,7 +360,7 @@ export class Systems {
 
   private updateBreath(dt: number): void {
     const P = this.player, max = this.breathMax, sheet = this.progress.sheet;
-    const sub = P.submerged && P.alive && P.mode !== 'scripted';
+    const sub = P.submerged && P.alive && P.mode !== 'scripted' && !this.dry;
     if (this.progress.has('breather')) {
       this.breath = max;
     } else if (sub) {

@@ -2,6 +2,7 @@
 // Collectibles (bottles, shells, vistas, caches) live in collectibles.ts.
 
 import type { InteractDef } from '../types';
+import { TRAVEL_INTERACTABLES } from './traversal';
 
 const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
 
@@ -155,4 +156,4 @@ const TOWN: InteractDef[] = [
   sign('sign_forge', 160, 28, 'deep', 'EMBERROOT FORGE. Knock. If nobody answers, knock harder. Brakka is deaf in the anvil ear.'),
 ];
 
-export const INTERACTABLES: InteractDef[] = [...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN];
+export const INTERACTABLES: InteractDef[] = [...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN, ...TRAVEL_INTERACTABLES];

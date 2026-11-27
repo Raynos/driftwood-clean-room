@@ -87,7 +87,11 @@ export interface Mount {
   yaw: number;
 }
 
-export interface Updraft { x: number; z: number; r: number; y0: number; y1: number; speed?: number }
+export interface Updraft {
+  x: number; z: number; r: number; y0: number; y1: number; speed?: number;
+  /** leaving the column sideways in the air starts a glide (volcanic vents) */
+  glide?: boolean;
+}
 
 export type AnimState =
   | 'idle' | 'run' | 'sprint' | 'jump' | 'doubleJump' | 'fall' | 'land' | 'roll' | 'wade' | 'swim' | 'swimIdle'
@@ -187,8 +191,9 @@ export class PlayerController implements PlayerApi {
   private strokeT = 0;
   private lng = { t: 0, dx: 0, dz: 0, speed: 0 };
   private readonly updrafts: Required<Updraft>[] = [];
+  private lastDraft: Required<Updraft> | null = null;
   private mountRef: Mount | null = null;
-  private zip = { from: new Vector3(), to: new Vector3(), dir: new Vector3(), len: 0, s: 0, speed: 0 };
+  private zip = { from: new Vector3(), to: new Vector3(), dir: new Vector3(), len: 0, s: 0, speed: 0, maxSpeed: Infinity };
   private grapple = { target: new Vector3(), speed: 0, t: 0, maxT: 0, stuck: 0 };
   private readonly carry = new Vector3();
   private readonly desired3 = new Vector3();
@@ -287,7 +292,7 @@ export class PlayerController implements PlayerApi {
   }
 
   addUpdraft(u: Updraft): Required<Updraft> {
-    const d = { speed: K.updraftSpeed, ...u };
+    const d = { speed: K.updraftSpeed, glide: false, ...u };
     this.updrafts.push(d);
     return d;
   }
@@ -320,8 +325,18 @@ export class PlayerController implements PlayerApi {
     this.resolveMode();
   }
 
-  /** Ride a zip line from cable point `from` to `to` (feet hang zipHang below the cable). */
-  startZip(from: Vector3, to: Vector3, speed: number): void {
+  /** Start a glide now (airborne only). Vents and scripted drops use it; false if not possible. */
+  glide(): boolean {
+    if (!this._alive || this.scripted || this._mode !== 'air' || this.grounded) return false;
+    if (!this.gliding) this.startGlide();
+    return true;
+  }
+
+  /** speed along the current zip line (m/s; 0 when not zipping) */
+  get zipSpeed(): number { return this._mode === 'zip' ? this.zip.speed : 0; }
+
+  /** Ride a zip line from cable point `from` to `to` (feet hang zipHang below the cable). `maxSpeed` brakes steep lines. */
+  startZip(from: Vector3, to: Vector3, speed: number, maxSpeed = Infinity): void {
     if (!this._alive) return;
     const z = this.zip;
     z.from.copy(from); z.to.copy(to);
@@ -329,7 +344,7 @@ export class PlayerController implements PlayerApi {
     z.len = z.dir.length();
     if (z.len < 0.01) return;
     z.dir.divideScalar(z.len);
-    z.s = 0; z.speed = speed;
+    z.s = 0; z.maxSpeed = maxSpeed; z.speed = Math.min(speed, maxSpeed);
     this.mountRef = null;
     this._mode = 'zip';
     this.gliding = this.glideDiving = false;
@@ -390,13 +405,20 @@ export class PlayerController implements PlayerApi {
     }
     const dodgeReq = edges && I.dodgePressed && this.rootT <= 0;
     this.sampleWater();
-    const draft = this.updraftAt() !== null;
+    const du = this.updraftAt();
+    const draft = du !== null;
     if (draft !== this.inUpdraft) {
       this.event(draft ? 'updraftEnter' : 'updraftExit', 0);
       // dropped out of a riser below the water ceiling: back to the bubble glide
       if (!draft && this._mode === 'air' && this.pos.y < CEIL - 2) this.startGlide();
+      // steered out of the side of a vent: glide on the hot air
+      else if (!draft && this._mode === 'air' && !this.grounded && this.lastDraft?.glide) {
+        const u = this.lastDraft, cy = this.pos.y + 0.9;
+        if (cy <= u.y1 && Math.hypot(this.pos.x - u.x, this.pos.z - u.z) >= u.r * 0.95) this.startGlide();
+      }
     }
     this.inUpdraft = draft;
+    if (du) this.lastDraft = du;
     if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
     this.safety();
@@ -916,7 +938,7 @@ export class PlayerController implements PlayerApi {
   private tickZip(dt: number): void {
     const z = this.zip;
     // a little gravity assist going downhill
-    z.speed = Math.max(z.speed + -z.dir.y * 6 * dt, 4);
+    z.speed = Math.min(Math.max(z.speed + -z.dir.y * 6 * dt, 4), z.maxSpeed);
     z.s += z.speed * dt;
     const done = z.s >= z.len;
     const s = Math.min(z.s, z.len);

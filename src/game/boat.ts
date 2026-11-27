@@ -97,6 +97,8 @@ export class Boat implements Mount {
   bigSail = false;
   /** the game allows sailing into holes (the Maelstrom descent); otherwise their rims block like shallows */
   allowHoles = false;
+  /** held by something else (the diving bell): step() leaves pos and yaw alone and levels the hull */
+  held = false;
   readonly onEvent: ((e: BoatEvent) => void)[] = [];
   /** emit 'sfx' bus events (needs a bus) */
   emitSfx = true;
@@ -239,6 +241,17 @@ export class Boat implements Mount {
   step(dt: number, input: BoatInput): void {
     dt = Math.min(Math.max(dt, 0), 0.1);
     if (dt <= 0) return;
+    if (this.held) {
+      const k = Math.exp(-4 * dt);
+      this.pitch *= k; this.roll *= k;
+      this.speed = 0; this.vel.set(0, 0, 0);
+      this.heaveV = this.pitchV = this.rollV = this.yawRate = 0;
+      this.sailAmount *= k; this.wake *= k;
+      this.airborne = false; this.grounded = false;
+      this.prevTarget = NaN;
+      this.updateQuat();
+      return;
+    }
     const n = Math.max(1, Math.ceil(dt / (1 / 60) - 1e-4));
     for (let i = 0; i < n; i++) this.tick(dt / n, input);
   }
