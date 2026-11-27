@@ -113,7 +113,7 @@ export class Game {
 
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
-    this.boatView = new BoatView(this.vfx);
+    this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
     if (new URLSearchParams(location.search).has('new')) this.systems.reset();
     if (!this.systems.load()) { const sp = this.quests.respawnPoint(); this.player.teleport(sp.x, sp.y, sp.z, sp.yaw); }

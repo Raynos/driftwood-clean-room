@@ -2,6 +2,7 @@
 // Boat frame: +Z bow, +X port (left), +Y up; origin at the waterline amidships.
 
 import * as THREE from 'three';
+import { Wake } from './wake';
 import { Builder, T, mixc } from './geo';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
@@ -105,7 +106,10 @@ export class BoatView {
   private mat = toonMaterial({ rim: 0.55, side: THREE.DoubleSide });
   lanternOn = false;
 
-  constructor(private vfx: Vfx) {
+  private wake: Wake | null = null;
+
+  constructor(private vfx: Vfx, scene?: THREE.Scene, surface?: (x: number, z: number) => number) {
+    if (scene && surface) this.wake = new Wake(scene, surface, 0.7);
     const hull = new THREE.Mesh(hullGeo(), this.mat);
     hull.castShadow = true; hull.receiveShadow = true;
     this.sail = new THREE.Mesh(sailGeo(false), this.mat); this.sail.castShadow = true;
@@ -157,15 +161,16 @@ export class BoatView {
           this.vfx.p(PT.drop, this.a.x, this.a.y, this.a.z, this.b.x * s * 0.6, this.b.y * s + 1, this.b.z * s * 0.6, 0.5 + Math.random() * 0.3, 0xffffff, 0.14 + Math.random() * 0.12, 0.03, 12, 0.5, false);
         }
       }
-      // foam flecks astern, low on the water
+      // a few sparkles off the stern
       if (this.wakeT <= 0) {
-        this.wakeT = 0.5;
-        for (const side of [1, -1, 0.3, -0.3]) {
-          boat.local(-2.5 - Math.random() * 0.6, side * (0.5 + Math.random() * 0.4), 0.04, this.a);
-          boat.local(-1, side * 1.6, 0, this.b).sub(boat.pos);
-          this.vfx.p(PT.puff, this.a.x, this.a.y, this.a.z, this.b.x * 0.45, 0.05, this.b.z * 0.45, 0.9 + k * 0.9, 0xffffff, 0.16 + k * 0.12, 0.34 + k * 0.2, 0, 0.8, false);
-        }
+        this.wakeT = 1.1;
+        boat.local(-2.6, (Math.random() - 0.5) * 1.2, 0.1, this.a);
+        this.vfx.p(PT.drop, this.a.x, this.a.y, this.a.z, (Math.random() - 0.5) * 1.5, 1.6 + Math.random() * 1.5, (Math.random() - 0.5) * 1.5, 0.45, 0xffffff, 0.09 + Math.random() * 0.06, 0.02, 10, 0.5, false);
       }
+    }
+    if (this.wake) {
+      boat.local(-2.2, 0, 0, this.a);
+      this.wake.update(dt, this.a.x, this.a.z, boat.yaw, Math.min(1, Math.max(0, (sp - 1.2) / 9)), !boat.airborne && !boat.grounded);
     }
   }
 }

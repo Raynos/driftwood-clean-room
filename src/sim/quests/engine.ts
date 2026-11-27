@@ -7,7 +7,7 @@ import type {
   ObjectiveView, QuestApi, QuestView, SfxName, SimContext,
 } from '../api';
 import { questXp } from '../../data/balance';
-import type { ItemId } from '../../data/items';
+import { itemById, type ItemId } from '../../data/items';
 import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { CEIL, type PlaceDef, type PlaceId } from '../../world/layout';
 import { BOUNTIES } from './content/bounties';
@@ -20,6 +20,14 @@ import { DEFAULT_SAFE, SAFE_SPOTS, discoverXp, placeById } from './content/world
 import { HappeningRunner, type RaceRing, type WhaleState } from './happenings';
 import { snap } from './positions';
 import type { Cond, Grant, InteractDef, MarkerRef, NpcDef, ObjDef, Pages, QuestDef, StepDef } from './types';
+
+/** view data for an interactable; things that hand over one item are labelled with that item's name */
+function itemLabel(def: InteractDef): Record<string, unknown> | undefined {
+  const data = def.data ? { ...def.data } : undefined;
+  if ((def.kind !== 'pickup' && def.kind !== 'questItem') || data?.name || !def.give?.length) return data;
+  const name = itemById(def.give[0].item)?.name;
+  return name ? { ...data, name } : data;
+}
 
 export const SAVE_VERSION = 1;
 
@@ -125,7 +133,7 @@ export class QuestSystem implements QuestApi {
       const view: Interactable = {
         id: def.id, kind: def.kind, pos: snap(world, def.at), radius: def.radius ?? 1.8,
         prompt: def.prompt ?? PROMPT[def.kind] ?? 'Use', enabled: true, used: this.used.has(def.id), visible: !def.happening,
-        data: def.data ? { ...def.data } : undefined,
+        data: itemLabel(def),
       };
       if (def.collect) view.data = { ...(view.data ?? {}), collect: def.collect };
       this.iaList.push(view);
