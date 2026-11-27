@@ -37,6 +37,14 @@ export type Special =
 
 let NEXT_ID = 1;
 
+/** Health multipliers: generic elites (opts.elite) and the named lair elites. */
+export const ELITE_HP = 5;
+export const NAMED_ELITE_HP = 5;
+/** Echoes are a little weaker than the real thing ("usually"). */
+export const ECHO_HP = 0.8;
+
+const echoName = (n: string) => 'Echo of ' + n.replace(/^The /, 'the ');
+
 export class Enemy implements EnemyState {
   readonly id = NEXT_ID++;
   readonly defId: EnemyId;
@@ -130,8 +138,18 @@ export class Enemy implements EnemyState {
   deathSent = false;
   removed = false;
   script: BossScript | null = null;
+  /** burning (charm burnOnHit): damage still to deal, seconds left, seconds to the next tick */
+  burnLeft = 0;
+  burnT = 0;
+  burnTick = 0;
+  /** seconds during which hits cannot stagger again (after a stagger ends) */
+  stagImmune = 0;
+  /** level-of-detail: sim time owed to a far, calm enemy that is stepped at a reduced rate */
+  lodT = 0;
+  /** a level-20 rematch version of a beaten boss or named elite (vars.echo = 1) */
+  readonly echo: boolean;
 
-  constructor(defId: EnemyId, level: number, rare: boolean, elite: boolean) {
+  constructor(defId: EnemyId, level: number, rare: boolean, elite: boolean, echo = false) {
     const r = rosterById(defId);
     const b = bossById(defId);
     this.defId = defId;
@@ -140,16 +158,18 @@ export class Enemy implements EnemyState {
     this.boss = !!b && b.kind === 'boss';
     this.elite = !this.boss && (elite || (!!b && b.kind === 'elite'));
     this.rare = !this.boss && rare;
-    this.level = b && !r ? b.level : level;
-    this.name = r ? (this.rare ? r.rareName : r.name) : b!.name;
+    this.echo = echo && !!b && !r;
+    this.level = b && !r && !this.echo ? b.level : level;
+    this.name = r ? (this.rare ? r.rareName : r.name) : this.echo ? echoName(b!.name) : b!.name;
     this.scale = this.boss ? 1 : this.elite ? (b ? 1 : 1.35) : this.rare ? 1.15 : 1;
     this.radius = this.roster.radius * this.scale;
     this.height = this.roster.height * this.scale;
     this.habitat = this.roster.habitat;
     this.light = !!r && r.light && !this.elite && !this.boss;
     this.nocturnal = !!r && !!(r as RosterEntry).nocturnal;
-    const hp = this.boss ? bossHp(this.level) * this.def.hpMul : enemyHp(this.level) * this.def.hpMul * (this.rare ? 2 : 1) * (this.elite ? 5 : 1);
-    this.maxHp = this.hp = Math.round(hp);
+    const hp = this.boss ? bossHp(this.level) * this.def.hpMul : enemyHp(this.level) * this.def.hpMul * (this.rare ? 2 : 1) * (this.elite ? (b ? NAMED_ELITE_HP : ELITE_HP) : 1);
+    this.maxHp = this.hp = Math.round(hp * (this.echo ? ECHO_HP : 1));
+    if (this.echo) this.vars.echo = 1;
     this.cds = this.def.attacks.map(() => 0);
     this.leash = this.def.leash;
     this.senseT = (this.id % 7) * 0.04;

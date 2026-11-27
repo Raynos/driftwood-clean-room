@@ -8,7 +8,7 @@ import { BOSSES, ROSTER, type EnemyId } from '../src/data/roster';
 import { ALL_IDS, DEFS, generateSlots, MAX_TOKENS } from '../src/sim/combat';
 import { coveragePoints, MAX_LIVE, validPoint } from '../src/sim/combat/spawner';
 import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
-import type { Enemy } from '../src/sim/combat/enemy';
+import { ELITE_HP, type Enemy } from '../src/sim/combat/enemy';
 import type { SlotDef } from '../src/sim/combat/types';
 
 const world = new GameWorld();
@@ -94,7 +94,7 @@ describe('tuning', () => {
     const r = s.combat.spawn('sandCrab', p.x, p.y, p.z, { level: 3, rare: true });
     const el = s.combat.spawn('sandCrab', p.x, p.y, p.z, { level: 3, elite: true });
     expect(Math.abs(r.maxHp - n.maxHp * 2)).toBeLessThanOrEqual(1);
-    expect(Math.abs(el.maxHp - n.maxHp * 5)).toBeLessThanOrEqual(2);
+    expect(Math.abs(el.maxHp - n.maxHp * ELITE_HP)).toBeLessThanOrEqual(2);
     expect(r.scale).toBeCloseTo(1.15);
     expect(el.scale).toBeCloseTo(1.35);
     expect(r.name).toBe('Golden Scuttler');

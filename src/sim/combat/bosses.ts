@@ -7,6 +7,7 @@
 //
 // ---- vars / parts published for the views (all numbers; absent = 0) ----------------------------------
 // every enemy:   vars.wind      0..1 windup progress of the current attack (0 when not winding up)
+//                vars.burn      1 while burning (charm burnOnHit; ticks arrive as 'hit' events of kind 'fire')
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
 //                vars.tuck      1 during the 4 s bell tuck at 50% (takes 80% less damage)
 // captainScuttle vars.whistle   1 once he has whistled up his corsairs
@@ -158,6 +159,7 @@ export abstract class BossBase implements BossScript {
     e.ai = 'idle'; e.aggro = false; e.sp = ''; e.dmgIn = 1; e.invuln = false; e.targetable = true; e.speedMul = 1;
     for (const k of Object.keys(e.vars)) e.vars[k] = 0;
     for (const p of e.parts) { p.hp = p.maxHp; p.alive = true; }
+    this.c.douse(e);
     this.clearAdds();
     this.c.proj.clearOwner(e.id);
     this.onReset(e);

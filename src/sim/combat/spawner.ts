@@ -316,7 +316,7 @@ export class Spawner {
     const c = this.c, s = this.slots[i];
     const normal = s.kind === 'normal';
     const level = normal ? s.band[0] + Math.floor(c.rand() * (s.band[1] - s.band[0] + 1)) : undefined;
-    const rare = normal && c.rand() < RARE_CHANCE;
+    const rare = normal && c.rand() < RARE_CHANCE * (1 + Math.max(0, c.mods().rareBonus ?? 0));
     const e = c.spawnInternal(s.defId, s.x, s.y, s.z, { level, rare });
     e.slot = s;
     e.yaw = c.rand() * Math.PI * 2;

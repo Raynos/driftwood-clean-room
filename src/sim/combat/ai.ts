@@ -83,6 +83,7 @@ export function toReturn(c: Combat, e: Enemy): void {
   e.ai = 'return'; e.aiT = 0;
   e.invuln = true; e.sp = ''; e.targetable = true; e.dmgIn = 1; e.stuckT = 0;
   e.vars.duck = 0; e.vars.taunt = 0; e.vars.burrow = 0; e.vars.fade = 0;
+  c.douse(e);
 }
 
 function calm(c: Combat, e: Enemy): void {

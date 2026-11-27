@@ -6,6 +6,9 @@
 //   carry(tag, dx, dy, dz)  move every enemy with a tag (and its home) with a moving deck
 //   naturalSpawns  switch natural slot spawning off (tests, set pieces)
 //
+// Charms: reads ctx.progress.mods structurally (CharmMods): burnOnHit/burnSeconds (player melee, shots and
+// projectiles set foes burning), shockPower ('shock' damage), rareBonus (natural rare chance).
+//
 // Conventions: yaw forward = (sin yaw, 0, cos yaw) like three.js rotation.y on a +z-facing model.
 // Telegraph `pos` is the shape origin: feet for walkers, the ground under flyers, the body centre
 // for swimmers (draw those as volumes), the target point for `atTarget` circles.
@@ -41,8 +44,26 @@ export interface CombatExtras {
   naturalSpawns: boolean;
 }
 
+/**
+ * Charm hooks combat reads from `ctx.progress.mods` (ProgressMods in src/sim/progress). Read
+ * structurally so a stub progress without `mods` (headless tests) simply has no charms.
+ */
+export interface CharmMods {
+  /** fraction of each player melee / shot / projectile hit dealt again as 'fire' over burnSeconds */
+  readonly burnOnHit?: number;
+  readonly burnSeconds?: number;
+  /** multiplier on 'shock' damage the player deals (chain lightning) */
+  readonly shockPower?: number;
+  /** natural rare chance = RARE_CHANCE * (1 + rareBonus) */
+  readonly rareBonus?: number;
+}
+const NO_MODS: CharmMods = {};
+/** seconds between burn ticks */
+export const BURN_TICK = 0.5;
+
 const v1 = new Vector3();
 const v2 = new Vector3();
+const UP = new Vector3(0, 1, 0);
 const sq = new Float64Array(1);
 type RayCand = { e: Enemy; t: number; part: EnemyPart | null };
 
@@ -82,6 +103,9 @@ export class Combat implements CombatApi, CombatExtras {
   }
 
   playerChest(out: Vector3): Vector3 { return this.ctx.player.aimPoint(out); }
+
+  /** the player's charm hooks (empty when progress has none) */
+  mods(): CharmMods { return (this.ctx.progress as { mods?: CharmMods }).mods ?? NO_MODS; }
 
   tryToken(e: Enemy): boolean {
     if (e.boss || e.token) return true;
@@ -155,8 +179,10 @@ export class Combat implements CombatApi, CombatExtras {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (e.removed) continue;
-      if (e.alive) stepEnemy(this, e, dt);
-      else {
+      if (e.alive) {
+        if (e.burnT > 0) this.tickBurn(e, dt);
+        if (e.alive && !e.removed) stepEnemy(this, e, dt);
+      } else {
         e.deadT += dt;
         if (e.deadT >= 2.5) { e.removed = true; this.emit('enemy:remove', { id: e.id }); }
       }
@@ -231,6 +257,7 @@ export class Combat implements CombatApi, CombatExtras {
     if (!e.alive) return;
     e.alive = false;
     e.ai = 'dead'; e.aiT = 0; e.deadT = 0; e.hp = 0;
+    this.douse(e);
     cancelAttack(this, e);
     e.vel.set(0, 0, 0);
     e.sp = '';
@@ -246,21 +273,60 @@ export class Combat implements CombatApi, CombatExtras {
 
   // ---------------------------------------------------------------- damage to enemies
 
-  playerHit(e: Enemy, weapon: WeaponId, power: number, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null): HitResult | null {
-    const prog = this.ctx.progress, s = prog.sheet;
+  /**
+   * Every player hit goes through here. `procs` = on-hit charm effects (burn) apply: true for melee,
+   * hitscan shots and player projectiles; false for strike() / chain() and the burn itself.
+   */
+  playerHit(e: Enemy, weapon: WeaponId, power: number, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null, procs = true): HitResult | null {
+    const prog = this.ctx.progress, s = prog.sheet, m = this.mods();
     let amt = s.attack * prog.weaponPower(weapon) * power * dealtMod(e.level - s.level);
+    if (kind === 'shock' && m.shockPower) amt *= m.shockPower;
     const crit = this.rand() < s.critChance;
     if (crit) amt *= s.critMult;
-    return this.damageEnemy(e, amt, crit, kind, pos, dir, knock, part);
+    const res = this.damageEnemy(e, amt, crit, kind, pos, dir, knock, part);
+    if (res && procs && !res.killed && m.burnOnHit && m.burnOnHit > 0) this.ignite(e, res.amount * m.burnOnHit, m.burnSeconds ?? 3);
+    return res;
   }
 
-  damageEnemy(e: Enemy, raw: number, crit: boolean, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null): HitResult | null {
+  /** Set an enemy burning: `dmg` more fire damage spread over `seconds` (stacks; refreshes the timer). */
+  ignite(e: Enemy, dmg: number, seconds: number): void {
+    if (!e.alive || !(dmg > 0)) return;
+    e.burnLeft += dmg;
+    e.burnT = Math.max(e.burnT, seconds);
+    if (e.burnTick <= 0) e.burnTick = BURN_TICK;
+    e.vars.burn = 1;
+  }
+
+  douse(e: Enemy): void {
+    e.burnLeft = 0; e.burnT = 0; e.burnTick = 0;
+    if (e.vars.burn) e.vars.burn = 0;
+  }
+
+  private tickBurn(e: Enemy, dt: number): void {
+    e.burnT -= dt;
+    e.burnTick -= dt;
+    if (e.burnTick <= 0 || e.burnT <= 1e-6) {
+      e.burnTick += BURN_TICK;
+      // share what is left evenly over the ticks still to come (the last one takes the rest)
+      const ticks = e.burnT <= 1e-6 ? 1 : Math.round(e.burnT / BURN_TICK) + 1;
+      const dmg = e.burnLeft / ticks;
+      e.burnLeft -= dmg;
+      if (dmg > 0 && e.hittable && !e.invuln) {
+        e.centre(v2);
+        this.damageEnemy(e, dmg, false, 'fire', v2.clone(), UP, 0, null, true);
+      }
+    }
+    if (e.alive && e.burnT <= 0) this.douse(e);
+  }
+
+  /** `dot` = a damage-over-time tick: no guard, no stagger / dodge reactions, no blocked sparks. */
+  damageEnemy(e: Enemy, raw: number, crit: boolean, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null, dot = false): HitResult | null {
     if (!e.alive || e.removed || !e.targetable) return null;
-    const blockedHit = () => this.emit('hit', { targetId: e.id, amount: 0, crit: false, kind, pos: pos.clone(), dir: dir.clone(), killed: false, weak: false, blocked: true });
+    const blockedHit = () => { if (!dot) this.emit('hit', { targetId: e.id, amount: 0, crit: false, kind, pos: pos.clone(), dir: dir.clone(), killed: false, weak: false, blocked: true }); };
     if (e.invuln) { blockedHit(); return null; }
     let amt = raw * e.dmgIn;
     let blocked = false, weak = false;
-    if (e.def.guard && !part && e.ai !== 'stagger') {
+    if (e.def.guard && !part && !dot && e.ai !== 'stagger') {
       const f = Math.sin(e.yaw) * -dir.x + Math.cos(e.yaw) * -dir.z;
       const l = Math.hypot(dir.x, dir.z) || 1;
       if (f / l > 0.5 && knock < e.def.poise) { amt *= e.def.guard; blocked = true; }
@@ -278,6 +344,7 @@ export class Combat implements CombatApi, CombatExtras {
     const at = pos.clone();
     this.emit('hit', { targetId: e.id, amount: amt, crit, kind, pos: at, dir: dir.clone(), killed, weak, blocked });
     if (killed) this.kill(e);
+    else if (dot) { if (!e.script && !e.aggro && e.ai !== 'return' && e.ai !== 'hidden') this.aggroOn(e, false); }
     else this.onHurt(e, knock, dir);
     return { enemy: e, amount: amt, crit, killed, pos: at };
   }
@@ -409,7 +476,7 @@ export class Combat implements CombatApi, CombatExtras {
     e.centre(v2);
     if (dir) v1.copy(dir);
     else { v1.copy(v2).sub(this.ctx.player.pos); v1.y = 0; if (v1.lengthSq() < 1e-6) v1.set(0, 0, 1); v1.normalize(); }
-    return this.playerHit(e, weapon, power, kind, v2.clone(), v1, 0, null);
+    return this.playerHit(e, weapon, power, kind, v2.clone(), v1, 0, null, false);
   }
 
   chain(fromEnemyId: number, weapon: WeaponId, power: number, maxJumps: number, jumpRange: number): HitResult[] {
@@ -431,14 +498,14 @@ export class Combat implements CombatApi, CombatExtras {
       wet.sort((a, b) => a.d - b.d);
       for (const q of wet) {
         const dir = q.d > 1e-3 ? q.c.clone().sub(c0).normalize() : new Vector3(0, 1, 0);
-        const r = this.playerHit(q.e, weapon, power, 'shock', q.c, dir, 0, null);
+        const r = this.playerHit(q.e, weapon, power, 'shock', q.c, dir, 0, null, false);
         if (r) out.push(r);
       }
       return out;
     }
     const seen = new Set<number>([first.id]);
     let cur = first, cp = c0;
-    const r0 = this.playerHit(first, weapon, power, 'shock', c0, new Vector3(0, 1, 0), 0, null);
+    const r0 = this.playerHit(first, weapon, power, 'shock', c0, new Vector3(0, 1, 0), 0, null, false);
     if (r0) out.push(r0);
     for (let j = 0; j < maxJumps; j++) {
       let best: Enemy | null = null, bd = jumpRange, bc: Vector3 | null = null;
@@ -450,7 +517,7 @@ export class Combat implements CombatApi, CombatExtras {
       }
       if (!best || !bc) break;
       seen.add(best.id);
-      const r = this.playerHit(best, weapon, power, 'shock', bc, bc.clone().sub(cp).normalize(), 0, null);
+      const r = this.playerHit(best, weapon, power, 'shock', bc, bc.clone().sub(cp).normalize(), 0, null, false);
       if (r) out.push(r);
       cur = best; cp = bc;
     }
