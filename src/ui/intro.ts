@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import type { Game } from '../game/game';
+import { LIFTS } from '../game/traversal';
 import { BoatView } from '../render/boatView';
 import { PT } from '../render/vfx';
 import { h, onTap, type Hud } from './hud';
@@ -10,7 +11,7 @@ import './title.css';
 const sstep = (t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 export function playIntro(g: Game, hud: Hud, done: () => void): void {
-  const p = g.player.pos.clone(), w = g.world;
+  const p = g.player.pos.clone(), home = p.clone(), w = g.world;
   // seaward: the bearing with the most deep water in front of the beach
   let best = 0, bd = Infinity;
   for (let i = 0; i < 24; i++) {
@@ -20,6 +21,16 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     if (sum < bd) { bd = sum; best = a; }
   }
   const dx = Math.sin(best), dz = Math.cos(best);
+  // come ashore clear of any root-lift station, so the first look up the beach is an open one
+  {
+    const sx = dz, sz = -dx;
+    const clear = (o: number) => LIFTS.every((l) => {
+      const e = l.path[l.path.length - 1], rx = e.x - p.x, rz = e.z - p.z, along = rx * dx + rz * dz;
+      return Math.abs(e.y - p.y) > 20 || along < -12 || along > 60 || Math.abs(rx * sx + rz * sz - o) > 8;
+    });
+    const o = [0, 9, -9, 14, -14].find(clear) ?? 0;
+    p.x += sx * o; p.z += sz * o;
+  }
   // run in from 95 m out until the keel would touch
   let land = 6;
   for (let d = 95; d > 2; d -= 1) if (w.groundAt(p.x + dx * d, p.z + dz * d, 400) > -0.7) { land = d + 1.5; break; }
@@ -45,8 +56,12 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     if (ended) return;
     ended = true; live = false;
     g.heroMoveOverride = null; g.cam.shot = null; hud.cine = false;
-    // you come to on the sand where she struck, looking up the beach
-    { let d = land; while (d > 1 && w.groundAt(p.x + dx * d, p.z + dz * d, 400) < 1.1) d -= 0.5; const bx = p.x + dx * d, bz = p.z + dz * d; g.player.teleport(bx, w.groundAt(bx, bz, 400) + 0.1, bz, yaw); g.cam.snapBehind(yaw); }
+    // you come to on the first dry sand past where she struck (not on a jetty), looking up the beach at the camp
+    {
+      let d = land; while (d > 1 && w.terrain.groundAt(p.x + dx * d, p.z + dz * d, 400) < 1.1) d -= 0.5;
+      const bx = p.x + dx * d, bz = p.z + dz * d, far = Math.hypot(home.x - bx, home.z - bz) > 4, face = far ? Math.atan2(home.x - bx, home.z - bz) : yaw;
+      g.player.teleport(bx, w.groundAt(bx, bz, 400) + 0.1, bz, face); g.cam.snapBehind(face);
+    }
     g.gfx.scene.remove(view.root);
     view.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry) m.geometry.dispose(); });
     el.classList.add('out');
