@@ -23,7 +23,7 @@ const MAIN_OBJECTS: InteractDef[] = [
     enabledWhen: { items: ['tideBell'] }, deny: 'The bell has no clapper. Keeper Fitch might have one.',
   },
   {
-    id: 'chest_marigold', kind: 'chest', at: [-172, 52, 'tidal'], prompt: 'Open', radius: 2,
+    id: 'chest_marigold', kind: 'chest', at: [-170.5, 53.5, 'tidal'], prompt: 'Open', radius: 2,
     enabledWhen: { killed: 'rustjaw' }, deny: 'Bosun Rustjaw is still guarding the hold.',
     give: [{ item: 'lens' }, { item: 'breather' }, { item: 'shardWreck' }], dollars: 60,
     toast: 'The Stormglass Lens, a Brass Breather... and a shard of something old. It pulls toward the sea.',
