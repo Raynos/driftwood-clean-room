@@ -491,7 +491,8 @@ export class Hud {
     v.applyMatrix4(cam.projectionMatrix);
     let sx = v.x, sy = v.y;
     if (behind) { sx = -sx; sy = -Math.abs(sy) - 2; }
-    const lx = 0.84, ly = innerHeight > innerWidth ? 0.6 : 0.74;
+    // the frame the marker may sit in: clear of the HUD (in landscape the health bar owns the bottom middle)
+    const port = innerHeight > innerWidth, lx = 0.84, ly = sy > 0 ? (port ? 0.6 : 0.74) : port ? 0.6 : 0.46;
     let edge = false;
     if (behind || Math.abs(sx) > lx || Math.abs(sy) > ly) { const k = Math.min(lx / Math.max(1e-3, Math.abs(sx)), ly / Math.max(1e-3, Math.abs(sy))); sx *= k; sy *= k; edge = true; }
     this.wm.classList.remove('hide');

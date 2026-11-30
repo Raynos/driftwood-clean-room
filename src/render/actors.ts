@@ -25,6 +25,7 @@ interface EnemyView {
   yOff: number;
   spawnT: number;
   knock: THREE.Vector3;
+  barLag: number;
   prevYaw: number;
   poofed: boolean;
   slashAlt: boolean; lastAtk: unknown;
@@ -47,23 +48,29 @@ class Bars {
     const g = new THREE.PlaneGeometry(1, 1);
     const mat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
-        attribute vec4 iBar; // fill, width, kind, alpha
-        varying vec2 vUv; varying vec4 vBar;
+        attribute vec4 iBar; // fill, width, kind, lagging fill
+        varying vec2 vUv; varying vec4 vBar; varying float vAsp;
         void main() {
           vUv = uv; vBar = iBar;
-          vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-          mv.xy += position.xy * vec2(iBar.y, 0.13 + 0.04 * step(1.5, iBar.z));
-          gl_Position = projectionMatrix * mv;
+          vec4 vp = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          // a steady size on screen from point-blank out to mid range, then it shrinks with distance
+          float s = clamp(-vp.z, 2.0, 13.0) / 9.0, h = 0.17 + 0.05 * step(1.5, iBar.z);
+          vAsp = iBar.y / h;
+          vp.xy += position.xy * vec2(iBar.y, h) * s;
+          gl_Position = projectionMatrix * vp;
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vUv; varying vec4 vBar;
+        varying vec2 vUv; varying vec4 vBar; varying float vAsp;
         void main() {
-          float bx = 0.035 / vBar.y * 1.0, by = 0.22;
-          float inner = step(bx, vUv.x) * step(vUv.x, 1.0 - bx) * step(by, vUv.y) * step(vUv.y, 1.0 - by);
-          float fx = (vUv.x - bx) / (1.0 - 2.0 * bx);
-          vec3 full = vBar.z > 1.5 ? vec3(1.0, 0.72, 0.2) : vBar.z > 0.5 ? vec3(1.0, 0.85, 0.3) : vec3(1.0, 0.32, 0.3);
-          vec3 c = mix(vec3(0.08, 0.07, 0.12), mix(vec3(0.16, 0.12, 0.16), full * (0.85 + 0.25 * vUv.y), step(fx, vBar.x)), inner);
-          gl_FragColor = vec4(c, vBar.w * mix(0.85, 1.0, inner));
+          vec2 p = (vUv - 0.5) * vec2(vAsp, 1.0), hf = vec2(vAsp * 0.5, 0.5);
+          float d = length(max(abs(p) - hf + 0.5, 0.0)) - 0.5, aa = fwidth(d) + 1e-4;
+          float outer = 1.0 - smoothstep(-aa, aa, d), inner = 1.0 - smoothstep(-aa, aa, d + 0.2);
+          float fx = (p.x + hf.x - 0.2) / (vAsp - 0.4);
+          vec3 full = vBar.z > 1.5 ? vec3(1.0, 0.3, 0.04) : vBar.z > 0.5 ? vec3(1.0, 0.58, 0.06) : vec3(0.82, 0.04, 0.05);
+          vec3 fill = full * (0.62 + 0.75 * smoothstep(0.25, 0.8, vUv.y));
+          vec3 c = fx < vBar.x ? fill : fx < vBar.w ? vec3(1.0, 0.9, 0.75) : vec3(0.05, 0.035, 0.07);
+          c = mix(vec3(0.012, 0.008, 0.03), c, inner);
+          gl_FragColor = vec4(c, outer * 0.94);
         }`,
       transparent: true, depthWrite: false, depthTest: true,
     });
@@ -73,10 +80,10 @@ class Bars {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.count = 0;
   }
   begin(): void { this.n = 0; }
-  add(x: number, y: number, z: number, fill: number, width: number, kind: number, alpha: number): void {
+  add(x: number, y: number, z: number, fill: number, width: number, kind: number, lag: number): void {
     if (this.n >= this.data.count) return;
     M.makeTranslation(x, y, z); this.mesh.setMatrixAt(this.n, M);
-    this.data.setXYZW(this.n, fill, width, kind, alpha); this.n++;
+    this.data.setXYZW(this.n, fill, width, kind, lag); this.n++;
   }
   end(): void { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.data.needsUpdate = true; }
 }
@@ -250,7 +257,7 @@ export class Actors {
     this.group.add(root);
     const hab = r.habitat ?? 'land';
     return {
-      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
+      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
       water: hab === 'water',
       input: { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: Math.random() * 10 },
     };
@@ -307,7 +314,9 @@ export class Actors {
       // health bar
       if (e.alive && !e.boss && (e.hp < e.maxHp || e.aggro) && d2 < 45 * 45) {
         const w = Math.min(2.2, 0.9 + e.radius * 0.6) * (e.elite ? 1.3 : 1);
-        this.bars.add(e.pos.x, e.pos.y + (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0), e.pos.z, e.hp / e.maxHp, w, e.elite ? 2 : e.rare ? 1 : 0, 1);
+        const f = e.hp / e.maxHp;
+        v.barLag = f >= v.barLag ? f : Math.max(f, v.barLag - dt * (0.12 + (v.barLag - f) * 1.6)); // the lost chunk lingers pale, then drains
+        this.bars.add(e.pos.x, e.pos.y + (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0), e.pos.z, f, w, e.elite ? 2 : e.rare ? 1 : 0, v.barLag);
       }
       // rare shimmer
       if (e.rare && e.alive && Math.random() < dt * 5) this.vfx.p(PT.star, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * v.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.6, 0, 0.6, 0xffe07a, 0.16, 0);
