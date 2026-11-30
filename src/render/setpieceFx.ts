@@ -16,7 +16,21 @@ import { Wake } from './wake';
 import { columnMat } from './worldFx';
 
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
-const CLOUD_Y = 92;
+const SPOUT_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+/** spiral bands of slate water and foam, stepped so they stay faceted */
+const SPOUT_FRAG = /* glsl */ `varying vec2 vUv; uniform float uT; uniform float uAlpha;
+  void main(){
+    float y = floor(vUv.y * 30.0) / 30.0;
+    float b = fract(vUv.x * 2.0 + y * 4.5 - uT * 0.8);
+    float foam = step(0.66, b), mid = step(0.3, b);
+    vec3 c = mix(vec3(0.16, 0.3, 0.7), vec3(0.4, 0.62, 0.94), mid);
+    c = mix(c, vec3(0.94, 0.98, 1.0), foam);
+    c *= 0.72 + 0.28 * vUv.y;
+    float edge = smoothstep(0.0, 0.03, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
+    gl_FragColor = vec4(c, (0.86 + foam * 0.14) * edge * uAlpha);
+    #include <colorspace_fragment>
+  }`;
+const CLOUD_Y = 104;
 
 export class SetpieceFx {
   /** HUD hides and input blocks while a set piece holds the camera */
@@ -48,7 +62,7 @@ export class SetpieceFx {
     this.gull = new THREE.Mesh(site.build().geometry, mat);
     this.gull.castShadow = true; this.gull.receiveShadow = true; this.gull.frustumCulled = false;
     scene.add(this.gull);
-    this.gullWake = new Wake(scene, (x, z) => g.world.sea.surfaceAt(x, z), 3.0, 6.5, 2.6);
+    this.gullWake = new Wake(scene, (x, z) => g.world.sea.surfaceAt(x, z), 2.2, 5, 2.2);
     const ballGeo = new Builder(91).ico(0.42, 1, 0x1a1a22).octa(0.16, glowc(0xff8a2a, 1.4), T(0, 0.4, 0)).build();
     for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(ballGeo, mat); m.visible = false; scene.add(m); this.balls.push(m); }
     S.onCannonWarn.push((sh) => vfx.telegraph({ kind: 'circle', r: 3.4 }, sh.to as THREE.Vector3, 0, sh.warn, null, 0xff7a2a));
@@ -68,25 +82,28 @@ export class SetpieceFx {
 
     // ---- storm: a slate thunderhead you can see from across the zone, a veil of rain under it
     const cb = new Builder(92);
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.399, r = Math.sqrt((i + 0.5) / 26) * 0.92, sz = 0.2 + ((i * 7) % 5) * 0.035;
-      cb.ico(sz, 1, (p) => mixc(0x232c58, 0x7686b8, sat(p.y * 5 + 0.45)), T(Math.cos(a) * r, ((i * 3) % 4) * 0.02, Math.sin(a) * r, 0, i, 0, 1, 0.42, 1), { jitter: 0.07, wobble: 0.05 });
+    // a thunderhead: a dark indigo shelf, lumps piled on it, and a tall anvil catching the light
+    const ccol = (p: THREE.Vector3) => mixc(mixc(0x161c58, 0x4a57b8, sat(p.y * 2.2 + 0.25)), 0xb4c0ff, sat(p.y * 1.6 - 0.55));
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.399, r = Math.sqrt((i + 0.5) / 30) * 0.95, sz = 0.19 + ((i * 7) % 5) * 0.03;
+      cb.ico(sz, 1, ccol, T(Math.cos(a) * r, ((i * 3) % 4) * 0.015, Math.sin(a) * r, 0, i, 0, 1, 0.5, 1), { jitter: 0.06, wobble: 0.06 });
     }
-    for (let i = 0; i < 7; i++) { const a = i * 0.9; cb.ico(0.2, 1, (p) => mixc(0x3a4878, 0xb8c4e8, sat(p.y * 3.5)), T(Math.cos(a) * 0.3, 0.1 + (i % 3) * 0.04, Math.sin(a) * 0.3, 0, i, 0, 1, 0.75, 1), { jitter: 0.06, wobble: 0.05 }); }
-    this.cloud = new THREE.Mesh(cb.build(), toonMaterial({ rim: 0.8, noWater: true }));
+    for (let i = 0; i < 12; i++) { const a = i * 1.9, r = 0.18 + (i % 4) * 0.12; cb.ico(0.2 + (i % 3) * 0.04, 1, ccol, T(Math.cos(a) * r, 0.16 + (i % 3) * 0.07, Math.sin(a) * r, 0, i, 0, 1, 0.9, 1), { jitter: 0.06, wobble: 0.06 }); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.1; cb.ico(0.17, 1, ccol, T(Math.cos(a) * 0.14, 0.42 + (i % 2) * 0.1, Math.sin(a) * 0.14, 0, i, 0, 1.2, 1.1, 1.2), { jitter: 0.05, wobble: 0.05 }); }
+    cb.ico(0.34, 1, ccol, T(0, 0.66, 0, 0, 0.4, 0, 1.5, 0.3, 1.5), { jitter: 0.05, wobble: 0.05 });
+    this.cloud = new THREE.Mesh(cb.build(), toonMaterial({ rim: 0.9, noWater: true, noFog: true, emissive: 0x161c58 }));
     this.cloud.visible = false; this.cloud.frustumCulled = false;
     scene.add(this.cloud);
-    this.rainMat = columnMat(0x6a86c0, 0xdfeeff, 9, -1, 46, 0.3);
+    this.rainMat = columnMat(0x4a6ad0, 0xbcd4ff, 3.5, -1, 900, 0.2);
     this.rain = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.86, 1, 28, 1, true), this.rainMat);
     this.rain.renderOrder = 12; this.rain.visible = false; this.rain.frustumCulled = false;
     scene.add(this.rain);
     for (let i = 0; i < 4; i++) {
-      const m = columnMat(0x9fc8e8, 0xffffff, 6, 1, 9, 0.75);
-      const geo = new THREE.CylinderGeometry(2.4, 0.55, 1, 12, 8, true);
-      // a lazy S so it reads as a twister, not a pipe
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uAlpha: { value: 1 } }, vertexShader: SPOUT_VERT, fragmentShader: SPOUT_FRAG });
+      // a funnel with a lazy S in it, so it reads as a twister, not a pipe
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 18, true);
       const p = geo.getAttribute('position') as THREE.BufferAttribute;
-      for (let k = 0; k < p.count; k++) { const y = p.getY(k) + 0.5; p.setX(k, p.getX(k) + Math.sin(y * 4.2) * 0.5 * y); p.setZ(k, p.getZ(k) + Math.cos(y * 3.1) * 0.35 * y); }
-      geo.translate(0, 0.5, 0);
+      for (let k = 0; k < p.count; k++) { const y = p.getY(k) + 0.5, r = 0.5 + 1.6 * Math.pow(y, 2.2); p.setXYZ(k, p.getX(k) * r + Math.sin(y * 4.2) * 0.9 * y * (1 - y * 0.5), y, p.getZ(k) * r + Math.cos(y * 3.1 + 1) * 0.6 * y * (1 - y * 0.5)); }
       const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 13; mesh.visible = false; mesh.frustumCulled = false;
       const top = new THREE.Mesh(new Builder(93 + i).ico(1, 1, (q) => mixc(0x232c58, 0x6a7ab0, sat(q.y + 0.4)), T(0, 0, 0, 0, 0, 0, 3.4, 0.7, 3.4), { jitter: 0.07, wobble: 0.3 }).build(), this.cloud.material);
       top.position.y = 1; mesh.add(top);
@@ -174,9 +191,9 @@ export class SetpieceFx {
     this.cloud.visible = this.rain.visible = cell > 0.02 && cam.y > -60;
     if (this.cloud.visible) {
       const r = W.r * (0.75 + 0.25 * sat(cell * 2));
-      this.cloud.position.set(W.x, CLOUD_Y, W.z); this.cloud.scale.set(r, r * (0.6 + cell * 0.5), r); this.cloud.rotation.y = this.t * 0.02;
+      this.cloud.position.set(W.x, CLOUD_Y, W.z); this.cloud.scale.set(r, r * (0.55 + cell * 0.35), r); this.cloud.rotation.y = this.t * 0.02;
       this.rain.position.set(W.x, CLOUD_Y / 2 - 1, W.z); this.rain.scale.set(W.r, CLOUD_Y, W.r);
-      this.rainMat.uniforms.uT.value = this.t * 5; this.rainMat.uniforms.uAlpha.value = 0.34 * sat(cell * 1.6) * (1 - this.stormK * 0.6);
+      this.rainMat.uniforms.uT.value = this.t * 5; this.rainMat.uniforms.uAlpha.value = 0.2 * sat(cell * 1.6) * (1 - this.stormK * 0.7);
     }
     // rain around the lens
     if (this.stormK > 0.08) {
@@ -195,9 +212,9 @@ export class SetpieceFx {
       const base = g.world.sea.level;
       sp.mesh.position.set(s.x, base - 0.5, s.z);
       sp.mesh.scale.set(s.r, Math.max(s.h, CLOUD_Y - base), s.r);
-      sp.mesh.rotation.y = -this.t * 3.2;
+      sp.mesh.rotation.y = -this.t * 1.3 + i * 2;
       sp.top.scale.set(1, s.r / Math.max(s.h, CLOUD_Y - base), 1);
-      sp.mat.uniforms.uT.value = this.t * 6;
+      sp.mat.uniforms.uT.value = this.t;
       if (Math.abs(cam.x - s.x) + Math.abs(cam.z - s.z) < 220) {
         for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = s.r * (0.8 + Math.random()); vfx.p(PT.drop, s.x + Math.cos(a) * r, base + 0.3, s.z + Math.sin(a) * r, -Math.sin(a) * 9, 4 + Math.random() * 7, Math.cos(a) * 9, 0.9, 0xffffff, 0.3, 0.05, -12, 0.3, false); }
         if (Math.random() < dt * 9) { const a = Math.random() * 6.283; vfx.p(PT.puff, s.x + Math.cos(a) * s.r * 1.4, base + 0.5, s.z + Math.sin(a) * s.r * 1.4, -Math.sin(a) * 6, 2, Math.cos(a) * 6, 1.1, 0xe8f4ff, 0.8, 2.2, 0, 1, false); }
