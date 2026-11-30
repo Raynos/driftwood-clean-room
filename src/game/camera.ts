@@ -32,6 +32,8 @@ export class CameraRig {
   zoom = 1;
   /** set by the game while the hero rides the manta below the surface */
   keepUnder = false;
+  /** set by the game while sailing on the surface */
+  keepAbove = false;
   /** boom multiplier set by the game per activity (sailing pulls out) */
   boom = 1;
   private boomK = 1;
@@ -114,6 +116,8 @@ export class CameraRig {
     const sea = this.world.sea;
     const surf = sea.surfaceAt(this.tpP.x, this.tpP.z);
     if (surf > -1e5 && Math.abs(this.tpP.y - surf) < 0.3 && f < 0.5) this.tpP.y = surf + (underwater ? -0.3 : 0.3);
+    // at the helm the lens never dips under the sea
+    if (this.keepAbove && surf > -1e5 && this.tpP.y < surf + 0.45 && f < 0.5) this.tpP.y = surf + 0.45;
     // riding something that swims: the lens stays down in the water with it
     if (this.keepUnder && surf > -1e5 && this.tpP.y > surf - 0.5) this.tpP.y = surf - 0.5;
 
