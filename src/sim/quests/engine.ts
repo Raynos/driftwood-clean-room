@@ -4,7 +4,7 @@
 import { Vector3 } from 'three';
 import type {
   BountyView, CollectKind, DialogOption, DialogView, HappeningView, Interactable, InteractKind, NpcMarker, NpcState,
-  ObjectiveView, QuestApi, QuestView, SfxName, SimContext,
+  ObjectiveView, QuestApi, QuestView, SfxName, SimContext, World,
 } from '../api';
 import { questXp } from '../../data/balance';
 import { itemById, type ItemId } from '../../data/items';
@@ -18,8 +18,8 @@ import { NPCS } from './content/npcs';
 import { SIDE_QUESTS } from './content/side';
 import { DEFAULT_SAFE, SAFE_SPOTS, discoverXp, placeById } from './content/world';
 import { HappeningRunner, type RaceRing, type WhaleState } from './happenings';
-import { snap } from './positions';
-import type { Cond, Grant, InteractDef, MarkerRef, NpcDef, ObjDef, Pages, QuestDef, StepDef } from './types';
+import { hintFor, snap } from './positions';
+import type { At, Cond, Grant, InteractDef, MarkerRef, NpcDef, ObjDef, Pages, QuestDef, StepDef } from './types';
 
 /** view data for an interactable; things that hand over one item are labelled with that item's name */
 function itemLabel(def: InteractDef): Record<string, unknown> | undefined {
@@ -54,6 +54,17 @@ const SFX: Partial<Record<InteractKind, SfxName>> = {
 };
 
 const MAIN_FIRST = (a: QuestDef, b: QuestDef) => (a.kind === b.kind ? 0 : a.kind === 'main' ? -1 : 1);
+
+/** Things that stand on the ground themselves must not end up on a roof, a post or their own collider. */
+const GROUND_KINDS = new Set(['sign', 'bountyBoard', 'tideBell', 'lamp', 'pickup', 'campfire', 'lever', 'door', 'chest']);
+function snapInteractable(world: World, kind: string, at: At): Vector3 {
+  const p = snap(world, at);
+  if (GROUND_KINDS.has(kind)) {
+    const t = world.terrain.groundAt(at[0], at[1], hintFor(at[2]));
+    if (p.y - t > 1.5) p.y = t;
+  }
+  return p;
+}
 
 export class QuestSystem implements QuestApi {
   private readonly npcList: NpcState[] = [];
@@ -131,7 +142,7 @@ export class QuestSystem implements QuestApi {
     for (const def of [...INTERACTABLES, ...COLLECTIBLES, ...HappeningRunner.dynamicDefs()]) {
       const oneShot = def.oneShot ?? ONE_SHOT[def.kind] ?? false;
       const view: Interactable = {
-        id: def.id, kind: def.kind, pos: snap(world, def.at), radius: def.radius ?? 1.8,
+        id: def.id, kind: def.kind, pos: snapInteractable(world, def.kind, def.at), radius: def.radius ?? 1.8,
         prompt: def.prompt ?? PROMPT[def.kind] ?? 'Use', enabled: true, used: this.used.has(def.id), visible: !def.happening,
         data: itemLabel(def),
       };
