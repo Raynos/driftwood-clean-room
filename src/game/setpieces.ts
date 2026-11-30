@@ -91,7 +91,7 @@ export const SETPIECE_TUNING = {
     /** outward current without the chart, m/s at the rim (scaled down outward) */
     repel: 26,
     /** seconds after the riser fling during which sailing in does not capture */
-    exitCooldown: 25,
+    exitCooldown: 10,
   },
   storm: {
     frontEvery: [300, 480] as const,
@@ -1034,7 +1034,18 @@ export class SetPieces {
     this.exitCool = Math.max(0, this.exitCool - dt);
     if (D.phase !== 'idle') { this.advanceDescent(dt); return; }
     if (D.docked && b) {
-      if (P.mounted === b) { /* sitting in the beached boat: nothing moves */ }
+      if (P.mounted === b) {
+        // boarding the beached boat: the Keep's updraft throws her, and you, back up onto the sea
+        D.docked = false;
+        b.allowHoles = false;
+        this.holdBoat(b, false);
+        b.place(BOAT_RESCUE.x, BOAT_RESCUE.z, BOAT_RESCUE.yaw);
+        b.launch(7);
+        this.exitCool = MT.exitCooldown;
+        this.bus.emit('sfx', { name: 'geyser', pos: b.pos.clone() });
+        this.emitM('fling');
+        return;
+      }
       this.pinDocked(b);
     }
     // swimmers without the chart are shoved out of the funnel
@@ -1060,7 +1071,13 @@ export class SetPieces {
       }
       return;
     }
-    if (r < MT.captureR && this.exitCool <= 0) { this.startDescent(b); return; }
+    if (this.exitCool > 0) {
+      // just thrown out: the water is still running outward, so she cannot slide straight back down the dish
+      const k = clamp((MT.captureR + 10 - r) / 10, 0, 1.6);
+      this.curVel.set(nx * 9 * k + tx * 3, 0, nz * 9 * k + tz * 3);
+      return;
+    }
+    if (r < MT.captureR) { this.startDescent(b); return; }
     // with the chart: the current draws you round and in
     const k = clamp((MT.pullR - r) / (MT.pullR - MT.captureR), 0, 1);
     this.curVel.set(tx * 4 * k - nx * 2 * k, 0, tz * 4 * k - nz * 2 * k);

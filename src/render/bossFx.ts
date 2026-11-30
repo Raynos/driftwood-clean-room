@@ -83,7 +83,7 @@ export class BossFx {
     });
     bus.on('boss:phase', (e) => {
       if (e.defId !== 'oldHunger') return;
-      for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.283; this.vfx.p(PT.drop, Math.sin(a) * 44, FLOOR + 1 + Math.random() * 30, Math.cos(a) * 44, -Math.sin(a) * 6, 4, -Math.cos(a) * 6, 1.4, 0xdff8ff, 0.9, 0.2, -9, 0.3, false); }
+      for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.283; this.vfx.p(PT.drop, Math.sin(a) * 44, FLOOR + 1 + Math.random() * 30, Math.cos(a) * 44, -Math.sin(a) * 6, 4, -Math.cos(a) * 6, 1.4, 0xdff8ff, 0.9, 0.2, 9, 0.3, false); }
     });
   }
 
@@ -133,7 +133,7 @@ export class BossFx {
       U.uLampPos.value.set(hunger.phase === 0 ? 0 : hunger.pos.x, FLOOR + (hunger.phase === 0 ? 26 : 16), hunger.phase === 0 ? -34 : hunger.pos.z, 120);
       U.uLampColor.value.setRGB(lerp(0.55, 1.5, warm) * this.lampK, lerp(1.05, 1.0, warm) * this.lampK, lerp(1.5, 0.55, warm) * this.lampK);
       this.lampOn = true;
-    } else if (this.lampOn) { this.lampOn = false; U.uLampColor.value.setRGB(0, 0, 0); U.uLampPos.value.set(0, -9999, 0, 1); }
+    } else this.lampOn = false;
     this.rustjaw(dt, rust, cam);
     // the pearl: the one soft spot on the Warden
     const pp = warden?.parts[0];

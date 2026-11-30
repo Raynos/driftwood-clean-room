@@ -28,6 +28,7 @@ import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SetpieceFx } from '../render/setpieceFx';
 import { BossFx } from '../render/bossFx';
+import { U as TOON_U } from '../render/toon';
 
 const STEP = 1 / 60;
 
@@ -83,6 +84,7 @@ export class Game {
   private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
+  private heroLamp = false;
   private jumpQ = false; private dodgeQ = false;
   /** systems added by other modules; called in order */
   readonly onStep: ((dt: number) => void)[] = [];
@@ -279,6 +281,12 @@ export class Game {
       this.finaleCheck = 1;
       const q = this.quests.questState('mq13_crown'), p = this.player.pos;
       if (q.state === 'active' && q.step === 3 && p.y < -180 && Math.hypot(p.x, p.z) < 42 && !this.systems.dead && !this.combat.enemies.some((e) => e.defId === 'oldHunger' && e.alive)) this.combat.startFinale();
+    }
+    // far below the sun the hero carries a little light of their own, so they never read as a silhouette
+    {
+      const k = Math.min(1, Math.max(0, (-24 - this.gfx.camera.position.y) / 16)), p = this.player.pos;
+      if (k > 0) { TOON_U.uLampPos.value.set(p.x, p.y + 3.4, p.z, 24); TOON_U.uLampColor.value.setRGB(0.5 * k, 0.7 * k, 0.78 * k); this.heroLamp = true; }
+      else if (this.heroLamp) { this.heroLamp = false; TOON_U.uLampColor.value.setRGB(0, 0, 0); TOON_U.uLampPos.value.set(0, -9999, 0, 1); }
     }
     this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
     this.bossFx.update(raw, this.gfx.camera.position);

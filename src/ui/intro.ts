@@ -73,7 +73,7 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     const hr = g.hero.root;
     hr.visible = true;
     hr.position.copy(seat); hr.rotation.set(0, yaw, 0);
-    if (t < T1 && Math.random() < dt * 26) { boat.local(2.3, (Math.random() - 0.5) * 1.6, 0.2, tmp); g.vfx.p(PT.drop, tmp.x, tmp.y, tmp.z, dx * 2 + (Math.random() - 0.5) * 3, 2.5 + Math.random() * 2.5, dz * 2 + (Math.random() - 0.5) * 3, 0.7, 0xffffff, 0.14, 0.03, -14, 0.4, false); }
+    if (t < T1 && Math.random() < dt * 26) { boat.local(2.3, (Math.random() - 0.5) * 1.6, 0.2, tmp); g.vfx.p(PT.drop, tmp.x, tmp.y, tmp.z, dx * 2 + (Math.random() - 0.5) * 3, 2.5 + Math.random() * 2.5, dz * 2 + (Math.random() - 0.5) * 3, 0.7, 0xffffff, 0.14, 0.03, 14, 0.4, false); }
     if (t >= T1 && !hit) {
       hit = true;
       g.cam.shake(0.9);

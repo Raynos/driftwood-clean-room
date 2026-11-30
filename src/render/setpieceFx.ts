@@ -35,6 +35,7 @@ const CLOUD_Y = 104;
 export class SetpieceFx {
   /** HUD hides and input blocks while a set piece holds the camera */
   cine = false;
+  private wasRiding = false;
   /** title cards the HUD should show: [kicker, title, line] */
   readonly cards: [string, string, string][] = [];
 
@@ -75,7 +76,7 @@ export class SetpieceFx {
     S.onSplash.push((e) => {
       const p = e.pos;
       vfx.splash(p.x, p.y, p.z, e.kind === 'cannon' ? 3.2 : 2.4);
-      for (let i = 0; i < 14; i++) vfx.p(PT.drop, p.x + (Math.random() - 0.5) * 2, p.y + 0.3, p.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5, 9 + Math.random() * 9, (Math.random() - 0.5) * 5, 1.5, 0xffffff, 0.3, 0.06, -16, 0.2, false);
+      for (let i = 0; i < 14; i++) vfx.p(PT.drop, p.x + (Math.random() - 0.5) * 2, p.y + 0.3, p.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5, 9 + Math.random() * 9, (Math.random() - 0.5) * 5, 1.5, 0xffffff, 0.3, 0.06, 16, 0.2, false);
       if (e.hit) { g.cam.shake(0.6); g.hitStop = 0.05; } else if (p.distanceTo(g.player.pos as THREE.Vector3) < 30) g.cam.shake(0.18);
       g.bus.emit('sfx', { name: 'splash_big', pos: p.clone() });
     });
@@ -121,7 +122,7 @@ export class SetpieceFx {
     S.onMaelstrom.push((e) => {
       if (e === 'captured') { this.camInit = false; g.bus.emit('sfx', { name: 'tide_rush' }); }
       if (e === 'landed') this.cards.push(['Mini Dungeon', 'Maelstrom Keep', 'Walled in by a spinning sea.']);
-      if (e === 'fling') g.cam.shake(0.4);
+      if (e === 'fling') { g.cam.shake(0.5); g.gfx.post.fx.flash = 0.55; }
     });
     S.onFloodSweep.push((e) => { if (e === 'start') { g.cam.shake(0.8); g.bus.emit('sfx', { name: 'tide_rush' }); this.cards.push(['', 'The sea is back!', 'Hold on.']); } });
     g.bus.on('boss:start', (e) => { if (e.defId === 'oldHunger') { this.finaleT = 0; this.cards.push(['Old Hunger, the Tide-Eater', 'The Sea Opens', 'Cut the arms that hold the water back.']); } });
@@ -153,7 +154,7 @@ export class SetpieceFx {
     g.cam.shake(hit ? 0.9 : d < 40 ? 0.45 : 0.12);
     g.vfx.spark(p, 0xdff4ff, 14, 12);
     g.vfx.p(PT.ring, p.x, p.y + 0.2, p.z, 0, 0, 0, 0.4, 0xdff4ff, 1, 9);
-    for (let i = 0; i < 8; i++) g.vfx.p(PT.drop, p.x, p.y + 0.3, p.z, (Math.random() - 0.5) * 12, 6 + Math.random() * 8, (Math.random() - 0.5) * 12, 1, 0xffffff, 0.22, 0.05, -18, 0.2, false);
+    for (let i = 0; i < 8; i++) g.vfx.p(PT.drop, p.x, p.y + 0.3, p.z, (Math.random() - 0.5) * 12, 6 + Math.random() * 8, (Math.random() - 0.5) * 12, 1, 0xffffff, 0.22, 0.05, 18, 0.2, false);
     g.bus.emit('sfx', { name: 'thunder', pos: p.clone(), vol: d < 80 ? 1 : 0.5 });
   }
 
@@ -171,7 +172,7 @@ export class SetpieceFx {
     if (this.gull.visible && G.speed > 1 && Math.random() < dt * 22) {
       // the bow shoulders the swell aside
       S.gullToWorld(this.v.set((Math.random() - 0.5) * 3, 0.2, 11.5), this.v);
-      vfx.p(PT.drop, this.v.x, this.v.y, this.v.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.8, 0xffffff, 0.22, 0.05, -12, 0.3, false);
+      vfx.p(PT.drop, this.v.x, this.v.y, this.v.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.8, 0xffffff, 0.22, 0.05, 12, 0.3, false);
     }
     let bi = 0;
     for (const sh of G.shots) {
@@ -216,7 +217,7 @@ export class SetpieceFx {
       sp.top.scale.set(1, s.r / Math.max(s.h, CLOUD_Y - base), 1);
       sp.mat.uniforms.uT.value = this.t;
       if (Math.abs(cam.x - s.x) + Math.abs(cam.z - s.z) < 220) {
-        for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = s.r * (0.8 + Math.random()); vfx.p(PT.drop, s.x + Math.cos(a) * r, base + 0.3, s.z + Math.sin(a) * r, -Math.sin(a) * 9, 4 + Math.random() * 7, Math.cos(a) * 9, 0.9, 0xffffff, 0.3, 0.05, -12, 0.3, false); }
+        for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = s.r * (0.8 + Math.random()); vfx.p(PT.drop, s.x + Math.cos(a) * r, base + 0.3, s.z + Math.sin(a) * r, -Math.sin(a) * 9, 4 + Math.random() * 7, Math.cos(a) * 9, 0.9, 0xffffff, 0.3, 0.05, 12, 0.3, false); }
         if (Math.random() < dt * 9) { const a = Math.random() * 6.283; vfx.p(PT.puff, s.x + Math.cos(a) * s.r * 1.4, base + 0.5, s.z + Math.sin(a) * s.r * 1.4, -Math.sin(a) * 6, 2, Math.cos(a) * 6, 1.1, 0xe8f4ff, 0.8, 2.2, 0, 1, false); }
       }
     }
@@ -229,19 +230,21 @@ export class SetpieceFx {
       const rx = boat.pos.x - MAELSTROM.x, rz = boat.pos.z - MAELSTROM.z, rl = Math.hypot(rx, rz) || 1, nx = rx / rl, nz = rz / rl;
       const tx = nz * M.spin, tz = -nx * M.spin;
       const port = innerHeight > innerWidth, k = M.phase === 'landing' ? 1 : sat(M.u * 1.4);
-      const back = 10 - k * 2, inb = 3.5 + k * 3.5, up = 4.2 + k * 1.5;
+      const back = (port ? 10.5 : 9) - k * 1.5, inb = 1.6 + k * 1.6, up = 4.4 + k * 2.2;
       this.v.set(boat.pos.x - tx * back - nx * inb, boat.pos.y + up, boat.pos.z - tz * back - nz * inb);
       if (!this.camInit) { this.camPos.copy(g.gfx.camera.position); this.camLook.copy(boat.pos); this.camInit = true; }
-      this.camPos.lerp(this.v, Math.min(1, dt * 4.5));
-      this.v.set(boat.pos.x + tx * 9 - nx * (4 + k * 6), boat.pos.y - 1.5 - k * 5, boat.pos.z + tz * 9 - nz * (4 + k * 6));
-      this.camLook.lerp(this.v, Math.min(1, dt * 6));
+      this.camPos.lerp(this.v, Math.min(1, dt * 9));
+      // the boat stays low in the frame; the throat opens up beyond her bow
+      this.v.set(boat.pos.x + tx * 5 - nx * (1.4 + k * 2.6), boat.pos.y + (port ? 1.2 : 0.2) - k * 2.2, boat.pos.z + tz * 5 - nz * (1.4 + k * 2.6));
+      this.camLook.lerp(this.v, Math.min(1, dt * 10));
       this.shot.pos.copy(this.camPos); this.shot.look.copy(this.camLook); this.shot.fov = (port ? 84 : 66) + sat(M.speed / 28) * 8;
       g.cam.shot = this.shot;
       if (M.phase === 'spiral') {
         g.cam.shake(dt * 0.5);
-        for (let i = 0; i < 3; i++) if (Math.random() < dt * 60) vfx.p(PT.drop, boat.pos.x + nx * (1 + Math.random() * 2) + tx * (Math.random() - 0.5) * 8, boat.pos.y + Math.random() * 3, boat.pos.z + nz * (1 + Math.random() * 2) + tz * (Math.random() - 0.5) * 8, -tx * 12 - nx * 5, 3 + Math.random() * 4, -tz * 12 - nz * 5, 0.7, 0xffffff, 0.22, 0.05, -10, 0.2, false);
+        for (let i = 0; i < 3; i++) if (Math.random() < dt * 60) vfx.p(PT.drop, boat.pos.x + nx * (1 + Math.random() * 2) + tx * (Math.random() - 0.5) * 8, boat.pos.y + Math.random() * 3, boat.pos.z + nz * (1 + Math.random() * 2) + tz * (Math.random() - 0.5) * 8, -tx * 12 - nx * 5, 3 + Math.random() * 4, -tz * 12 - nz * 5, 0.6, 0xffffff, 0.11, 0.02, 10, 0.2, false);
       }
-    } else if (this.cine && !this.finaleHold) { g.cam.shot = null; }
+    } else if (this.cine && !this.finaleHold) { g.cam.shot = null; if (this.wasRiding) g.cam.snapBehind(g.player.yaw + Math.PI * 0.42); } // along the quay: the Sandpiper lies right behind the landing
+    this.wasRiding = riding;
     // ---- the finale's opening beat: look up at what is coming through the wall
     this.finaleHold = false;
     if (this.finaleT >= 0) {
