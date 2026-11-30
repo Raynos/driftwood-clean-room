@@ -162,9 +162,12 @@ export class Combat implements CombatApi, CombatExtras {
   /** the player's charm hooks (empty when progress has none) */
   mods(): CharmMods { return (this.ctx.progress as { mods?: CharmMods }).mods ?? NO_MODS; }
 
+  /** How many enemies may be mid-attack at once. A hero still learning the ropes (levels 1-2) is only ever swung at by one. */
+  get maxTokens(): number { return this.ctx.progress.sheet.level <= 2 ? 1 : MAX_TOKENS; }
+
   tryToken(e: Enemy): boolean {
     if (e.boss || e.token) return true;
-    if (this.tokens >= MAX_TOKENS || this.time - this.lastToken < 0.3) return false;
+    if (this.tokens >= this.maxTokens || this.time - this.lastToken < 0.3) return false;
     this.tokens++;
     e.token = true;
     this.lastToken = this.time;
@@ -172,7 +175,7 @@ export class Combat implements CombatApi, CombatExtras {
   }
 
   canToken(e: Enemy): boolean {
-    return e.boss || e.token || (this.tokens < MAX_TOKENS && this.time - this.lastToken >= 0.3);
+    return e.boss || e.token || (this.tokens < this.maxTokens && this.time - this.lastToken >= 0.3);
   }
 
   releaseToken(e: Enemy): void {

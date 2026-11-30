@@ -38,6 +38,8 @@ export class CameraRig {
   boom = 1;
   private boomK = 1;
   private groundLift = 0;
+  /** extra downward look, eased in when something close behind would crush the boom */
+  private tilt = 0;
   trauma = 0;
   private fovKick = 0;
   private recoilP = 0; private recoilY = 0;
@@ -81,15 +83,34 @@ export class CameraRig {
       this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
     }
 
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    this.forward.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
-
     // pivot follows the player with a little lag on y so jumps read
     const pivotH = 1.5 + portrait * 0.4 + tg.lift;
     if (this.first) { this.pivot.set(tg.pos.x, tg.pos.y + pivotH, tg.pos.z); this.first = false; }
     this.pivot.x = tg.pos.x; this.pivot.z = tg.pos.z;
     this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, 16, dt);
     if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > 3) this.pivot.y = tg.pos.y + pivotH;
+
+    // a hillside or wall close behind: rather than jam the lens into the hero's hair, swing the boom up and look down over them
+    {
+      let wantTilt = 0;
+      if (f < 0.5) {
+        const reach0 = (4.7 + (1 - portrait) * 0.6) * this.zoom * this.boomK;
+        const reach = (tilt: number): number => {
+          const p = this.pitch - tilt, c = Math.cos(p);
+          const h = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, -Math.sin(this.yaw) * c, -Math.sin(p), -Math.cos(this.yaw) * c, reach0 + 0.5);
+          return h ? h.dist : reach0 + 0.5;
+        };
+        const r0 = reach(0);
+        if (r0 < reach0 * 0.62) {
+          const r1 = reach(0.4), r2 = reach(0.8);
+          if (r1 > r0 * 1.25 || r2 > r0 * 1.25) wantTilt = r1 >= reach0 * 0.62 || r1 >= r2 ? 0.4 : 0.8;
+        }
+      }
+      this.tilt = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
+    }
+    const lookPitch = Math.max(-1.25, this.pitch - this.tilt * (1 - f));
+    const cp = Math.cos(lookPitch), sp = Math.sin(lookPitch);
+    this.forward.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
 
     // third-person boom with collision
     this.boomK = damp(this.boomK, this.boom, 2.2, dt);
