@@ -1,7 +1,7 @@
 // The open-sea show: dolphins that race the boat, flying fish, visible wind, gulls, and whales in the sky of the Dry Deep.
 
 import * as THREE from 'three';
-import { CEIL } from '../world/layout';
+import { CEIL, TRENCH } from '../world/layout';
 import type { GameWorld as World } from '../world/world';
 import { Builder, T } from './geo';
 import { glowc } from './models/flora';
@@ -66,6 +66,16 @@ interface Dolphin { mesh: THREE.Mesh; x: number; z: number; yaw: number; t: numb
 interface Fish { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number }
 interface Streak { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; t: number; life: number }
 
+/** A lantern jelly: a glowing bell, a brighter heart and a skirt of trailing threads. Modelled bell-up, 1 m across. */
+function jellyGeo(tint: number, seed: number): THREE.BufferGeometry {
+  const b = new Builder(seed);
+  b.lathe([[0.001, 0.42], [0.22, 0.4], [0.42, 0.26], [0.5, 0.06], [0.44, 0], [0.3, 0.05], [0.001, 0.1]], 7, glowc(tint, 0.55), T(), { jitter: 0.02 });
+  b.ico(0.16, 0, glowc(0xffffff, 1.5), T(0, 0.2, 0, 0, 0, 0, 1, 0.8, 1));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 0.3, L = 0.9 + (i % 3) * 0.45; b.cone(0.035, L, 3, glowc(tint, 0.9), T(Math.cos(a) * r, -L / 2 + 0.03, Math.sin(a) * r, Math.PI + Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12)); }
+  return b.build();
+}
+interface Jelly { x: number; y: number; z: number; s: number; ph: number; r: number; sp: number }
+
 export class SeaLife {
   private dolphins: Dolphin[] = [];
   private fish: Fish[] = [];
@@ -74,6 +84,7 @@ export class SeaLife {
   private gullT = 0;
   private streaks: Streak[] = [];
   private whales: { mesh: THREE.Mesh; a: number; r: number; cx: number; cz: number; sp: number }[] = [];
+  private jellies: { mesh: THREE.InstancedMesh; list: Jelly[] }[] = [];
   private t = 0; private schoolT = 6; private podT = 4; private windT = 1;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private s = new THREE.Vector3(1, 1, 1); private p = new THREE.Vector3();
   private gullC = new THREE.Vector3(-80, 0, 95);
@@ -86,6 +97,21 @@ export class SeaLife {
     for (let i = 0; i < 5; i++) { const mesh = new THREE.Mesh(dg, mat); mesh.visible = false; mesh.castShadow = true; scene.add(mesh); this.dolphins.push({ mesh, x: 0, z: 0, yaw: 0, t: 9, wait: 1 + i * 0.7, side: i % 2 ? 1 : -1, ahead: 4 + i * 3, splashed: false }); }
     this.fishMesh = new THREE.InstancedMesh(fishGeo(), mat, 28); this.fishMesh.count = 0; this.fishMesh.frustumCulled = false; scene.add(this.fishMesh);
     this.gulls = new THREE.InstancedMesh(gullGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 14); this.gulls.frustumCulled = false; scene.add(this.gulls);
+    // lantern jellies: the Trench is lit by what lives in it
+    {
+      const jm = toonMaterial({ rim: 0.9, side: THREE.DoubleSide });
+      let sd = 77;
+      const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      [0x7ffff0, 0xff8ad8, 0xb89aff].forEach((tint, k) => {
+        const mesh = new THREE.InstancedMesh(jellyGeo(tint, 90 + k), jm, 30); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+        const list: Jelly[] = [];
+        for (let i = 0; i < 30; i++) {
+          const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 0.86, depth = rnd();
+          list.push({ x: TRENCH.x + Math.cos(a) * rr * (TRENCH.rx - 6), z: TRENCH.z + Math.sin(a) * rr * (TRENCH.rz - 6), y: TRENCH.floorY + 7 + depth * depth * 170, s: 0.7 + rnd() * rnd() * 2.6, ph: rnd() * 6.283, r: 1.5 + rnd() * 4, sp: 0.1 + rnd() * 0.2 });
+        }
+        this.jellies.push({ mesh, list });
+      });
+    }
     const wg = windGeo();
     for (let i = 0; i < 9; i++) {
       const wm = new THREE.ShaderMaterial({
@@ -109,6 +135,23 @@ export class SeaLife {
   /** focus: the player (or their boat); vel: its velocity; sailing: at the helm */
   update(dt: number, focus: THREE.Vector3, vx: number, vz: number, sailing: boolean, cam: THREE.Camera): void {
     this.t += dt;
+    // ---- lantern jellies drift and pulse in the Trench
+    {
+      const near = cam.position.y < -18 && Math.hypot(cam.position.x - TRENCH.x, cam.position.z - TRENCH.z) < 190;
+      for (const J of this.jellies) {
+        J.mesh.visible = near;
+        if (!near) continue;
+        for (let i = 0; i < J.list.length; i++) {
+          const j = J.list[i], a = this.t * j.sp + j.ph, beat = Math.sin(this.t * 1.6 + j.ph * 3);
+          this.p.set(j.x + Math.cos(a) * j.r, j.y + Math.sin(this.t * 0.35 + j.ph) * 1.6 + Math.max(0, beat) * 0.25, j.z + Math.sin(a) * j.r);
+          this.e.set(Math.sin(a * 1.3) * 0.18, a, Math.cos(a * 1.1) * 0.18);
+          this.s.set(j.s * (1 + beat * 0.1), j.s * (1 - beat * 0.14), j.s * (1 + beat * 0.1));
+          J.mesh.setMatrixAt(i, this.m.compose(this.p, this.q.setFromEuler(this.e), this.s));
+        }
+        J.mesh.instanceMatrix.needsUpdate = true;
+      }
+      this.s.set(1, 1, 1);
+    }
     const S = this.world.sea, sp = Math.hypot(vx, vz), surface = cam.position.y > -6;
     const hx = sp > 0.5 ? vx / sp : Math.sin(this.t * 0.1), hz = sp > 0.5 ? vz / sp : Math.cos(this.t * 0.1);
 

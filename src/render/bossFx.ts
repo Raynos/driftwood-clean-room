@@ -70,7 +70,7 @@ export class BossFx {
     this.bell.castShadow = true; this.bell.visible = false;
     this.group.add(this.bell);
 
-    this.pearl = new THREE.Mesh(new Builder(76).ico(1, 1, glowc(0xffd8f4, 1.3), T(), { jitter: 0.02 }).build(), this.mat);
+    this.pearl = new THREE.Mesh(new Builder(76).ico(1, 1, (p) => glowc(p.y > 0.2 ? 0xfff0fa : p.y > -0.4 ? 0xffc8ec : 0xd8a8ff, 0.22), T(), { jitter: 0.02 }).build(), this.mat);
     this.pearl.visible = false;
     this.group.add(this.pearl);
 

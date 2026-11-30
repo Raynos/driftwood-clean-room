@@ -93,22 +93,26 @@ vec3 waterTint(float midY) {
   return mix(uWaterShallow, uWaterDeep, clamp((uSeaLevel - midY) / 55.0, 0.0, 1.0));
 }
 
-/** Haze + water volume applied to a lit colour at a world position. */
-vec3 applyAtmosphere(vec3 col, vec3 wpos) {
+/** Haze + water volume applied to a lit colour at a world position; glow is light the thing gives off itself, which carries much further. */
+vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   vec3 toP = wpos - cameraPosition;
   float dist = length(toP);
   vec2 wp = waterPath(cameraPosition, wpos);
+  // the abyss: far below the sun the water is clearer and darker, so the lights of what lives there carry
+  float abyss = clamp((uSeaLevel - wp.y - 95.0) / 90.0, 0.0, 1.0);
+  float dens = uWaterDensity * mix(1.0, 0.5, abyss);
   // water: absorb, then scatter toward the tint of that depth
-  float wf = 1.0 - exp(-wp.x * uWaterDensity);
-  vec3 wcol = waterTint(wp.y) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
+  float wf = 1.0 - exp(-wp.x * dens);
+  vec3 wcol = mix(waterTint(wp.y), vec3(0.018, 0.035, 0.17), abyss) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
   col = mix(col, wcol, wf);
   // air haze over the remaining distance, warmer toward the sun
   float airDist = max(0.0, dist - wp.x);
   float hf = 1.0 - exp(-airDist * uFogDensity);
   float sunAmt = pow(max(dot(toP / max(dist, 1e-4), uSunDir), 0.0), 6.0);
   col = mix(col, mix(uFogColor, uFogSun, sunAmt * 0.6), hf * (1.0 - wf));
-  return col;
+  return col + glow * exp(-wp.x * dens * 0.3 - airDist * uFogDensity * 0.45);
 }
+vec3 applyAtmosphere(vec3 col, vec3 wpos) { return applyAtmosphereGlow(col, vec3(0.0), wpos); }
 `;
 
 const TOON_LIGHT = /* glsl */ `
@@ -155,11 +159,11 @@ const TOON_LIGHT = /* glsl */ `
   // rim of light on every edge
   float tRim = pow(1.0 - max(dot(tNw, tV), 0.0), 3.0) * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl)) * TOON_RIM;
   tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);
-  tCol += totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));
+  vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));
   #ifdef TOON_NO_FOG
-    gl_FragColor = vec4(tCol, diffuseColor.a);
+    gl_FragColor = vec4(tCol + tGlow, diffuseColor.a);
   #else
-    gl_FragColor = vec4(applyAtmosphere(tCol, vWPos), diffuseColor.a);
+    gl_FragColor = vec4(applyAtmosphereGlow(tCol, tGlow, vWPos), diffuseColor.a);
   #endif
 `;
 
@@ -280,8 +284,9 @@ export function glowMaterial(o: { color?: THREE.ColorRepresentation; vertexColor
         float k = uIntensity * (1.0 + uPulse * sin(uTime * 2.3 + vWPos.x * 0.7 + vWPos.z * 0.5));
         vec3 c = uColor * vCol * k;
         vec2 wp = waterPath(cameraPosition, vWPos);
-        float wf = 1.0 - exp(-wp.x * uWaterDensity * 0.55);
-        c = mix(c, waterTint(wp.y), wf);
+        float abyss = clamp((uSeaLevel - wp.y - 95.0) / 90.0, 0.0, 1.0);
+        float wf = 1.0 - exp(-wp.x * uWaterDensity * mix(0.55, 0.2, abyss));
+        c = mix(c, mix(waterTint(wp.y), vec3(0.018, 0.035, 0.17), abyss), wf);
         float hf = 1.0 - exp(-max(0.0, length(vWPos - cameraPosition) - wp.x) * uFogDensity * 0.6);
         c = mix(c, uFogColor, hf * (1.0 - wf));
         gl_FragColor = vec4(c, uOpacity);
