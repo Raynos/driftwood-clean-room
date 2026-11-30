@@ -129,8 +129,9 @@ const FT = SETPIECE_TUNING.flood;
 /** Render the Gull with exactly these options: ship(site, M, GULL_SHIP_OPTS). len/beam drive the collision boxes. */
 export const GULL_SHIP_OPTS: ShipOpts = {
   len: 24, beam: 7,
-  hull: 0x3a2a2e, strake: 0x5a3c2e, trim: 0xe2a83a,
-  sail: 0x2e2c3a, emblem: 0xf4efe0,
+  // dark, but never so dark that the shaded side goes to a black hole on screen
+  hull: 0x55393c, strake: 0x6e4a36, trim: 0xe2a83a,
+  sail: 0x56506e, emblem: 0xf4efe0,
   cannons: true, seed: 19,
 };
 
