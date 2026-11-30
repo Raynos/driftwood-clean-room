@@ -44,6 +44,7 @@ interface Rig {
   quests: QuestSystem;
   combat: Combat;
   log: { name: EventName; e: unknown }[];
+  intent: ReturnType<typeof emptyIntent>;
   of<K extends EventName>(name: K): SimEvents[K][];
   triggers(id: string): number;
   run(seconds: number, each?: () => void | boolean): number;
@@ -76,7 +77,7 @@ function rig(opts: { tidePhase?: number; frozen?: boolean } = {}): Rig {
   const sp = new SetPieces({ world, physics, bus, player: p, progress, combat, quests, systems: sys });
   const intent = emptyIntent();
   const r: Rig = {
-    sp, sys, p, world, env, bus, progress, quests, combat, log,
+    sp, sys, p, world, env, bus, progress, quests, combat, log, intent,
     of: <K extends EventName>(name: K) => log.filter((l) => l.name === name).map((l) => l.e as SimEvents[K]),
     triggers: (id) => log.filter((l) => l.name === 'trigger' && (l.e as { id: string }).id === id).length,
     run(seconds, each) {
@@ -230,6 +231,52 @@ describe('the Grinning Gull', () => {
     expect(r.sp.prompt).toBe(null);
     // the boat was left behind, outside her hull
     expect(Math.abs(r.sp.gullToLocal(b.pos, new Vector3()).x) > 3 || Math.hypot(b.pos.x - G.pos.x, b.pos.z - G.pos.z) > 12).toBe(true);
+  });
+
+  it('riders: 20 s on her sailing deck, idle and walking, stay put in deck space (the mover carries them)', () => {
+    const r = rig({ frozen: true });
+    r.progress.give('maelstromChart'); // friendly: no crew, no broadsides
+    r.run(DT);
+    const G = r.sp.gull;
+    const loc = new Vector3(), w = new Vector3();
+    const board = (lx: number, lz: number) => {
+      r.sp.gullToWorld([lx, GULL.deckY + 0.15, lz], w);
+      r.p.teleport(w.x, w.y, w.z, G.yaw);
+      r.run(0.5);
+      expect(r.p.platform).toBe(r.sp.platform);
+    };
+    // idle amidships
+    board(1.5, 0.4);
+    const start = r.sp.gullToLocal(r.p.pos, new Vector3());
+    let worst = 0, off = 0;
+    r.run(20, () => {
+      r.sp.gullToLocal(r.p.pos, loc);
+      worst = Math.max(worst, Math.hypot(loc.x - start.x, loc.z - start.z));
+      if (r.p.platform !== r.sp.platform) off++;
+    });
+    console.log(`[gull ride] idle 20 s: worst deck drift ${worst.toFixed(3)} m, off-deck steps ${off}`);
+    expect(off).toBe(0);
+    expect(worst).toBeLessThan(0.15);
+    // walking laps up and down the main deck (port side, clear of the masts and short of the quarterdeck stairs)
+    const A = [1.6, -1.2] as const, B = [1.6, 4.6] as const;
+    let target: readonly [number, number] = B, laps = 0, miss = 0;
+    r.run(20, () => {
+      r.sp.gullToLocal(r.p.pos, loc);
+      const dl = Math.hypot(target[0] - loc.x, target[1] - loc.z);
+      if (dl < 0.35) { target = target === B ? A : B; laps++; }
+      // stick toward the target, in world space (the deck's frame turns as she sails)
+      r.sp.gullToWorld([target[0], loc.y, target[1]], w);
+      const dx = w.x - r.p.pos.x, dz = w.z - r.p.pos.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, d);
+      r.intent.moveX = (dx / d) * m; r.intent.moveZ = (dz / d) * m;
+      if (r.p.platform !== r.sp.platform) off++;
+      if (Math.abs(loc.x - 1.6) > 0.6) miss = Math.max(miss, Math.abs(loc.x - 1.6));
+    });
+    r.intent.moveX = r.intent.moveZ = 0;
+    console.log(`[gull ride] walking 20 s: ${laps} legs, worst sideways drift ${miss.toFixed(2)} m, off-deck steps ${off}`);
+    expect(off).toBe(0);
+    expect(laps).toBeGreaterThanOrEqual(15);
+    expect(miss).toBeLessThan(0.6);
+    expect(G.speed).toBeGreaterThan(5);
   });
 
   it('harpoon to the main mast from the boat: lands on deck, ship:boarded', () => {

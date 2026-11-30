@@ -551,22 +551,23 @@ export class PlayerController implements PlayerApi {
       if (fx || fz) this.turnToward(Math.atan2(fx, fz), dt);
     }
 
-    // carry by the platform underfoot
-    let cx = 0, cy = 0, cz = 0;
+    // carry by the platform underfoot: a rigid move with the deck, applied straight to the body. Through
+    // the controller sweep, Rapier now and then refused the whole step on a moving deck (the rider lost the
+    // carry and slid aft); riding along can never push the rider into the deck's own geometry.
     if (this.platform && this.grounded) {
-      this.platform.carry(this.pos, this.carry);
-      cx = this.carry.x; cy = this.carry.y; cz = this.carry.z;
+      const c = this.platform.carry(this.pos, this.carry);
+      if (c.lengthSq() < 4) { this.pos.add(c); this.mover.setFeet(this.pos); }
       this.yaw = wrapPi(this.yaw + this.platform.dYaw);
     }
 
-    // move
+    // move (the controller sweeps only the player's own motion)
     const prevVy = v.y;
     const dx = v.x * dt, dy = v.y * dt, dz = v.z * dt;
     this.mover.setSnap(this.grounded && v.y <= 0);
-    const r = this.mover.move(this.pos, dx + cx, dy + cy, dz + cz, this.mres);
+    const r = this.mover.move(this.pos, dx, dy, dz, this.mres);
     // velocity loss against walls and ceilings
     if (r.wall && !draft) {
-      const ax = r.dx - cx, az = r.dz - cz;
+      const ax = r.dx, az = r.dz;
       const want = Math.hypot(dx, dz), got = Math.hypot(ax, az);
       if (got < want - 1e-4 && dt > 0) {
         const nx = ax / dt, nz = az / dt;
@@ -576,9 +577,9 @@ export class PlayerController implements PlayerApi {
       }
     }
     if (r.ceiling && v.y > 0) v.y = 0;
-    if (!r.grounded && dy < 0 && r.dy - cy > dy * 0.2 + 1e-4 && !r.wall) {
+    if (!r.grounded && dy < 0 && r.dy > dy * 0.2 + 1e-4 && !r.wall) {
       // blocked going down while not grounded (steep slope / edge): bleed vertical speed
-      v.y = Math.max(v.y, (r.dy - cy) / dt);
+      v.y = Math.max(v.y, r.dy / dt);
     }
 
     const nowGrounded = r.grounded && v.y <= 0.01;
@@ -589,7 +590,7 @@ export class PlayerController implements PlayerApi {
       this._mode = 'ground';
       if (this.waterDepth <= 0.05 && !r.platform) this.lastSafe.copy(this.pos);
       // footsteps
-      const hs = Math.hypot(r.dx - cx, r.dz - cz);
+      const hs = Math.hypot(r.dx, r.dz);
       this.stepDist += hs;
       const stride = Math.hypot(v.x, v.z) > 8 ? 1.5 : 1.15;
       if (this.stepDist > stride && this.dodgeT < 0) { this.stepDist = 0; this.footstep(); }

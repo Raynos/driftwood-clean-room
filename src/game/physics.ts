@@ -35,6 +35,8 @@ export interface PlatformBox { hx: number; hy: number; hz: number; x?: number; y
 /** Shape of a kinematic platform, in its local frame (origin = the pose you pass to setPose). */
 export interface PlatformSpec {
   boxes?: PlatformBox[];
+  /** convex hulls (xyz triples in the local frame): one seamless solid each, e.g. a deck plate */
+  hulls?: Float32Array[];
   mesh?: { positions: Float32Array; indices?: Uint32Array | null };
 }
 
@@ -183,6 +185,10 @@ export class CharacterMover {
 
   private supported = false;
   private sNx = 0; private sNy = 0; private sNz = 0;
+  /** ground normal from the last move (0,1,0 when unsupported) */
+  private gNx = 0; private gNy = 1; private gNz = 0;
+  /** the last move ended standing on a platform */
+  private onPlatform = false;
 
   /** one controller sweep; accumulates into out and the support fields; returns the controller's grounded flag */
   private sweep(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): boolean {
@@ -224,7 +230,17 @@ export class CharacterMover {
     const split = (dx !== 0 || dz !== 0) && dy !== 0;
     let kccGrounded: boolean;
     if (split) {
-      this.sweep(feet, dx, 0, dz, out);
+      // Standing on a moving platform, the horizontal sweep follows the deck's plane plus a hair of lift: a
+      // sweep with exactly zero vertical motion along a gently tilted floor (a rolling deck) at contact
+      // distance gets pinned by Rapier (toi 0 against the floor, every iteration). The vertical sweep snaps
+      // back down. (Terrain keeps the plain horizontal sweep.)
+      let hy = 0;
+      if (this.snap && this.onPlatform) {
+        const h = Math.hypot(dx, dz);
+        const rise = this.gNy > 0.5 ? -(this.gNx * dx + this.gNz * dz) / this.gNy : 0;
+        hy = Math.max(0, rise) + 0.01 * h;
+      }
+      this.sweep(feet, dx, hy, dz, out);
       kccGrounded = this.sweep(feet, 0, dy, 0, out);
     } else kccGrounded = this.sweep(feet, dx, dy, dz, out);
     const walk = this.walkCos;
@@ -254,6 +270,8 @@ export class CharacterMover {
     if (!supported) { nx = 0; ny = 1; nz = 0; out.platform = null; }
     const l = Math.hypot(nx, ny, nz) || 1;
     out.nx = nx / l; out.ny = ny / l; out.nz = nz / l;
+    this.gNx = out.nx; this.gNy = out.ny; this.gNz = out.nz;
+    this.onPlatform = out.grounded && out.platform !== null;
     return out;
   }
 
@@ -420,6 +438,10 @@ export class Physics implements SolidQuery {
       const d = RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x ?? 0, b.y ?? 0, b.z ?? 0)
         .setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }).setCollisionGroups(g);
       p.handles.push(this.world.createCollider(d, body).handle);
+    }
+    for (const pts of spec.hulls ?? []) {
+      const d = RAPIER.ColliderDesc.convexHull(pts);
+      if (d) p.handles.push(this.world.createCollider(d.setCollisionGroups(g), body).handle);
     }
     if (spec.mesh) {
       const pos = spec.mesh.positions;

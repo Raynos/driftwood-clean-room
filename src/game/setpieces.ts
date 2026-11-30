@@ -205,22 +205,39 @@ export const GULL = {
   ],
 } as const;
 
-/** Collision boxes of the Gull in ship space: decks, bulwarks, transom, cabin faces, stairs, masts, nest. */
+/** the three deck plates [z0, z1, top y, fill down to y (null: none)]: quarterdeck, main deck, fo'c'sle */
+const DECKS: [number, number, number, number | null][] = [[-SH2 + 0.3, ZQ, QUARTER_Y, 0.3], [ZQ, ZF, DECK_Y, null], [ZF, SH2 - 1.2, FORE_Y, 0.3]];
+
+/**
+ * The Gull's deck plates as convex hulls in ship space (0.22 thick, following the deck width), one per deck.
+ * Seamless on purpose: plates built from several boxes leave internal edges at the seams that pin a walking
+ * character controller on the rolling deck.
+ */
+export function gullDeckHulls(): Float32Array[] {
+  return DECKS.map(([z0, z1, y]) => {
+    const pts: number[] = [];
+    const n = Math.max(2, Math.ceil((z1 - z0) / 0.6));
+    for (let i = 0; i <= n; i++) {
+      const z = z0 + ((z1 - z0) * i) / n, hw = gullDeckW(z) / 2;
+      for (const x of [-hw, hw]) pts.push(x, y, z, x, y - 0.22, z);
+    }
+    return new Float32Array(pts);
+  });
+}
+
+/** Collision boxes of the Gull in ship space: fill under the raised decks, bulwarks, transom, cabin faces, stairs, masts, nest. The deck plates are gullDeckHulls(). */
 export function gullBoxes(): PlatformBox[] {
   const out: PlatformBox[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, yaw = 0) => { out.push({ hx: w / 2, hy: h / 2, hz: d / 2, x, y, z, yaw }); };
-  const slab = (z0: number, z1: number, y: number, fillFrom: number | null) => {
+  // solid fill under the raised decks (the cabin and the fo'c'sle are not walkable)
+  for (const [z0, z1, y, fillFrom] of DECKS) {
+    if (fillFrom === null) continue;
     const n = Math.max(1, Math.round((z1 - z0) / 2.4));
     for (let i = 0; i < n; i++) {
       const a = z0 + ((z1 - z0) * i) / n, c = z0 + ((z1 - z0) * (i + 1)) / n, w = Math.min(gullDeckW(a), gullDeckW(c));
-      box(w, 0.22, c - a + 0.02, 0, y - 0.11, (a + c) / 2);
-      // solid fill under the raised decks (the cabin and the fo'c'sle are not walkable)
-      if (fillFrom !== null) box(w, y - 0.22 - fillFrom, c - a + 0.02, 0, (y - 0.22 + fillFrom) / 2, (a + c) / 2);
+      box(w, y - 0.22 - fillFrom, c - a + 0.02, 0, (y - 0.22 + fillFrom) / 2, (a + c) / 2);
     }
-  };
-  slab(-SH2 + 0.3, ZQ, QUARTER_Y, 0.3);
-  slab(ZQ, ZF, DECK_Y, null);
-  slab(ZF, SH2 - 1.2, FORE_Y, 0.3);
+  }
   // bulwarks: waterline - 2.2 up to the gunwale, along every hull segment
   for (let i = 0; i < 10; i++) {
     const [z0, b0, g0] = STATIONS[i], [z1, b1, g1] = STATIONS[i + 1];
@@ -558,7 +575,7 @@ export class SetPieces {
     this.quests = deps.quests;
     this.systems = deps.systems;
     this.rand = deps.rand ?? mulberry32(0x5e7915);
-    this.platform = this.physics.addPlatform({ boxes: gullBoxes() });
+    this.platform = this.physics.addPlatform({ boxes: gullBoxes(), hulls: gullDeckHulls() });
     this.computeGullPose(0, 0);
     this.platform.setPose(this.pend.pos, this.pend.quat);
     this.applyPending();
@@ -590,10 +607,8 @@ export class SetPieces {
   /** After physics.update and systems.preStep, before player.step. */
   preStep(dt: number): void {
     if (!(dt > 0)) return;
-    // 1. the pose physics just applied becomes current; carry the crew with it
-    const P = this.player;
-    this.riding = P.alive && P.grounded && P.platform === this.platform && P.mode === 'ground';
-    if (this.riding) this.gullToLocal(P.pos, this.rideLocal); // in the pose the player last stood on
+    // 1. the pose physics just applied becomes current; carry the crew with it (PlayerController carries the
+    // player itself, as a direct translation with the deck)
     this.applyPending();
     this.carryCrew();
     // 2. the Maelstrom (may drive the boat directly)
@@ -615,7 +630,6 @@ export class SetPieces {
   /** After systems.step. */
   step(dt: number): void {
     if (!(dt > 0)) return;
-    this.fixRide(dt);
     this.stepGullLogic(dt);
     this.stepStorm(dt);
     this.stepFlood(dt);
@@ -692,35 +706,6 @@ export class SetPieces {
     const p = this.gull.pos;
     return { x: p.x, y: p.y + GULL.deckY, z: p.z, label: 'The Grinning Gull' };
   }
-
-  /**
-   * Rapier's character controller now and then refuses a step's move on the moving deck (the carry is
-   * then lost and the rider slides aft at her speed, through the cabin face if unlucky). Being carried is a
-   * rigid motion with the deck, so it can never push the rider into the deck's own geometry: when the
-   * rider moved farther relative to the deck than their own velocity allows, put them back where their
-   * velocity says, in deck space. Hook requested: PlayerController / CharacterMover should apply the
-   * platform carry as its own direct translation instead of through the controller sweep.
-   */
-  private fixRide(dt: number): void {
-    const P = this.player;
-    if (!this.riding || !P.alive || P.mode !== 'ground' || P.platform !== this.platform) { this.riding = false; return; }
-    this.riding = false;
-    const post = this.gullToLocal(P.pos, _v);
-    _q.copy(this.gull.quat).invert();
-    const vl = _v2.set(P.vel.x, 0, P.vel.z).applyQuaternion(_q);
-    const pre = this.rideLocal;
-    const dx = post.x - pre.x, dz = post.z - pre.z;
-    const own = Math.hypot(vl.x, vl.z) * dt;
-    if (Math.hypot(dx, dz) <= own + 0.03) return;
-    post.x = pre.x + vl.x * dt; post.z = pre.z + vl.z * dt;
-    post.y = Math.max(post.y, pre.y);
-    this.gullToWorld(post, P.pos);
-    this.rideFixes++;
-  }
-  private riding = false;
-  private readonly rideLocal = new Vector3();
-  /** how many times fixRide had to step in (tests / debugging) */
-  rideFixes = 0;
 
   private applyPending(): void {
     const G = this.gull, P = this.pend;
