@@ -1,9 +1,9 @@
 /**
  * The trailer soundtrack, rendered offline from the game's own audio code: its
  * score, its effect recipes and its mix, on an OfflineAudioContext. Nothing
- * recorded, nothing from outside the game. Copy to
- * tools/media/trailer/audio.ts and fill in buildSound() with the game's own
- * modules (FILL IN).
+ * recorded, nothing from outside the game: src/audio's Engine (buses, reverb,
+ * compressor, limiter, soft clip), its generative Music (the score's states
+ * from src/audio/patterns.ts) and its effect recipes (src/audio/sfx.ts).
  *
  * Served by a Vite dev server as /tools/media/trailer/audio.html;
  * trailer/render.mjs calls `renderEdit('30', postUrl)` and the page posts a
@@ -13,7 +13,9 @@
  * Wall-clock code in the game's audio (setTimeout, performance.now) does not
  * run offline: schedule everything on the context's clock.
  */
-// import { ... } from '../../../src/audio/...'; // FILL IN: the game's audio modules
+import { Engine } from '../../../src/audio/engine';
+import { ALL_SOUNDS, type SoundName } from '../../../src/audio/sfx';
+import type { MusicState } from '../../../src/sim/api';
 
 const SR = 48000;
 /** a score state takes this long to start after it is set: switch this much early */
@@ -30,10 +32,35 @@ interface Sound {
   music(state: string, until: number): void;
 }
 
-/** FILL IN: build the game's mix (buses, limiter, score, effects) on `ctx` at trailer levels */
+/**
+ * The game's own mix on `ctx`, at trailer levels: the effects sit a little
+ * under the score (in game the score sits under the effects and ambience).
+ */
 function buildSound(ctx: OfflineAudioContext): Sound {
-  void ctx;
-  throw new Error('audio.ts: buildSound is not filled in');
+  // the engine and the score read currentTime when they schedule: a clock wound by hand
+  let t = 0;
+  const clock = new Proxy(ctx, {
+    get(target, k) {
+      if (k === 'currentTime') return t;
+      const v = Reflect.get(target, k, target);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  }) as unknown as BaseAudioContext;
+  const eng = new Engine(clock as never);
+  eng.setVolume(1, 1, 0.6, 0);
+  return {
+    cue(name, when, o) {
+      if (!(name in ALL_SOUNDS)) return false;
+      t = when;
+      eng.sfx(name as SoundName, { vol: o.gain, pitch: o.pm });
+      return true;
+    },
+    music(state, until) {
+      t = ctx.currentTime;
+      eng.setMusic(state as MusicState);
+      for (; t < until; t += 0.05) eng.pump(t + 0.35);
+    },
+  };
 }
 
 async function renderEdit(id: string, post: string): Promise<string> {

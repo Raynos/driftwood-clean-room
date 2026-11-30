@@ -1,26 +1,352 @@
 {
-  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the soundtrack's tempo; every length is in beats. A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`, in the landscape or portrait take; `pin` overrides `in` for the portrait take. `card: true` is the title card. `music` lists score states by the beat they start on; `cues` are the game's own sound effects by beat.",
+  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the cut grid's tempo (104, the score's explore_day state); every length is in beats (0.577 s, about 17 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score states by the beat they start on (src/audio/patterns.ts); `cues` are the game's own sound effects by beat (src/audio/sfx.ts).",
   "fps": 30,
-  "bpm": 150,
-  "name": "game",
+  "bpm": 104,
+  "name": "driftwood",
   "edits": {
     "30": {
-      "beats": 75,
+      "beats": 52,
       "shots": [
-        { "shot": "establish", "in": 0, "beats": 65 },
-        { "card": true, "beats": 10 }
+        {
+          "shot": "the-sea",
+          "in": 0,
+          "beats": 4
+        },
+        {
+          "shot": "castaway-camp",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "sailing",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "shot": "zipline",
+          "in": 25,
+          "beats": 3
+        },
+        {
+          "shot": "the-tide",
+          "in": 10,
+          "beats": 3
+        },
+        {
+          "shot": "coral",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "through-the-floor",
+          "in": 30,
+          "beats": 3
+        },
+        {
+          "shot": "lanternroot",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "diving-bell",
+          "in": 50,
+          "beats": 3
+        },
+        {
+          "shot": "sword",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "trident",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "the-gull",
+          "in": 88,
+          "beats": 2.5
+        },
+        {
+          "shot": "storm",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "maelstrom",
+          "in": 10,
+          "beats": 2.5
+        },
+        {
+          "shot": "pearl-warden",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "old-hunger",
+          "in": 60,
+          "beats": 3
+        },
+        {
+          "card": true,
+          "beats": 6.067
+        }
       ],
-      "music": [{ "at": 0, "state": "title" }],
-      "cues": []
+      "music": [
+        {
+          "at": 0,
+          "state": "title"
+        },
+        {
+          "at": 7,
+          "state": "explore_day"
+        },
+        {
+          "at": 16,
+          "state": "underwater"
+        },
+        {
+          "at": 22,
+          "state": "deep"
+        },
+        {
+          "at": 28,
+          "state": "combat"
+        },
+        {
+          "at": 40.5,
+          "state": "boss"
+        },
+        {
+          "at": 46,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 7,
+          "sfx": "sail_catch",
+          "gain": 0.9
+        },
+        {
+          "at": 10,
+          "sfx": "zipline",
+          "gain": 0.8
+        },
+        {
+          "at": 13,
+          "sfx": "tide_rush",
+          "gain": 0.9
+        },
+        {
+          "at": 16,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 16.6,
+          "sfx": "manta_call",
+          "gain": 0.7
+        },
+        {
+          "at": 19,
+          "sfx": "bubbles",
+          "gain": 0.8
+        },
+        {
+          "at": 22,
+          "sfx": "discover",
+          "gain": 0.7
+        },
+        {
+          "at": 25,
+          "sfx": "bell",
+          "gain": 0.8
+        },
+        {
+          "at": 28.3,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 28.7,
+          "sfx": "hit_flesh",
+          "gain": 0.7
+        },
+        {
+          "at": 29.6,
+          "sfx": "swing_heavy",
+          "gain": 0.8
+        },
+        {
+          "at": 30.6,
+          "sfx": "lightning",
+          "gain": 0.9
+        },
+        {
+          "at": 33,
+          "sfx": "cannon",
+          "gain": 0.8
+        },
+        {
+          "at": 34,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 35.6,
+          "sfx": "thunder",
+          "gain": 0.9
+        },
+        {
+          "at": 38,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 40.6,
+          "sfx": "boss_roar",
+          "gain": 0.8
+        },
+        {
+          "at": 42,
+          "sfx": "hit_crit",
+          "gain": 0.8
+        },
+        {
+          "at": 43.2,
+          "sfx": "boss_roar",
+          "gain": 0.9
+        },
+        {
+          "at": 44.6,
+          "sfx": "boss_phase",
+          "gain": 0.8
+        },
+        {
+          "at": 46.3,
+          "sfx": "quest_done",
+          "gain": 0.8
+        }
+      ]
     },
     "15": {
-      "beats": 37.5,
+      "beats": 26,
       "shots": [
-        { "shot": "establish", "in": 0, "beats": 27.5 },
-        { "card": true, "beats": 10 }
+        {
+          "shot": "the-sea",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "sailing",
+          "in": 20,
+          "beats": 2.5
+        },
+        {
+          "shot": "coral",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "through-the-floor",
+          "in": 30,
+          "beats": 2.5
+        },
+        {
+          "shot": "lanternroot",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "sword",
+          "in": 0,
+          "beats": 2
+        },
+        {
+          "shot": "the-gull",
+          "in": 88,
+          "beats": 2
+        },
+        {
+          "shot": "old-hunger",
+          "in": 60,
+          "beats": 3
+        },
+        {
+          "card": true,
+          "beats": 6.009
+        }
       ],
-      "music": [{ "at": 0, "state": "title" }],
-      "cues": []
+      "music": [
+        {
+          "at": 0,
+          "state": "explore_day"
+        },
+        {
+          "at": 8,
+          "state": "underwater"
+        },
+        {
+          "at": 15.5,
+          "state": "combat"
+        },
+        {
+          "at": 17,
+          "state": "boss"
+        },
+        {
+          "at": 20,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 3,
+          "sfx": "sail_catch",
+          "gain": 0.9
+        },
+        {
+          "at": 5.5,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 8,
+          "sfx": "bubbles",
+          "gain": 0.8
+        },
+        {
+          "at": 10.5,
+          "sfx": "discover",
+          "gain": 0.7
+        },
+        {
+          "at": 13.2,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 13.6,
+          "sfx": "hit_flesh",
+          "gain": 0.7
+        },
+        {
+          "at": 15,
+          "sfx": "cannon",
+          "gain": 0.8
+        },
+        {
+          "at": 17.2,
+          "sfx": "boss_roar",
+          "gain": 0.9
+        },
+        {
+          "at": 20.3,
+          "sfx": "quest_done",
+          "gain": 0.8
+        }
+      ]
     }
   }
 }
