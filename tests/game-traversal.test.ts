@@ -507,6 +507,53 @@ describe('the diving bell', () => {
     expect(r.sys.sailing).toBe(true);
     expect(r.p.mode).toBe('sail');
   });
+
+  it('after stepping out on the Dry Deep floor, walk back, board through the Board prompt and ride it up', () => {
+    const r = rig();
+    r.progress.give('boat'); r.progress.give('divingBell');
+    r.run(DT);
+    const b = r.sys.boat!;
+    const x = 40, z = 20;
+    b.place(x, z, 0);
+    r.p.mount(b);
+    r.run(0.2);
+    expect(r.tr.dive()).toBe(true);
+    r.run(14, () => r.tr.bell.phase === 'parked');
+    r.run(0.8);
+    expect(r.p.mounted).toBe(null);
+    expect(r.p.mode).toBe('ground');
+    // wander off a few metres, then walk back to the hull until the prompt offers it
+    r.run(1.5, () => { r.intent.moveX = 1; });
+    expect(r.sys.prompt?.kind === 'board').toBe(false);
+    const reached = r.run(8, () => {
+      const dx = b.pos.x - r.p.pos.x, dz = b.pos.z - r.p.pos.z, d = Math.hypot(dx, dz);
+      r.intent.moveX = (dx / d) * Math.min(1, d / 3); r.intent.moveZ = (dz / d) * Math.min(1, d / 3);
+      return r.sys.prompt?.kind === 'board';
+    });
+    expect(reached).toBeLessThan(8);
+    expect(r.sys.prompt).toMatchObject({ kind: 'board', id: 'boat' });
+    // the interact button, routed as game.ts routes it
+    expect(r.tr.interact() || r.sys.interact()).toBe(true);
+    r.run(DT);
+    expect(r.p.mounted).toBe(b);
+    expect(r.sys.sailing).toBe(true);
+    expect(r.tr.bell.phase).toBe('parked');
+    expect(r.tr.canBell).toBe(true);
+    // and up again
+    expect(r.tr.dive()).toBe(true);
+    expect(r.tr.bell.phase).toBe('up');
+    let maxBreathLoss = 0;
+    const b0 = r.sys.breath;
+    r.run(12, () => { maxBreathLoss = Math.max(maxBreathLoss, b0 - r.sys.breath); return r.tr.bell.phase === 'idle'; });
+    expect(r.tr.bell.phase).toBe('idle');
+    expect(maxBreathLoss).toBeLessThan(0.01);
+    r.run(1);
+    expect(b.held).toBe(false);
+    expect(r.p.mounted).toBe(b);
+    expect(r.p.mode).toBe('sail');
+    expect(Math.abs(b.pos.y - r.world.sea.surfaceAt(b.pos.x, b.pos.z))).toBeLessThan(1);
+    expect(Math.hypot(b.pos.x - x, b.pos.z - z)).toBeLessThan(1);
+  });
 });
 
 // =================================================================================================
