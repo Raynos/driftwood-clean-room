@@ -474,7 +474,8 @@ export class Hud {
 
     // ---- death
     if (sys.dead && !this.dead && sys.deathT > 0.9) {
-      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div><div class="d sh">The tide carries you back to camp.</div><div class="btn">Get back up</div></div>`, this.root); this.dead.dataset.ui = '';
+      const fin = g.quests.questState('mq13_crown'), rematch = fin.state === 'active' && fin.step === 3;
+      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div><div class="d sh">${rematch ? 'The tide sets you down at the edge of the Throne.' : 'The tide carries you back to camp.'}</div><div class="btn">${rematch ? 'Face it again' : 'Get back up'}</div></div>`, this.root); this.dead.dataset.ui = '';
       onTap(this.dead.querySelector('.btn') as HTMLElement, () => this.sys.respawn());
       g.input.releasePointer();
     } else if (!sys.dead && this.dead) { this.dead.remove(); this.dead = null; }
@@ -482,7 +483,7 @@ export class Hud {
 
   private marker(q: QuestView | null): void {
     const g = this.g, m = questMarker(g, q);
-    if (!m || g.quests.dialog || this.menuOpen) { this.wm.classList.add('hide'); return; }
+    if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
     const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
     if (dist < 4) { this.wm.classList.add('hide'); return; }

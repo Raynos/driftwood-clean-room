@@ -898,6 +898,9 @@ export class QuestSystem implements QuestApi {
   discovered(place: PlaceId): boolean { return this.disc.has(place); }
 
   respawnPoint(): { x: number; y: number; z: number; yaw: number } {
+    // mid-finale the tide sets you down on the rim of the Throne, facing it, a short walk from the rematch
+    const fin = this.questState('mq13_crown');
+    if (fin.state === 'active' && fin.step === 3) return { x: 0, y: -204.4, z: 56, yaw: Math.PI };
     const s = SAFE_SPOTS[this.respawnId] ?? SAFE_SPOTS[DEFAULT_SAFE]!;
     return { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
   }
