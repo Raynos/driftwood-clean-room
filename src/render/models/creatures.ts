@@ -297,7 +297,7 @@ const FISH: Record<string, FishLook> = {
   stalker: { a: 0x7a8f2a, b: 0x4a6a2a, belly: 0xc9c54a, fin: 0x9ac84a, len: 1.8, tall: 0.6, wide: 0.3, segs: 3, jaw: 0.8, teeth: true, kind: 'leafy' },
   angler: { a: 0x3a2a5a, b: 0x241a40, belly: 0x5a3a7a, fin: 0x4a3070, len: 2.0, tall: 1.1, wide: 0.9, segs: 2, jaw: 1.6, teeth: true, kind: 'angler', glow: 0x8fffe0 },
   warden: { a: 0xe8e0f8, b: 0xb8a8e0, belly: 0xfff4fa, fin: 0xff9ad8, len: 5.6, tall: 1.9, wide: 1.5, segs: 4, jaw: 1.1, teeth: true, kind: 'warden', glow: 0xffc8f0 },
-  tideeater: { a: 0x2a3a6a, b: 0x16204a, belly: 0x5a7ab8, fin: 0x3a5a9a, len: 16, tall: 5.2, wide: 4.6, segs: 5, jaw: 1.5, teeth: true, kind: 'leviathan', glow: 0x5ff0ff },
+  tideeater: { a: 0x6a3ab0, b: 0x2c1668, belly: 0xc8a8ff, fin: 0xff6ab8, len: 16, tall: 5.2, wide: 4.6, segs: 5, jaw: 1.5, teeth: true, kind: 'leviathan', glow: 0x5ff0ff },
 };
 function fish(lookKey: string, rare: boolean): Creature {
   const L0 = FISH[lookKey] ?? FISH.snapper;
@@ -319,17 +319,21 @@ function fish(lookKey: string, rare: boolean): Creature {
       if (L.kind === 'shark' || L.kind === 'warden' || L.kind === 'leviathan') head.cone(L.wide * 0.16, L.tall * 0.8, 4, L.fin, T(0, L.tall * 0.62, -headLen * 0.2, -0.5, 0, 0, 0.4, 1, 1.6), { jitter: 0.05 });
       if (L.kind === 'warden') for (let i = 0; i < 5; i++) head.ico(L.tall * 0.14, 1, glowc(0xfff0fa, 0.5), T((i - 2) * L.wide * 0.14, L.tall * 0.42, headLen * (0.3 - Math.abs(i - 2) * 0.12)), { jitter: 0.02 });
       if (L.kind === 'leviathan') { for (let i = 0; i < 7; i++) head.cone(L.wide * 0.07, L.tall * 0.4, 4, 0x8fa8d8, T((i - 3) * L.wide * 0.11, L.tall * 0.5, headLen * (0.1 - Math.abs(i - 3) * 0.06), -0.4, 0, (i - 3) * -0.15), { jitter: 0.08 }); for (let i = 0; i < 6; i++) head.ico(L.tall * 0.05, 0, g!, T(L.wide * 0.3 * (i % 2 ? 1 : -1), L.tall * (0.2 - i * 0.03), headLen * (0.5 - i * 0.12))); }
-      if (L.teeth) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * L.wide * 0.11; head.cone(L.wide * 0.05, L.tall * 0.2, 3, 0xffffff, T(x, -L.tall * 0.1, headLen * (0.62 - Math.abs(x) * 0.4), Math.PI, 0, 0)); }
+      if (L.kind === 'leviathan') { for (let i = 0; i < 11; i++) { const x = (i - 5) * L.wide * 0.085; head.cone(L.wide * 0.05, L.tall * (i % 2 ? 0.2 : 0.3), 4, glowc(0xfff4e0, 0.25), T(x, -L.tall * 0.1, headLen * (0.62 - Math.abs(x) * 0.42), Math.PI, 0, 0)); } }
+      else if (L.teeth) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * L.wide * 0.11; head.cone(L.wide * 0.05, L.tall * 0.2, 3, 0xffffff, T(x, -L.tall * 0.1, headLen * (0.62 - Math.abs(x) * 0.4), Math.PI, 0, 0)); }
     }
     for (const s of [1, -1]) {
-      head.ico(L.tall * 0.13, 1, 0xffffff, T(L.wide * 0.36 * s, L.tall * 0.16, headLen * 0.36), { jitter: 0 }).ico(L.tall * 0.075, 0, g ?? new THREE.Color(0x1a1420), T(L.wide * 0.41 * s, L.tall * 0.16, headLen * 0.4), { jitter: 0 });
-      if (L.teeth) head.box(L.tall * 0.2, L.tall * 0.03, L.tall * 0.04, mixc(L.b, 0x000000, 0.4), T(L.wide * 0.36 * s, L.tall * 0.32, headLen * 0.38, 0, 0, -0.5 * s)); // angry brow
+      if (L.kind === 'leviathan') head.ico(L.tall * 0.15, 1, glowc(0xffb020, 1.7), T(L.wide * 0.37 * s, L.tall * 0.17, headLen * 0.34, 0, 0, 0, 0.7, 1, 1.2), { jitter: 0 }).box(L.tall * 0.03, L.tall * 0.24, L.tall * 0.1, 0x120818, T(L.wide * 0.45 * s, L.tall * 0.17, headLen * 0.38, 0, 0.5 * s, 0)).box(L.tall * 0.34, L.tall * 0.07, L.tall * 0.3, 0x1c0e48, T(L.wide * 0.37 * s, L.tall * 0.33, headLen * 0.36, 0.25, 0, -0.45 * s));
+      else head.ico(L.tall * 0.13, 1, 0xffffff, T(L.wide * 0.36 * s, L.tall * 0.16, headLen * 0.36), { jitter: 0 }).ico(L.tall * 0.075, 0, g ?? new THREE.Color(0x1a1420), T(L.wide * 0.41 * s, L.tall * 0.16, headLen * 0.4), { jitter: 0 });
+      if (L.teeth && L.kind !== 'leviathan') head.box(L.tall * 0.2, L.tall * 0.03, L.tall * 0.04, mixc(L.b, 0x000000, 0.4), T(L.wide * 0.36 * s, L.tall * 0.32, headLen * 0.38, 0, 0, -0.5 * s)); // angry brow
+      if (L.kind === 'leviathan') for (let i = 0; i < 4; i++) head.box(L.tall * 0.02, L.tall * 0.22, L.tall * 0.05, g!, T(L.wide * 0.49 * s, -L.tall * 0.02, headLen * (0.05 - i * 0.13), 0, 0, 0.25 * s)); // glowing gills
     }
     rb.part('body', head);
     const jaw = new Builder(32);
     if (L.kind !== 'puffer') {
       jaw.ico(0.5, 0, L.belly, T(0, -L.tall * 0.1, headLen * 0.02, 0, 0, 0, L.wide * 0.8, L.tall * 0.3, headLen * 0.6), { jitter: 0.05 });
-      if (L.teeth) for (let i = 0; i < 5; i++) { const x = (i - 2) * L.wide * 0.11; jaw.cone(L.wide * 0.05, L.tall * (L.kind === 'angler' ? 0.34 : 0.18), 3, 0xffffff, T(x, -L.tall * 0.02, headLen * (0.22 - Math.abs(x) * 0.4))); }
+      if (L.kind === 'leviathan') { for (let i = 0; i < 9; i++) { const x = (i - 4) * L.wide * 0.085; jaw.cone(L.wide * 0.05, L.tall * (i % 2 ? 0.3 : 0.2), 4, glowc(0xfff4e0, 0.25), T(x, -L.tall * 0.02, headLen * (0.24 - Math.abs(x) * 0.42))); } jaw.ico(0.5, 0, glowc(0xff5a8a, 0.9), T(0, -L.tall * 0.04, -headLen * 0.05, 0, 0, 0, L.wide * 0.5, L.tall * 0.1, headLen * 0.5)); }
+      else if (L.teeth) for (let i = 0; i < 5; i++) { const x = (i - 2) * L.wide * 0.11; jaw.cone(L.wide * 0.05, L.tall * (L.kind === 'angler' ? 0.34 : 0.18), 3, 0xffffff, T(x, -L.tall * 0.02, headLen * (0.22 - Math.abs(x) * 0.4))); }
     } else jaw.box(0.14, 0.04, 0.04, 0xff7a6a, T(0, 0, 0.36));
     rb.part('jaw', jaw);
     for (const s of [1, -1]) rb.part(s > 0 ? 'finL' : 'finR', new Builder(33).quad(V(0, 0, 0.05), V(L.wide * 0.9 * s, -L.tall * 0.1, -L.len * 0.1), V(L.wide * 0.6 * s, -L.tall * 0.15, -L.len * 0.2), V(0, 0, -L.len * 0.08), L.fin, true));

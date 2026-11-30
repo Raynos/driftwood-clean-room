@@ -75,6 +75,8 @@ export const ECHO_LEVEL = 20;
 export type SpawnOptsX = SpawnOpts & { echo?: boolean };
 
 export interface CombatExtras {
+  /** Wake Old Hunger at the Throne (also re-wakes him after a reload mid-fight). */
+  startFinale(): void;
   readonly hazards: readonly Hazard[];
   readonly shockwaves: readonly Ring[];
   readonly slots: readonly SlotDef[];

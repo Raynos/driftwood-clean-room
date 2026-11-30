@@ -6,8 +6,10 @@ import * as THREE from 'three';
 import type { Bus, CombatApi, EnemyState } from '../sim/api';
 import { Builder, T, mixc } from './geo';
 import { glowc } from './models/flora';
-import { toonMaterial } from './toon';
+import { U, toonMaterial } from './toon';
 import { PT, type Vfx } from './vfx';
+
+import { CEIL } from '../world/layout';
 
 const FLOOR = -212;
 const RIM: [number, number][] = [[-30, -30], [30, -30], [40, 10], [-40, 10]];
@@ -31,6 +33,7 @@ export class BossFx {
   // others
   private bell: THREE.Mesh;
   private bellK = 0;
+  private lampK = 0; private lampOn = false;
   private pearl: THREE.Mesh;
   private t = 0;
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private s = new THREE.Vector3();
@@ -86,18 +89,26 @@ export class BossFx {
 
   /** Where the rig of this enemy should be drawn (bosses that are not where the sim keeps them). */
   place(e: EnemyState, root: THREE.Object3D): void {
-    if (e.defId === 'oldHunger') {
-      if (e.phase === 0 && e.alive) {
-        // a face the size of a house, pushing through the wall of water above the arena
-        const k = ease(e.vars.sea ?? 0), bob = Math.sin(this.t * 0.7) * 1.2;
-        root.position.set(Math.sin(this.t * 0.31) * 3, FLOOR + 30 + bob, -66 + k * 13);
-        root.rotation.set(0.5 + Math.sin(this.t * 0.5) * 0.04, Math.sin(this.t * 0.23) * 0.12, 0, 'YXZ');
-        root.scale.setScalar(2.3);
-      } else if (e.phase === 2) {
-        root.rotation.z = 0.3;
-        root.position.y = FLOOR + 1.4;
-      }
-    }
+    if (e.defId !== 'oldHunger') return;
+    const die = e.alive ? 1 : Math.max(0.001, 1 - Math.max(0, e.deadT - 0.75) * 5);
+    if (!this.hungerOpen && e.alive) {
+      // asleep: a shadow the size of a ship, circling in the sea above the Throne
+      const a = this.t * 0.11;
+      root.position.set(Math.sin(a) * 30, CEIL + 13 + Math.sin(this.t * 0.4) * 2, Math.cos(a) * 30);
+      root.rotation.set(0, a + Math.PI / 2, 0.12, 'YXZ');
+      root.scale.setScalar(2.6);
+    } else if (e.phase === 0 && e.alive) {
+      // a face the size of a house, pushing through the wall of water behind the throne
+      const k = ease(e.vars.sea ?? 0), w = sat((e.vars.wind ?? 0) * 1.5);
+      root.position.set(Math.sin(this.t * 0.31) * 2.5, FLOOR + 15 + Math.sin(this.t * 0.7) * 1.1, -66 + k * 20 + w * 3);
+      root.rotation.set(0.16 + Math.sin(this.t * 0.5) * 0.04, Math.sin(this.t * 0.23) * 0.14, Math.sin(this.t * 0.37) * 0.05, 'YXZ');
+      root.scale.setScalar(4.2);
+    } else if (e.phase === 2 || !e.alive) {
+      // stranded: the head lies on the arena floor, one eye up
+      root.position.set(e.vars.headX ?? e.pos.x, FLOOR + 4.3, e.vars.headZ ?? e.pos.z);
+      root.rotation.set(0.06, e.yaw, 0.32, 'YXZ');
+      root.scale.setScalar(2.3 * die);
+    } else root.scale.setScalar(2.3);
   }
 
   update(dt: number, cam: THREE.Vector3): void {
@@ -114,6 +125,15 @@ export class BossFx {
       if (e.vars.echo && e.alive && Math.random() < dt * 8) this.vfx.p(PT.glow, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * e.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.8, 0, 0.9, 0x8ff0ff, 0.5, 0, 0, 0, true);
     }
     this.hunger(dt, hunger);
+    // the fight is lit by the beast itself: a cold glare from its lure, warm when the eye opens
+    const lit = !!hunger && hunger.alive && this.hungerOpen;
+    this.lampK += ((lit ? 1 : 0) - this.lampK) * Math.min(1, dt * 1.5);
+    if (this.lampK > 0.01 && hunger) {
+      const warm = hunger.phase === 2 ? 1 : 0;
+      U.uLampPos.value.set(hunger.phase === 0 ? 0 : hunger.pos.x, FLOOR + (hunger.phase === 0 ? 26 : 16), hunger.phase === 0 ? -34 : hunger.pos.z, 120);
+      U.uLampColor.value.setRGB(lerp(0.55, 1.5, warm) * this.lampK, lerp(1.05, 1.0, warm) * this.lampK, lerp(1.5, 0.55, warm) * this.lampK);
+      this.lampOn = true;
+    } else if (this.lampOn) { this.lampOn = false; U.uLampColor.value.setRGB(0, 0, 0); U.uLampPos.value.set(0, -9999, 0, 1); }
     this.rustjaw(dt, rust, cam);
     // the pearl: the one soft spot on the Warden
     const pp = warden?.parts[0];
@@ -181,7 +201,7 @@ export class BossFx {
     if (eye && this.eye.visible) {
       this.eye.position.copy(eye.pos as THREE.Vector3);
       this.eye.rotation.y = e!.yaw;
-      this.eye.scale.setScalar(0.9 + sat(1 - e!.hitT / 0.2) * 0.25);
+      this.eye.scale.setScalar(1.5 + sat(1 - e!.hitT / 0.2) * 0.3);
       this.lid.position.y = ease(open) * 2.4; this.lid.scale.set(1, Math.max(0.05, 1 - ease(open) * 0.9), 1);
       if (Math.random() < dt * 12) this.vfx.p(PT.star, eye.pos.x + (Math.random() - 0.5) * 3, eye.pos.y + (Math.random() - 0.5) * 3, eye.pos.z + (Math.random() - 0.5) * 3, 0, 0.6, 0, 0.6, 0xffe07a, 0.34, 0, 0, 0, true);
     }

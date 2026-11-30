@@ -362,7 +362,7 @@ export class Hud {
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
     // traversal hints (lost in the Dry Deep, vents, the manta whistle)
-    if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); this.hintLast = hint; }
+    if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.combat.enemies.some((e) => e.aggro) ? null : g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); if (hint) this.hintLast = hint; }
     A.locked = g.input.blocked;
 
     // ---- player frame

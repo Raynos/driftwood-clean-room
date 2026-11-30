@@ -67,11 +67,12 @@ export class WorldFx {
   /** The lighthouse beam: sweeps once, then holds on the Crown Stones (the quest's clue). */
   setLighthouse(lamp: THREE.Vector3): void {
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 } },
-      vertexShader: 'varying float vU; void main(){ vU = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying float vU; uniform float uK; void main(){ float a = (1.0 - smoothstep(0.0, 300.0, vU)) * uK; gl_FragColor = vec4(1.0, 0.92, 0.62, a); }',
+      transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 } },
+      // a soft shaft: bright through its middle, gone at its silhouette, fading with distance from the lamp
+      vertexShader: 'varying float vU; varying vec3 vN; varying vec3 vV; void main(){ vU = position.z; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vU; varying vec3 vN; varying vec3 vV; uniform float uK; void main(){ float core = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float a = pow(1.0 - smoothstep(0.0, 260.0, vU), 1.6) * core * uK; gl_FragColor = vec4(1.0, 0.9, 0.58, a); }',
     });
-    const g = new THREE.CylinderGeometry(15, 0.8, 300, 10, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 150);
+    const g = new THREE.CylinderGeometry(7, 0.7, 260, 20, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 130);
     const grp = new THREE.Group();
     const a = new THREE.Mesh(g, m), b = new THREE.Mesh(g, m); b.rotation.y = Math.PI; b.scale.set(0.6, 0.6, 0.4);
     a.renderOrder = b.renderOrder = 14;
@@ -105,7 +106,7 @@ export class WorldFx {
         this.beamA = Math.min(this.beamA + dt, 1e6);
         const sweep = Math.max(0, 1 - this.beamA / 5);
         this.beam.rotation.y = target + sweep * sweep * 6.283 + Math.sin(this.t * 0.25) * 0.1;
-        this.beamMat.uniforms.uK.value = 0.12 + night * 0.34;
+        this.beamMat.uniforms.uK.value = 0.1 + night * 0.4;
       } else this.beamA = 0;
     }
     for (const m of this.mats) m.uniforms.uT.value = this.t;

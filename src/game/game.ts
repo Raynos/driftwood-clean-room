@@ -82,6 +82,7 @@ export class Game {
   private prevYaw = 0; private turn = 0;
   private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
   private frames = 0; private fpsAcc = 0;
+  private finaleCheck = 1;
   private jumpQ = false; private dodgeQ = false;
   /** systems added by other modules; called in order */
   readonly onStep: ((dt: number) => void)[] = [];
@@ -273,6 +274,12 @@ export class Game {
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);
+    // a save made mid-finale has no beast in it: wake Old Hunger again when the hero walks back into the arena
+    if ((this.finaleCheck -= raw) < 0) {
+      this.finaleCheck = 1;
+      const q = this.quests.questState('mq13_crown'), p = this.player.pos;
+      if (q.state === 'active' && q.step === 3 && p.y < -180 && Math.hypot(p.x, p.z) < 42 && !this.systems.dead && !this.combat.enemies.some((e) => e.defId === 'oldHunger' && e.alive)) this.combat.startFinale();
+    }
     this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
     this.bossFx.update(raw, this.gfx.camera.position);
     this.traversalFx.update(raw, this.gfx.camera.position);
