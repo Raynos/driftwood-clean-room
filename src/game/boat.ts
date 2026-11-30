@@ -237,6 +237,13 @@ export class Boat implements Mount {
     return out;
   }
 
+  /** Throw the hull up off the water at `vy` m/s (waterspouts, cannon near-misses). Ignored while held. */
+  launch(vy: number): void {
+    if (this.held || !(vy > 0)) return;
+    this.airborne = true;
+    this.heaveV = Math.max(this.heaveV, vy);
+  }
+
   // ---- stepping ---------------------------------------------------------------------------------
   step(dt: number, input: BoatInput): void {
     dt = Math.min(Math.max(dt, 0), 0.1);

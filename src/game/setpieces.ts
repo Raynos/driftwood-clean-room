@@ -1008,7 +1008,7 @@ export class SetPieces {
       hit = true;
       P.takeDamage(this.progress.sheet.maxHp * B.damage, 'shot', { pos: p.clone(), knockback: 8 });
       const nx = d > 0.1 ? (tp.x - p.x) / d : Math.sin(this.gull.yaw + QUARTER_TURN), nz = d > 0.1 ? (tp.z - p.z) / d : Math.cos(this.gull.yaw + QUARTER_TURN);
-      if (sailing && b) { this.shoveVel.x += nx * B.shove; this.shoveVel.z += nz * B.shove; launchBoat(b, B.hop); }
+      if (sailing && b) { this.shoveVel.x += nx * B.shove; this.shoveVel.z += nz * B.shove; b.launch(B.hop); }
     }
     this.bus.emit('sfx', { name: 'splash_big', pos: p.clone() });
     for (const fn of this.onSplash) fn({ pos: p, hit, kind: 'cannon' });
@@ -1170,14 +1170,14 @@ export class SetPieces {
 
   /** hold the Sandpiper at the Keep's dock (the boat sim cannot float in the dry hole) */
   /**
-   * Boat.held (when the boat has it) stops boat.step from fighting the scripted pose; without it the boat
-   * sim would treat the dry hole as a fall. Only released here if SetPieces set it.
+   * Boat.held stops boat.step from fighting the scripted pose (and zeroes its heave); without it the boat
+   * sim would treat the dry hole as a fall. Only released here if SetPieces set it; every release is
+   * followed by a Boat.place, which resets the hull's motion.
    */
   private holdBoat(b: Boat, on: boolean): void {
-    const h = b as unknown as { held?: boolean; heaveV?: number; airborne: boolean };
-    if (on) { if (!h.held) { h.held = true; this.heldByMe = true; } }
-    else if (this.heldByMe) { h.held = false; this.heldByMe = false; }
-    h.heaveV = 0; h.airborne = false;
+    if (on) { if (!b.held) { b.held = true; this.heldByMe = true; } }
+    else if (this.heldByMe) { b.held = false; this.heldByMe = false; }
+    b.airborne = false;
   }
   private heldByMe = false;
 
@@ -1394,7 +1394,7 @@ export class SetPieces {
     if (b && Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < ST_.strikeR + 0.6 && Math.abs(b.pos.y - s.y) < 3) {
       const d = Math.max(0.3, Math.hypot(b.pos.x - s.x, b.pos.z - s.z));
       this.shoveVel.x += ((b.pos.x - s.x) / d) * 5; this.shoveVel.z += ((b.pos.z - s.z) / d) * 5;
-      launchBoat(b, 3);
+      b.launch(3);
     }
     this.bus.emit('sfx', { name: 'lightning', pos: _v.clone() });
     this.bus.emit('sfx', { name: 'thunder', pos: _v.clone(), vol: 0.8 });
@@ -1418,7 +1418,7 @@ export class SetPieces {
         }
         if (d < s.r && s.cool <= 0 && !b.airborne) {
           s.cool = 2.5;
-          launchBoat(b, ST_.spoutLaunch);
+          b.launch(ST_.spoutLaunch);
           this.shoveVel.x += (-dz / Math.max(d, 0.5)) * 6; this.shoveVel.z += (dx / Math.max(d, 0.5)) * 6;
           this.bus.emit('sfx', { name: 'geyser', pos: b.pos.clone() });
           for (const fn of this.onSpoutLaunch) fn({ pos: b.pos, boat: true });
@@ -1562,15 +1562,4 @@ export class SetPieces {
 /** an enemy's tag (Enemy.tag is not on the EnemyState contract) */
 function tagOf(e: EnemyState): string | null {
   return (e as unknown as { tag?: string | null }).tag ?? null;
-}
-
-/**
- * Throw the boat up off the water (waterspouts, cannon near-misses). Boat has no public launch API yet:
- * this sets its private heave velocity. Hook requested: Boat.launch(vy).
- */
-export function launchBoat(b: Boat, vy: number): void {
-  const x = b as unknown as { launch?(vy: number): void; heaveV: number; airborne: boolean };
-  if (typeof x.launch === 'function') { x.launch(vy); return; }
-  x.airborne = true;
-  x.heaveV = Math.max(x.heaveV || 0, vy);
 }
