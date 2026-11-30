@@ -150,6 +150,9 @@ export class Systems {
   private readonly progress: ProgressApi;
   private readonly combat: CombatApi;
   private readonly quests: QuestApi;
+  private dodgeTipped = false;
+  private bossLossT = -99;
+  private fellToBoss = false;
   private readonly storage: SaveStorage | null;
   private readonly offs: (() => void)[] = [];
 
@@ -197,6 +200,16 @@ export class Systems {
     const bus = this.bus;
     this.offs.push(
       bus.on('player:death', () => this.onDeath()),
+      bus.on('boss:end', (e) => { if (!e.won) this.bossLossT = this.world.env.time; }),
+      // the first big wind-up aimed at a new hero: say what the glowing shape means, once
+      bus.on('enemy:telegraph', (t) => {
+        if (this.dodgeTipped || t.duration < 0.5 || this.dead || this.progress.sheet.level > 8) return;
+        if (Math.hypot(t.pos.x - this.player.pos.x, t.pos.z - this.player.pos.z) > 7) return;
+        if (this.quests.flag('tip_dodge')) { this.dodgeTipped = true; return; }
+        this.dodgeTipped = true;
+        this.quests.setFlag('tip_dodge');
+        bus.emit('toast', { text: 'A glowing shape on the ground is a hit coming. Roll clear of it!', kind: 'info' });
+      }),
       bus.on('player:damaged', () => { this.calmT = 0; }),
       bus.on('trigger', (e) => { if (e.id === 'breath:refill') { this.breath = this.breathMax; this.lowWarned = false; this.drownT = K.drownEvery; } }),
       bus.on('save', () => { this.pendingSave = true; }),
@@ -435,6 +448,7 @@ export class Systems {
   private onDeath(): void {
     if (this.dead) return;
     this.dead = true;
+    this.fellToBoss = !!this.combat.activeBoss || this.world.env.time - this.bossLossT < 1;
     this.deathT = 0;
     this.diedSailing = this.sailing_;
     this.sailing_ = false;
@@ -457,7 +471,8 @@ export class Systems {
     this.calmT = 0;
     if (this.diedSailing && this.boat) this.boat.summonNear(this.tmp.set(sp.x, sp.y, sp.z));
     this.diedSailing = false;
-    this.bus.emit('toast', { text: 'You wake up, a little sore. Nothing lost but some pride.', kind: 'info' });
+    this.bus.emit('toast', { text: this.fellToBoss ? 'Tip: roll through the big swings. Mid-roll, nothing can touch you.' : 'You wake up, a little sore. Nothing lost but some pride.', kind: 'info' });
+    this.fellToBoss = false;
     return true;
   }
 

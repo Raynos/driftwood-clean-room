@@ -278,6 +278,33 @@ describe('death and respawn', () => {
     expect(r.of('player:respawn').length).toBe(1);
   });
 
+  it('coaches the roll: once at the first big wind-up, and again after falling to a boss', () => {
+    const r = rig();
+    r.stand(-90, 110);
+    r.run(0.1);
+    const tele = (dx: number, duration: number) => r.bus.emit('enemy:telegraph', { id: 1, attackId: 'pinch', shape: { kind: 'circle', r: 2 }, pos: r.p.pos.clone().setX(r.p.pos.x + dx), yaw: 0, duration, follow: false });
+    const tips = () => r.of('toast').filter((t) => /Roll clear/.test(t.text)).length;
+    tele(30, 0.8); // someone else's problem
+    tele(1, 0.2);  // too quick to be worth words
+    expect(tips()).toBe(0);
+    tele(1, 0.8);
+    tele(1, 0.8);
+    expect(tips()).toBe(1);
+    expect(r.quests.flag('tip_dodge')).toBe(true);
+    // falling in a boss fight: the wake-up line is the tip
+    r.bus.emit('boss:end', { defId: 'rustjaw', won: false });
+    r.p.takeDamage(1e6, 'slash');
+    r.sys.respawn();
+    expect(r.of('toast').some((t) => /roll through the big swings/.test(t.text))).toBe(true);
+    expect(r.of('toast').some((t) => /a little sore/.test(t.text))).toBe(false);
+    // falling anywhere else: the usual line
+    r.run(5);
+    r.p.takeDamage(1e6, 'slash');
+    expect(r.sys.dead).toBe(true);
+    r.sys.respawn();
+    expect(r.of('toast').some((t) => /a little sore/.test(t.text))).toBe(true);
+  });
+
   it('the HUD button respawns at once; respawn() is a no-op when alive', () => {
     const r = rig();
     r.stand(-90, 110);
