@@ -223,13 +223,30 @@ describe('bosses', () => {
     s.step(0.1);
     const e = s.combat.enemies.find((q) => q.defId === 'oldHunger') as Enemy;
     s.step(4.5, 1 / 30);
+    // a tentacle severed before falling is still severed, and still paid for, at the rematch
+    e.parts[1].alive = false; e.parts[1].hp = 0;
+    s.step(0.2, 1 / 30);
+    expect(e.phase).toBe(0);
+    s.player.alive = false;
+    s.step(0.2, 1 / 30);
+    expect(s.combat.activeBoss).toBeNull();
+    expect(e.parts.slice(0, 4).map((p) => p.alive)).toEqual([true, false, true, true]);
+    expect(e.hp).toBe(e.maxHp - e.parts[1].maxHp);
+    s.player.alive = true; s.player.mode = 'ground';
+    s.player.pos.set(0, -212, 12);
+    s.bus.emit('trigger', { id: 'crown:set' });
+    s.step(1, 1 / 30);
+    expect(s.combat.activeBoss).toBe(e);
+    expect(e.phase).toBe(0);
+    expect(e.parts.slice(0, 4).map((p) => p.alive)).toEqual([true, false, true, true]);
+    s.step(3.5, 1 / 30);
     for (const p of e.parts.slice(0, 4)) { p.alive = false; p.hp = 0; }
     s.step(0.2, 1 / 30);
     expect(e.phase).toBe(1);
     s.player.alive = false;
     s.step(0.2, 1 / 30);
     expect(s.combat.activeBoss).toBeNull();
-    expect(e.hp).toBe(e.maxHp);
+    expect(e.hp).toBe(e.maxHp - 4 * e.parts[0].maxHp);
     s.player.alive = true;
     s.bus.emit('trigger', { id: 'crown:set' });
     s.step(0.2, 1 / 30);
@@ -252,7 +269,7 @@ describe('bosses', () => {
     s.step(4, 1 / 30);
     expect(s.combat.activeBoss).toBe(e);
     expect(e.phase).toBe(2);
-    expect(e.hp).toBe(Math.round(e.maxHp * 0.33));
+    expect(e.hp).toBe(Math.round(e.maxHp * 0.5));
     expect(e.pos.y).toBe(-212);
     const eye = e.parts[4];
     expect(eye.alive).toBe(true);

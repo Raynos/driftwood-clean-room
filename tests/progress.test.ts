@@ -351,7 +351,7 @@ describe('health and consumables', () => {
     expect(p.sheet.hp).toBe(p.sheet.maxHp);
   });
 
-  it('coconut heals 40%, refuses at full health, and healing waits 8 s between uses', () => {
+  it('coconut heals 40%, refuses at full health, and healing waits 4 s between uses', () => {
     const r = rig();
     const { p } = r;
     expect(p.consume('coconut')).toBe(false);
@@ -368,7 +368,9 @@ describe('health and consumables', () => {
     expect(p.consume('grilledFish')).toBe(false);
     expect(p.cooldownOf('gingerFizz')).toBe(0);
     expect(p.consume('gingerFizz')).toBe(true);
-    p.step(6.8);
+    p.step(2.6);
+    expect(p.consume('coconut')).toBe(false);
+    p.step(0.2);
     expect(p.cooldownOf('coconut')).toBe(0);
     expect(p.consume('coconut')).toBe(true);
     expect(p.sheet.hp).toBe(100);

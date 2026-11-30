@@ -21,7 +21,7 @@ export const MAX_ARMOR = 0.8;
 /** shared cooldown between consumables, seconds */
 export const CONSUME_COOLDOWN = 1.2;
 /** wait between two things that heal (coconut, grilled fish), seconds */
-export const HEAL_COOLDOWN = 8;
+export const HEAL_COOLDOWN = 4;
 /** most of one consumable the bag holds */
 export const BAG_CAP = 99;
 

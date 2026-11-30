@@ -221,7 +221,7 @@ const list: EnemyDef[] = [
     A('pearlSparks', 'cast', 1.0, 0.3, 0.9, 99, circle(3), 'shock', 'proj', 0.9, 7, { count: 4, spread: 1.2, proj: SPARK }),
     A('call', 'special2', 1.2, 0.3, 0.6, 99, null, 'blunt', 'summon', 0, 999, { free: true, auto: true }),
   ]),
-  D('oldHunger', { dmgMul: 1.8, walk: 4, run: 10, turn: 1.2, style: 'boss', poise: Infinity, aggro: 44, leash: 44 }, [
+  D('oldHunger', { hpMul: 2, dmgMul: 1.8, walk: 4, run: 10, turn: 1.2, style: 'boss', poise: Infinity, aggro: 44, leash: 44 }, [
     A('tentacleSlam', 'slam', 1.2, 0.3, 1.0, 99, line(50, 4), 'crush', 'strike', 1.6, 3.5, { knock: 8 }),
     A('tentacleSweep', 'heavy', 1.0, 0.4, 1.0, 99, cone(18, 1.0), 'blunt', 'strike', 1.3, 4.5, { knock: 7 }),
     A('charge', 'charge', 1.1, 1.6, 1.4, 99, line(40, 6), 'crush', 'dash', 1.8, 6, { speed: 24, knock: 9, follow: true, track: 1.2 }),

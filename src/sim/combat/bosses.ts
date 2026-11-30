@@ -487,6 +487,10 @@ class OldHunger extends BossBase {
   whirlHurt = 0;
   /** the furthest phase reached in any attempt (a checkpoint for the next one) */
   reached = 0;
+  /** the flood is a short, frantic middle; the long halves are fought on your feet (tentacles, then the stranded eye) */
+  thresholds = [0.66, 0.5];
+  /** tentacles severed in an earlier attempt stay severed */
+  downed = [false, false, false, false];
 
   constructor(c: Combat, e: Enemy) {
     super(c, 0, FLOOR, 0, 44, 44);
@@ -499,7 +503,7 @@ class OldHunger extends BossBase {
   }
 
   init(e: Enemy): void {
-    e.parts = RIM.map((_, i) => part('t' + i, 2.4, Math.round(e.maxHp * 0.09), false));
+    e.parts = RIM.map((_, i) => part('t' + i, 2.4, Math.round(e.maxHp * 0.055), false));
     e.parts.push(part('eye', 1.3, e.maxHp, true));
     this.layoutParts(e);
     this.pose(e, 0);
@@ -546,15 +550,26 @@ class OldHunger extends BossBase {
     this.sea.throneR = 0;
     this.pose(e, 0);
     // a hero who fell picks the fight up at the phase they had pushed it to
-    if (this.reached > 0) { this.seaT = 4; e.hp = Math.round(e.maxHp * (this.reached === 1 ? 0.66 : 0.33)); this.enter(e, this.reached); }
+    if (this.reached > 0) { this.seaT = 4; e.hp = Math.round(e.maxHp * this.thresholds[this.reached - 1]); this.enter(e, this.reached); }
   }
 
   onReset(e: Enemy): void {
     this.sea.throneMode = 'none';
     this.sea.throneR = 0;
     this.seaT = 0; this.calls = 0; this.tent = -1;
+    this.sever(e);
     this.pose(e, 0);
     this.layoutParts(e);
+  }
+
+  /** Put the fight back where earlier attempts left the tentacles: the stumps stay down, and stay paid for. */
+  sever(e: Enemy): void {
+    for (let i = 0; i < 4; i++) {
+      if (!this.downed[i]) continue;
+      const p = e.parts[i];
+      p.alive = false; p.hp = 0;
+      e.hp = Math.max(Math.round(e.maxHp * this.thresholds[0]), e.hp - p.maxHp);
+    }
   }
 
   onDeath(e: Enemy): void {
@@ -612,9 +627,10 @@ class OldHunger extends BossBase {
       this.updateHead(e); this.layoutParts(e);
       return;
     }
+    if (e.phase === 0) for (let i = 0; i < 4; i++) if (!e.parts[i].alive) this.downed[i] = true;
     const tentaclesDown = e.parts.slice(0, 4).every((p) => !p.alive);
-    if (e.phase === 0 && (e.hp <= e.maxHp * 0.66 || tentaclesDown)) this.enter(e, 1);
-    else if (e.phase === 1 && e.hp <= e.maxHp * 0.33) this.enter(e, 2);
+    if (e.phase === 0 && (e.hp <= e.maxHp * this.thresholds[0] || tentaclesDown)) this.enter(e, 1);
+    else if (e.phase === 1 && e.hp <= e.maxHp * this.thresholds[1]) this.enter(e, 2);
     else if (e.phase === 2 && this.calls < 2 && e.hp <= e.maxHp * 0.15 && e.ai === 'chase') this.call(e);
     else this.fight(e, dt);
 
@@ -634,7 +650,8 @@ class OldHunger extends BossBase {
     this.c.emit('sfx', { name: 'boss_phase', pos: this.head.clone() });
     this.c.proj.clearOwner(e.id);
     this.tent = -1;
-    if (phase === 1) { e.pos.set(0, FLOOR + 6, -24); this.lap = Math.PI; for (let i = 0; i < 4; i++) e.parts[i].alive = false; }
+    // (four tentacles are a fifth of its health; losing them all costs it the whole first third)
+    if (phase === 1) { e.pos.set(0, FLOOR + 6, -24); this.lap = Math.PI; for (let i = 0; i < 4; i++) e.parts[i].alive = false; e.hp = Math.min(e.hp, Math.round(e.maxHp * this.thresholds[0])); }
     if (phase === 2) { this.pose(e, 2); e.yaw = 0; }
   }
 
