@@ -82,8 +82,8 @@ Video: [aboard-the-gull.mp4](aboard-the-gull.mp4), 8 s, portrait 402x874, 1660 K
 
 Video: [the-tide-comes-in.mp4](the-tide-comes-in.mp4), 10 s, portrait 402x874, 675 KB.
 
-- **What:** The sea pouring back over the Stepping Sands: the bare sandbars by the Marigold go under as the water rises, sped up by script to ten seconds.
-- **Where:** A lens at (-104, 20, 96); the tide phase run from 0.5 to 0.05 by the shooter, about 20 times faster than in play.
+- **What:** The sea pouring back over the Stepping Sands: the bare sandbars by the Marigold go under as the water rises, run by script over ten seconds.
+- **Where:** A lens at (-104, 20, 96); the tide phase run from 0.5 to 0.05 by the shooter; in play the sea pours back in about 15 seconds (docs/DESIGN.md, Space).
 - **Why:** 'As it climbs again the sea pours back in, fast' (ZONE-DESCRIPTION.md; tidePhase in src/world/env.ts).
 
 ## A day in ten seconds
