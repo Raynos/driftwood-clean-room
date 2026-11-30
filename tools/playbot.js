@@ -60,7 +60,15 @@
     async goto(ref) {
       const D = await bot.defs();
       if (!ref) return false;
-      if (ref.place) { const p = D.places.find((x) => x.id === ref.place); if (!p) return false; const y = p.layer === 'deep' ? g.world.groundAt(p.x, p.z, -100) : Math.max(g.world.groundAt(p.x, p.z, 400), p.layer === 'sea' ? -20 : 0.5); dw.tp(p.x, p.z, y + 0.3); }
+      if (ref.place) {
+        const p = D.places.find((x) => x.id === ref.place); if (!p) return false;
+        if (p.layer === 'sea') {
+          // somewhere inside the place with real water over it
+          let bx = p.x, bz = p.z, ok = false;
+          for (let r = 0; r < p.r - 4 && !ok; r += 6) for (let a = 0; a < 6.28 && !ok; a += 0.5) { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (g.world.sea.surfaceAt(x, z) - g.world.sea.floorAt(x, z) > 7) { bx = x; bz = z; ok = true; } }
+          dw.tp(bx, bz, g.world.sea.level - 3.5);
+        } else { const y = p.layer === 'deep' ? g.world.groundAt(p.x, p.z, -100) : Math.max(g.world.groundAt(p.x, p.z, 400), 0.5); dw.tp(p.x, p.z, y + 0.3); }
+      }
       else if (ref.ia) { const it = q.interactables.find((i) => i.id === ref.ia); if (!it) return false; dw.tp(it.pos.x + 0.8, it.pos.z + 0.8, it.pos.y + 0.4); }
       else if (ref.npc) { const n = q.npcs.find((i) => i.id === ref.npc); if (!n) return false; dw.tp(n.pos.x + 1.2, n.pos.z + 1.2, n.pos.y + 0.3); }
       else if (ref.at) { const [x, z, mode] = ref.at; dw.tp(x, z, mode === 'deep' ? g.world.groundAt(x, z, -100) + 0.3 : undefined); }

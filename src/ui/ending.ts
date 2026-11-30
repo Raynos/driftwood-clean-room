@@ -14,7 +14,8 @@ const LINES = [
 
 export function attachEnding(g: Game, hud: Hud): void {
   let live = false;
-  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) run(); });
+  // let the kill land first: the beast sinks, the sea closes, then the camera lifts away
+  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = true; setTimeout(run, 3600); } });
   function run(): void {
     live = true;
     hud.cine = true;

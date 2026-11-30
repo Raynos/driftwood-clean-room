@@ -8,6 +8,8 @@ export interface Storm { active: boolean; x: number; z: number; r: number; inten
 /** Fraction of the day cycle that is daylight. */
 export const DAY_FRACTION = 0.78;
 
+const RUSH = 4.5;
+
 export class Env {
   /** world seconds since the save began */
   time = 0;
@@ -25,7 +27,9 @@ export class Env {
     const d = dt * this.rate;
     this.time += d;
     this.dayPhase = (this.dayPhase + d / DAY_LENGTH) % 1;
-    this.tidePhase = (this.tidePhase + d / TIDE_PERIOD) % 1;
+    // a rung tide bell hurries the ebb: the sea drains in a quarter of a minute, then keeps its own time
+    if (this.rush && !(this.tidePhase >= 0.26 && this.tidePhase < 0.44)) this.rush = false;
+    this.tidePhase = (this.tidePhase + (d * (this.rush ? RUSH : 1)) / TIDE_PERIOD) % 1;
   }
 
   /** 0 = high water, 1 = fully drained. Drains slowly, pours back fast. */
@@ -38,7 +42,7 @@ export class Env {
   get secondsToLow(): number {
     const p = this.tidePhase;
     if (p >= 0.44 && p < 0.6) return 0;
-    return (((0.44 - p) % 1 + 1) % 1) * TIDE_PERIOD;
+    return ((((0.44 - p) % 1 + 1) % 1) * TIDE_PERIOD) / (this.rush ? RUSH : 1);
   }
   /** seconds of low water remaining (0 if not low) */
   get lowRemaining(): number {
@@ -46,7 +50,9 @@ export class Env {
     return p >= 0.44 && p < 0.6 ? (0.6 - p) * TIDE_PERIOD : 0;
   }
   /** Ring the tide bell: the planet swings low now. */
-  callLowTide(): void { if (!(this.tidePhase >= 0.27 && this.tidePhase < 0.58)) this.tidePhase = 0.27; }
+  callLowTide(): void { if (!(this.tidePhase >= 0.27 && this.tidePhase < 0.58)) this.tidePhase = 0.27; this.rush = true; }
+  /** the ebb is being hurried by a tide bell */
+  rush = false;
 
   /** 0 by day, 1 at deep night, smooth through dusk and dawn. */
   get night(): number {
