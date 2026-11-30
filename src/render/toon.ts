@@ -142,6 +142,9 @@ const TOON_LIGHT = /* glsl */ `
     vec3 absorb = exp(-max(tDepth, 0.0) * vec3(0.045, 0.014, 0.008));
     tSun *= mix(vec3(1.0), absorb, tUnder);
     tAmb *= mix(vec3(1.0), absorb * vec3(0.8, 1.0, 1.15), tUnder);
+    // the Dry Deep is lit from every side by the sea standing over it: walls and cliffs get a rippling blue fill
+    float tSide = deepAir * (1.0 - abs(tNw.y));
+    tAmb += tSide * vec3(0.17, 0.32, 0.46) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);
   #endif
   vec3 tCol = diffuseColor.rgb * (tAmb + tSun * tLit);
   // carried lamp
