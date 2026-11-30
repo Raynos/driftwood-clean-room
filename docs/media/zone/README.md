@@ -237,7 +237,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 - **What:** Weak: Emberpeak from the sea: the smoking volcano's flank with its lava seams rises out of the frame; the summit is cut off even from 200 m away.
 - **Where:** Emberpeak (212, 5), the east edge island, from the west.
-- **Why:** The tallest thing in the zone, a 245 m volcano filling the cube to its top (DESIGN.md, Space; emberpeak() in src/render/sitesSurface.ts).
+- **Why:** The tallest thing in the zone, a 245 m volcano filling the cube to its top (docs/DESIGN.md, Space; emberpeak() in src/render/sitesSurface.ts).
 
 ## The Emberpeak landing and the pilgrim stair
 
@@ -389,7 +389,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 - **What:** Looking straight down the Trench: a slot of blue water narrowing between rock walls, glowing specks far below.
 - **Where:** The Trench (160, 165), from y -58.
-- **Why:** The one place the water goes all the way down, to y -246, to the Sunken Palace (TRENCH in src/world/layout.ts; DESIGN.md, Space).
+- **Why:** The one place the water goes all the way down, to y -246, to the Sunken Palace (TRENCH in src/world/layout.ts; docs/DESIGN.md, Space).
 
 ## The floor of the sea, seen from above
 
@@ -397,7 +397,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 - **What:** Weak: the floor of the sea from above: under the water the ceiling of the Dry Deep shows as a dim surface lit by specks of light; it reads as murky.
 - **Where:** Open water near (-30, -40, 60), above the ceiling at y -80; main quest The Floor of the Sea.
-- **Why:** The sea is held up: below y -80 lies a dry world (CEIL in src/world/layout.ts; DESIGN.md).
+- **Why:** The sea is held up: below y -80 lies a dry world (CEIL in src/world/layout.ts; docs/DESIGN.md).
 
 ## Lanternroot
 
@@ -413,7 +413,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 - **What:** The hero in the Lanternroot plaza: a lamp post, mushroom roofs, glowing vines, waterfalls pouring from the ceiling of the sea.
 - **Where:** Lanternroot plaza (-74, 110), y -168.
-- **Why:** A dry, glowing world under a ceiling of water (DESIGN.md, the world in one paragraph).
+- **Why:** A dry, glowing world under a ceiling of water (docs/DESIGN.md, the world in one paragraph).
 
 ## The ceiling of the sea from below
 
@@ -421,7 +421,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 - **What:** Looking up from the Dry Deep: the ceiling of the sea as a sheet of rippling light, an island's root hanging through it.
 - **Where:** Under Driftwood Isle (-46, 46), y about -190, looking up.
-- **Why:** The Dry Deep's sky is the sea itself, with island roots hanging through (DESIGN.md; the ceiling in src/render/water.ts).
+- **Why:** The Dry Deep's sky is the sea itself, with island roots hanging through (docs/DESIGN.md; the ceiling in src/render/water.ts).
 
 ## The Shell Dunes
 

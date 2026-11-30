@@ -125,7 +125,7 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 - **What:** Emberpeak from far out at sea: the volcano's steep cone, the lava seam of the pilgrim stair and a smoke plume drifting off its top.
 - **Where:** A lens at (-30, 70, 160) on Emberpeak (212, 5).
-- **Why:** The highest point of the cube (DESIGN.md, Space; emberpeak() in src/render/sitesSurface.ts).
+- **Why:** The highest point of the cube (docs/DESIGN.md, Space; emberpeak() in src/render/sitesSurface.ts).
 
 ## Halo Atoll
 
@@ -185,7 +185,7 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 - **What:** The ceiling of the sea seen from below: rippling sheets of light with dark island roots hanging through, glints of life in them.
 - **Where:** A lens at (-50, -160, 50) looking up.
-- **Why:** The Dry Deep's sky is the held-up sea (DESIGN.md, the world in one paragraph).
+- **Why:** The Dry Deep's sky is the held-up sea (docs/DESIGN.md, the world in one paragraph).
 
 ## Glasswater Falls
 
