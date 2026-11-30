@@ -323,7 +323,7 @@ describe('main quest, played headless', () => {
         // wait for the sea to drain off the reef (a rung bell rushes the ebb)
         const tBell = g.t;
         g.run(40, () => g.state('mq04_wreck').step >= 2);
-        g.note(`mq04: low tide ${g.state('mq04_wreck').step >= 2 ? `came ${(g.t - tBell).toFixed(1)} s after the bell` : 'never came within 40 s of the bell'}`);
+        g.note(`info: mq04 low tide ${g.state('mq04_wreck').step >= 2 ? `came ${(g.t - tBell).toFixed(1)} s after the bell` : 'never came within 40 s of the bell'}`);
         g.expectTrigger('mq04_wreck', 'tide:low', low0);
         // walk into the wreck while the sea is out
         const ent0 = g.fired('wreck:entered');
@@ -525,6 +525,8 @@ describe('main quest, played headless', () => {
       expect(S('mq13_crown')).toBe('done');
 
       for (const q of MAIN_QUESTS) expect(S(q.id), q.id).toBe('done');
+      // nothing had to go through a fallback: every trigger fired from the world, every prompt offered itself
+      expect(g.notes.filter((n) => !n.startsWith('info:'))).toEqual([]);
     } finally {
       console.log(`[playthrough] sim ${g.t.toFixed(0)} s in ${((performance.now() - wall0) / 1000).toFixed(1)} s wall\n  done: ${g.done.join(', ')}\n  notes:\n    ${g.notes.join('\n    ')}`);
       g.dispose();
