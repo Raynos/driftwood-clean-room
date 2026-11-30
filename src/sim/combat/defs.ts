@@ -227,9 +227,9 @@ const list: EnemyDef[] = [
     A('charge', 'charge', 1.1, 1.6, 1.4, 99, line(40, 6), 'crush', 'dash', 1.8, 6, { speed: 24, knock: 9, follow: true, track: 1.2 }),
     A('ink', 'cast', 0.9, 0.3, 0.8, 99, circle(4), 'poison', 'hazard', 0.3, 7, { atTarget: true, count: 3, spread: 7, hazard: INK }),
     A('whirl', 'special1', 1.2, 3.5, 1.0, 99, circle(22), 'water', 'custom', 0.6, 14, { pull: 6 }),
-    A('bite', 'heavy', 1.0, 0.3, 1.0, 13, cone(11, 1.3), 'pierce', 'strike', 2.0, 2.6, { follow: true, track: 1.2, knock: 8 }),
+    A('bite', 'heavy', 1.0, 0.3, 1.0, 13, cone(11, 1.3), 'pierce', 'strike', 1.7, 3.2, { follow: true, track: 1.2, knock: 8 }),
     A('tidalRing', 'slam', 1.2, 2.0, 1.0, 99, ring(6, 44), 'water', 'ring', 1.3, 7),
-    A('tentacleRain', 'special2', 1.1, 0.3, 1.0, 99, circle(3), 'crush', 'strike', 1.5, 6, { atTarget: true, count: 6, spread: 9 }),
+    A('tentacleRain', 'special2', 1.1, 0.3, 1.0, 99, circle(3), 'crush', 'strike', 1.2, 6, { atTarget: true, count: 6, spread: 9 }),
     A('call', 'special3', 1.2, 0.3, 0.6, 99, null, 'blunt', 'summon', 0, 999, { free: true, auto: true }),
   ]),
 ];

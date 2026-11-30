@@ -183,6 +183,30 @@ describe('bosses', () => {
     console.log(`[bosses] oldHunger down in ${took.toFixed(0)} s`);
   });
 
+  it('Old Hunger: a hero who falls resumes the fight at the phase they reached', () => {
+    const s = bossSim(20);
+    s.player.pos.set(0, -212, 12);
+    s.step(0.1);
+    s.bus.emit('trigger', { id: 'crown:set' });
+    s.step(0.1);
+    const e = s.combat.enemies.find((q) => q.defId === 'oldHunger') as Enemy;
+    s.step(4.5, 1 / 30);
+    for (const p of e.parts.slice(0, 4)) { p.alive = false; p.hp = 0; }
+    s.step(0.2, 1 / 30);
+    expect(e.phase).toBe(1);
+    s.player.alive = false;
+    s.step(0.2, 1 / 30);
+    expect(s.combat.activeBoss).toBeNull();
+    expect(e.hp).toBe(e.maxHp);
+    s.player.alive = true;
+    s.bus.emit('trigger', { id: 'crown:set' });
+    s.step(0.2, 1 / 30);
+    expect(s.combat.activeBoss).toBe(e);
+    expect(e.phase).toBe(1);
+    expect(e.hp).toBe(Math.round(e.maxHp * 0.66));
+    expect(s.world.sea.throneMode).toBe('flood');
+  });
+
   it('named elites stand at their lairs and respawn after five minutes', () => {
     const s = makeSim({ level: 3 });
     calmWorld(s.world);

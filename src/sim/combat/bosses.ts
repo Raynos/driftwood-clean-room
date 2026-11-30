@@ -466,6 +466,8 @@ class OldHunger extends BossBase {
   tent = -1;
   calls = 0;
   whirlHurt = 0;
+  /** the furthest phase reached in any attempt (a checkpoint for the next one) */
+  reached = 0;
 
   constructor(c: Combat, e: Enemy) {
     super(c, 0, FLOOR, 0, 44, 44);
@@ -524,6 +526,8 @@ class OldHunger extends BossBase {
     this.sea.throneMode = 'hole';
     this.sea.throneR = 0;
     this.pose(e, 0);
+    // a hero who fell picks the fight up at the phase they had pushed it to
+    if (this.reached > 0) { this.seaT = 4; e.hp = Math.round(e.maxHp * (this.reached === 1 ? 0.66 : 0.33)); this.enter(e, this.reached); }
   }
 
   onReset(e: Enemy): void {
@@ -604,7 +608,7 @@ class OldHunger extends BossBase {
 
   enter(e: Enemy, phase: number): void {
     cancelAttack(this.c, e);
-    e.phase = phase;
+    e.phase = phase; this.reached = Math.max(this.reached, phase);
     e.sp = 'phase'; e.spT = 0; e.ai = 'special';
     this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase });
     this.c.emit('sfx', { name: 'boss_phase', pos: this.head.clone() });
