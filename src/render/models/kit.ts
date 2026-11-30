@@ -139,6 +139,12 @@ export class Site {
       }
     }
     for (const s of [1, -1]) this.b.quad(A((w / 2) * s, h, -d / 2), A((w / 2) * s, h, d / 2), A((w / 2) * s, h + rh, 0), A((w / 2) * s, h + rh, 0), wall, true);
+    // the roof is solid too, so the chase camera stops at it instead of ending up inside the thatch
+    for (const s of [1, -1]) {
+      this.col.quad(A(-w / 2 - ov, h + rh, 0), A(w / 2 + ov, h + rh, 0), A(w / 2 + ov, h - 0.15, (d / 2 + ov) * s), A(-w / 2 - ov, h - 0.15, (d / 2 + ov) * s), 0xffffff, true);
+      this.col.quad(A((w / 2) * s, h, -d / 2), A((w / 2) * s, h, d / 2), A((w / 2) * s, h + rh, 0), A((w / 2) * s, h + rh, 0), 0xffffff, true);
+    }
+    this.hasCol = true;
     this.b.box(w + ov * 2 + 0.2, 0.12, 0.12, trim, m.clone().multiply(T(0, h + rh, 0)));
     if (o.door !== false) { this.b.box(0.95, 1.75, 0.08, 0x3a2a24, m.clone().multiply(T(0, 0.875, d / 2 + 0.02))); this.b.box(1.15, 0.12, 0.14, trim, m.clone().multiply(T(0, 1.8, d / 2 + 0.03))); this.b.ico(0.05, 0, 0xffd24a, m.clone().multiply(T(0.3, 0.9, d / 2 + 0.08))); }
     if (o.window !== false) for (const s of [1, -1]) { this.b.box(0.7, 0.7, 0.08, glowc(0xffd88a, 0.28), m.clone().multiply(T((w / 2 - 0.9) * s, h * 0.58, d / 2 + 0.02))); this.b.box(0.82, 0.08, 0.12, trim, m.clone().multiply(T((w / 2 - 0.9) * s, h * 0.58 - 0.4, d / 2 + 0.04))).box(0.06, 0.7, 0.1, trim, m.clone().multiply(T((w / 2 - 0.9) * s, h * 0.58, d / 2 + 0.04))); }

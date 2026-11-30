@@ -169,7 +169,7 @@ export class Hud {
       // quest step changes are already shown by the tracker; keep the centre of the screen clear
       const q = g.quests.tracked();
       if ((e.kind ?? 'info') === 'info' && q && e.text.startsWith(q.name + ':')) return;
-      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:')) return;
+      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:') || e.kind === 'title') return; // these get a banner
       this.toast(e.text, e.kind ?? 'info');
     });
     bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
