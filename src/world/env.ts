@@ -29,6 +29,8 @@ export class Env {
     this.dayPhase = (this.dayPhase + d / DAY_LENGTH) % 1;
     // a rung tide bell hurries the ebb: the sea drains in a quarter of a minute, then keeps its own time
     if (this.rush && !(this.tidePhase >= 0.26 && this.tidePhase < 0.44)) this.rush = false;
+    // ...and low water waits out a fight on the drained floor: the sea comes back for the escape, not mid-fight
+    if (this.holdLow && this.tidePhase >= 0.56 && this.tidePhase < 0.6) return;
     this.tidePhase = (this.tidePhase + (d * (this.rush ? RUSH : 1)) / TIDE_PERIOD) % 1;
   }
 
@@ -53,6 +55,8 @@ export class Env {
   callLowTide(): void { if (!(this.tidePhase >= 0.27 && this.tidePhase < 0.58)) this.tidePhase = 0.27; this.rush = true; }
   /** the ebb is being hurried by a tide bell */
   rush = false;
+  /** low water does not turn while this is set (the game sets it during the Marigold's boss fight) */
+  holdLow = false;
 
   /** 0 by day, 1 at deep night, smooth through dusk and dawn. */
   get night(): number {

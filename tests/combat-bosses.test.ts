@@ -88,6 +88,31 @@ describe('bosses', () => {
     console.log(`[bosses] rustjaw down in ${took.toFixed(0)} s`);
   });
 
+  it('Bosun Rustjaw keeps to the floor and shuts his bell on a hero perched out of reach', () => {
+    const s = bossSim(6);
+    lowTide(s.world);
+    s.player.pos.set(-172, -2.6, 52 + 6);
+    const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
+    s.step(0.5);
+    expect(s.combat.activeBoss).toBe(e);
+    expect(e.yMax).toBeCloseTo(-1.4);
+    // up on the deck: after a moment the shell shuts and blows mostly bounce off
+    s.player.pos.set(-170, 2, 52 + 5);
+    s.step(4);
+    expect(e.sp).toBe('shut');
+    expect(e.dmgIn).toBe(0.2);
+    expect(e.vars.tuck).toBe(1);
+    expect(e.pos.y).toBeLessThan(-1.4);
+    // back on the floor: he opens up and comes on again
+    s.player.pos.set(-172, -2.6, 52 + 6);
+    s.step(0.2);
+    expect(e.sp).toBe('');
+    expect(e.dmgIn).toBe(1);
+    expect(e.vars.tuck).toBe(0);
+    s.step(6);
+    expect(s.events('enemy:telegraph').filter((t) => t.id === e.id).length).toBeGreaterThan(0);
+  });
+
   it('Bosun Rustjaw resets to full when the player dies', () => {
     const s = bossSim(6);
     lowTide(s.world);
@@ -117,10 +142,17 @@ describe('bosses', () => {
   it('Captain Scuttle: whistles up two corsairs carrying his tag', () => {
     const s = bossSim(12);
     s.player.pos.set(-70, 2.4, 103 + 5);
+    // out of a boss fight two foes may swing at once; in one the crew takes turns behind the boss
+    expect(s.combat.maxTokens).toBe(2);
     const e = s.combat.spawn('captainScuttle', -70, 2.4, 103, { tag: 'ship', aggro: true }) as Enemy;
     let adds = 0;
-    const took = bot(s, e, { every: () => { adds = Math.max(adds, s.combat.enemies.filter((q) => q.defId === 'gullCorsair' && (q as Enemy).tag === 'ship').length); } });
+    let crewTokens = 0;
+    const took = bot(s, e, { every: () => {
+      adds = Math.max(adds, s.combat.enemies.filter((q) => q.defId === 'gullCorsair' && (q as Enemy).tag === 'ship').length);
+      if (s.combat.activeBoss) crewTokens = Math.max(crewTokens, s.combat.enemies.filter((q) => !(q as Enemy).boss && (q as Enemy).token).length);
+    } });
     expect(adds).toBe(2);
+    expect(crewTokens).toBe(1);
     expect(e.vars.whistle).toBe(1);
     expect(s.events('projectile:spawn').length).toBeGreaterThan(0);
     expectFullFight(s, e, 'captainScuttle');

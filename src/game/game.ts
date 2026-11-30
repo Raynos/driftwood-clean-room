@@ -226,6 +226,7 @@ export class Game {
       it.camYaw = cam.yaw; it.camPitch = cam.pitch;
       this.jumpQ = this.dodgeQ = false;
       this.prev.copy(this.cur);
+      this.world.env.holdLow = this.combat.activeBoss?.defId === 'rustjaw';
       this.world.env.step(STEP);
       this.physics.update(STEP);
       if (player.mode === 'sail') this.systems.steerToward(this.mv.x, this.mv.z, it.sprint);

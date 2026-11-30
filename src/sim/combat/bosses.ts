@@ -10,7 +10,7 @@
 //                vars.echo      1 for a level-20 echo (sq_rematch rematch version; name "Echo of ...")
 //                vars.burn      1 while burning (charm burnOnHit; ticks arrive as 'hit' events of kind 'fire')
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
-//                vars.tuck      1 during the 4 s bell tuck at 50% (takes 80% less damage)
+//                vars.tuck      1 during the 4 s bell tuck at 50%, and while the hero perches out of reach (takes 80% less damage)
 // captainScuttle vars.whistle   1 once he has whistled up his corsairs
 // admiralMaw:    vars.enrage    1 in phase 2 (faster windups, 1.3x speed)
 // pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
@@ -87,7 +87,8 @@ export abstract class BossBase implements BossScript {
       // kill the outward velocity so a dash slides along the wall
       const nx = dx / d, nz = dz / d, vn = e.vel.x * nx + e.vel.z * nz;
       if (vn > 0) { e.vel.x -= nx * vn; e.vel.z -= nz * vn; }
-      if (e.grounded) { const g = this.c.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 2); if (Number.isFinite(g)) e.pos.y = g; }
+      // (never up onto something overhead: a deck two metres above the arena's rim is not the arena)
+      if (e.grounded) { const g = this.c.ctx.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 2); if (Number.isFinite(g) && g <= e.yMax && g - e.pos.y < 1) e.pos.y = g; }
     }
     if (!e.grounded) {
       const lo = this.ay - this.band, hi = this.ay + this.band;
@@ -268,6 +269,7 @@ export abstract class BossBase implements BossScript {
 
 class Rustjaw extends BossBase {
   tucked = false;
+  perchT = 0;
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
     super(c, x, y, z, 15, 11);
     const claw = A(e, 'clawSweep'), bell = A(e, 'bellSlam'), spin = A(e, 'shellSpin');
@@ -275,6 +277,9 @@ class Rustjaw extends BossBase {
   }
 
   flooded(): boolean { return this.c.ctx.world.sea.level > this.ay - 0.15; }
+
+  /** He fights on the hold's floor; the wreck's decks and ribs are the hero's. */
+  init(e: Enemy): void { e.yMax = this.ay + 1.2; }
 
   gate(e: Enemy, _dt: number): boolean {
     const wet = this.flooded();
@@ -291,6 +296,20 @@ class Rustjaw extends BossBase {
 
   special(e: Enemy, dt: number): boolean {
     const busy = e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover';
+    // a hero up on the decks is out of the claws' reach: he shuts the bell (80% less damage) until they come back down
+    const perched = this.c.ctx.player.pos.y - e.pos.y > 2.2;
+    if (e.sp === 'shut') {
+      e.dv.set(0, 0, 0);
+      moveEnemy(this.c.ctx.world, e, dt);
+      if (!perched) { e.sp = ''; e.dmgIn = 1; e.vars.tuck = 0; e.ai = 'chase'; this.perchT = 0; }
+      return true;
+    }
+    this.perchT = perched ? this.perchT + dt : 0;
+    if (this.perchT > 1.2 && !busy && e.sp !== 'tuck') {
+      cancelAttack(this.c, e);
+      e.ai = 'special'; e.sp = 'shut'; e.dmgIn = 0.2; e.vars.tuck = 1;
+      return true;
+    }
     if (!this.tucked && e.hp <= e.maxHp * 0.5 && !busy) {
       this.tucked = true;
       cancelAttack(this.c, e);
@@ -309,7 +328,7 @@ class Rustjaw extends BossBase {
     return false;
   }
 
-  onReset(): void { this.tucked = false; }
+  onReset(): void { this.tucked = false; this.perchT = 0; }
 }
 
 // ---------------------------------------------------------------- Captain Scuttle

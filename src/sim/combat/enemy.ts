@@ -33,7 +33,7 @@ export interface BossScript {
 }
 
 export type Special =
-  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'despawn';
+  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'shut' | 'despawn';
 
 let NEXT_ID = 1;
 
@@ -126,6 +126,8 @@ export class Enemy implements EnemyState {
   invuln = false;
   targetable = true;
   speedMul = 1;
+  /** a walker never steps onto ground above this (a boss that keeps to its arena floor) */
+  yMax = Infinity;
   buffT = 0;
   hitCount = 0;
   hitWin = 0;

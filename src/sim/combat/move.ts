@@ -15,7 +15,7 @@ export const MAX_SLOPE = 1.0;
 export function walkHeight(w: World, e: Enemy, x: number, z: number, fromY: number): number {
   if (Math.abs(x) > HALF - 2 || Math.abs(z) > HALF - 2) return NaN;
   const y = w.groundAt(x, z, fromY);
-  if (!Number.isFinite(y)) return NaN;
+  if (!Number.isFinite(y) || y > e.yMax) return NaN;
   if (e.habitat === 'land') {
     if (y < CEIL) return NaN;
     if (w.sea.level - y > WADE) return NaN;
