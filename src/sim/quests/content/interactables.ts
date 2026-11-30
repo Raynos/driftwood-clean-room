@@ -149,7 +149,7 @@ const TOWN: InteractDef[] = [
   sign('sign_stiltwick', -219, 2, 'land', 'STILTWICK. Mind the gaps. Mind the gulls. Mind Granny Wren.'),
   sign('sign_lighthouse', -124, -94, 'land', 'LIGHTHOUSE ROCK. Private. Keeper grumpy. Knock loudly. Wait. Knock again.', false),
   sign('sign_ember', 150, 25, 'land', 'EMBERPEAK. Warning: hot. Very hot. No, hotter than that.'),
-  sign('sign_atoll', 74.5, 108.5, 'land', "HALO ATOLL. Bell for tide use only. Not for 'ringing for fun', Teo."),
+  sign('sign_atoll', 70, 108.2, 'land', "HALO ATOLL. Bell for tide use only. Not for 'ringing for fun', Teo."),
   sign('sign_mossback', -3, 175, 'land', 'MOSSBACK ISLE. Please do not feed the plants. The plants will feed themselves.'),
   sign('sign_lastlight', 228, 225, 'land', "LAST LIGHT. Beyond here: dark water. Ring the bell if you're lost. Somebody might come.", false),
   sign('sign_lanternroot', -74, 100, 'deep', 'LANTERNROOT. Welcome, sky-walkers! Please wipe the sea off your feet.'),
