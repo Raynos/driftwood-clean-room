@@ -116,6 +116,8 @@ const PLD = ['p', 'l', 'd'];
 const H = (name, title, views, o, setup, cap) => ({ ...ZS('hud', name, title, { views, ...o }, setup, cap), titleCard: o.titleCard });
 /** a combat still */
 const C = (name, title, o, setup, cap) => ZS('combat', name, title, { tide: 0.5, ...o }, setup, cap);
+/** a feature still */
+const F = (name, title, o, setup, cap) => ZS('features', name, title, o, setup, cap);
 /** a golden frame: landscape, HUD off */
 const G = (name, title, o, setup, cap) => ZS('golden', name, title, { views: ['l'], hud: false, ...o }, setup, cap);
 
@@ -416,4 +418,90 @@ const MEDIA_SHOTS = [
     A.g.combat.startFinale(); await M.secs(4);
     M.cam({ yaw: Math.PI, pitch: 0.15, zoom: 1.6 }); await M.secs(2); A.hideClutter();
   }, ["Old Hunger, the Tide-Eater, rising over the Throne of Tides: the boss bar, the tentacled head lit blue, the sea pouring down around it.", "The Throne of Tides (0, 30), y -212; main quest Crown the Tide, after the shards are set.", "The final boss at the end of the main quest, at level 20 (startFinale in src/sim/combat/index.ts; the finale in src/game/setpieces.ts)."]),
+  // ================================================================ features
+  // the boat
+  F('the-sandpiper', 'The Sandpiper under sail', { q: 'mq05_lamp' }, async (M, A) => {
+    await MS.sailing(M, A, -40, 30, -40, -40, { pitch: -0.05, turn: 1.1, zoom: 1.2, secs: 2 });
+  }, ["The Sandpiper from the side under full sail: the hero at the tiller, the red pennant, the wake curling off the stern, Port Barnacle on the horizon.", "Open sea near (-40, 30), heading north; main quest Light the Lamp.", "'Your own small sailboat, sailed anywhere': a real vehicle you steer yourself (ZONE-DESCRIPTION.md, In the zone; src/game/boat.ts)."]),
+  F('lantern-at-night', 'The Broad Sail and the Bow Lantern at night', { q: 'mq09_gull', hour: 22.5, gear: ['bigSail', 'boatLantern'] }, async (M, A) => {
+    await MS.sailing(M, A, -40, 30, 0, -10, { pitch: -0.05, turn: 0.9, zoom: 1.2, secs: 2 });
+  }, ["The Sandpiper at night with the Broad Sail and the Bow Lantern: a pool of warm light on the dark water, the Crown Stones lit blue, stars overhead.", "Open sea near (-40, 30), 22:30; both fittings given by script.", "'Fit it out as you level: a bigger sail, a lantern, a diving bell' (ZONE-DESCRIPTION.md; the fittings in src/data/items.ts)."]),
+  F('diving-bell', 'The diving bell going down', { q: 'mq10_maelstrom', gear: ['divingBell'] }, async (M, A) => {
+    await MS.sailing(M, A, -30, 40, -30, 0, { secs: 1 });
+    A.g.traversal.dive(); await M.secs(4.5);
+    M.cam({ yaw: 0.6, pitch: 0.1, zoom: 1.4 }); await M.secs(1); A.hideClutter();
+  }, ["The diving bell going down: the Sandpiper sealed in a glass bell sinking through the sea toward the glowing Dry Deep below.", "Open sea near (-30, 40), the bell started by script; main quest Into the Maelstrom.", "The bell takes your own boat straight down to the Dry Deep and back up (dive() in src/game/traversal.ts)."]),
+  F('beached', 'Beached on any shore', { q: 'mq05_lamp' }, async (M, A) => {
+    await MS.sailing(M, A, -56, 140, -60, 120, { secs: 0.5 });
+    A.stick({ x: 0, y: 1 }); await M.secs(4); A.stick(null); await M.secs(1);
+    M.cam({ yaw: MS.ang(-56, 140, -60, 120) + 1.3, pitch: -0.15, zoom: 1.3 }); await M.secs(1); A.hideClutter();
+  }, ["The Sandpiper run up on Driftwood's south beach beside the camp jetty, the hero still at the tiller, the 'Disembark' prompt showing.", "Driftwood Isle's south beach (-58, 128), sailed in by script.", "'Slide into the shallows, beach it on any shore and dive off the bow' (ZONE-DESCRIPTION.md)."]),
+  F('aboard-the-gull', 'Aboard the Grinning Gull', { q: 'mq09_gull', step: 1 }, async (M, A) => {
+    A.clear(); A.god(true); A.level(12);
+    const G = A.g.setPieces.gull; const h = G.helm;
+    A.place(h.x, h.z, G.yaw + Math.PI, h.y + 0.2, h.y + 3); await M.secs(2);
+    M.cam({ yaw: G.yaw + Math.PI, pitch: -0.2, zoom: 1.3 }); await M.secs(1.5); A.hideClutter();
+  }, ["Aboard the Grinning Gull: the hero at the ship's wheel on the quarterdeck, a pirate at the rail, Captain Scuttle's boss bar across the top, the masts and rigging overhead.", "The Grinning Gull's helm, wherever she sails; main quest The Grinning Gull.", "'One pirate ship roams the ocean. Sail alongside, jump and climb aboard, and fight the pirates on her decks' (ZONE-DESCRIPTION.md; the Gull in src/game/setpieces.ts)."]),
+  // the sea as a show
+  F('flying-fish-race', 'The flying-fish race', { q: 'mq05_lamp' }, async (M, A) => {
+    await MS.sailing(M, A, -40, 30, -40, -40, { secs: 0.5 });
+    A.g.quests.startHappening('flying_fish_race'); A.stick({ x: 0, y: 1 }); await M.secs(4); A.stick(null);
+    M.cam({ yaw: A.g.player.yaw + 0.5, pitch: -0.1, zoom: 1.1 }); await M.secs(0.5); A.hideClutter();
+  }, ["Weak: the Flying-Fish Race: the Sandpiper racing past a Crown Stone in a spray of foam; the flying fish themselves do not show in the still.", "Open sea near (-40, 30), the happening started by script.", "'Dolphins and flying fish racing the bow' (ZONE-DESCRIPTION.md; flying_fish_race in src/sim/quests/content/happenings.ts)."]),
+  F('storm-front', 'A storm front coming in', { q: 'mq09_gull' }, async (M, A) => {
+    await MS.sailing(M, A, -150, -150, -212, -212, { storm: 0.9, stormAt: [-190, -190], pitch: 0.05, secs: 4 });
+  }, ["Sailing into a storm front: rain, grey sky, a waterspout of white water ahead and a lightning strike hitting the boat (-68).", "Open sea near Stormwatch (-150, -150), a front staged at (-190, -190).", "'Storms you watch come in from far off, with waterspouts and lightning' (ZONE-DESCRIPTION.md; stepStorm in src/game/setpieces.ts)."]),
+  F('the-maelstrom-ride', 'Riding the Maelstrom down', { q: 'mq10_maelstrom' }, async (M, A) => {
+    await MS.sailing(M, A, 140 + 38, -145, 140 + 38, -100, { secs: 0.5 });
+    A.stick({ x: 0, y: 1 }); await M.secs(5); A.stick(null);
+    M.cam({ yaw: A.g.player.yaw, pitch: -0.55, zoom: 1.6 }); await M.secs(0.5); A.hideClutter();
+  }, ["Riding the Maelstrom down: the Sandpiper on the spinning wall of the whirlpool, white streaks of water all round; the HUD steps back for the ride.", "The Maelstrom (178, -145), sailed into by script; main quest Into the Maelstrom.", "The whirlpool dungeon is one 'you sail your own boat into and ride down the spiral' (ZONE-DESCRIPTION.md; the spiral in src/game/setpieces.ts)."]),
+  // under the water
+  F('swimming', 'Swimming off the beach', { q: 'mq02_boat' }, async (M, A) => {
+    await MS.vista(M, A, -44, 146, -58, 128, { swim: true, turn: 0.6, pitch: -0.05, zoom: 1.1 });
+  }, ["Swimming off Driftwood's beach: the hero's head and shoulders above the water, the island and its palms ahead.", "Off Driftwood Isle's south beach (-44, 146).", "Swimming and diving are core: the surface is the way into everything below (ZONE-DESCRIPTION.md, Features; swim in src/game/player.ts)."]),
+  F('skimmer-through-the-floor', 'Skimmer dives through the floor of the sea', { q: 'mq07_below' }, async (M, A) => {
+    A.clear(); A.place(-30, -40, 0, -70); await M.frames(10); A.g.traversal.callManta(); await M.frames(30);
+    M.cam({ yaw: 0, pitch: -0.7, zoom: 1.3 }); A.stick({ x: 0, y: 1 }); await M.secs(1.5); A.stick(null); A.hideClutter();
+  }, ["Skimmer diving with the hero on its back, bubbles streaming, the floor of the sea opening below.", "Open water near (-30, -70, -40), above the Dry Deep's ceiling; main quest The Floor of the Sea.", "'Fast under water': the manta is the zone's way to cover the sea floor at speed and to get down into the Dry Deep (ZONE-DESCRIPTION.md; callManta in src/game/traversal.ts)."]),
+  F('marigold-flooded', 'The Marigold when the sea pours back in', { q: 'mq04_wreck', step: 1, gear: ['breather'] }, async (M, A) => {
+    A.clear(); A.place(-172, 46, 0, -1.5); await M.secs(1.5);
+    M.cam({ yaw: 0.4, pitch: -0.1, zoom: 1.2 }); await M.secs(0.5); A.hideClutter();
+  }, ["The Marigold's hold with the sea back in: the hero swimming at the surface of the flooded hold, the hull's ribs standing out of the water.", "The Marigold (-172, 46) at high tide; main quest Low Tide at the Marigold.", "The wreck is 'walked dry at low tide and swum when the sea pours back in' (ZONE-DESCRIPTION.md)."]),
+  // getting around
+  F('zipline', 'The Twin Palms zipline', { q: 'mq03_lighthouse' }, async (M, A) => {
+    A.clear(); A.place(-90.6, 79.9, MS.ang(-91, 81.5, -8, 128), null, 30); await M.frames(5);
+    A.g.traversal.startZipline('zip_palms'); await M.secs(2.5);
+    M.cam({ yaw: MS.ang(-91, 81.5, -8, 128) + 0.9, pitch: -0.1, zoom: 1.2 }); await M.secs(0.4); A.hideClutter();
+  }, ["The hero riding the Twin Palms zipline down from the Driftwood lookout, the island's beach below, Emberpeak far off.", "The Twin Palms Zipline, from (-91, 81.5) to (-8, 128).", "'Optional extras: ziplines, rope bridges, cliffs' (ZONE-DESCRIPTION.md; ZIP_SPOTS in src/sim/quests/content/traversal.ts)."]),
+  F('riser', 'A riser: a column of sea pouring up', { q: 'mq08_beacons' }, async (M, A) => {
+    A.clear(); A.place(-92, 23, 0, null, MS.DEEP); await M.secs(1.2);
+    M.cam({ yaw: 0.6, pitch: 0.35, zoom: 1.3 }); await M.secs(0.5); A.hideClutter();
+  }, ["A riser in the Dry Deep: the hero lifted up a column of light toward the ceiling of the sea.", "The Lanternroot Riser (-92, 23), y about -150.", "Risers carry you from the Dry Deep floor back up into the sea (RISER_SPOTS in src/sim/quests/content/traversal.ts)."]),
+  F('ember-vents', 'The Emberpeak vents', { q: 'mq11_ember' }, async (M, A) => {
+    A.clear(); A.place(156.5, 21, MS.ang(156.5, 21, 170, 23), null, 30); await M.secs(1.1);
+    M.cam({ yaw: MS.ang(156.5, 21, 170, 23) - 1.2, pitch: 0.15, zoom: 1.3 }); await M.secs(0.3); A.hideClutter();
+  }, ["An Emberpeak vent throwing the hero up the mountain in a column of hot air, the lava seam beside him.", "vent_1 on Emberpeak (156.5, 21).", "Five vents chain the climb from the landing to the caldera (VENT_SPOTS in src/sim/quests/content/traversal.ts; mq11_ember)."]),
+  F('harpoon-grapple', 'The harpoon pulls you to a heavy foe', { q: 'mq06_skimmer' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['coralGolem', 14, 0, { aggro: false }]], { turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1); await A.tap('fire', M); await M.frames(20);
+  }, ["The harpoon has hit a Coral Golem: too heavy to reel in, so it pulled the hero across the sand to it; a 49 and the golem's bar.", "The Stepping Sands at low water (-124, 78), the golem spawned by script.", "The harpoon 'reels light foes in, pulls you to heavy foes and to cliffs and masts' (docs/DESIGN.md, The player)."]),
+  // the world's things to find and do
+  F('tide-bell', 'Ringing a tide bell', { q: 'mq04_wreck' }, async (M, A) => {
+    await MS.vista(M, A, -124, 79, -126, 81, { turn: 0.7, zoom: 1.2, secs: 0.6 });
+    A.g.quests.use('bell_sands'); await M.secs(1.5);
+  }, ["Ringing the tide bell on the Stepping Sands: the hero at the bell frame on the bar, the sea drawn back.", "bell_sands (-126, 81); main quest Low Tide at the Marigold.", "Bells call the low tide so you can walk where the sea was (bell_sands in src/sim/quests/content/interactables.ts)."]),
+  F('campfire', 'Resting at a campfire', { q: 'mq03_lighthouse', hour: 20 }, async (M, A) => {
+    await MS.vista(M, A, -68, 107, -70, 105, { turn: 0.7, zoom: 1.2, secs: 0.6 });
+    A.g.quests.use('campfire_camp'); await M.secs(1.5);
+  }, ["Resting at Castaway Camp's campfire in the evening: the hero by the fire and kettle, Nana Koa's stall lit behind.", "campfire_camp (-70, 105), 20:00.", "Campfires are the safe places you rest at and come back to (campfire_camp in src/sim/quests/content/interactables.ts)."]),
+  F('cache', 'A cache in the Drowned Fleet', { q: 'mq08_beacons' }, async (M, A) => {
+    await MS.vista(M, A, 19, -121, 22, -118, { from: MS.DEEP, turn: 0.6, zoom: 1.2, secs: 0.6 });
+    A.g.quests.use('cache_fleet'); await M.secs(1.2);
+  }, ["A cache opened in the Drowned Fleet: the chest beside the hero, the sand dollars up by 110, the wrecked hulls glowing behind.", "The Drowned Fleet (22, -118), y -202.", "Sixteen caches above and below the sea, and finishing the set pays out (CACHE_AT in src/sim/quests/content/collectibles.ts)."]),
+  // the day: one lens, four hours
+  F('day-dawn', 'The day: dawn', { q: 'mq03_lighthouse', hour: 6.3, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dawn: Driftwood Isle in pink light from the sea, the lighthouse on the horizon.", "A lens at (-10, 34, 165), 06:18.", "The day is a 15-minute clock (DAY_LENGTH in src/world/layout.ts); these four frames are one lens at four hours."]),
+  F('day-noon', 'The day: noon', { q: 'mq03_lighthouse', hour: 12.5, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Noon: the same lens in hard white light, the shallows bright turquoise.", "As above, 12:30.", "The look is set by the hour (Env.dayPhase in src/world/env.ts; src/render/sky.ts)."]),
+  F('day-dusk', 'The day: dusk', { q: 'mq03_lighthouse', hour: 18.7, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dusk: the same lens in purple and gold, the sea darkening.", "As above, 18:42.", "The golden hour (Env.golden in src/world/env.ts)."]),
+  F('day-night', 'The day: night', { q: 'mq03_lighthouse', hour: 23, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Night: the same lens in blue moonlight, stars over the lighthouse, camp lights on the beach.", "As above, 23:00.", "'A short moonlit night, blue, never black' (ZONE-DESCRIPTION.md, Look)."]),
 ];
