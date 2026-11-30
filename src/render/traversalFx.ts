@@ -50,7 +50,18 @@ export class TraversalFx {
     for (const l of trav.lifts) {
       const curve = new THREE.CatmullRomCurve3(l.path.map((p) => V(p.x, p.y + 2.7, p.z)), false, 'catmullrom', 0.12);
       const pts = curve.getPoints(Math.max(24, Math.round(l.length / 3)));
-      st.tube(pts, 0.42, 0.34, 6, (p) => mixc(0x5a3e2a, 0x3f7a4a, Math.sin(p.y * 0.21 + p.x * 0.3) * 0.5 + 0.5), { jitter: 0.06 });
+      st.tube(pts, 0.5, 0.4, 6, (p) => mixc(0x9a6a44, 0x5aa860, Math.sin(p.y * 0.21 + p.x * 0.3) * 0.5 + 0.5), { jitter: 0.07 });
+      // over open water the root walks on prop roots, like a mangrove
+      for (let i = 1; i < pts.length - 1; i += 2) {
+        const p = pts[i];
+        if (p.y < 1 || p.y > 14) continue;
+        const gy = this.world.groundAt(p.x, p.z, 400);
+        if (gy > p.y - 3.2) continue;
+        const side = i % 4 === 1 ? 1 : -1, q = pts[i + 1], tx = q.x - p.x, tz = q.z - p.z, tl = Math.hypot(tx, tz) || 1, nx = (-tz / tl) * side, nz = (tx / tl) * side;
+        const foot = Math.max(gy, -6) - 0.4;
+        st.tube([V(p.x, p.y - 0.2, p.z), V(p.x + nx * 1.5, p.y - 0.9, p.z + nz * 1.5), V(p.x + nx * 2.4, (p.y + foot) / 2, p.z + nz * 2.4), V(p.x + nx * 2.7, foot, p.z + nz * 2.7)], 0.24, 0.13, 5, 0x8a5c3c, { jitter: 0.06 });
+        st.ico(0.75, 0, (c) => mixc(0x4f9a52, 0x8ad86a, c.y - p.y), T(p.x - nx * 0.2, p.y + 0.75, p.z - nz * 0.2, 0, i, 0, 1.25, 0.6, 1.25), { jitter: 0.1 });
+      }
       for (let i = 2; i < pts.length - 1; i += 3) {
         const p = pts[i], k = (i * 7) % 5;
         st.octa(0.2, glowc(k % 2 ? 0x9fffe0 : 0xffe07a, 1.2), T(p.x + (k - 2) * 0.16, p.y - 0.55, p.z + ((k * 3) % 5 - 2) * 0.16, 0, i, 0, 1, 1.5, 1));

@@ -1,7 +1,7 @@
 // Moving world dressing that is not a Site: falling water in the Dry Deep, bubble risers, lift vines.
 
 import * as THREE from 'three';
-import { CEIL } from '../world/layout';
+import { CEIL, MAELSTROM } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import { DEEP_FALLS } from './sitesDeep';
 import { PT, type Vfx } from './vfx';
@@ -109,7 +109,7 @@ export class WorldFx {
       } else this.beamA = 0;
     }
     for (const m of this.mats) m.uniforms.uT.value = this.t;
-    this.group.visible = cam.y < CEIL + 30;
+    this.group.visible = cam.y < CEIL + 30 || Math.hypot(cam.x - MAELSTROM.x, cam.z - MAELSTROM.z) < 140;
     if (this.acc < 0.05) return;
     this.acc = 0;
     for (const f of this.falls) {

@@ -135,6 +135,7 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
       }), glint: true, fire: false, bob: false };
       return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
     case 'net': return { obj: prop('net', () => { const b = new Builder(5); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.tube([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(Math.cos(a) * 1.3, 1.5, Math.sin(a) * 1.3), new THREE.Vector3(Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9)], 0.035, 0.035, 3, 0xe8dcc0); } for (const y of [0.6, 1.4, 2.1]) b.lathe([[1.1 - Math.abs(y - 1.4) * 0.35, y], [1.14 - Math.abs(y - 1.4) * 0.35, y + 0.05]], 6, 0xd9c9a0); b.ico(0.16, 0, 0xd9483a, T(0, 2.7, 0)); return b.build(); }), glint: true, fire: false, bob: false };
+    case 'rootLift': case 'zipline': return { obj: new THREE.Group(), glint: true, fire: false, bob: false }; // built by TraversalFx
     case 'throne': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
     case 'forge': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
     case 'pickup': case 'questItem': default: {

@@ -24,7 +24,7 @@ import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { SeaLife } from '../render/seaLife';
 import { Traversal } from './traversal';
-import { SetPieces } from './setpieces';
+import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SetpieceFx } from '../render/setpieceFx';
 import { BossFx } from '../render/bossFx';
@@ -135,6 +135,9 @@ export class Game {
     this.seaLife = new SeaLife(this.gfx.scene, this.world, this.vfx);
     this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
     { const lh = this.gfx.sites.find((s) => s.name === 'lighthouse')?.anchors.lamp; if (lh) this.worldFx.setLighthouse(lh); }
+    // the way out of Maelstrom Keep: a riser in the courtyard, up through the eye of the whirlpool
+    this.player.addUpdraft({ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0 - 1, y1: KEEP_RISER.y1, speed: KEEP_RISER.speed });
+    this.worldFx.addRisers([{ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0, y1: KEEP_RISER.y1 }]);
     this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
     this.actors.place = (e, root) => this.bossFx.place(e, root);
