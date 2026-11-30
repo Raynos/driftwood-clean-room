@@ -8,6 +8,30 @@ const MS = {
   ang(x, z, tx, tz) { return Math.atan2(tx - x, tz - z); },
   /** below the water ceiling: search for ground from here */
   DEEP: -84,
+  /**
+   * A fight: the hero at (x, z) facing (tx, tz), invulnerable; foes as
+   * [kind, ahead, side, opts] in the hero's frame (opts.y / opts.up for swimmers
+   * and flyers). The game's camera behind, turned by o.turn.
+   */
+  async fight(M, A, x, z, tx, tz, foes = [], o = {}) {
+    A.clear(); A.god(true);
+    const yaw = MS.ang(x, z, tx, tz), dx = Math.sin(yaw), dz = Math.cos(yaw);
+    const gy = A.place(x, z, yaw, o.y ?? null, o.from ?? 400);
+    const out = [];
+    for (const [kind, ahead, side, fo = {}] of foes) {
+      const fx = x + dx * ahead + dz * side, fz = z + dz * ahead - dx * side;
+      const y = fo.y ?? (fo.up !== undefined ? gy + fo.up : undefined);
+      const e = A.spawn(kind, fx, fz, { aggro: true, ...fo, y, from: o.y !== undefined ? o.y + 6 : (o.from ?? gy + 10) });
+      e.yaw = Math.atan2(x - fx, z - fz);
+      out.push(e);
+    }
+    if (o.storm) MS.storm(A, x, z, o.storm);
+    M.cam({ yaw: yaw + (o.turn ?? 0.5), pitch: o.pitch ?? -0.12, zoom: o.zoom ?? 1 });
+    await M.secs(o.settle ?? 0.5);
+    A.hideClutter();
+    if (out[0]) A.g.actors.focus = out[0];
+    return out;
+  },
   /** the hero at (x, z) looking toward (tx, tz), the game's camera behind, no enemies */
   async vista(M, A, x, z, tx, tz, o = {}) {
     if (!o.keepFoes) A.clear();
@@ -90,6 +114,8 @@ const Z = (name, title, o, setup, cap) => ZS('zone', name, title, o, setup, cap)
 /** a HUD still in the given views */
 const PLD = ['p', 'l', 'd'];
 const H = (name, title, views, o, setup, cap) => ({ ...ZS('hud', name, title, { views, ...o }, setup, cap), titleCard: o.titleCard });
+/** a combat still */
+const C = (name, title, o, setup, cap) => ZS('combat', name, title, { tide: 0.5, ...o }, setup, cap);
 /** a golden frame: landscape, HUD off */
 const G = (name, title, o, setup, cap) => ZS('golden', name, title, { views: ['l'], hud: false, ...o }, setup, cap);
 
@@ -219,7 +245,7 @@ const MEDIA_SHOTS = [
     A.clear(); A.god(true); A.level(6); A.place(-172, 40, 0, null, 2);
     A.spawn('rustjaw', -172, 52, { y: -2.6 }); await M.secs(1.5);
     M.cam({ yaw: 0.25, pitch: -0.1, zoom: 1.3 }); await M.secs(1.5);
-  }, ["Weak: the boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen on the Marigold's hold floor; Rustjaw himself is hidden in the sand of the hold and out of sight.", "The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold, 'Beat Bosun Rustjaw'.", "A boss takes over the top of the screen and hides the waymarker (the boss bar in src/ui/hud.ts; Rustjaw in src/sim/combat/bosses.ts)."]),
+  }, ["The boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen; Rustjaw, a blue-and-orange crab, waits under the Marigold's ribs ahead of the hero.", "The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold, 'Beat Bosun Rustjaw'.", "A boss takes over the top of the screen and hides the waymarker (the boss bar in src/ui/hud.ts; Rustjaw in src/sim/combat/bosses.ts)."]),
   H('talking', 'Talking to Nana Koa', PLD, { q: 'mq01_ashore' }, async (M, A) => {
     await MS.vista(M, A, -70, 103, -71, 101, { pitch: -0.1 });
     A.g.quests.talk('nana'); await M.secs(2.5);
@@ -258,4 +284,136 @@ const MEDIA_SHOTS = [
     await MS.vista(M, A, -214, -10, -230, 6); A.dw.panels.showNote('A message in a bottle', "If you're reading this under water, you've got a breather.\nOr very good lungs. Either way: hello!"); await M.secs(0.5);
   }, ["A message in a bottle: a parchment note over the dimmed game, 'tap to close'.", "Stiltwick landing (-214, -10), one of the bottle collectibles.", "Bottles are a collectible with a joke or a hint each (src/sim/quests/content/collectibles.ts; showNote in src/ui/panels.ts)."]),
   H('title-card', 'The title card', PLD, { q: 'mq01_ashore', titleCard: true, env: true }, async (M, A) => { await M.secs(3); }, ["The title card: 'Driftwood Isle' in big type over the island, 'The sea is held up. Go and see what is under it.', a Wash ashore button and 'Best with sound on'.", "The game's first screen (no ?nt).", "The pitch in one line, then straight into the game (src/ui/title.ts)."]),
+  // ================================================================ combat
+  // the Stepping Sands at low water: a wide flat arena of dry sand
+  C('sword-combo', 'The Driftwood Sword: the three-hit combo', { q: 'mq03_lighthouse' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['sandCrab', 3, 0.6], ['sandCrab', 4, -1.5], ['puddleJelly', 5, 1.8]]);
+    await A.tap('attack', M); await M.frames(16); await A.tap('attack', M); await M.frames(16); await A.tap('attack', M); await M.frames(10);
+  }, ["The third hit of the Driftwood Sword's combo landing on two Sand Scuttlers and a Puddle Jelly: a white slash arc, damage numbers, and the red ring of a crab's attack on the sand.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "Three light hits chain if you tap in rhythm; each hit snaps to the nearest foe and lunges to it (COMBO and begin() in src/game/actions.ts)."]),
+  C('sword-whirl', 'The whirl: the sword\'s first skill', { q: 'mq03_lighthouse' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['sandCrab', 2.5, 1.5], ['sandCrab', 2.5, -1.8], ['biscuitGull', 3, 0, { up: 1.5 }]], { turn: 0.8, zoom: 1.1 });
+    await A.tap('skill', M); await M.frames(14);
+  }, ["The Whirl, the sword's first skill: the hero spins with a full white ring around him, catching crabs on both sides.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; level 4.", "At low levels the sword's skill is a spin that hits all round (skillId and SKILLS in src/game/actions.ts)."]),
+  C('breaking-wave', 'The breaking wave', { q: 'mq06_skimmer' }, async (M, A) => {
+    A.level(10);
+    await MS.fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 8, 0.5], ['bilgeDeckhand', 10, -1.5], ['lostSailor', 12, 1.5]], { turn: 0.9, zoom: 1.2 });
+    await A.tap('skill', M); await M.frames(16);
+  }, ["The Breaking Wave: the heavy sweep throws a wave of white water down the line toward a Barnacle Bruiser.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; level 10, sword tier 2.", "'From tier 1 its heavy swing throws a breaking wave down the line' (docs/DESIGN.md, The player; skillStrike in src/game/actions.ts)."]),
+  C('anchor-slam', 'Bosun\'s Anchor: the drop', { q: 'mq06_skimmer', gear: ['anchor'] }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 3.5, 0.8], ['bilgeDeckhand', 4, -1.6], ['lostSailor', 5, 1.6]], { turn: 0.9 });
+    await A.tap('skill', M); await M.frames(42);
+  }, ["Bosun's Anchor coming down: the Anchor Drop lands in a white shockwave, a 365 critical among the numbers.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; the anchor equipped.", "The anchor is 'slow, slams': its skill is a leap and a ground slam (docs/DESIGN.md; the drop in src/game/actions.ts)."]),
+  C('trident-chain', 'Stormglass Trident: chain lightning', { q: 'mq11_ember', gear: ['trident'] }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['cutthroat', 4, 0], ['powderMonkey', 6, -2.5], ['cutthroat', 7, 2.5], ['bilgeDeckhand', 9, 0]], { turn: 0.7, zoom: 1.2 });
+    A.g.actions.charge = 5; await M.frames(6);
+    await A.tap('skill', M); await M.frames(26);
+  }, ["The Stormglass Trident's Stormcall: lightning arcs from the trident's tip through a line of pirates, 345 on each.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; five charges stored by script.", "Hits build charge; the charged thrust arcs lightning through every foe (docs/DESIGN.md, The player; skillStrike in src/game/actions.ts)."]),
+  C('harpoon-shot', 'The Harpoon Gun reels a gull in', { q: 'mq04_wreck' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 9, 0, { aggro: false }]], { turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1);
+    await A.tap('fire', M); await M.frames(6);
+  }, ["Aiming the Harpoon Gun at a Barnacle Bruiser: first person, the crosshair on the crab, the harpoon held at the right.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "The harpoon reels light foes in and pulls you to heavy ones (docs/DESIGN.md, The player)."]),
+  C('flintlock-air', 'The flintlock\'s air barrel', { q: 'mq10_maelstrom', gear: ['flintlock'] }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['powderMonkey', 10, 0, { aggro: false }]], { turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1);
+    await A.tap('fire', M); await M.frames(3);
+  }, ["The flintlock's air barrel firing: a muzzle flash and a 157 hit on a Powder Monkey across the sand.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "The air barrel is hitscan (docs/DESIGN.md, The player; fire() in src/game/actions.ts)."]),
+  C('blunderbuss', 'The Barnacle Blunderbuss', { q: 'mq10_maelstrom', gear: ['blunderbuss'] }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['cutthroat', 6.5, 0.6, { aggro: false }], ['cutthroat', 8, -1.4, { aggro: false }]], { turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1);
+    await A.tap('fire', M); await M.frames(3);
+  }, ["The Barnacle Blunderbuss going off at two Cutthroats: a cone of shells, a white blast, 'Blocked' as one parries.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "A cone at short range, and some foes block (src/data/items.ts; guard in src/sim/combat/defs.ts)."]),
+  C('telegraph', 'Reading a telegraph', { q: 'mq04_wreck' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['bilgeDeckhand', 3, 0.3]], { turn: 0.5, pitch: -0.3, zoom: 1.1 });
+    await M.secs(1.2);
+  }, ["A Bilge Deckhand winding up: the red strip on the sand shows where his swing will land, and a -15 shows the last one did.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "Every enemy attack is telegraphed on the ground so you can read it and dodge (the telegraphs in src/render/vfx.ts)."]),
+  // under water
+  C('underwater-trident', 'The trident under water', { q: 'mq11_ember', gear: ['trident', 'breather'] }, async (M, A) => {
+    await MS.fight(M, A, 119, 79, 104, 92, [['reefEel', 3, 0, { y: -10 }], ['tigerfin', 6, 2, { y: -9 }], ['lanternJelly', 5, -2.5, { y: -9 }]], { y: -10, turn: 0.6, pitch: 0, zoom: 1.2 });
+    A.g.actions.charge = 5; await M.frames(6); await A.tap('skill', M); await M.frames(24);
+  }, ["The trident's Stormcall under water: lightning from the tip, 299 and 311 on a Reef Eel and a Tigerfin, a red strip from an eel's lunge.", "The Coral Gardens (119, -10, 79), the foes spawned by script.", "In water the trident's lightning arcs 'through everything nearby' (docs/DESIGN.md, The player)."]),
+  C('underwater-harpoon', 'The harpoon under water', { q: 'mq07_below', gear: ['harpoon', 'breather'] }, async (M, A) => {
+    await MS.fight(M, A, 119, 79, 104, 92, [['tigerfin', 10, 0, { y: -9, aggro: false }]], { y: -10, turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1); await A.tap('fire', M); await M.frames(14);
+  }, ["The harpoon aimed under water at a Tigerfin Shark: the shark coming in with its jaws open, the crosshair below it.", "The Coral Gardens (119, -10, 79).", "The harpoon 'works under water' (docs/DESIGN.md, The player)."]),
+  C('flintlock-water', 'The flintlock\'s water barrel', { q: 'mq10_maelstrom', gear: ['flintlock', 'breather'] }, async (M, A) => {
+    await MS.fight(M, A, 119, 79, 104, 92, [['reefEel', 10, 0, { y: -9, aggro: false }]], { y: -10, turn: 0 });
+    A.g.actions.setAim(true); await M.secs(1); await A.tap('fire', M); await M.frames(14);
+  }, ["The flintlock under water: the barrel button switched to the water barrel (a waves icon), the Reef Eel swimming off at the top left.", "The Coral Gardens (119, -10, 79).", "Under water the flintlock swaps to its water barrel by itself: a slow spinning bolt that pierces (docs/DESIGN.md; the barrel in src/game/actions.ts)."]),
+  // the roster, band by band
+  C('beach-band', 'Levels 1-3: the beach', { q: 'mq02_boat' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['sandCrab', 4, 1.2, { aggro: false }], ['puddleJelly', 4.5, -1.2, { aggro: false }], ['biscuitGull', 6, 0, { up: 2.4, aggro: false }]], { turn: 0.25, zoom: 1.1 });
+  }, ["Levels 1-3: a Sand Scuttler and a Puddle Jelly on the sand, a Biscuit Gull flying in over the wreck.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "Each band has its own part of the world; this one lives on Driftwood and the sands (src/data/roster.ts; ZONE-DESCRIPTION.md, Enemies)."]),
+  C('wreck-band', 'Levels 4-6: the wreck and the lighthouse', { q: 'mq04_wreck' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 5, 2, { aggro: false }], ['bilgeDeckhand', 5, -0.5, { aggro: false }], ['lostSailor', 6.5, -2.6, { aggro: false }]], { turn: 0.25, zoom: 1.15 });
+  }, ["Levels 4-6: a Barnacle Bruiser, a Bilge Deckhand and a Lost Sailor's ghost at the right edge.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "The wreck and lighthouse band (src/data/roster.ts)."]),
+  C('mossback-band', 'Levels 7-9: Mossback and Cutthroat Point', { q: 'mq06_skimmer' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['mossSkink', 4.5, 1.8, { aggro: false }], ['snapvine', 5.5, -1.8, { aggro: false }], ['cutthroat', 6.5, 0.2, { aggro: false }]], { turn: 0.25, zoom: 1.15 });
+  }, ["Levels 7-9: a Mossback Skink, a Snapvine and a Cutthroat, the red ring of the skink's leap.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; in play they live on Mossback and Cutthroat Point.", "The jungle and pirate band (src/data/roster.ts)."]),
+  C('reef-band', 'Under water: the reef', { q: 'mq07_below', gear: ['breather'] }, async (M, A) => {
+    await MS.fight(M, A, 119, 79, 104, 92, [['lanternJelly', 5, 1.8, { y: -9, aggro: false }], ['reefEel', 4.5, -1.5, { y: -10, aggro: false }], ['tigerfin', 8, 0, { y: -8.5, aggro: false }]], { y: -10, turn: 0.2, pitch: 0, zoom: 1.15 });
+  }, ["Under water: Lantern Jelly, Reef Eel and Tigerfin around the hero in the Coral Gardens, an eel's strike telegraphed in red.", "The Coral Gardens (119, -10, 79).", "The sea has its own bands, 'on land, at sea and under the water' (ZONE-DESCRIPTION.md, Enemies; habitat in src/data/roster.ts)."]),
+  C('dry-deep-band', 'Levels 10-12: the Dry Deep', { q: 'mq08_beacons' }, async (M, A) => {
+    await MS.fight(M, A, -15, 160, -15, 175, [['glowCrawler', 4.5, 1.6, { aggro: false }], ['coralGolem', 6.5, -1.6, { aggro: false }], ['lanternMoth', 5, 0, { up: 2.5, aggro: false }]], { from: MS.DEEP, turn: 0.25, zoom: 1.15 });
+  }, ["Levels 10-12 in the Dry Deep: a Glowback Crawler, a Coral Golem and a Lantern Moth among the Shell Dunes' pillars.", "The Shell Dunes (-15, 160), y -188.", "The world below has its own creatures (habitat 'deep' and 'deepair' in src/data/roster.ts)."]),
+  C('ember-band', 'Levels 13-15: Emberpeak', { q: 'mq11_ember' }, async (M, A) => {
+    await MS.fight(M, A, 150, 22, 165, 22, [['cinderCrab', 4.5, 1.2, { aggro: false }], ['ashHawk', 5.5, -1.4, { up: 2.5, aggro: false }]], { turn: 0.25, zoom: 1.1 });
+  }, ["Levels 13-15 on Emberpeak: a Cinder Crab's fire ring on the ground around the hero, an Ash Hawk overhead.", "Emberpeak landing (150, 22).", "The volcano band (src/data/roster.ts)."]),
+  C('keep-band', 'Levels 13-15: the keep and the Bonefields', { q: 'mq10_maelstrom' }, async (M, A) => {
+    await MS.fight(M, A, 75, 50, 75, 65, [['keepMarine', 5, 1.4, { aggro: false }], ['boneHound', 4.5, -1.6, { aggro: false }]], { from: MS.DEEP, turn: 0.25, zoom: 1.1 });
+  }, ["Weak: levels 13-15 in the Bonefields: a Maelstrom Marine stands behind the hero and a Bone Hound's bar shows at the right edge; neither reads well.", "The Bonefields (75, 50), y -214.", "The deep band under the Maelstrom (src/data/roster.ts)."]),
+  C('hollow-band', 'Levels 16-18: the deepest places', { q: 'mq12_palace' }, async (M, A) => {
+    await MS.fight(M, A, 180, -176, 180, -190, [['hollowStalker', 5.5, 1.6, { aggro: false }], ['stormWisp', 4.5, -1.6, { up: 2.4, aggro: false }]], { from: MS.DEEP, turn: 0.25, zoom: 1.15 });
+  }, ["Levels 16-18: a Hollow Stalker, a spider-crab with glowing eyes, strikes down a red strip, a Stormglass Wisp beside the hero.", "Stormglass Quarry (180, -176), y -226.", "The deepest band (src/data/roster.ts)."]),
+  C('rare', 'A rare: the Golden Scuttler', { q: 'mq02_boat' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['sandCrab', 3.5, 0, { rare: true, aggro: false }]], { turn: 0.3, zoom: 0.9 });
+  }, ["A rare: the Golden Scuttler, the beach crab in gold with a gold health bar.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "Every enemy type has a rare variant (rareName in src/data/roster.ts; ZONE-DESCRIPTION.md, Enemies)."]),
+  C('elite', 'An elite with a crown of spikes', { q: 'mq06_skimmer' }, async (M, A) => {
+    await MS.fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 4, 0, { elite: true, aggro: false }]], { turn: 0.3, zoom: 1 });
+  }, ["An elite Barnacle Bruiser: bigger, spiked, with a gold-trimmed bar.", "The Stepping Sands at low water (-124, 78), the foes spawned by script.", "Elites are scattered around (ZONE-DESCRIPTION.md, Enemies; the elite spawn option in src/sim/combat/index.ts)."]),
+  // the named elites and bosses
+  C('old-pincer', 'Old Pincer, Terror of the Tidepool', { q: 'mq01_ashore', step: 1 }, async (M, A) => {
+    A.level(4);
+    await MS.fight(M, A, -124, 78, -134, 70, [['oldPincer', 4, 0]], { turn: 0.6, zoom: 1.1 });
+    await M.secs(1); await A.tap('attack', M); await M.frames(10);
+  }, ["Old Pincer, the red king crab, blocking a sword hit ('Blocked'), his name and level over his bar.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; in play he holds a tidepool on Driftwood's west beach.", "The first named elite, level 3 (LAIRS in src/sim/combat/spawner.ts)."]),
+  C('rustjaw', 'Bosun Rustjaw in the Marigold\'s hold', { q: 'mq04_wreck', step: 1, tide: 0.5 }, async (M, A) => {
+    A.level(6);
+    await MS.fight(M, A, -172, 43, -172, 52, [['rustjaw', 7, 0, { y: -2.6 }]], { from: 2, turn: 0.3, zoom: 0.85, pitch: -0.18, settle: 2.5 });
+  }, ["Weak: Bosun Rustjaw, the boss crab, under the Marigold's ribs with the boss bar across the top; he is small in the frame.", "The Marigold's hold (-172, 43) at low tide; main quest Low Tide at the Marigold.", "He fights only while the hold is dry and hides in his shell when the sea comes back (Rustjaw.gate in src/sim/combat/bosses.ts)."]),
+  C('greatmaw', 'Greatmaw in the Mossback ruins', { q: 'mq06_skimmer' }, async (M, A) => {
+    A.level(10);
+    await MS.fight(M, A, 4, 196, 4, 205, [['mossKing', 7, 0]], { from: 40, turn: 0.3, zoom: 1.5, pitch: 0.05, settle: 2 });
+  }, ["Weak: Greatmaw at the top of the Mossback ruins' stair, only his health bar showing over the arch.", "Mossback ruins (4, 196).", "The Vine That Walks, a level 9 named elite (src/data/roster.ts)."]),
+  C('captain-scuttle', 'Captain Scuttle', { q: 'mq09_gull', step: 1 }, async (M, A) => {
+    A.level(12);
+    await MS.fight(M, A, 95, -60, 91, -66, [['captainScuttle', 4, 0]], { turn: 0.35, zoom: 1.1, settle: 2 });
+  }, ["Weak: Captain Scuttle's boss bar and a -63 hit at Skull Cove's camp; Scuttle himself is behind the hero.", "Skull Cove (95, -60), staged by script; main quest The Grinning Gull.", "The pirate captain is the main quest's mid boss; after it his echo haunts Skull Cove (LAIRS in src/sim/combat/spawner.ts)."]),
+  C('cindermaw', 'Cindermaw in the caldera', { q: 'mq11_ember' }, async (M, A) => {
+    A.level(15);
+    await MS.fight(M, A, 150, 22, 165, 22, [['emberTyrant', 9, 0]], { turn: 0.3, zoom: 1.5, pitch: 0, settle: 1 });
+  }, ["Weak: Cindermaw's fire ring around the hero on the Emberpeak landing; the lava crab is small at the right, under his bar.", "Emberpeak landing (150, 22); in play he holds the caldera.", "Tyrant of the Caldera, a level 15 named elite (src/data/roster.ts)."]),
+  C('admiral-maw', 'Dread Admiral Maw', { q: 'mq10_maelstrom', step: 1 }, async (M, A) => {
+    A.level(15);
+    await MS.fight(M, A, 140, -152, 140, -145, [['admiralMaw', 6, 0, { y: -120 }]], { y: -120, turn: 0.5, zoom: 1.3, settle: 2 });
+  }, ["Dread Admiral Maw on the keep's mesa: the boss bar, a -88 on the hero, the Admiral at the right with his cutlass, storm water whirling above.", "Maelstrom Keep (140, -152), y -120; main quest Into the Maelstrom.", "The boss at the bottom of the whirlpool (Admiral in src/sim/combat/bosses.ts)."]),
+  C('pearl-warden', 'The Pearl Warden', { q: 'mq12_palace', step: 1, gear: ['breather'] }, async (M, A) => {
+    A.level(18);
+    const fy = A.ground(165, 165, -100) + 6;
+    await MS.fight(M, A, 165, 155, 165, 165, [['pearlWarden', 10, 0, { y: fy }]], { y: fy, turn: 0.4, pitch: 0, zoom: 1.4, settle: 2 });
+  }, ["The Pearl Warden in the Sunken Palace: the boss bar, glowing pearls orbiting the hero, a -71 hit.", "The Sunken Palace (165, 155), under water; main quest The Drowned Court.", "Fought entirely under water by the glow of the things that live there (Warden in src/sim/combat/bosses.ts)."]),
+  C('mother-of-lures', 'The Mother of Lures', { q: 'mq12_palace' }, async (M, A) => {
+    A.level(18);
+    await MS.fight(M, A, -195, 185, -195, 195, [['hollowMother', 8, 0]], { from: MS.DEEP, turn: 0.3, zoom: 1.6, pitch: 0.1, settle: 2 });
+  }, ["Weak: the Mother of Lures among her lure stalks in Anglers' Hollow, only her health bar and a purple glow at the right.", "Anglers' Hollow (-195, 185), y -231.", "Queen of the Hollow, a level 18 named elite (src/data/roster.ts)."]),
+  C('gale-rider', 'The Gale-Rider', { q: 'mq13_crown' }, async (M, A) => {
+    A.level(20);
+    await MS.fight(M, A, -124, 78, -134, 70, [['galeRider', 12, 0, { up: 10 }]], { turn: 0.2, pitch: 0.3, zoom: 1.3, settle: 0.7 });
+  }, ["The Gale-Rider in the sky, a storm-bird with a long health bar, a -151 on the hero from its dive.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; in play it hunts the storms around Stormwatch.", "Level 20 endgame: 'the final boss and the Gale-Rider' (docs/DESIGN.md, Enemies)."]),
+  C('old-hunger', 'Old Hunger, the Tide-Eater', { q: 'mq13_crown', step: 3 }, async (M, A) => {
+    A.level(20); A.clear(); A.god(true);
+    A.place(0, 30, Math.PI, null, MS.DEEP);
+    A.g.combat.startFinale(); await M.secs(4);
+    M.cam({ yaw: Math.PI, pitch: 0.15, zoom: 1.6 }); await M.secs(2); A.hideClutter();
+  }, ["Old Hunger, the Tide-Eater, rising over the Throne of Tides: the boss bar, the tentacled head lit blue, the sea pouring down around it.", "The Throne of Tides (0, 30), y -212; main quest Crown the Tide, after the shards are set.", "The final boss at the end of the main quest, at level 20 (startFinale in src/sim/combat/index.ts; the finale in src/game/setpieces.ts)."]),
 ];

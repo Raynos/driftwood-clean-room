@@ -140,7 +140,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Weak: the boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen on the Marigold's hold floor; Rustjaw himself is hidden in the sand of the hold and out of sight.
+- **What:** The boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen; Rustjaw, a blue-and-orange crab, waits under the Marigold's ribs ahead of the hero.
 - **Where:** The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold, 'Beat Bosun Rustjaw'.
 - **Why:** A boss takes over the top of the screen and hides the waymarker (the boss bar in src/ui/hud.ts; Rustjaw in src/sim/combat/bosses.ts).
 
