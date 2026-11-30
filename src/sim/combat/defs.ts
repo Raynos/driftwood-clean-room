@@ -201,21 +201,21 @@ const list: EnemyDef[] = [
     A('bellSlam', 'slam', 1.2, 1.2, 1.1, 6, ring(4, 15), 'blunt', 'ring', 1.0, 6, { inner: 4, innerDmg: 1.6, knock: 7 }),
     A('shellSpin', 'spin', 1.0, 1.4, 1.2, 14, line(16, 3.6), 'blunt', 'dash', 1.5, 8, { speed: 12, knock: 9, follow: true, track: 1.5 }),
   ]),
-  D('captainScuttle', { dmgMul: 1.5, walk: 2, run: 4.6, turn: 5, style: 'boss', poise: Infinity, aggro: 12, leash: 16 }, [
+  D('captainScuttle', { hpMul: 1.4, dmgMul: 1.5, walk: 2, run: 4.6, turn: 5, style: 'boss', poise: Infinity, aggro: 12, leash: 16 }, [
     A('sabreFlurry', 'special1', 0.7, 0.9, 0.8, 2.6, cone(3.0, 1.8), 'slash', 'strike', 0.6, 2.6, { pulses: 3, follow: true, track: 2.5 }),
     A('pistolShot', 'ranged', 1.0, 0.1, 0.6, 20, line(22, 0.6), 'shot', 'proj', 1.4, 3.6, { minRange: 4, follow: true, track: 3, lockLast: 0.3, proj: BULLET }),
     A('powderKeg', 'cast', 0.8, 0.2, 0.9, 14, circle(3.2), 'fire', 'proj', 1.8, 7, { atTarget: true, minRange: 3, proj: KEG }),
     A('lunge', 'lunge', 0.7, 0.35, 0.8, 7, line(7, 1.4), 'slash', 'dash', 1.2, 5, { minRange: 3, speed: 14, follow: true, track: 2 }),
     A('whistle', 'special2', 1.2, 0.3, 0.6, 99, null, 'blunt', 'summon', 0, 999, { free: true, auto: true }),
   ]),
-  D('admiralMaw', { dmgMul: 1.6, walk: 2, run: 4.4, turn: 3.5, style: 'boss', poise: Infinity, aggro: 14, leash: 26 }, [
+  D('admiralMaw', { hpMul: 1.5, dmgMul: 1.6, walk: 2, run: 4.4, turn: 3.5, style: 'boss', poise: Infinity, aggro: 14, leash: 26 }, [
     A('tridentThrust', 'lunge', 0.8, 0.3, 0.8, 7, line(7.5, 1.6), 'pierce', 'strike', 1.5, 2.4, { follow: true, track: 2 }),
     A('tridentSweep', 'spin', 0.9, 0.35, 0.9, 4.5, cone(5, 2.6), 'slash', 'strike', 1.3, 3.5, { knock: 6, follow: true, track: 2 }),
     A('tidalRing', 'slam', 1.2, 1.6, 1.0, 10, ring(2, 22), 'water', 'ring', 1.2, 8, { inner: 3 }),
     A('waterspouts', 'cast', 1.0, 0.3, 0.8, 99, circle(2.4), 'water', 'hazard', 0.45, 12, { count: 3, hazard: SPOUT }),
     A('lightning', 'special1', 1.0, 0.2, 0.8, 99, circle(2.6), 'shock', 'strike', 1.4, 6, { atTarget: true, count: 4, spread: 7 }),
   ]),
-  D('pearlWarden', { dmgMul: 1.6, walk: 4, run: 7, turn: 2, style: 'boss', poise: Infinity, aggro: 18, leash: 24 }, [
+  D('pearlWarden', { hpMul: 2.2, dmgMul: 1.6, walk: 4, run: 7, turn: 2, style: 'boss', poise: Infinity, aggro: 18, leash: 24 }, [
     A('chargeThrough', 'charge', 1.1, 1.2, 1.2, 24, line(24, 3.2), 'pierce', 'dash', 1.6, 6, { speed: 18, follow: true, track: 1.4, knock: 8 }),
     A('tailSweep', 'spin', 0.9, 0.35, 1.0, 7, cone(7, 2.4), 'blunt', 'strike', 1.3, 3.5, { knock: 7, follow: true, track: 1.5 }),
     A('pearlSparks', 'cast', 1.0, 0.3, 0.9, 99, circle(3), 'shock', 'proj', 0.9, 7, { count: 4, spread: 1.2, proj: SPARK }),

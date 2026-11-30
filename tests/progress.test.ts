@@ -330,7 +330,7 @@ describe('equip rules', () => {
   it('weapon power', () => {
     const { p } = rig();
     expect(p.weaponPower('driftSword')).toBe(1);
-    expect(p.weaponPower('anchor')).toBe(1.75);
+    expect(p.weaponPower('anchor')).toBe(1.4);
     expect(p.weaponPower('blunderbuss')).toBe(0.55);
     p.addXp(totalXpTo(10));
     expect(p.weaponPower('driftSword')).toBeCloseTo(1.16);
@@ -351,7 +351,7 @@ describe('health and consumables', () => {
     expect(p.sheet.hp).toBe(p.sheet.maxHp);
   });
 
-  it('coconut heals 40%, refuses at full health, has a shared cooldown', () => {
+  it('coconut heals 40%, refuses at full health, and healing waits 8 s between uses', () => {
     const r = rig();
     const { p } = r;
     expect(p.consume('coconut')).toBe(false);
@@ -360,7 +360,16 @@ describe('health and consumables', () => {
     expect(p.sheet.hp).toBe(80);
     expect(p.count('coconut')).toBe(2);
     expect(p.consume('coconut')).toBe(false); // cooldown
+    expect(p.cooldownOf('coconut')).toBeCloseTo(1);
     p.step(1.3);
+    // the short shared wait is over, the healing one is not: a fizz goes down, a coconut or a fish does not
+    p.give('grilledFish'); p.give('gingerFizz');
+    expect(p.consume('coconut')).toBe(false);
+    expect(p.consume('grilledFish')).toBe(false);
+    expect(p.cooldownOf('gingerFizz')).toBe(0);
+    expect(p.consume('gingerFizz')).toBe(true);
+    p.step(6.8);
+    expect(p.cooldownOf('coconut')).toBe(0);
     expect(p.consume('coconut')).toBe(true);
     expect(p.sheet.hp).toBe(100);
     expect(r.events('player:heal').length).toBe(2);

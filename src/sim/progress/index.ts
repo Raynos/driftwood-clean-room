@@ -8,7 +8,7 @@ import { rollLoot } from './loot';
 import { parseSave, SAVE_VERSION, type ProgressSave } from './save';
 import { applySheet, emptyTotals, newSheet, sumFx, type Totals } from './sheet';
 import {
-  BAG_CAP, BURN_SECONDS, CHARM_SELL, CHARM_TEXT, CONSUMABLE_SELL, CONSUMABLE_TEXT, CONSUMABLES, CONSUME_COOLDOWN,
+  BAG_CAP, BURN_SECONDS, CHARM_SELL, CHARM_TEXT, CONSUMABLE_SELL, CONSUMABLE_TEXT, CONSUMABLES, CONSUME_COOLDOWN, HEAL_COOLDOWN,
   MATERIAL_PRICE, SHOPS, SWORD_TIER_BONUS, VALUE, WEAPON_POWER, XP_MULT, kindOf,
   type CharmId, type ConsumableId, type Fx,
 } from './tables';
@@ -33,9 +33,11 @@ export interface ProgressMods {
 
 export interface ProgressExtras {
   readonly mods: ProgressMods;
-  /** seconds left on the shared consumable cooldown, and its length (quick-slot ring) */
+  /** seconds left before the next consumable (healing waits longer), and that wait's length */
   readonly consumeCooldown: number;
   readonly consumeCooldownMax: number;
+  /** 0..1 of the wait left before this consumable can be used (quick-slot ring) */
+  cooldownOf(id: ItemId): number;
   /** lifetime xp */
   readonly totalXp: number;
   /** effect line for charms and consumables (bag / shop UI), '' otherwise */
@@ -70,6 +72,8 @@ class ProgressImpl implements Progress {
   private totals: Totals = emptyTotals();
   private firsts = new Set<string>();
   private cooldown = 0;
+  /** healing has its own, longer wait: a fight is won by dodging, not by out-drinking the boss */
+  private healCd = 0;
   private _totalXp = 0;
   private subscribed = false;
   private readonly _mods = { burnOnHit: 0, burnSeconds: BURN_SECONDS, chainBonus: 0, shockPower: 1, rareBonus: 0, dollarMult: 1 };
@@ -103,7 +107,7 @@ class ProgressImpl implements Progress {
     this._charms = [null, null];
     this.buffs.length = 0;
     this.firsts.clear();
-    this.cooldown = 0;
+    this.cooldown = 0; this.healCd = 0;
     this._totalXp = 0;
     Object.assign(this.sheet, newSheet());
     this.recompute();
@@ -124,8 +128,13 @@ class ProgressImpl implements Progress {
   // extras
 
   get mods(): ProgressMods { return this._mods; }
-  get consumeCooldown() { return this.cooldown; }
-  get consumeCooldownMax() { return CONSUME_COOLDOWN; }
+  get consumeCooldown() { return Math.max(this.cooldown, this.healCd); }
+  get consumeCooldownMax() { return this.healCd > this.cooldown ? HEAL_COOLDOWN : CONSUME_COOLDOWN; }
+  cooldownOf(id: ItemId): number {
+    const def = CONSUMABLES[id as ConsumableId];
+    const heals = !!def && (!!def.heal || !!def.buff?.fx.regen);
+    return heals && this.healCd > this.cooldown ? this.healCd / HEAL_COOLDOWN : this.cooldown / CONSUME_COOLDOWN;
+  }
   get totalXp() { return this._totalXp; }
   effectText(id: ItemId): string {
     const k = kindOf(id);
@@ -142,6 +151,7 @@ class ProgressImpl implements Progress {
     this.subscribe();
     if (dt <= 0) return;
     if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
+    if (this.healCd > 0) this.healCd = Math.max(0, this.healCd - dt);
 
     const s = this.sheet;
     if (s.hp > 0 && s.hp < s.maxHp) {
@@ -362,11 +372,12 @@ class ProgressImpl implements Progress {
     const s = this.sheet;
     if (!def || s.hp <= 0) return false;
     const heals = !!def.heal || !!def.buff?.fx.regen;
-    if (heals && s.hp >= s.maxHp) return false;
+    if (heals && (s.hp >= s.maxHp || this.healCd > 0)) return false;
     if (def.breath && this.ctx.player && !this.ctx.player.submerged) return false;
 
     this.take(id, 1);
     this.cooldown = CONSUME_COOLDOWN;
+    if (heals) this.healCd = HEAL_COOLDOWN;
     if (def.heal) {
       this.heal(def.heal * s.maxHp);
       this.emit('sfx', { name: 'heal' });
@@ -488,7 +499,7 @@ class ProgressImpl implements Progress {
       if (def) this.buffs.push({ id: def.id, name: def.name, icon: def.icon, duration: def.duration, remaining: Math.min(b.remaining, def.duration), fx: def.fx });
     }
     this.firsts = new Set(p.firsts);
-    this.cooldown = 0;
+    this.cooldown = 0; this.healCd = 0;
     s.maxHp = 0; // skip hp-fraction carry-over in applySheet
     this.recompute();
     s.hp = p.hpFrac > 0 ? s.maxHp * p.hpFrac : s.maxHp;

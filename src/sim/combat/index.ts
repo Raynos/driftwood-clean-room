@@ -162,8 +162,11 @@ export class Combat implements CombatApi, CombatExtras {
   /** the player's charm hooks (empty when progress has none) */
   mods(): CharmMods { return (this.ctx.progress as { mods?: CharmMods }).mods ?? NO_MODS; }
 
-  /** How many enemies may be mid-attack at once. A hero still learning the ropes (levels 1-2) is only ever swung at by one. */
-  get maxTokens(): number { return this.ctx.progress.sheet.level <= 2 ? 1 : MAX_TOKENS; }
+  /**
+   * How many enemies may be mid-attack at once. A hero still learning the ropes (levels 1-2) is only ever swung at by one,
+   * and so is one fighting a boss: the boss swings freely, its crew and any trash dragged in take turns.
+   */
+  get maxTokens(): number { return this.ctx.progress.sheet.level <= 2 || this.activeBoss ? 1 : MAX_TOKENS; }
 
   tryToken(e: Enemy): boolean {
     if (e.boss || e.token) return true;

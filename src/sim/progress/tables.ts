@@ -20,6 +20,8 @@ export const BASE_BREATH = 14;
 export const MAX_ARMOR = 0.8;
 /** shared cooldown between consumables, seconds */
 export const CONSUME_COOLDOWN = 1.2;
+/** wait between two things that heal (coconut, grilled fish), seconds */
+export const HEAL_COOLDOWN = 8;
 /** most of one consumable the bag holds */
 export const BAG_CAP = 99;
 
@@ -33,7 +35,7 @@ export const XP_MULT = { rare: 3, elite: 3, boss: 8, lowLevel: 0.25, lowLevelGap
 /** Damage multiplier per weapon, applied to sheet.attack. Blunderbuss is per pellet. */
 export const WEAPON_POWER: Record<WeaponId, number> = {
   driftSword: 1.0,
-  anchor: 1.75,
+  anchor: 1.4,
   trident: 1.15,
   harpoon: 0.9,
   flintlock: 1.3,

@@ -243,8 +243,9 @@ function openActive(c: Combat, e: Enemy, a: EAtk): void {
       break;
     case 'ring': {
       const sh = a.shape as { kind: 'ring'; r0: number; r1: number };
-      c.proj.addRing(e.aim.x, e.aim.y, e.aim.z, sh.r0, sh.r1, a.active, c.baseDamage(e) * a.dmg, a.kind, a.knock ?? 4, e.id);
-      if (a.inner) strikeAt(c, e, a, e.aim.x, e.aim.y, e.aim.z, 0, 0, a.innerDmg ?? a.dmg, { kind: 'circle', r: a.inner });
+      const ring = c.proj.addRing(e.aim.x, e.aim.y, e.aim.z, sh.r0, sh.r1, a.active, c.baseDamage(e) * a.dmg, a.kind, a.knock ?? 4, e.id);
+      // one slam, one hit: a hero caught under the slam itself is not struck again by its wave
+      if (a.inner && strikeAt(c, e, a, e.aim.x, e.aim.y, e.aim.z, 0, 0, a.innerDmg ?? a.dmg, { kind: 'circle', r: a.inner })) ring.hit = true;
       break;
     }
     case 'buff':

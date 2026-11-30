@@ -421,6 +421,10 @@ describe('quick potion', () => {
     s.hp = s.maxHp * 0.8;
     r.run(DT);
     expect(r.sys.potionId).toBe('grilledFish');
+    // healing waits 8 s after the coconut
+    expect(r.sys.potion()).toBe(false);
+    r.run(6.8);
+    s.hp = s.maxHp * 0.8;
     expect(r.sys.potion()).toBe(true);
     expect(r.progress.count('grilledFish')).toBe(1);
     expect(r.progress.count('coconut')).toBe(2);

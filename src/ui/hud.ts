@@ -437,7 +437,7 @@ export class Hud {
     if (pic !== this.potIc) { this.potIc = pic; this.btn.potion.ic.innerHTML = icon(pic); }
     this.btn.potion.n!.textContent = String(sys.potionCount);
     this.btn.potion.el.classList.toggle('dim', sys.potionCount <= 0);
-    this.btn.potion.el.style.setProperty('--cd', String((P as unknown as { consumeCooldown: number; consumeCooldownMax: number }).consumeCooldown / Math.max(0.01, (P as unknown as { consumeCooldownMax: number }).consumeCooldownMax)));
+    this.btn.potion.el.style.setProperty('--cd', String((P as unknown as { cooldownOf(id: string): number }).cooldownOf(pid)));
     const ric = A.aimMode ? 'ui-holster' : P.ranged ?? 'ui-aim';
     if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
     this.btn.ranged.el.classList.toggle('hide', !P.ranged);
