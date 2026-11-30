@@ -60,7 +60,7 @@ export class TraversalFx {
         const side = i % 4 === 1 ? 1 : -1, q = pts[i + 1], tx = q.x - p.x, tz = q.z - p.z, tl = Math.hypot(tx, tz) || 1, nx = (-tz / tl) * side, nz = (tx / tl) * side;
         const foot = Math.max(gy, -6) - 0.4;
         st.tube([V(p.x, p.y - 0.2, p.z), V(p.x + nx * 1.5, p.y - 0.9, p.z + nz * 1.5), V(p.x + nx * 2.4, (p.y + foot) / 2, p.z + nz * 2.4), V(p.x + nx * 2.7, foot, p.z + nz * 2.7)], 0.24, 0.13, 5, 0x8a5c3c, { jitter: 0.06 });
-        st.ico(0.75, 0, (c) => mixc(0x4f9a52, 0x8ad86a, c.y - p.y), T(p.x - nx * 0.2, p.y + 0.75, p.z - nz * 0.2, 0, i, 0, 1.25, 0.6, 1.25), { jitter: 0.1 });
+        if (Math.hypot(p.x - l.path[l.path.length - 1].x, p.z - l.path[l.path.length - 1].z) > 7) st.ico(0.75, 0, (c) => mixc(0x4f9a52, 0x8ad86a, c.y - p.y), T(p.x - nx * 0.2, p.y + 0.75, p.z - nz * 0.2, 0, i, 0, 1.25, 0.6, 1.25), { jitter: 0.1 });
       }
       for (let i = 2; i < pts.length - 1; i += 3) {
         const p = pts[i], k = (i * 7) % 5;
@@ -69,7 +69,7 @@ export class TraversalFx {
       }
       // where the root meets the ground, top and bottom
       for (const e of [l.path[0], l.path[l.path.length - 1]]) {
-        for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 + e.x; st.tube([V(e.x + Math.cos(a) * 1.9, e.y - 0.3, e.z + Math.sin(a) * 1.9), V(e.x + Math.cos(a) * 1.2, e.y + 1.6, e.z + Math.sin(a) * 1.2), V(e.x + Math.cos(a) * 0.3, e.y + 2.8, e.z + Math.sin(a) * 0.3)], 0.3, 0.16, 5, 0x5a3e2a, { jitter: 0.05 }); }
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283 + e.x; st.tube([V(e.x + Math.cos(a) * 3.0, e.y - 0.3, e.z + Math.sin(a) * 3.0), V(e.x + Math.cos(a) * 2.5, e.y + 1.9, e.z + Math.sin(a) * 2.5), V(e.x + Math.cos(a) * 1.3, e.y + 3.1, e.z + Math.sin(a) * 1.3), V(e.x + Math.cos(a) * 0.2, e.y + 3.3, e.z + Math.sin(a) * 0.2)], 0.2, 0.12, 5, 0x7a5236, { jitter: 0.05 }); } // an open tripod, so the camera can always see in
         st.octa(0.3, glowc(0x9fffe0, 1.4), T(e.x, e.y + 3.3, e.z, 0, 0, 0, 1, 1.5, 1));
       }
     }

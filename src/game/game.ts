@@ -85,6 +85,8 @@ export class Game {
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
   private heroLamp = false;
+  private liftCam = false; private liftCamA = 0.6;
+  private liftShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 70 };
   private jumpQ = false; private dodgeQ = false;
   /** systems added by other modules; called in order */
   readonly onStep: ((dt: number) => void)[] = [];
@@ -292,6 +294,17 @@ export class Game {
     this.bossFx.update(raw, this.gfx.camera.position);
     this.traversalFx.update(raw, this.gfx.camera.position);
     this.setpieceFx.update(raw);
+    // riding a root lift: a wide camera circling the pod, so the great root and the world sliding past both read
+    {
+      const L = this.traversal.lift;
+      if (L.active) {
+        const port = innerHeight > innerWidth, a = (this.liftCamA += raw * 0.22), R = port ? 9.5 : 8;
+        this.liftShot.pos.set(L.pos.x + Math.cos(a) * R, L.pos.y + 2.2 + L.dir * 1.4, L.pos.z + Math.sin(a) * R);
+        this.liftShot.look.set(L.pos.x, L.pos.y + 1.3, L.pos.z);
+        this.liftShot.fov = port ? 78 : 60;
+        this.cam.shot = this.liftShot; this.liftCam = true;
+      } else if (this.liftCam) { this.liftCam = false; this.cam.shot = null; this.cam.snapBehind(this.player.yaw + 1.0); }
+    }
     for (const f of this.onFrame) f(raw, alpha);
     this.vfx.update(raw);
     this.gfx.frame(raw, this.rpos);
