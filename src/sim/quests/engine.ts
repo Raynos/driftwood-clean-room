@@ -56,12 +56,14 @@ const SFX: Partial<Record<InteractKind, SfxName>> = {
 const MAIN_FIRST = (a: QuestDef, b: QuestDef) => (a.kind === b.kind ? 0 : a.kind === 'main' ? -1 : 1);
 
 /** Things that stand on the ground themselves must not end up on a roof, a post or their own collider. */
-const GROUND_KINDS = new Set(['sign', 'bountyBoard', 'tideBell', 'lamp', 'pickup', 'campfire', 'lever', 'door', 'chest']);
+const GROUND_KINDS = new Set(['sign', 'bountyBoard', 'tideBell', 'lamp', 'campfire', 'lever', 'door', 'chest']);
 function snapInteractable(world: World, kind: string, at: At): Vector3 {
   const p = snap(world, at);
-  if (GROUND_KINDS.has(kind)) {
+  // a pickup may lie on a scaffold or a rock, but not on a rooftop
+  const limit = GROUND_KINDS.has(kind) ? 1.5 : kind === 'pickup' ? 4 : Infinity;
+  if (limit < Infinity) {
     const t = world.terrain.groundAt(at[0], at[1], hintFor(at[2]));
-    if (p.y - t > 1.5) p.y = t;
+    if (p.y - t > limit) p.y = t;
   }
   return p;
 }
