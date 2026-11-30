@@ -163,7 +163,7 @@ export class Actions {
     }
     pl.lockYaw = true; pl.yaw = yaw;
     const swim = pl.mode === 'swim';
-    if (!swim) pl.root(m.windup + m.active + 0.08);
+    if (!swim) pl.plant(m.windup + m.active + 0.08);
     if (lunge > 0.05 && pl.mode !== 'sail') pl.lunge(Math.sin(yaw), Math.cos(yaw), lunge, m.windup + m.active * 0.6);
     g.bus.emit('sfx', { name: m.sfx, pitch: 0.94 + Math.random() * 0.12 });
   }

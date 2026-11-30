@@ -34,6 +34,8 @@ export const PLAYER_TUNING = {
   dodgeTime: 0.42,
   dodgeIframes: 0.3,
   dodgeCooldown: 0.7,
+  /** a roll pressed a moment early (mid-cooldown, mid-air) still comes out */
+  dodgeBuffer: 0.15,
   swimDashDist: 4.2,
   /** water depth at the feet beyond which you swim (with hysteresis on the way out) */
   swimDepth: 1.25,
@@ -183,6 +185,9 @@ export class PlayerController implements PlayerApi {
   private readonly dodgeDir = new Vector3();
   private airDashUsed = false;
   private rootT = 0;
+  /** feet planted by the hero's own swing: no walking, but a roll or a jump still gets out of it */
+  private plantT = 0;
+  private dodgeBufT = 0;
   private hurtT = 0;
   private graceT = 0;
   private landT = 1;
@@ -261,6 +266,8 @@ export class PlayerController implements PlayerApi {
   }
 
   root(seconds: number): void { this.rootT = Math.max(this.rootT, seconds); }
+  /** Plant the feet for a swing. Unlike a root (webs, a slam's landing), a dodge or a jump cancels it. */
+  plant(seconds: number): void { this.plantT = Math.max(this.plantT, seconds); }
 
   teleport(x: number, y: number, z: number, yaw?: number): void {
     this.pos.set(x, y, z);
@@ -278,7 +285,7 @@ export class PlayerController implements PlayerApi {
     this._alive = true;
     this.scripted = false;
     this.progress.restore();
-    this.hurtT = 0; this.rootT = 0;
+    this.hurtT = 0; this.rootT = 0; this.plantT = 0; this.dodgeBufT = 0;
     this.teleport(x, y, z, yaw);
     this.graceT = K.respawnGrace;
     this.bus.emit('player:respawn', { pos: this.pos.clone() });
@@ -392,9 +399,11 @@ export class PlayerController implements PlayerApi {
 
   private tick(dt: number, I: PlayerIntent, edges: boolean): void {
     // timers
-    this.dodgeCd -= dt; this.rootT = Math.max(0, this.rootT - dt); this.hurtT -= dt; this.graceT -= dt;
+    this.dodgeCd -= dt; this.rootT = Math.max(0, this.rootT - dt); this.plantT = Math.max(0, this.plantT - dt); this.hurtT -= dt; this.graceT -= dt;
+    this.dodgeBufT -= dt;
     this.coyoteT -= dt; this.jumpBufT -= dt; this.landT += dt; this.airT += dt;
     if (edges && I.jumpPressed) this.jumpBufT = K.jumpBuffer;
+    if (edges && I.dodgePressed) this.dodgeBufT = K.dodgeBuffer;
 
     switch (this._mode) {
       case 'scripted': return;
@@ -403,7 +412,7 @@ export class PlayerController implements PlayerApi {
       case 'zip': this.tickZip(dt); return;
       case 'grapple': this.tickGrapple(dt); return;
     }
-    const dodgeReq = edges && I.dodgePressed && this.rootT <= 0;
+    const dodgeReq = this.dodgeBufT > 0 && this.rootT <= 0;
     this.sampleWater();
     const du = this.updraftAt();
     const draft = du !== null;
@@ -455,17 +464,19 @@ export class PlayerController implements PlayerApi {
     let mag = Math.hypot(mx, mz);
     if (mag > 1) { mx /= mag; mz /= mag; mag = 1; }
 
-    // dodge / air dash / glide dive
+    // dodge / air dash / glide dive (the stick still aims a roll out of a swing)
     if (dodgeReq && this.dodgeCd <= 0 && this.dodgeT < 0) {
       if (this.gliding) {
         this.gliding = false; this.glideDiving = true;
-        this.dodgeCd = K.dodgeCooldown;
+        this.dodgeCd = K.dodgeCooldown; this.dodgeBufT = 0;
         this.event('glideDive', 0);
         this.sfx('roll');
       } else if (!this.glideDiving && (this.grounded || !this.airDashUsed)) {
         this.startDodge(this.grounded ? 'roll' : 'air', mx, mz, mag);
       }
     }
+    // mid-swing the feet stay planted
+    if (this.plantT > 0 && this.dodgeT < 0) { mx = 0; mz = 0; mag = 0; }
 
     // jump
     const canGround = this.grounded || this.coyoteT > 0;
@@ -624,7 +635,7 @@ export class PlayerController implements PlayerApi {
     if (mag > 0.2 || Math.abs(my) > 0.2) this.dodgeDir.set(mx, my, mz).normalize();
     else this.dodgeDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     this.dodgeKind = kind;
-    this.dodgeT = 0;
+    this.dodgeT = 0; this.dodgeBufT = 0; this.plantT = 0;
     this.dodgeCd = K.dodgeCooldown;
     this.lng.t = 0;
     if (kind === 'air') { this.airDashUsed = true; this.vel.y = Math.max(this.vel.y, 0) * 0.3; }
@@ -635,6 +646,7 @@ export class PlayerController implements PlayerApi {
 
   private doJump(vy: number, kind: AirKind): void {
     const v = this.vel;
+    this.plantT = 0;
     if (this.platform && this.grounded) {
       this.platform.velocityAt(this.pos, _v);
       v.x += _v.x; v.z += _v.z; vy += Math.max(0, _v.y);

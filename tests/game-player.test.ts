@@ -277,6 +277,48 @@ describe('air', () => {
     expect(r.has('dodge')).toBe(true);
   });
 
+  it('a swing plants the feet, but a roll or a jump still gets out of it; a web root holds', () => {
+    const r = rig();
+    standAt(r, -75, 103, Math.PI / 2);
+    // planted: the stick does nothing...
+    r.p.plant(0.4);
+    const x0 = r.p.pos.x;
+    r.run(0.1, { moveX: 1 });
+    expect(Math.abs(r.p.pos.x - x0)).toBeLessThan(0.01);
+    // ...a roll comes out at once, aimed by the stick
+    r.run(DT, { moveX: 1, dodgePressed: true });
+    expect(r.has('dodge')).toBe(true);
+    expect(r.p.dodging).toBe(true);
+    expect(r.p.invulnerable).toBe(true);
+    r.run(0.5, { moveX: 1 });
+    expect(r.p.pos.x - x0).toBeGreaterThan(5);
+    // a jump cancels a swing too
+    r.run(0.5, {});
+    r.p.plant(0.4);
+    r.run(DT, { jumpPressed: true, jumpHeld: true });
+    r.run(0.1, { jumpHeld: true });
+    expect(r.p.mode).toBe('air');
+    r.run(1.2, {});
+    // rooted (webs): no roll
+    r.events.length = 0;
+    r.p.root(0.4);
+    r.run(DT, { moveX: 1, dodgePressed: true });
+    r.run(0.1, { moveX: 1 });
+    expect(r.has('dodge')).toBe(false);
+  });
+
+  it('a roll pressed just before the cooldown ends still comes out', () => {
+    const r = rig();
+    standAt(r, -75, 103, Math.PI / 2);
+    r.run(DT, { moveX: 1, dodgePressed: true });
+    r.run(0.6 - DT, { moveX: 1 });
+    r.events.length = 0;
+    r.run(DT, { moveX: 1, dodgePressed: true }); // 0.6 s in: 0.1 s early
+    expect(r.has('dodge')).toBe(false);
+    r.run(0.12, { moveX: 1 });
+    expect(r.has('dodge')).toBe(true);
+  });
+
   it('air dash works once per airtime', () => {
     const r = rig();
     standAt(r, -76, 103, Math.PI / 2);
