@@ -130,12 +130,13 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
     s.solidCyl(0.34, Math.min(H, 4), m(T(0, base, z)), 6);
     if (snapped) { s.b.cone(0.22, 0.7, 5, WOOD.pale, m(T(0.3, base + H, z + 0.2, 0.3, 0, 0.4))); return; }
     if (k === 0) { mastTop = V(0, base + H, z); nest = V(0, base + H * 0.72, z); s.b.cyl(0.9, 0.7, 0.7, 7, WOOD.a, m(T(0, base + H * 0.72 - 0.1, z)), { jitter: 0.06 }); s.solidCyl(0.85, 0.15, m(T(0, base + H * 0.72 - 0.15, z)), 7); }
-    const yards = k === 2 ? [0.62] : [0.38, 0.72];
+    // a sailing ship carries her lower courses high: head room on deck, and nothing hanging in the chase camera
+    const yards = k === 2 ? [W ? 0.62 : 0.7] : W ? [0.38, 0.72] : [0.47, 0.72];
     yards.forEach((f, j) => {
       const y = base + H * f, hw = (k === 0 ? 5.6 : 4.4) * (j ? 0.72 : 1) * (B / 7);
       s.b.cyl(0.09, 0.09, hw * 2, 5, WOOD.dark, m(T(-hw, y, z, 0, 0, -Math.PI / 2)));
       if (o.sail === null || o.sail === undefined && W) return;
-      const sc = o.sail ?? 0xf2e6cc, drop = H * (j ? 0.24 : 0.3), n = 5;
+      const sc = o.sail ?? 0xf2e6cc, drop = H * (j ? 0.24 : W ? 0.3 : 0.21), n = 5;
       for (let i = 0; i < n; i++) {
         if (W && rnd() < 0.5) continue;
         const x0 = -hw * 0.94 + (hw * 1.88 * i) / n, x1 = -hw * 0.94 + (hw * 1.88 * (i + 1)) / n;
