@@ -149,6 +149,8 @@ export class CharacterMover {
   private readonly ray: RAPIER.Ray;
   /** cos of the steepest walkable slope */
   readonly walkCos: number;
+  /** tan of the steepest walkable slope */
+  private readonly walkTan: number;
   private readonly probe: RAPIER.Ball;
   private readonly probePos = { x: 0, y: 0, z: 0 };
   private readonly down = { x: 0, y: -1, z: 0 };
@@ -170,6 +172,7 @@ export class CharacterMover {
     k.setApplyImpulsesToDynamicBodies(false);
     this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.walkCos = Math.cos(slope) - 0.02;
+    this.walkTan = Math.tan(slope);
     this.probe = new RAPIER.Ball(radius * 0.9);
   }
 
@@ -189,6 +192,8 @@ export class CharacterMover {
   private gNx = 0; private gNy = 1; private gNz = 0;
   /** the last move ended standing on a platform */
   private onPlatform = false;
+  /** steepest walkable contact of the last sweep (iNy 2: none) */
+  private iNx = 0; private iNy = 2; private iNz = 0;
 
   /** one controller sweep; accumulates into out and the support fields; returns the controller's grounded flag */
   private sweep(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): boolean {
@@ -207,6 +212,7 @@ export class CharacterMover {
       const cy = c.normal1.y;
       if (cy < -0.5 && dy > 0) out.ceiling = true;
       else if (cy < walk && cy > -0.5 && (dx !== 0 || dz !== 0)) out.wall = true;
+      if (cy >= walk && cy < this.iNy) { this.iNx = c.normal1.x; this.iNy = cy; this.iNz = c.normal1.z; }
       if (cy >= walk && cy > this.sNy) {
         this.supported = true; this.sNx = c.normal1.x; this.sNy = cy; this.sNz = c.normal1.z;
         if (c.collider) out.platform = this.phys.platformOf(c.collider.handle);
@@ -235,13 +241,27 @@ export class CharacterMover {
       // distance gets pinned by Rapier (toi 0 against the floor, every iteration). The vertical sweep snaps
       // back down. (Terrain keeps the plain horizontal sweep.)
       let hy = 0;
-      if (this.snap && this.onPlatform) {
+      const lift = this.snap && this.onPlatform;
+      if (lift) {
         const h = Math.hypot(dx, dz);
         const rise = this.gNy > 0.5 ? -(this.gNx * dx + this.gNz * dz) / this.gNy : 0;
         hy = Math.max(0, rise) + 0.01 * h;
       }
+      this.iNy = 2;
       this.sweep(feet, dx, hy, dz, out);
-      kccGrounded = this.sweep(feet, 0, dy, 0, out);
+      // The same pin hits a walkable incline met mid-sweep that is not the floor underfoot (the foot of a
+      // ramp, a box edge the autostep left the capsule perched on): Rapier slides nowhere, toi 0 every
+      // iteration. Redo the rest of the step along that incline's plane.
+      const rx = dx - out.dx, rz = dz - out.dz, want = Math.hypot(dx, dz);
+      if (lift && this.iNy < 0.999 && Math.hypot(rx, rz) > want * 0.5) {
+        const rise = -(this.iNx * rx + this.iNz * rz) / this.iNy;
+        if (rise > 0) this.sweep(feet, rx, rise + 0.01 * Math.hypot(rx, rz), rz, out);
+      }
+      // The vertical sweep takes the lift back down, and reaches as far as the steepest walkable slope
+      // drops over this step: Rapier snaps only a sweep that starts grounded, so over a crest, or running
+      // down a ramp, the rider would be left hovering and hop.
+      const reach = lift && dy < 0 ? Math.max(0, out.dy) + Math.hypot(out.dx, out.dz) * this.walkTan : 0;
+      kccGrounded = this.sweep(feet, 0, dy - reach, 0, out);
     } else kccGrounded = this.sweep(feet, dx, dy, dz, out);
     const walk = this.walkCos;
     let supported = this.supported, nx = this.sNx, ny = this.sNy, nz = this.sNz;

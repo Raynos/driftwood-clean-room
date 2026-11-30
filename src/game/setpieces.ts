@@ -225,7 +225,27 @@ export function gullDeckHulls(): Float32Array[] {
   });
 }
 
-/** Collision boxes of the Gull in ship space: fill under the raised decks, bulwarks, transom, cabin faces, stairs, masts, nest. The deck plates are gullDeckHulls(). */
+/** the four stair flights [x, width, top y, foot z, top z] (ship.ts draws them with kit.stairs) */
+const STAIRS: [number, number, number, number, number][] = [1, -1].flatMap((sx) => [
+  [sx * (gullDeckW(ZQ) / 2 - 0.8), 1.2, QUARTER_Y, ZQ + 2.0, ZQ] as [number, number, number, number, number],
+  [sx * (gullDeckW(ZF) / 2 - 0.75), 1.1, FORE_Y, ZF - 1.4, ZF] as [number, number, number, number, number],
+]);
+
+/**
+ * The Gull's stairs as solid wedges in ship space: a ramp from the foot on the main deck up to the raised
+ * deck's edge, the plane through the back corners of the drawn treads (like kit.stairs' hidden solid).
+ * Not blocky steps: the autostep (0.45 up, 0.2 forward) lifts the 0.4 m capsule only until its round bottom
+ * meets the next step's nosing, and the controller stalls on those edges.
+ */
+export function gullStairHulls(): Float32Array[] {
+  return STAIRS.map(([x, w, y, z0, z1]) => {
+    const pts: number[] = [];
+    for (const px of [x - w / 2, x + w / 2]) pts.push(px, DECK_Y, z0, px, DECK_Y, z1, px, y, z1);
+    return new Float32Array(pts);
+  });
+}
+
+/** Collision boxes of the Gull in ship space: fill under the raised decks, bulwarks, transom, cabin faces, masts, nest. The deck plates are gullDeckHulls(), the stairs gullStairHulls(). */
 export function gullBoxes(): PlatformBox[] {
   const out: PlatformBox[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, yaw = 0) => { out.push({ hx: w / 2, hy: h / 2, hz: d / 2, x, y, z, yaw }); };
@@ -251,18 +271,7 @@ export function gullBoxes(): PlatformBox[] {
   box(STATIONS[0][1] * 2, QUARTER_Y + 3, 0.3, 0, (QUARTER_Y - 1) / 2, STATIONS[0][0]);
   box(gullDeckW(ZQ), QUARTER_Y - DECK_Y, 0.3, 0, DECK_Y + (QUARTER_Y - DECK_Y) / 2, ZQ - 0.15);
   box(gullDeckW(ZF), FORE_Y - DECK_Y, 0.3, 0, DECK_Y + (FORE_Y - DECK_Y) / 2, ZF + 0.15);
-  // stairs as blocky steps (player autostep 0.45, enemies 0.72)
-  const stairs = (x: number, w: number, rise: number, run: number, zStart: number, dir: 1 | -1) => {
-    const n = Math.max(2, Math.round(rise / 0.3));
-    for (let i = 0; i < n; i++) {
-      const top = DECK_Y + ((i + 1) * rise) / n, za = zStart + dir * (i * run) / n, zb = zStart + dir * ((i + 1) * run) / n;
-      box(w, top - DECK_Y, Math.abs(zb - za) + 0.02, x, (top + DECK_Y) / 2, (za + zb) / 2);
-    }
-  };
-  for (const sx of [1, -1]) {
-    stairs(sx * (gullDeckW(ZQ) / 2 - 0.8), 1.2, QUARTER_Y - DECK_Y, 2.0, ZQ + 2.0, -1);
-    stairs(sx * (gullDeckW(ZF) / 2 - 0.75), 1.1, FORE_Y - DECK_Y, 1.4, ZF - 1.4, 1);
-  }
+  // (the stairs are ramps: gullStairHulls)
   // masts (full height: the harpoon can grab them anywhere) and the crow's nest
   for (const m of MASTS) box(0.56, m.h, 0.56, 0, m.base + m.h / 2, m.z);
   box(1.5, 0.15, 1.5, 0, GULL.nest[1] - 0.075, MASTS[0].z);
@@ -575,7 +584,7 @@ export class SetPieces {
     this.quests = deps.quests;
     this.systems = deps.systems;
     this.rand = deps.rand ?? mulberry32(0x5e7915);
-    this.platform = this.physics.addPlatform({ boxes: gullBoxes(), hulls: gullDeckHulls() });
+    this.platform = this.physics.addPlatform({ boxes: gullBoxes(), hulls: [...gullDeckHulls(), ...gullStairHulls()] });
     this.computeGullPose(0, 0);
     this.platform.setPose(this.pend.pos, this.pend.quat);
     this.applyPending();

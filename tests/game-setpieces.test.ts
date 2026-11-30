@@ -4,8 +4,8 @@ import { initPhysics, Physics } from '../src/game/physics';
 import { emptyIntent, PlayerController } from '../src/game/player';
 import { Systems, type SaveStorage } from '../src/game/systems';
 import {
-  BOAT_RESCUE, FLOOD_SWEEP_TO, GULL, GULL_ROUTE_LENGTH, gullBoxes, gullHalfBeam, gullRouteAt, KEEP_DOCK, KEEP_LANDING,
-  KEEP_RISER, SetPieces, WRECK, type MaelstromEvent,
+  BOAT_RESCUE, FLOOD_SWEEP_TO, GULL, GULL_ROUTE_LENGTH, gullBoxes, gullDeckW, gullHalfBeam, gullRouteAt, KEEP_DOCK, KEEP_LANDING,
+  KEEP_RISER, SETPIECE_TUNING, SetPieces, WRECK, type MaelstromEvent,
 } from '../src/game/setpieces';
 import { EventBus } from '../src/sim/bus';
 import type { EventName, SimContext, SimEvents } from '../src/sim/api';
@@ -277,6 +277,72 @@ describe('the Grinning Gull', () => {
     expect(laps).toBeGreaterThanOrEqual(15);
     expect(miss).toBeLessThan(0.6);
     expect(G.speed).toBeGreaterThan(5);
+  });
+
+  it('stairs: up and down the quarterdeck and fo\'c\'sle flights, port and starboard, still and sailing', () => {
+    // stair x as in ship.ts / gullStairHulls; walk from the main deck short of the foot to a spot on the raised deck and back
+    const flights = ([1, -1] as const).flatMap((sx) => {
+      const side = sx > 0 ? 'port' : 'stbd', xq = sx * (gullDeckW(GULL.zQ) / 2 - 0.8), xf = sx * (gullDeckW(GULL.zF) / 2 - 0.75);
+      return [
+        { name: `quarter ${side}`, foot: [xq, -1.0], top: [xq, GULL.zQ - 1.4], y: GULL.quarterY },
+        { name: `fore ${side}`, foot: [xf, 3.4], top: [xf * 0.8, GULL.zF + 1.0], y: GULL.foreY },
+      ] as const;
+    });
+    const fails: string[] = [];
+    let hops = 0;
+    for (const sailing of [false, true]) {
+      const tune = SETPIECE_TUNING.gull as { speed: number }, speed0 = tune.speed;
+      if (!sailing) tune.speed = 0; // she holds her spot on the route
+      // one Gull at a time (both would start at the same spot on the route)
+      for (const old of rigs.splice(0)) old.sp.dispose();
+      try {
+        const r = rig({ frozen: !sailing });
+        r.progress.give('maelstromChart'); // friendly: no crew underfoot
+        r.run(DT);
+        const G = r.sp.gull;
+        const loc = new Vector3(), w = new Vector3();
+        /** walk toward ship-space (x, z) until within 0.3 m, then stand a moment; where the hero ends up in deck space */
+        const walk = ([x, z]: readonly [number, number]) => {
+          let air = 0, arrived = false;
+          const t = r.run(6, () => {
+            r.sp.gullToLocal(r.p.pos, loc);
+            if (!r.p.grounded) air++;
+            if (Math.hypot(x - loc.x, z - loc.z) < 0.3) return (arrived = true);
+            // stick toward the target in world space (the deck's frame turns as she sails)
+            r.sp.gullToWorld([x, loc.y, z], w);
+            const dx = w.x - r.p.pos.x, dz = w.z - r.p.pos.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, d);
+            r.intent.moveX = (dx / d) * m; r.intent.moveZ = (dz / d) * m;
+          }) * DT;
+          r.intent.moveX = r.intent.moveZ = 0;
+          r.run(0.4);
+          r.sp.gullToLocal(r.p.pos, loc);
+          return { at: loc.clone(), t, air, arrived, onDeck: r.p.grounded && r.p.platform === r.sp.platform };
+        };
+        for (const f of flights) {
+          const tag = `${sailing ? 'sailing' : 'still'} ${f.name}`;
+          r.sp.gullToWorld([f.foot[0], GULL.deckY + 0.15, f.foot[1]], w);
+          r.p.teleport(w.x, w.y, w.z, G.yaw);
+          r.run(0.5);
+          if (r.p.platform !== r.sp.platform) { fails.push(`${tag}: not on deck at the foot`); continue; }
+          const up = walk(f.top);
+          const upOk = up.arrived && up.onDeck && Math.abs(up.at.y - f.y) < 0.1;
+          const down = walk(f.foot);
+          const downOk = down.arrived && down.onDeck && Math.abs(down.at.y - GULL.deckY) < 0.1;
+          const fmt = (m: typeof up, ok: boolean) => `(${m.at.x.toFixed(2)}, ${m.at.y.toFixed(2)}, ${m.at.z.toFixed(2)}) in ${m.t.toFixed(2)} s, ${m.air} airborne steps${ok ? '' : ' STUCK'}`;
+          console.log(`[gull stairs] ${tag}: up ${fmt(up, upOk)}; down ${fmt(down, downOk)}`);
+          if (!upOk) fails.push(`${tag}: up ended at y ${up.at.y.toFixed(2)} z ${up.at.z.toFixed(2)} (want y ${f.y}, z ${f.top[1].toFixed(2)})`);
+          if (!downOk) fails.push(`${tag}: down ended at y ${down.at.y.toFixed(2)} z ${down.at.z.toFixed(2)}`);
+          hops = Math.max(hops, up.air, down.air);
+        }
+        if (sailing) expect(G.speed).toBeGreaterThan(5);
+        else expect(G.speed).toBe(0);
+      } finally {
+        tune.speed = speed0;
+      }
+    }
+    expect(fails).toEqual([]);
+    // no hopping off the top or the foot of a flight
+    expect(hops).toBeLessThanOrEqual(2);
   });
 
   it('harpoon to the main mast from the boat: lands on deck, ship:boarded', () => {
