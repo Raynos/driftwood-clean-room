@@ -556,7 +556,8 @@ class OldHunger extends BossBase {
     const c = this.c;
     if (!this.engaged) {
       this.dormant(e, dt);
-      e.pos.set(WALL.x, WALL.y, WALL.z);
+      // (a rematch that engaged just now has already taken its checkpoint pose)
+      if (!this.engaged) e.pos.set(WALL.x, WALL.y, WALL.z);
       this.updateHead(e);
       this.layoutParts(e);
       return;

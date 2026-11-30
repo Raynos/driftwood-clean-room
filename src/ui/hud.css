@@ -137,7 +137,8 @@
 .touch.land .tg, .touch.land .boss { top: calc(var(--st) + var(--s) * 12px); }
 .touch.land .tg .bar { width: calc(var(--s) * 200px); }
 .touch.land .toasts { top: calc(var(--st) + var(--s) * 62px); }
-.touch.port .loot { top: calc(var(--st) + var(--s) * 168px); bottom: auto; }
+/* portrait: gains stack down the left edge at mid-height, clear of the centred toasts and banners above and of the prompt on the right */
+.touch.port .loot { left: calc(var(--sl) + var(--s) * 10px); right: auto; top: calc(var(--st) + var(--s) * 372px); bottom: auto; align-items: flex-start; }
 .touch.land .loot { right: calc(var(--sr) + var(--s) * 12px); top: calc(var(--st) + var(--s) * 56px); bottom: auto; }
 
 /* ---------------------------------------------------------------- desktop */
@@ -191,6 +192,8 @@
 .loot div svg { width: calc(var(--s) * 20px); height: calc(var(--s) * 20px); }
 .loot .xp { color: #c8b8ff; } .loot .gold { color: var(--gold); }
 @keyframes lin { 0% { transform: translateX(30px); opacity: 0; } }
+@keyframes linl { 0% { transform: translateX(-30px); opacity: 0; } }
+.touch.port .loot div { animation-name: linl, tout; }
 
 /* ---------------------------------------------------------------- numbers, markers, crosshair, vignette */
 .dn { left: 0; top: 0; font-size: calc(var(--s) * 19px); will-change: transform, opacity; white-space: nowrap; -webkit-text-stroke: calc(var(--s) * 3.5px) #1a1436; paint-order: stroke fill; }

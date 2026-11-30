@@ -205,6 +205,26 @@ describe('bosses', () => {
     expect(e.phase).toBe(1);
     expect(e.hp).toBe(Math.round(e.maxHp * 0.66));
     expect(s.world.sea.throneMode).toBe('flood');
+    // ...and it is down in the arena, not left up on the sea wall
+    expect(e.pos.y).toBeLessThan(-185);
+    // push it to the last phase, fall again: the rematch finds it beached, eye within a sword's reach of the floor
+    s.step(3.5, 1 / 30);
+    e.hp = Math.round(e.maxHp * 0.3);
+    s.step(0.2, 1 / 30);
+    expect(e.phase).toBe(2);
+    s.player.alive = false;
+    s.step(0.2, 1 / 30);
+    expect(s.combat.activeBoss).toBeNull();
+    s.player.alive = true;
+    s.bus.emit('trigger', { id: 'crown:set' });
+    s.step(4, 1 / 30);
+    expect(s.combat.activeBoss).toBe(e);
+    expect(e.phase).toBe(2);
+    expect(e.hp).toBe(Math.round(e.maxHp * 0.33));
+    expect(e.pos.y).toBe(-212);
+    const eye = e.parts[4];
+    expect(eye.alive).toBe(true);
+    expect(eye.pos.y).toBeLessThan(-205);
   });
 
   it('named elites stand at their lairs and respawn after five minutes', () => {
