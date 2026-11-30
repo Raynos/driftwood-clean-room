@@ -155,7 +155,11 @@ export class Trail {
 }
 
 // ---- telegraph decals --------------------------------------------------------------
-interface Decal { mesh: THREE.Mesh; t: number; dur: number; follow: THREE.Vector3 | null; base: THREE.Vector3; ring: boolean; hold: number }
+interface Decal {
+  mesh: THREE.Mesh; t: number; dur: number; follow: THREE.Vector3 | null; base: THREE.Vector3; ring: boolean; hold: number;
+  /** shape-local (x, z) of every vertex, so the shape can be laid on the ground again as its owner turns and steps */
+  local: Float32Array; yaw: number; aim: (() => number) | null; cx: number; cz: number;
+}
 const DECAL_FS = /* glsl */ `
   uniform float uK; uniform vec3 uColor; uniform float uRing; uniform float uOut;
   varying vec2 vP; // x: radial 0..1 (or along), y: 0..1 across (unused for circle)
@@ -291,15 +295,34 @@ export class Vfx {
   }
 
   // ---- telegraphs -------------------------------------------------------------------
-  telegraph(shape: TelegraphShape, pos: THREE.Vector3, yaw: number, duration: number, follow: THREE.Vector3 | null, color = 0xff4a3a): void {
-    const P: number[] = [], K: number[] = [], I: number[] = [];
+  /**
+   * Lay a telegraph's vertices on the ground around (cx, cy, cz), turned to `yaw`. Each vertex is reached by walking
+   * out from the centre along the ground, so the shape climbs a hillside with it but never jumps onto a deck overhead
+   * or drops through a hole to a floor far below.
+   */
+  private drape(P: Float32Array, L: Float32Array, cx: number, cy: number, cz: number, yaw: number): void {
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    for (let i = 0, n = L.length / 2; i < n; i++) {
+      const lx = L[i * 2], lz = L[i * 2 + 1], reach = Math.hypot(lx, lz);
+      const ox = s * lz + c * lx, oz = c * lz - s * lx;
+      const steps = Math.min(12, Math.max(1, Math.ceil(reach / 1.2))), rise = 0.25 + (reach / steps) * 1.1;
+      let y = cy;
+      for (let k = 1; k <= steps; k++) {
+        const gy = this.groundAt(cx + (ox * k) / steps, cz + (oz * k) / steps, y + rise);
+        if (gy > y - rise - 1.5) y = gy;
+      }
+      P[i * 3] = ox; P[i * 3 + 1] = y - cy + 0.09; P[i * 3 + 2] = oz;
+    }
+  }
+
+  /**
+   * `follow`: the shape moves with this point (a body stepping in). `aim`: the shape's current facing, read every frame
+   * while the attack winds up, so a swing that tracks its target is drawn where it will land, not where it started.
+   */
+  telegraph(shape: TelegraphShape, pos: THREE.Vector3, yaw: number, duration: number, follow: THREE.Vector3 | null, color = 0xff4a3a, aim: (() => number) | null = null): void {
+    const Lc: number[] = [], K: number[] = [], I: number[] = [];
     const ring = shape.kind === 'ring';
-    const vtx = (lx: number, lz: number, kx: number, ky: number) => {
-      const wx = pos.x + Math.sin(yaw) * lz + Math.cos(yaw) * lx, wz = pos.z + Math.cos(yaw) * lz - Math.sin(yaw) * lx;
-      const gy = this.groundAt(wx, wz, pos.y + 1.2);
-      P.push(wx - pos.x, (gy > pos.y - 3 ? gy : pos.y) - pos.y + 0.09, wz - pos.z); K.push(kx, ky);
-      return P.length / 3 - 1;
-    };
+    const vtx = (lx: number, lz: number, kx: number, ky: number) => { Lc.push(lx, lz); K.push(kx, ky); return Lc.length / 2 - 1; };
     if (shape.kind === 'circle' || shape.kind === 'cone' || shape.kind === 'ring') {
       const r = shape.kind === 'ring' ? shape.r1 : shape.r, half = shape.kind === 'cone' ? shape.angle / 2 : Math.PI;
       const seg = shape.kind === 'cone' ? Math.max(6, Math.round(shape.angle * 6)) : 30, rings = ring ? 1 : 4;
@@ -311,6 +334,8 @@ export class Vfx {
       for (let j = 0; j <= nz; j++) for (const sx of [-1, 1]) vtx(sx * shape.width / 2, (j / nz) * shape.len, j / nz, 0.5);
       for (let j = 0; j < nz; j++) { const a = j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
+    const local = new Float32Array(Lc), P = new Float32Array((local.length / 2) * 3);
+    this.drape(P, local, pos.x, pos.y, pos.z, yaw);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I);
     const mat = new THREE.ShaderMaterial({
@@ -321,7 +346,7 @@ export class Vfx {
     const mesh = new THREE.Mesh(g, mat);
     mesh.position.copy(pos); mesh.frustumCulled = false; mesh.renderOrder = 5;
     this.group.add(mesh);
-    this.decals.push({ mesh, t: 0, dur: Math.max(duration, 0.05), follow, base: pos.clone(), ring, hold: 0.12 });
+    this.decals.push({ mesh, t: 0, dur: Math.max(duration, 0.05), follow, base: pos.clone(), ring, hold: 0.12, local, yaw, aim: shape.kind === 'circle' || ring ? null : aim, cx: pos.x, cz: pos.z });
   }
 
   bolt(a: THREE.Vector3, b: THREE.Vector3, color = 0xbfe8ff, width = 0.12, dur = 0.18): void {
@@ -339,7 +364,20 @@ export class Vfx {
       const u = d.mesh.material as THREE.ShaderMaterial;
       u.uniforms.uK.value = Math.min(1, d.t / d.dur);
       u.uniforms.uOut.value = d.t > d.dur ? Math.min(1, (d.t - d.dur) / d.hold) : 0;
-      if (d.follow) d.mesh.position.set(d.follow.x, d.base.y, d.follow.z);
+      // while it winds up, the shape stays under its owner and turned the way the blow is aimed, laid on the ground afresh
+      if (d.t <= d.dur && (d.follow || d.aim)) {
+        const cx = d.follow ? d.follow.x : d.base.x, cz = d.follow ? d.follow.z : d.base.z;
+        const yaw = d.aim ? d.aim() : d.yaw;
+        if (Math.abs(cx - d.cx) > 0.02 || Math.abs(cz - d.cz) > 0.02 || Math.abs(yaw - d.yaw) > 0.004) {
+          let cy = d.base.y;
+          if (d.follow) { const gy = this.groundAt(cx, cz, d.follow.y + 1.2); if (gy > d.follow.y - 30) cy = gy; }
+          d.cx = cx; d.cz = cz; d.yaw = yaw; d.base.y = cy;
+          const at = d.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+          this.drape(at.array as Float32Array, d.local, cx, cy, cz, yaw);
+          at.needsUpdate = true;
+          d.mesh.position.set(cx, cy, cz);
+        }
+      }
       if (d.t > d.dur + d.hold) { this.group.remove(d.mesh); d.mesh.geometry.dispose(); u.dispose(); this.decals.splice(i, 1); }
     }
     // lightning: re-jitter every frame

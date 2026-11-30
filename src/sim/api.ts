@@ -274,6 +274,8 @@ export interface EnemyState {
   aiT: number;
   /** current attack while ai is windup / attack / recover */
   atk: AttackDef | null;
+  /** where the current attack is aimed (world yaw); turns with the target while a tracking attack winds up */
+  aimYaw: number;
   /** seconds into the current attack (0 at windup start) */
   atkT: number;
   aggro: boolean;
