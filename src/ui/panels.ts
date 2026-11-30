@@ -295,7 +295,16 @@ export class Panels {
     // show the 500 m cube, not the scenery skirt
     const m0 = (-250 - T.origin) / T.cell, m1 = (250 - T.origin) / T.cell;
     x.imageSmoothingEnabled = true;
-    x.drawImage(img, m0, m0, m1 - m0, m1 - m0, ox, oy, size, size);
+    // the charted zone sits in a ruled frame; what lies past its edge shows dimmed, like the margin of a sea chart
+    {
+      const k = size / (m1 - m0);
+      x.fillStyle = lower ? '#080716' : '#122c66'; x.fillRect(0, 0, W, H);
+      x.drawImage(img, ox - m0 * k, oy - m0 * k, img.width * k, img.height * k);
+      x.fillStyle = lower ? 'rgba(8,7,22,0.72)' : 'rgba(14,26,72,0.66)'; x.fillRect(0, 0, W, H);
+      x.drawImage(img, m0, m0, m1 - m0, m1 - m0, ox, oy, size, size);
+      x.strokeStyle = 'rgba(255,224,122,0.85)'; x.lineWidth = 1.5 * dpr; x.strokeRect(ox + 0.75 * dpr, oy + 0.75 * dpr, size - 1.5 * dpr, size - 1.5 * dpr);
+      x.strokeStyle = 'rgba(10,14,40,0.55)'; x.lineWidth = 3 * dpr; x.strokeRect(ox - 1.5 * dpr, oy - 1.5 * dpr, size + 3 * dpr, size + 3 * dpr);
+    }
     const P = (wx: number, wz: number): [number, number] => [ox + ((wx + 250) / 500) * size, oy + ((wz + 250) / 500) * size];
     x.textAlign = 'center';
     for (const pl of PLACES) {
