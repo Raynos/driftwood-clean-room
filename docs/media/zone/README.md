@@ -65,7 +65,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Castaway Camp
 
-![Castaway Camp](castaway-camp.jpg)
+<a href="castaway-camp-p.jpg"><img src="castaway-camp-p.jpg" height="180" alt="Castaway Camp, portrait 402x874"></a> <a href="castaway-camp-l.jpg"><img src="castaway-camp-l.jpg" height="180" alt="Castaway Camp, landscape 874x402"></a> <a href="castaway-camp-d.jpg"><img src="castaway-camp-d.jpg" height="180" alt="Castaway Camp, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero at Castaway Camp on Driftwood Isle: the striped market awning, the kettle frame over the fire, Nana Koa under her quest marker and the camp's tents and stalls, the island's grassy hill behind.
 - **Where:** Castaway Camp (-70, 103), the start of the game; main quest Washed Ashore.
@@ -73,7 +75,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Driftwood Isle from the lookout
 
-![Driftwood Isle from the lookout](driftwood-isle-from-the-lookout.jpg)
+<a href="driftwood-isle-from-the-lookout-p.jpg"><img src="driftwood-isle-from-the-lookout-p.jpg" height="180" alt="Driftwood Isle from the lookout, portrait 402x874"></a> <a href="driftwood-isle-from-the-lookout-l.jpg"><img src="driftwood-isle-from-the-lookout-l.jpg" height="180" alt="Driftwood Isle from the lookout, landscape 874x402"></a> <a href="driftwood-isle-from-the-lookout-d.jpg"><img src="driftwood-isle-from-the-lookout-d.jpg" height="180" alt="Driftwood Isle from the lookout, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on the Driftwood lookout, the crow's nest salvaged from the wreck, looking down over the jungle, the beach and the zipline cables; the 'Take in the view' prompt is the vista collectible.
 - **Where:** The Driftwood lookout (-93, 80), y 15; main quest A Boat of Your Own.
@@ -81,7 +85,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The beach where you wash up
 
-![The beach where you wash up](driftwood-beach.jpg)
+<a href="driftwood-beach-p.jpg"><img src="driftwood-beach-p.jpg" height="180" alt="The beach where you wash up, portrait 402x874"></a> <a href="driftwood-beach-l.jpg"><img src="driftwood-beach-l.jpg" height="180" alt="The beach where you wash up, landscape 874x402"></a> <a href="driftwood-beach-d.jpg"><img src="driftwood-beach-d.jpg" height="180" alt="The beach where you wash up, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero at the water's edge on the south beach of Driftwood Isle, turquoise shallows and white foam running out to the open sea.
 - **Where:** South beach of Driftwood Isle (-58, 128).
@@ -89,7 +95,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Stepping Sands at high water
 
-![The Stepping Sands at high water](stepping-sands-high.jpg)
+<a href="stepping-sands-high-p.jpg"><img src="stepping-sands-high-p.jpg" height="180" alt="The Stepping Sands at high water, portrait 402x874"></a> <a href="stepping-sands-high-l.jpg"><img src="stepping-sands-high-l.jpg" height="180" alt="The Stepping Sands at high water, landscape 874x402"></a> <a href="stepping-sands-high-d.jpg"><img src="stepping-sands-high-d.jpg" height="180" alt="The Stepping Sands at high water, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Stepping Sands at high water: the bars are under a sheet of turquoise water, the Marigold's wreck and Wrecker's Teeth behind, Stiltwick on the horizon.
 - **Where:** The Stepping Sands (-131, 74), tide phase 0.05 (high).
@@ -97,7 +105,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Stepping Sands at low water
 
-![The Stepping Sands at low water](stepping-sands-low.jpg)
+<a href="stepping-sands-low-p.jpg"><img src="stepping-sands-low-p.jpg" height="180" alt="The Stepping Sands at low water, portrait 402x874"></a> <a href="stepping-sands-low-l.jpg"><img src="stepping-sands-low-l.jpg" height="180" alt="The Stepping Sands at low water, landscape 874x402"></a> <a href="stepping-sands-low-d.jpg"><img src="stepping-sands-low-d.jpg" height="180" alt="The Stepping Sands at low water, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The same lens at low water: the sea has drained off the reef and the sandbars stand bare, a walkable road of sand out toward the Marigold.
 - **Where:** The Stepping Sands (-131, 74), tide phase 0.5 (fully low).
@@ -105,7 +115,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Wrecker's Teeth and the Marigold
 
-![Wrecker's Teeth and the Marigold](wreckers-teeth.jpg)
+<a href="wreckers-teeth-p.jpg"><img src="wreckers-teeth-p.jpg" height="180" alt="Wrecker's Teeth and the Marigold, portrait 402x874"></a> <a href="wreckers-teeth-l.jpg"><img src="wreckers-teeth-l.jpg" height="180" alt="Wrecker's Teeth and the Marigold, landscape 874x402"></a> <a href="wreckers-teeth-d.jpg"><img src="wreckers-teeth-d.jpg" height="180" alt="Wrecker's Teeth and the Marigold, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Wrecker's Teeth at high water: the Marigold lies broken on the reef among dark rock teeth, the Stepping Sands behind her and Stiltwick on its stacks on the horizon.
 - **Where:** Wrecker's Teeth (-172, 52), seen from the north-east.
@@ -113,7 +125,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Marigold bared at low tide
 
-![The Marigold bared at low tide](marigold-low-tide.jpg)
+<a href="marigold-low-tide-p.jpg"><img src="marigold-low-tide-p.jpg" height="180" alt="The Marigold bared at low tide, portrait 402x874"></a> <a href="marigold-low-tide-l.jpg"><img src="marigold-low-tide-l.jpg" height="180" alt="The Marigold bared at low tide, landscape 874x402"></a> <a href="marigold-low-tide-d.jpg"><img src="marigold-low-tide-d.jpg" height="180" alt="The Marigold bared at low tide, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Marigold bared at low tide: her broken hull lies on dry sand, cargo spilled along the path through her ribs, the quest marker on the hold.
 - **Where:** The Marigold (-172, 52) at low tide; main quest Low Tide at the Marigold, 'Walk into the Marigold while the sea is out'.
@@ -121,7 +135,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Stiltwick on its sea stacks
 
-![Stiltwick on its sea stacks](stiltwick.jpg)
+<a href="stiltwick-p.jpg"><img src="stiltwick-p.jpg" height="180" alt="Stiltwick on its sea stacks, portrait 402x874"></a> <a href="stiltwick-l.jpg"><img src="stiltwick-l.jpg" height="180" alt="Stiltwick on its sea stacks, landscape 874x402"></a> <a href="stiltwick-d.jpg"><img src="stiltwick-d.jpg" height="180" alt="Stiltwick on its sea stacks, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Stiltwick from the sea: stilt houses on sea stacks joined by boardwalks and rope bridges, Granny Wren's prompt at the landing.
 - **Where:** Stiltwick (-222, -4), the west edge island.
@@ -129,7 +145,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## On the Stiltwick boardwalks
 
-![On the Stiltwick boardwalks](stiltwick-boardwalk.jpg)
+<a href="stiltwick-boardwalk-p.jpg"><img src="stiltwick-boardwalk-p.jpg" height="180" alt="On the Stiltwick boardwalks, portrait 402x874"></a> <a href="stiltwick-boardwalk-l.jpg"><img src="stiltwick-boardwalk-l.jpg" height="180" alt="On the Stiltwick boardwalks, landscape 874x402"></a> <a href="stiltwick-boardwalk-d.jpg"><img src="stiltwick-boardwalk-d.jpg" height="180" alt="On the Stiltwick boardwalks, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on the Stiltwick landing among the long houses, bunting strung overhead, a message bottle's 'Read' prompt beside her.
 - **Where:** Stiltwick landing (-214, -10).
@@ -137,7 +155,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Lighthouse Rock
 
-![Lighthouse Rock](lighthouse-rock.jpg)
+<a href="lighthouse-rock-p.jpg"><img src="lighthouse-rock-p.jpg" height="180" alt="Lighthouse Rock, portrait 402x874"></a> <a href="lighthouse-rock-l.jpg"><img src="lighthouse-rock-l.jpg" height="180" alt="Lighthouse Rock, landscape 874x402"></a> <a href="lighthouse-rock-d.jpg"><img src="lighthouse-rock-d.jpg" height="180" alt="Lighthouse Rock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Lighthouse Rock under a rain squall: the red-and-white lighthouse on its cliff, the keeper's cottage, the Lighthouse zipline cable running down; Stormwatch's spire stands far off in the rain.
 - **Where:** Lighthouse Rock (-125, -115) by day; main quest The Dark Lamp.
@@ -145,7 +165,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The keeper's cottage at the top of the rock
 
-![The keeper's cottage at the top of the rock](lighthouse-top.jpg)
+<a href="lighthouse-top-p.jpg"><img src="lighthouse-top-p.jpg" height="180" alt="The keeper's cottage at the top of the rock, portrait 402x874"></a> <a href="lighthouse-top-l.jpg"><img src="lighthouse-top-l.jpg" height="180" alt="The keeper's cottage at the top of the rock, landscape 874x402"></a> <a href="lighthouse-top-d.jpg"><img src="lighthouse-top-d.jpg" height="180" alt="The keeper's cottage at the top of the rock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on the grassy top of Lighthouse Rock, the foot of the tower and the cottage just ahead, flowers and boulders on the slope.
 - **Where:** The top of Lighthouse Rock (-116, -124), y 22; main quest 'Find Keeper Fitch at the top of the rock'.
@@ -153,7 +175,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Gullwing Shoals
 
-![Gullwing Shoals](gullwing-shoals.jpg)
+<a href="gullwing-shoals-p.jpg"><img src="gullwing-shoals-p.jpg" height="180" alt="Gullwing Shoals, portrait 402x874"></a> <a href="gullwing-shoals-l.jpg"><img src="gullwing-shoals-l.jpg" height="180" alt="Gullwing Shoals, landscape 874x402"></a> <a href="gullwing-shoals-d.jpg"><img src="gullwing-shoals-d.jpg" height="180" alt="Gullwing Shoals, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: Gullwing Shoals from above: a ring of reef and a sandbar in clear water with the hero small on it; a green cliffed island fills the top of the frame and the shoals themselves read as plain shallows.
 - **Where:** Gullwing Shoals (-68, -48).
@@ -161,7 +185,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Port Barnacle from the harbour
 
-![Port Barnacle from the harbour](port-barnacle.jpg)
+<a href="port-barnacle-p.jpg"><img src="port-barnacle-p.jpg" height="180" alt="Port Barnacle from the harbour, portrait 402x874"></a> <a href="port-barnacle-l.jpg"><img src="port-barnacle-l.jpg" height="180" alt="Port Barnacle from the harbour, landscape 874x402"></a> <a href="port-barnacle-d.jpg"><img src="port-barnacle-d.jpg" height="180" alt="Port Barnacle from the harbour, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Port Barnacle from over the harbour: the quay and market awnings below, the grand stair, the upper town's tall houses, the clock tower and the north gate's arch at the top.
 - **Where:** Port Barnacle (0, -214), the north edge island; main quest The Grinning Gull.
@@ -169,7 +195,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The quay and market at Port Barnacle
 
-![The quay and market at Port Barnacle](port-barnacle-quay.jpg)
+<a href="port-barnacle-quay-p.jpg"><img src="port-barnacle-quay-p.jpg" height="180" alt="The quay and market at Port Barnacle, portrait 402x874"></a> <a href="port-barnacle-quay-l.jpg"><img src="port-barnacle-quay-l.jpg" height="180" alt="The quay and market at Port Barnacle, landscape 874x402"></a> <a href="port-barnacle-quay-d.jpg"><img src="port-barnacle-quay-d.jpg" height="180" alt="The quay and market at Port Barnacle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on Port Barnacle's quay, the market stalls and harbour row houses ahead, the stair to the upper town behind them.
 - **Where:** Port Barnacle quay (4, -184).
@@ -177,7 +205,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The upper town and the Soggy Biscuit
 
-![The upper town and the Soggy Biscuit](port-upper-town.jpg)
+<a href="port-upper-town-p.jpg"><img src="port-upper-town-p.jpg" height="180" alt="The upper town and the Soggy Biscuit, portrait 402x874"></a> <a href="port-upper-town-l.jpg"><img src="port-upper-town-l.jpg" height="180" alt="The upper town and the Soggy Biscuit, landscape 874x402"></a> <a href="port-upper-town-d.jpg"><img src="port-upper-town-d.jpg" height="180" alt="The upper town and the Soggy Biscuit, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero in the upper town's plaza: the fountain, tall houses with coloured roofs, the arch of the gate behind.
 - **Where:** Port Barnacle upper town (-4, -212), y 9.
@@ -185,7 +215,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The north gate: the road off the edge of the world
 
-![The north gate: the road off the edge of the world](port-north-gate.jpg)
+<a href="port-north-gate-p.jpg"><img src="port-north-gate-p.jpg" height="180" alt="The north gate: the road off the edge of the world, portrait 402x874"></a> <a href="port-north-gate-l.jpg"><img src="port-north-gate-l.jpg" height="180" alt="The north gate: the road off the edge of the world, landscape 874x402"></a> <a href="port-north-gate-d.jpg"><img src="port-north-gate-d.jpg" height="180" alt="The north gate: the road off the edge of the world, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero under the north gate's arch, the road running on off the edge of the world.
 - **Where:** Port Barnacle north gate (0, -236), y 14.
@@ -193,7 +225,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Cutthroat Point
 
-![Cutthroat Point](cutthroat-point.jpg)
+<a href="cutthroat-point-p.jpg"><img src="cutthroat-point-p.jpg" height="180" alt="Cutthroat Point, portrait 402x874"></a> <a href="cutthroat-point-l.jpg"><img src="cutthroat-point-l.jpg" height="180" alt="Cutthroat Point, landscape 874x402"></a> <a href="cutthroat-point-d.jpg"><img src="cutthroat-point-d.jpg" height="180" alt="Cutthroat Point, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Cutthroat Point: a rocky headland east of the port in shallow turquoise water, the hero small on its beach, Port Barnacle's roofs at the top left.
 - **Where:** Cutthroat Point (44, -204).
@@ -201,7 +235,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Turtle Rock
 
-![Turtle Rock](turtle-rock.jpg)
+<a href="turtle-rock-p.jpg"><img src="turtle-rock-p.jpg" height="180" alt="Turtle Rock, portrait 402x874"></a> <a href="turtle-rock-l.jpg"><img src="turtle-rock-l.jpg" height="180" alt="Turtle Rock, landscape 874x402"></a> <a href="turtle-rock-d.jpg"><img src="turtle-rock-d.jpg" height="180" alt="Turtle Rock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Turtle Rock: a small green-topped islet in the shallows, the hero on its crown, Port Barnacle across the water.
 - **Where:** Turtle Rock (32, -128).
@@ -209,7 +245,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Crown Stones
 
-![The Crown Stones](crown-stones.jpg)
+<a href="crown-stones-p.jpg"><img src="crown-stones-p.jpg" height="180" alt="The Crown Stones, portrait 402x874"></a> <a href="crown-stones-l.jpg"><img src="crown-stones-l.jpg" height="180" alt="The Crown Stones, landscape 874x402"></a> <a href="crown-stones-d.jpg"><img src="crown-stones-d.jpg" height="180" alt="The Crown Stones, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Crown Stones over open sea: the standing stones with their lit runes, the Grinning Gull pirate ship sailing between them, Port Barnacle beyond.
 - **Where:** The Crown Stones (0, 0), seen from the south; main quest The Grinning Gull.
@@ -217,7 +255,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Skull Cove
 
-![Skull Cove](skull-cove.jpg)
+<a href="skull-cove-p.jpg"><img src="skull-cove-p.jpg" height="180" alt="Skull Cove, portrait 402x874"></a> <a href="skull-cove-l.jpg"><img src="skull-cove-l.jpg" height="180" alt="Skull Cove, landscape 874x402"></a> <a href="skull-cove-d.jpg"><img src="skull-cove-d.jpg" height="180" alt="Skull Cove, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Skull Cove: the carved skull rock, the corsairs' palisade camp with its black flag and crates, a jetty, Port Barnacle on the horizon.
 - **Where:** Skull Cove (95, -68).
@@ -225,7 +265,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Maelstrom from its rim
 
-![The Maelstrom from its rim](the-maelstrom.jpg)
+<a href="the-maelstrom-p.jpg"><img src="the-maelstrom-p.jpg" height="180" alt="The Maelstrom from its rim, portrait 402x874"></a> <a href="the-maelstrom-l.jpg"><img src="the-maelstrom-l.jpg" height="180" alt="The Maelstrom from its rim, landscape 874x402"></a> <a href="the-maelstrom-d.jpg"><img src="the-maelstrom-d.jpg" height="180" alt="The Maelstrom from its rim, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Maelstrom from its rim: a funnel of white-streaked water spinning down out of sight in the open sea, Skull Cove behind.
 - **Where:** The Maelstrom (140, -145); main quest Into the Maelstrom.
@@ -233,7 +275,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Emberpeak from the sea
 
-![Emberpeak from the sea](emberpeak.jpg)
+<a href="emberpeak-p.jpg"><img src="emberpeak-p.jpg" height="180" alt="Emberpeak from the sea, portrait 402x874"></a> <a href="emberpeak-l.jpg"><img src="emberpeak-l.jpg" height="180" alt="Emberpeak from the sea, landscape 874x402"></a> <a href="emberpeak-d.jpg"><img src="emberpeak-d.jpg" height="180" alt="Emberpeak from the sea, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: Emberpeak from the sea: the smoking volcano's flank with its lava seams rises out of the frame; the summit is cut off even from 200 m away.
 - **Where:** Emberpeak (212, 5), the east edge island, from the west.
@@ -241,7 +285,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Emberpeak landing and the pilgrim stair
 
-![The Emberpeak landing and the pilgrim stair](emberpeak-landing.jpg)
+<a href="emberpeak-landing-p.jpg"><img src="emberpeak-landing-p.jpg" height="180" alt="The Emberpeak landing and the pilgrim stair, portrait 402x874"></a> <a href="emberpeak-landing-l.jpg"><img src="emberpeak-landing-l.jpg" height="180" alt="The Emberpeak landing and the pilgrim stair, landscape 874x402"></a> <a href="emberpeak-landing-d.jpg"><img src="emberpeak-landing-d.jpg" height="180" alt="The Emberpeak landing and the pilgrim stair, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Emberpeak landing: the charred dock, warning banners and the pilgrim stair climbing the black slope, a lava seam beside it.
 - **Where:** Emberpeak landing (150, 22).
@@ -249,7 +295,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Halo Atoll
 
-![Halo Atoll](halo-atoll.jpg)
+<a href="halo-atoll-p.jpg"><img src="halo-atoll-p.jpg" height="180" alt="Halo Atoll, portrait 402x874"></a> <a href="halo-atoll-l.jpg"><img src="halo-atoll-l.jpg" height="180" alt="Halo Atoll, landscape 874x402"></a> <a href="halo-atoll-d.jpg"><img src="halo-atoll-d.jpg" height="180" alt="Halo Atoll, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Halo Atoll: a ring of sand and palms around a bright lagoon, the white bell platform on its islet in the middle, the Crown Stones and the lighthouse beyond.
 - **Where:** Halo Atoll (70, 105); main quest The Ray in the Net.
@@ -257,7 +305,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Twin Palms
 
-![Twin Palms](twin-palms.jpg)
+<a href="twin-palms-p.jpg"><img src="twin-palms-p.jpg" height="180" alt="Twin Palms, portrait 402x874"></a> <a href="twin-palms-l.jpg"><img src="twin-palms-l.jpg" height="180" alt="Twin Palms, landscape 874x402"></a> <a href="twin-palms-d.jpg"><img src="twin-palms-d.jpg" height="180" alt="Twin Palms, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on Twin Palms: two palms, the red hammock between them, the zipline from the Driftwood lookout landing behind.
 - **Where:** Twin Palms (-8, 128).
@@ -265,7 +315,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Mossback Isle
 
-![Mossback Isle](mossback-isle.jpg)
+<a href="mossback-isle-p.jpg"><img src="mossback-isle-p.jpg" height="180" alt="Mossback Isle, portrait 402x874"></a> <a href="mossback-isle-l.jpg"><img src="mossback-isle-l.jpg" height="180" alt="Mossback Isle, landscape 874x402"></a> <a href="mossback-isle-d.jpg"><img src="mossback-isle-d.jpg" height="180" alt="Mossback Isle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Mossback Isle from the sea: jungle on steep green peaks, the ruined temple on the plateau, the explorers' camp at the landing.
 - **Where:** Mossback Isle (-5, 208), the south edge island.
@@ -273,7 +325,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The ruins on Mossback
 
-![The ruins on Mossback](mossback-ruins.jpg)
+<a href="mossback-ruins-p.jpg"><img src="mossback-ruins-p.jpg" height="180" alt="The ruins on Mossback, portrait 402x874"></a> <a href="mossback-ruins-l.jpg"><img src="mossback-ruins-l.jpg" height="180" alt="The ruins on Mossback, landscape 874x402"></a> <a href="mossback-ruins-d.jpg"><img src="mossback-ruins-d.jpg" height="180" alt="The ruins on Mossback, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero among the ruins on Mossback: a broken colonnade, jungle trees and a glow inside the shrine above.
 - **Where:** Mossback ruins (-6, 190), y 16.
@@ -281,7 +335,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Stormwatch, where the storms are born
 
-![Stormwatch, where the storms are born](stormwatch.jpg)
+<a href="stormwatch-p.jpg"><img src="stormwatch-p.jpg" height="180" alt="Stormwatch, where the storms are born, portrait 402x874"></a> <a href="stormwatch-l.jpg"><img src="stormwatch-l.jpg" height="180" alt="Stormwatch, where the storms are born, landscape 874x402"></a> <a href="stormwatch-d.jpg"><img src="stormwatch-d.jpg" height="180" alt="Stormwatch, where the storms are born, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Stormwatch: the dark lightning spire with its copper crown on a small rock, rain falling around it even on a clear day.
 - **Where:** Stormwatch (-212, -212), the north-west corner.
@@ -289,7 +345,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Kraken's Teeth
 
-![Kraken's Teeth](krakens-teeth.jpg)
+<a href="krakens-teeth-p.jpg"><img src="krakens-teeth-p.jpg" height="180" alt="Kraken's Teeth, portrait 402x874"></a> <a href="krakens-teeth-l.jpg"><img src="krakens-teeth-l.jpg" height="180" alt="Kraken's Teeth, landscape 874x402"></a> <a href="krakens-teeth-d.jpg"><img src="krakens-teeth-d.jpg" height="180" alt="Kraken's Teeth, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kraken's Teeth: a black rock with the broken masts of three ships sticking up around it.
 - **Where:** Kraken's Teeth (212, -214), the north-east corner.
@@ -297,7 +355,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Last Light
 
-![Last Light](last-light.jpg)
+<a href="last-light-p.jpg"><img src="last-light-p.jpg" height="180" alt="Last Light, portrait 402x874"></a> <a href="last-light-l.jpg"><img src="last-light-l.jpg" height="180" alt="Last Light, landscape 874x402"></a> <a href="last-light-d.jpg"><img src="last-light-d.jpg" height="180" alt="Last Light, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Last Light: a bell tower with a lit brazier on a small rock in the south-east corner.
 - **Where:** Last Light (224, 224).
@@ -305,7 +365,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Hermit's Islet
 
-![Hermit's Islet](hermits-islet.jpg)
+<a href="hermits-islet-p.jpg"><img src="hermits-islet-p.jpg" height="180" alt="Hermit's Islet, portrait 402x874"></a> <a href="hermits-islet-l.jpg"><img src="hermits-islet-l.jpg" height="180" alt="Hermit's Islet, landscape 874x402"></a> <a href="hermits-islet-d.jpg"><img src="hermits-islet-d.jpg" height="180" alt="Hermit's Islet, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on Hermit's Islet, Gus's half-a-rowboat shack and Gerald's pen on the sand behind.
 - **Where:** Hermit's Islet (-208, 198), the south-west corner.
@@ -313,7 +375,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Open sea under the ringed planet
 
-![Open sea under the ringed planet](open-sea.jpg)
+<a href="open-sea-p.jpg"><img src="open-sea-p.jpg" height="180" alt="Open sea under the ringed planet, portrait 402x874"></a> <a href="open-sea-l.jpg"><img src="open-sea-l.jpg" height="180" alt="Open sea under the ringed planet, landscape 874x402"></a> <a href="open-sea-d.jpg"><img src="open-sea-d.jpg" height="180" alt="Open sea under the ringed planet, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero sailing the Sandpiper north across open sea between the Crown Stones toward the port, the HUD in sailing mode.
 - **Where:** Open sea near (-40, 30), heading north.
@@ -321,7 +385,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Castaway Camp at night
 
-![Castaway Camp at night](night-camp.jpg)
+<a href="night-camp-p.jpg"><img src="night-camp-p.jpg" height="180" alt="Castaway Camp at night, portrait 402x874"></a> <a href="night-camp-l.jpg"><img src="night-camp-l.jpg" height="180" alt="Castaway Camp at night, landscape 874x402"></a> <a href="night-camp-d.jpg"><img src="night-camp-d.jpg" height="180" alt="Castaway Camp at night, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Castaway Camp at night: blue moonlit sand, the fire and lanterns glowing warm, stars over the hill.
 - **Where:** Castaway Camp (-70, 103) at 22:00.
@@ -329,7 +395,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Port Barnacle at night
 
-![Port Barnacle at night](night-port.jpg)
+<a href="night-port-p.jpg"><img src="night-port-p.jpg" height="180" alt="Port Barnacle at night, portrait 402x874"></a> <a href="night-port-l.jpg"><img src="night-port-l.jpg" height="180" alt="Port Barnacle at night, landscape 874x402"></a> <a href="night-port-d.jpg"><img src="night-port-d.jpg" height="180" alt="Port Barnacle at night, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Port Barnacle at night: lit windows and lamps along the quay and plaza, the town under a starry sky.
 - **Where:** Port Barnacle (0, -214) at 22:00.
@@ -337,7 +405,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The lighthouse lit at night
 
-![The lighthouse lit at night](night-lighthouse.jpg)
+<a href="night-lighthouse-p.jpg"><img src="night-lighthouse-p.jpg" height="180" alt="The lighthouse lit at night, portrait 402x874"></a> <a href="night-lighthouse-l.jpg"><img src="night-lighthouse-l.jpg" height="180" alt="The lighthouse lit at night, landscape 874x402"></a> <a href="night-lighthouse-d.jpg"><img src="night-lighthouse-d.jpg" height="180" alt="The lighthouse lit at night, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The lighthouse lit at night: the lamp burns at the top of the tower, rain and stars over Lighthouse Rock.
 - **Where:** Lighthouse Rock (-125, -135) at 23:00, after Light the Lamp.
@@ -345,7 +415,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Sunset over the sea
 
-![Sunset over the sea](dusk-sea.jpg)
+<a href="dusk-sea-p.jpg"><img src="dusk-sea-p.jpg" height="180" alt="Sunset over the sea, portrait 402x874"></a> <a href="dusk-sea-l.jpg"><img src="dusk-sea-l.jpg" height="180" alt="Sunset over the sea, landscape 874x402"></a> <a href="dusk-sea-d.jpg"><img src="dusk-sea-d.jpg" height="180" alt="Sunset over the sea, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Sunset over the sea: the hero sails west into a pink and gold sky, the Crown Stones and a distant island in silhouette.
 - **Where:** Open sea near (-40, 30), heading west at 18:36.
@@ -353,7 +425,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## A storm front at sea
 
-![A storm front at sea](storm-at-sea.jpg)
+<a href="storm-at-sea-p.jpg"><img src="storm-at-sea-p.jpg" height="180" alt="A storm front at sea, portrait 402x874"></a> <a href="storm-at-sea-l.jpg"><img src="storm-at-sea-l.jpg" height="180" alt="A storm front at sea, landscape 874x402"></a> <a href="storm-at-sea-d.jpg"><img src="storm-at-sea-d.jpg" height="180" alt="A storm front at sea, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A storm front at sea: the Sandpiper under rain, dark sky, foam on the swell, the Crown Stones grey behind.
 - **Where:** Open sea near (-40, 30), a storm front staged over it.
@@ -361,7 +435,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Stormwatch in a storm
 
-![Stormwatch in a storm](storm-stormwatch.jpg)
+<a href="storm-stormwatch-p.jpg"><img src="storm-stormwatch-p.jpg" height="180" alt="Stormwatch in a storm, portrait 402x874"></a> <a href="storm-stormwatch-l.jpg"><img src="storm-stormwatch-l.jpg" height="180" alt="Stormwatch in a storm, landscape 874x402"></a> <a href="storm-stormwatch-d.jpg"><img src="storm-stormwatch-d.jpg" height="180" alt="Stormwatch in a storm, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Stormwatch in a full storm: heavy rain sheets and dark cloud around the spire.
 - **Where:** Stormwatch (-212, -212), a storm front staged over it.
@@ -369,7 +445,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Coral Gardens
 
-![The Coral Gardens](coral-gardens.jpg)
+<a href="coral-gardens-p.jpg"><img src="coral-gardens-p.jpg" height="180" alt="The Coral Gardens, portrait 402x874"></a> <a href="coral-gardens-l.jpg"><img src="coral-gardens-l.jpg" height="180" alt="The Coral Gardens, landscape 874x402"></a> <a href="coral-gardens-d.jpg"><img src="coral-gardens-d.jpg" height="180" alt="The Coral Gardens, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero swimming in the Coral Gardens: sunlit water, coral fans and rocks on the sand, a fish passing below.
 - **Where:** The Coral Gardens around Halo Atoll, (119, -10, 79); main quest The Ray in the Net.
@@ -377,7 +455,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Kelpwood Shelf
 
-![The Kelpwood Shelf](kelp-shelf.jpg)
+<a href="kelp-shelf-p.jpg"><img src="kelp-shelf-p.jpg" height="180" alt="The Kelpwood Shelf, portrait 402x874"></a> <a href="kelp-shelf-l.jpg"><img src="kelp-shelf-l.jpg" height="180" alt="The Kelpwood Shelf, landscape 874x402"></a> <a href="kelp-shelf-d.jpg"><img src="kelp-shelf-d.jpg" height="180" alt="The Kelpwood Shelf, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero diving over the Kelpwood Shelf, the deep blue dropping away under her toward the Trench's rock wall.
 - **Where:** Kelpwood Shelf (127, -26, 147).
@@ -385,7 +465,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Down into the Trench
 
-![Down into the Trench](the-trench.jpg)
+<a href="the-trench-p.jpg"><img src="the-trench-p.jpg" height="180" alt="Down into the Trench, portrait 402x874"></a> <a href="the-trench-l.jpg"><img src="the-trench-l.jpg" height="180" alt="Down into the Trench, landscape 874x402"></a> <a href="the-trench-d.jpg"><img src="the-trench-d.jpg" height="180" alt="Down into the Trench, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Looking straight down the Trench: a slot of blue water narrowing between rock walls, glowing specks far below.
 - **Where:** The Trench (160, 165), from y -58.
@@ -393,7 +475,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The floor of the sea, seen from above
 
-![The floor of the sea, seen from above](sea-floor-ceiling.jpg)
+<a href="sea-floor-ceiling-p.jpg"><img src="sea-floor-ceiling-p.jpg" height="180" alt="The floor of the sea, seen from above, portrait 402x874"></a> <a href="sea-floor-ceiling-l.jpg"><img src="sea-floor-ceiling-l.jpg" height="180" alt="The floor of the sea, seen from above, landscape 874x402"></a> <a href="sea-floor-ceiling-d.jpg"><img src="sea-floor-ceiling-d.jpg" height="180" alt="The floor of the sea, seen from above, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: the floor of the sea from above: under the water the ceiling of the Dry Deep shows as a dim surface lit by specks of light; it reads as murky.
 - **Where:** Open water near (-30, -40, 60), above the ceiling at y -80; main quest The Floor of the Sea.
@@ -401,7 +485,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Lanternroot
 
-![Lanternroot](lanternroot.jpg)
+<a href="lanternroot-p.jpg"><img src="lanternroot-p.jpg" height="180" alt="Lanternroot, portrait 402x874"></a> <a href="lanternroot-l.jpg"><img src="lanternroot-l.jpg" height="180" alt="Lanternroot, landscape 874x402"></a> <a href="lanternroot-d.jpg"><img src="lanternroot-d.jpg" height="180" alt="Lanternroot, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Lanternroot from above: the Glimmerfolk village round its rune-ringed plaza, mushroom houses and lanterns hung on vines, the island's roots and the water ceiling overhead.
 - **Where:** Lanternroot (-80, 95), y -168, under Driftwood Isle; main quest Three Lanterns.
@@ -409,7 +495,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The plaza at Lanternroot
 
-![The plaza at Lanternroot](lanternroot-plaza.jpg)
+<a href="lanternroot-plaza-p.jpg"><img src="lanternroot-plaza-p.jpg" height="180" alt="The plaza at Lanternroot, portrait 402x874"></a> <a href="lanternroot-plaza-l.jpg"><img src="lanternroot-plaza-l.jpg" height="180" alt="The plaza at Lanternroot, landscape 874x402"></a> <a href="lanternroot-plaza-d.jpg"><img src="lanternroot-plaza-d.jpg" height="180" alt="The plaza at Lanternroot, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero in the Lanternroot plaza: a lamp post, mushroom roofs, glowing vines, waterfalls pouring from the ceiling of the sea.
 - **Where:** Lanternroot plaza (-74, 110), y -168.
@@ -417,7 +505,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The ceiling of the sea from below
 
-![The ceiling of the sea from below](dry-deep-ceiling.jpg)
+<a href="dry-deep-ceiling-p.jpg"><img src="dry-deep-ceiling-p.jpg" height="180" alt="The ceiling of the sea from below, portrait 402x874"></a> <a href="dry-deep-ceiling-l.jpg"><img src="dry-deep-ceiling-l.jpg" height="180" alt="The ceiling of the sea from below, landscape 874x402"></a> <a href="dry-deep-ceiling-d.jpg"><img src="dry-deep-ceiling-d.jpg" height="180" alt="The ceiling of the sea from below, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Looking up from the Dry Deep: the ceiling of the sea as a sheet of rippling light, an island's root hanging through it.
 - **Where:** Under Driftwood Isle (-46, 46), y about -190, looking up.
@@ -425,7 +515,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Shell Dunes
 
-![The Shell Dunes](shell-dunes.jpg)
+<a href="shell-dunes-p.jpg"><img src="shell-dunes-p.jpg" height="180" alt="The Shell Dunes, portrait 402x874"></a> <a href="shell-dunes-l.jpg"><img src="shell-dunes-l.jpg" height="180" alt="The Shell Dunes, landscape 874x402"></a> <a href="shell-dunes-d.jpg"><img src="shell-dunes-d.jpg" height="180" alt="The Shell Dunes, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Shell Dunes: pale dunes and giant shells, a lantern pavilion on a rise, a 'Light Dune Lantern' prompt, falls of water behind.
 - **Where:** The Shell Dunes (-15, 170), y -188; main quest Three Lanterns.
@@ -433,7 +525,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Glasswater Falls
 
-![Glasswater Falls](glasswater-falls.jpg)
+<a href="glasswater-falls-p.jpg"><img src="glasswater-falls-p.jpg" height="180" alt="Glasswater Falls, portrait 402x874"></a> <a href="glasswater-falls-l.jpg"><img src="glasswater-falls-l.jpg" height="180" alt="Glasswater Falls, landscape 874x402"></a> <a href="glasswater-falls-d.jpg"><img src="glasswater-falls-d.jpg" height="180" alt="Glasswater Falls, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Glasswater Falls: columns of sea pouring down from the ceiling into pools, a domed lantern pavilion between them, a cache prompt.
 - **Where:** Glasswater Falls (-150, -20), y -211.
@@ -441,7 +535,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Standing Kelp
 
-![The Standing Kelp](standing-kelp.jpg)
+<a href="standing-kelp-p.jpg"><img src="standing-kelp-p.jpg" height="180" alt="The Standing Kelp, portrait 402x874"></a> <a href="standing-kelp-l.jpg"><img src="standing-kelp-l.jpg" height="180" alt="The Standing Kelp, landscape 874x402"></a> <a href="standing-kelp-d.jpg"><img src="standing-kelp-d.jpg" height="180" alt="The Standing Kelp, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero in the Standing Kelp: tall kelp stems with glowing pods, green fronds and lights all around.
 - **Where:** The Standing Kelp (-124, -124), y -205.
@@ -449,7 +545,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Drowned Fleet
 
-![The Drowned Fleet](drowned-fleet.jpg)
+<a href="drowned-fleet-p.jpg"><img src="drowned-fleet-p.jpg" height="180" alt="The Drowned Fleet, portrait 402x874"></a> <a href="drowned-fleet-l.jpg"><img src="drowned-fleet-l.jpg" height="180" alt="The Drowned Fleet, landscape 874x402"></a> <a href="drowned-fleet-d.jpg"><img src="drowned-fleet-d.jpg" height="180" alt="The Drowned Fleet, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero among the Drowned Fleet: a wrecked hull on its side, spars and planks lit by glowing edges.
 - **Where:** The Drowned Fleet (8, -88), y -202.
@@ -457,7 +555,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Maelstrom Keep inside its wall of water
 
-![Maelstrom Keep inside its wall of water](maelstrom-keep.jpg)
+<a href="maelstrom-keep-p.jpg"><img src="maelstrom-keep-p.jpg" height="180" alt="Maelstrom Keep inside its wall of water, portrait 402x874"></a> <a href="maelstrom-keep-l.jpg"><img src="maelstrom-keep-l.jpg" height="180" alt="Maelstrom Keep inside its wall of water, landscape 874x402"></a> <a href="maelstrom-keep-d.jpg"><img src="maelstrom-keep-d.jpg" height="180" alt="Maelstrom Keep inside its wall of water, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Maelstrom Keep: a storm-lamp tower and the curtain wall, the whirlpool's spinning water streaming overhead; the hero stands under the buttons at the bottom.
 - **Where:** Maelstrom Keep (140, -145), y -120; main quest Into the Maelstrom.
@@ -465,15 +565,19 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Emberroot Forge
 
-![Emberroot Forge](emberroot-forge.jpg)
+<a href="emberroot-forge-p.jpg"><img src="emberroot-forge-p.jpg" height="180" alt="Emberroot Forge, portrait 402x874"></a> <a href="emberroot-forge-l.jpg"><img src="emberroot-forge-l.jpg" height="180" alt="Emberroot Forge, landscape 874x402"></a> <a href="emberroot-forge-d.jpg"><img src="emberroot-forge-d.jpg" height="180" alt="Emberroot Forge, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Emberroot Forge from above: the mountain's root bleeding fire down into the dark, the forge's roof and chimney lit orange at its foot.
-- **Where:** Emberroot Forge (165, 22), y -204, under Emberpeak.
+- **Where:** Emberroot Forge (165, 22), y -204, under Emberpeak. The landscape and desktop takes look from closer in and higher, past a rock that fills the wider frame.
 - **Why:** Smith Brakka's forge, where the Ember Heart is fed (forge() in src/render/sitesDeep.ts; mq11_ember).
 
 ## The Bonefields
 
-![The Bonefields](bonefields.jpg)
+<a href="bonefields-p.jpg"><img src="bonefields-p.jpg" height="180" alt="The Bonefields, portrait 402x874"></a> <a href="bonefields-l.jpg"><img src="bonefields-l.jpg" height="180" alt="The Bonefields, landscape 874x402"></a> <a href="bonefields-d.jpg"><img src="bonefields-d.jpg" height="180" alt="The Bonefields, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Bonefields: the skeleton of a leviathan lying on the pale floor, ribs you can walk under, glow-moss lamps between the bones.
 - **Where:** The Bonefields (75, 60), y -214.
@@ -481,7 +585,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Throne of Tides
 
-![The Throne of Tides](throne-of-tides.jpg)
+<a href="throne-of-tides-p.jpg"><img src="throne-of-tides-p.jpg" height="180" alt="The Throne of Tides, portrait 402x874"></a> <a href="throne-of-tides-l.jpg"><img src="throne-of-tides-l.jpg" height="180" alt="The Throne of Tides, landscape 874x402"></a> <a href="throne-of-tides-d.jpg"><img src="throne-of-tides-d.jpg" height="180" alt="The Throne of Tides, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Throne of Tides: the stepped dais, the fluted shell seat with the crystal sockets, the rune ring and nine pillars under the water ceiling; the 'Set the shards' prompt.
 - **Where:** The Throne of Tides (0, 0), y -212; main quest Crown the Tide.
@@ -489,7 +595,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Anglers' Hollow
 
-![Anglers' Hollow](anglers-hollow.jpg)
+<a href="anglers-hollow-p.jpg"><img src="anglers-hollow-p.jpg" height="180" alt="Anglers' Hollow, portrait 402x874"></a> <a href="anglers-hollow-l.jpg"><img src="anglers-hollow-l.jpg" height="180" alt="Anglers' Hollow, landscape 874x402"></a> <a href="anglers-hollow-d.jpg"><img src="anglers-hollow-d.jpg" height="180" alt="Anglers' Hollow, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Anglers' Hollow: lure stalks glowing pink and white in the dark between steep walls.
 - **Where:** Anglers' Hollow (-195, 195), y -231.
@@ -497,7 +605,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Stormglass Quarry
 
-![Stormglass Quarry](stormglass-quarry.jpg)
+<a href="stormglass-quarry-p.jpg"><img src="stormglass-quarry-p.jpg" height="180" alt="Stormglass Quarry, portrait 402x874"></a> <a href="stormglass-quarry-l.jpg"><img src="stormglass-quarry-l.jpg" height="180" alt="Stormglass Quarry, landscape 874x402"></a> <a href="stormglass-quarry-d.jpg"><img src="stormglass-quarry-d.jpg" height="180" alt="Stormglass Quarry, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero in Stormglass Quarry: frozen bolts of lightning reaching down from the ceiling, blue crystal on the terraces.
 - **Where:** Stormglass Quarry (180, -186), y -226.
@@ -505,7 +615,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Sunken Palace
 
-![The Sunken Palace](sunken-palace.jpg)
+<a href="sunken-palace-p.jpg"><img src="sunken-palace-p.jpg" height="180" alt="The Sunken Palace, portrait 402x874"></a> <a href="sunken-palace-l.jpg"><img src="sunken-palace-l.jpg" height="180" alt="The Sunken Palace, landscape 874x402"></a> <a href="sunken-palace-d.jpg"><img src="sunken-palace-d.jpg" height="180" alt="The Sunken Palace, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: the Sunken Palace floor in the Trench's water: pale tiles, a colonnade and a lit pearl, the hero small at the bottom; dim and blue.
 - **Where:** The Sunken Palace (152, -242, 152); main quest The Drowned Court.

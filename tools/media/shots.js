@@ -4,6 +4,9 @@
 
 /** staging helpers shared by shots.js and clips.js */
 const MS = {
+  // Every helper's options may carry per-view overrides under p, l and d, and
+  // a shot's own `lens: { l: {...}, d: {...} }` is laid over them (runner.js,
+  // M.lens), so a take that frames badly in one view is fixed per view.
   /** yaw facing from (x, z) toward (tx, tz) (body and camera alike) */
   ang(x, z, tx, tz) { return Math.atan2(tx - x, tz - z); },
   /** below the water ceiling: search for ground from here */
@@ -14,6 +17,7 @@ const MS = {
    * and flyers). The game's camera behind, turned by o.turn.
    */
   async fight(M, A, x, z, tx, tz, foes = [], o = {}) {
+    o = M.lens(o);
     A.clear(); A.god(true);
     const yaw = MS.ang(x, z, tx, tz), dx = Math.sin(yaw), dz = Math.cos(yaw);
     const gy = A.place(x, z, yaw, o.y ?? null, o.from ?? 400);
@@ -34,6 +38,7 @@ const MS = {
   },
   /** the hero at (x, z) looking toward (tx, tz), the game's camera behind, no enemies */
   async vista(M, A, x, z, tx, tz, o = {}) {
+    o = M.lens(o);
     if (!o.keepFoes) A.clear();
     const yaw = MS.ang(x, z, tx, tz);
     if (o.swim) A.place(x, z, yaw, A.sea(x, z) - 0.9);
@@ -47,6 +52,7 @@ const MS = {
   },
   /** a fixed lens from pos to at (absolute world points); the hero at o.hero [x, z] */
   async lens(M, A, pos, at, o = {}) {
+    o = M.lens(o);
     if (!o.keepFoes) A.clear();
     if (o.hero) {
       const face = o.face ?? MS.ang(o.hero[0], o.hero[1], pos[0], pos[2]);
@@ -62,6 +68,7 @@ const MS = {
   },
   /** a lens a few metres behind and above the hero at (x, z), looking past them toward (tx, tz) */
   async behind(M, A, x, z, tx, tz, o = {}) {
+    o = M.lens(o);
     if (!o.keepFoes) A.clear();
     const yaw = MS.ang(x, z, tx, tz), dx = Math.sin(yaw), dz = Math.cos(yaw);
     const y = o.swim !== undefined ? o.swim : null;
@@ -76,6 +83,7 @@ const MS = {
   },
   /** the hero at the helm of the Sandpiper at (x, z) heading toward (tx, tz), the game's camera behind */
   async sailing(M, A, x, z, tx, tz, o = {}) {
+    o = M.lens(o);
     A.clear();
     const yaw = MS.ang(x, z, tx, tz);
     A.sail(x, z, yaw);
@@ -88,6 +96,7 @@ const MS = {
   },
   /** a lens over a place: from bearing o.b (radians, 0 = south) at o.k radii out and o.h metres up, looking at its middle */
   async over(M, A, x, z, r, o = {}) {
+    o = M.lens(o);
     const deep = !!o.deep, gy = MS.gy(A, x, z, deep);
     const b = o.b ?? 0.6, d = r * (o.k ?? 1.3), cx = x + Math.sin(b) * d, cz = z + Math.cos(b) * d;
     let cy = gy + (o.h ?? 22);
@@ -100,9 +109,9 @@ const MS = {
   gy(A, x, z, deep = false) { const y = A.ground(x, z, deep ? MS.DEEP : 400) ?? 0; return deep ? y : Math.max(y, A.sea(x, z)); },
 };
 
-/** a zone still: o.q (main quest to reach) / o.step, o.hour, o.weather, o.views; cap [what, where, why] */
+/** a zone still: o.q (main quest to reach) / o.step, o.hour, o.weather, o.lens (per-view camera overrides, see runner.js M.lens); cap [what, where, why] */
 const ZS = (sec, name, title, o, setup, cap) => ({
-  id: sec + '/' + name, title, hour: o.hour, weather: o.weather, views: o.views, detail: o.detail, seed: o.seed, tide: o.tide, tideRun: o.tideRun, hud: o.hud, shake: o.shake, natural: o.natural, keep: o.keep,
+  id: sec + '/' + name, title, hour: o.hour, weather: o.weather, views: o.views, single: o.single, lens: o.lens, detail: o.detail, seed: o.seed, tide: o.tide, tideRun: o.tideRun, hud: o.hud, shake: o.shake, natural: o.natural, keep: o.keep,
   async setup(M, A) {
     A.story(o.q ?? 'mq03_lighthouse', o.step ?? 0);
     if (o.gear) A.give(o.gear);
@@ -111,19 +120,18 @@ const ZS = (sec, name, title, o, setup, cap) => ({
   what: cap[0], where: cap[1], why: cap[2],
 });
 const Z = (name, title, o, setup, cap) => ZS('zone', name, title, o, setup, cap);
-/** a HUD still in the given views */
-const PLD = ['p', 'l', 'd'];
-const H = (name, title, views, o, setup, cap) => ({ ...ZS('hud', name, title, { views, ...o }, setup, cap), titleCard: o.titleCard });
+/** a HUD still */
+const H = (name, title, o, setup, cap) => ({ ...ZS('hud', name, title, o, setup, cap), titleCard: o.titleCard });
 /** a combat still */
 const C = (name, title, o, setup, cap) => ZS('combat', name, title, { tide: 0.5, ...o }, setup, cap);
 /** a feature still */
 const F = (name, title, o, setup, cap) => ZS('features', name, title, o, setup, cap);
-/** a golden frame: landscape, HUD off */
-const G = (name, title, o, setup, cap) => ZS('golden', name, title, { views: ['l'], hud: false, ...o }, setup, cap);
+/** a golden frame: HUD off; the lenses are framed wide, so portrait opens to 72 degrees */
+const G = (name, title, o, setup, cap) => ZS('golden', name, title, { hud: false, ...o, lens: { p: { fov: 72 }, ...(o.lens || {}) } }, setup, cap);
 
 const MEDIA_SECTIONS = {
   zone: ['The zone, part by part', 'Every part of the map above and below the sea, by day unless the title says otherwise. The top half is the surface: the islands, the sea and the shallows. The bottom half is the Dry Deep, the dry world under a ceiling of held-up water, and the sea between the two. The HUD is on, as a player sees it, with the story stepped to the point where each place matters.'],
-  golden: ['Golden frames', 'Fixed lenses, HUD off, landscape 874x402: the frames every change to the look is measured against.'],
+  golden: ['Golden frames', 'Fixed lenses, HUD off, in portrait, landscape and desktop: the frames every change to the look is measured against.'],
   hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop.'],
   combat: ['Combat', 'Weapons, skills, enemies, elites and bosses, staged with the hero kept alive and the camera held.'],
   features: ['Features', 'One showcase per system.'],
@@ -160,7 +168,7 @@ const MEDIA_SHOTS = [
   Z('halo-atoll', 'Halo Atoll', { q: 'mq06_skimmer' }, async (M, A) => { await MS.lens(M, A, [100, 22, 135], [70, 1, 105], { fov: 66 }); }, ["Halo Atoll: a ring of sand and palms around a bright lagoon, the white bell platform on its islet in the middle, the Crown Stones and the lighthouse beyond.", "Halo Atoll (70, 105); main quest The Ray in the Net.", "'A ring of sand around a bowl of sky', with a tide bell in the middle and the Coral Gardens around it (atoll() in src/render/sitesSurface.ts)."]),
   Z('twin-palms', 'Twin Palms', { q: 'mq02_boat' }, async (M, A) => { await MS.vista(M, A, -14, 120, -8, 130, { pitch: -0.1 }); }, ["The hero on Twin Palms: two palms, the red hammock between them, the zipline from the Driftwood lookout landing behind.", "Twin Palms (-8, 128).", "'Two palms, one hammock': the end of the Twin Palms zipline (ZIP_SPOTS in src/sim/quests/content/traversal.ts)."]),
   Z('mossback-isle', 'Mossback Isle', { q: 'mq06_skimmer' }, async (M, A) => { await MS.lens(M, A, [-5, 40, 112], [-5, 14, 205], { hero: [-3, 172], fov: 66 }); }, ["Mossback Isle from the sea: jungle on steep green peaks, the ruined temple on the plateau, the explorers' camp at the landing.", "Mossback Isle (-5, 208), the south edge island.", "'Jungle, ruins, and a great many teeth': a level 7-9 island and the south road off the cube (mossback() in src/render/sitesSurface.ts)."]),
-  Z('mossback-ruins', 'The ruins on Mossback', { q: 'mq06_skimmer' }, async (M, A) => { await MS.vista(M, A, -6, 190, 4, 210, { pitch: 0.05 }); }, ["The hero among the ruins on Mossback: a broken colonnade, jungle trees and a glow inside the shrine above.", "Mossback ruins (-6, 190), y 16.", "A place worth climbing to, with the Mossback zipline at the top (mossback() in src/render/sitesSurface.ts)."]),
+  Z('mossback-ruins', 'The ruins on Mossback', { q: 'mq06_skimmer', lens: { l: { pitch: -0.2 }, d: { pitch: -0.2 } } }, async (M, A) => { await MS.vista(M, A, -6, 190, 4, 210, { pitch: 0.05 }); }, ["The hero among the ruins on Mossback: a broken colonnade, jungle trees and a glow inside the shrine above.", "Mossback ruins (-6, 190), y 16.", "A place worth climbing to, with the Mossback zipline at the top (mossback() in src/render/sitesSurface.ts)."]),
   Z('stormwatch', 'Stormwatch, where the storms are born', { q: 'mq09_gull' }, async (M, A) => { await MS.lens(M, A, [-160, 22, -168], [-212, 35, -212], { fov: 66 }); }, ["Stormwatch: the dark lightning spire with its copper crown on a small rock, rain falling around it even on a clear day.", "Stormwatch (-212, -212), the north-west corner.", "'The storms are born here': the spire always carries a little storm of its own (LOCAL_STORMWATCH in src/game/setpieces.ts)."]),
   Z('krakens-teeth', "Kraken's Teeth", { q: 'mq12_palace' }, async (M, A) => { await MS.lens(M, A, [185, 14, -190], [212, 6, -214], { fov: 66 }); }, ["Kraken's Teeth: a black rock with the broken masts of three ships sticking up around it.", "Kraken's Teeth (212, -214), the north-east corner.", "'Nobody sails here twice': a level 16-18 corner of the sea (PLACES in src/world/layout.ts)."]),
   Z('last-light', 'Last Light', { q: 'mq12_palace' }, async (M, A) => { await MS.lens(M, A, [200, 14, 200], [224, 8, 224], { fov: 66 }); }, ["Last Light: a bell tower with a lit brazier on a small rock in the south-east corner.", "Last Light (224, 224).", "'The last bell before the dark water': it stands over the Trench, the way down to the Sunken Palace, and is one of the four tide bells (bell_lastlight in src/sim/quests/content/interactables.ts)."]),
@@ -183,16 +191,16 @@ const MEDIA_SHOTS = [
   Z('dry-deep-ceiling', 'The ceiling of the sea from below', { q: 'mq08_beacons' }, async (M, A) => { await MS.lens(M, A, [-50, -160, 50], [-30, -82, 10], { hero: [-46, 46], from: MS.DEEP, fov: 72 }); }, ["Looking up from the Dry Deep: the ceiling of the sea as a sheet of rippling light, an island's root hanging through it.", "Under Driftwood Isle (-46, 46), y about -190, looking up.", "The Dry Deep's sky is the sea itself, with island roots hanging through (docs/DESIGN.md; the ceiling in src/render/water.ts)."]),
   Z('shell-dunes', 'The Shell Dunes', { q: 'mq08_beacons' }, async (M, A) => { await MS.over(M, A, -15, 170, 60, { deep: true }); }, ["The Shell Dunes: pale dunes and giant shells, a lantern pavilion on a rise, a 'Light Dune Lantern' prompt, falls of water behind.", "The Shell Dunes (-15, 170), y -188; main quest Three Lanterns.", "'Pale sand and shells the size of houses', and one of the three great lanterns (shellDunes() in src/render/sitesDeep.ts)."]),
   Z('glasswater-falls', 'Glasswater Falls', { q: 'mq08_beacons' }, async (M, A) => { await MS.over(M, A, -150, -20, 50, { deep: true }); }, ["Glasswater Falls: columns of sea pouring down from the ceiling into pools, a domed lantern pavilion between them, a cache prompt.", "Glasswater Falls (-150, -20), y -211.", "'Where the sea leaks through' (fallsPools() in src/render/sitesDeep.ts)."]),
-  Z('standing-kelp', 'The Standing Kelp', { q: 'mq08_beacons' }, async (M, A) => { await MS.behind(M, A, -124, -124, -150, -150, { from: MS.DEEP, back: 7, up: 3, lookUp: 5 }); }, ["The hero in the Standing Kelp: tall kelp stems with glowing pods, green fronds and lights all around.", "The Standing Kelp (-124, -124), y -205.", "'A kelp forest that forgot the water left': level 10-12, home of a great lantern and the Kelproot Lift (PLACES 'kelpwood')."]),
+  Z('standing-kelp', 'The Standing Kelp', { q: 'mq08_beacons', lens: { l: { up: 7, lookUp: -2, back: 7 }, d: { up: 7, lookUp: -2, back: 7 } } }, async (M, A) => { await MS.behind(M, A, -124, -124, -150, -150, { from: MS.DEEP, back: 7, up: 3, lookUp: 5 }); }, ["The hero in the Standing Kelp: tall kelp stems with glowing pods, green fronds and lights all around.", "The Standing Kelp (-124, -124), y -205.", "'A kelp forest that forgot the water left': level 10-12, home of a great lantern and the Kelproot Lift (PLACES 'kelpwood')."]),
   Z('drowned-fleet', 'The Drowned Fleet', { q: 'mq10_maelstrom' }, async (M, A) => { await MS.behind(M, A, 8, -88, 30, -110, { from: MS.DEEP, back: 8, up: 4 }); }, ["The hero among the Drowned Fleet: a wrecked hull on its side, spars and planks lit by glowing edges.", "The Drowned Fleet (8, -88), y -202.", "'Every ship the Maelstrom ever swallowed', set down gently and left to glow (fleet() in src/render/sitesDeep.ts)."]),
-  Z('maelstrom-keep', 'Maelstrom Keep inside its wall of water', { q: 'mq10_maelstrom', step: 1 }, async (M, A) => { await MS.lens(M, A, [131, -115, -154], [152, -111, -134], { hero: [138, -146], from: MS.DEEP, fov: 72 }); }, ["Maelstrom Keep: a storm-lamp tower and the curtain wall, the whirlpool's spinning water streaming overhead; the hero stands under the buttons at the bottom.", "Maelstrom Keep (140, -145), y -120; main quest Into the Maelstrom.", "'A fortress at the bottom, walled in by spinning water' (keep() in src/render/sitesDeep.ts)."]),
-  Z('emberroot-forge', 'Emberroot Forge', { q: 'mq11_ember', step: 3 }, async (M, A) => { await MS.over(M, A, 165, 22, 55, { deep: true }); }, ["Emberroot Forge from above: the mountain's root bleeding fire down into the dark, the forge's roof and chimney lit orange at its foot.", "Emberroot Forge (165, 22), y -204, under Emberpeak.", "Smith Brakka's forge, where the Ember Heart is fed (forge() in src/render/sitesDeep.ts; mq11_ember)."]),
+  Z('maelstrom-keep', 'Maelstrom Keep inside its wall of water', { q: 'mq10_maelstrom', step: 1, lens: { l: { at: [152, -116, -134] }, d: { at: [152, -116, -134] } } }, async (M, A) => { await MS.lens(M, A, [131, -115, -154], [152, -111, -134], { hero: [138, -146], from: MS.DEEP, fov: 72 }); }, ["Maelstrom Keep: a storm-lamp tower and the curtain wall, the whirlpool's spinning water streaming overhead; the hero stands under the buttons at the bottom.", "Maelstrom Keep (140, -145), y -120; main quest Into the Maelstrom.", "'A fortress at the bottom, walled in by spinning water' (keep() in src/render/sitesDeep.ts)."]),
+  Z('emberroot-forge', 'Emberroot Forge', { q: 'mq11_ember', step: 3, lens: { l: { k: 1.0, h: 30, fov: 60 }, d: { k: 1.0, h: 30, fov: 60 } } }, async (M, A) => { await MS.over(M, A, 165, 22, 55, { deep: true }); }, ["Emberroot Forge from above: the mountain's root bleeding fire down into the dark, the forge's roof and chimney lit orange at its foot.", "Emberroot Forge (165, 22), y -204, under Emberpeak. The landscape and desktop takes look from closer in and higher, past a rock that fills the wider frame.", "Smith Brakka's forge, where the Ember Heart is fed (forge() in src/render/sitesDeep.ts; mq11_ember)."]),
   Z('bonefields', 'The Bonefields', { q: 'mq11_ember' }, async (M, A) => { await MS.over(M, A, 75, 60, 55, { deep: true }); }, ["The Bonefields: the skeleton of a leviathan lying on the pale floor, ribs you can walk under, glow-moss lamps between the bones.", "The Bonefields (75, 60), y -214.", "'Something enormous came here to die' (bonefields() in src/render/sitesDeep.ts)."]),
   Z('throne-of-tides', 'The Throne of Tides', { q: 'mq13_crown', step: 1 }, async (M, A) => { await MS.over(M, A, 0, 0, 62, { deep: true }); }, ["The Throne of Tides: the stepped dais, the fluted shell seat with the crystal sockets, the rune ring and nine pillars under the water ceiling; the 'Set the shards' prompt.", "The Throne of Tides (0, 0), y -212; main quest Crown the Tide.", "The final arena, under the Crown Stones (throne() in src/render/sitesDeep.ts; THRONE in src/world/layout.ts)."]),
   Z('anglers-hollow', "Anglers' Hollow", { q: 'mq12_palace' }, async (M, A) => { await MS.over(M, A, -195, 195, 60, { deep: true, b: 2.4, k: 0.7, h: 14 }); }, ["Anglers' Hollow: lure stalks glowing pink and white in the dark between steep walls.", "Anglers' Hollow (-195, 195), y -231.", "'Follow the pretty lights. Go on.' A level 16-18 trap of a place (hollow() in src/render/sitesDeep.ts)."]),
-  Z('stormglass-quarry', 'Stormglass Quarry', { q: 'mq12_palace' }, async (M, A) => { await MS.behind(M, A, 180, -186, 200, -205, { from: MS.DEEP, back: 8, up: 3.5, lookUp: 8 }); }, ["The hero in Stormglass Quarry: frozen bolts of lightning reaching down from the ceiling, blue crystal on the terraces.", "Stormglass Quarry (180, -186), y -226.", "'Lightning, frozen where it struck' (quarry() in src/render/sitesDeep.ts)."]),
-  Z('sunken-palace', 'The Sunken Palace', { q: 'mq12_palace', step: 1, gear: ['breather', 'pressureLamp'] }, async (M, A) => { await MS.lens(M, A, [146, -236, 146], [168, -240, 168], { hero: [152, 152], y: -242, fov: 72 }); }, ["Weak: the Sunken Palace floor in the Trench's water: pale tiles, a colonnade and a lit pearl, the hero small at the bottom; dim and blue.", "The Sunken Palace (152, -242, 152); main quest The Drowned Court.", "The third mini dungeon, 'swum through entirely under water by the glow of the things that live there' (palace() in src/render/sitesDeep.ts)."]),
-  // ================================================================ golden frames (landscape, HUD off)
+  Z('stormglass-quarry', 'Stormglass Quarry', { q: 'mq12_palace', lens: { l: { up: 7, lookUp: -4, back: 7 }, d: { up: 7, lookUp: -4, back: 7 } } }, async (M, A) => { await MS.behind(M, A, 180, -186, 200, -205, { from: MS.DEEP, back: 8, up: 3.5, lookUp: 8 }); }, ["The hero in Stormglass Quarry: frozen bolts of lightning reaching down from the ceiling, blue crystal on the terraces.", "Stormglass Quarry (180, -186), y -226.", "'Lightning, frozen where it struck' (quarry() in src/render/sitesDeep.ts)."]),
+  Z('sunken-palace', 'The Sunken Palace', { q: 'mq12_palace', step: 1, gear: ['breather', 'pressureLamp'], lens: { l: { at: [168, -247, 168] }, d: { at: [168, -247, 168] } } }, async (M, A) => { await MS.lens(M, A, [146, -236, 146], [168, -240, 168], { hero: [152, 152], y: -242, fov: 72 }); }, ["Weak: the Sunken Palace floor in the Trench's water: pale tiles, a colonnade and a lit pearl, the hero small at the bottom; dim and blue.", "The Sunken Palace (152, -242, 152); main quest The Drowned Court.", "The third mini dungeon, 'swum through entirely under water by the glow of the things that live there' (palace() in src/render/sitesDeep.ts)."]),
+  // ================================================================ golden frames (HUD off)
   G('the-whole-zone', 'The whole zone from outside the cube', { q: 'mq05_lamp' }, async (M, A) => { await MS.lens(M, A, [-250, 170, 300], [0, -10, 0], { hero: [-70, 108], fov: 55 }); }, ["The zone from outside its south-west corner: islands, reefs and sandbars spread across the sea in haze, Emberpeak's cone rising at the far side.", "A lens at (-250, 170, 300), looking at the middle of the cube.", "One zone in a 500 m cube, 'ocean and islands of every shape and size fill the full footprint' (ZONE-DESCRIPTION.md, Shape; ISLES in src/world/layout.ts)."]),
   G('driftwood-isle', 'Driftwood Isle', { q: 'mq02_boat' }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Driftwood Isle from the south: the camp on the beach, the jungle hill and lookout, the zipline cable to Twin Palms, Lighthouse Rock and the Crown Stones far behind.", "A lens at (-10, 34, 165) on Driftwood Isle (-80, 95).", "The starting island: everything a new player needs in one view (sitesSurface.ts lookout(); the camp pad in src/world/layout.ts)."]),
   G('castaway-camp', 'Castaway Camp', { q: 'mq01_ashore' }, async (M, A) => { await MS.lens(M, A, [-52, 9, 122], [-70, 3, 101], { hero: [-64, 108], fov: 50 }); }, ["Castaway Camp by day: the striped stall, the flag, tents, palms and the jetty on the beach under the green hill.", "A lens at (-52, 9, 122) on Castaway Camp (-70, 103), 10:00.", "The look reference for the surface: toon shading, coloured shadows, warm sand and turquoise shallows (src/render/toon.ts; ZONE-DESCRIPTION.md, Look)."]),
@@ -214,78 +222,78 @@ const MEDIA_SHOTS = [
   G('bonefields', 'The Bonefields', { q: 'mq11_ember' }, async (M, A) => { await MS.over(M, A, 75, 60, 55, { deep: true, fov: 55 }); }, ["The Bonefields: a leviathan's ribs and skull on a pale shelf, glowing lamps between the bones, falls at the back.", "A lens over the Bonefields (75, 60).", "A set piece of the Dry Deep (bonefields() in src/render/sitesDeep.ts)."]),
   G('throne-of-tides', 'The Throne of Tides', { q: 'mq13_crown', step: 1 }, async (M, A) => { await MS.over(M, A, 0, 0, 62, { deep: true, fov: 55 }); }, ["The Throne of Tides: the dais and shell seat in the middle of a rune ring, nine pillars with lights, stepped terraces round the arena.", "A lens over the Throne of Tides (0, 0), y -212.", "The final arena (throne() in src/render/sitesDeep.ts)."]),
   // ================================================================ the HUD (portrait, landscape, desktop)
-  H('exploring', 'Exploring: the base HUD', PLD, { q: 'mq03_lighthouse' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101, { pitch: -0.2 }); }, ["The base HUD while exploring: level badge, health bar and sand dollars top left, the tracked quest under them, the round minimap with the place name and three menu buttons top right; on the phone layouts, the attack, jump, dodge, skill and quick-slot buttons sit bottom right. On desktop the buttons shrink to a key-hint row under the health bar.", "Castaway Camp (-62, 112); main quest The Dark Lamp.", "Phone first: everything the thumb needs is in the bottom-right arc, everything you read is at the top (docs/DESIGN.md, The player; the layout per device in src/ui/hud.ts)."]),
-  H('exploring-the-dry-deep', 'Exploring the Dry Deep', PLD, { q: 'mq08_beacons' }, async (M, A) => { await MS.vista(M, A, -76, 108, -80, 92, { from: MS.DEEP, pitch: 0, zoom: 1.2 }); }, ["The same HUD in the Dry Deep: the minimap turns dark for the lower layer, the depth arrow under the marker reads 140 m, and the skill button shows the breaking wave.", "Lanternroot (-76, 108), y -168; main quest Three Lanterns.", "The map and markers follow the layer you are on (the lower-layer minimap in src/ui/hud.ts; layers in src/world/layout.ts)."]),
-  H('sailing', 'At the helm of the Sandpiper', PLD, { q: 'mq05_lamp' }, async (M, A) => { await MS.sailing(M, A, -40, 30, -40, -40, { pitch: 0 }); }, ["The HUD at the helm: the 'Disembark' prompt, the sail button in place of the attack button, and the lantern and quick slot; the boat's wake and the Crown Stones ahead.", "Open sea near (-40, 30), heading north; main quest Light the Lamp.", "Sailing is its own movement mode with its own buttons (src/game/boat.ts; the sail layout in src/ui/hud.ts)."]),
-  H('holding-breath', 'Holding your breath under water', PLD, { q: 'mq03_lighthouse' }, async (M, A) => {
+  H('exploring', 'Exploring: the base HUD', { q: 'mq03_lighthouse' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101, { pitch: -0.2 }); }, ["The base HUD while exploring: level badge, health bar and sand dollars top left, the tracked quest under them, the round minimap with the place name and three menu buttons top right; on the phone layouts, the attack, jump, dodge, skill and quick-slot buttons sit bottom right. On desktop the buttons shrink to a key-hint row under the health bar.", "Castaway Camp (-62, 112); main quest The Dark Lamp.", "Phone first: everything the thumb needs is in the bottom-right arc, everything you read is at the top (docs/DESIGN.md, The player; the layout per device in src/ui/hud.ts)."]),
+  H('exploring-the-dry-deep', 'Exploring the Dry Deep', { q: 'mq08_beacons' }, async (M, A) => { await MS.vista(M, A, -76, 108, -80, 92, { from: MS.DEEP, pitch: 0, zoom: 1.2 }); }, ["The same HUD in the Dry Deep: the minimap turns dark for the lower layer, the depth arrow under the marker reads 140 m, and the skill button shows the breaking wave.", "Lanternroot (-76, 108), y -168; main quest Three Lanterns.", "The map and markers follow the layer you are on (the lower-layer minimap in src/ui/hud.ts; layers in src/world/layout.ts)."]),
+  H('sailing', 'At the helm of the Sandpiper', { q: 'mq05_lamp' }, async (M, A) => { await MS.sailing(M, A, -40, 30, -40, -40, { pitch: 0 }); }, ["The HUD at the helm: the 'Disembark' prompt, the sail button in place of the attack button, and the lantern and quick slot; the boat's wake and the Crown Stones ahead.", "Open sea near (-40, 30), heading north; main quest Light the Lamp.", "Sailing is its own movement mode with its own buttons (src/game/boat.ts; the sail layout in src/ui/hud.ts)."]),
+  H('holding-breath', 'Holding your breath under water', { q: 'mq03_lighthouse' }, async (M, A) => {
     await MS.lens(M, A, [-40, -2, 75], [-30, -8, 62], { hero: [-30, 62], y: -8, fov: 60 });
     M.camFree(); M.cam({ yaw: MS.ang(-30, 62, -30, 40), pitch: -0.1 });
     A.g.systems.breath = A.g.systems.breathMax * 0.35; await M.secs(1);
   }, ["The breath bar: a pale blue bar under the health bar drains while the hero is under water without the Brass Breather, here at about a third.", "Under water off Driftwood Isle (-30, -8, 62).", "Breath limits early dives until the Brass Breather (docs/DESIGN.md, The player; breath in src/game/systems.ts)."]),
-  H('riding-skimmer', 'Riding Skimmer the manta', PLD, { q: 'mq07_below' }, async (M, A) => {
+  H('riding-skimmer', 'Riding Skimmer the manta', { q: 'mq07_below' }, async (M, A) => {
     A.clear(); A.place(122, 76, MS.ang(122, 76, 104, 96), -10);
     await M.frames(10); A.g.traversal.callManta(); await M.frames(20);
     M.cam({ yaw: MS.ang(122, 76, 104, 96), pitch: -0.05 }); await M.secs(1);
   }, ["Riding Skimmer the manta through the Coral Gardens: the hero on the ray's back, the HUD's ride buttons (dismount, boost) in place of combat.", "The Coral Gardens (122, -10, 76); main quest The Floor of the Sea.", "Skimmer is the fast way through the water and the ride down to the Dry Deep (callManta in src/game/traversal.ts)."]),
-  H('aiming-the-harpoon', 'Aiming the harpoon in first person', PLD, { q: 'mq04_wreck' }, async (M, A) => {
+  H('aiming-the-harpoon', 'Aiming the harpoon in first person', { q: 'mq04_wreck' }, async (M, A) => {
     await MS.vista(M, A, -62, 112, -40, 140, { pitch: 0 }); A.g.actions.setAim(true); await M.secs(0.8);
   }, ["Aiming the Harpoon Gun: the view goes first person, the harpoon in the right hand, a crosshair, and the fire and holster buttons replace the melee set.", "Castaway Camp jetty (-62, 112), looking south-east.", "'Drawing a ranged weapon goes first person' (docs/DESIGN.md, The player; setAim in src/game/actions.ts)."]),
-  H('aiming-the-flintlock', 'The flintlock with its two barrels', ['p'], { q: 'mq10_maelstrom', gear: ['flintlock'] }, async (M, A) => {
+  H('aiming-the-flintlock', 'The flintlock with its two barrels', { q: 'mq10_maelstrom', gear: ['flintlock'] }, async (M, A) => {
     await MS.vista(M, A, 4, -184, 0, -204, { pitch: 0 }); A.g.actions.setAim(true); await M.secs(0.8);
   }, ["The Twin-Barrel Flintlock aimed in first person, the crosshair, the two-pip ammo readout, and the barrel button (a cloud for the air barrel) above the fire button.", "Port Barnacle quay (4, -184); main quest Into the Maelstrom.", "Air barrel is hitscan, water barrel a slow piercing bolt; the barrel swaps by hand or by going under water (docs/DESIGN.md; the barrel in src/game/actions.ts)."]),
-  H('target-frame', 'Fighting: the target frame', PLD, { q: 'mq03_lighthouse' }, async (M, A) => {
+  H('target-frame', 'Fighting: the target frame', { q: 'mq03_lighthouse' }, async (M, A) => {
     A.god(true);
     await MS.behind(M, A, -68, -52, -68, -46, { back: 6.5, up: 2.6, side: 1.2, ahead: 6, lookUp: 1.2, secs: 0.3 });
     const e = A.spawn('bilgeDeckhand', -67, -47, { level: 5 }); A.g.actors.focus = e; await M.secs(0.9); A.hideClutter();
   }, ["Fighting a Bilge Deckhand: his health bar and level over his head, the hero wading in from the sandbar.", "Gullwing Shoals (-68, -52), a deckhand spawned in front of the hero.", "The focused enemy gets a health bar of its own (the target frame in src/ui/hud.ts)."]),
-  H('elite-target', 'A named elite: Old Pincer', ['p'], { q: 'mq01_ashore', step: 1 }, async (M, A) => {
+  H('elite-target', 'A named elite: Old Pincer', { q: 'mq01_ashore', step: 1 }, async (M, A) => {
     A.clear(); A.god(true); A.level(4); A.place(-90, 120, MS.ang(-90, 120, -90, 130));
     A.spawn('oldPincer', -90, 128, {}); await M.frames(20);
     M.cam({ yaw: MS.ang(-90, 120, -90, 130) + 0.35, pitch: -0.12, zoom: 1.2 }); await M.secs(1.5);
   }, ["Old Pincer, a named elite crab, with his name over his health bar, a damage number popping as he hits the hero.", "Driftwood's west beach (-90, 128), his tidepool lair.", "Named elites sit in fixed lairs and drop a first-kill reward (LAIRS in src/sim/combat/spawner.ts; loot in src/sim/progress/loot.ts)."]),
-  H('boss-bar', 'A boss fight: the boss bar', PLD, { q: 'mq04_wreck', step: 1, tide: 0.5 }, async (M, A) => {
+  H('boss-bar', 'A boss fight: the boss bar', { q: 'mq04_wreck', step: 1, tide: 0.5 }, async (M, A) => {
     A.clear(); A.god(true); A.level(6); A.place(-172, 40, 0, null, 2);
     A.spawn('rustjaw', -172, 52, { y: -2.6 }); await M.secs(1.5);
     M.cam({ yaw: 0.25, pitch: -0.1, zoom: 1.3 }); await M.secs(1.5);
   }, ["The boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen; Rustjaw, a blue-and-orange crab, waits under the Marigold's ribs ahead of the hero.", "The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold, 'Beat Bosun Rustjaw'.", "A boss takes over the top of the screen and hides the waymarker (the boss bar in src/ui/hud.ts; Rustjaw in src/sim/combat/bosses.ts)."]),
-  H('talking', 'Talking to Nana Koa', PLD, { q: 'mq01_ashore' }, async (M, A) => {
+  H('talking', 'Talking to Nana Koa', { q: 'mq01_ashore' }, async (M, A) => {
     await MS.vista(M, A, -70, 103, -71, 101, { pitch: -0.1 });
     A.g.quests.talk('nana'); await M.secs(2.5);
   }, ["Talking to Nana Koa: the camera closes on her, her name and role in a gold tag, her line in a panel at the bottom with a Next button.", "Castaway Camp (-70, 103); main quest Washed Ashore.", "Dialogue is short and funny and takes the lower third so the speaker stays in view (src/sim/quests/content/npcs.ts; the dialog in src/ui/hud.ts)."]),
-  H('prompt', 'An interaction prompt', ['p'], { q: 'mq03_lighthouse' }, async (M, A) => { await MS.vista(M, A, -66.2, 104.6, -65, 103, { pitch: -0.2 }); await M.secs(0.5); }, ["An interaction prompt: the hero at Castaway Camp's bounty board, the 'Bounties - Bounty Board' button beside him, a quest-giver's marker at the left.", "Castaway Camp bounty board (-67, 104).", "Anything you can use shows one prompt button near the thumb (the prompt in src/ui/hud.ts)."]),
-  H('bag', 'The bag', PLD, { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('bag'); await M.secs(0.6); }, ["The bag: the melee, ranged and two charm slots at the top, everything you carry below, and the selected item's card (Driftwood Sword, form 4) with what it does.", "Opened from the bag button; main quest Into the Maelstrom.", "Two charm slots, one melee, one ranged (docs/DESIGN.md, The player; the bag in src/ui/panels.ts)."]),
-  H('journal', 'The quest journal', PLD, { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('journal'); await M.secs(0.6); }, ["The quest journal: the tracked quest with its level, the finished list ticked off, and the quest's story text with its current step.", "Opened from the journal button; main quest Into the Maelstrom.", "Quests, bounties and finds in one place, with the story kept short (the journal in src/ui/panels.ts)."]),
-  H('map-surface', 'The map: the surface', PLD, { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('map'); await M.secs(0.6); }, ["The map's surface tab: every island in the cube from above, the hero's arrow on Driftwood Isle, the quest marker, 'Day - tide high' at the bottom.", "Opened from the minimap; on the surface.", "The map shows the layer you are on and says the time and the tide, which open paths (the map in src/ui/panels.ts)."]),
-  H('map-dry-deep', 'The map: the Dry Deep', PLD, { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -76, 108, -80, 92, { from: MS.DEEP }); A.openPanel('map'); await M.secs(0.6); }, ["The map's Dry Deep tab: the lower layer's floor in blue relief, the Throne's ring and the Trench, the hero at Lanternroot, 'your quest is above the sea'.", "Opened at Lanternroot (y -168).", "The map opens on the layer you stand on, with the other a tab away (mapLower in src/ui/panels.ts)."]),
-  H('settings', 'The menu and settings', PLD, { q: 'mq05_lamp' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('menu'); await M.secs(0.6); }, ["The menu: master volume, music, sound effects, look sensitivity and graphics detail as pip bars, Save, Unstick me, New game, and the how-to-play list for this layout (touch or keys).", "Opened from the gear button.", "Small, plain settings; the controls help changes with the device (the menu in src/ui/panels.ts)."]),
-  H('shop', 'A shop: the Port Barnacle boatwright', PLD, { q: 'mq10_maelstrom' }, async (M, A) => {
+  H('prompt', 'An interaction prompt', { q: 'mq03_lighthouse' }, async (M, A) => { await MS.vista(M, A, -66.2, 104.6, -65, 103, { pitch: -0.2 }); await M.secs(0.5); }, ["An interaction prompt: the hero at Castaway Camp's bounty board, the 'Bounties - Bounty Board' button beside him, a quest-giver's marker at the left.", "Castaway Camp bounty board (-67, 104).", "Anything you can use shows one prompt button near the thumb (the prompt in src/ui/hud.ts)."]),
+  H('bag', 'The bag', { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('bag'); await M.secs(0.6); }, ["The bag: the melee, ranged and two charm slots at the top, everything you carry below, and the selected item's card (Driftwood Sword, form 4) with what it does.", "Opened from the bag button; main quest Into the Maelstrom.", "Two charm slots, one melee, one ranged (docs/DESIGN.md, The player; the bag in src/ui/panels.ts)."]),
+  H('journal', 'The quest journal', { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('journal'); await M.secs(0.6); }, ["The quest journal: the tracked quest with its level, the finished list ticked off, and the quest's story text with its current step.", "Opened from the journal button; main quest Into the Maelstrom.", "Quests, bounties and finds in one place, with the story kept short (the journal in src/ui/panels.ts)."]),
+  H('map-surface', 'The map: the surface', { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('map'); await M.secs(0.6); }, ["The map's surface tab: every island in the cube from above, the hero's arrow on Driftwood Isle, the quest marker, 'Day - tide high' at the bottom.", "Opened from the minimap; on the surface.", "The map shows the layer you are on and says the time and the tide, which open paths (the map in src/ui/panels.ts)."]),
+  H('map-dry-deep', 'The map: the Dry Deep', { q: 'mq10_maelstrom' }, async (M, A) => { await MS.vista(M, A, -76, 108, -80, 92, { from: MS.DEEP }); A.openPanel('map'); await M.secs(0.6); }, ["The map's Dry Deep tab: the lower layer's floor in blue relief, the Throne's ring and the Trench, the hero at Lanternroot, 'your quest is above the sea'.", "Opened at Lanternroot (y -168).", "The map opens on the layer you stand on, with the other a tab away (mapLower in src/ui/panels.ts)."]),
+  H('settings', 'The menu and settings', { q: 'mq05_lamp' }, async (M, A) => { await MS.vista(M, A, -62, 112, -70, 101); A.openPanel('menu'); await M.secs(0.6); }, ["The menu: master volume, music, sound effects, look sensitivity and graphics detail as pip bars, Save, Unstick me, New game, and the how-to-play list for this layout (touch or keys).", "Opened from the gear button.", "Small, plain settings; the controls help changes with the device (the menu in src/ui/panels.ts)."]),
+  H('shop', 'A shop: the Port Barnacle boatwright', { q: 'mq10_maelstrom' }, async (M, A) => {
     await MS.vista(M, A, 7, -186, 7, -190); A.g.progress.addDollars(600);
     A.dw.panels.shopId = 'port_boat'; A.openPanel('shop'); await M.secs(0.6);
   }, ["The Port Barnacle boatwright's shop: Broad Sail, Bow Lantern and Diving Bell with their prices, the diving bell greyed until you can afford it.", "Port Barnacle quay, the boat shop; main quest Into the Maelstrom.", "Boat fittings are what you buy with sand dollars (shop 'port_boat' in src/sim/quests/content/npcs.ts)."]),
-  H('bounty-board', 'The bounty board', PLD, { q: 'mq05_lamp' }, async (M, A) => {
+  H('bounty-board', 'The bounty board', { q: 'mq05_lamp' }, async (M, A) => {
     await MS.vista(M, A, -66, 104, -65, 103);
     for (const id of ['sandCrab', 'puddleJelly', 'biscuitGull', 'oldPincer', 'barnacleBruiser', 'bilgeDeckhand']) A.g.quests.kills.add(id);
     A.g.quests.claimed.add('sandCrab');
     A.openPanel('board'); await M.secs(0.6);
   }, ["The bounty board: one row per creature, a skull and reward to claim for each one beaten, '???' for the ones you have not met, '6 of 39 creatures bested'.", "Castaway Camp's board.", "A collection to chase across the whole roster, with titles to earn (src/sim/quests/content/bounties.ts)."]),
-  H('washed-up', 'Washed Up: the death screen', PLD, { q: 'mq03_lighthouse' }, async (M, A) => {
+  H('washed-up', 'Washed Up: the death screen', { q: 'mq03_lighthouse' }, async (M, A) => {
     await MS.vista(M, A, -62, 112, -70, 101); A.g.player.takeDamage(1e6, 'slash'); await M.secs(2);
   }, ["Washed Up: the death screen over a dimmed view of the hero on the ground, 'The tide carries you back to camp' and a Get back up button.", "Castaway Camp, the hero killed by script.", "'Death: respawn at the last safe place, lose nothing but a little pride' (docs/DESIGN.md, The player; the screen in src/ui/hud.ts)."]),
-  H('level-up', 'Level up', ['p', 'l'], { q: 'mq03_lighthouse', keep: true }, async (M, A) => {
+  H('level-up', 'Level up', { q: 'mq03_lighthouse', keep: true }, async (M, A) => {
     await MS.vista(M, A, -58, 128, -20, 150, { pitch: -0.05 }); const P = A.g.progress; P.addXp(P.sheet.xpNext - P.sheet.xp); await M.secs(1.2);
   }, ["Level up: the 'Level 5' banner with 'Stronger, tougher, saltier', the XP gain popping on the left, and a toast that the sword has grown into the Barnacled Blade.", "The south beach of Driftwood Isle.", "The Driftwood Sword grows at levels 5, 10, 15 and 20 (docs/DESIGN.md, The player; banners in src/ui/hud.ts)."]),
-  H('discovered', 'Discovering a place', ['p'], { q: 'mq07_below', keep: true }, async (M, A) => {
+  H('discovered', 'Discovering a place', { q: 'mq07_below', keep: true }, async (M, A) => {
     A.clear(); A.place(-74, 110, MS.ang(-74, 110, -80, 92), null, MS.DEEP); A.g.quests.disc.delete('lanternroot'); A.g.systems.place = null;
     M.cam({ yaw: MS.ang(-74, 110, -80, 92), pitch: 0, zoom: 1.2 }); await M.secs(1.5);
   }, ["Discovering a place: the 'Discovered Lanternroot' banner with its one-line description, the XP for finding it, and a toast that the Driftwood Root Lift stirs.", "Lanternroot (-74, 110), y -168.", "Every named place pays out once and tells you something about itself (PLACES in src/world/layout.ts)."]),
-  H('quest-complete', 'A quest complete', ['p', 'l'], { q: 'mq05_lamp', step: 1, keep: true }, async (M, A) => {
+  H('quest-complete', 'A quest complete', { q: 'mq05_lamp', step: 1, keep: true }, async (M, A) => {
     await MS.vista(M, A, -116, -128, -120, -136, { pitch: -0.05 }); A.hideClutter();
     const q = A.g.quests, d = q.defMap.get('mq05_lamp'); q.complete(d); await M.secs(1.2);
   }, ["Quest complete: 'Light the Lamp' banner, the XP and sand dollar rewards, and the toasts telling what changed: the lighthouse beam points at the Crown Stones.", "The top of Lighthouse Rock (-116, -128); main quest Light the Lamp.", "Every main quest ends by changing the world, and the HUD says how (mq05_lamp in src/sim/quests/content/main.ts)."]),
-  H('bottle-note', 'A message in a bottle', ['p'], { q: 'mq03_lighthouse' }, async (M, A) => {
+  H('bottle-note', 'A message in a bottle', { q: 'mq03_lighthouse' }, async (M, A) => {
     await MS.vista(M, A, -214, -10, -230, 6); A.dw.panels.showNote('A message in a bottle', "If you're reading this under water, you've got a breather.\nOr very good lungs. Either way: hello!"); await M.secs(0.5);
   }, ["A message in a bottle: a parchment note over the dimmed game, 'tap to close'.", "Stiltwick landing (-214, -10), one of the bottle collectibles.", "Bottles are a collectible with a joke or a hint each (src/sim/quests/content/collectibles.ts; showNote in src/ui/panels.ts)."]),
-  H('title-card', 'The title card', PLD, { q: 'mq01_ashore', titleCard: true, env: true }, async (M, A) => { await M.secs(3); }, ["The title card: 'Driftwood Isle' in big type over the island, 'The sea is held up. Go and see what is under it.', a Wash ashore button and 'Best with sound on'.", "The game's first screen (no ?nt).", "The pitch in one line, then straight into the game (src/ui/title.ts)."]),
+  H('title-card', 'The title card', { q: 'mq01_ashore', titleCard: true, env: true }, async (M, A) => { await M.secs(3); }, ["The title card: 'Driftwood Isle' in big type over the island, 'The sea is held up. Go and see what is under it.', a Wash ashore button and 'Best with sound on'.", "The game's first screen (no ?nt).", "The pitch in one line, then straight into the game (src/ui/title.ts)."]),
   // ================================================================ combat
   // the Stepping Sands at low water: a wide flat arena of dry sand
   C('sword-combo', 'The Driftwood Sword: the three-hit combo', { q: 'mq03_lighthouse' }, async (M, A) => {
@@ -500,8 +508,8 @@ const MEDIA_SHOTS = [
     A.g.quests.use('cache_fleet'); await M.secs(1.2);
   }, ["A cache opened in the Drowned Fleet: the chest beside the hero, the sand dollars up by 110, the wrecked hulls glowing behind.", "The Drowned Fleet (22, -118), y -202.", "Sixteen caches above and below the sea, and finishing the set pays out (CACHE_AT in src/sim/quests/content/collectibles.ts)."]),
   // the day: one lens, four hours
-  F('day-dawn', 'The day: dawn', { q: 'mq03_lighthouse', hour: 6.3, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dawn: Driftwood Isle in pink light from the sea, the lighthouse on the horizon.", "A lens at (-10, 34, 165), 06:18.", "The day is a 15-minute clock (DAY_LENGTH in src/world/layout.ts); these four frames are one lens at four hours."]),
-  F('day-noon', 'The day: noon', { q: 'mq03_lighthouse', hour: 12.5, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Noon: the same lens in hard white light, the shallows bright turquoise.", "As above, 12:30.", "The look is set by the hour (Env.dayPhase in src/world/env.ts; src/render/sky.ts)."]),
-  F('day-dusk', 'The day: dusk', { q: 'mq03_lighthouse', hour: 18.7, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dusk: the same lens in purple and gold, the sea darkening.", "As above, 18:42.", "The golden hour (Env.golden in src/world/env.ts)."]),
-  F('day-night', 'The day: night', { q: 'mq03_lighthouse', hour: 23, views: ['l'] }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Night: the same lens in blue moonlight, stars over the lighthouse, camp lights on the beach.", "As above, 23:00.", "'A short moonlit night, blue, never black' (ZONE-DESCRIPTION.md, Look)."]),
+  F('day-dawn', 'The day: dawn', { q: 'mq03_lighthouse', hour: 6.3 }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dawn: Driftwood Isle in pink light from the sea, the lighthouse on the horizon.", "A lens at (-10, 34, 165), 06:18.", "The day is a 15-minute clock (DAY_LENGTH in src/world/layout.ts); these four frames are one lens at four hours."]),
+  F('day-noon', 'The day: noon', { q: 'mq03_lighthouse', hour: 12.5 }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Noon: the same lens in hard white light, the shallows bright turquoise.", "As above, 12:30.", "The look is set by the hour (Env.dayPhase in src/world/env.ts; src/render/sky.ts)."]),
+  F('day-dusk', 'The day: dusk', { q: 'mq03_lighthouse', hour: 18.7 }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Dusk: the same lens in purple and gold, the sea darkening.", "As above, 18:42.", "The golden hour (Env.golden in src/world/env.ts)."]),
+  F('day-night', 'The day: night', { q: 'mq03_lighthouse', hour: 23 }, async (M, A) => { await MS.lens(M, A, [-10, 34, 165], [-80, 6, 95], { hero: [-70, 108], fov: 50 }); }, ["Night: the same lens in blue moonlight, stars over the lighthouse, camp lights on the beach.", "As above, 23:00.", "'A short moonlit night, blue, never black' (ZONE-DESCRIPTION.md, Look)."]),
 ];

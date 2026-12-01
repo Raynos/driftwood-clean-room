@@ -10,13 +10,16 @@
 //   - Yaw: a body or a camera facing (dx, dz) has yaw atan2(dx, dz); the hero
 //     and the camera rig use the same convention (src/game/camera.ts).
 //   - M.cam(hold) takes one of two shapes:
-//       { yaw, pitch, zoom }               the game's own orbit rig, held at
+//       { yaw, pitch, zoom, fov }          the game's own orbit rig, held at
 //                                          that yaw and pitch (radians); zoom
-//                                          scales the boom (0.6..2.5)
+//                                          scales the boom (0.6..2.5); fov, if
+//                                          given, replaces the rig's own
 //       { pos: [x,y,z], at: [x,y,z], fov } a fixed lens through the rig's
 //                                          scripted shot (cam.shot, the one
 //                                          dialogue uses); pos and at may be
 //                                          functions of the frame for moves
+//     Either may carry per-view overrides under p, l and d (runner.js,
+//     M.lens); camera() gets the hold already resolved for the view.
 //   - The query is `nt`, the game's own "no title card" switch (src/main.ts).
 //     It skips the title and the intro and changes nothing else.
 //   - Time: the game runs a fixed-step sim on the rAF clock (src/game/game.ts).
@@ -193,6 +196,12 @@ window.MEDIA_ADAPTER = {
       if (hold.yaw !== undefined) cam.yaw = hold.yaw;
       if (hold.pitch !== undefined) cam.pitch = hold.pitch;
       if (hold.zoom !== undefined) cam.zoom = hold.zoom;
+      // a field of view on the rig: the rig's third-person fov is 54 + 22 * portrait
+      // (camera.ts), so hold its kick at the difference each frame
+      if (hold.fov !== undefined) {
+        const t = Math.max(0, Math.min(1, (1.25 - cam.camera.aspect) / 0.7));
+        cam.fovKick = hold.fov - (54 + t * t * (3 - 2 * t) * 22);
+      }
       if (snap) cam.first = true;
     }
   },
