@@ -246,7 +246,7 @@ const MEDIA_SHOTS = [
     await MS.behind(M, A, -68, -52, -68, -46, { back: 6.5, up: 2.6, side: 1.2, ahead: 6, lookUp: 1.2, secs: 0.3 });
     const e = A.spawn('bilgeDeckhand', -67, -47, { level: 5 }); A.g.actors.focus = e; await M.secs(0.9); A.hideClutter();
   }, ["Fighting a Bilge Deckhand: his health bar and level over his head, the hero wading in from the sandbar.", "Gullwing Shoals (-68, -52), a deckhand spawned in front of the hero.", "The focused enemy gets a health bar of its own (the target frame in src/ui/hud.ts)."]),
-  H('elite-target', 'A named elite: Old Pincer', { q: 'mq01_ashore', step: 1 }, async (M, A) => {
+  H('elite-target', 'A named elite: Old Pincer', { q: 'mq01_ashore', step: 1, lens: { l: { pitch: -0.4 }, d: { pitch: -0.4 } } }, async (M, A) => {
     A.clear(); A.god(true); A.level(4); A.place(-90, 120, MS.ang(-90, 120, -90, 130));
     A.spawn('oldPincer', -90, 128, {}); await M.frames(20);
     M.cam({ yaw: MS.ang(-90, 120, -90, 130) + 0.35, pitch: -0.12, zoom: 1.2 }); await M.secs(1.5);

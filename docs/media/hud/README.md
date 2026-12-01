@@ -34,9 +34,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Exploring: the base HUD
 
-![Exploring: the base HUD, portrait 402x874](exploring-p.jpg) ![Exploring: the base HUD, landscape 874x402](exploring-l.jpg)
-
-![Exploring: the base HUD, desktop 1440x900](exploring-d.jpg)
+<a href="exploring-p.jpg"><img src="exploring-p.jpg" height="180" alt="Exploring: the base HUD, portrait 402x874"></a> <a href="exploring-l.jpg"><img src="exploring-l.jpg" height="180" alt="Exploring: the base HUD, landscape 874x402"></a> <a href="exploring-d.jpg"><img src="exploring-d.jpg" height="180" alt="Exploring: the base HUD, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -46,9 +44,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Exploring the Dry Deep
 
-![Exploring the Dry Deep, portrait 402x874](exploring-the-dry-deep-p.jpg) ![Exploring the Dry Deep, landscape 874x402](exploring-the-dry-deep-l.jpg)
-
-![Exploring the Dry Deep, desktop 1440x900](exploring-the-dry-deep-d.jpg)
+<a href="exploring-the-dry-deep-p.jpg"><img src="exploring-the-dry-deep-p.jpg" height="180" alt="Exploring the Dry Deep, portrait 402x874"></a> <a href="exploring-the-dry-deep-l.jpg"><img src="exploring-the-dry-deep-l.jpg" height="180" alt="Exploring the Dry Deep, landscape 874x402"></a> <a href="exploring-the-dry-deep-d.jpg"><img src="exploring-the-dry-deep-d.jpg" height="180" alt="Exploring the Dry Deep, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -58,9 +54,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## At the helm of the Sandpiper
 
-![At the helm of the Sandpiper, portrait 402x874](sailing-p.jpg) ![At the helm of the Sandpiper, landscape 874x402](sailing-l.jpg)
-
-![At the helm of the Sandpiper, desktop 1440x900](sailing-d.jpg)
+<a href="sailing-p.jpg"><img src="sailing-p.jpg" height="180" alt="At the helm of the Sandpiper, portrait 402x874"></a> <a href="sailing-l.jpg"><img src="sailing-l.jpg" height="180" alt="At the helm of the Sandpiper, landscape 874x402"></a> <a href="sailing-d.jpg"><img src="sailing-d.jpg" height="180" alt="At the helm of the Sandpiper, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -70,9 +64,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Holding your breath under water
 
-![Holding your breath under water, portrait 402x874](holding-breath-p.jpg) ![Holding your breath under water, landscape 874x402](holding-breath-l.jpg)
-
-![Holding your breath under water, desktop 1440x900](holding-breath-d.jpg)
+<a href="holding-breath-p.jpg"><img src="holding-breath-p.jpg" height="180" alt="Holding your breath under water, portrait 402x874"></a> <a href="holding-breath-l.jpg"><img src="holding-breath-l.jpg" height="180" alt="Holding your breath under water, landscape 874x402"></a> <a href="holding-breath-d.jpg"><img src="holding-breath-d.jpg" height="180" alt="Holding your breath under water, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -82,9 +74,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Riding Skimmer the manta
 
-![Riding Skimmer the manta, portrait 402x874](riding-skimmer-p.jpg) ![Riding Skimmer the manta, landscape 874x402](riding-skimmer-l.jpg)
-
-![Riding Skimmer the manta, desktop 1440x900](riding-skimmer-d.jpg)
+<a href="riding-skimmer-p.jpg"><img src="riding-skimmer-p.jpg" height="180" alt="Riding Skimmer the manta, portrait 402x874"></a> <a href="riding-skimmer-l.jpg"><img src="riding-skimmer-l.jpg" height="180" alt="Riding Skimmer the manta, landscape 874x402"></a> <a href="riding-skimmer-d.jpg"><img src="riding-skimmer-d.jpg" height="180" alt="Riding Skimmer the manta, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -94,9 +84,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Aiming the harpoon in first person
 
-![Aiming the harpoon in first person, portrait 402x874](aiming-the-harpoon-p.jpg) ![Aiming the harpoon in first person, landscape 874x402](aiming-the-harpoon-l.jpg)
-
-![Aiming the harpoon in first person, desktop 1440x900](aiming-the-harpoon-d.jpg)
+<a href="aiming-the-harpoon-p.jpg"><img src="aiming-the-harpoon-p.jpg" height="180" alt="Aiming the harpoon in first person, portrait 402x874"></a> <a href="aiming-the-harpoon-l.jpg"><img src="aiming-the-harpoon-l.jpg" height="180" alt="Aiming the harpoon in first person, landscape 874x402"></a> <a href="aiming-the-harpoon-d.jpg"><img src="aiming-the-harpoon-d.jpg" height="180" alt="Aiming the harpoon in first person, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -106,7 +94,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The flintlock with its two barrels
 
-![The flintlock with its two barrels](aiming-the-flintlock.jpg)
+<a href="aiming-the-flintlock-p.jpg"><img src="aiming-the-flintlock-p.jpg" height="180" alt="The flintlock with its two barrels, portrait 402x874"></a> <a href="aiming-the-flintlock-l.jpg"><img src="aiming-the-flintlock-l.jpg" height="180" alt="The flintlock with its two barrels, landscape 874x402"></a> <a href="aiming-the-flintlock-d.jpg"><img src="aiming-the-flintlock-d.jpg" height="180" alt="The flintlock with its two barrels, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Twin-Barrel Flintlock aimed in first person, the crosshair, the two-pip ammo readout, and the barrel button (a cloud for the air barrel) above the fire button.
 - **Where:** Port Barnacle quay (4, -184); main quest Into the Maelstrom.
@@ -114,9 +104,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Fighting: the target frame
 
-![Fighting: the target frame, portrait 402x874](target-frame-p.jpg) ![Fighting: the target frame, landscape 874x402](target-frame-l.jpg)
-
-![Fighting: the target frame, desktop 1440x900](target-frame-d.jpg)
+<a href="target-frame-p.jpg"><img src="target-frame-p.jpg" height="180" alt="Fighting: the target frame, portrait 402x874"></a> <a href="target-frame-l.jpg"><img src="target-frame-l.jpg" height="180" alt="Fighting: the target frame, landscape 874x402"></a> <a href="target-frame-d.jpg"><img src="target-frame-d.jpg" height="180" alt="Fighting: the target frame, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -126,7 +114,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A named elite: Old Pincer
 
-![A named elite: Old Pincer](elite-target.jpg)
+<a href="elite-target-p.jpg"><img src="elite-target-p.jpg" height="180" alt="A named elite: Old Pincer, portrait 402x874"></a> <a href="elite-target-l.jpg"><img src="elite-target-l.jpg" height="180" alt="A named elite: Old Pincer, landscape 874x402"></a> <a href="elite-target-d.jpg"><img src="elite-target-d.jpg" height="180" alt="A named elite: Old Pincer, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Old Pincer, a named elite crab, with his name over his health bar, a damage number popping as he hits the hero.
 - **Where:** Driftwood's west beach (-90, 128), his tidepool lair.
@@ -134,9 +124,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A boss fight: the boss bar
 
-![A boss fight: the boss bar, portrait 402x874](boss-bar-p.jpg) ![A boss fight: the boss bar, landscape 874x402](boss-bar-l.jpg)
-
-![A boss fight: the boss bar, desktop 1440x900](boss-bar-d.jpg)
+<a href="boss-bar-p.jpg"><img src="boss-bar-p.jpg" height="180" alt="A boss fight: the boss bar, portrait 402x874"></a> <a href="boss-bar-l.jpg"><img src="boss-bar-l.jpg" height="180" alt="A boss fight: the boss bar, landscape 874x402"></a> <a href="boss-bar-d.jpg"><img src="boss-bar-d.jpg" height="180" alt="A boss fight: the boss bar, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -146,9 +134,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Talking to Nana Koa
 
-![Talking to Nana Koa, portrait 402x874](talking-p.jpg) ![Talking to Nana Koa, landscape 874x402](talking-l.jpg)
-
-![Talking to Nana Koa, desktop 1440x900](talking-d.jpg)
+<a href="talking-p.jpg"><img src="talking-p.jpg" height="180" alt="Talking to Nana Koa, portrait 402x874"></a> <a href="talking-l.jpg"><img src="talking-l.jpg" height="180" alt="Talking to Nana Koa, landscape 874x402"></a> <a href="talking-d.jpg"><img src="talking-d.jpg" height="180" alt="Talking to Nana Koa, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -158,7 +144,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## An interaction prompt
 
-![An interaction prompt](prompt.jpg)
+<a href="prompt-p.jpg"><img src="prompt-p.jpg" height="180" alt="An interaction prompt, portrait 402x874"></a> <a href="prompt-l.jpg"><img src="prompt-l.jpg" height="180" alt="An interaction prompt, landscape 874x402"></a> <a href="prompt-d.jpg"><img src="prompt-d.jpg" height="180" alt="An interaction prompt, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** An interaction prompt: the hero at Castaway Camp's bounty board, the 'Bounties - Bounty Board' button beside him, a quest-giver's marker at the left.
 - **Where:** Castaway Camp bounty board (-67, 104).
@@ -166,9 +154,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bag
 
-![The bag, portrait 402x874](bag-p.jpg) ![The bag, landscape 874x402](bag-l.jpg)
-
-![The bag, desktop 1440x900](bag-d.jpg)
+<a href="bag-p.jpg"><img src="bag-p.jpg" height="180" alt="The bag, portrait 402x874"></a> <a href="bag-l.jpg"><img src="bag-l.jpg" height="180" alt="The bag, landscape 874x402"></a> <a href="bag-d.jpg"><img src="bag-d.jpg" height="180" alt="The bag, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -178,9 +164,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The quest journal
 
-![The quest journal, portrait 402x874](journal-p.jpg) ![The quest journal, landscape 874x402](journal-l.jpg)
-
-![The quest journal, desktop 1440x900](journal-d.jpg)
+<a href="journal-p.jpg"><img src="journal-p.jpg" height="180" alt="The quest journal, portrait 402x874"></a> <a href="journal-l.jpg"><img src="journal-l.jpg" height="180" alt="The quest journal, landscape 874x402"></a> <a href="journal-d.jpg"><img src="journal-d.jpg" height="180" alt="The quest journal, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -190,9 +174,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The map: the surface
 
-![The map: the surface, portrait 402x874](map-surface-p.jpg) ![The map: the surface, landscape 874x402](map-surface-l.jpg)
-
-![The map: the surface, desktop 1440x900](map-surface-d.jpg)
+<a href="map-surface-p.jpg"><img src="map-surface-p.jpg" height="180" alt="The map: the surface, portrait 402x874"></a> <a href="map-surface-l.jpg"><img src="map-surface-l.jpg" height="180" alt="The map: the surface, landscape 874x402"></a> <a href="map-surface-d.jpg"><img src="map-surface-d.jpg" height="180" alt="The map: the surface, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -202,9 +184,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The map: the Dry Deep
 
-![The map: the Dry Deep, portrait 402x874](map-dry-deep-p.jpg) ![The map: the Dry Deep, landscape 874x402](map-dry-deep-l.jpg)
-
-![The map: the Dry Deep, desktop 1440x900](map-dry-deep-d.jpg)
+<a href="map-dry-deep-p.jpg"><img src="map-dry-deep-p.jpg" height="180" alt="The map: the Dry Deep, portrait 402x874"></a> <a href="map-dry-deep-l.jpg"><img src="map-dry-deep-l.jpg" height="180" alt="The map: the Dry Deep, landscape 874x402"></a> <a href="map-dry-deep-d.jpg"><img src="map-dry-deep-d.jpg" height="180" alt="The map: the Dry Deep, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -214,9 +194,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The menu and settings
 
-![The menu and settings, portrait 402x874](settings-p.jpg) ![The menu and settings, landscape 874x402](settings-l.jpg)
-
-![The menu and settings, desktop 1440x900](settings-d.jpg)
+<a href="settings-p.jpg"><img src="settings-p.jpg" height="180" alt="The menu and settings, portrait 402x874"></a> <a href="settings-l.jpg"><img src="settings-l.jpg" height="180" alt="The menu and settings, landscape 874x402"></a> <a href="settings-d.jpg"><img src="settings-d.jpg" height="180" alt="The menu and settings, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -226,9 +204,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A shop: the Port Barnacle boatwright
 
-![A shop: the Port Barnacle boatwright, portrait 402x874](shop-p.jpg) ![A shop: the Port Barnacle boatwright, landscape 874x402](shop-l.jpg)
-
-![A shop: the Port Barnacle boatwright, desktop 1440x900](shop-d.jpg)
+<a href="shop-p.jpg"><img src="shop-p.jpg" height="180" alt="A shop: the Port Barnacle boatwright, portrait 402x874"></a> <a href="shop-l.jpg"><img src="shop-l.jpg" height="180" alt="A shop: the Port Barnacle boatwright, landscape 874x402"></a> <a href="shop-d.jpg"><img src="shop-d.jpg" height="180" alt="A shop: the Port Barnacle boatwright, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -238,9 +214,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bounty board
 
-![The bounty board, portrait 402x874](bounty-board-p.jpg) ![The bounty board, landscape 874x402](bounty-board-l.jpg)
-
-![The bounty board, desktop 1440x900](bounty-board-d.jpg)
+<a href="bounty-board-p.jpg"><img src="bounty-board-p.jpg" height="180" alt="The bounty board, portrait 402x874"></a> <a href="bounty-board-l.jpg"><img src="bounty-board-l.jpg" height="180" alt="The bounty board, landscape 874x402"></a> <a href="bounty-board-d.jpg"><img src="bounty-board-d.jpg" height="180" alt="The bounty board, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -250,9 +224,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Washed Up: the death screen
 
-![Washed Up: the death screen, portrait 402x874](washed-up-p.jpg) ![Washed Up: the death screen, landscape 874x402](washed-up-l.jpg)
-
-![Washed Up: the death screen, desktop 1440x900](washed-up-d.jpg)
+<a href="washed-up-p.jpg"><img src="washed-up-p.jpg" height="180" alt="Washed Up: the death screen, portrait 402x874"></a> <a href="washed-up-l.jpg"><img src="washed-up-l.jpg" height="180" alt="Washed Up: the death screen, landscape 874x402"></a> <a href="washed-up-d.jpg"><img src="washed-up-d.jpg" height="180" alt="Washed Up: the death screen, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -262,9 +234,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Level up
 
-![Level up, portrait 402x874](level-up-p.jpg) ![Level up, landscape 874x402](level-up-l.jpg)
+<a href="level-up-p.jpg"><img src="level-up-p.jpg" height="180" alt="Level up, portrait 402x874"></a> <a href="level-up-l.jpg"><img src="level-up-l.jpg" height="180" alt="Level up, landscape 874x402"></a> <a href="level-up-d.jpg"><img src="level-up-d.jpg" height="180" alt="Level up, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Level up: the 'Level 5' banner with 'Stronger, tougher, saltier', the XP gain popping on the left, and a toast that the sword has grown into the Barnacled Blade.
 - **Where:** The south beach of Driftwood Isle.
@@ -272,7 +244,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Discovering a place
 
-![Discovering a place](discovered.jpg)
+<a href="discovered-p.jpg"><img src="discovered-p.jpg" height="180" alt="Discovering a place, portrait 402x874"></a> <a href="discovered-l.jpg"><img src="discovered-l.jpg" height="180" alt="Discovering a place, landscape 874x402"></a> <a href="discovered-d.jpg"><img src="discovered-d.jpg" height="180" alt="Discovering a place, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Discovering a place: the 'Discovered Lanternroot' banner with its one-line description, the XP for finding it, and a toast that the Driftwood Root Lift stirs.
 - **Where:** Lanternroot (-74, 110), y -168.
@@ -280,9 +254,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A quest complete
 
-![A quest complete, portrait 402x874](quest-complete-p.jpg) ![A quest complete, landscape 874x402](quest-complete-l.jpg)
+<a href="quest-complete-p.jpg"><img src="quest-complete-p.jpg" height="180" alt="A quest complete, portrait 402x874"></a> <a href="quest-complete-l.jpg"><img src="quest-complete-l.jpg" height="180" alt="A quest complete, landscape 874x402"></a> <a href="quest-complete-d.jpg"><img src="quest-complete-d.jpg" height="180" alt="A quest complete, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Quest complete: 'Light the Lamp' banner, the XP and sand dollar rewards, and the toasts telling what changed: the lighthouse beam points at the Crown Stones.
 - **Where:** The top of Lighthouse Rock (-116, -128); main quest Light the Lamp.
@@ -290,7 +264,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A message in a bottle
 
-![A message in a bottle](bottle-note.jpg)
+<a href="bottle-note-p.jpg"><img src="bottle-note-p.jpg" height="180" alt="A message in a bottle, portrait 402x874"></a> <a href="bottle-note-l.jpg"><img src="bottle-note-l.jpg" height="180" alt="A message in a bottle, landscape 874x402"></a> <a href="bottle-note-d.jpg"><img src="bottle-note-d.jpg" height="180" alt="A message in a bottle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A message in a bottle: a parchment note over the dimmed game, 'tap to close'.
 - **Where:** Stiltwick landing (-214, -10), one of the bottle collectibles.
@@ -298,9 +274,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The title card
 
-![The title card, portrait 402x874](title-card-p.jpg) ![The title card, landscape 874x402](title-card-l.jpg)
-
-![The title card, desktop 1440x900](title-card-d.jpg)
+<a href="title-card-p.jpg"><img src="title-card-p.jpg" height="180" alt="The title card, portrait 402x874"></a> <a href="title-card-l.jpg"><img src="title-card-l.jpg" height="180" alt="The title card, landscape 874x402"></a> <a href="title-card-d.jpg"><img src="title-card-d.jpg" height="180" alt="The title card, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
