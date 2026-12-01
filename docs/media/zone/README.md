@@ -559,7 +559,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Maelstrom Keep: a storm-lamp tower and the curtain wall, the whirlpool's spinning water streaming overhead; the hero stands under the buttons at the bottom.
+- **What:** Maelstrom Keep: a storm-lamp tower and the curtain wall, the whirlpool's spinning water streaming overhead; the hero stands small on the floor below.
 - **Where:** Maelstrom Keep (140, -145), y -120; main quest Into the Maelstrom.
 - **Why:** 'A fortress at the bottom, walled in by spinning water' (keep() in src/render/sitesDeep.ts).
 
