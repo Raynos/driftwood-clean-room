@@ -428,9 +428,9 @@ const MEDIA_SHOTS = [
   }, ["Old Hunger, the Tide-Eater, rising over the Throne of Tides: the boss bar, the tentacled head lit blue, the sea pouring down around it.", "The Throne of Tides (0, 30), y -212; main quest Crown the Tide, after the shards are set.", "The final boss at the end of the main quest, at level 20 (startFinale in src/sim/combat/index.ts; the finale in src/game/setpieces.ts)."]),
   // ================================================================ features
   // the boat
-  F('the-sandpiper', 'The Sandpiper under sail', { q: 'mq05_lamp' }, async (M, A) => {
+  F('the-sandpiper', 'The Sandpiper under sail', { q: 'mq05_lamp', lens: { l: { turn: 1.5 }, d: { turn: 1.5 } } }, async (M, A) => {
     await MS.sailing(M, A, -40, 30, -40, -40, { pitch: -0.05, turn: 1.1, zoom: 1.2, secs: 2 });
-  }, ["The Sandpiper from the side under full sail: the hero at the tiller, the red pennant, the wake curling off the stern, Port Barnacle on the horizon.", "Open sea near (-40, 30), heading north; main quest Light the Lamp.", "'Your own small sailboat, sailed anywhere': a real vehicle you steer yourself (ZONE-DESCRIPTION.md, In the zone; src/game/boat.ts)."]),
+  }, ["The Sandpiper from the side under full sail: the hero at the tiller, the red pennant, the wake curling off the stern, Port Barnacle on the horizon.", "Open sea near (-40, 30), heading north; main quest Light the Lamp. The landscape and desktop takes look from further round to the side, off a Crown Stone that filled the wider frame.", "'Your own small sailboat, sailed anywhere': a real vehicle you steer yourself (ZONE-DESCRIPTION.md, In the zone; src/game/boat.ts)."]),
   F('lantern-at-night', 'The Broad Sail and the Bow Lantern at night', { q: 'mq09_gull', hour: 22.5, gear: ['bigSail', 'boatLantern'] }, async (M, A) => {
     await MS.sailing(M, A, -40, 30, 0, -10, { pitch: -0.05, turn: 0.9, zoom: 1.2, secs: 2 });
   }, ["The Sandpiper at night with the Broad Sail and the Bow Lantern: a pool of warm light on the dark water, the Crown Stones lit blue, stars overhead.", "Open sea near (-40, 30), 22:30; both fittings given by script.", "'Fit it out as you level: a bigger sail, a lantern, a diving bell' (ZONE-DESCRIPTION.md; the fittings in src/data/items.ts)."]),
