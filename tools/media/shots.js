@@ -343,7 +343,7 @@ const MEDIA_SHOTS = [
     A.g.actions.charge = 5; await M.frames(6); await A.tap('skill', M); await M.frames(24);
   }, ["The trident's Stormcall under water: lightning from the tip, 299 and 311 on a Reef Eel and a Tigerfin, a red strip from an eel's lunge.", "The Coral Gardens (119, -10, 79), the foes spawned by script.", "In water the trident's lightning arcs 'through everything nearby' (docs/DESIGN.md, The player)."]),
   C('underwater-harpoon', 'The harpoon under water', { q: 'mq07_below', gear: ['harpoon', 'breather'] }, async (M, A) => {
-    await MS.fight(M, A, 119, 79, 104, 92, [['tigerfin', 10, 0, { y: -9, aggro: false }]], { y: -10, turn: 0 });
+    await MS.fight(M, A, 119, 79, 104, 92, [['tigerfin', 10, 0, { y: -3.5, aggro: false }]], { y: -10, turn: 0 });
     A.g.actions.setAim(true); await M.secs(1); await A.tap('fire', M); await M.frames(14);
   }, ["The harpoon aimed under water at a Tigerfin Shark: the shark coming in with its jaws open, the crosshair below it.", "The Coral Gardens (119, -10, 79).", "The harpoon 'works under water' (docs/DESIGN.md, The player)."]),
   C('flintlock-water', 'The flintlock\'s water barrel', { q: 'mq10_maelstrom', gear: ['flintlock', 'breather'] }, async (M, A) => {
@@ -370,8 +370,8 @@ const MEDIA_SHOTS = [
     await MS.fight(M, A, 150, 22, 165, 22, [['cinderCrab', 4.5, 1.2, { aggro: false }], ['ashHawk', 5.5, -1.4, { up: 2.5, aggro: false }]], { turn: 0.25, zoom: 1.1 });
   }, ["Levels 13-15 on Emberpeak: a Cinder Crab's fire ring on the ground around the hero, an Ash Hawk overhead.", "Emberpeak landing (150, 22).", "The volcano band (src/data/roster.ts)."]),
   C('keep-band', 'Levels 13-15: the keep and the Bonefields', { q: 'mq10_maelstrom' }, async (M, A) => {
-    await MS.fight(M, A, 75, 50, 75, 65, [['keepMarine', 5, 1.4, { aggro: false }], ['boneHound', 4.5, -1.6, { aggro: false }]], { from: MS.DEEP, turn: 0.25, zoom: 1.1 });
-  }, ["Weak: levels 13-15 in the Bonefields: a Maelstrom Marine stands behind the hero and a Bone Hound's bar shows at the right edge; neither reads well.", "The Bonefields (75, 50), y -214.", "The deep band under the Maelstrom (src/data/roster.ts)."]),
+    await MS.fight(M, A, 75, 50, 75, 65, [['keepMarine', 5, 1.4, { aggro: false }], ['boneHound', 4.5, -1.6, { aggro: false }]], { from: MS.DEEP, turn: -0.35, zoom: 1.4 });
+  }, ["Weak: levels 13-15 in the Bonefields under the leviathan's ribs: a Maelstrom Marine beside the hero; the Bone Hound stands behind her, only its bar showing.", "The Bonefields (75, 50), y -214.", "The deep band under the Maelstrom (src/data/roster.ts)."]),
   C('hollow-band', 'Levels 16-18: the deepest places', { q: 'mq12_palace' }, async (M, A) => {
     await MS.fight(M, A, 180, -176, 180, -190, [['hollowStalker', 5.5, 1.6, { aggro: false }], ['stormWisp', 4.5, -1.6, { up: 2.4, aggro: false }]], { from: MS.DEEP, turn: 0.25, zoom: 1.15 });
   }, ["Levels 16-18: a Hollow Stalker, a spider-crab with glowing eyes, strikes down a red strip, a Stormglass Wisp beside the hero.", "Stormglass Quarry (180, -176), y -226.", "The deepest band (src/data/roster.ts)."]),
@@ -398,7 +398,7 @@ const MEDIA_SHOTS = [
   C('captain-scuttle', 'Captain Scuttle', { q: 'mq09_gull', step: 1 }, async (M, A) => {
     A.level(12);
     await MS.fight(M, A, 95, -60, 91, -66, [['captainScuttle', 4, 0]], { turn: 0.35, zoom: 1.1, settle: 2 });
-  }, ["Weak: Captain Scuttle's boss bar and a -63 hit at Skull Cove's camp; Scuttle himself is behind the hero.", "Skull Cove (95, -60), staged by script; main quest The Grinning Gull.", "The pirate captain is the main quest's mid boss; after it his echo haunts Skull Cove (LAIRS in src/sim/combat/spawner.ts)."]),
+  }, ["Captain Scuttle at Skull Cove's camp: the boss bar across the top, the red-capped pirate captain at the hero's shoulder, a -63 on him.", "Skull Cove (95, -60), staged by script; main quest The Grinning Gull.", "The pirate captain is the main quest's mid boss; after it his echo haunts Skull Cove (LAIRS in src/sim/combat/spawner.ts)."]),
   C('cindermaw', 'Cindermaw in the caldera', { q: 'mq11_ember' }, async (M, A) => {
     A.level(15);
     await MS.fight(M, A, 150, 22, 165, 22, [['emberTyrant', 9, 0]], { turn: 0.3, zoom: 1.5, pitch: 0, settle: 1 });
@@ -416,11 +416,11 @@ const MEDIA_SHOTS = [
     A.level(18);
     await MS.fight(M, A, -195, 185, -195, 195, [['hollowMother', 8, 0]], { from: MS.DEEP, turn: 0.3, zoom: 1.6, pitch: 0.1, settle: 2 });
   }, ["Weak: the Mother of Lures among her lure stalks in Anglers' Hollow, only her health bar and a purple glow at the right.", "Anglers' Hollow (-195, 185), y -231.", "Queen of the Hollow, a level 18 named elite (src/data/roster.ts)."]),
-  C('gale-rider', 'The Gale-Rider', { q: 'mq13_crown' }, async (M, A) => {
+  C('gale-rider', 'The Gale-Rider', { q: 'mq13_crown', lens: { l: { pitch: 0.55 }, d: { pitch: 0.55 } } }, async (M, A) => {
     A.level(20);
     await MS.fight(M, A, -124, 78, -134, 70, [['galeRider', 12, 0, { up: 10 }]], { turn: 0.2, pitch: 0.3, zoom: 1.3, settle: 0.7 });
   }, ["The Gale-Rider in the sky, a storm-bird with a long health bar, a -151 on the hero from its dive.", "The Stepping Sands at low water (-124, 78), the foes spawned by script; in play it hunts the storms around Stormwatch.", "Level 20 endgame: 'the final boss and the Gale-Rider' (docs/DESIGN.md, Enemies)."]),
-  C('old-hunger', 'Old Hunger, the Tide-Eater', { q: 'mq13_crown', step: 3 }, async (M, A) => {
+  C('old-hunger', 'Old Hunger, the Tide-Eater', { q: 'mq13_crown', step: 3, lens: { l: { yaw: Math.PI + 0.25, zoom: 1.2 }, d: { yaw: Math.PI + 0.25, zoom: 1.2 } } }, async (M, A) => {
     A.level(20); A.clear(); A.god(true);
     A.place(0, 30, Math.PI, null, MS.DEEP);
     A.g.combat.startFinale(); await M.secs(4);

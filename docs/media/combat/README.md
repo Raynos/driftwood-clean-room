@@ -41,7 +41,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Driftwood Sword: the three-hit combo
 
-![The Driftwood Sword: the three-hit combo](sword-combo.jpg)
+<a href="sword-combo-p.jpg"><img src="sword-combo-p.jpg" height="180" alt="The Driftwood Sword: the three-hit combo, portrait 402x874"></a> <a href="sword-combo-l.jpg"><img src="sword-combo-l.jpg" height="180" alt="The Driftwood Sword: the three-hit combo, landscape 874x402"></a> <a href="sword-combo-d.jpg"><img src="sword-combo-d.jpg" height="180" alt="The Driftwood Sword: the three-hit combo, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The third hit of the Driftwood Sword's combo landing on two Sand Scuttlers and a Puddle Jelly: a white slash arc, damage numbers, and the red ring of a crab's attack on the sand.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -49,7 +51,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The whirl: the sword's first skill
 
-![The whirl: the sword's first skill](sword-whirl.jpg)
+<a href="sword-whirl-p.jpg"><img src="sword-whirl-p.jpg" height="180" alt="The whirl: the sword's first skill, portrait 402x874"></a> <a href="sword-whirl-l.jpg"><img src="sword-whirl-l.jpg" height="180" alt="The whirl: the sword's first skill, landscape 874x402"></a> <a href="sword-whirl-d.jpg"><img src="sword-whirl-d.jpg" height="180" alt="The whirl: the sword's first skill, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Whirl, the sword's first skill: the hero spins with a full white ring around him, catching crabs on both sides.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; level 4.
@@ -57,7 +61,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The breaking wave
 
-![The breaking wave](breaking-wave.jpg)
+<a href="breaking-wave-p.jpg"><img src="breaking-wave-p.jpg" height="180" alt="The breaking wave, portrait 402x874"></a> <a href="breaking-wave-l.jpg"><img src="breaking-wave-l.jpg" height="180" alt="The breaking wave, landscape 874x402"></a> <a href="breaking-wave-d.jpg"><img src="breaking-wave-d.jpg" height="180" alt="The breaking wave, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Breaking Wave: the heavy sweep throws a wave of white water down the line toward a Barnacle Bruiser.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; level 10, sword tier 2.
@@ -65,7 +71,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Bosun's Anchor: the drop
 
-![Bosun's Anchor: the drop](anchor-slam.jpg)
+<a href="anchor-slam-p.jpg"><img src="anchor-slam-p.jpg" height="180" alt="Bosun's Anchor: the drop, portrait 402x874"></a> <a href="anchor-slam-l.jpg"><img src="anchor-slam-l.jpg" height="180" alt="Bosun's Anchor: the drop, landscape 874x402"></a> <a href="anchor-slam-d.jpg"><img src="anchor-slam-d.jpg" height="180" alt="Bosun's Anchor: the drop, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Bosun's Anchor coming down: the Anchor Drop lands in a white shockwave, a 365 critical among the numbers.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; the anchor equipped.
@@ -73,7 +81,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Stormglass Trident: chain lightning
 
-![Stormglass Trident: chain lightning](trident-chain.jpg)
+<a href="trident-chain-p.jpg"><img src="trident-chain-p.jpg" height="180" alt="Stormglass Trident: chain lightning, portrait 402x874"></a> <a href="trident-chain-l.jpg"><img src="trident-chain-l.jpg" height="180" alt="Stormglass Trident: chain lightning, landscape 874x402"></a> <a href="trident-chain-d.jpg"><img src="trident-chain-d.jpg" height="180" alt="Stormglass Trident: chain lightning, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Stormglass Trident's Stormcall: lightning arcs from the trident's tip through a line of pirates, 345 on each.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; five charges stored by script.
@@ -81,7 +91,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Harpoon Gun reels a gull in
 
-![The Harpoon Gun reels a gull in](harpoon-shot.jpg)
+<a href="harpoon-shot-p.jpg"><img src="harpoon-shot-p.jpg" height="180" alt="The Harpoon Gun reels a gull in, portrait 402x874"></a> <a href="harpoon-shot-l.jpg"><img src="harpoon-shot-l.jpg" height="180" alt="The Harpoon Gun reels a gull in, landscape 874x402"></a> <a href="harpoon-shot-d.jpg"><img src="harpoon-shot-d.jpg" height="180" alt="The Harpoon Gun reels a gull in, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Aiming the Harpoon Gun at a Barnacle Bruiser: first person, the crosshair on the crab, the harpoon held at the right.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -89,7 +101,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The flintlock's air barrel
 
-![The flintlock's air barrel](flintlock-air.jpg)
+<a href="flintlock-air-p.jpg"><img src="flintlock-air-p.jpg" height="180" alt="The flintlock's air barrel, portrait 402x874"></a> <a href="flintlock-air-l.jpg"><img src="flintlock-air-l.jpg" height="180" alt="The flintlock's air barrel, landscape 874x402"></a> <a href="flintlock-air-d.jpg"><img src="flintlock-air-d.jpg" height="180" alt="The flintlock's air barrel, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The flintlock's air barrel firing: a muzzle flash and a 157 hit on a Powder Monkey across the sand.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -97,7 +111,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Barnacle Blunderbuss
 
-![The Barnacle Blunderbuss](blunderbuss.jpg)
+<a href="blunderbuss-p.jpg"><img src="blunderbuss-p.jpg" height="180" alt="The Barnacle Blunderbuss, portrait 402x874"></a> <a href="blunderbuss-l.jpg"><img src="blunderbuss-l.jpg" height="180" alt="The Barnacle Blunderbuss, landscape 874x402"></a> <a href="blunderbuss-d.jpg"><img src="blunderbuss-d.jpg" height="180" alt="The Barnacle Blunderbuss, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Barnacle Blunderbuss going off at two Cutthroats: a cone of shells, a white blast, 'Blocked' as one parries.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -105,7 +121,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Reading a telegraph
 
-![Reading a telegraph](telegraph.jpg)
+<a href="telegraph-p.jpg"><img src="telegraph-p.jpg" height="180" alt="Reading a telegraph, portrait 402x874"></a> <a href="telegraph-l.jpg"><img src="telegraph-l.jpg" height="180" alt="Reading a telegraph, landscape 874x402"></a> <a href="telegraph-d.jpg"><img src="telegraph-d.jpg" height="180" alt="Reading a telegraph, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Bilge Deckhand winding up: the red strip on the sand shows where his swing will land, and a -15 shows the last one did.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -113,7 +131,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The trident under water
 
-![The trident under water](underwater-trident.jpg)
+<a href="underwater-trident-p.jpg"><img src="underwater-trident-p.jpg" height="180" alt="The trident under water, portrait 402x874"></a> <a href="underwater-trident-l.jpg"><img src="underwater-trident-l.jpg" height="180" alt="The trident under water, landscape 874x402"></a> <a href="underwater-trident-d.jpg"><img src="underwater-trident-d.jpg" height="180" alt="The trident under water, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The trident's Stormcall under water: lightning from the tip, 299 and 311 on a Reef Eel and a Tigerfin, a red strip from an eel's lunge.
 - **Where:** The Coral Gardens (119, -10, 79), the foes spawned by script.
@@ -121,7 +141,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The harpoon under water
 
-![The harpoon under water](underwater-harpoon.jpg)
+<a href="underwater-harpoon-p.jpg"><img src="underwater-harpoon-p.jpg" height="180" alt="The harpoon under water, portrait 402x874"></a> <a href="underwater-harpoon-l.jpg"><img src="underwater-harpoon-l.jpg" height="180" alt="The harpoon under water, landscape 874x402"></a> <a href="underwater-harpoon-d.jpg"><img src="underwater-harpoon-d.jpg" height="180" alt="The harpoon under water, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The harpoon aimed under water at a Tigerfin Shark: the shark coming in with its jaws open, the crosshair below it.
 - **Where:** The Coral Gardens (119, -10, 79).
@@ -129,7 +151,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The flintlock's water barrel
 
-![The flintlock's water barrel](flintlock-water.jpg)
+<a href="flintlock-water-p.jpg"><img src="flintlock-water-p.jpg" height="180" alt="The flintlock's water barrel, portrait 402x874"></a> <a href="flintlock-water-l.jpg"><img src="flintlock-water-l.jpg" height="180" alt="The flintlock's water barrel, landscape 874x402"></a> <a href="flintlock-water-d.jpg"><img src="flintlock-water-d.jpg" height="180" alt="The flintlock's water barrel, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The flintlock under water: the barrel button switched to the water barrel (a waves icon), the Reef Eel swimming off at the top left.
 - **Where:** The Coral Gardens (119, -10, 79).
@@ -137,7 +161,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 1-3: the beach
 
-![Levels 1-3: the beach](beach-band.jpg)
+<a href="beach-band-p.jpg"><img src="beach-band-p.jpg" height="180" alt="Levels 1-3: the beach, portrait 402x874"></a> <a href="beach-band-l.jpg"><img src="beach-band-l.jpg" height="180" alt="Levels 1-3: the beach, landscape 874x402"></a> <a href="beach-band-d.jpg"><img src="beach-band-d.jpg" height="180" alt="Levels 1-3: the beach, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 1-3: a Sand Scuttler and a Puddle Jelly on the sand, a Biscuit Gull flying in over the wreck.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -145,7 +171,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 4-6: the wreck and the lighthouse
 
-![Levels 4-6: the wreck and the lighthouse](wreck-band.jpg)
+<a href="wreck-band-p.jpg"><img src="wreck-band-p.jpg" height="180" alt="Levels 4-6: the wreck and the lighthouse, portrait 402x874"></a> <a href="wreck-band-l.jpg"><img src="wreck-band-l.jpg" height="180" alt="Levels 4-6: the wreck and the lighthouse, landscape 874x402"></a> <a href="wreck-band-d.jpg"><img src="wreck-band-d.jpg" height="180" alt="Levels 4-6: the wreck and the lighthouse, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 4-6: a Barnacle Bruiser, a Bilge Deckhand and a Lost Sailor's ghost at the right edge.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -153,7 +181,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 7-9: Mossback and Cutthroat Point
 
-![Levels 7-9: Mossback and Cutthroat Point](mossback-band.jpg)
+<a href="mossback-band-p.jpg"><img src="mossback-band-p.jpg" height="180" alt="Levels 7-9: Mossback and Cutthroat Point, portrait 402x874"></a> <a href="mossback-band-l.jpg"><img src="mossback-band-l.jpg" height="180" alt="Levels 7-9: Mossback and Cutthroat Point, landscape 874x402"></a> <a href="mossback-band-d.jpg"><img src="mossback-band-d.jpg" height="180" alt="Levels 7-9: Mossback and Cutthroat Point, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 7-9: a Mossback Skink, a Snapvine and a Cutthroat, the red ring of the skink's leap.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; in play they live on Mossback and Cutthroat Point.
@@ -161,7 +191,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Under water: the reef
 
-![Under water: the reef](reef-band.jpg)
+<a href="reef-band-p.jpg"><img src="reef-band-p.jpg" height="180" alt="Under water: the reef, portrait 402x874"></a> <a href="reef-band-l.jpg"><img src="reef-band-l.jpg" height="180" alt="Under water: the reef, landscape 874x402"></a> <a href="reef-band-d.jpg"><img src="reef-band-d.jpg" height="180" alt="Under water: the reef, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Under water: Lantern Jelly, Reef Eel and Tigerfin around the hero in the Coral Gardens, an eel's strike telegraphed in red.
 - **Where:** The Coral Gardens (119, -10, 79).
@@ -169,7 +201,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 10-12: the Dry Deep
 
-![Levels 10-12: the Dry Deep](dry-deep-band.jpg)
+<a href="dry-deep-band-p.jpg"><img src="dry-deep-band-p.jpg" height="180" alt="Levels 10-12: the Dry Deep, portrait 402x874"></a> <a href="dry-deep-band-l.jpg"><img src="dry-deep-band-l.jpg" height="180" alt="Levels 10-12: the Dry Deep, landscape 874x402"></a> <a href="dry-deep-band-d.jpg"><img src="dry-deep-band-d.jpg" height="180" alt="Levels 10-12: the Dry Deep, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 10-12 in the Dry Deep: a Glowback Crawler, a Coral Golem and a Lantern Moth among the Shell Dunes' pillars.
 - **Where:** The Shell Dunes (-15, 160), y -188.
@@ -177,7 +211,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 13-15: Emberpeak
 
-![Levels 13-15: Emberpeak](ember-band.jpg)
+<a href="ember-band-p.jpg"><img src="ember-band-p.jpg" height="180" alt="Levels 13-15: Emberpeak, portrait 402x874"></a> <a href="ember-band-l.jpg"><img src="ember-band-l.jpg" height="180" alt="Levels 13-15: Emberpeak, landscape 874x402"></a> <a href="ember-band-d.jpg"><img src="ember-band-d.jpg" height="180" alt="Levels 13-15: Emberpeak, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 13-15 on Emberpeak: a Cinder Crab's fire ring on the ground around the hero, an Ash Hawk overhead.
 - **Where:** Emberpeak landing (150, 22).
@@ -185,15 +221,19 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Levels 13-15: the keep and the Bonefields
 
-![Levels 13-15: the keep and the Bonefields](keep-band.jpg)
+<a href="keep-band-p.jpg"><img src="keep-band-p.jpg" height="180" alt="Levels 13-15: the keep and the Bonefields, portrait 402x874"></a> <a href="keep-band-l.jpg"><img src="keep-band-l.jpg" height="180" alt="Levels 13-15: the keep and the Bonefields, landscape 874x402"></a> <a href="keep-band-d.jpg"><img src="keep-band-d.jpg" height="180" alt="Levels 13-15: the keep and the Bonefields, desktop 1440x900"></a>
 
-- **What:** Weak: levels 13-15 in the Bonefields: a Maelstrom Marine stands behind the hero and a Bone Hound's bar shows at the right edge; neither reads well.
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Weak: levels 13-15 in the Bonefields under the leviathan's ribs: a Maelstrom Marine beside the hero; the Bone Hound stands behind her, only its bar showing.
 - **Where:** The Bonefields (75, 50), y -214.
 - **Why:** The deep band under the Maelstrom (src/data/roster.ts).
 
 ## Levels 16-18: the deepest places
 
-![Levels 16-18: the deepest places](hollow-band.jpg)
+<a href="hollow-band-p.jpg"><img src="hollow-band-p.jpg" height="180" alt="Levels 16-18: the deepest places, portrait 402x874"></a> <a href="hollow-band-l.jpg"><img src="hollow-band-l.jpg" height="180" alt="Levels 16-18: the deepest places, landscape 874x402"></a> <a href="hollow-band-d.jpg"><img src="hollow-band-d.jpg" height="180" alt="Levels 16-18: the deepest places, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Levels 16-18: a Hollow Stalker, a spider-crab with glowing eyes, strikes down a red strip, a Stormglass Wisp beside the hero.
 - **Where:** Stormglass Quarry (180, -176), y -226.
@@ -201,7 +241,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## A rare: the Golden Scuttler
 
-![A rare: the Golden Scuttler](rare.jpg)
+<a href="rare-p.jpg"><img src="rare-p.jpg" height="180" alt="A rare: the Golden Scuttler, portrait 402x874"></a> <a href="rare-l.jpg"><img src="rare-l.jpg" height="180" alt="A rare: the Golden Scuttler, landscape 874x402"></a> <a href="rare-d.jpg"><img src="rare-d.jpg" height="180" alt="A rare: the Golden Scuttler, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A rare: the Golden Scuttler, the beach crab in gold with a gold health bar.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -209,7 +251,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## An elite with a crown of spikes
 
-![An elite with a crown of spikes](elite.jpg)
+<a href="elite-p.jpg"><img src="elite-p.jpg" height="180" alt="An elite with a crown of spikes, portrait 402x874"></a> <a href="elite-l.jpg"><img src="elite-l.jpg" height="180" alt="An elite with a crown of spikes, landscape 874x402"></a> <a href="elite-d.jpg"><img src="elite-d.jpg" height="180" alt="An elite with a crown of spikes, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** An elite Barnacle Bruiser: bigger, spiked, with a gold-trimmed bar.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script.
@@ -217,7 +261,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Old Pincer, Terror of the Tidepool
 
-![Old Pincer, Terror of the Tidepool](old-pincer.jpg)
+<a href="old-pincer-p.jpg"><img src="old-pincer-p.jpg" height="180" alt="Old Pincer, Terror of the Tidepool, portrait 402x874"></a> <a href="old-pincer-l.jpg"><img src="old-pincer-l.jpg" height="180" alt="Old Pincer, Terror of the Tidepool, landscape 874x402"></a> <a href="old-pincer-d.jpg"><img src="old-pincer-d.jpg" height="180" alt="Old Pincer, Terror of the Tidepool, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Old Pincer, the red king crab, blocking a sword hit ('Blocked'), his name and level over his bar.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; in play he holds a tidepool on Driftwood's west beach.
@@ -225,7 +271,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Bosun Rustjaw in the Marigold's hold
 
-![Bosun Rustjaw in the Marigold's hold](rustjaw.jpg)
+<a href="rustjaw-p.jpg"><img src="rustjaw-p.jpg" height="180" alt="Bosun Rustjaw in the Marigold's hold, portrait 402x874"></a> <a href="rustjaw-l.jpg"><img src="rustjaw-l.jpg" height="180" alt="Bosun Rustjaw in the Marigold's hold, landscape 874x402"></a> <a href="rustjaw-d.jpg"><img src="rustjaw-d.jpg" height="180" alt="Bosun Rustjaw in the Marigold's hold, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: Bosun Rustjaw, the boss crab, under the Marigold's ribs with the boss bar across the top; he is small in the frame.
 - **Where:** The Marigold's hold (-172, 43) at low tide; main quest Low Tide at the Marigold.
@@ -233,7 +281,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Greatmaw in the Mossback ruins
 
-![Greatmaw in the Mossback ruins](greatmaw.jpg)
+<a href="greatmaw-p.jpg"><img src="greatmaw-p.jpg" height="180" alt="Greatmaw in the Mossback ruins, portrait 402x874"></a> <a href="greatmaw-l.jpg"><img src="greatmaw-l.jpg" height="180" alt="Greatmaw in the Mossback ruins, landscape 874x402"></a> <a href="greatmaw-d.jpg"><img src="greatmaw-d.jpg" height="180" alt="Greatmaw in the Mossback ruins, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: Greatmaw at the top of the Mossback ruins' stair, only his health bar showing over the arch.
 - **Where:** Mossback ruins (4, 196).
@@ -241,15 +291,19 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Captain Scuttle
 
-![Captain Scuttle](captain-scuttle.jpg)
+<a href="captain-scuttle-p.jpg"><img src="captain-scuttle-p.jpg" height="180" alt="Captain Scuttle, portrait 402x874"></a> <a href="captain-scuttle-l.jpg"><img src="captain-scuttle-l.jpg" height="180" alt="Captain Scuttle, landscape 874x402"></a> <a href="captain-scuttle-d.jpg"><img src="captain-scuttle-d.jpg" height="180" alt="Captain Scuttle, desktop 1440x900"></a>
 
-- **What:** Weak: Captain Scuttle's boss bar and a -63 hit at Skull Cove's camp; Scuttle himself is behind the hero.
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Captain Scuttle at Skull Cove's camp: the boss bar across the top, the red-capped pirate captain at the hero's shoulder, a -63 on him.
 - **Where:** Skull Cove (95, -60), staged by script; main quest The Grinning Gull.
 - **Why:** The pirate captain is the main quest's mid boss; after it his echo haunts Skull Cove (LAIRS in src/sim/combat/spawner.ts).
 
 ## Cindermaw in the caldera
 
-![Cindermaw in the caldera](cindermaw.jpg)
+<a href="cindermaw-p.jpg"><img src="cindermaw-p.jpg" height="180" alt="Cindermaw in the caldera, portrait 402x874"></a> <a href="cindermaw-l.jpg"><img src="cindermaw-l.jpg" height="180" alt="Cindermaw in the caldera, landscape 874x402"></a> <a href="cindermaw-d.jpg"><img src="cindermaw-d.jpg" height="180" alt="Cindermaw in the caldera, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: Cindermaw's fire ring around the hero on the Emberpeak landing; the lava crab is small at the right, under his bar.
 - **Where:** Emberpeak landing (150, 22); in play he holds the caldera.
@@ -257,7 +311,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Dread Admiral Maw
 
-![Dread Admiral Maw](admiral-maw.jpg)
+<a href="admiral-maw-p.jpg"><img src="admiral-maw-p.jpg" height="180" alt="Dread Admiral Maw, portrait 402x874"></a> <a href="admiral-maw-l.jpg"><img src="admiral-maw-l.jpg" height="180" alt="Dread Admiral Maw, landscape 874x402"></a> <a href="admiral-maw-d.jpg"><img src="admiral-maw-d.jpg" height="180" alt="Dread Admiral Maw, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Dread Admiral Maw on the keep's mesa: the boss bar, a -88 on the hero, the Admiral at the right with his cutlass, storm water whirling above.
 - **Where:** Maelstrom Keep (140, -152), y -120; main quest Into the Maelstrom.
@@ -265,7 +321,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Pearl Warden
 
-![The Pearl Warden](pearl-warden.jpg)
+<a href="pearl-warden-p.jpg"><img src="pearl-warden-p.jpg" height="180" alt="The Pearl Warden, portrait 402x874"></a> <a href="pearl-warden-l.jpg"><img src="pearl-warden-l.jpg" height="180" alt="The Pearl Warden, landscape 874x402"></a> <a href="pearl-warden-d.jpg"><img src="pearl-warden-d.jpg" height="180" alt="The Pearl Warden, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Pearl Warden in the Sunken Palace: the boss bar, glowing pearls orbiting the hero, a -71 hit.
 - **Where:** The Sunken Palace (165, 155), under water; main quest The Drowned Court.
@@ -273,7 +331,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Mother of Lures
 
-![The Mother of Lures](mother-of-lures.jpg)
+<a href="mother-of-lures-p.jpg"><img src="mother-of-lures-p.jpg" height="180" alt="The Mother of Lures, portrait 402x874"></a> <a href="mother-of-lures-l.jpg"><img src="mother-of-lures-l.jpg" height="180" alt="The Mother of Lures, landscape 874x402"></a> <a href="mother-of-lures-d.jpg"><img src="mother-of-lures-d.jpg" height="180" alt="The Mother of Lures, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Weak: the Mother of Lures among her lure stalks in Anglers' Hollow, only her health bar and a purple glow at the right.
 - **Where:** Anglers' Hollow (-195, 185), y -231.
@@ -281,7 +341,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The Gale-Rider
 
-![The Gale-Rider](gale-rider.jpg)
+<a href="gale-rider-p.jpg"><img src="gale-rider-p.jpg" height="180" alt="The Gale-Rider, portrait 402x874"></a> <a href="gale-rider-l.jpg"><img src="gale-rider-l.jpg" height="180" alt="The Gale-Rider, landscape 874x402"></a> <a href="gale-rider-d.jpg"><img src="gale-rider-d.jpg" height="180" alt="The Gale-Rider, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Gale-Rider in the sky, a storm-bird with a long health bar, a -151 on the hero from its dive.
 - **Where:** The Stepping Sands at low water (-124, 78), the foes spawned by script; in play it hunts the storms around Stormwatch.
@@ -289,7 +351,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Old Hunger, the Tide-Eater
 
-![Old Hunger, the Tide-Eater](old-hunger.jpg)
+<a href="old-hunger-p.jpg"><img src="old-hunger-p.jpg" height="180" alt="Old Hunger, the Tide-Eater, portrait 402x874"></a> <a href="old-hunger-l.jpg"><img src="old-hunger-l.jpg" height="180" alt="Old Hunger, the Tide-Eater, landscape 874x402"></a> <a href="old-hunger-d.jpg"><img src="old-hunger-d.jpg" height="180" alt="Old Hunger, the Tide-Eater, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Old Hunger, the Tide-Eater, rising over the Throne of Tides: the boss bar, the tentacled head lit blue, the sea pouring down around it.
 - **Where:** The Throne of Tides (0, 30), y -212; main quest Crown the Tide, after the shards are set.
