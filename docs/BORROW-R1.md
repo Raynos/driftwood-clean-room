@@ -1,47 +1,47 @@
 # Round 1: Driftwood
 
-Scored 5.80/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim
-for 7 in every category; UI (4.9), polish (5.3) and MMO (5.4) are
-weakest. Keep the sea over the glowing deep, the boat and the bosses.
+Scored 5.8/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`).
+Aim for 7 in every category; UI and HUD (4.9) and polish (5.3) are
+weakest. Keep the sea held up over the world below, distinct
+isles, and the boss fights.
 
 ## Fix first (confirm each is still broken)
 
-1. The shop never opens from talk.
-2. No loading screen: build a painted one with real progress.
-3. Menus and talk don't pause; death draws over dialogue.
-4. Foes chase into the towns; each needs a 25 m safe core.
-5. The camp exit is unmarked; the lookout stair starts 1.6 m up.
-6. The lighthouse keeper can't be reached on foot.
-7. The boat grounds at low tide with no way off.
-8. The camera jams at pinch points; the wreck is black at night.
-9. Desktop right-click should toggle aim.
-10. Five foes aggro at once; boss tells hide.
-11. The wreck escape and boarding work only when forced; the whole
-    chain must play unaided.
+1. "Let me see your wares" opens a shop that buys and sells.
+2. Menus and talk shield the hero; towns get safe rings; death
+   closes every panel.
+3. A marked way from camp down to the crabs.
+4. The lookout's 1.6 m first step meets the ground.
+5. A walkable route to Fitch, and a line of his own.
+6. Marigold escape and boarding work unforced; no early wreck boss.
+7. Mark the boat channel; a push-off frees a grounding in 2 s.
+8. The camera slides past awnings, fronds and hulls.
+9. Desktop right-click toggles aim; nothing covers a control.
+10. A loading screen: the planet, lore, tips, staged progress.
 
 ## Five borrows, in order
 
-1. **Other adventurers and chat.** Eight to twelve named adventurers
-   with levels sail, fight and rest in their bands, never touching
-   your fights or loot. Chat is an icon with a badge: one or two
-   lines a minute, quick replies, no typing.
-2. **A quiet HUD.** One objective chip, one toast slot, a clear
-   middle. At most seven thumb buttons in fixed seats. Each hint shows
-   once, in the device's words.
-3. **Fair fights.** At most two attackers at once, a boss counting as
-   two. Every attack shows its shape 0.65 s ahead, 1.0 s for heavy
-   hits. Edge markers show unseen attackers.
-4. **Gear worth buying.** Each vendor sells four to six things worth
-   having, some worn on the hero. The stock costs about one and a half
-   times a player's earnings. A compare card shows before paying.
-5. **Happenings seen from afar.** Each has a sign seen from 150 m, a
-   clock in the chip and a map pin; a loss leaves a mark. The first
-   starts by minute 5, then one every four to six minutes.
+1. **Fair fights.** At most two foes strike at once (one at levels
+   1-3); the rest circle at 5-7 m. A red edge arc 0.5 s before any
+   off-screen hit. Bosses need 8 coconuts at most.
+2. **Other sailors and a chat.** Eight named adventurers sailing
+   their own boats, two to four within 150 m. Chat is a badged icon
+   with four quick replies, answered within 5 s. Two townsfolk per
+   town keep a routine.
+3. **Happenings you can see.** Each gets a signal seen from 250 m, a
+   clock in the tracker, and win and loss endings. The first by 3:00
+   outside camp, then every 4-6 minutes.
+4. **Earn and spend.** Six upgrade tiers from 30 to 2,000 sand
+   dollars, opening by level. Creatures drop sellable materials;
+   boards offer three tracked jobs. First upgrade bought before the
+   first sail.
+5. **A quiet HUD.** At rest: minimap, one chip, waypoint, chat icon,
+   thumbs. One 2.5 s banner at a time; at most seven fight buttons,
+   44 pt or more; each hint once; a full desktop HUD.
 
 ## Not this round
 
-Townsfolk routines, bounty jobs, con colours, the map, bare cliffs,
-hinted secrets.
+Cliffs, the zone map, a paper doll.
 
 ## Done means
 
