@@ -43,9 +43,8 @@ const MEDIA_CLIPS = [
     A.stick({ x: 0, y: 1 }); M.camFree();
   }, async (M, A) => { await M.secs(10); A.stick(null); }, ["Ten seconds down the Maelstrom: the Sandpiper caught on the rim, swung round the spinning wall of water and carried down the funnel.", "The Maelstrom (178, -145), sailed into by script; main quest Into the Maelstrom.", "The second mini dungeon is a whirlpool 'which you sail your own boat into and ride down the spiral' (ZONE-DESCRIPTION.md)."]),
   CL('diving-bell', 'The diving bell to the Dry Deep', 10, { q: 'mq10_maelstrom', gear: ['divingBell'] }, async (M, A) => {
-    await MS.sailing(M, A, -30, 40, -30, 0, { secs: 1 });
-    M.cam({ yaw: 0.6, pitch: 0.1, zoom: 1.4 });
-  }, async (M, A) => { await M.secs(0.5); A.g.traversal.dive(); await M.secs(9.5); }, ["The diving bell from the start: the bell seals over the Sandpiper and sinks through the dark sea, out through the ceiling into the Dry Deep and down toward the Throne of Tides, the place banner coming up.", "Open sea near (-30, 40) down to the Dry Deep; main quest Into the Maelstrom.", "The bell drops your own boat straight down to the Dry Deep and brings it back up (dive() in src/game/traversal.ts)."]),
+    await MS.sailing(M, A, -30, 40, -30, 0, { secs: 1, turn: 0.6, pitch: 0.1, zoom: 1.4 });
+  }, async (M, A) => { await M.secs(0.5); A.g.traversal.dive(); await M.secs(9.5); }, ["The diving bell from the start: the Sandpiper on the open sea, the bell seals over her and sinks through the sea, out through the ceiling into the Dry Deep and down toward the Throne of Tides, the place banner coming up.", "Open sea near (-30, 40) down to the Dry Deep; main quest Into the Maelstrom.", "The bell drops your own boat straight down to the Dry Deep and brings it back up (dive() in src/game/traversal.ts)."]),
   CL('aboard-the-gull', 'A fight on the Grinning Gull', 8, { q: 'mq09_gull', step: 1 }, async (M, A) => {
     A.clear(); A.god(true); A.level(12);
     const G = A.g.setPieces.gull, h = G.helm;

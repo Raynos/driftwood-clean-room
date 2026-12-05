@@ -60,9 +60,9 @@ Video: [the-maelstrom.mp4](the-maelstrom.mp4), 10 s, portrait 402x874, 1700 KB.
 
 [![The diving bell to the Dry Deep](diving-bell.jpg)](diving-bell.mp4)
 
-Video: [diving-bell.mp4](diving-bell.mp4), 10 s, portrait 402x874, 1516 KB.
+Video: [diving-bell.mp4](diving-bell.mp4), 10 s, portrait 402x874, 1898 KB.
 
-- **What:** The diving bell from the start: the bell seals over the Sandpiper and sinks through the dark sea, out through the ceiling into the Dry Deep and down toward the Throne of Tides, the place banner coming up.
+- **What:** The diving bell from the start: the Sandpiper on the open sea, the bell seals over her and sinks through the sea, out through the ceiling into the Dry Deep and down toward the Throne of Tides, the place banner coming up.
 - **Where:** Open sea near (-30, 40) down to the Dry Deep; main quest Into the Maelstrom.
 - **Why:** The bell drops your own boat straight down to the Dry Deep and brings it back up (dive() in src/game/traversal.ts).
 
