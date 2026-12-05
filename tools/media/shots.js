@@ -111,7 +111,7 @@ const MS = {
 
 /** a zone still: o.q (main quest to reach) / o.step, o.hour, o.weather, o.lens (per-view camera overrides, see runner.js M.lens); cap [what, where, why] */
 const ZS = (sec, name, title, o, setup, cap) => ({
-  id: sec + '/' + name, title, hour: o.hour, weather: o.weather, views: o.views, single: o.single, lens: o.lens, detail: o.detail, seed: o.seed, tide: o.tide, tideRun: o.tideRun, hud: o.hud, shake: o.shake, natural: o.natural, keep: o.keep,
+  id: sec + '/' + name, title, hour: o.hour, weather: o.weather, views: o.views, single: o.single, lens: o.lens, detail: o.detail, seed: o.seed, tide: o.tide, tideRun: o.tideRun, hud: o.hud, shake: o.shake, natural: o.natural, keep: o.keep, fastPump: o.fastPump,
   async setup(M, A) {
     A.story(o.q ?? 'mq03_lighthouse', o.step ?? 0);
     if (o.gear) A.give(o.gear);
@@ -444,7 +444,7 @@ const MEDIA_SHOTS = [
     A.stick({ x: 0, y: 1 }); await M.secs(4); A.stick(null); await M.secs(1);
     M.cam({ yaw: MS.ang(-56, 140, -60, 120) + 1.3, pitch: -0.15, zoom: 1.3 }); await M.secs(1); A.hideClutter();
   }, ["The Sandpiper run up on Driftwood's south beach beside the camp jetty, the hero still at the tiller, the 'Disembark' prompt showing.", "Driftwood Isle's south beach (-58, 128), sailed in by script.", "'Slide into the shallows, beach it on any shore and dive off the bow' (ZONE-DESCRIPTION.md)."]),
-  F('aboard-the-gull', 'Aboard the Grinning Gull', { q: 'mq09_gull', step: 1 }, async (M, A) => {
+  F('aboard-the-gull', 'Aboard the Grinning Gull', { q: 'mq09_gull', step: 1, fastPump: false }, async (M, A) => {
     A.clear(); A.god(true); A.level(12);
     const G = A.g.setPieces.gull; const h = G.helm;
     A.place(h.x, h.z, G.yaw + Math.PI, h.y + 0.2, h.y + 3); await M.secs(2);

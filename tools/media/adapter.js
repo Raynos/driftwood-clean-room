@@ -44,6 +44,15 @@ window.MEDIA_ADAPTER = {
   // the input timers read performance.now(), so that follows the fixed clock too
   init: { touch: true, virtualNow: true },
 
+  // staging frames pumped back to back (the kit README, "Faster takes"):
+  // checked 2026-12-05 on 34 stills from every section, three views, against
+  // two plain runs: the worst takes the same picture by eye (rain, the
+  // maelstrom's water), staging 5.2 s to 0.8 s a take, except
+  // features/aboard-the-gull, where the hero came out flung off the deck; it
+  // sets fastPump: false, though shot alone it comes out flung (or the camera
+  // in the mast) at the display's pace too, so its staging wants a fix.
+  fastPump: true,
+
   inject: [],
 
   // ====================================================== page side (verbs)
@@ -123,8 +132,11 @@ window.MEDIA_ADAPTER = {
     // the HUD's own timers (toasts, banners, loot feed, intro) on the fixed clock
     const realST = window.setTimeout.bind(window), realCT = window.clearTimeout.bind(window);
     let tid = 1e6;
+    // a browser frame-rate cap loaded ahead of init.js (window.__agentFpsCap) defers its next real frame with
+    // setTimeout; held on the fixed clock, that timer waits for a frame that waits for it, and the page stops
+    const capTimer = (fn) => window.__agentFpsCap && /\braf\(flush\)/.test(Function.prototype.toString.call(fn));
     window.setTimeout = (fn, ms, ...args) => {
-      if (typeof fn !== 'function') return realST(fn, ms, ...args);
+      if (typeof fn !== 'function' || capTimer(fn)) return realST(fn, ms, ...args);
       const id = ++tid;
       A._timers.push({ id, due: H.now() + (Number(ms) || 0), fn, args });
       return id;
