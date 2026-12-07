@@ -1,8 +1,8 @@
 // The loading screen's script half. The screen itself is inline in index.html (#boot), so the
 // key art, the logo and a lore line are on the first paint before any module loads. This
-// module is loaded by its own <script> tag ahead of the game (it imports nothing heavy), so the
-// stone-skipping toy and the rotating lines run while the game's code still downloads. main.ts
-// imports the same module and moves the bar through the real stages of the build.
+// module is in the page's small first chunk (src/front/entry.ts; it imports nothing heavy), so
+// the stone-skipping toy and the rotating lines run while the game's code still downloads.
+// main.ts imports the same module and moves the bar through the real stages of the build.
 
 import { LOAD_STAGES, LoadProgress, nextIndex, type LoadStage } from './front-logic';
 import { LORE } from './lore';
