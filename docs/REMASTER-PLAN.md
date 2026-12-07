@@ -346,3 +346,9 @@ missing".
 - 18:30: lanes H, U, F started; Codex gathering real references.
   Rubric findings folded in (route legs, whole roster, music by
   place, unforged P7 run).
+- 18:45: lane H done (tiers, per-pass stats, warm-up, budget and HUD
+  baselines, target, critic and board tools, 20 targets). Board 0
+  (baseline beside target): https://claude.ai/artifact/DUqwotDtmCA9ZcpLN74Wiu
+  Lanes C (traversal, camera) and V (Fable, the look) started. Owed
+  from H's list: `tools/storyrun.sh` (goes to the proof phase);
+  `?look=old` is V's first commit.
