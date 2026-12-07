@@ -1,0 +1,304 @@
+# Driftwood Isle: the remaster plan (V2)
+
+> Written by: Claude (Opus 5.5, lead of the V2 build), 2026-12-07.
+> Jake, 2026-12-07: "plan auto approved, for auto building", and "be
+> gentle with fable to make our weekly usage last". The method is
+> `docs/HOW-TO-GRAPHICS-BIBLE.md` (§ numbers below) and this room's
+> `docs/REMASTER.md`; the look is declared atop `docs/LOOK.md`.
+
+## The bar
+
+Driftwood scored 5.80 at round 1 (G 6.67, W 6.25, M 5.42, A 6.25,
+U 4.90, P 5.33). The best sibling scores in each group today:
+
+| Group | Driftwood | Best sibling             | V2 bar |
+|-------|----------:|--------------------------|-------:|
+| G     |      6.67 | 7.17 mossgate, showcase  |   8.0  |
+| W     |      6.25 | 7.58 showcase R2         |   8.0  |
+| M     |      5.42 | 7.50 showcase R2         |   8.0  |
+| A     |      6.25 | 6.88 mossgate, showcase  |   7.5  |
+| U     |      4.90 | 7.40 showcase R2         |   8.0  |
+| P     |      5.33 | 6.67 mossgate            |   7.5  |
+
+Mossgate is preparing review 3 with ~900 look commits since R2, so
+expect its G near 8. **Bar: every group above every sibling, overall
+7.8 or more, no criterion under 6.** Scores move only when a
+non-builder re-checks (mossgate's internal critic ran 0.7 high).
+
+## What the research found (2026-12-07)
+
+Eight read-only research lanes read the eight sibling rooms, this
+room's code, review, media and the bible. Their findings, short:
+
+- **No `src` change since round 1.** All ten BORROW-R1 fix-first items
+  are still open: shop unreachable (`hud.ts:226` reads `shopId` from the
+  wrong view, `engine.ts:723`), no loading screen, only the menu
+  pauses, settlements not safe (`ai.ts:144`, storm strikes
+  `setpieces.ts:1365`), lookout first step ~0.9 m (`sitesSurface.ts:42`),
+  right-click is a heavy attack (`input.ts:88`), no chat at all.
+- **Render:** `WebGLRenderer`, no tone mapping, no tiers (phone and
+  desktop share DPR 2, 2048 shadow, 4x MSAA), 22 hand-written programs
+  plus `toonMaterial`'s `onBeforeCompile`, bloom knee 0.82 / 0.55
+  (breaks law 9), 5 `dFdx` sites. Sites already collect `LightPoint`s
+  that nothing reads: the lamp bake's data is there.
+- **Worst visual faults** (own read of 30 stills, severity per §11.5):
+  - 3: blocky checker waterfalls (Dry Deep, palace, Glasswater);
+  - 3: cliffs read as blockout; Skull Cove a grey cone;
+  - 3: the Dry Deep is one blue, flat, hard fog horizon;
+  - 3: bloom whites out the ceiling, hit flashes, Old Hunger;
+  - 3: bosses small, hidden or flat (Old Hunger, Maw, Greatmaw);
+  - 3: stair-stepped root and sea-floor silhouettes;
+  - 2: grey night, lamps light nothing, snow-like stars, no moon;
+  - 2: sea facets and square glints at sunset, stamped foam;
+  - 2: box rain; foreground poles and trunks in the lens;
+  - 2: black shadow sides; flat underwater; primitive buildings;
+  - 2: the ringed planet absent from play frames.
+- **How mossgate climbed 5.76 to 7.07 in two days:** file-owning lanes,
+  an outside item checker, the loading screen from first paint (U2
+  0 to 8), adventurers plus folk rounds plus zone chat (M1 4 to 7),
+  chat and phone shop (U10 4 to 7), a resting HUD with one notice lane
+  (U3), a style spike, baked lamp pools, a painted minimap and a zone
+  map with an index. **Its waste:** an 816-commit day of acceptance
+  protocol (655 ledger rows, all "diagnostic"), micro-diff look rounds,
+  a painter who judged its own paint.
+- **Showcase (7.14 at R2, 7.02 at R3):** loading toy, title save card,
+  ~12 simulated adventurers, an event director for chat, supply-drop
+  happenings with beam and countdown, slot-table HUD layouts with a
+  clear middle, live hero portrait. **It fell** when first-person
+  exposed a crude bow, purses flooded the economy, NPCs stood still,
+  dialogue took 8 taps, and 38 critic rounds went to faces with zero
+  motion commits.
+- **Brasscap (6.17 to 6.82):** pure `*-logic.ts` modules with tests
+  (front door state machine, chat, attack slots, town life, quiet
+  HUD, messages, camera, fight camera) that port almost verbatim.
+
+## Departures from the bible (logged here, per §11.8)
+
+1. **Lead and staffing.** §11.3 makes Fable the lead and graphics
+   Fable-only. Jake asked to spare Fable, so: the lead is Opus 5.5 and
+   builds no look itself beyond mechanical, value-given entries (bloom
+   numbers from §10.5, AA from §10.1, tiers from §1.2); **one** Fable
+   look lane at a time, short tight briefs, for changes judged by eye
+   (light, atmosphere, night, Dry Deep, clouds, materials); geometry
+   faults with a numeric test go to Opus as "geometry only, not the
+   shader" (§5.2); Codex (`gpt-6.2-astra` under `hc`) does targets,
+   gap lists, references, blind play and every critic round.
+2. **Renderer.** Stay on `WebGLRenderer` (§1.8, §1.8b, §11.4: over ~15
+   hand-written shaders and no phone reading skips the spike). New
+   shading goes in as GLSL spliced into `toon.ts`'s chunks, empty when
+   `?look=old`, so the old path compiles byte for byte.
+3. **Scope.** BORROW-R1's "Not this round" (NPC routines, zone map,
+   cliff detail, contracts, arena) is in scope: each stands between a
+   row and 8 (A7, U7, P1/G2, W6).
+
+## Lanes and file ownership
+
+At most three Opus lanes at once, one Fable lane, one Codex worker.
+Shared checkout on `main`; `git commit -- <paths>` only; `npx tsc
+--noEmit` and `npx vitest run` before each commit; push each commit;
+commit subjects name the lane and, for look work, the entry
+(`look(§2.8): …` or `look(no entry): …`).
+
+| Lane | Model  | Owns                                            |
+|------|--------|-------------------------------------------------|
+| H    | Opus   | tools/, tiers, `?look=`, stats, checks, warm-up |
+| U    | Opus   | src/ui, index.html boot, main.ts, hud.css       |
+| F    | Opus   | sim/combat, sim/quests, systems.ts, input.ts    |
+| L    | Opus   | new src/game/life, chat content, economy data   |
+| C    | Opus   | camera.ts, physics.ts, traversal, site geometry |
+| V    | Fable  | src/render (toon, sky, water, post, lamps, fx)  |
+| A    | Codex  | targets, references, critic, blind play, batches|
+
+H runs first and short, then its slot goes to L. U, F and C run
+together; L replaces whichever finishes first. V starts once LOOK.md
+holds the declaration and the five reference numbers.
+
+## Phases
+
+Each phase ends with the item checked by real input in a `git archive`
+copy at 402x874 `?touch&tier=phone` and 1440x900, with a shot.
+
+### Phase 0: harness and baseline (H, A) - first two hours
+
+- `?tier=phone|desktop` read before the world is built (§1.2, law 10):
+  phone DPR 2 cap, shadow 1024 every 2nd frame, MSAA 0 + FXAA; desktop
+  as today. `?res=1` pins scale. `__dw.stats()` reports draws and
+  triangles per pass; `tools/look/budget.mjs` logs the worst views.
+- `?look=old` keeps today's render path byte for byte (§1.8b).
+- Shader warm-up (§1.5): `compileAsync` behind the loading screen.
+- Port `brasscap/tools/look/target.py` (swap in the §11.9 prompt with
+  anchors) and `showcase/tools/critic/{round.sh,prompt.txt}`; a
+  `tools/look/board.mjs` from mossgate's for before / now / target.
+- `tools/hud-check.mjs` from mossgate's `hud.check()` and showcase's
+  `hud-matrix`: overlaps, more than 7 thumb buttons, a box in the
+  clear middle (30-70% x, 22-75% y), three layouts.
+- `tools/storyrun.sh`: fresh save to the ending card by real input.
+- Baseline: the golden frames at HEAD (`docs/media/golden/`, three
+  views) are the `now` plates. Codex paints one target per golden
+  frame (d view) and returns five real-reference numbers.
+
+### Phase 1: the front door and the fix-first list (U, F, C)
+
+U (front door, U1/U2/P5):
+- Inline `#boot` loading screen in `index.html` from first paint: key
+  art baked from the live game (`tools/bake-loading.sh`), logo, a
+  lore line, a rotating tip (tap to advance), named real stages with a
+  bar, and a small sea toy (skip stones; best score kept). Boot split
+  into async stages so the bar moves (`gfx.ts:49-57`).
+- Front-door state machine (brasscap `front-logic.ts`): loading,
+  title, continue or new, skippable sail-in, play, Save and Quit.
+- Title save card (level, quest in hand, time played).
+
+F (fix-first 1, 3, 4, 9):
+- The shop opens from "wares"; buy and sell work; sell from the bag.
+- Every panel and talk pauses the world; death closes talk.
+- Settlements safe: chasers quit at the edge, no strikes in town.
+- Right-click toggles aim on desktop; heavy moves to another key.
+
+C (fix-first 5, 6, 7, 8 and BORROW 3):
+- A walkable camp-to-meadow way; lookout first step at most 0.4 m;
+  steps 0.5 m and slopes to 45 degrees need no jump.
+- A marked switchback to Keeper Fitch; fix his borrowed reminder line.
+- Marigold escape and pirate boarding by ordinary inputs; teach the bot.
+- Buoys mark the camp channel; a grounded boat frees itself in 2 s.
+- A snag walker over the whole walkable grid, not just roads
+  (mossgate `snagwalk.ts`), ceiling that only goes down.
+
+### Phase 2: a world that lives (L, F) - M1, M3, M4, M5, M7, A7, W11
+
+- **Chat (U10, M4):** dock with icon, unread badge, log, six quick
+  replies answered in 1-3.5 s; an event director (showcase
+  `chat/director.ts`) reacting to real events (tide, storms, bosses,
+  the player's level-ups and deaths); no line repeats in 10 minutes.
+- **Sailors (M1):** 6-8 named simulated adventurers with class, level
+  and boat. Off screen a point on a timed route; near, a capped number
+  of rigs that sail, fish, fight by the shore, sit at the camp fire,
+  shop, and turn up at happenings. Driftwood's own twist: their
+  boats' sails on the horizon.
+- **Folk rounds (A7):** every named NPC keeps a 2-4 stop work round
+  tied to props (kettle, stall, dock, lighthouse lamp); lanterns lit
+  at dusk; shelter in storms; flinch and flee from a fight.
+- **Fair fights (M7):** brasscap `slots-logic.ts`: at most two
+  attackers (one at levels 1-3), adds and elites included, the rest
+  circle at 6-10 m; a rouse cap and 25 m leash; mossgate's edge arc
+  0.65 s before any off-screen hit; con colours.
+- **Happenings that call (W11):** every happening has a signal seen
+  from 150 m (a light pillar or flare), a countdown, a won/lost line,
+  a fail branch and a save flag quests can count. Ghost Tide becomes a
+  2-minute, two-wave rescue.
+- **Fit out the Sandpiper (M5, M6):** one of two first fittings before
+  the first sail, then 10-12 buys (three sail tiers +15%, lantern,
+  keel, diving bell, tempers) at about 1.3x a run's earnings; items
+  show their change; gear shows on the hero and the boat. Prices
+  tested in days of play (brasscap `late-tier.ts`), no purse over half
+  a band's gear piece.
+
+### Phase 3: the HUD and every menu (U) - U3-U11
+
+- Quiet HUD as pure rules with tests (§10.14; mossgate `quiet.ts`,
+  `notice-logic.ts`, `tips.ts`, `hudhold.ts`): at rest minimap, one
+  quest chip, waypoint, thumbs; HP only in fights; one notice lane,
+  2.5 s an item, repeats folded; tips once; banners small on repeat.
+- Slot tables per form and stance (showcase `layout.ts`), left-handed
+  mirror, at most 7 fight buttons that never move, 44 pt targets.
+- Desktop: target frame, docked chat, buffs, XP bar, action bar
+  always shown, Esc does one thing.
+- Character and bag: live 3D hero portrait (showcase `portrait.ts`),
+  side-by-side compare, deltas, equip in one tap.
+- Map: legend, pins, pan and pinch, level bands, undiscovered names
+  as rumours (W8), fast-travel posts with refusal reasons.
+- Minimap: NPC and vendor icons, rim ticks, a readable tide gauge.
+- Dialogue: Accept within 3 taps; authored talk camera.
+- One licensed rounded type family (§11.7), one accent colour.
+- `hud-check` clean in all three layouts before each U commit.
+
+### Phase 4: the look (V, lead, A) - G1-G6, P1-P3
+
+In the room note's order, light first; each area: read its § whole,
+receipt line in LOOK.md, build behind `?look=old`, shoot both tiers,
+critic.
+
+1. **Image (§10.5, §10.1, §10.3):** bloom threshold 1.15, strength
+   0.22-0.32, emitters marked; MSAA plus FXAA in display tones; a tone
+   curve with a blue night toe. Fixes the white-outs (severity 3).
+2. **Lamps (§2.8, §4.10):** every `LightPoint` baked into a lamp map,
+   reach 12 m lamp, 15 m fire, 40 m beacon; lantern albedo about
+   3:2:1. Warm pools against a blue moon.
+3. **Contact (§2.4):** an instanced disc under every figure (0.62).
+4. **One atmosphere (§3.1, §3.2):** sky, sea horizon, far isles and
+   haze read one `horizon()`; far isles take the sky's colour.
+5. **Clouds (§3.4):** faceted lobes on a level base, lit by height.
+6. **Night (§3.7, §2.6c):** a moon that lights, small varied stars
+   behind clouds, characters lifted, blue never black.
+7. **Dry Deep and interiors (§2.6, §2.6b):** sky visibility, violet
+   cave fill from below, a warm counter-light per place (lanterns,
+   glow roots), exposure meter; the palace and Maelstrom Keep not one
+   blue; a soft horizon instead of the fog wall.
+8. **Waterfalls and standing water:** toon banded streaks with a cause
+   and decay, no lattice (law 4, §6.7 trap). Severity 3 first.
+9. **Form (§5.13, §5.2, §5.6-5.7):** cliff, ledge and sea-stack
+   silhouettes in the mesh; Skull Cove reads as a skull; Lighthouse
+   Rock gets strata in vertex colour; no stair-stepped roots.
+10. **Storms (§3.6):** depth bands, not one colour; rain as streak
+    cards with soft edges.
+11. **Underwater:** shaft cards, depth falloff, denser coral.
+12. **Planet:** in the play frame from the chase camera, ring lit.
+13. **Water last (§6.6 trap):** only what it reads from the frame:
+    horizon, bloom mask, far normals, the square sunset glints.
+
+### Phase 5: bodies and motion (F, C, V small) - A1-A8, G6
+
+- Planted feet (§8.2), hit-stop and hot rim (§8.3, §9.1), landing
+  spring, idle breath, lean, gaze in talk (§8.1).
+- Small foes flinch; hit reactions are motion, not a flash.
+- NPCs off the hero's body: at least four builds and faces (A6).
+- Hero hands and boots; gear changes the silhouette (A1).
+- Ride poses for boat, manta, zipline (A8); a bigger wake.
+- Bosses as shapes readable at 30 m (§7.12), directed entrances on
+  rails with letterbox (§9.7); effects never bury a tell (§9.3).
+- First-person weapons get a lit layer and hands (§9.5c); never a
+  crude bow (showcase's R3 drop).
+
+### Phase 6: the camera (C) - G4, M9, P4
+
+- Screen-door cut for timbers and trunks between lens and hero
+  (§9.4); one list for pass-through and masked.
+- Travel framing as numbers (§9.5b), fight framing keeps hero, foe
+  and warning, talk camera per speaker.
+- The Rustjaw arena: a wider floor (geometry only) plus the cut.
+- Composed first frame at every arrival (§9.5).
+
+### Phase 7: proof (A, all)
+
+- Target loop (§11.9) on the golden frames: three rounds a frame,
+  then a board. Targets steer form, density, dressing, never light.
+- Critic (§11.5): fresh Codex each round, blind, unlabelled, random
+  order. Pass: two rounds running with no severity 3 and at most two
+  severity 2. Cap eight rounds an area.
+- Item check by an outside lane, fresh saves, both layouts; written
+  to `docs/ROUND-1.md` (done, partial, skipped; commit; shot).
+- Two full runs to the ending card, phone and desktop, by real input.
+- Media re-shoot (`tools/media/shoot.mjs`), README captions updated,
+  "Weak:" captions resolved or kept honest.
+- A blind 56-row pre-review by a fresh Codex lane that has never seen
+  this plan; every row under 7 goes back on the list.
+
+## Budget (§1.2)
+
+Phone tier: at most 300 draws and 1.0M triangles in the worst view,
+no frame over 50 ms in the first 30 s, 60 fps owed on the iPhone 17
+Pro (Jake's reading). Desktop: 400 draws, 1.65M triangles. Every look
+commit logs draws and triangles per pass, both tiers.
+
+## Hand-over (§11.1)
+
+At the first of: bar met, a quarter of the usage left, or the night's
+end: slice built, critic passed or capped, board published, all
+committed and pushed, `NEXT.md` lists what is owed (phone reading,
+Jake's sign-off, open fault ids) and "Bible: what was wrong or
+missing".
+
+## Log
+
+- 2026-12-07 18:15: plan written from eight research lanes; auto
+  approved by Jake; build starts with phase 0 and phase 1.
