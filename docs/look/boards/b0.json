@@ -1,0 +1,326 @@
+{
+ "title": "Driftwood Isle V2, board 0: the baseline and its targets",
+ "lede": "Every desktop golden frame as it is at the start of the V2 remaster (round 1's look, HUD off, 1440x900), beside its target: a registered edit painted by Codex (gpt-6.2-astra) over the same frame, toward the declared look in docs/LOOK.md. Targets steer form, material, density and dressing; they never set a light number (bible law 3, \u00a711.9).",
+ "rows": [
+  {
+   "heading": "The whole zone from outside the cube",
+   "note": "The zone from outside its south-west corner: islands, reefs and sandbars spread across the sea in haze, Emberpeak's cone rising at the far side.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/the-whole-zone-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/the-whole-zone-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/the-whole-zone-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Driftwood Isle",
+   "note": "Driftwood Isle from the south: the camp on the beach, the jungle hill and lookout, the zipline cable to Twin Palms, Lighthouse Rock and the Crown Stones far behind.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/driftwood-isle-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/driftwood-isle-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/driftwood-isle-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Castaway Camp",
+   "note": "Castaway Camp by day: the striped stall, the flag, tents, palms and the jetty on the beach under the green hill.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/castaway-camp-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/castaway-camp-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/castaway-camp-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Castaway Camp at night",
+   "note": "The same lens at 22:00: the camp lit by its fire and lanterns, the hill blue under a starry sky, the lit lighthouse on the horizon.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/castaway-camp-night-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/castaway-camp-night-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/castaway-camp-night-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Stepping Sands at low water",
+   "note": "The Stepping Sands drained at low water: a long bare bar of sand running out toward Wrecker's Teeth, the Marigold on the rocks, Stiltwick on the horizon.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/stepping-sands-low-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/stepping-sands-low-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/stepping-sands-low-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Lighthouse Rock",
+   "note": "Lighthouse Rock: the striped tower and its cottage on a grassy cliff over the open sea, a squall of rain over the rock.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/lighthouse-rock-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/lighthouse-rock-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/lighthouse-rock-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Port Barnacle",
+   "note": "Port Barnacle from the south: the quay, the piers and market stalls, the grand stair, the upper town and the north gate on the island's crown.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/port-barnacle-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/port-barnacle-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/port-barnacle-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Crown Stones and the Grinning Gull",
+   "note": "The Crown Stones from the south: the standing stones in the sea, the Grinning Gull sailing between them, Port Barnacle, Skull Cove and Lighthouse Rock round the horizon.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/crown-stones-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/crown-stones-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/crown-stones-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Maelstrom",
+   "note": "The Maelstrom from the east: the whirlpool's funnel cut into the sea, white water spiralling down, rings of foam around it.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/the-maelstrom-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/the-maelstrom-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/the-maelstrom-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Emberpeak",
+   "note": "Emberpeak from far out at sea: the volcano's steep cone, the lava seam of the pilgrim stair and a smoke plume drifting off its top.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/emberpeak-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/emberpeak-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/emberpeak-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Halo Atoll",
+   "note": "Halo Atoll: the ring of sand and palms around its lagoon, the bell platform on the islet in the middle, the Crown Stones and Driftwood Isle beyond.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/halo-atoll-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/halo-atoll-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/halo-atoll-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "A storm front over Stormwatch",
+   "note": "A storm front over Stormwatch: a sheet of rain and a waterspout of white water around the spire, the sea grey.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/storm-front-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/storm-front-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/storm-front-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Sunset at sea",
+   "note": "Sunset at sea: the Sandpiper sails into a pink and gold sky, an island in silhouette, a Crown Stone at the right edge.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/sunset-sea-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/sunset-sea-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/sunset-sea-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Coral Gardens under water",
+   "note": "The Coral Gardens under water: sunlit sand and coral, a turquoise rock, fish, the hero swimming in the distance.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/coral-gardens-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/coral-gardens-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/coral-gardens-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Lanternroot",
+   "note": "Lanternroot in the Dry Deep: coloured mushroom houses round the rune-ringed plaza, lanterns and waterfalls from the ceiling of the sea.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/lanternroot-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/lanternroot-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/lanternroot-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The ceiling of the sea from below",
+   "note": "The ceiling of the sea seen from below: rippling sheets of light with dark island roots hanging through, glints of life in them.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/dry-deep-ceiling-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/dry-deep-ceiling-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/dry-deep-ceiling-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "Glasswater Falls",
+   "note": "Glasswater Falls: white columns of water falling from the ceiling into pools, a lantern pavilion among blue rocks and glowing specks.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/glasswater-falls-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/glasswater-falls-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/glasswater-falls-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Shell Dunes",
+   "note": "The Shell Dunes: pale dunes, giant shells, a pavilion on a ridge, falls of water at the back.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/shell-dunes-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/shell-dunes-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/shell-dunes-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Bonefields",
+   "note": "The Bonefields: a leviathan's ribs and skull on a pale shelf, glowing lamps between the bones, falls at the back.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/bonefields-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/bonefields-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/bonefields-d.txt"
+    }
+   ]
+  },
+  {
+   "heading": "The Throne of Tides",
+   "note": "The Throne of Tides: the dais and shell seat in the middle of a rune ring, nine pillars with lights, stepped terraces round the arena.",
+   "cells": [
+    {
+     "label": "now (baseline)",
+     "src": "docs/media/golden/throne-of-tides-d.jpg",
+     "caption": "golden frame shot at b8d3644, round 1's look"
+    },
+    {
+     "label": "target",
+     "src": "docs/look/targets/throne-of-tides-d.jpg",
+     "caption": "painted over the frame; prompt in tools/look/prompts/throne-of-tides-d.txt"
+    }
+   ]
+  }
+ ]
+}
