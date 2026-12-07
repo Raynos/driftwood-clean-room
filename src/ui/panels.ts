@@ -356,7 +356,7 @@ export class Panels {
     const k = h('keys card', '', sc);
     const rows: [string, string][] = touch
       ? [['Left thumb', 'Move. Push all the way to sprint.'], ['Right thumb', 'Drag anywhere to look.'], ['Sword button', 'Combo. Hold on the last hit for a heavy finisher.'], ['Crosshair button', 'Draw your gun: first person. Drag on the fire button to aim while shooting.'], ['Arrow', 'Dodge roll. You cannot be hit mid-roll.'], ['Chevrons', 'Jump, double jump. Swim up when in the water.']]
-      : [['WASD', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump / double jump / swim up'], ['C or Ctrl', 'Dodge roll / dive down'], ['Mouse L / R', 'Attack / heavy attack'], ['Q', 'Weapon skill'], ['F', 'Draw or holster ranged weapon (first person)'], ['G', 'Flintlock: switch barrel'], ['Tab', 'Next weapon'], ['E', 'Talk, use, board'], ['R', 'Eat or drink'], ['X', 'Whistle for your boat'], ['M  B  J', 'Map, bag, journal']];
+      : [['WASD', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump / double jump / swim up'], ['C or Ctrl', 'Dodge roll / dive down'], ['Mouse left', 'Attack combo; hold on the last hit for a heavy finisher'], ['V', 'Heavy attack'], ['Mouse right or F', 'Aim: draw or holster your ranged weapon (first person)'], ['Q', 'Weapon skill'], ['G', 'Flintlock: switch barrel'], ['Tab', 'Next weapon'], ['E', 'Talk, use, board'], ['R', 'Eat or drink'], ['X', 'Whistle for your boat'], ['M  B  J', 'Map, bag, journal']];
     k.innerHTML = rows.map(([a, t]) => `<b>${a}</b><span>${t}</span>`).join('');
   }
 }

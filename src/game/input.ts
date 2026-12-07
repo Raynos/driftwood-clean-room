@@ -11,6 +11,15 @@ const KEYS: Record<string, Btn> = {
   Tab: 'swap', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'journal', KeyL: 'journal', Escape: 'menu', KeyT: 'lock',
 };
 
+/**
+ * What a mouse button does under pointer lock. Right-click toggles aim (draw / holster the ranged
+ * weapon, first person), as in every third-person shooter and action MMO (review M9: it used to
+ * swing the heavy). The heavy is V, or hold the left button on the last hit of a string.
+ */
+export function mouseButton(button: number): Btn {
+  return button === 2 ? 'ranged' : button === 1 ? 'lock' : 'attack';
+}
+
 export class Input {
   /** x right, y forward; length 0..1 */
   readonly move = { x: 0, y: 0 };
@@ -85,7 +94,7 @@ export class Input {
       if (btnEl) { this.press(btnEl.dataset.btn as Btn); btnEl.classList.add('on'); const up = () => { this.release(btnEl.dataset.btn as Btn); btnEl.classList.remove('on'); removeEventListener('pointerup', up); }; addEventListener('pointerup', up); return; }
       if (el === this.canvas || el === this.ui) {
         if (!this.locked && !this.blocked) { this.canvas.requestPointerLock?.(); return; }
-        if (!this.blocked) this.press(e.button === 2 ? 'heavy' : e.button === 1 ? 'lock' : 'attack');
+        if (!this.blocked) this.press(mouseButton(e.button));
       }
       return;
     }
@@ -139,7 +148,7 @@ export class Input {
   }
 
   private pup(e: PointerEvent): void {
-    if (e.pointerType === 'mouse') { if (this.locked) this.release(e.button === 2 ? 'heavy' : e.button === 1 ? 'lock' : 'attack'); return; }
+    if (e.pointerType === 'mouse') { if (this.locked) this.release(mouseButton(e.button)); return; }
     if (e.pointerId === this.stickId) {
       this.stickId = -1; this.stickX = this.stickY = 0;
       if (this.stickEl) this.stickEl.classList.remove('on');
