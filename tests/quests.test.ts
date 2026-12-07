@@ -6,6 +6,7 @@ import { BOSSES, ROSTER } from '../src/data/roster';
 import { CEIL } from '../src/world/layout';
 import { harness, type Harness } from '../src/sim/quests/testkit';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
+import { SHOPS } from '../src/sim/progress/tables';
 
 const world = new GameWorld();
 
@@ -347,11 +348,37 @@ describe('dialog', () => {
     const o = h.q.talk('odessa')!;
     const shopI = o.options.findIndex((x) => x.kind === 'shop');
     expect(shopI).toBeGreaterThanOrEqual(0);
-    const s = h.q.choose(shopI)!;
-    expect(s.shopId).toBe('port_general');
-    expect(h.q.choose(0)).toBeNull();
+    // the view offering the wares names the shop, and choosing it ends the talk at once so
+    // the shop panel can open (review M3/P5: a follow-up view kept the dialog open and blocked it)
+    expect(o.shopId).toBe('port_general');
+    expect(h.q.choose(shopI)).toBeNull();
+    expect(h.q.dialog).toBeNull();
     // unknown npc
     expect(h.q.talk('nobody')).toBeNull();
+  });
+
+  it('every vendor\'s wares option names its shop and closes the talk (M3)', () => {
+    const h = harness(world);
+    const shops = new Map<string, string>();
+    for (const n of h.q.npcs) {
+      // a fresh save: page through whatever the npc says first; the wares must be on offer
+      // (a story beat may end the talk first: talk again, as a player would)
+      let v = h.q.talk(n.id), guard = 0, talks = 1;
+      while (!v?.options.some((o) => o.kind === 'shop') && guard++ < 20) {
+        if (v && v.options.length === 1) v = h.q.choose(0);
+        else if (!v && talks++ < 3) v = h.q.talk(n.id);
+        else break;
+      }
+      const i = v ? v.options.findIndex((o) => o.kind === 'shop') : -1;
+      if (v && i >= 0) {
+        expect(v.shopId, n.id).toBeTruthy();
+        shops.set(n.id, v.shopId!);
+        expect(h.q.choose(i)).toBeNull();
+        expect(h.q.dialog).toBeNull();
+      } else if (h.q.dialog) h.q.choose(h.q.dialog.options.length - 1);
+    }
+    expect([...shops.values()].sort()).toEqual(['camp', 'forge', 'lanternroot', 'port_boat', 'port_general', 'stiltwick']);
+    for (const id of shops.values()) expect(SHOPS[id]?.length, id).toBeGreaterThan(0);
   });
 
   it('npc markers follow quest state', () => {

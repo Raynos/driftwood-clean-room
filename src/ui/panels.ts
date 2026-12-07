@@ -181,6 +181,12 @@ export class Panels {
       if (at >= 0) btn('Take off', () => P.equip(at === 0 ? 'charm1' : 'charm2', null), true);
       else btn('Wear', () => P.equip(P.charms[0] === null ? 'charm1' : P.charms[1] === null ? 'charm2' : 'charm1', id));
     } else if (def.kind === 'consumable') btn('Use', () => { P.consume(id); });
+    // sell from the bag (lane F, M3): anything a trader wants that isn't being worn
+    const sp = P.sellPrice(id);
+    if (sp > 0 && !P.charms.includes(id) && P.count(id) > 0) {
+      btn(`Sell +${sp}`, () => { P.sell(id, 1); }, true);
+      if (P.count(id) > 1) btn(`Sell all +${sp * P.count(id)}`, () => { P.sell(id, P.count(id)); }, true);
+    }
   }
 
   private renderJournal(): void {

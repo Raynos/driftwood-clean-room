@@ -720,7 +720,9 @@ export class QuestSystem implements QuestApi {
 
   private shopOpt(npc: NpcDef): [DialogOption[], Act[]] {
     if (!npc.shop) return [[], []];
-    return [[{ text: 'Let me see your wares', kind: 'shop' }], [() => this.show(npc.id, [npc.shopLine ?? 'Have a look.'], [{ text: 'Done', kind: 'bye' }], [() => null], undefined, npc.shop)]];
+    // the view that offers the wares carries the shop id; choosing it closes the talk so the
+    // shop panel can open straight away (a follow-up view would hold the dialog open and block it)
+    return [[{ text: 'Let me see your wares', kind: 'shop' }], [() => null]];
   }
 
   private unclaimed() { return BOUNTIES.filter((b) => this.kills.has(b.enemyId) && !this.claimed.has(b.enemyId)); }
@@ -767,28 +769,28 @@ export class QuestSystem implements QuestApi {
         return this.root(npcId, true);
       }]);
     }
-    // 4. offers
+    // 4. offers (a vendor's wares stay one tap away while a quest is on offer)
+    const [so, sa] = this.shopOpt(npc);
     for (const def of ordered) {
       if (def.giver !== npcId || !this.available(def)) continue;
-      return this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, { text: 'Not now', kind: 'bye' }], [() => {
+      return this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, ...so, { text: 'Not now', kind: 'bye' }], [() => {
         this.start(def);
         this.evaluate();
         return def.text.accept ? this.show(npcId, def.text.accept, [{ text: 'On my way' }], [cont]) : cont();
-      }, () => null]);
+      }, ...sa, () => null], undefined, so.length ? npc.shop : undefined);
     }
     if (chained) return null;
-    const [so, sa] = this.shopOpt(npc);
     // 5. reminders
     for (const def of ordered) {
       const st = this.st.get(def.id);
       if (!st || st.s !== 'active' || (def.giver !== npcId && this.turnInOf(def) !== npcId)) continue;
-      return this.show(npcId, def.text.remind ?? [def.steps[st.step].text + '.'], [...so, { text: 'Okay', kind: 'bye' }], [...sa, () => null]);
+      return this.show(npcId, def.text.remind ?? [def.steps[st.step].text + '.'], [...so, { text: 'Okay', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
     }
     // 6. idle chatter
     const pool = this.night && npc.night?.length ? npc.night : npc.idle;
     const pages = pool[r.idle % pool.length];
     r.idle++;
-    return this.show(npcId, pages, [...so, { text: 'See you', kind: 'bye' }], [...sa, () => null]);
+    return this.show(npcId, pages, [...so, { text: 'See you', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
   }
 
   private enemyName(id: EnemyId): string { return rosterById(id)?.name ?? bossById(id)?.name ?? id; }
