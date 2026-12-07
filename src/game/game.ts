@@ -9,7 +9,11 @@ import { createQuests } from '../sim/quests';
 import { GameWorld } from '../world/world';
 import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
-import { Gfx } from '../render/gfx';
+import { Gfx, type WorldMeshes } from '../render/gfx';
+import { buildTerrainMeshes } from '../render/terrainMesh';
+import { buildSites } from '../render/sites';
+import { Scatter } from '../render/scatter';
+import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
 import { HeroView } from '../render/hero';
 import { Actors } from '../render/actors';
@@ -36,7 +40,7 @@ export type Combat = ReturnType<typeof createCombat>;
 export type Quests = ReturnType<typeof createQuests>;
 
 export class Game {
-  readonly world = new GameWorld();
+  readonly world: GameWorld;
   readonly bus = new EventBus();
   readonly gfx: Gfx;
   readonly physics: Physics;
@@ -98,19 +102,34 @@ export class Game {
   heroHidden = false;
   heroHand: 'melee' | 'ranged' = 'melee';
 
-  static async create(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
+  /**
+   * Build the game a stage at a time. `stage` is called as each begins and may wait (the loading
+   * screen paints and its toy moves between stages; src/front/boot.ts).
+   */
+  static async create(canvas: HTMLCanvasElement, ui: HTMLElement, stage: (id: LoadStage) => Promise<void> = async () => {}): Promise<Game> {
+    await stage('tide');
     await initPhysics();
-    return new Game(canvas, ui);
+    const world = new GameWorld();
+    await stage('islands');
+    const terrain = buildTerrainMeshes(world.terrain);
+    await stage('villages');
+    const sites = buildSites(world.terrain);
+    await stage('growth');
+    const scatter = new Scatter(world.terrain);
+    await stage('reefs');
+    const physics = new Physics(world.terrain);
+    for (const s of sites) if (s.collision) physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
+    for (const c of scatter.colliders) physics.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3);
+    physics.sync();
+    await stage('folk');
+    return new Game(canvas, ui, world, physics, { terrain, sites, scatter });
   }
 
-  private constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement) {
-    const world = this.world;
-    this.gfx = new Gfx(canvas, world);
-    this.physics = new Physics(world.terrain);
+  private constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement, world: GameWorld, physics: Physics, built: WorldMeshes) {
+    this.world = world;
+    this.gfx = new Gfx(canvas, world, built);
+    this.physics = physics;
     world.solids = this.physics;
-    for (const s of this.gfx.sites) if (s.collision) this.physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
-    for (const c of this.gfx.scatter.colliders) this.physics.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3);
-    this.physics.sync();
 
     const ctx = { bus: this.bus, world, rand: rng(20261127) } as unknown as SimContext;
     this.ctx = ctx;

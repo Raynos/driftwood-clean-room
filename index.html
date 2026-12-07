@@ -7,17 +7,130 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0b4fa6" />
+    <link rel="preload" as="image" href="/boot/loading-l.jpg" media="(min-aspect-ratio: 3/4)" />
+    <link rel="preload" as="image" href="/boot/loading-p.jpg" media="(max-aspect-ratio: 3/4)" />
     <title>Driftwood Isle</title>
     <style>
       html, body { margin: 0; height: 100%; background: #0b2a5a; overflow: hidden; overscroll-behavior: none; }
       body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       #ui { position: absolute; inset: 0; pointer-events: none; }
+
+      /* The logo: one treatment for the loading screen and the title (src/ui/title.ts), in one place,
+         so the loading screen's logo stands exactly where the title's will. */
+      .dw-logo { margin-top: calc(env(safe-area-inset-top, 0px) + 9vh); position: relative; text-align: center; }
+      .dw-logo .sun { position: absolute; left: 50%; top: -6%; width: min(46vw, 34vh); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 226, 140, 0.55), rgba(255, 190, 80, 0.18) 55%, transparent 70%); z-index: -1; }
+      .dw-logo .l1, .dw-logo .l2 { font-weight: 900; line-height: 0.92; letter-spacing: 0.01em; color: #fff6dc;
+        text-shadow: 0 2px 0 #f0a02a, 0 4px 0 #d9742a, 0 6px 0 #a8482a, 0 9px 0 #1a2456, 0 14px 22px rgba(8, 12, 40, 0.55); }
+      .dw-logo .l1 { font-size: min(17vw, 13vh); }
+      .dw-logo .l2 { font-size: min(25vw, 19vh); color: #ffd86a; letter-spacing: 0.08em; margin-left: 0.08em; }
+      .dw-logo .tag { text-wrap: balance; letter-spacing: 0.01em; margin-top: 2.2vh; font-size: min(3.9vw, 2.6vh); font-weight: 700; color: #f4f8ff; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9), 0 0 12px rgba(8, 12, 40, 0.7); padding: 0 8vw; }
+      @media (min-aspect-ratio: 4/3) and (max-height: 520px) { .dw-logo { margin-top: calc(env(safe-area-inset-top, 0px) + 5vh); } .dw-logo .l1 { font-size: 11vh; } .dw-logo .l2 { font-size: 16vh; } .dw-logo .tag { margin-top: 1.4vh; font-size: 3.4vh; } }
+
+      /* The loading screen, on the first paint: a still of the title shot baked from the live game
+         (tools/bake-loading.sh), the logo, a lore line or a tip, the stages and a toy. */
+      .boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-sizing: border-box;
+        font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 700; color: #fff; line-height: 1.25;
+        -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+      .boot * { box-sizing: border-box; }
+      .b-art { position: absolute; inset: 0; z-index: -1; transition: opacity 0.85s ease;
+        background: linear-gradient(rgba(10, 20, 70, 0.42), rgba(10, 20, 70, 0) 34%, rgba(10, 20, 70, 0) 52%, rgba(8, 14, 50, 0.78) 78%, rgba(6, 10, 36, 0.92)), url('/boot/loading-l.jpg') center / cover no-repeat, linear-gradient(#5fb8f0, #2a86c8 55%, #0b4fa6); }
+      @media (max-aspect-ratio: 3/4) { .b-art { background: linear-gradient(rgba(10, 20, 70, 0.42), rgba(10, 20, 70, 0) 34%, rgba(10, 20, 70, 0) 48%, rgba(8, 14, 50, 0.8) 70%, rgba(6, 10, 36, 0.94)), url('/boot/loading-p.jpg') center / cover no-repeat, linear-gradient(#5fb8f0, #2a86c8 55%, #0b4fa6); } }
+      .boot.out .b-art { opacity: 0; }
+      .boot.out .b-low { opacity: 0; transform: translateY(14px); }
+      .boot.out { pointer-events: none; }
+      .b-low { width: min(100%, 460px); display: flex; flex-direction: column; gap: 10px; padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 18px); transition: opacity 0.35s ease, transform 0.35s ease; }
+      .b-card { border-radius: 16px; background: rgba(12, 18, 46, 0.62); box-shadow: inset 0 0 0 1.5px rgba(255, 244, 214, 0.16), 0 8px 24px rgba(4, 8, 28, 0.35);
+        -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+
+      .b-toy { position: relative; height: 128px; overflow: hidden; cursor: pointer; touch-action: none; }
+      .b-toy canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .b-score { position: absolute; left: 14px; top: 10px; right: 14px; pointer-events: none; }
+      .b-score b { display: block; font-size: 15px; font-weight: 900; color: #ffd86a; letter-spacing: 0.02em; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); }
+      .b-score small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: rgba(240, 244, 255, 0.82); text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); }
+      .b-call { position: absolute; right: 14px; top: 10px; font-size: 15px; font-weight: 900; color: #fff6dc; opacity: 0; transform: translateY(4px) scale(0.9); transition: opacity 0.25s, transform 0.25s; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); pointer-events: none; }
+      .b-call.on { opacity: 1; transform: none; }
+      .b-call.gold { color: #ffd86a; }
+      .b-call.miss { color: #ffb3a6; }
+
+      .b-lore { padding: 11px 14px 10px; min-height: 84px; cursor: pointer; }
+      .b-lore small { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: #ffc83a; }
+      .b-lore small.tip { color: #6fe6dd; }
+      .b-lore p { margin: 4px 0 7px; font-size: 14.5px; font-weight: 700; line-height: 1.36; color: #f4f1e6; min-height: 2.72em; }
+      .b-lore.in p, .b-lore.in small { animation: b-in 0.4s ease both; }
+      @keyframes b-in { from { opacity: 0; transform: translateY(4px); } }
+      .b-dots { display: flex; gap: 4px; }
+      .b-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+      .b-dots i.on { background: #ffd86a; box-shadow: 0 0 6px rgba(255, 200, 58, 0.8); }
+
+      .b-prog { padding: 12px 14px 12px; }
+      .b-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+      .b-pct { font-size: 22px; font-weight: 900; line-height: 1; color: #fff6dc; min-width: 52px; }
+      .b-now { flex: 1 1 0; min-width: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd86a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .b-bar { height: 8px; border-radius: 4px; background: rgba(255, 244, 214, 0.16); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+      .b-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f6a52a, #ffe48a); transform-origin: left; transform: scaleX(0.02); box-shadow: 0 0 10px rgba(255, 200, 58, 0.5); }
+      .b-stages { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; margin-top: 10px; }
+      .b-st { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 11.5px; font-weight: 700; color: rgba(232, 238, 255, 0.45); }
+      .b-st span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .b-st i { flex: none; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25); }
+      .b-st i svg { width: 10px; height: 10px; }
+      .b-st.busy { color: #fff6dc; }
+      .b-st.busy i { box-shadow: none; border: 2px solid rgba(255, 200, 58, 0.25); border-top-color: #ffd86a; animation: b-spin 0.8s linear infinite; }
+      .b-st.done { color: rgba(232, 238, 255, 0.78); }
+      .b-st.done i { background: #3fd0c9; color: #0b2a3a; box-shadow: 0 0 6px rgba(63, 208, 201, 0.5); }
+      @keyframes b-spin { to { transform: rotate(1turn); } }
+      .boot.failed .b-now { color: #ffb09a; white-space: normal; letter-spacing: 0.02em; text-transform: none; }
+      /* before the script runs there is no toy and no stage list to show */
+      .boot:not(.live) .b-toy, .boot:not(.live) .b-stages { visibility: hidden; }
+
+      /* a phone on its side: the logo stays at the top, the three cards sit side by side under it */
+      @media (min-aspect-ratio: 4/3) and (max-height: 520px) {
+        .b-low { width: 100%; flex-direction: row; align-items: stretch; gap: 10px; padding: 0 calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 14px); }
+        .b-low > * { flex: 1 1 0; min-width: 0; }
+        .b-toy { height: auto; min-height: 118px; }
+        .b-lore { min-height: 0; }
+        .b-lore p { font-size: 13px; }
+        .b-stages { gap: 4px 10px; margin-top: 8px; }
+        .b-st { font-size: 10.5px; }
+      }
+      /* a desk: the same three cards, at a size for a desk */
+      @media (min-width: 1000px) and (min-height: 600px) {
+        .b-low { width: min(100%, 1240px); flex-direction: row; align-items: stretch; gap: 16px; padding: 0 32px calc(env(safe-area-inset-bottom, 0px) + 36px); }
+        .b-low > * { flex: 1 1 0; min-width: 0; }
+        .b-toy { height: auto; min-height: 190px; flex-grow: 1.1; }
+        .b-prog { flex-grow: 1.15; }
+        .b-card { border-radius: 18px; }
+        .b-lore { padding: 16px 20px 14px; }
+        .b-lore small { font-size: 11.5px; }
+        .b-lore p { font-size: 17px; }
+        .b-prog { padding: 16px 20px; }
+        .b-pct { font-size: 28px; }
+        .b-now { font-size: 13px; }
+        .b-st { font-size: 13px; }
+        .b-score b, .b-call { font-size: 18px; }
+        .b-score small { font-size: 13px; }
+      }
+      @media (max-aspect-ratio: 3/4) and (max-height: 720px) {
+        .b-toy { height: 104px; }
+        .b-lore { min-height: 0; }
+        .b-lore p { font-size: 13.5px; }
+      }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="ui"></div>
+    <div id="boot" class="boot" aria-live="polite">
+      <div class="b-art"></div>
+      <div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The sea is held up. Go and see what is under it.</div></div>
+      <div class="b-low">
+        <div class="b-toy b-card"><canvas></canvas><div class="b-score"></div><div class="b-call"></div></div>
+        <div class="b-lore b-card"><small>Lore</small><p>The sea is held up. Eighty metres under the waves lies the Dry Deep, where whales swim across the sky.</p><div class="b-dots"></div></div>
+        <div class="b-prog b-card"><div class="b-head"><b class="b-pct">0%</b><span class="b-now">Unrolling the charts</span></div><div class="b-bar"><i></i></div><div class="b-stages"></div></div>
+      </div>
+    </div>
+    <script type="module" src="/src/front/boot.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

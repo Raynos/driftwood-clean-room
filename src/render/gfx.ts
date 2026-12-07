@@ -26,6 +26,9 @@ export interface PassStats {
   ms: { shadow: number; main: number; post: number; render: number } | null;
 }
 
+/** The static world's meshes, built ahead of the renderer (see Gfx's constructor). */
+export interface WorldMeshes { terrain: TerrainMeshes; sites: BuiltSite[]; scatter: Scatter }
+
 export class Gfx {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -48,7 +51,8 @@ export class Gfx {
   private lastW = 0; private lastH = 0; private lastScale = 0;
   camUnder = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly world: GameWorld) {
+  /** `built`: the world's meshes made ahead, a stage at a time, so the loading screen can paint between them (Game.create) */
+  constructor(readonly canvas: HTMLCanvasElement, readonly world: GameWorld, built?: WorldMeshes) {
     this.tier = pageTier();
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
@@ -61,11 +65,11 @@ export class Gfx {
     this.countPasses();
     this.sky = new Sky(this.tier.shadow);
     this.scene.add(this.sky.group);
-    this.terrain = buildTerrainMeshes(world.terrain);
+    this.terrain = built?.terrain ?? buildTerrainMeshes(world.terrain);
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
-    this.sites = buildSites(world.terrain);
+    this.sites = built?.sites ?? buildSites(world.terrain);
     for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
-    this.scatter = new Scatter(world.terrain);
+    this.scatter = built?.scatter ?? new Scatter(world.terrain);
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);
     this.terrain.roots.add(this.scatter.roots);

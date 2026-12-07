@@ -3,9 +3,10 @@ import { Game } from './game/game';
 import { BoatView } from './render/boatView';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
-import { showTitle } from './ui/title';
 import { attachEnding } from './ui/ending';
-import { playIntro } from './ui/intro';
+import { bootFailed, bootStage } from './front/boot';
+import { Front } from './front/front';
+import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
@@ -13,8 +14,11 @@ import { attachSound } from './game/sound';
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
-Game.create(canvas, ui).then(async (game) => {
+// The boot: the loading screen (index.html #boot, src/front/boot.ts) is up from the first paint;
+// the world is built a stage at a time so its bar moves and the page never locks up for long.
+Game.create(canvas, ui, bootStage).then(async (game) => {
   // compile every shader before the first visible frame (bible §1.5)
+  await bootStage('lamps');
   const warmMs = await game.gfx.warm().catch((e) => { console.warn('warm-up failed', e); return -1; });
   console.info(`[dw] tier ${game.gfx.tier.name}, shaders warmed in ${Math.round(warmMs)} ms`);
   attachSound(game);
@@ -22,12 +26,14 @@ Game.create(canvas, ui).then(async (game) => {
   const panels = new Panels(game, hud);
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
   attachEnding(game, hud);
+  // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
+  const front = new Front(game, hud, panels, frontQuery(location.search));
   game.start();
-  if (!new URLSearchParams(location.search).has('nt')) showTitle(game, hud, (fresh) => { if (fresh) playIntro(game, hud, () => setTimeout(() => game.bus.emit('toast', { text: 'You wake on a beach, with sand in places sand should never be.', kind: 'info' }), 1200)); });
+  const entered = front.loaded();
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
-    game, hud, panels, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
+    game, hud, panels, front, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },
@@ -46,4 +52,5 @@ Game.create(canvas, ui).then(async (game) => {
       };
     },
   };
-});
+  await entered;
+}).catch((e) => { console.error(e); bootFailed(e); });
