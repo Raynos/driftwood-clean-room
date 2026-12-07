@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipLine, inMiddle, LINGER, NEWS, overlaps, PLACE_SHOW, QUEST_OPEN, restCount, restShow, type RestFacts } from '../src/ui/quiet';
+import { chipLine, inMiddle, tideState, tideWords, LINGER, NEWS, overlaps, PLACE_SHOW, QUEST_OPEN, restCount, restShow, type RestFacts } from '../src/ui/quiet';
 import { readTips, tipStep, tipText, type TipFacts, type TipId } from '../src/ui/tips';
 
 const rest = (o: Partial<RestFacts> = {}): RestFacts => ({
@@ -86,5 +86,20 @@ describe('tips once', () => {
     expect([...readTips('["move","nope","look"]')]).toEqual(['move', 'look']);
     expect(readTips('garbage').size).toBe(0);
     expect(readTips(null).size).toBe(0);
+  });
+});
+
+describe('the tide gauge', () => {
+  it('names the tide from its phase', () => {
+    expect(tideState(0.1)).toBe('high');
+    expect(tideState(0.3)).toBe('ebbing');
+    expect(tideState(0.5)).toBe('low');
+    expect(tideState(0.62)).toBe('flooding');
+    expect(tideState(0.9)).toBe('high');
+  });
+  it('gives a clock to low water at high tide', () => {
+    expect(tideWords(0.1, 130)).toEqual({ word: 'High tide', arrow: '●', eta: 'low in 2:10' });
+    expect(tideWords(0.3, 20).arrow).toBe('▼');
+    expect(tideWords(0.3, 20).eta).toBe('');
   });
 });

@@ -11,7 +11,7 @@ import { PLACES, CEIL } from '../world/layout';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
-import { chipLine, restShow } from './quiet';
+import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
 
 export interface SystemsLike {
@@ -62,6 +62,7 @@ export class Hud {
   bannerT = 0;
   // ---- the quiet HUD's clock (src/ui/quiet.ts): seconds since each thing last changed
   private tHp = Infinity; private tXp = Infinity; private tMoney = Infinity; private tQuest = Infinity; private tPlace = Infinity;
+  private tideI!: HTMLElement; private tw!: HTMLElement; private tideS = ''; private tTide = Infinity; private twSig = '';
   private fightT = Infinity; private placeName = ''; private trMode = '';
   // ---- tips once (src/ui/tips.ts)
   /** first-time tips speak (off for `?nt`: the media kit and the bots) */
@@ -100,9 +101,10 @@ export class Hud {
     this.tr = h('h tr sh', '', ui); this.tr.dataset.ui = '';
     onTap(this.tr, () => this.onMenu?.('journal'));
     // ---- minimap
-    this.mm = h('h mm', `<canvas width="192" height="192"></canvas><div class="tide"><b></b></div><div class="pn sh"></div>`, ui); this.mm.dataset.ui = '';
+    this.mm = h('h mm', `<canvas width="192" height="192"></canvas><div class="tide"><b></b><i></i></div><div class="pn sh"></div><div class="tw sh"></div>`, ui); this.mm.dataset.ui = '';
     this.mmC = this.mm.querySelector('canvas') as HTMLCanvasElement; this.mmX = this.mmC.getContext('2d')!;
     this.pn = this.mm.querySelector('.pn') as HTMLElement; this.tide = this.mm.querySelector('.tide b') as HTMLElement;
+    this.tideI = this.mm.querySelector('.tide i') as HTMLElement; this.tw = this.mm.querySelector('.tw') as HTMLElement;
     onTap(this.mm, () => this.onMenu?.('map'));
     const mb = h('h mb', '', ui); mb.dataset.ui = '';
     for (const [k, ic, key] of [['bag', 'ui-bag', 'B'], ['journal', 'ui-journal', 'J'], ['menu', 'ui-settings', 'Esc']] as const) {
@@ -405,7 +407,21 @@ export class Hud {
       x.stroke(); x.fill();
     };
     for (const e of g.combat.enemies) if (e.alive && e.ai !== 'hidden' && Math.abs(e.pos.y - p.y) < 30) dot(e.pos.x, e.pos.z, e.aggro ? '#ff4a3a' : '#e88a6a', e.boss ? 8 : e.elite ? 5.5 : 3.6);
-    for (const n of g.quests.npcs) if (n.visible && Math.abs(n.pos.y - p.y) < 40) dot(n.pos.x, n.pos.z, n.marker === 'main' || n.marker === 'main_turnin' ? '#ffc83a' : n.marker === 'quest' || n.marker === 'turnin' ? '#9fe8ff' : '#ffffff', n.marker && n.marker !== 'talk' ? 6 : 3.4);
+    // folk: a plain dot to talk to; a badge with a glyph for quests (! to take, ? to hand in; gold for the main quest) and shops (a coin)
+    for (const n of g.quests.npcs) {
+      if (!n.visible || Math.abs(n.pos.y - p.y) >= 40) continue;
+      const m = n.marker;
+      if (!m || m === 'talk') { dot(n.pos.x, n.pos.z, '#ffffff', 3.4); continue; }
+      const dx = (n.pos.x - p.x) * k, dz = (n.pos.z - p.z) * k;
+      if (Math.hypot(dx, dz) > W / 2 - 12) continue;
+      const cx = W / 2 + dx, cy = W / 2 + dz, main = m === 'main' || m === 'main_turnin', shop = m === 'shop';
+      x.fillStyle = shop ? '#3fd0c9' : main ? '#ffc83a' : '#9fe8ff'; x.strokeStyle = '#141a36'; x.lineWidth = 3;
+      x.beginPath(); x.arc(cx, cy, 10, 0, 6.283); x.stroke(); x.fill();
+      x.fillStyle = '#141a36'; x.font = '900 15px ui-rounded, system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (shop) { x.beginPath(); x.arc(cx, cy, 5, 0, 6.283); x.lineWidth = 2.4; x.stroke(); }
+      else x.fillText(m === 'turnin' || m === 'main_turnin' ? '?' : '!', cx, cy + 1);
+      x.textBaseline = 'alphabetic';
+    }
     if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 6, true, 1);
     const q = g.quests.tracked();
     const qm = questMarker(g, q);
@@ -418,6 +434,15 @@ export class Hud {
     x.save(); x.translate(W / 2, W / 2); x.rotate(Math.PI - g.cam.yaw);
     x.fillStyle = 'rgba(255,255,255,0.16)'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, W * 0.42, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); x.closePath(); x.fill();
     x.restore();
+    // rim ticks: the four quarters, north named
+    x.strokeStyle = 'rgba(255, 244, 214, 0.85)'; x.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, r0 = W / 2 - (i % 4 === 0 ? 11 : 6), r1 = W / 2 - 1.5;
+      if (i === 0) continue;
+      x.globalAlpha = i % 4 === 0 ? 0.9 : 0.45;
+      x.beginPath(); x.moveTo(W / 2 + Math.sin(a) * r0, W / 2 - Math.cos(a) * r0); x.lineTo(W / 2 + Math.sin(a) * r1, W / 2 - Math.cos(a) * r1); x.stroke();
+    }
+    x.globalAlpha = 1;
     x.fillStyle = '#fff4d6'; x.font = 'bold 20px ui-rounded, system-ui'; x.textAlign = 'center'; x.fillText('N', W / 2, 22);
   }
 
@@ -468,7 +493,11 @@ export class Hud {
     const rs = restShow({ fight, hp, hpMax: S.maxHp, sinceHp: this.tHp, sinceXp: this.tXp, sinceMoney: this.tMoney, sinceQuest: this.tQuest, sincePlace: this.tPlace, breath: showBr, desktop: desk });
     this.pf.classList.toggle('qz', !rs.plate && !rs.money);
     this.pf.classList.toggle('qz-bar', !rs.plate);
-    this.pn.classList.toggle('qz', !rs.place);
+    // the tide's words: always on a desk; on a phone they take the place name's line for 6 s when the tide turns
+    const twOn = desk || (this.tTide < 6 && !rs.place);
+    this.pn.classList.toggle('qz', !rs.place || (twOn && !desk));
+    this.tw.classList.toggle('qz', !twOn);
+    this.tTide += dt;
     for (const k of ['tHp', 'tXp', 'tMoney', 'tQuest', 'tPlace', 'fightT'] as const) this[k] += dt;
     const sig = qsig + '|' + rs.tracker;
     if (sig !== this.trSig) {
@@ -490,6 +519,10 @@ export class Hud {
       const name = place?.name ?? (pl.pos.y < CEIL ? 'The Dry Deep' : 'Open Sea');
       if (this.pn.textContent !== name) { this.pn.textContent = name; if (this.placeName) this.tPlace = 0; this.placeName = name; }
       this.tide.style.height = Math.round((1 - g.world.env.lowness) * 78 + 12) + '%';
+      const env = g.world.env, ts = tideState(env.tidePhase), tw = tideWords(env.tidePhase, env.secondsToLow);
+      if (ts !== this.tideS) { if (this.tideS) this.tTide = 0; this.tideS = ts; this.tideI.textContent = tw.arrow; this.mm.dataset.tide = ts; }
+      const twSig = tw.word + (tw.eta ? ' · ' + tw.eta : '');
+      if (twSig !== this.twSig) { this.twSig = twSig; this.tw.textContent = twSig; }
     }
 
     // ---- target frame / boss bar

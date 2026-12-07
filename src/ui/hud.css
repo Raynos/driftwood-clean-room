@@ -287,3 +287,11 @@
 .touch .mb .rb::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: var(--panel); border: calc(var(--s) * 1.5px) solid var(--line); }
 .touch .mb .rb > svg { left: 29%; top: 29%; width: 42%; height: 42%; }
 .touch .tr { min-height: 44px; }
+/* the tide gauge: the fill is the water, the glyph the way it is going; its words under the minimap when it turns (always on a desk) */
+.mm .tide i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: calc(var(--s) * 11px); line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(10, 14, 36, 0.9); }
+.mm[data-tide="low"] .tide, .mm[data-tide="ebbing"] .tide { border-color: #9ff5ea; }
+.mm .tw { text-align: center; font-size: calc(var(--s) * 10px); color: #9ff5ea; white-space: nowrap; transition: opacity 0.45s ease; }
+.mm .tw.qz { opacity: 0; }
+.touch.port .b-swap { --w: 46px; }
+.touch.land .b-swap { --w: 46px; }
+.touch .mm .tw { position: absolute; left: -30%; right: -30%; bottom: 0; }

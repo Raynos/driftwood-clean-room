@@ -104,3 +104,27 @@ export function inMiddle(boxes: Box[], w: number, h: number): string[] {
   const m = { x: MIDDLE.x0 * w, y: MIDDLE.y0 * h, w: (MIDDLE.x1 - MIDDLE.x0) * w, h: (MIDDLE.y1 - MIDDLE.y0) * h, id: 'middle' };
   return boxes.filter((b) => overlaps([b, m]).length > 0).map((b) => b.id);
 }
+
+// ---------------------------------------------------------------- the minimap's tide gauge
+
+export type TideState = 'high' | 'ebbing' | 'low' | 'flooding';
+
+/** Where the tide is, from its phase (src/world/env.ts: drains 0.28-0.44, low to 0.6, pours back by 0.635). */
+export function tideState(phase: number): TideState {
+  const p = ((phase % 1) + 1) % 1;
+  if (p >= 0.28 && p < 0.44) return 'ebbing';
+  if (p >= 0.44 && p < 0.6) return 'low';
+  if (p >= 0.6 && p < 0.66) return 'flooding';
+  return 'high';
+}
+
+/** The gauge's words: "High tide", "Ebbing", "Low tide", "Flooding", and a clock to low water when it is far. */
+export function tideWords(phase: number, secondsToLow: number): { word: string; arrow: '▲' | '▼' | '●'; eta: string } {
+  const s = tideState(phase);
+  const m = Math.floor(secondsToLow / 60), sec = Math.floor(secondsToLow % 60);
+  return {
+    word: s === 'high' ? 'High tide' : s === 'ebbing' ? 'Ebbing' : s === 'low' ? 'Low tide' : 'Flooding',
+    arrow: s === 'ebbing' ? '▼' : s === 'flooding' ? '▲' : '●',
+    eta: s === 'high' && secondsToLow > 0 ? `low in ${m}:${String(sec).padStart(2, '0')}` : '',
+  };
+}
