@@ -11,6 +11,7 @@ const PLACES = PLACE_LIST as readonly (PlaceDef & { id: PlaceId })[];
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
+import { worldPaused } from '../game/pause-logic';
 
 type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -66,7 +67,7 @@ export class Panels {
     this.g.input.releasePointer();
     this.g.bus.emit('sfx', { name: 'ui_open' });
     this.hud.menuOpen = true;
-    this.g.paused = k === 'menu';
+    this.g.paused = true;
     this.render();
   }
   close(silent = false): void {
@@ -88,6 +89,8 @@ export class Panels {
   /** Called every frame: handles hotkeys and live refresh. */
   update(): void {
     const I = this.g.input;
+    // every panel, note and conversation holds the world still (lane F, P5)
+    this.g.paused = worldPaused({ panel: this.kind, note: this.note !== null, talking: this.g.quests.dialog !== null });
     if (I.pressedUi('bag')) this.toggle('bag');
     if (I.pressedUi('journal')) this.toggle('journal');
     if (I.pressedUi('map')) this.toggle('map');

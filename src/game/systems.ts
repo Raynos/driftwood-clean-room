@@ -453,6 +453,8 @@ export class Systems {
     this.diedSailing = this.sailing_;
     this.sailing_ = false;
     this.prompt = null;
+    // death closes any open talk (review P5: a conversation outlived death and blocked movement)
+    (this.quests as QuestApi & { endTalk?(): void }).endTalk?.();
   }
 
   /** Get up at the last safe place. Called by the HUD button, or by itself after 6 s. */

@@ -305,6 +305,17 @@ describe('death and respawn', () => {
     expect(r.of('toast').some((t) => /a little sore/.test(t.text))).toBe(true);
   });
 
+  it('death closes an open conversation (review P5)', () => {
+    const r = rig();
+    r.stand(-90, 110);
+    expect(r.quests.talk('nana')).not.toBeNull();
+    expect(r.quests.dialog).not.toBeNull();
+    r.p.takeDamage(1e6, 'slash');
+    expect(r.sys.dead).toBe(true);
+    expect(r.quests.dialog).toBeNull();
+    expect(r.of('dialog:close').length).toBe(1);
+  });
+
   it('the HUD button respawns at once; respawn() is a no-op when alive', () => {
     const r = rig();
     r.stand(-90, 110);

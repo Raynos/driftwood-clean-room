@@ -685,6 +685,9 @@ export class QuestSystem implements QuestApi {
     return v;
   }
 
+  /** End any conversation at once (the hero died, a cutscene took over). */
+  endTalk(): void { this.close(); }
+
   choose(option: number): DialogView | null {
     const b = this.beat;
     if (!b) { this.close(); return null; }
