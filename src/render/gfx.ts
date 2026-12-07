@@ -10,12 +10,20 @@ import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
+import { pageTier, type Tier } from './tier';
 
-export interface Quality { maxDpr: number; shadow: number; msaa: number }
-
-export function pickQuality(): Quality {
-  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  return touch ? { maxDpr: 2, shadow: 2048, msaa: 4 } : { maxDpr: 2, shadow: 2048, msaa: 4 };
+/** Draws and triangles of one pass, last frame (bible §1.8d). */
+export interface PassCount { calls: number; tris: number }
+export interface PassStats {
+  main: PassCount;
+  /** the sun shadow pass, the last time it was drawn (the phone redraws it every 2nd frame) */
+  shadow: PassCount;
+  /** bloom, grade and the screen: full-screen triangles */
+  post: PassCount;
+  /** the shadow map was redrawn this frame */
+  shadowDrawn: boolean;
+  /** with `?perf=1`: ms of each pass and of the whole frame's render, each closed by gl.finish() */
+  ms: { shadow: number; main: number; post: number; render: number } | null;
 }
 
 export class Gfx {
@@ -26,25 +34,32 @@ export class Gfx {
   readonly sky: Sky;
   readonly water: Water;
   readonly terrain: TerrainMeshes;
-  readonly quality: Quality;
+  readonly tier: Tier;
   readonly scatter: Scatter;
   readonly sites: BuiltSite[];
-  /** resolution scale on top of dpr (dynamic resolution) */
-  resScale = 1;
+  /** resolution scale on top of dpr (dynamic resolution); held at 1 under `?res=1` */
+  get resScale(): number { return this.tier.pinRes ? 1 : this.scale; }
+  set resScale(v: number) { this.scale = v; }
+  private scale = 1;
+  readonly passes: PassStats = { main: { calls: 0, tris: 0 }, shadow: { calls: 0, tris: 0 }, post: { calls: 0, tris: 0 }, shadowDrawn: false, ms: null };
+  private frameNo = 0;
+  private readonly perf = typeof location !== 'undefined' && new URLSearchParams(location.search).get('perf') === '1';
   width = 1; height = 1;
   private lastW = 0; private lastH = 0; private lastScale = 0;
   camUnder = false;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly world: GameWorld) {
-    this.quality = pickQuality();
+    this.tier = pageTier();
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = this.tier.shadowEvery <= 1;
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the post chain encodes sRGB itself
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.info.autoReset = false;
-    this.post = new Post(this.renderer, 4, 4, this.quality.msaa);
-    this.sky = new Sky(this.quality.shadow);
+    this.post = new Post(this.renderer, 4, 4, this.tier.msaa);
+    this.countPasses();
+    this.sky = new Sky(this.tier.shadow);
     this.scene.add(this.sky.group);
     this.terrain = buildTerrainMeshes(world.terrain);
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
@@ -62,7 +77,7 @@ export class Gfx {
 
   resize(): void {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.quality.maxDpr) * this.resScale;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.tier.maxDpr) * this.resScale;
     if (w === this.lastW && h === this.lastH && dpr === this.lastScale) return;
     this.lastW = w; this.lastH = h; this.lastScale = dpr;
     this.width = w; this.height = h;
@@ -99,7 +114,56 @@ export class Gfx {
     const p = this.post.fx;
     p.time = U.uTime.value;
     p.underwater += ((this.camUnder ? 1 : 0) - p.underwater) * Math.min(1, dt * 8);
-    this.renderer.info.reset();
+    const r = this.renderer, P = this.passes;
+    if (!r.shadowMap.autoUpdate) r.shadowMap.needsUpdate = this.frameNo % this.tier.shadowEvery === 0;
+    this.frameNo++;
+    r.info.reset();
+    P.shadowDrawn = false;
+    const t0 = this.perf ? this.finish() : 0;
     this.post.render(this.scene, cam);
+    if (this.perf && P.ms) { P.ms.render = this.finish() - t0; P.ms.post = Math.max(0, P.ms.render - P.ms.main - (P.shadowDrawn ? P.ms.shadow : 0)); }
+    P.post.calls = r.info.render.calls - P.main.calls - (P.shadowDrawn ? P.shadow.calls : 0);
+    P.post.tris = r.info.render.triangles - P.main.tris - (P.shadowDrawn ? P.shadow.tris : 0);
+  }
+
+  /** Compile every material the world uses before the first visible frame (bible §1.5), all
+   *  layers shown so the Dry Deep compiles too. Resolves with the ms it took. */
+  async warm(): Promise<number> {
+    const t0 = performance.now(), t = this.terrain;
+    const vis = [t.upper.visible, t.lower.visible, t.roots.visible];
+    t.upper.visible = t.lower.visible = t.roots.visible = true;
+    const prev = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.post.sceneRT);
+    try { await this.renderer.compileAsync(this.scene, this.camera); } finally {
+      this.renderer.setRenderTarget(prev);
+      [t.upper.visible, t.lower.visible, t.roots.visible] = vis;
+    }
+    return performance.now() - t0;
+  }
+
+  private finish(): number { this.renderer.getContext().finish(); return performance.now(); }
+
+  /** Split renderer.info by pass: the shadow map's own render, the main scene's render (minus
+   *  its shadow pass), and the rest (post). Counts only; nothing drawn changes. */
+  private countPasses(): void {
+    const r = this.renderer, P = this.passes, info = r.info.render, sm = r.shadowMap as THREE.WebGLShadowMap & { render: (...a: unknown[]) => void };
+    const smRender = sm.render.bind(sm);
+    sm.render = (...a: unknown[]) => {
+      if (a[1] !== this.scene || (!sm.autoUpdate && !sm.needsUpdate)) return smRender(...a);
+      const c = info.calls, tr = info.triangles, t0 = this.perf ? this.finish() : 0;
+      smRender(...a);
+      P.shadow.calls = info.calls - c; P.shadow.tris = info.triangles - tr; P.shadowDrawn = true;
+      if (P.ms) P.ms.shadow = this.finish() - t0;
+    };
+    if (this.perf) P.ms = { shadow: 0, main: 0, post: 0, render: 0 };
+    const render = r.render.bind(r);
+    r.render = (scene: THREE.Object3D, camera: THREE.Camera) => {
+      if (scene !== this.scene) return render(scene, camera);
+      const c = info.calls, tr = info.triangles, t0 = this.perf ? this.finish() : 0;
+      render(scene, camera);
+      P.main.calls = info.calls - c - (P.shadowDrawn ? P.shadow.calls : 0);
+      P.main.tris = info.triangles - tr - (P.shadowDrawn ? P.shadow.tris : 0);
+      if (P.ms) P.ms.main = this.finish() - t0 - (P.shadowDrawn ? P.ms.shadow : 0);
+    };
   }
 }

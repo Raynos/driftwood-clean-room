@@ -13,7 +13,10 @@ import { attachSound } from './game/sound';
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
-Game.create(canvas, ui).then((game) => {
+Game.create(canvas, ui).then(async (game) => {
+  // compile every shader before the first visible frame (bible §1.5)
+  const warmMs = await game.gfx.warm().catch((e) => { console.warn('warm-up failed', e); return -1; });
+  console.info(`[dw] tier ${game.gfx.tier.name}, shaders warmed in ${Math.round(warmMs)} ms`);
   attachSound(game);
   const hud = new Hud(game, game.systems);
   const panels = new Panels(game, hud);
@@ -35,6 +38,12 @@ Game.create(canvas, ui).then((game) => {
       game.onFrame.push((dt) => { pos.y = game.world.sea.surfaceAt(x, z); bv.update(dt, fake, 0.5, true); });
     },
     shot(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 60) { game.cam.shot = { pos: new THREE.Vector3(x, y, z), look: new THREE.Vector3(tx, ty, tz), fov }; game.player.teleport(tx, game.world.groundAt(tx, tz, ty + 30) + 0.1, tz); (game.cam as any).shotK = 1; },
-    stats() { const i = g.renderer.info; return { fps: Math.round(game.fps), calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures }; },
+    stats() {
+      const i = g.renderer.info, P = g.passes;
+      return {
+        fps: Math.round(game.fps), tier: g.tier.name, calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, warmMs: Math.round(warmMs),
+        main: { ...P.main }, shadow: { ...P.shadow, drawn: P.shadowDrawn }, post: { ...P.post }, ms: P.ms && { ...P.ms },
+      };
+    },
   };
 });
