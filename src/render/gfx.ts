@@ -61,7 +61,7 @@ export class Gfx {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the post chain encodes sRGB itself
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.info.autoReset = false;
-    this.post = new Post(this.renderer, 4, 4, this.tier.msaa);
+    this.post = new Post(this.renderer, 4, 4, this.tier.msaa, this.tier.fxaa || this.tier.msaa === 0);
     this.countPasses();
     this.sky = new Sky(this.tier.shadow);
     this.scene.add(this.sky.group);
@@ -118,6 +118,8 @@ export class Gfx {
     const p = this.post.fx;
     p.time = U.uTime.value;
     p.underwater += ((this.camUnder ? 1 : 0) - p.underwater) * Math.min(1, dt * 8);
+    p.night = U.uNight.value;
+    p.deep = this.sky.deepK;
     const r = this.renderer, P = this.passes;
     if (!r.shadowMap.autoUpdate) r.shadowMap.needsUpdate = this.frameNo % this.tier.shadowEvery === 0;
     this.frameNo++;

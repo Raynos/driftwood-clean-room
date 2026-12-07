@@ -7,6 +7,7 @@ import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
 import { Builder, T } from './geo';
 import { U, toonMaterial } from './toon';
+import { lk } from './look';
 import { SEA_U } from './water';
 
 const SKY_U = {
@@ -117,7 +118,7 @@ export class Sky {
               float tw = 0.65 + 0.35 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
               col += vec3(0.8, 0.9, 1.0) * s * tw * uSkyNight * 1.6 * smoothstep(0.0, 0.2, d.y);
             }
-            gl_FragColor = vec4(col, 1.0);
+            gl_FragColor = vec4(col, ${lk('1.0 - disc', '1.0')});
           }`,
       }),
     );

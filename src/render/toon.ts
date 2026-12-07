@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { CEIL, TRENCH } from '../world/layout';
+import { LOOK_NEW, MARK_GLOW } from './look';
 
 /** Uniforms shared by every material. Mutate `.value`; never replace the objects. */
 export const U = {
@@ -166,6 +167,8 @@ const TOON_LIGHT = /* glsl */ `
     gl_FragColor = vec4(applyAtmosphereGlow(tCol, tGlow, vWPos), diffuseColor.a);
   #endif
 `;
+/** look splices that follow TOON_LIGHT in an opaque material (a blended one keeps its alpha) */
+const TOON_OPAQUE_TAIL = MARK_GLOW('tGlow');
 
 export interface ToonOpts {
   color?: THREE.ColorRepresentation;
@@ -208,7 +211,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   const rim = (o.rim ?? 0.5).toFixed(3);
   const sway = o.sway ?? 0;
   const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra ? ++matCount : 0}`;
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => (LOOK_NEW && !m.transparent ? key + ':mark' : key);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms ?? {});
     sh.vertexShader = sh.vertexShader
@@ -238,7 +241,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}`)
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
-      .replace('#include <opaque_fragment>', TOON_LIGHT)
+      .replace('#include <opaque_fragment>', m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL)
       .replace('#include <fog_fragment>', '');
   };
   return m;
@@ -289,7 +292,7 @@ export function glowMaterial(o: { color?: THREE.ColorRepresentation; vertexColor
         c = mix(c, mix(waterTint(wp.y), vec3(0.018, 0.035, 0.17), abyss), wf);
         float hf = 1.0 - exp(-max(0.0, length(vWPos - cameraPosition) - wp.x) * uFogDensity * 0.6);
         c = mix(c, uFogColor, hf * (1.0 - wf));
-        gl_FragColor = vec4(c, uOpacity);
+        gl_FragColor = vec4(c, ${LOOK_NEW && !(o.transparent ?? false) ? '0.0' : 'uOpacity'});
       }`,
   });
   return mat;

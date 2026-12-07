@@ -79,9 +79,25 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
-| §     | API | Starting values |
-|-------|-----|-----------------|
-| (none yet) |  |                 |
+Lane V (Claude Fable 5.2), 2026-12-07. The room stays on WebGL with
+hand-written shaders (§1.8b): every term is GLSL spliced from
+`src/render/look.ts`, empty under `?look=old`.
+
+| §     | API                         | Starting values              |
+|-------|-----------------------------|------------------------------|
+| 1.8b  | `look.ts` splices, own Pass | `?look=old` compiles as was  |
+| 10.5  | own mips; mark = 1 - alpha  | knee 1.15-1.65, 0.27, max 4  |
+| 10.1  | FXAA pass in display tones  | phone only (MSAA 0), 1 draw  |
+| 10.3  | toe after sRGB encode       | day .62 .66 .69 at .045;     |
+|       |                             | night .30 .55 1.0 at .10;    |
+|       |                             | deep .42 .60 1.0 at .09      |
+| 2.8   | CPU bake, 2 `DataTexture`s  | 512 sq over 1024 m per layer,|
+|       | (surface, deep), RGBA8      | v/(1+.25v); reach 12/15/40 m |
+|       |                             | win 1-(d/r)^4, facing .4-1   |
+| 4.10  | emitters: albedo over 1     | lantern 3.0 2.05 1.05 (3:2:1)|
+| 2.4   | one `InstancedMesh` of discs| multiply 0.62 sky, 0.8 deep; |
+|       | (no GTAO: WebGL, own GLSL)  | r = half*1.3+.2 in .42-1.8;  |
+|       |                             | core 1-smoothstep(.04,.5,r)  |
 
 ## Faults named three times (law 2)
 

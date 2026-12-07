@@ -2,6 +2,7 @@
 // underwater wobble, hit flash, fades) -> screen. Cheap enough for a phone.
 
 import * as THREE from 'three';
+import { LOOK_NEW, lk } from './look';
 
 const FS_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -10,6 +11,37 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 function fsMaterial(frag: string, uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
 }
+
+// ---- the V2 look's own text (bible §10.5, §10.3, §10.1); the old text stays beside each splice
+
+const PRE_OLD = /* glsl */ `vec3 pre(vec2 uv) { vec3 c = texture2D(tSrc, uv).rgb; float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.82, 1.5, l); }`;
+/** §10.5: knee 1.15 on the peak channel, and only pixels an emitter marked (alpha = 1 - mark) */
+const PRE_MARKED = /* glsl */ `vec3 pre(vec2 uv) {
+        vec4 s = texture2D(tSrc, uv); float l = max(s.r, max(s.g, s.b));
+        return min(s.rgb, vec3(4.0)) * smoothstep(1.15, 1.65, l) * (1.0 - clamp(s.a, 0.0, 1.0));
+      }`;
+/** §10.3: the toe goes on after output encoding (its numbers are display values): darks sit on a coloured floor, blue at night, never black */
+const TOE_OUT = /* glsl */ `vec3 o = toSRGB(clamp(c, 0.0, 1.0));
+        float tk = 1.0 - dot(o, vec3(0.2126, 0.7152, 0.0722)); tk *= tk;
+        o += uLift.rgb * (uLift.a * tk * tk) * (1.0 - uFade) * (1.0 - uFlash);
+        gl_FragColor = vec4(o, 1.0);`;
+/** §10.1: FXAA (the 3.11 console form: 4 corner lumas, a blur along the edge) on the graded, encoded frame */
+const FXAA = /* glsl */ `
+      varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
+      float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+      void main() {
+        vec3 m = texture2D(tSrc, vUv).rgb;
+        float lNW = luma(texture2D(tSrc, vUv + uTexel * vec2(-0.5, -0.5)).rgb), lNE = luma(texture2D(tSrc, vUv + uTexel * vec2(0.5, -0.5)).rgb);
+        float lSW = luma(texture2D(tSrc, vUv + uTexel * vec2(-0.5, 0.5)).rgb), lSE = luma(texture2D(tSrc, vUv + uTexel * vec2(0.5, 0.5)).rgb);
+        float lM = luma(m), lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+        float reduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+        dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), vec2(-8.0), vec2(8.0)) * uTexel;
+        vec3 a = 0.5 * (texture2D(tSrc, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tSrc, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
+        vec3 b = a * 0.5 + 0.25 * (texture2D(tSrc, vUv + dir * -0.5).rgb + texture2D(tSrc, vUv + dir * 0.5).rgb);
+        float lB = luma(b);
+        gl_FragColor = vec4((lB < lMin || lB > lMax) ? a : b, 1.0);
+      }`;
 
 export class Post {
   readonly sceneRT: THREE.WebGLRenderTarget;
@@ -22,7 +54,8 @@ export class Post {
   private mUp: THREE.ShaderMaterial;
   private mFinal: THREE.ShaderMaterial;
   readonly fx = {
-    bloom: 0.55,
+    /** §10.5: tight and high, and only what is marked (look.ts MARK_GLOW) */
+    bloom: LOOK_NEW ? 0.27 : 0.55,
     exposure: 1.0,
     saturation: 1.12,
     vignette: 0.28,
@@ -37,15 +70,21 @@ export class Post {
     /** 0..1 low-health pulse */
     danger: 0,
     time: 0,
+    /** 0..1 night, and 0..1 the camera is in the Dry Deep: they ease the toe (§10.3) */
+    night: 0,
+    deep: 0,
   };
+  private ldr: THREE.WebGLRenderTarget | null = null;
+  private mFxaa: THREE.ShaderMaterial | null = null;
 
-  constructor(private renderer: THREE.WebGLRenderer, w: number, h: number, samples: number) {
+  constructor(private renderer: THREE.WebGLRenderer, w: number, h: number, samples: number, fxaa = false) {
     const gl = renderer.getContext();
     const hdr = renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
     const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
     void gl;
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, { type, samples, depthBuffer: true, stencilBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
-    for (let i = 0; i < 4; i++) {
+    // the phone's FXAA pass is paid for with one bloom mip (two draws): the glow is tight anyway (§10.5)
+    for (let i = 0, n = LOOK_NEW && fxaa ? 3 : 4; i < n; i++) {
       this.mips.push(new THREE.WebGLRenderTarget(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)), { type, depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace }));
     }
     const geo = new THREE.BufferGeometry();
@@ -53,10 +92,10 @@ export class Post {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     this.mPre = fsMaterial(/* glsl */ `
       varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
-      vec3 pre(vec2 uv) { vec3 c = texture2D(tSrc, uv).rgb; float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.82, 1.5, l); }
+      ${lk(PRE_MARKED, PRE_OLD)}
       void main() {
         vec3 c = pre(vUv + uTexel * vec2(-1.0, -1.0)) + pre(vUv + uTexel * vec2(1.0, -1.0)) + pre(vUv + uTexel * vec2(-1.0, 1.0)) + pre(vUv + uTexel * vec2(1.0, 1.0));
-        gl_FragColor = vec4(min(c * 0.25, vec3(6.0)), 1.0);
+        gl_FragColor = vec4(min(c * 0.25, vec3(${LOOK_NEW ? '4.0' : '6.0'})), 1.0);
       }`, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.mDown = fsMaterial(/* glsl */ `
       varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
@@ -78,7 +117,7 @@ export class Post {
     this.mFinal = fsMaterial(/* glsl */ `
       varying vec2 vUv;
       uniform sampler2D tScene, tBloom;
-      uniform float uBloom, uExposure, uSat, uVig, uUnder, uHurt, uFade, uFlash, uDanger, uTime, uAspect;
+      uniform float uBloom, uExposure, uSat, uVig, uUnder, uHurt, uFade, uFlash, uDanger, uTime, uAspect;${lk('\n      uniform vec4 uLift;')}
       vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       void main() {
         vec2 uv = vUv;
@@ -93,8 +132,9 @@ export class Post {
         float ld = l < 0.75 ? l : 0.75 + 0.25 * (1.0 - exp(-(l - 0.75) / 0.42));
         c *= ld / max(l, 1e-4);
         // a touch of highlight desaturation so glints go white, not neon
-        float over = smoothstep(0.9, 2.5, l);
-        c = mix(c, vec3(ld), over * 0.7);
+        ${lk(/* glsl */ `float over = smoothstep(1.0, 4.0, l);
+        c = mix(c, vec3(ld), over * 0.6);`, /* glsl */ `float over = smoothstep(0.9, 2.5, l);
+        c = mix(c, vec3(ld), over * 0.7);`)}
         float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(lum), c, uSat);
         c = (c - 0.5) * 1.04 + 0.5;
@@ -106,11 +146,15 @@ export class Post {
         c = mix(c, vec3(0.95, 0.12, 0.1), (uHurt * 0.75 + uDanger * (0.25 + 0.15 * sin(uTime * 5.0))) * smoothstep(0.08, 0.5, v));
         c = mix(c, vec3(1.0), uFlash);
         c *= 1.0 - uFade;
-        gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);
+        ${lk(TOE_OUT, /* glsl */ `gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);`)}
       }`, {
       tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 }, uSat: { value: 1.1 }, uVig: { value: 0.3 },
-      uUnder: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uDanger: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 },
+      uUnder: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uDanger: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uLift: { value: new THREE.Vector4(0.62, 0.66, 0.69, 0.045) },
     });
+    if (LOOK_NEW && fxaa) {
+      this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
+      this.mFxaa = fsMaterial(FXAA, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
+    }
     this.quad = new THREE.Mesh(geo, this.mPre);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
@@ -118,6 +162,7 @@ export class Post {
 
   setSize(w: number, h: number): void {
     this.sceneRT.setSize(w, h);
+    this.ldr?.setSize(w, h);
     this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
   }
 
@@ -146,8 +191,16 @@ export class Post {
     u.uBloom.value = fx.bloom; u.uExposure.value = fx.exposure; u.uSat.value = fx.saturation; u.uVig.value = fx.vignette;
     u.uUnder.value = fx.underwater; u.uHurt.value = fx.hurt; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uDanger.value = fx.danger; u.uTime.value = fx.time;
     u.uAspect.value = this.sceneRT.width / this.sceneRT.height;
+    if (LOOK_NEW) {
+      // the toe's colour and height, eased by night and by the Dry Deep (bible §10.3's table)
+      const n = fx.night, d = fx.deep, L = u.uLift.value as THREE.Vector4;
+      L.set(0.62 + (0.30 - 0.62) * n, 0.66 + (0.55 - 0.66) * n, 0.69 + (1.0 - 0.69) * n, 0.045 + (0.10 - 0.045) * n);
+      L.set(L.x + (0.42 - L.x) * d, L.y + (0.60 - L.y) * d, L.z + (1.0 - L.z) * d, L.w + (0.09 - L.w) * d);
+    }
     this.quad.material = this.mFinal;
-    r.setRenderTarget(null);
+    r.setRenderTarget(this.ldr);
     r.render(this.scene, this.cam);
+    // §10.1: the phone has no MSAA; FXAA runs in display tones, after the grade
+    if (this.ldr && this.mFxaa) this.pass(this.mFxaa, this.ldr.texture, null, this.ldr);
   }
 }
