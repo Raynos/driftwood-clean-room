@@ -28,6 +28,8 @@ export class Panels {
   private sig = '';
   private note: HTMLElement | null = null;
   settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3 };
+  /** Save & Quit to the title (src/front/front.ts sets it) */
+  onQuit: (() => void) | null = null;
 
   constructor(private g: Game, private hud: Hud) {
     try { Object.assign(this.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')); } catch { /* defaults */ }
@@ -91,10 +93,12 @@ export class Panels {
     const I = this.g.input;
     // every panel, note and conversation holds the world still (lane F, P5)
     this.g.paused = worldPaused({ panel: this.kind, note: this.note !== null, talking: this.g.quests.dialog !== null });
-    if (I.pressedUi('bag')) this.toggle('bag');
-    if (I.pressedUi('journal')) this.toggle('journal');
-    if (I.pressedUi('map')) this.toggle('map');
-    if (I.pressedUi('menu')) { if (this.note) this.closeNote(); else if (this.kind) this.close(); else if (!this.g.quests.dialog) this.open('menu'); }
+    // no panel hotkeys over the title, the sail-in or a cinematic
+    const cine = this.hud.cine && !this.kind;
+    if (!cine && I.pressedUi('bag')) this.toggle('bag');
+    if (!cine && I.pressedUi('journal')) this.toggle('journal');
+    if (!cine && I.pressedUi('map')) this.toggle('map');
+    if (!cine && I.pressedUi('menu')) { if (this.note) this.closeNote(); else if (this.kind) this.close(); else if (!this.g.quests.dialog) this.open('menu'); }
     if (this.kind === 'map') this.drawMap();
     if (this.kind === 'shop' || this.kind === 'bag') { const s = String(this.g.progress.sheet.dollars) + this.g.progress.inventory().length; if (s !== this.sig && this.sig) this.render(); this.sig = s; }
   }
@@ -350,7 +354,8 @@ export class Panels {
     b('Back to the game', () => this.close(), false);
     b('Save now', () => { g.systems.save(); g.bus.emit('toast', { text: 'Saved.', kind: 'good' }); this.close(); });
     b('Unstick me', () => { const sp = g.quests.respawnPoint(); g.player.respawn(sp.x, sp.y, sp.z, sp.yaw); this.close(); });
-    b('New game', () => { if (acts.dataset.sure) { g.systems.reset(); location.search = ''; location.reload(); } else { acts.dataset.sure = '1'; g.bus.emit('toast', { text: 'Tap New game again to erase your save.', kind: 'warn' }); } });
+    // New game lives on the title now, behind a question
+    if (this.onQuit) b('Save and quit to title', () => { this.close(true); this.onQuit?.(); });
     h('sub', 'How to play', sc);
     const touch = g.ui.classList.contains('touch');
     const k = h('keys card', '', sc);

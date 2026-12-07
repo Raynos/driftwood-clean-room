@@ -29,7 +29,7 @@ export class Front {
       this.play = readFront(localStorage.getItem(FRONT_KEY)).play;
     } catch { /* storage blocked */ }
     this.playSaved = this.play;
-    (panels as unknown as { onQuit: (() => void) | null }).onQuit = () => this.event('quit');
+    panels.onQuit = () => this.event('quit');
     // the title holds the world still (runs after the panels' own pause rule each frame)
     g.onFrame.push((dt) => {
       if (this.state === 'title' || this.state === 'confirm') g.paused = true;
