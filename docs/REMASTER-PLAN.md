@@ -72,6 +72,36 @@ room's code, review, media and the bible. Their findings, short:
   (front door state machine, chat, attack slots, town life, quiet
   HUD, messages, camera, fight camera) that port almost verbatim.
 
+## What the rubric pays for
+
+The rubric is `~/projects/games/wildshard/shard-showcase/docs/
+plans-jake/CLEANROOM-SAGA/support/zone-review/` (`RUBRIC.md`,
+`REVIEWER-BRIEF.md`, `WHAT-GOOD-LOOKS-LIKE.md`). 7-8 is "solid, AA or
+indie, polished, no junk"; 9-10 "its own style fully realised, like
+Wind Waker. Do not inflate." Reviewers: an Opus lane and a Codex lane
+(Codex runs ~0.8 high; aim at the Opus column), 402x874 touch, then
+874x402, then 1440x900; the first 15 minutes by hand with a W9 log
+(a notice every 20-40 s, an interaction every 1-2 min, a set piece
+every 5-15 min); motion judged from frame strips. Rows that reliably
+cost points, all owned by a phase below:
+
+- No loading screen (U2 0); no chat (U10 2-4, drags M1, M4).
+- Right-click aim held, not toggled (M9).
+- Permanent HP, level, coins; stacked toasts (U3).
+- Unsafe hub, menus that do not pause (W1, P5).
+- More than two attackers, no off-screen warning (M7).
+- The lens inside geometry (G4, P3, P4).
+- Any box stand-in caps P1 near 5; **the worst model on screen sets
+  A** (pine-hollow's A4 stayed 4 after four beasts were rebuilt).
+- An NPC not reachable on foot; a transition only a bot can do (W10,
+  P7). **P7 needs a fresh save to the ending card with no forged
+  state**, plus death and restart.
+- Bosses that only drain health; gear not shown on the hero (A1); no
+  con colours (M2); music by state, not by place (M10).
+- Desktop without target frame, chat, party frame, buff row (U5 ~5).
+- Commit subjects that tell a blind reviewer what was fixed: write
+  subjects as what the game does, not "fix review gap X".
+
 ## Departures from the bible (logged here, per §11.8)
 
 1. **Lead and staffing.** §11.3 makes Fable the lead and graphics
@@ -163,6 +193,11 @@ C (fix-first 5, 6, 7, 8 and BORROW 3):
 - Buoys mark the camp channel; a grounded boat frees itself in 2 s.
 - A snag walker over the whole walkable grid, not just roads
   (mossgate `snagwalk.ts`), ceiling that only goes down.
+- **Route legs** (sky-reach `src/world/ways.ts`): a headless graph of
+  every dock, stair, zipline, lift, riser and vent; the tracker names
+  each leg ("Sail to Lighthouse Rock", "Climb the lookout stairs")
+  and reroutes after a fall (W10, U9, W1).
+- Every speaker reachable on foot or by boat, proven by a bot.
 
 ### Phase 2: a world that lives (L, F) - M1, M3, M4, M5, M7, A7, W11
 
@@ -252,6 +287,12 @@ critic.
   spring, idle breath, lean, gaze in talk (§8.1).
 - Small foes flinch; hit reactions are motion, not a flash.
 - NPCs off the hero's body: at least four builds and faces (A6).
+- **The whole roster, not a few:** every creature family, NPC and
+  first-person hand gets the same pass before review; the worst model
+  on screen sets A4 and A6.
+- Clip events for attacks (nine-dragon `src/actors/clips.ts`: hit,
+  hitEnd, free, step) and spring cloth for sashes and sails (A2, A3).
+- Music by place (M10): each region its own theme and ambience bed.
 - Hero hands and boots; gear changes the silhouette (A1).
 - Ride poses for boat, manta, zipline (A8); a bigger wake.
 - Bosses as shapes readable at 30 m (§7.12), directed entrances on
@@ -302,3 +343,6 @@ missing".
 
 - 2026-12-07 18:15: plan written from eight research lanes; auto
   approved by Jake; build starts with phase 0 and phase 1.
+- 18:30: lanes H, U, F started; Codex gathering real references.
+  Rubric findings folded in (route legs, whole roster, music by
+  place, unforged P7 run).
