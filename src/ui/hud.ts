@@ -10,6 +10,9 @@ import { CON_HEX, conColor } from '../data/balance';
 import { PLACES, CEIL } from '../world/layout';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
+import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
+import { chipLine, restShow } from './quiet';
+import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -50,7 +53,21 @@ export class Hud {
   private stick: HTMLElement; private pad: HTMLElement;
   private btn: Record<string, Btn> = {};
   private prompt: HTMLElement; private promptSig = '';
-  private toasts: HTMLElement; private loot: HTMLElement; private bannerQ: { cls: string; k: string; t: string; d: string; life: number }[] = []; private bannerT = 0; private layer: HTMLElement;
+  private toasts: HTMLElement; private loot: HTMLElement; private layer: HTMLElement;
+  /** the one notice lane: every toast, banner, card, hint and tip (src/ui/notice-logic.ts) */
+  readonly lane = new NoticeQueue();
+  private laneRev = -1; private laneCur: Notice | null = null; private laneEl: HTMLElement | null = null;
+  /** the media kit's hideClutter() empties the old banner queue: here that clears the lane */
+  get bannerQ(): { length: number } { const lane = this.lane; return { get length() { return 0; }, set length(_n: number) { lane.clear(); } }; }
+  bannerT = 0;
+  // ---- the quiet HUD's clock (src/ui/quiet.ts): seconds since each thing last changed
+  private tHp = Infinity; private tXp = Infinity; private tMoney = Infinity; private tQuest = Infinity; private tPlace = Infinity;
+  private fightT = Infinity; private placeName = ''; private trMode = '';
+  // ---- tips once (src/ui/tips.ts)
+  /** first-time tips speak (off for `?nt`: the media kit and the bots) */
+  tipsOn = true;
+  private tipsDone: Set<TipId> = new Set(); private tipT = 1; private playT = 0; private walked = 0; private lastX = NaN; private lastZ = 0;
+  private looked = false; private dodged = false; private swum = false; private sailed = false;
   private nums: Num[] = []; private wm: HTMLElement; private wmD: HTMLElement;
   private xh: HTMLElement; private hm: HTMLElement; private ammo: HTMLElement;
   private vg: HTMLElement; private vgK = 0; readonly fade: HTMLElement; private click: HTMLElement;
@@ -71,6 +88,8 @@ export class Hud {
   constructor(private g: Game, private sys: SystemsLike) {
     const ui = g.ui;
     this.root = ui;
+    try { this.tipsDone = readTips(localStorage.getItem(TIPS_KEY)); } catch { /* storage blocked */ }
+    g.player.onEvent.push((e) => { if (e.type === 'dodge' || e.type === 'airDash') this.dodged = true; if (e.type === 'dive' || e.type === 'swimDash') this.swum = true; });
     // ---- player frame
     this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span></div></div>`, ui);
     this.lv = this.pf.querySelector('.lv') as HTMLElement;
@@ -163,6 +182,7 @@ export class Hud {
     });
     bus.on('player:damaged', (e) => { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '-' + Math.round(e.amount), 'hurt', 0.9); this.vgK = Math.min(1, this.vgK + 0.45 + e.amount / g.progress.sheet.maxHp); });
     bus.on('player:heal', (e) => { if (e.amount >= 4) { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '+' + Math.round(e.amount), 'heal', 0.9); } });
+    bus.on('player:xp', () => { this.tXp = 0; });
     bus.on('player:xp', (e) => this.feed(`<span class="xp">+${e.amount} XP</span>`, 'ui-star'));
     bus.on('dollars', (e) => { if (e.amount > 0) this.feed(`<span class="gold">+${e.amount}</span>`, 'ui-dollar'); });
     bus.on('item:gain', (e) => { if (e.silent) return; const it = itemById(e.id); if (it) this.feed(`${esc(it.name)}${e.count > 1 ? ' ×' + e.count : ''}`, it.icon); });
@@ -173,6 +193,7 @@ export class Hud {
       if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:') || e.kind === 'title') return; // these get a banner
       this.toast(e.text, e.kind ?? 'info');
     });
+    bus.on('player:levelup', () => { this.tXp = 0; });
     bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
     bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
     bus.on('quest:start', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', q.kind === 'main' ? 'Main Quest' : q.kind === 'happening' ? 'Happening' : 'New Quest', q.name, '', 2.2); });
@@ -199,23 +220,75 @@ export class Hud {
     n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.jx = (Math.random() - 0.5) * 36;
     n.el.className = 'h dn sh ' + cls; n.el.textContent = text;
   }
+  /** A line in the one notice lane (2.5 s, repeats folded with a count). */
   toast(text: string, kind = 'info'): void {
-    const life = Math.min(5, 1.8 + text.length * 0.04);
-    const t = h('toast sh ' + kind, esc(text), this.toasts); t.style.setProperty('--life', life + 's');
-    setTimeout(() => t.remove(), (life + 0.45) * 1000);
-    while (this.toasts.childElementCount > 2) this.toasts.firstElementChild!.remove();
+    const k: NoticeKind = kind === 'good' || kind === 'warn' || kind === 'loot' || kind === 'quest' ? kind : kind === 'title' ? 'good' : 'info';
+    this.lane.toast(esc(text), k);
   }
   feed(html: string, ic: string): void {
     const d = h('sh', icon(ic) + html, this.loot);
     setTimeout(() => d.remove(), 3800);
     while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
   }
+  /** A headline in the one notice lane: small caps, a big line, a line under it. Small on repeat. */
   banner(cls: string, k: string, t: string, d: string, life = 2.6): void {
-    // only the newest level-up or discovery matters; never let the queue run minutes behind the game
-    const Q = this.bannerQ;
-    for (let i = Q.length - 1; i >= 0; i--) if (Q[i].k === k && (k === 'Level Up' || k === 'Discovered')) Q.splice(i, 1);
-    Q.push({ cls, k, t, d, life });
-    while (Q.length > 3) Q.shift();
+    this.lane.head(esc(k), esc(t), esc(d), { gold: cls === 'lvl', secs: Math.max(2.4, life) });
+  }
+
+  /** Draw what the lane holds: a banner, a toast (with its count) or a tip, one at a time. */
+  private drawLane(): void {
+    const n = this.lane.cur;
+    if (this.lane.rev === this.laneRev) return;
+    this.laneRev = this.lane.rev;
+    if (n && n === this.laneCur && this.laneEl) {
+      // the same line again: its count, or new words, in place
+      const c = this.laneEl.querySelector('.c');
+      if (c) c.innerHTML = n.text + (n.count > 1 ? ` <em>×${n.count}</em>` : '');
+      this.laneEl.style.animation = 'none'; void this.laneEl.offsetWidth; this.laneEl.style.animation = '';
+      return;
+    }
+    const old = this.laneEl;
+    if (old) { old.classList.add('gone'); setTimeout(() => old.remove(), 350); }
+    this.laneCur = n; this.laneEl = null;
+    if (!n) return;
+    let e: HTMLElement;
+    if (n.kind === 'head') {
+      e = h('h banner sh' + (n.gold ? ' lvl' : '') + (n.minor ? ' minor' : ''), `<div class="k">${n.small}</div><div class="t c">${n.text}</div>${n.em && !n.minor ? `<div class="d">${n.em}</div>` : ''}`, this.root);
+    } else if (n.kind === 'tip') {
+      e = h('toast tip sh', `<b>${n.small}</b><span class="c">${n.text}</span>`, this.toasts);
+    } else {
+      e = h('toast sh ' + n.kind, `<span class="c">${n.text}${n.count > 1 ? ` <em>×${n.count}</em>` : ''}</span>`, this.toasts);
+    }
+    e.style.setProperty('--life', Math.max(0.6, n.secs - 0.45) + 's');
+    this.laneEl = e;
+  }
+
+  /** First-time tips: each once, when it first matters; retired unseen when already done. */
+  private tips(dt: number, fight: boolean, busy: boolean): void {
+    const g = this.g, pl = g.player, P = g.progress;
+    if (!this.tipsOn || busy) return;
+    this.playT += dt;
+    if (Number.isFinite(this.lastX)) this.walked += Math.min(2, Math.hypot(pl.pos.x - this.lastX, pl.pos.z - this.lastZ));
+    this.lastX = pl.pos.x; this.lastZ = pl.pos.z;
+    if (g.input.lookIdle < 0.2) this.looked = true;
+    if (pl.mode === 'sail') this.sailed = true;
+    if ((this.tipT -= dt) > 0) return;
+    this.tipT = 0.5;
+    const boat = this.sys.boat, touch = this.mode.startsWith('touch');
+    const prompt = this.sys.prompt ? this.sys.prompt.kind : null;
+    const ranged = P.ranged ? (itemById(P.ranged)?.name ?? P.ranged).toLowerCase() : null;
+    const r = tipStep(this.tipsDone, {
+      touch, since: this.playT, walked: this.walked, looked: this.looked, prompt, fight, dodged: this.dodged,
+      ranged, drawn: g.actions.aimMode, sailed: this.sailed, swimming: pl.mode === 'swim', swum: this.swum,
+      boatFar: !!boat && P.has('boat') && pl.mode === 'ground' && Math.hypot(boat.pos.x - pl.pos.x, boat.pos.z - pl.pos.z) > 45,
+    });
+    let changed = r.retire.length > 0;
+    for (const id of r.retire) this.tipsDone.add(id);
+    if (r.due) {
+      const t = tipText(r.due, { touch, ranged });
+      if (this.lane.tip(t.title, t.text, fight)) { this.tipsDone.add(r.due); changed = true; }
+    }
+    if (changed) try { localStorage.setItem(TIPS_KEY, JSON.stringify([...this.tipsDone])); } catch { /* storage blocked */ }
   }
 
   // ---- dialog ----------------------------------------------------------------------------
@@ -361,6 +434,7 @@ export class Hud {
     const cine = this.cine || g.setpieceFx.cine;
     root.classList.toggle('cine', cine || sys.dead);
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
+    this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead });
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
     // traversal hints (lost in the Dry Deep, vents, the manta whistle)
     if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.combat.enemies.some((e) => e.aggro) ? null : g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); if (hint) this.hintLast = hint; }
@@ -368,9 +442,11 @@ export class Hud {
 
     // ---- player frame
     const hp = Math.max(0, S.hp), f = hp / S.maxHp;
+    if (hp !== this.lastHp) { if (this.lastHp >= 0) this.tHp = 0; }
     if (hp !== this.lastHp) { this.hpB.style.transform = this.hpU.style.transform = `scaleX(${f})`; this.hpT.textContent = `${Math.ceil(hp)} / ${S.maxHp}`; this.lastHp = hp; }
     if (S.level !== this.lastLv) { (this.lv.lastElementChild as HTMLElement).textContent = String(S.level); this.lastLv = S.level; }
     this.lv.style.setProperty('--xp', String(S.xpNext === Infinity ? 1 : S.xp / S.xpNext));
+    if (S.dollars !== this.lastMoney && this.lastMoney >= 0) this.tMoney = 0;
     if (S.dollars !== this.lastMoney) { this.money.textContent = String(S.dollars); this.lastMoney = S.dollars; }
     const showBr = sys.breath < sys.breathMax - 0.05;
     this.brBar.classList.toggle('hide', !showBr);
@@ -382,11 +458,27 @@ export class Hud {
 
     // ---- tracker
     const q = g.quests.tracked();
-    const sig = q ? q.id + q.step + q.objectives.map((o) => o.have + (o.done ? 'd' : '')).join() : '';
+    const qsig = q ? q.id + q.step + q.objectives.map((o) => o.have + (o.done ? 'd' : '')).join() : '';
+    if (qsig !== this.trSig.split('|')[0] && this.trSig) this.tQuest = 0;
+    // ---- what rests (src/ui/quiet.ts)
+    const fightNow = !!g.combat.activeBoss || g.combat.enemies.some((e) => e.aggro && e.alive);
+    if (fightNow) this.fightT = 0;
+    const fight = this.fightT < 1.5;
+    const desk = this.mode.startsWith('desk');
+    const rs = restShow({ fight, hp, hpMax: S.maxHp, sinceHp: this.tHp, sinceXp: this.tXp, sinceMoney: this.tMoney, sinceQuest: this.tQuest, sincePlace: this.tPlace, breath: showBr, desktop: desk });
+    this.pf.classList.toggle('qz', !rs.plate && !rs.money);
+    this.pf.classList.toggle('qz-bar', !rs.plate);
+    this.pn.classList.toggle('qz', !rs.place);
+    for (const k of ['tHp', 'tXp', 'tMoney', 'tQuest', 'tPlace', 'fightT'] as const) this[k] += dt;
+    const sig = qsig + '|' + rs.tracker;
     if (sig !== this.trSig) {
       this.trSig = sig;
+      this.trMode = rs.tracker;
       this.tr.classList.toggle('side', !!q && q.kind !== 'main');
-      this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : '';
+      if (q && rs.tracker === 'line') {
+        const line = chipLine(q);
+        this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '');
+      } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : '';
     }
     this.marker(q);
 
@@ -396,7 +488,7 @@ export class Hud {
       this.mmT = 0.1; this.drawMini();
       const place = g.world.placeAt(pl.pos.x, pl.pos.y, pl.pos.z);
       const name = place?.name ?? (pl.pos.y < CEIL ? 'The Dry Deep' : 'Open Sea');
-      if (this.pn.textContent !== name) this.pn.textContent = name;
+      if (this.pn.textContent !== name) { this.pn.textContent = name; if (this.placeName) this.tPlace = 0; this.placeName = name; }
       this.tide.style.height = Math.round((1 - g.world.env.lowness) * 78 + 12) + '%';
     }
 
@@ -459,16 +551,9 @@ export class Hud {
     }
     this.click.classList.toggle('hide', !(this.mode.startsWith('desk') && !g.input.pointerLocked && !g.input.blocked));
 
-    // ---- banners (one at a time)
-    this.bannerT -= dt;
-    if (this.bannerT <= 0 && this.bannerQ.length && !talking && !this.cine) {
-      const b = this.bannerQ.shift()!;
-      if (this.bannerQ.length) b.life = Math.min(b.life, 1.5);
-      const e = h('h banner sh ' + b.cls, `<div class="k">${esc(b.k)}</div><div class="t">${esc(b.t)}</div>${b.d ? `<div class="d">${esc(b.d)}</div>` : ''}`, this.root);
-      e.style.setProperty('--life', b.life + 's');
-      setTimeout(() => e.remove(), (b.life + 0.65) * 1000);
-      this.bannerT = b.life + 0.5;
-    }
+    // ---- the one notice lane, and first-time tips
+    this.drawLane();
+    this.tips(dt, g.combat.enemies.some((e) => e.aggro && e.alive), talking || this.menuOpen || cine || sys.dead);
 
     this.numbers(dt);
     this.syncDialog(dt);

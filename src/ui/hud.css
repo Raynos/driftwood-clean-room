@@ -224,7 +224,7 @@
 .ammo i.e { background: rgba(20, 26, 54, 0.6); }
 .vg { inset: 0; background: radial-gradient(ellipse at center, transparent 48%, rgba(220, 30, 30, 0.75) 130%); opacity: 0; }
 .fade { inset: 0; background: #060a1e; opacity: 0; transition: opacity 0.6s; }
-.click { display: none; left: 50%; top: 62%; transform: translateX(-50%); font-size: calc(var(--s) * 14px); padding: calc(var(--s) * 8px) calc(var(--s) * 18px); background: var(--panel); border-radius: 99px; border: 1.5px solid var(--line); }
+.click { display: none; left: 50%; top: 80%; transform: translateX(-50%); font-size: calc(var(--s) * 14px); padding: calc(var(--s) * 8px) calc(var(--s) * 18px); background: var(--panel); border-radius: 99px; border: 1.5px solid var(--line); }
 
 /* ---------------------------------------------------------------- dialog */
 .dlg { left: 0; right: 0; bottom: 0; padding: calc(var(--s) * 12px) calc(var(--sr) + var(--s) * 14px) calc(var(--sb) + var(--s) * 18px) calc(var(--sl) + var(--s) * 14px); pointer-events: auto;
@@ -266,3 +266,24 @@
 
 /* cinematics and the title own the whole screen */
 #ui.cine .banner, #ui.cine .toasts, #ui.cine .loot, #ui.cine .dn, #ui.cine .wm { display: none; }
+
+/* ---------------------------------------------------------------- the quiet HUD (src/ui/quiet.ts) and the one notice lane (src/ui/notice-logic.ts) */
+.pf, .pf .lv, .pf .bar, .mm .pn { transition: opacity 0.45s ease; }
+.pf.qz, .mm .pn.qz { opacity: 0; }
+.pf.qz-bar .lv, .pf.qz-bar .bar:not(.breath) { opacity: 0; }
+.toast.gone, .banner.gone { visibility: hidden; }
+.toast em { font-style: normal; color: var(--gold); margin-left: 0.2em; }
+.toast.tip { max-width: min(92vw, calc(var(--s) * 330px)); border-radius: calc(var(--s) * 14px); border-color: var(--sea); text-align: left; padding: calc(var(--s) * 7px) calc(var(--s) * 13px) calc(var(--s) * 8px); line-height: 1.32; }
+.toast.tip > b { display: block; font-size: calc(var(--s) * 9.5px); letter-spacing: 0.18em; text-transform: uppercase; color: var(--sea); margin-bottom: calc(var(--s) * 2px); }
+.toast.tip .c b { color: var(--gold); }
+.banner.minor { top: 25%; }
+.banner.minor .k { font-size: calc(var(--s) * 9.5px); }
+.banner.minor .t { font-size: calc(var(--s) * 19px); }
+.banner.minor .t::after { width: calc(var(--s) * 90px); }
+.banner.minor.lvl .t { font-size: calc(var(--s) * 22px); }
+/* touch targets of 44 px at least (hud-check "small"): the menu buttons keep their 34 px look inside a 44 px box, the quest chip is 44 px tall */
+.touch .mb { gap: 0; margin-right: calc(var(--s) * -5px); }
+.touch .mb .rb, .touch.land .mb .rb { width: max(44px, calc(var(--s) * 42px)); height: max(44px, calc(var(--s) * 42px)); background: none; border: none; }
+.touch .mb .rb::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: var(--panel); border: calc(var(--s) * 1.5px) solid var(--line); }
+.touch .mb .rb > svg { left: 29%; top: 29%; width: 42%; height: 42%; }
+.touch .tr { min-height: 44px; }

@@ -29,6 +29,8 @@ export class Front {
       this.play = readFront(localStorage.getItem(FRONT_KEY)).play;
     } catch { /* storage blocked */ }
     this.playSaved = this.play;
+    // first-time tips are for players, not for the media kit or the bots
+    hud.tipsOn = !q.direct && !q.bake;
     panels.onQuit = () => this.event('quit');
     // the title holds the world still (runs after the panels' own pause rule each frame)
     g.onFrame.push((dt) => {
