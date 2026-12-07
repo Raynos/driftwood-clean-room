@@ -60,9 +60,25 @@
 }
 /* a desk */
 @media (min-width: 1000px) and (min-height: 600px) {
-  .title .foot { width: 460px; padding-bottom: calc(var(--sb) + 5vh); gap: 14px; }
-  .title .t-q b { font-size: 19px; }
-  .title .play b { font-size: 24px; }
+  .title .foot { width: 580px; padding-bottom: calc(var(--sb) + 5vh); gap: 16px; }
+  .title .t-card { padding: 16px 20px 16px 16px; gap: 16px; border-radius: 20px; }
+  .title .t-lv { width: 76px; border-radius: 14px; }
+  .title .t-lv small { font-size: 11px; }
+  .title .t-lv b { font-size: 36px; }
+  .title .t-q small { font-size: 12px; }
+  .title .t-q b { font-size: 23px; }
+  .title .t-q span { font-size: 15px; }
+  .title .t-q em { font-size: 13.5px; }
+  .title .t-story { height: 6px; margin: 7px 0 5px; }
+  .title .play { padding: 14px 24px 13px; }
+  .title .play b { font-size: 28px; }
+  .title .play small { font-size: 14px; }
+  .title .again { font-size: 15px; padding: 10px 26px; }
+  .title .tip { font-size: 13px; }
+  .title .t-box { width: 440px; padding: 26px 26px 22px; }
+  .title .t-box b { font-size: 22px; }
+  .title .t-box p { font-size: 15px; }
+  .title .t-row > div { font-size: 16px; padding: 13px 10px; }
 }
 
 /* ending */
@@ -88,3 +104,5 @@
 .intro .flash.on { opacity: 1; }
 .intro.out .flash { opacity: 1; }
 .intro .skip { position: absolute; right: calc(var(--sr, 0px) + 16px); top: calc(var(--st) + 16px); font-size: 13px; font-weight: 700; color: #e8eeff; padding: 7px 14px; border-radius: 99px; background: rgba(14, 18, 42, 0.45); border: 1.5px solid rgba(255, 244, 214, 0.4); }
+.title:not(.has-save) .t-btns { align-items: center; }
+.title:not(.has-save) .play { min-width: min(100%, 290px); }

@@ -92,7 +92,7 @@ function paintScore(): void {
   if (s.best > savedBest) { savedBest = s.best; try { localStorage.setItem(BEST_KEY, String(savedBest)); } catch { /* ignore */ } }
   score.innerHTML = s.phase === 'idle'
     ? `<b>Skip a stone</b><small>${TAP} to throw, then again as it lands${savedBest ? ` · Best ${savedBest}` : ''}</small>`
-    : `<b>${s.skips} skip${s.skips === 1 ? '' : 's'}</b><small>Best ${savedBest}</small>`;
+    : `<b>${s.skips} skip${s.skips === 1 ? '' : 's'}</b><small>${savedBest ? `Best ${savedBest}` : `${TAP} just as it lands`}</small>`;
 }
 
 function drawToy(t: number): void {
