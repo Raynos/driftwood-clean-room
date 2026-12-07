@@ -57,7 +57,7 @@ describe('combat soak', () => {
     calmWorld(s.world);
     s.combat.naturalSpawns = false;
     // Castaway Camp pad and the beach around it; flyers and walkers mixed
-    const cx = -70, cz = 103;
+    const cx = -3, cz = 172; // Mossback landing (settlements are safe, so no brawl at camp)
     s.player.pos.set(cx, s.world.groundAt(cx, cz, 10), cz);
     const ids: EnemyId[] = ['sandCrab', 'cutthroat', 'powderMonkey', 'biscuitGull', 'barnacleBruiser', 'bilgeDeckhand', 'cinderCrab', 'ashHawk', 'mossSkink', 'boneHound', 'keepMarine', 'hollowStalker', 'glowCrawler'];
     for (let i = 0; i < 26; i++) {

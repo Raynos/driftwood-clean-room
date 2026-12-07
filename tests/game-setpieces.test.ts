@@ -1,3 +1,4 @@
+import { safeZoneAt } from '../src/sim/combat/safe';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { initPhysics, Physics } from '../src/game/physics';
@@ -539,7 +540,7 @@ describe('the Maelstrom', () => {
 describe('storms', () => {
   it('lightning: 0.9 s telegraph, then it hurts whoever is still on the mark', () => {
     const r = rig({ frozen: true });
-    r.stand(-70, 103);
+    r.stand(-90, 110); // just outside Castaway Camp (in town, lightning never hurts)
     const warn: Vector3[] = [], hits: boolean[] = [];
     r.sp.onStrikeWarn.push((p) => warn.push(p.clone()));
     r.sp.onStrike.push((_p, hit) => hits.push(hit));
@@ -559,6 +560,23 @@ describe('storms', () => {
     r.run(1.2);
     expect(hits).toEqual([true, false]);
     expect(r.progress.sheet.hp).toBe(hp1);
+  });
+
+  it('a storm never strikes inside a settlement, nor hurts a hero standing in one (review W1)', () => {
+    const r = rig({ frozen: true });
+    r.stand(-70, 103); // Castaway Camp
+    r.sp.startFront(-70, 103, 0, 0, 1, 150, 60);
+    const at: Vector3[] = [];
+    r.sp.onStrike.push((p) => at.push(p.clone()));
+    const hp0 = r.progress.sheet.hp;
+    r.run(40);
+    expect(at.length).toBeGreaterThan(3);
+    for (const p of at) expect(safeZoneAt(p.x, p.y, p.z, 2), `strike at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBeNull();
+    expect(r.progress.sheet.hp).toBe(hp0);
+    // even a scripted bolt on the hero's head does no harm in town
+    r.sp.strikeAt(r.p.pos.x, r.p.pos.z);
+    r.run(1.2);
+    expect(r.progress.sheet.hp).toBe(hp0);
   });
 
   it('a front drives env.storm (stronger swell), brings waterspouts and lightning; a spout launches the boat', () => {

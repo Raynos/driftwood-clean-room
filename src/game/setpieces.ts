@@ -27,6 +27,7 @@ import type { Boat } from './boat';
 import type { Physics, Platform, PlatformBox } from './physics';
 import type { PlayerController } from './player';
 import type { Prompt, Systems, SystemsDeps } from './systems';
+import { pushOutOfSafe, safeZoneAt } from '../sim/combat/safe';
 
 // =============================================================================================
 // small helpers
@@ -1367,7 +1368,8 @@ export class SetPieces {
       if (this.strikeT <= 0) {
         this.strikeT = lerp(5, 1.8, (I - ST_.lightningMin) / (1 - ST_.lightningMin)) * (0.7 + this.rand() * 0.6);
         let x: number, z: number;
-        const inside = Math.hypot(P.pos.x - W.x, P.pos.z - W.z) < W.r * 0.85 && P.pos.y > CEIL && P.alive;
+        // the storm never hunts a hero inside a settlement, and its bolts land outside the town
+        const inside = Math.hypot(P.pos.x - W.x, P.pos.z - W.z) < W.r * 0.85 && P.pos.y > CEIL && P.alive && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z, ST_.strikeR);
         if (inside && this.rand() < 0.45) {
           const a = this.rand() * Math.PI * 2, rr = this.rand() * 2.5;
           x = P.pos.x + P.vel.x * ST_.strikeWarn + Math.cos(a) * rr; z = P.pos.z + P.vel.z * ST_.strikeWarn + Math.sin(a) * rr;
@@ -1375,6 +1377,8 @@ export class SetPieces {
           const a = this.rand() * Math.PI * 2, rr = Math.sqrt(this.rand()) * W.r * 0.8;
           x = W.x + Math.cos(a) * rr; z = W.z + Math.sin(a) * rr;
         }
+        _v.set(x, 0, z);
+        if (pushOutOfSafe(_v, ST_.strikeR + 1)) { x = _v.x; z = _v.z; }
         this.strikeAt(x, z);
       }
     } else this.strikeT = Math.max(this.strikeT, 2);
@@ -1399,7 +1403,7 @@ export class SetPieces {
     _v.set(s.x, s.y, s.z);
     let hit = false;
     const dh = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
-    if (P.alive && dh < ST_.strikeR && Math.abs(P.pos.y - s.y) < 4) {
+    if (P.alive && dh < ST_.strikeR && Math.abs(P.pos.y - s.y) < 4 && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z)) {
       hit = P.takeDamage(this.progress.sheet.maxHp * ST_.strikeDamage, 'shock', { pos: _v.clone(), knockback: 7 }) > 0 || hit;
       hit = true;
     }

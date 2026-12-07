@@ -271,7 +271,7 @@ describe('enemy attack cycle', () => {
 describe('player attacks', () => {
   const setup = () => {
     const { s } = arena('sandCrab', 3);
-    const p = new Vector3(-70, 2.4, 103); // Castaway Camp pad: flat
+    const p = new Vector3(-3, 3.0, 172); // Mossback landing pad: flat, outside any (safe) settlement
     s.player.pos.copy(p);
     s.player.invulnerable = true;
     return { s, p };

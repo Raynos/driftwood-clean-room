@@ -12,7 +12,8 @@ import { createQuests } from '../src/sim/quests';
 
 const world = new GameWorld();
 const slots = generateSlots(world);
-const CAMP = new Vector3(-70, 2.4, 103); // Castaway Camp pad: flat dry land
+// Mossback landing pad: flat dry land outside any settlement (settlements are safe: no wild foe fights there)
+const CAMP = new Vector3(-3, 3.0, 172);
 
 function sim(level: number, mods?: CharmMods): Sim {
   const s = makeSim({ level, world });

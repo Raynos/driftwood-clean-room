@@ -42,6 +42,7 @@ import { Spawner } from './spawner';
 import { Crowd } from './crowd';
 import type { SlotDef } from './types';
 import { rayVsSphere, rayVsVertical, TAU } from './geom';
+import { safeZoneAt } from './safe';
 
 export { DEFS, ALL_IDS } from './defs';
 export { generateSlots, LAIRS } from './spawner';
@@ -132,6 +133,8 @@ export class Combat implements CombatApi, CombatExtras {
   lodR = LOD_R;
   time = 0;
   peace = 0;
+  /** the hero stands in a safe settlement (refreshed every step): wild foes leave them be */
+  playerInTown = false;
   tokens = 0;
   private lastToken = -10;
   private started = false;
@@ -271,6 +274,7 @@ export class Combat implements CombatApi, CombatExtras {
     if (!this.started) this.start();
     this.time += dt;
     if (this.peace > 0) this.peace = Math.max(0, this.peace - dt);
+    { const P = this.ctx.player.pos; this.playerInTown = safeZoneAt(P.x, P.y, P.z) !== null; }
     if (this.naturalSpawns) this.spawner.step(dt);
     const list = this.enemies;
     this.crowd.build(list);

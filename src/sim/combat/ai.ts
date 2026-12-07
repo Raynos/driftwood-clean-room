@@ -10,6 +10,7 @@ import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { airBase, airCeil, moveEnemy, orient, swimBand, walkHeight } from './move';
 import { clamp, TAU, yawOf } from './geom';
 import { crowd, steerApart } from './crowd';
+import { pushOutOfSafe, safeZoneAt, SAFE_EDGE, SAFE_IDLE_EDGE, townBound } from './safe';
 
 const DUST: ProjDef = { kind: 'dust', speed: 1.4, radius: 0.35, range: 14, homing: 0.8, life: 6 };
 const chest = new Vector3();
@@ -78,6 +79,7 @@ function perceive(c: Combat, e: Enemy, dt: number): boolean {
   if (e.senseT > 0) return false;
   e.senseT = 0.25;
   if (!c.playerValid() || c.peace > 0) return false;
+  if (c.playerInTown && townBound(e)) return false;
   c.playerChest(chest);
   tmp.set(e.pos.x, e.grounded ? e.pos.y + Math.max(0.6, e.height * 0.85) : e.pos.y, e.pos.z);
   const dx = chest.x - tmp.x, dy = chest.y - tmp.y, dz = chest.z - tmp.z;
@@ -103,8 +105,9 @@ function idle(c: Combat, e: Enemy, dt: number): void {
   if (e.flyer) {
     const ang = c.time * 0.35 + e.spreadAng;
     const R = d.orbitR * 1.2 + 2;
-    const tx = e.home.x + Math.sin(ang) * R, tz = e.home.z + Math.cos(ang) * R;
-    steerTo(e, tx, flyY(c, e), tz, d.walk, 0.5);
+    tmp.set(e.home.x + Math.sin(ang) * R, e.pos.y, e.home.z + Math.cos(ang) * R);
+    if (townBound(e)) pushOutOfSafe(tmp, SAFE_IDLE_EDGE);
+    steerTo(e, tmp.x, flyY(c, e), tmp.z, d.walk, 0.5);
     e.ai = 'wander';
     return;
   }
@@ -115,6 +118,7 @@ function idle(c: Combat, e: Enemy, dt: number): void {
     if (e.thinkT <= 0) {
       const ang = c.rand() * TAU, r = c.rand() * d.wander;
       e.tgt.set(e.home.x + Math.sin(ang) * r, e.home.y, e.home.z + Math.cos(ang) * r);
+      if (townBound(e) && safeZoneAt(e.tgt.x, e.tgt.y, e.tgt.z, SAFE_IDLE_EDGE)) e.tgt.copy(e.home);
       if (e.swimmer && swimBand(c.ctx.world, e, e.tgt.x, e.tgt.z, band)) e.tgt.y = band[0] + (band[1] - band[0]) * (0.2 + 0.6 * c.rand());
       e.ai = 'wander'; e.thinkT = 8;
     }
@@ -439,6 +443,8 @@ export function stepEnemy(c: Combat, e: Enemy, dt: number): void {
     if (e.removed || !e.alive) return;
   }
   if (c.peace > 0 && e.aggro) calm(c, e);
+  // settlements are safe: a wild foe drops the fight when the hero is in town or it reaches the edge
+  if (e.aggro && townBound(e) && (c.playerInTown || safeZoneAt(e.pos.x, e.pos.y, e.pos.z, SAFE_EDGE))) toReturn(c, e);
 
   let moved = false, face = false;
   switch (e.ai) {
