@@ -38,7 +38,11 @@ function bot(s: Sim, boss: EnemyState, o: BotOpts = {}): number {
     const sc = e.script!, ox = px - sc.ax, oz = pz - sc.az, od = Math.hypot(ox, oz);
     if (od > sc.ar + 4) { px = sc.ax + (ox / od) * (sc.ar + 4); pz = sc.az + (oz / od) * (sc.ar + 4); }
     if (mode === 'swim') s.player.pos.set(px, tgt.y - 1.2, pz);
-    else s.player.pos.set(px, s.world.groundAt(px, pz, tgt.y + 2), pz);
+    else {
+      // (never through the floor: off the camp's beach the ground below can be the Dry Deep, 170 m down)
+      const g = s.world.groundAt(px, pz, tgt.y + 2);
+      s.player.pos.set(px, Number.isFinite(g) && g > tgt.y - 6 ? g : tgt.y, pz);
+    }
     if (kite) continue;
     const chest = s.player.aimPoint(new Vector3());
     const yaw = Math.atan2(tgt.x - chest.x, tgt.z - chest.z);

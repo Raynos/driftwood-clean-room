@@ -103,6 +103,10 @@ export class Enemy implements EnemyState {
   arcB = -1;
   readonly cds: number[];
   token = false;
+  /** holds one of the attack slots (slots-logic.ts): only holders (and bosses) begin attacks */
+  atkSlot = false;
+  /** seconds since it last began an attack or took its slot (a holder that stops swinging yields) */
+  slotIdle = 0;
   pulse = 0;
   atkHit = false;
   sp: Special = '';

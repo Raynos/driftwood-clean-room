@@ -11,6 +11,7 @@ import { airBase, airCeil, moveEnemy, orient, swimBand, walkHeight } from './mov
 import { clamp, TAU, yawOf } from './geom';
 import { crowd, steerApart } from './crowd';
 import { pushOutOfSafe, safeZoneAt, SAFE_EDGE, SAFE_IDLE_EDGE, townBound } from './safe';
+import { holdRadius, leashOf } from './slots-logic';
 
 const DUST: ProjDef = { kind: 'dust', speed: 1.4, radius: 0.35, range: 14, homing: 0.8, life: 6 };
 const chest = new Vector3();
@@ -145,7 +146,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     ? Math.hypot(dh, Math.max(0, Math.abs(P.pos.y - e.pos.y) - 1))
     : Math.max(0, Math.hypot(chest.x - tmp.x, chest.y - tmp.y, chest.z - tmp.z) - e.radius * 0.5);
   const homeD = e.grounded ? Math.hypot(e.pos.x - e.home.x, e.pos.z - e.home.z) : e.pos.distanceTo(e.home);
-  if (homeD > e.leash || dist > Math.max(d.aggro * 2.5, 30)) { toReturn(c, e); return false; }
+  if (homeD > leashOf(e.leash, townBound(e)) || dist > Math.max(d.aggro * 2.5, 30)) { toReturn(c, e); return false; }
   if (!reachable(c, e)) {
     e.stuckT += dt;
     if (e.stuckT > 5) { toReturn(c, e); return false; }
@@ -155,7 +156,8 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     return false;
   }
   // specials that start from the chase
-  if (d.blink && e.blinkCd <= 0 && (e.flyer ? c.rand() < dt * 0.5 : dist > 5.5)) { e.ai = 'special'; e.sp = 'blink'; e.spT = 0; e.flag = false; return true; }
+  const waiting = !c.mayAttack(e) && d.style !== 'rooted';
+  if (d.blink && !waiting && e.blinkCd <= 0 && (e.flyer ? c.rand() < dt * 0.5 : dist > 5.5)) { e.ai = 'special'; e.sp = 'blink'; e.spT = 0; e.flag = false; return true; }
   if (d.burrow && e.grounded && dist > 5 && dist < 16) {
     const er = atkById(d, 'erupt');
     if (er && e.cds[er.idx] <= 0 && c.tryToken(e)) { e.ai = 'special'; e.sp = 'burrow'; e.spT = 0; return true; }
@@ -177,7 +179,20 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
   let hovering = false;
   if (e.strafeT <= 0) { e.strafeT = 2.5 + c.rand() * 3; if (c.rand() < 0.35) e.strafe = -e.strafe; }
   e.strafeT -= dt;
-  switch (d.style) {
+  if (waiting && d.style !== 'kite') {
+    // no attack slot: circle 6-10 m off, facing the hero, until one frees (slots-logic.ts)
+    const R = holdRadius((e.id * 0.618034) % 1);
+    const radial = clamp((dh - R) * 0.6, -1, 1);
+    let vx = -uz * e.strafe * 0.55 + ux * radial, vz = ux * e.strafe * 0.55 + uz * radial;
+    const l = Math.hypot(vx, vz) || 1;
+    const sp = Math.abs(dh - R) > 2 ? run * 0.8 : walk * 0.6;
+    vx = (vx / l) * sp; vz = (vz / l) * sp;
+    let vy = 0;
+    if (e.flyer) vy = clamp((flyY(c, e) - e.pos.y) * 1.2, -run, run);
+    else if (e.swimmer) vy = clamp((chest.y - e.pos.y) * 1.0, -walk, walk);
+    e.dv.set(vx, vy, vz);
+    hovering = Math.abs(dh - R) < 2.5;
+  } else switch (d.style) {
     case 'rooted':
       e.dv.set(0, 0, 0);
       hovering = true;
@@ -230,7 +245,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
   if (!hovering && d.style !== 'rooted' && dh > want + 1 && Math.hypot(e.vel.x, e.vel.z) < 0.3 && e.aiT > 1) e.stuckT += dt;
   else if (reachable(c, e)) e.stuckT = Math.max(0, e.stuckT - dt);
   if (e.stuckT > 6 && !hasRanged(e)) { toReturn(c, e); return false; }
-  return dh < 9 || d.style === 'rooted' || (e.flyer && hovering);
+  return dh < 9 || waiting || d.style === 'rooted' || (e.flyer && hovering);
 }
 
 function stagger(c: Combat, e: Enemy, dt: number): void {

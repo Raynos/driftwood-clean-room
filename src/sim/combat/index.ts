@@ -42,12 +42,18 @@ import { Spawner } from './spawner';
 import { Crowd } from './crowd';
 import type { SlotDef } from './types';
 import { rayVsSphere, rayVsVertical, TAU } from './geom';
-import { safeZoneAt } from './safe';
+import { safeZoneAt, townBound } from './safe';
+import { ATTACKERS, assignSlots, mayRouse, ROUSE_MAX_LEVEL, slotCap, type SlotCandidate } from './slots-logic';
 
 export { DEFS, ALL_IDS } from './defs';
 export { generateSlots, LAIRS } from './spawner';
 
-export const MAX_TOKENS = 2;
+/** Attackers on the hero at once (slots-logic.ts ATTACKERS; one at levels 1-3). */
+export const MAX_TOKENS = ATTACKERS;
+/** how often (s) the attack slots are handed out again */
+export const SLOT_EVERY = 0.2;
+/** the least time (s) between two foes' attack starts, so two holders never land as one */
+export const ATTACK_GAP = 0.3;
 /** Beyond this distance (m) from the player, a calm enemy thinks and moves at a reduced rate. */
 export const LOD_R = 48;
 /** step interval (s) of reduced-rate enemies */
@@ -166,22 +172,71 @@ export class Combat implements CombatApi, CombatExtras {
   mods(): CharmMods { return (this.ctx.progress as { mods?: CharmMods }).mods ?? NO_MODS; }
 
   /**
-   * How many enemies may be mid-attack at once. A hero still learning the ropes (levels 1-2) is only ever swung at by one,
-   * and so is one fighting a boss: the boss swings freely, its crew and any trash dragged in take turns.
+   * How many foes may hold an attack slot at once (slots-logic.ts): two, one while the hero is level 1-3.
+   * A boss in the fight takes one of them for itself, so its crew and any trash dragged in take turns.
    */
-  get maxTokens(): number { return this.ctx.progress.sheet.level <= 2 || this.activeBoss ? 1 : MAX_TOKENS; }
+  get maxTokens(): number { return slotCap(this.ctx.progress.sheet.level); }
 
+  /** May this foe begin an attack now? Slot holders may, one start every ATTACK_GAP; bosses always. */
   tryToken(e: Enemy): boolean {
     if (e.boss || e.token) return true;
-    if (this.tokens >= this.maxTokens || this.time - this.lastToken < 0.3) return false;
+    if (!this.mayAttack(e) || this.tokens >= this.maxTokens || this.time - this.lastToken < ATTACK_GAP) return false;
     this.tokens++;
     e.token = true;
+    e.slotIdle = 0;
     this.lastToken = this.time;
     return true;
   }
 
   canToken(e: Enemy): boolean {
-    return e.boss || e.token || (this.tokens < this.maxTokens && this.time - this.lastToken >= 0.3);
+    return e.boss || e.token || (this.mayAttack(e) && this.tokens < this.maxTokens && this.time - this.lastToken >= ATTACK_GAP);
+  }
+
+  /** Holds an attack slot (or never needs one). Those without circle 6-10 m off and wait. */
+  mayAttack(e: Enemy): boolean { return e.boss || e.atkSlot; }
+
+  /** the roused and the slotted after the last hand-out, and the most of each seen (tests, bots) */
+  readonly fight = { roused: 0, slotted: 0, peakRoused: 0, peakSlotted: 0 };
+  private slotT = 0;
+  private slotCands: SlotCandidate[] = [];
+  private slotPool: SlotCandidate[] = [];
+
+  /** Hand out the attack slots (slots-logic.ts assignSlots) among everyone in the fight. */
+  private assignSlots(dt: number): void {
+    const list = this.enemies;
+    for (let i = 0; i < list.length; i++) { const e = list[i]; if (e.atkSlot) e.slotIdle += dt; }
+    if ((this.slotT -= dt) > 0) return;
+    this.slotT = SLOT_EVERY;
+    const P = this.ctx.player.pos, cands = this.slotCands;
+    cands.length = 0;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const inFight = e.alive && !e.removed && (e.aggro || (e.boss && !!e.script?.engaged)) && e.ai !== 'return' && e.ai !== 'hidden' && e.ai !== 'dead';
+      if (!inFight) { e.atkSlot = false; continue; }
+      const c = this.slotPool[cands.length] ?? (this.slotPool[cands.length] = { uid: 0, dist: 0, boss: false, held: false });
+      c.uid = e.id; c.dist = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); c.boss = e.boss; c.held = e.atkSlot; c.idle = e.slotIdle; c.hitAgo = e.hitT;
+      cands.push(c);
+    }
+    const ok = assignSlots(cands, this.maxTokens);
+    let slotted = 0;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.boss) continue;
+      const had = e.atkSlot;
+      e.atkSlot = ok.has(e.id) && e.alive;
+      if (e.atkSlot && !had) e.slotIdle = 0;
+      if (e.atkSlot) slotted++;
+    }
+    const f = this.fight;
+    f.roused = cands.length; f.slotted = slotted;
+    f.peakRoused = Math.max(f.peakRoused, f.roused); f.peakSlotted = Math.max(f.peakSlotted, slotted);
+  }
+
+  /** wild foes of bands 1-6 in the fight now (the rouse cap counts these) */
+  rousedWild(): number {
+    let n = 0;
+    for (const o of this.enemies) if (o.alive && o.aggro && o.level <= ROUSE_MAX_LEVEL && townBound(o)) n++;
+    return n;
   }
 
   releaseToken(e: Enemy): void {
@@ -205,6 +260,8 @@ export class Combat implements CombatApi, CombatExtras {
 
   aggroOn(e: Enemy, alert: boolean): void {
     if (e.aggro || !e.alive || e.script) return;
+    // the rouse cap: a pull in bands 1-6 wakes at most three wild foes (one the hero hits always wakes)
+    if (alert && townBound(e) && !mayRouse(e.level, this.rousedWild())) return;
     e.aggro = true;
     e.stuckT = 0;
     e.vars.camo = 0;
@@ -301,6 +358,7 @@ export class Combat implements CombatApi, CombatExtras {
         if (e.deadT >= 2.5) { e.removed = true; this.emit('enemy:remove', { id: e.id }); }
       }
     }
+    this.assignSlots(dt);
     this.proj.step(dt);
     let n = 0, fighting = false;
     for (let i = 0; i < list.length; i++) {
