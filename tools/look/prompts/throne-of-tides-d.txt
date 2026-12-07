@@ -1,0 +1,8 @@
+Game state: The Throne of Tides in the Dry Deep, the final arena: a dais and shell seat in the middle of a rune ring, pillars with lights at the top, stepped terraces round the arena, falls of water from the ceiling of the sea, a great bone at the lower right.
+
+Anchors (screen percent, x from the left, y from the top):
+- the dais at x 43-55%, y 40-55%; the crystal seat at x 49-52%, y 41-48%
+- the rune ring spans x 25-80%, y 47-70%
+- pillars at x 18-22%, y 30-55%; x 52-55%, y 50-70%; x 77-81%, y 30-65%
+- the terraces circle at y 25-60%
+- the bone at x 80-100%, y 70-100%

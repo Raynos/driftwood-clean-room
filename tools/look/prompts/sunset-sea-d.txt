@@ -1,0 +1,8 @@
+Game state: Sunset at sea, 18:36: the hero at the helm of the Sandpiper, a small sailboat, sailing west into a pink and gold sky, the game's camera behind and above; an island with stilt houses in silhouette on the horizon, a cliff on the left, a tall Crown Stone at the right edge.
+
+Anchors (screen percent, x from the left, y from the top):
+- the horizon at y 57%
+- the boat's hull at x 42-53%, y 65-80%; its mast top at x 45%, y 30%
+- the hero at the helm at x 47%, y 63%
+- the silhouetted island at x 28-65%, y 47-57%
+- the cliff at x 0-15%, y 25-60%; the stone at x 94-100%, y 0-65%

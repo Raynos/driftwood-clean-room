@@ -1,0 +1,8 @@
+Game state: The Stepping Sands drained at low tide, mid-morning: a long bare sandbar running out toward Wrecker's Teeth, a cluster of dark rock spikes with the wrecked Marigold on them, the stilt village Stiltwick on the horizon. The hero is a tiny figure on the bar.
+
+Anchors (screen percent, x from the left, y from the top):
+- the horizon at y 25%
+- Stiltwick's stilt houses at x 44-66%, y 24-37%
+- the Marigold's wreck at x 44-50%, y 39-53%, among rock spikes at x 20-60%, y 35-55%
+- the sandbar fans from x 20-80% at y 45% down to the bottom edge
+- the hero at x 48%, y 88%

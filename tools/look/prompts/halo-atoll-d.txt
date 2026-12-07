@@ -1,0 +1,8 @@
+Game state: Halo Atoll at 10:00, a high lens: a ring of white sand and palms round a turquoise lagoon, a small bell platform on an islet in the middle, standing stones and Driftwood Isle beyond across the sea.
+
+Anchors (screen percent, x from the left, y from the top):
+- the sand ring spans x 8-93%, y 30-98%
+- the bell islet at x 42-57%, y 41-54%
+- palms at x 17-25%, y 20-40% and x 56-62%, y 17-37%; a lone palm at x 26-30%, y 58-75%
+- standing stones at x 38-62%, y 0-15%
+- Driftwood Isle at x 0-30%, y 0-17%

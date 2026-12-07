@@ -1,0 +1,7 @@
+Game state: The Maelstrom from the east at 10:00, a high lens: a whirlpool's funnel cut deep into the sea, white water spiralling down its walls, rings of foam spiralling round it; a small island town far behind.
+
+Anchors (screen percent, x from the left, y from the top):
+- the funnel's mouth spans x 32-70% at y 35%, narrowing to the bottom edge
+- the foam spiral arms circle from x 10% to the right edge, y 15-100%
+- the island town at x 30-55%, y 0-12%
+- a small green isle at x 17-25%, y 12-17%

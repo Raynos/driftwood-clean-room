@@ -1,0 +1,8 @@
+Game state: Driftwood Isle from the south at 10:00, a high lens out at sea: the starter island with the camp on its beach, the jungle hill and lookout, a zipline cable running to Twin Palms, Lighthouse Rock and the Crown Stones far behind.
+
+Anchors (screen percent, x from the left, y from the top):
+- the island spans x 20-80%, y 30-68%
+- the camp stall at x 50-56%, y 46-55%; the jetty at x 52-55%, y 63-73%
+- Lighthouse Rock at x 72-83%, y 10-34%; a dark spire at x 70%, y 12-28%
+- the horizon at y 15%
+- the zipline cable runs from x 50%, y 33% to the bottom-right corner

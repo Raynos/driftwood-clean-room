@@ -1,0 +1,8 @@
+Game state: The same lens on Castaway Camp at 22:00: a clear night, stars, the camp fire and lanterns lit, the lighthouse lamp lit on the horizon. Moonlit and blue, never black.
+
+Anchors (screen percent, x from the left, y from the top):
+- the striped stall's roof spans x 40-50%, y 33-41%
+- the flag at x 31-34%, its pole down to y 62%
+- the hero by the fire at x 49%, head at y 57%
+- the jetty from x 53-68% at y 76% to the bottom edge
+- the lighthouse at x 81-85%, y 0-15%; the boulder at x 8-17%, y 70-82%

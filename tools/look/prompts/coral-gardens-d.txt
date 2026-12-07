@@ -1,0 +1,8 @@
+Game state: The Coral Gardens under water at 10:00: sunlit pale sand and coral on a shallow sea floor, caustic light, the rippling surface overhead, a turquoise rock, fish, the hero swimming in the middle distance.
+
+Anchors (screen percent, x from the left, y from the top):
+- the water's surface overhead fills y 0-20%
+- the hero swimming at x 47%, y 52%
+- the turquoise rock at x 56-62%, y 48-55%
+- a fish at x 52-57%, y 62%; a fan coral at x 69-75%, y 52-60%
+- coral at x 30-35%, y 36-42%

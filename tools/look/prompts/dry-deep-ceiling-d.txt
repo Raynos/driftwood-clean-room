@@ -1,0 +1,7 @@
+Game state: The ceiling of the sea seen from below, in the Dry Deep: a lens on the cave floor looking straight up at the underside of the sea, rippling sheets of light, dark island roots hanging down through it, glints of glowing life on the roots.
+
+Anchors (screen percent, x from the left, y from the top):
+- the big root mass fills x 0-45%, y 38-100%
+- a root along the top at x 18-80%, y 0-20%
+- a root at the right edge, x 92-100%, y 10-65%
+- the bright rippling water fills the rest

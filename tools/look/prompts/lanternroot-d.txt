@@ -1,0 +1,8 @@
+Game state: Lanternroot in the Dry Deep, the world under the sea floor: coloured mushroom houses round a rune-ringed plaza, strings of lanterns, glowing plants, waterfalls falling from the ceiling of the sea, a great root and dark rock spires behind.
+
+Anchors (screen percent, x from the left, y from the top):
+- the yellow mushroom house at x 16-36%, y 54-77%; the blue one at x 44-59%, y 66-85%
+- the red one at x 24-34%, y 38-50%; the pink one at x 67-83%, y 54-71%
+- the rune ring on the plaza at x 40-62%, y 45-62%
+- waterfalls at x 48-52%, y 0-40% and x 66-69%, y 0-35%; the great root at x 55-62%, y 0-45%
+- a green vine arcs from x 95%, y 4% to x 80%, y 55%

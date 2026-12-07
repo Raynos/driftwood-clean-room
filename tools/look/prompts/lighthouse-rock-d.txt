@@ -1,0 +1,8 @@
+Game state: Lighthouse Rock at 10:00: a red and white striped lighthouse tower and its small cottage on a grassy cliff over the open sea, a small squall of rain under a dark cloud over the rock, a zipline cable running down off the left edge.
+
+Anchors (screen percent, x from the left, y from the top):
+- the tower from y 6% to its base at y 45%, x 49-55%
+- the cottage at x 56-59%, y 39-45%
+- the cliff and its grassy top fill x 17-65% from y 40% to the bottom edge
+- the horizon at y 49%
+- the dark cloud at x 25-75%, y 0-8%; a far spire at x 42-45%, y 18-45%

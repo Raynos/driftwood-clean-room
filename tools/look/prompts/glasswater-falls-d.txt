@@ -1,0 +1,8 @@
+Game state: Glasswater Falls in the Dry Deep: white columns of water falling from the ceiling of the sea into pools, a small lantern pavilion among blue rocks, glowing specks and crystals, dark rock spires behind.
+
+Anchors (screen percent, x from the left, y from the top):
+- falls at x 34-38%, y 0-45%; x 48-54%, y 0-50%; x 61-65%, y 0-43%
+- the pavilion at x 47-58%, y 33-53%
+- a dark channel runs from x 30%, y 55% to x 70%, y 90%
+- a glowing crystal at x 65-67%, y 73-80%
+- a field of glowing specks at x 55-80%, y 8-30%

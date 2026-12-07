@@ -1,0 +1,8 @@
+Game state: A storm front over Stormwatch: a dark storm cloud, sheets of rain, and a twisting waterspout of white water rising round a tall narrow rock spire on a small islet; the sea grey-blue and rough.
+
+Anchors (screen percent, x from the left, y from the top):
+- the spire at x 48-52%, from y 18% to y 95%
+- the waterspout's two arms at x 32-45% and x 52-60%, from the top edge to y 95%
+- the islet at x 42-57%, y 85-100%
+- the dark cloud base at x 25-80%, y 0-15%
+- the horizon at y 60%

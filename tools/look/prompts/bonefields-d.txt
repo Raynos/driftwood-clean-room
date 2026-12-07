@@ -1,0 +1,8 @@
+Game state: The Bonefields in the Dry Deep: a leviathan's ribcage and skull on a pale shelf, small glowing lamps between the bones, falls of water from the ceiling of the sea behind, dark rock spires, the shelf's edge dropping into deep blue.
+
+Anchors (screen percent, x from the left, y from the top):
+- the ribcage at x 42-62%, y 35-62%
+- the skull at x 41-47%, y 28-38%
+- falls at x 12-20%, x 52-55%, x 66-72% and x 84-90%, from the top edge to y 30%
+- the shelf's edge from x 0%, y 75% to x 100%, y 50%; deep blue below it
+- dark spires at x 0-55%, y 0-25%

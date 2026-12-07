@@ -1,0 +1,8 @@
+Game state: Port Barnacle from the south at 10:00, a high lens over the water: the free port on its island, quay and piers, market stalls with coloured awnings, a grand stair, the upper town with coloured roofs and the north gate with towers on the crown.
+
+Anchors (screen percent, x from the left, y from the top):
+- the horizon at y 17%
+- the gate towers at x 38-60%, y 23-35%
+- the red-roofed house at x 22-30%, y 54-66%; the blue-roofed stall at x 60-70%, y 63-75%
+- the quay and piers at x 20-50%, y 85-100%
+- a palm at x 23-27%, y 37-50%, and one at x 66-70%, y 55-70%; no other palms or trees (none on the right cliff, x 75-100%)

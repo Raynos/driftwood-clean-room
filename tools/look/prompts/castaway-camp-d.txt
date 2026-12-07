@@ -1,0 +1,8 @@
+Game state: Castaway Camp on Driftwood Isle at 10:00 on a clear morning, a fixed lens from the shallows looking up the beach. The striped market stall, a red and yellow flag, small tents, palms, a cooking fire and a wooden jetty on warm sand under a green jungle hill; the hero stands in the middle of the camp. Lighthouse Rock is far off on the right.
+
+Anchors (screen percent, x from the left, y from the top):
+- the striped stall's roof spans x 40-52%, its top at y 30%
+- the flag at x 31-36%, y 25-35%, its pole down to y 60%
+- the hero at x 49%, head at y 52%, feet at y 60%
+- the jetty runs from x 52-70% at y 78% to the bottom edge
+- the grey boulder at x 8-19%, y 70-85%; the lighthouse at x 85-90%, y 4-20%

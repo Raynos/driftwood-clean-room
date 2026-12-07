@@ -1,0 +1,8 @@
+Game state: The Shell Dunes in the Dry Deep: pale dunes, giant shells, a small pavilion on a ridge, a far village of mushroom houses, falls of water from the ceiling of the sea at the back.
+
+Anchors (screen percent, x from the left, y from the top):
+- falls at x 4-11%, y 0-40%; x 13-19%, y 0-60%; x 83-99%, y 0-38%
+- the far village at x 37-55%, y 20-27%
+- the pavilion at x 46-52%, y 43-55%
+- a giant fan shell at x 61-68%, y 47-58%
+- an open shell with a pearl at x 25-33%, y 78-90%

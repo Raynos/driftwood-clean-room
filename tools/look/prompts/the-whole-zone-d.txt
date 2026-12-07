@@ -1,0 +1,9 @@
+Game state: The whole zone from outside its south-west corner at 10:00, a lens high above the sea: islands, reefs and sandbars spread across the sea in haze, Emberpeak's cone rising at the far side, its top above the frame.
+
+Anchors (screen percent, x from the left, y from the top):
+- the sea fades into pale haze at the top edge: no horizon line and no band of sky anywhere in the frame
+- Emberpeak at x 60-80%, from the top edge to y 48%
+- Driftwood Isle at x 40-56%, y 56-73%
+- a large rocky island at x 69-91%, y 48-85%
+- Lighthouse Rock at x 22-30%, y 32-50%; a spire at x 8-10%, y 30-46%
+- islands at x 9-22%, y 60-73% and x 24-37%, y 61-74%

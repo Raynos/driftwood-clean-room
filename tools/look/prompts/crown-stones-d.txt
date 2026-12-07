@@ -1,0 +1,8 @@
+Game state: The Crown Stones from the south at 10:00, a high lens over open sea: tall grey standing stones rising out of deep blue water with glowing rune marks, whitecaps, the pirate ship Grinning Gull sailing between them; Port Barnacle, Skull Cove and Lighthouse Rock round the far edge.
+
+Anchors (screen percent, x from the left, y from the top):
+- the near stone at x 48-52%, from y 70% to the bottom edge
+- the left stone leans from x 9% at y 32% to x 20% at y 80%; the right stone from x 90% at y 30% to x 81% at y 80%
+- the pirate ship at x 44-51%, y 20-30%
+- Port Barnacle's island at x 40-60%, y 8-18%; Skull Cove at x 80-99%, y 15-33%
+- Lighthouse Rock at x 0-18%, y 0-28%
