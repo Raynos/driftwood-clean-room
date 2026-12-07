@@ -35,3 +35,16 @@ export const killXp = (level: number) => 12 + 5 * level;
 export const questXp = (level: number) => Math.round(xpToNext(Math.min(level, MAX_LEVEL - 1)) * 0.6);
 
 export const RARE_CHANCE = 1 / 16;
+
+/** An enemy's "con" colour by level against the hero's (brasscap leveling.ts levelColor; review M7). */
+export type ConColor = 'grey' | 'green' | 'yellow' | 'orange' | 'red';
+export function conColor(enemyLevel: number, heroLevel: number): ConColor {
+  const d = enemyLevel - heroLevel;
+  if (d <= -5) return 'grey';
+  if (d <= -3) return 'green';
+  if (d <= 2) return 'yellow';
+  if (d <= 4) return 'orange';
+  return 'red';
+}
+/** The hue each con colour is drawn in (level text on the target frame, the boss bar). */
+export const CON_HEX: Record<ConColor, string> = { grey: '#a3a3a3', green: '#62d65a', yellow: '#ffd94a', orange: '#ff9b3d', red: '#ff4b3e' };

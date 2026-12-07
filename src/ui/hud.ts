@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Game } from '../game/game';
 import type { DialogView, EnemyState, QuestView } from '../sim/api';
 import { itemById } from '../data/items';
+import { CON_HEX, conColor } from '../data/balance';
 import { PLACES, CEIL } from '../world/layout';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
@@ -44,7 +45,7 @@ export class Hud {
   private pf: HTMLElement; private lv: HTMLElement; private hpB: HTMLElement; private hpU: HTMLElement; private hpT: HTMLElement; private brBar: HTMLElement; private brB: HTMLElement; private money: HTMLElement;
   private tr: HTMLElement; private trSig = '';
   private mm: HTMLElement; private mmC: HTMLCanvasElement; private mmX: CanvasRenderingContext2D; private pn: HTMLElement; private tide: HTMLElement; private mmT = 0;
-  private tg: HTMLElement; private tgN: HTMLElement; private tgB: HTMLElement; private tgU: HTMLElement; private tgE: EnemyState | null = null;
+  private tg: HTMLElement; private tgN: HTMLElement; private tgB: HTMLElement; private tgU: HTMLElement; private tgE: EnemyState | null = null; private tgLv = -1;
   private boss: HTMLElement; private bossN: HTMLElement; private bossB: HTMLElement; private bossU: HTMLElement;
   private stick: HTMLElement; private pad: HTMLElement;
   private btn: Record<string, Btn> = {};
@@ -405,12 +406,12 @@ export class Hud {
     if (boss) {
       const bf = Math.max(0, boss.hp / boss.maxHp);
       this.bossB.style.transform = this.bossU.style.transform = `scaleX(${bf})`;
-      if (this.bossN.textContent !== boss.name) { this.bossN.textContent = boss.name; (this.boss.querySelector('.sub') as HTMLElement).textContent = `Level ${boss.level} · Boss`; }
+      if (this.bossN.textContent !== boss.name) { this.bossN.textContent = boss.name; const sub = this.boss.querySelector('.sub') as HTMLElement; sub.textContent = `Level ${boss.level} · Boss`; sub.style.color = CON_HEX[conColor(boss.level, g.progress.sheet.level)]; }
     }
     const te = boss ? null : g.actors.focus;
     this.tg.classList.toggle('hide', !te);
     if (te) {
-      if (te !== this.tgE) { this.tgE = te; this.tgN.innerHTML = `<em>Lv ${te.level}</em>${esc(te.name)}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
+      if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
       this.tgB.style.transform = this.tgU.style.transform = `scaleX(${Math.max(0, te.hp / te.maxHp)})`;
     } else this.tgE = null;
 
