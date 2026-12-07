@@ -43,6 +43,7 @@ import { Crowd } from './crowd';
 import type { SlotDef } from './types';
 import { rayVsSphere, rayVsVertical, TAU } from './geom';
 import { safeZoneAt, townBound } from './safe';
+import { EDGE_LEAD, landsIn, shotLeft } from './threat-logic';
 import { ATTACKERS, assignSlots, mayRouse, ROUSE_MAX_LEVEL, slotCap, type SlotCandidate } from './slots-logic';
 
 export { DEFS, ALL_IDS } from './defs';
@@ -82,6 +83,10 @@ export const ECHO_LEVEL = 20;
 export type SpawnOptsX = SpawnOpts & { echo?: boolean };
 
 export interface CombatExtras {
+  /** set by the view: is a point off the screen? (a quick blow from there waits out a lead) */
+  offScreen: ((x: number, y: number, z: number) => boolean) | null;
+  /** blows landing on the hero within EDGE_LEAD seconds (the edge arcs) */
+  readonly threats: readonly Threat[];
   /** Wake Old Hunger at the Throne (also re-wakes him after a reload mid-fight). */
   startFinale(): void;
   readonly hazards: readonly Hazard[];
@@ -98,6 +103,17 @@ export interface CombatExtras {
   spawnEcho(defId: EnemyId, x: number, y: number, z: number, opts?: SpawnOpts): EnemyState;
   /** true when the lair of this boss / elite now spawns its echo (ending seen, beaten before) */
   echoAwake(defId: EnemyId): boolean;
+}
+
+/** A blow on its way to the hero (Combat.threats): where it comes from and when it lands. */
+export interface Threat {
+  /** the foe's id, or -(projectile id + 1) for a shot in flight */
+  src: number;
+  x: number; y: number; z: number;
+  /** seconds until it lands (0..EDGE_LEAD) */
+  lands: number;
+  /** a boss's or an elite's */
+  big: boolean;
 }
 
 /**
@@ -141,6 +157,14 @@ export class Combat implements CombatApi, CombatExtras {
   peace = 0;
   /** the hero stands in a safe settlement (refreshed every step): wild foes leave them be */
   playerInTown = false;
+  /**
+   * Set by the view: is a point off the screen? A quick blow from off the screen then waits out a lead
+   * so its edge arc shows for EDGE_LEAD (threat-logic.ts). Null (headless) = everything in view.
+   */
+  offScreen: ((x: number, y: number, z: number) => boolean) | null = null;
+  /** blows landing on the hero within EDGE_LEAD seconds, refreshed every step (the edge arcs read these) */
+  readonly threats: Threat[] = [];
+  private threatPool: Threat[] = [];
   tokens = 0;
   private lastToken = -10;
   private started = false;
@@ -230,6 +254,34 @@ export class Combat implements CombatApi, CombatExtras {
     const f = this.fight;
     f.roused = cands.length; f.slotted = slotted;
     f.peakRoused = Math.max(f.peakRoused, f.roused); f.peakSlotted = Math.max(f.peakSlotted, slotted);
+  }
+
+  /** Gather every blow landing on the hero within EDGE_LEAD: wind-ups in reach, and shots on their way. */
+  private collectThreats(): void {
+    const T = this.threats, pool = this.threatPool;
+    T.length = 0;
+    if (!this.playerValid()) return;
+    const P = this.ctx.player.pos;
+    this.playerChest(vChest);
+    const add = (src: number, x: number, y: number, z: number, lands: number, big: boolean) => {
+      const t = pool[T.length] ?? (pool[T.length] = { src: 0, x: 0, y: 0, z: 0, lands: 0, big: false });
+      t.src = src; t.x = x; t.y = y; t.z = z; t.lands = lands; t.big = big;
+      T.push(t);
+    };
+    for (const e of this.enemies) {
+      const a = e.cur;
+      if (!a || !e.alive || e.removed || (e.ai !== 'windup' && e.ai !== 'attack')) continue;
+      const dist = e.grounded ? Math.hypot(P.x - e.pos.x, P.z - e.pos.z) : e.pos.distanceTo(vChest);
+      const reach = a.proj ? a.proj.range + 2 : a.range + e.radius + REACH_IN + 2.5;
+      if (dist > reach && !a.atTarget) continue;
+      const l = landsIn(a, e.atkT, dist);
+      if (l !== null && l <= EDGE_LEAD) add(e.id, e.pos.x, e.pos.y + e.height * 0.5, e.pos.z, l, e.boss || e.elite);
+    }
+    for (const p of this.proj.list) {
+      if (!p.alive || p.fromPlayer) continue;
+      const l = shotLeft(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z, vChest.x, vChest.y, vChest.z, p.radius + 0.4);
+      if (l !== null && l <= EDGE_LEAD) add(-p.id - 1, p.pos.x, p.pos.y, p.pos.z, l, false);
+    }
   }
 
   /** wild foes of bands 1-6 in the fight now (the rouse cap counts these) */
@@ -360,6 +412,7 @@ export class Combat implements CombatApi, CombatExtras {
     }
     this.assignSlots(dt);
     this.proj.step(dt);
+    this.collectThreats();
     let n = 0, fighting = false;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];

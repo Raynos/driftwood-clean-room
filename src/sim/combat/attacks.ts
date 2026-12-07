@@ -10,6 +10,7 @@ import type { EAtk } from './types';
 import { atkById } from './defs';
 import { airBase, moveEnemy, walkHeight } from './move';
 import { capsuleDist, clamp, shapeHits, turnTo, TAU, wrap, yawOf } from './geom';
+import { landsIn, leadFor } from './threat-logic';
 
 const chest = new Vector3();
 const tmp = new Vector3();
@@ -81,6 +82,12 @@ export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | nul
   const P = c.ctx.player, w = c.ctx.world;
   e.cur = a; e.atk = a;
   e.atkT = 0; e.ai = 'windup'; e.aiT = 0; e.pulse = 0; e.atkHit = false; e.npts = 0;
+  // a quick blow from off the screen waits out a lead first, so its edge arc shows for EDGE_LEAD
+  let lead = 0;
+  if (c.offScreen && c.offScreen(e.pos.x, e.pos.y + e.height * 0.5, e.pos.z)) {
+    lead = leadFor(landsIn(a, 0, Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z)), true);
+    e.atkT = -lead;
+  }
   e.arcA = e.arcB = -1;
   e.cds[a.idx] = a.cd;
   c.playerChest(chest);
@@ -132,7 +139,7 @@ export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | nul
   }
 
   if (a.shape) {
-    const dur = telegraphTime(a);
+    const dur = telegraphTime(a) + lead;
     const follow = !!a.follow && !a.atTarget && !origin;
     if (e.npts > 0) {
       for (let i = 0; i < e.npts; i++) c.emit('enemy:telegraph', { id: e.id, attackId: a.id, shape: a.shape, pos: e.pts[i].clone(), yaw: e.aimYaw, duration: dur, follow: false });
@@ -393,7 +400,7 @@ export function stepAttack(c: Combat, e: Enemy, dt: number): boolean {
   const P = c.ctx.player;
   e.atkT += dt;
   if (e.ai === 'windup') {
-    e.vars.wind = Math.min(1, e.atkT / a.windup);
+    e.vars.wind = Math.max(0, Math.min(1, e.atkT / a.windup));
     const lockAt = a.windup - (a.lockLast ?? 0.3);
     if (a.track && e.atkT < lockAt && c.playerValid()) {
       const ref = a.atTarget || (a.follow && !e.script) ? e.pos : e.aim;

@@ -4,6 +4,7 @@ import { BoatView } from './render/boatView';
 import { Hud } from './ui/hud';
 import { Panels } from './ui/panels';
 import { attachEnding } from './ui/ending';
+import { attachThreats } from './ui/threat';
 import { bootFailed, bootStage } from './front/boot';
 import { Front } from './front/front';
 import { frontQuery } from './front/front-logic';
@@ -26,6 +27,7 @@ Game.create(canvas, ui, bootStage).then(async (game) => {
   const panels = new Panels(game, hud);
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
   attachEnding(game, hud);
+  attachThreats(game); // the edge arcs (lane F)
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
   game.start();
