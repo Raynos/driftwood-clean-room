@@ -49,9 +49,30 @@ grade change: shadow length to height, horizon height, brightness
 steps near to far, far-hill saturation, share of sky. Owed by lane A
 (Codex) in phase 0.
 
-| Reference | Shadow/height | Horizon | Steps | Far sat | Sky |
-|-----------|---------------|---------|-------|---------|-----|
-| (owed)    |               |         |       |         |     |
+Full notes and sources: `docs/look/references.md` (Codex, 2026-12-07).
+Luminance is display 0-1, near to mid to far.
+
+| Reference             | Shadow/h | Horizon | Steps            | Far sat | Sky  |
+|-----------------------|---------:|--------:|------------------|--------:|-----:|
+| 1 Morning reef isle   |      0.6 |    0.26 | 0.74, 0.48, 0.08 |    0.22 | 0.26 |
+| 2 Gold-hour village   |      3.0 |    none | 0.40, 0.22, 0.14 |     n/a | 0.00 |
+| 3 Open sea, cumulus   |      n/a |    0.50 | 0.04, 0.06, 0.09 |     n/a | 0.50 |
+| 4 Moonlit beach, fire |      n/a |    0.60 | 0.12, 0.03, 0.01 |     n/a | 0.60 |
+| 5 Reef light shafts   |      n/a |    none | 0.02, 0.07, 0.22 |     n/a | 0.00 |
+| 6 Lantern-lit grotto  |      n/a |    0.60 | 0.01, 0.08, 0.13 |    0.50 | 0.20 |
+
+What they say for Driftwood:
+
+- **Far land loses ~80% of its saturation** and turns blue-grey (1);
+  the shallows between stay strongly turquoise.
+- **A fire lights far more sand than its flame** (4): pools of 10-15 m,
+  warm orange to brown, against a cool blue-grey moon fill.
+- **Cloud bases share one floor** and read grey-blue; the sunward rim
+  is the brightest point (3).
+- **Shafts are palest and narrowest at the opening**, softening with
+  depth; ledge undersides go deep blue-green, edges still readable (5).
+- **Dry rock by a lamp takes amber, falling fast to charcoal**; the
+  cool opening is the broad highlight (6): the Dry Deep's model.
 
 ## Read receipts (bible "How to read this", 3)
 
