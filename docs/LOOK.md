@@ -539,6 +539,19 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | no ring on a slope          | level ground only (.45 m)    |
 | 5.2   | sand dries without a step;  | +.4 from h .2 to 1.1; wreck  |
 |       | Wrecker's flat is sand      | slate .55 to .12             |
+| 6.6   | Deep net by slope, shade,   | up ny .84 to .95, x ndl .62  |
+|       | patch and place; quiet      | to .84; patches .1 to 1.45;  |
+|       | under the lens              | x.5 inside 10 m, x1 by 45 m  |
+| 6.6   | net strength by place       | Throne 1, Glasswater .36,    |
+|       | (`NET_PLACE`)               | Shell Dunes 0, elsewhere .6  |
+| 5.13  | hanging roots are wound of  | `DEEP_UNDER`: two sine sets  |
+|       | strands in three values;    | .8 and .62 per m of height;  |
+|       | roots marked in `aRock`     | crevice x.4, crown +.6, +.42 |
+| 6.7   | falls and risers braided:   | 4 lenses round a fall, 3 a   |
+|       | crossing streams, lenses in | riser; 3.2 r tall; sides     |
+|       | 3 values; ragged sides      | ragged by +-.25; no core     |
+| 5.9   | perch decks carry the door  | deck 1.5 r, was 1.05 r       |
+|       | steps                       |                              |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

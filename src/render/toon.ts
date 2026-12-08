@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS, SCREEN_DOOR_VEIL } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET, DEEP_UNDER } from './look';
 import { noiseTex } from './noiseTex';
 import { causticTex } from './causticTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
@@ -172,7 +172,7 @@ const TOON_LIGHT = /* glsl */ `
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
   float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
-  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}${DEEP_CAUSTIC}
+  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}${DEEP_CAUSTIC}${DEEP_UNDER}
   // rim of light on every edge${CEL_RIM}
   vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));${GLOW_BOUND}
   #ifdef TOON_NO_FOG
@@ -304,7 +304,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${LOOK_NEW && o.tiles === 'terrain' ? '#define TOON_GROUND\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))

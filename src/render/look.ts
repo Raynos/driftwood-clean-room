@@ -2,6 +2,8 @@
 // into the shared chunks (toon.ts) and the other hand-written materials. Under `?look=old`
 // each splice is the empty string (or the old text), so the old path compiles as it was.
 
+import { PLACES } from '../world/layout';
+
 /** false under `?look=old`: the picture as it was before the remaster */
 export const LOOK_NEW: boolean = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old');
 if (typeof document !== 'undefined') document.documentElement.dataset.look = LOOK_NEW ? 'new' : 'old';
@@ -138,18 +140,29 @@ vec2 lightNet(vec2 p, float t) {
  *  thin, brightest where the two cross and at the caustic's own knots, strong in places and nearly gone in
  *  others. Only on what faces up (gone past about 35 degrees of slope), not in cast shade (so a pillar's
  *  shadow is a shape on the floor, a step darker), and it gives way where lamps flood the ground. No draw. */
+const netAt = (id: string): string => { const q = PLACES.find((v) => v.id === id)!; return `smoothstep(${(q.r * 0.75).toFixed(1)}, ${(q.r * 1.25).toFixed(1)}, length(vWPos.xz - vec2(${q.x.toFixed(1)}, ${q.z.toFixed(1)})))`; };
+/** how much of the net a place takes (critic r6 F3; the targets): all of it on the Throne's arena, where the
+ *  boss is fought under the open vault; none on the Shell Dunes, whose pale sand is read by its wind ridges
+ *  (lane T2's tiles); a faint sparkle at Glasswater; a little over half elsewhere */
+const NET_PLACE = `float cPl = 0.6;
+    cPl = mix(0.36, cPl, ${netAt('falls')});
+    cPl = mix(0.0, cPl, ${netAt('dunes')});
+    cPl = mix(1.0, cPl, ${netAt('throne')});`;
 export const DEEP_CAUSTIC = lk(/* glsl */ `
   #ifndef TOON_NO_WATER
   if (deepAir > 0.5 && tNw.y > 0.72) {
-    float cUp = smoothstep(0.74, 0.86, tNw.y);
+    // a bank is a bank first: the net is gone by about 30 degrees of slope, and sooner on the side turned from the light
+    float cUp = smoothstep(0.84, 0.95, tNw.y) * smoothstep(0.62, 0.84, tNdl);
     vec2 cn = lightNet((vWPos.xz + vWPos.y * vec2(0.31, 0.17)) / 4.4, uTime * 0.55);
     float cA = smoothstep(0.14, 0.4, cn.x), cB = smoothstep(0.16, 0.44, cn.y);
     float cKnot = smoothstep(0.5, 0.9, cn.x) + smoothstep(0.55, 0.95, cn.y) * 0.6 + cA * cB;
-    float cVar = texture2D(uNoiseTex, vWPos.xz * 0.013 + vec2(uTime * 0.002, 0.0)).r;
+    float cVar = texture2D(uNoiseTex, vWPos.xz * 0.0075 + vec2(uTime * 0.0015, 0.0)).g;
     float cSh = clamp((tShadow - (1.0 - uShadowK)) / max(uShadowK, 0.01), 0.0, 1.0);
-    float cK = (cA * 0.3 + cB * 0.26 + cKnot * 0.42 + (cn.x + cn.y) * 0.16) * (0.3 + 1.2 * smoothstep(0.28, 0.72, cVar));
+    // strong in broad patches (twenty metres and more) and nearly gone between them; quieter under the lens
+    float cK = (cA * 0.3 + cB * 0.26 + cKnot * 0.42 + (cn.x + cn.y) * 0.16) * (0.1 + 1.35 * smoothstep(0.34, 0.66, cVar)) * mix(0.5, 1.0, smoothstep(10.0, 45.0, length(vWPos - cameraPosition)));
     // a square flooded by its lamps (Lanternroot) has no net; a lamp or two (the Throne's dais) only thin it
-    cK *= cUp * cSh * (1.0 - 0.9 * smoothstep(0.55, 1.05, lampFlood)) * uCaustics * (1.0 - uNight * 0.6);
+    ${NET_PLACE}
+    cK *= cPl * cUp * cSh * (1.0 - 0.9 * smoothstep(0.55, 1.05, lampFlood)) * uCaustics * (1.0 - uNight * 0.6);
     #ifdef TOON_NET_TILE
     // the net is the ground's: stone, paving, sand, rock. Not roofs, caps, boards, cloth or bark
     float cT = mod(vTile, 128.0);
@@ -157,6 +170,31 @@ export const DEEP_CAUSTIC = lk(/* glsl */ `
     #endif
     tCol += (diffuseColor.rgb * 0.6 + 0.4) * vec3(0.52, 0.95, 1.0) * cK;
     tCol *= 1.0 - 0.22 * (1.0 - cSh) * cUp;
+  }
+  #endif`);
+/** Critic r6 F1: what hangs over the Deep (the islands' roots) was a flat navy cutout against the ceiling. A
+ *  root has form: it is wound of thick strands, two sets that cross as they wind down and round the mass, each
+ *  in three flat values: a lit crown (the light that comes up off the floor), its body, and the dark crevice
+ *  where two strands meet; moss in broad patches on the crowns; and the bright ceiling behind lines the
+ *  silhouette. Roots only: terrainMesh.ts marks them in `aRock` (magenta, no stone share). No draw. */
+export const DEEP_UNDER = lk(/* glsl */ `
+  #if defined(TOON_GROUND) && !defined(TOON_NO_WATER)
+  if (deepAir > 0.5 && vRock.r > 0.9 && vRock.b > 0.9 && vRock.g < 0.1) {
+    vec2 uNs = texture2D(uNoiseTex, vWPos.xz * 0.011 + vWPos.y * 0.009).rg;
+    // the strands bend together in long arcs (one slow swing), and each wanders a little on its own
+    float uSw = sin(dot(vWPos.xz, vec2(0.023, -0.017)) + vWPos.y * 0.02) * 2.6;
+    float uS1 = sin(vWPos.y * 0.8 + dot(vWPos.xz, vec2(0.36, 0.16)) + uSw + uNs.r * 1.8);
+    float uS2 = sin(vWPos.y * 0.62 + dot(vWPos.xz, vec2(0.19, 0.33)) - uSw * 0.7 + uNs.g * 1.8 + 1.3);
+    float uBr = max(uS1, uS2 * 0.94);
+    float uE = clamp(fwidth(uBr) * 1.2, 0.02, 0.2);
+    float uCrown = smoothstep(0.5 - uE, 0.5 + uE, uBr), uTop = smoothstep(0.86 - uE, 0.86 + uE, uBr);
+    float uCrev = 1.0 - smoothstep(-0.42 - uE, -0.42 + uE, uBr);
+    float uMoss = smoothstep(0.55, 0.62, texture2D(uNoiseTex, vWPos.xz * 0.017 + 0.4).b) * uCrown;
+    vec3 uAlb = mix(diffuseColor.rgb, vec3(0.2, 0.5, 0.46), uMoss * 0.45);
+    tCol *= 1.0 - 0.6 * uCrev;
+    tCol += (uAlb * 0.7 + 0.06) * vec3(0.5, 0.74, 1.0) * (uCrown * 0.6 + uTop * 0.42) * (1.0 - uNight * 0.5);
+    float uFr = 1.0 - max(dot(tNw, tV), 0.0);
+    tCol += vec3(0.24, 0.8, 0.9) * (smoothstep(0.62, 0.8, uFr) * 0.34 + pow(uFr, 3.0) * 0.2) * (1.0 - uNight * 0.6);
   }
   #endif`);
 /** §6.6 on the sea bed: the same baked net in place of the banded one: fine branching cells, a larger net

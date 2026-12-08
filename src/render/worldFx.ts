@@ -80,28 +80,39 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
     // a fall's foot: spray, its top edge torn; it thins into the mist and never ends in a white band
     float foot = uDir < 0.0 ? smoothstep(0.9, 0.96, p + (n2 - 0.5) * 0.22) * 0.7 : 0.0;
     white = max(white, foot);
-    if (uDir < 0.0) {
-      // foam bands: scalloped crests riding down the sheet, each file of them at its own pace, bent by the same
-      // noise that tears the sheet, more of them the further it has fallen
-      float sx = vUv.x * k * 4.0 + (n2 - 0.5) * 0.5;
-      float si = floor(sx), fx = fract(sx) - 0.5, sh = fract(sin(si * 91.7) * 43758.5);
-      float fy = fract(vUv.y * uLen * 5.5 - run * (0.62 + sh * 0.3) + sh * 7.0 + (n1 - 0.5) * 0.6);
-      float arc = fy - (0.22 + 1.5 * fx * fx);
-      float crest = (1.0 - smoothstep(0.0, 0.11, abs(arc))) * smoothstep(0.5, 0.42, abs(fx));
-      float lobe = smoothstep(0.0, 0.06, arc) * (1.0 - smoothstep(0.1, 0.42, arc)) * smoothstep(0.5, 0.4, abs(fx));
-      white = max(white, crest * (0.45 + 0.55 * p));
-      light = max(light, lobe * 0.8);
+    float sheet = 0.3;
+    if (uCols > 11.0) { // water: the falls and the Deep's risers (a vent of fire keeps its streaks)
+      // a fall is braided (critic r6 F4: it read as a pillar): streams cross each other on their way down and
+      // close long lenses of clear water between them, each lens its own value of the fall's colour, the
+      // crossing streams white and uneven; the whole net is bent by the noise that tears the sheet and runs
+      // down with it
+      // (four lenses round the column, so two face the eye; a riser's are the same, running up)
+      float bq = uCols > 12.0 ? 4.0 : 3.0;
+      float bu = vUv.x * bq + (n1 - 0.5) * 1.1, bv = vUv.y * uLen * (uDir < 0.0 ? 1.56 : 0.6) - run * 0.7 + (n2 - 0.5) * 0.7;
+      float ba = bu + bv, bb = bu - bv;
+      float la = abs(fract(ba) - 0.5), lb = abs(fract(bb) - 0.5);
+      float bw = clamp(fwidth(ba) * 1.2, 0.02, 0.2);
+      float strand = max((1.0 - smoothstep(0.03, 0.03 + bw, la)) * step(0.3, fract(floor(ba + 0.5) * 0.37 + floor(bv * 0.5) * 0.61)),
+                         (1.0 - smoothstep(0.03, 0.03 + bw, lb)) * step(0.3, fract(floor(bb + 0.5) * 0.43 + floor(bv * 0.5) * 0.29)));
+      float cell = fract(sin(dot(vec2(floor(ba + 0.5), floor(bb + 0.5)), vec2(12.99, 78.23))) * 43758.5);
+      // whole and glassy at the lip, braided once it has fallen a little
+      float torn = uDir < 0.0 ? smoothstep(0.02, 0.12, p) : 1.0;
+      light = mix(light * 0.3, floor(cell * 3.0) * 0.5, torn);
+      white = max(foot, strand * torn * (0.55 + 0.45 * smoothstep(0.35, 0.6, n2)));
+      sheet = uDir < 0.0 ? 0.44 : 0.26;
     }
     vec3 c = mix(mix(uA, mix(uA, uB, 0.55), light), uB, white);
     // critic r5 F1: a column of water is thick through its middle and thin at its sides: its density falls off
     // toward the silhouette, the far wall adds little, and a fall is gone into its mist before the ground
     float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
-    float body = smoothstep(0.0, 0.62, face) * (gl_FrontFacing ? 1.0 : 0.45);
+    // and its side is not a ruled line: files of water stand out of it and fall short of it
+    float rag = texture2D(uNoiseTex, vec2(vUv.x * k * 3.0, vUv.y * uLen * 0.07 - run * 0.02)).b;
+    float body = smoothstep(0.0, 0.62, face + (rag - 0.5) * 0.5) * (gl_FrontFacing ? 1.0 : 0.45);
     float base = uDir < 0.0 ? 1.0 - smoothstep(0.965, 1.0, p) : 1.0;
     // a riser is brightest and thickest where it leaves the floor
     float rise = uDir > 0.0 ? 1.0 - smoothstep(0.0, 0.07, p) : 0.0;
     c = mix(c, uB, rise * 0.5);
-    float a = (0.3 * (1.0 - 0.45 * p) + light * 0.2 + white * 0.4 + rise * 0.3) * edge * body * base * uAlpha;
+    float a = (sheet * (1.0 - 0.45 * p) + light * 0.2 + white * 0.46 + rise * 0.3) * edge * body * base * uAlpha;
     gl_FragColor = vec4(c, a);
     #include <colorspace_fragment>
   }`;
@@ -156,11 +167,13 @@ export class WorldFx {
       const g = LOOK_NEW ? fallGeometry(r, hh, hi - lo < 0.45) : new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true);
       const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y0 + hh / 2, z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
+      this.falls.push({ x, y: y0, z, r });
+      // the cel look's fall is one braided sheet: no bright core inside it (a draw less each)
+      if (LOOK_NEW) continue;
       // inner brighter core
       const m2 = columnMat(0xbff4ff, 0xffffff, hh / (r * 3), -1, 9, 0.8);
       const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.4, r * 0.55, hh, 9, 1, true), m2); core.position.copy(mesh.position); core.renderOrder = 12;
       this.group.add(core); this.mats.push(m2);
-      this.falls.push({ x, y: y0, z, r });
     }
   }
 

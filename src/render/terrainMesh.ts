@@ -367,7 +367,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   };
   // Roots: where an island's foot meets the sea's ceiling the grid ended in a stair of cells (teeth, critic r1 F5).
   // A cell the shore crosses is cut along it instead: the line where the island's bed passes through the ceiling.
-  const NOROCK = [0, 0, 0, 0];
+  const NOROCK = [255, 0, 255, 0]; // a root: no stone share, and the mark look.ts DEEP_UNDER reads
   const rootClip = (pos: number[], cols: number[], k: number) => {
     const sn = nrmOf[1]!, g = T.root;
     const V = (i: number): number[] => [X(i % n), g[i], X((i / n) | 0), colR[i * 3], colR[i * 3 + 1], colR[i * 3 + 2], sn[i * 3], sn[i * 3 + 1], sn[i * 3 + 2], T.upper[i] - CEIL];
@@ -406,7 +406,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         const x = sn[iv * 3] + (fx - sn[iv * 3]) * st, y = sn[iv * 3 + 1] + (fy - sn[iv * 3 + 1]) * st, z = sn[iv * 3 + 2] + (fz - sn[iv * 3 + 2]) * st;
         const l = 127 / (Math.hypot(x, y, z) || 1);
         nrm.push(Math.round(x * l), Math.round(y * l), Math.round(z * l));
-        if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else rock.push(0, 0, 0, 0);
+        if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else if (kind === 1) rock.push(255, 0, 255, 0); else rock.push(0, 0, 0, 0);
         cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
       }
       if (rk && Math.abs(fy) < 0.7 && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)

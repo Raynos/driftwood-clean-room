@@ -431,7 +431,8 @@ function rootPerch(s: Site): void {
   s.b.tube([bough[2], V(-24, -96, -13.5), V(-20.5, -101, -15)], 0.6, 0.12, 5, ROOT, { jitter: 0.08 });
   s.b.tube([bough[1], V(-39, -95, -12), V(-38, -100, -8.5)], 0.55, 0.1, 5, ROOT, { jitter: 0.08 });
   const hut = (x: number, yDeck: number, z: number, r: number, cap: number, glow: number, yaw: number, yBough: number): void => {
-    s.b.cyl(r * 1.0, r * 0.8, 0.4, 10, 0x8a6a52, T(x, yDeck - 0.4, z), { jitter: 0.05 }).cyl(r * 1.05, r * 1.05, 0.12, 10, 0xc9a06a, T(x, yDeck - 0.02, z));
+    // the deck carries the cottage's door steps, which reach 1.47 r front and back (lane KF's kit piece)
+    s.b.cyl(r * 1.45, r * 1.15, 0.4, 10, 0x8a6a52, T(x, yDeck - 0.4, z), { jitter: 0.05 }).cyl(r * 1.5, r * 1.5, 0.12, 10, 0xc9a06a, T(x, yDeck - 0.02, z));
     capHut(s, x, yDeck, z, yaw, r, cap, glow);
     for (let i = 0; i < 3; i++) { const a = yaw + i * 2.094; s.rope(V(x + Math.sin(a) * r * 1.0, yDeck, z + Math.cos(a) * r * 1.0), V(x + Math.sin(a) * 0.5, yBough, z + Math.cos(a) * 0.5), 0, 0.09, 0x3f6a5a); }
     hangLantern(s, x, yDeck - 0.4, z, yDeck - 3.4, glow, 1.5);
