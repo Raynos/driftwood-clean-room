@@ -472,3 +472,17 @@ missing".
   that bury the hero: back to C and F2 with a combat-perf test at
   0.261 ms against 0.25 at HEAD. F2's UI asks to U2, creature states
   to A. Lane P landed music by place (9617bdf).
+- 22:30: Lane U2 done (3fb634a, 099b440, 1e93d27, d490bce, db73fed,
+  0d233b0): bag with a live hero and compare, map with tabs, fog,
+  legend and a boat, route tracker wired, journal says where, combat
+  UI (Perfect!, affix tags, boss card, sized numbers, rarity), crew
+  frame from sailors, queued titles. Lane V areas 1-4 (b4a9940,
+  9e8341a, 6302ad9, 8a04c10); critic r2: two severity 3 (waterspout
+  chevrons, maelstrom panels), V resumed for 5-9. Lane A session 1
+  (ffce45d, b59932e, 4c3a0ae): hero, Nana and 20 NPC looks in anime
+  cel, five builds, painted faces, ink line, inside budget; rig gate
+  7/12, foot slide fails. Lead's read against the concept sheets: a
+  hard terminator across faces, stub hands, small mouths, flat
+  costumes: A resumed for a face-shading path, hands, expressions,
+  costume textures, silhouettes and stride before creatures. Lane C
+  resumed for a cliff-occlusion metric (camera within 2.5 m <= 20%).
