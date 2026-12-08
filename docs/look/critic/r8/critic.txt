@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 2 (x 20–90%, y 20–85%). Bright cyan ripples fill the gap between dark rock edges. Two orange lamps hang near the lower middle, but there’s no readable floor or horizon to tell which way is up. Read 5 fails (nothing breaks the picture). Hunt list: no. Severity 3.
+2. Tile 6 (x 33–65%, y 0–49%). Four near-white columns have hard sides and bright feet. They read as solid falls and pull the eye away from the little amber pavilion between them. Read 6 fails (chosen focal point). Hunt list: yes, competing highlights. Severity 3.
+3. Tile 7 (x 37–66%, y 5–91%). Long, straight-sided brown slabs repeat from the summit almost to the beach. The mountain’s flank reads as a stack of extruded blocks even at this distance. Read 2 fails (form at every scale). Hunt list: yes, blockout cliffs. Severity 2.
+4. Tile 5 (x 20–86%, y 46–81%). A bright web of caustics runs across the arena floor right up to the pillar feet. Their shaded sides give little corresponding shadow on the paving, so the pillars barely register as heavy. Read 4 fails (weight). Hunt list: yes, weak ground contact. Severity 2.
+5. Tile 1 (x 30–72%, y 28–72%). The ravine wall, middle ledges and hill beneath the distant houses share much the same deep blue. The pink shells mark individual spots, but the rock layers between them merge. Read 3 fails (depth through air). Hunt list: yes, one colour across depth. Severity 2.
+
+B. Two tiles that hold up best
+
+- Tile 4. The continuous white surf line makes the horseshoe sandbar and its sheltered lagoon legible at a glance.
+- Tile 7. The distant blue peak gives the towering foreground spire a convincing scale against the sky.
+
+C. Two weakest tiles
+
+- Tile 2. Lower the camera’s aim until a walkable ledge anchors the bottom third beneath the water ceiling.
+- Tile 6. Give the shafts a soft falloff from core to edge so the pavilion can hold the eye.
+tokens used
+11,977
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 2 (x 20–90%, y 20–85%). Bright cyan ripples fill the gap between dark rock edges. Two orange lamps hang near the lower middle, but there’s no readable floor or horizon to tell which way is up. Read 5 fails (nothing breaks the picture). Hunt list: no. Severity 3.
+2. Tile 6 (x 33–65%, y 0–49%). Four near-white columns have hard sides and bright feet. They read as solid falls and pull the eye away from the little amber pavilion between them. Read 6 fails (chosen focal point). Hunt list: yes, competing highlights. Severity 3.
+3. Tile 7 (x 37–66%, y 5–91%). Long, straight-sided brown slabs repeat from the summit almost to the beach. The mountain’s flank reads as a stack of extruded blocks even at this distance. Read 2 fails (form at every scale). Hunt list: yes, blockout cliffs. Severity 2.
+4. Tile 5 (x 20–86%, y 46–81%). A bright web of caustics runs across the arena floor right up to the pillar feet. Their shaded sides give little corresponding shadow on the paving, so the pillars barely register as heavy. Read 4 fails (weight). Hunt list: yes, weak ground contact. Severity 2.
+5. Tile 1 (x 30–72%, y 28–72%). The ravine wall, middle ledges and hill beneath the distant houses share much the same deep blue. The pink shells mark individual spots, but the rock layers between them merge. Read 3 fails (depth through air). Hunt list: yes, one colour across depth. Severity 2.
+
+B. Two tiles that hold up best
+
+- Tile 4. The continuous white surf line makes the horseshoe sandbar and its sheltered lagoon legible at a glance.
+- Tile 7. The distant blue peak gives the towering foreground spire a convincing scale against the sky.
+
+C. Two weakest tiles
+
+- Tile 2. Lower the camera’s aim until a walkable ledge anchors the bottom third beneath the water ceiling.
+- Tile 6. Give the shafts a soft falloff from core to edge so the pavilion can hold the eye.
