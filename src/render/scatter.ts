@@ -9,6 +9,7 @@ import * as F from './models/flora';
 import * as VG from './veg';
 import { kitGeometry } from './kit/pieces';
 import { reefTops, lipPlan, rimTops } from './deepRocks';
+import { cliffTops } from './cliffRocks';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
@@ -339,6 +340,8 @@ function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boole
     bushFlower: { geos: many(3, (i) => VG.bush(81 + i, i)), mat: 'leafLow', cast: !phone, cull: 220, foot: [0.8, 0.42], span: 2 },
     // the head-high bush of a thicket, plain and in flower
     bushBig: { geos: [VG.bush(75, -1, true), VG.bush(76, 2, true)], mat: 'leafMid', cast: true, cull: 300, foot: [0.9, 0.5], span: 2 },
+    // the same shrub on a cliff's ledge: seen from across the water, so it is drawn as far as a tree is
+    ledgeBush: { geos: [VG.bush(75, -1, true), VG.bush(76, 2, true)], mat: 'leafMid', cast: false, cull: 420, span: 2 },
     // broad leaves: two greens, and one with ginger's red spikes
     leafy: { geos: [VG.leafy(121, 0), VG.leafy(122, 1), VG.leafy(123, 2, true)], mat: 'leafLow', cast: false, cull: 190, foot: [0.6, 0.3], span: 2 },
     fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110, thin: [60, 0.6] },
@@ -707,23 +710,24 @@ export class Scatter {
       }
     }
 
+    // a plant set down by hand, outside the rules: on a shelf, a ledge, a rock's top
+    const land = (x: number, z: number): number => T.upperAt(x, z);
+    const put = (type: string, x: number, y: number, z: number, s: number, hex: number, r: () => number): void => {
+      const td = types[type], span = td.span ?? 1, variant = Math.floor(r() * td.geos.length) % td.geos.length;
+      const ki = Math.floor(Math.floor((x + HALF + 20) / CH) / span), kj = Math.floor(Math.floor((z + HALF + 20) / CH) / span);
+      const key = `${type}|${variant}|upper|${ki}|${kj}`;
+      let L = lists.get(key);
+      if (!L) lists.set(key, (L = { m: [], c: [], type, variant, layer: 'upper', cx: -HALF - 20 + (ki + 0.5) * CH * span, cz: -HALF - 20 + (kj + 0.5) * CH * span, span }));
+      pos.set(x, y, z); eul.set(0, r() * Math.PI * 2, 0); quat.setFromEuler(eul); scl.set(s, s, s);
+      L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
+      const j = 0.9 + 0.2 * r();
+      col.set(hex);
+      L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
+    };
     // The Coral Gardens' reef shelves (lane K2, deepRocks.ts; critic r6 F2): coral is heaped on each shelf's top and
     // fans, sponges and seagrass crowd the foot of its face, so the slope reads as stepped reef. Only with the kit
     // (the shelves are its pieces).
     if (LOOK_NEW && kitGeometry('rock_a')) {
-      const land = (x: number, z: number): number => T.upperAt(x, z);
-      const put = (type: string, x: number, y: number, z: number, s: number, hex: number, r: () => number): void => {
-        const td = types[type], span = td.span ?? 1, variant = Math.floor(r() * td.geos.length) % td.geos.length;
-        const ki = Math.floor(Math.floor((x + HALF + 20) / CH) / span), kj = Math.floor(Math.floor((z + HALF + 20) / CH) / span);
-        const key = `${type}|${variant}|upper|${ki}|${kj}`;
-        let L = lists.get(key);
-        if (!L) lists.set(key, (L = { m: [], c: [], type, variant, layer: 'upper', cx: -HALF - 20 + (ki + 0.5) * CH * span, cz: -HALF - 20 + (kj + 0.5) * CH * span, span }));
-        pos.set(x, y, z); eul.set(0, r() * Math.PI * 2, 0); quat.setFromEuler(eul); scl.set(s, s, s);
-        L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
-        const j = 0.9 + 0.2 * r();
-        col.set(hex);
-        L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
-      };
       const TOP = ['coralBranch', 'coralTube', 'coralBranch', 'anemone', 'coralTube', 'coralBrain'];
       const FOOT = ['coralFan', 'seagrass', 'coralTube', 'seagrass', 'coralFan', 'seagrass', 'coralBranch', 'seagrass'];
       const tops = reefTops(land);
@@ -791,6 +795,23 @@ export class Scatter {
         if (r() > 0.5) set('anemone', 1.9 + r() * 0.5, 2.0 + r() * 0.5, 1.0 + r() * 0.5, warm);
         for (let i = 0; i < 2; i++) set('seagrass', r() * 6.283, 2.3 + r() * 0.9, 0.8 + r() * 0.4, 0xffffff);
       }
+    }
+
+    // Emberpeak's fins (lane K3, cliffRocks.ts cliffTops: the flat patches of fin rock up the lower two thirds of the
+    // peak, empty until the cliffs kit is loaded): a shrub or a young tree stands on each ledge wide enough for one, with
+    // a fern or spear grass beside it, so the basalt has green on its steps. Kept inside half the ledge's radius, as a
+    // ledge may tilt; the shrub is sized to overhang its ledge a little, as it must read from across the water.
+    if (LOOK_NEW) {
+      cliffTops(land, 'ember').forEach((t, ti) => {
+        const r = rng(6151 + ti * 23), a0 = r() * 6.283;
+        const at = (a: number, d: number): [number, number] => [t.x + Math.cos(a0 + a) * d, t.z + Math.sin(a0 + a) * d];
+        const big = Math.min(1.8, Math.max(0.7, t.r * 0.8)) * (0.85 + r() * 0.3);
+        if (t.r >= 1.5 && ti % 2 === 0) put('treeYoung', t.x, t.y - 0.15, t.z, 0.8 + r() * 0.4, 0xffffff, r);
+        else { const [x, z] = at(0, t.r * 0.2 * r()); put('ledgeBush', x, t.y - 0.12, z, big, 0xffffff, r); }
+        if (ti % 4 === 1) { const [x, z] = at(3.1, t.r * 0.4); put('bushFlower', x, t.y - 0.1, z, 0.7 + r() * 0.4, FLOWERS[Math.floor(r() * FLOWERS.length) % FLOWERS.length], r); }
+        const n = t.r >= 1.4 ? 3 : 2;
+        for (let i = 0; i < n; i++) { const [x, z] = at(1.2 + i * 2.1, t.r * (0.3 + 0.2 * r())); put(i === 0 ? 'fernBig' : 'spear', x, t.y - 0.1, z, 0.6 + r() * 0.4, 0xffffff, r); }
+      });
     }
 
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
