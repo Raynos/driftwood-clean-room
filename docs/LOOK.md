@@ -261,6 +261,15 @@ Session 2, the cel core and after (the look is anime cel now):
 | 4.2   | Port Barnacle: paving and   | pave d2c0a8 / c4ae98, cliff  |
 |       | cliff are two stones; banks | d8a274 / c48c62; turf where  |
 |       | and benches are turf        | normal.y < .9-.975           |
+| 6.1   | turf palette off the neon   | grass 94c652 / 66b250 / dry  |
+|       | lime, with a warm and a     | c0cc5e; warm b6cc58, deep    |
+|       | deep green in patches       | 4a9a52 by 9 m fbm, up to 60% |
+| 6.11  | far carpet painted in       | in from 50-90 m: clumps at   |
+|       | `GROUND_PAINT` where tufts  | x.031, flower specks in 1.6  |
+|       | are culled: clumps, flower  | m cells (28%, in drifts),    |
+|       | specks in drifts            | gone by 420 m                |
+| 6.3   | wildflowers bigger and more | bloom r .13-.19, stem .28-   |
+|       | of them, in clumps          | .56; density 34 and 52       |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

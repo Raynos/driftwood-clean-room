@@ -253,7 +253,7 @@ export function fern(seed: number, big = false): THREE.BufferGeometry {
 export function grassTuft(seed: number, blades = 7, tall = 0.4, spread = 0.3): THREE.BufferGeometry {
   const r = rng(seed);
   const s = new Soup();
-  const foot = new THREE.Color(0x4aa03e), body = new THREE.Color(0x96d856), tipC = new THREE.Color(0xf4ffa6);
+  const foot = new THREE.Color(0x4a9644), body = new THREE.Color(0x98c85a), tipC = new THREE.Color(0xeef6a2);
   for (let i = 0; i < blades; i++) {
     const a = (i / blades) * 6.28 + r() * 0.9, d = r() * spread * 0.45;
     const h = tall * (0.55 + r() * 0.6), w = 0.07 + r() * 0.045, lean = h * (0.25 + r() * 0.5) + spread * 0.3;
@@ -277,14 +277,14 @@ export function flower(seed: number): THREE.BufferGeometry {
   const s = new Soup();
   const stem = new THREE.Color(0x7fc24a), white = new THREE.Color(0xffffff), eye = new THREE.Color(0xffd23a);
   for (let i = 0; i < 3; i++) {
-    const x = (r() - 0.5) * 0.4, z = (r() - 0.5) * 0.4, h = 0.22 + r() * 0.22;
+    const x = (r() - 0.5) * 0.5, z = (r() - 0.5) * 0.5, h = 0.28 + r() * 0.28;
     const a = r() * 6.28, sd = V(Math.cos(a) * 0.014, 0, Math.sin(a) * 0.014);
     const foot = V(x, 0, z), head = V(x + (r() - 0.5) * 0.08, h, z + (r() - 0.5) * 0.08);
     s.tri(foot.clone().add(sd), foot.clone().sub(sd), head, stem, stem, stem, UP);
     // a leaf at the foot
     s.tri(foot, foot.clone().add(V(sd.z * 6, h * 0.35, -sd.x * 6)), foot.clone().add(V(sd.x * 5, h * 0.2, sd.z * 5)), stem, stem, stem, UP);
     const out = V((r() - 0.5) * 0.7, 1, (r() - 0.5) * 0.7).normalize();
-    bloom(s, head, out, 0.085 + r() * 0.035, white, eye, r() * 6.28);
+    bloom(s, head, out, 0.13 + r() * 0.06, white, eye, r() * 6.28);
   }
   return s.build();
 }

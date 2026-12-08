@@ -35,6 +35,11 @@ const IS = {
   teeth: isleIdx('teeth'), stormwatch: isleIdx('stormwatch'),
 };
 
+// §6.1 turf under the cel look: off the neon lime (more yellow in it, a little less chroma), with a warm and a
+// deep green that take over in patches so a hillside is several greens
+const GRASS_WARM = c(0xb6cc58), GRASS_DEEP = c(0x4a9a52);
+if (LOOK_NEW) Object.assign(P, { grass: c(0x94c652), grass2: c(0x66b250), grassDry: c(0xc0cc5e) });
+
 function mix3(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
   return out.copy(a).lerp(b, saturate(t));
 }
@@ -107,6 +112,10 @@ function upperColor(x: number, z: number, h: number, ny: number, isle: number, o
     mix3(tmp, g1, g2, n1 * 0.9 + 0.5 + n2 * 0.25);
     // Port Barnacle is paved where it is level; a bank or a bench in the cliff is turf
     if (LOOK_NEW && isle === IS.port) tmp.lerp(n1 > 0 ? P.grass2 : P.grass, 1 - smoothstep(0.9, 0.975, ny + n2 * 0.02));
+    if (LOOK_NEW && tmp.g - Math.max(tmp.r, tmp.b) > 0.08) {
+      const n3 = fbm(x / 9, z / 9, 2, 151);
+      tmp.lerp(n3 > 0 ? GRASS_WARM : GRASS_DEEP, saturate(Math.abs(n3) * 2.2 - 0.1) * 0.6);
+    }
     mix3(out, sandC, tmp, smoothstep(beachTop - 0.5, beachTop + 0.9, h + n2 * 0.5));
   }
   // sun-bleach the heights a little
@@ -494,6 +503,18 @@ const GROUND_PAINT = /* glsl */ `
     vec2 gpC = vec2(dot(vWPos.xz, vec2(0.8, 0.6)) * 0.31, dot(vWPos.xz, vec2(-0.6, 0.8)) * 0.085 + vWPos.y * 0.05);
     float gpB = texture2D(uNoiseTex, gpC).b, gpB2 = texture2D(uNoiseTex, gpC * 0.47 + 0.37).b;
     gpGround *= 1.0 + gpTurf * (vec3(0.16, 0.12, 0.04) * smoothstep(0.56, 0.6, gpB) - 0.13 * smoothstep(0.45, 0.41, gpB2));
+    // far off, where no tuft is drawn (scatter culls them at 75 m), the carpet is still painted (§6.11): clumps of
+    // lit and shaded grass a few metres across, and the meadow's flowers as specks lying in drifts
+    float gpDist = length(cameraPosition - vWPos);
+    float gpFar = smoothstep(0.05, 0.16, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * smoothstep(50.0, 90.0, gpDist);
+    float gpK = texture2D(uNoiseTex, vWPos.xz * 0.031).b, gpK2 = texture2D(uNoiseTex, vWPos.xz * 0.013 + 0.61).r;
+    gpGround *= 1.0 + gpFar * (vec3(0.15, 0.12, 0.03) * smoothstep(0.54, 0.6, gpK) - 0.12 * smoothstep(0.46, 0.4, gpK) + (gpK2 - 0.5) * 0.16);
+    vec2 gpFc = vWPos.xz * 0.62, gpFi = floor(gpFc);
+    float gpFh = fract(sin(dot(gpFi, vec2(127.1, 311.7))) * 43758.5453);
+    vec2 gpFo = fract(gpFc) - 0.5 - (vec2(fract(gpFh * 17.3), fract(gpFh * 41.7)) - 0.5) * 0.5;
+    float gpDrift = smoothstep(0.5, 0.62, texture2D(uNoiseTex, vWPos.xz * 0.009 + 0.23).g);
+    float gpSpeck = (1.0 - smoothstep(0.1, 0.2, length(gpFo))) * step(0.72, gpFh) * gpDrift * gpFar * (1.0 - smoothstep(260.0, 420.0, gpDist));
+    gpGround = mix(gpGround, gpFh > 0.9 ? vec3(1.0, 0.62, 0.78) : gpFh > 0.8 ? vec3(1.0, 0.98, 0.92) : vec3(1.0, 0.88, 0.4), gpSpeck);
     diffuseColor.rgb = mix(gpGround, gpStone, gpRock);
   }`;
 

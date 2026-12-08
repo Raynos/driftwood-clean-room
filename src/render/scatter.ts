@@ -74,7 +74,7 @@ const RULES: Rule[] = [
   { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 3.4, scale: [0.8, 1.5] as [number, number], cluster: [9, 0.12, 41] as [number, number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ patch: [6.5, 3] as [number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight'], density: 9, h: [1.9, 3.2], slope: 0.4, scale: [0.9, 1.6], colors: [0xf0e8a0, 0xd8d890], cluster: [9, 0.0, 2] },
-  { type: 'flower', layer: 'upper', isles: ['driftwood'], density: 14, h: [3, 40], slope: 0.6, scale: [0.8, 1.4], colors: FLOWERS, cluster: [11, 0.12, 3] },
+  { type: 'flower', layer: 'upper', isles: ['driftwood'], density: 14, h: [3, 40], slope: 0.6, scale: [0.8, 1.4], colors: FLOWERS, cluster: [11, 0.12, 3], ...v2({ density: 34, cluster: [8, 0.1, 3] as [number, number, number] }) },
   { type: 'fern', layer: 'upper', isles: ['driftwood'], density: 2.2, h: [3, 40], slope: 0.7, scale: [0.8, 1.4] },
   { type: 'rock', layer: 'upper', isles: ['driftwood'], density: 1.6, h: [0.5, 40], slope: 0.7, scale: [0.35, 1.7], colors: ROCK, sink: 0.25 },
   { type: 'log', layer: 'upper', isles: ['driftwood', 'sands', 'twinpalms', 'hermit', 'atoll'], density: 0.55, h: [1.2, 2.6], slope: 0.3, scale: [0.8, 1.3] },
@@ -89,7 +89,7 @@ const RULES: Rule[] = [
   { type: 'flower', layer: 'upper', isles: ['hermit', 'turtle', 'stiltwick'], density: 5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], colors: FLOWERS, cluster: [9, 0.1, 4] },
   // ================= Lighthouse Rock: a wildflower meadow on chalk =================
   { type: 'grass', layer: 'upper', isles: ['lighthouse'], density: 90, h: [2.8, 60], slope: 0.75, scale: [0.8, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], ...v2({ patch: [6, 5] as [number, number] }) },
-  { type: 'flower', layer: 'upper', isles: ['lighthouse'], density: 34, h: [3, 60], slope: 0.7, scale: [0.9, 1.6], colors: FLOWERS },
+  { type: 'flower', layer: 'upper', isles: ['lighthouse'], density: 34, h: [3, 60], slope: 0.7, scale: [0.9, 1.6], colors: FLOWERS, ...v2({ density: 52 }) },
   { type: 'tree2', layer: 'upper', isles: ['lighthouse'], density: 0.35, h: [5, 30], slope: 0.5, scale: [0.8, 1.2] },
   { type: 'rock', layer: 'upper', isles: ['lighthouse'], density: 1.0, h: [0.3, 60], scale: [0.4, 1.6], colors: [0xf0ece0, 0xdcd6c8], sink: 0.25 },
   { type: 'bushFlower', layer: 'upper', isles: ['lighthouse'], density: 0.9, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 2.6, cluster: [8, 0.1, 42] as [number, number, number] }) },
