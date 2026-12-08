@@ -634,3 +634,12 @@ missing".
     to 0.9M);
   - a camera rest yaw that depended on frame rate (feddd11);
   - Deep snags 11 to 7 (aaf07e4, 3f02bfe).
+- 9 Dec, wrap-up: the Fable limit (8 Dec), then the weekly
+  limit, stopped every lane. They were resumed on the new account
+  for a 60-75 minute wrap-up: finish only the item in progress,
+  commit it if it passes the gate, write a handover, stop.
+  Gap lists round 4 (b124215): mean 5.10 to 5.40, no frame back;
+  the Bonefields +1.3, the camp +0.5. Board 4 is
+  docs/look/boards/progress-4. Camera fixes for Jake's top
+  complaint: affe18b and 5e3a8e1. What's owed is in docs/NEXT.md,
+  and the lanes' handovers are in docs/handover/.

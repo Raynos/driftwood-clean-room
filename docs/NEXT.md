@@ -1,4 +1,87 @@
-# Driftwood Isle: where V1 stands and what is next
+# Driftwood Isle: where it stands and what is next
+
+## V2 remaster: where it stands (9 December 2026, b124215 and later)
+
+- Gap lists round 4 (`docs/look/gaps/r4/`) score the 20 golden frames
+  against their painted targets: a mean of **5.40 of 10**. It was 4.18 at
+  round 2 and 5.10 at round 3, and no frame went back in round 4.
+  - Progress board 4 is in `docs/look/boards/progress-4/`.
+  - The final budget, inside every cap, is `docs/look/gaps/r4/budget.md`.
+    - Phone: at most 249 draws and 707k triangles.
+    - Desktop: at most 311 draws and 1.44M triangles.
+- 751 tests pass. The snag audit gives islands 4 of 6 and Dry Deep 7 of 9.
+- The camera was Jake's top complaint, and it was fixed in affe18b and
+  5e3a8e1:
+  - no fight framing of a foe you walk away from, or one more than 4 m
+    above or below you;
+  - 2.5 s of grace after a look drag;
+  - smooth in the air.
+- Each lane's handover note is in `docs/handover/`, with its parked work
+  and its next three items. Parked code that exists as files is in
+  `docs/handover/parked/`.
+
+### Owed, biggest first
+
+1. **The story can't be finished yet** (`docs/STORYRUN.md`,
+   `docs/handover/P.md`, `docs/handover/C.md`).
+   - There is no route from the Dry Deep floor into the Trench (main quest
+     12, finding 19).
+   - The Pearl Warden (0 of 8 at L18) and Old Hunger (0 of 3 at L20) beat
+     the bot every time. They need a balance pass.
+   - On phone the route leads back into the Shell Dunes pit (quest 8).
+2. **Sea, 621 gap points.**
+   - Open-water swell faces with torn crests seen from a height.
+   - Shoals and lagoon depth.
+   - The Maelstrom's banked arms.
+   - The storm breaker behind the beacon.
+   - The phone sea shader is 3.66 ms over shoals, against a 3.5 ms target.
+3. **Rock, 255.**
+   - The Deep's ravines and the Shell Dunes banks.
+   - Undercut ceiling ribs.
+   - Coastal shelves.
+4. **Textures, 191.**
+   - Lanternroot's flags and Port's paving and stair treads.
+   - Sand wet margins.
+5. **World look, 174.**
+   - The Deep ceiling's pillowed cells.
+   - Separated falls with impact spray.
+   - Caustic bands.
+6. **Sky (119), kit (100) and plants (99).** See their handovers.
+7. **Creatures.**
+   - Check all eight bosses in their arenas under the game lens.
+   - The Pearl Warden's plated thighs.
+8. **Engine.** Batch the island casters (about 100 draws), and a far LOD
+   for sprawling sites.
+9. **Bugs.**
+   - A white slash across the sand at Stepping Sands shows in some shoots
+     only.
+   - A straight-line walker stops at 25.8,-212,128.4 in the Shell Dunes
+     canyon.
+
+### How the work was run, and what to keep
+
+- Every look change is blind-scored before and after against its target
+  (`tools/look/score.sh`), with two runs. It goes in at +0.3, or under the
+  small-item rule when every run is up and nothing is worse. Grader noise
+  is about ±0.3.
+- Lanes commit through a private git index, then reset the shared index
+  for their paths. Without that reset, the next plain commit reverts their
+  work.
+- Running eight Fable lanes at once used the weekly Fable budget in about
+  a day. Three or four at a time last the week.
+
+### Bible: what was wrong or missing
+
+- §11.9's loop (fix one critic fault at a time) gave rounds of about +0.2.
+  A per-change blind before/after score against the target, with two runs,
+  was what separated real gains from noise. The bible has no such gate.
+- §11.9 bars fog, light and grade changes, but critic round 8 asked for
+  "distance shifts value and hue" in the Dry Deep, which is a fog change.
+  Critics should get the same ban in their brief.
+- The bible says nothing about shared-checkout lanes that commit through a
+  private index (see above).
+
+## V1 (2026-11-30)
 
 Written 2026-11-30 at the end of the V1 build. `README.md` is the brief,
 `docs/DESIGN.md` records the design decisions, this file is the to-do list.
