@@ -1,0 +1,13 @@
+1	docs/look/v/water/after/golden/storm-front-d.jpg
+2	docs/look/v/veg/after/golden/castaway-camp-d.jpg
+3	docs/look/v/veg/after/golden/port-barnacle-d.jpg
+4	docs/look/v/cel/after/golden/lanternroot-d.jpg
+5	docs/look/v/water/after/golden/sunset-sea-d.jpg
+6	docs/look/v/veg/after/golden/lighthouse-rock-d.jpg
+7	docs/look/v/veg/after/golden/the-whole-zone-d.jpg
+8	docs/look/v/veg/after/golden/emberpeak-d.jpg
+9	docs/look/v/water/after/golden/the-maelstrom-d.jpg
+10	docs/look/v/sky/after/golden/castaway-camp-night-d.jpg
+11	docs/look/v/water/after/golden/coral-gardens-d.jpg
+12	docs/look/v/veg/after/golden/driftwood-isle-d.jpg
+13	docs/look/v/veg/after/golden/halo-atoll-d.jpg

@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 1, x33–60%, y1–90%. The white water framing the tower breaks into two matching stair-step chevrons. Their zigzag edges dominate the tower silhouette. Read 5 fails (nothing breaks the picture). Hunt list: yes, stair-stepped silhouettes. Severity 3.
+2. Tile 9, x8–95%, y22–78%. Behind the funnel, the dark and light turquoise bands end in broad, square-bottomed bars. The ocean wall reads as a row of panels. Read 5 fails (nothing breaks the picture). Hunt list: yes, facets on water. Severity 3.
+3. Tile 4, x16–84%, y43–90%. The mushroom houses have bright, solid-colour caps over pale polygonal bases. The nearest blue cap shows a straight-edged outline and almost no curvature across its face. Read 2 fails (form at middle distance). Hunt list: yes, one colour per face. Severity 2.
+4. Tile 2, x39–52%, y51–67%. The two figures beside the flag and front rail have square heads, block-like hands and rectangular legs. Hair and shirt colour do most of the work of telling them apart. Read 2 fails (character form and detail). Hunt list: no, this misses the character brief directly. Severity 2.
+5. Tile 3, x77–99%, y49–91%. The right-hand cliff has a jagged line pattern across a broad tan face, but almost no ledges breaking its profile or casting shadows below. Read 2 fails (form at middle distance). Hunt list: yes, blockout cliffs. Severity 2.
+
+B. Two that hold up best
+
+- Tile 5. The narrow gold reflection leads the eye from the boat to the gap in the purple clouds.
+- Tile 10. The warm pool on the sand gathers the people and stall into one focal point against the blue night.
+
+C. Two weakest tiles
+
+- Tile 1. Reshape the falling water into tapered ribbons of unequal width so the tower stays readable between them.
+- Tile 9. Make the ocean wall’s colour follow the curved bowl in one continuous depth gradient.
+tokens used
+14,259
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 1, x33–60%, y1–90%. The white water framing the tower breaks into two matching stair-step chevrons. Their zigzag edges dominate the tower silhouette. Read 5 fails (nothing breaks the picture). Hunt list: yes, stair-stepped silhouettes. Severity 3.
+2. Tile 9, x8–95%, y22–78%. Behind the funnel, the dark and light turquoise bands end in broad, square-bottomed bars. The ocean wall reads as a row of panels. Read 5 fails (nothing breaks the picture). Hunt list: yes, facets on water. Severity 3.
+3. Tile 4, x16–84%, y43–90%. The mushroom houses have bright, solid-colour caps over pale polygonal bases. The nearest blue cap shows a straight-edged outline and almost no curvature across its face. Read 2 fails (form at middle distance). Hunt list: yes, one colour per face. Severity 2.
+4. Tile 2, x39–52%, y51–67%. The two figures beside the flag and front rail have square heads, block-like hands and rectangular legs. Hair and shirt colour do most of the work of telling them apart. Read 2 fails (character form and detail). Hunt list: no, this misses the character brief directly. Severity 2.
+5. Tile 3, x77–99%, y49–91%. The right-hand cliff has a jagged line pattern across a broad tan face, but almost no ledges breaking its profile or casting shadows below. Read 2 fails (form at middle distance). Hunt list: yes, blockout cliffs. Severity 2.
+
+B. Two that hold up best
+
+- Tile 5. The narrow gold reflection leads the eye from the boat to the gap in the purple clouds.
+- Tile 10. The warm pool on the sand gathers the people and stall into one focal point against the blue night.
+
+C. Two weakest tiles
+
+- Tile 1. Reshape the falling water into tapered ribbons of unequal width so the tower stays readable between them.
+- Tile 9. Make the ocean wall’s colour follow the curved bowl in one continuous depth gradient.
