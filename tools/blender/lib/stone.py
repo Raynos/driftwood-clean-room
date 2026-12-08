@@ -32,7 +32,7 @@ PAL.update({
     # the amphitheatre's tier stone: a step darker and bluer, so the pale treads and pillars stand on it
     'tier': 0x9ea4cc, 'tier_alt': 0x8c92be, 'tier_chip': 0xc0c4e2, 'tier_dark': 0x585c86,
     'gold': 0xe2b65c, 'gold_dark': 0xa8803a,
-    'moss': 0x62b08e, 'moss_alt': 0x7cc49a,
+    'moss': 0x4fa890, 'moss_alt': 0x6cc0a0,
     'bone': 0xf0ead8, 'bone_alt': 0xe2dac4, 'bone_chip': 0xfff8ea, 'bone_dark': 0x9a9284,
     'crystal': 0xd8ccff, 'crystal_alt': 0xb8a8f4, 'crystal_tip': 0xf4f0ff,
     # rocks are baked near white: the game tints them per instance (scatter) or per site
@@ -248,8 +248,24 @@ def drop_faces(bm, keep):
     return bm
 
 
+def clean(bm):
+    """drop what a boolean can leave behind: zero-area faces, edges of no length, a face that repeats a vertex"""
+    bmesh.ops.dissolve_degenerate(bm, dist=2e-4, edges=bm.edges[:])
+    bm.verts.index_update()
+    seen, bad = set(), []
+    for f in bm.faces:
+        key = frozenset(v.index for v in f.verts)
+        if len(key) < len(f.verts) or f.calc_area() < 1e-8 or key in seen:
+            bad.append(f)
+        seen.add(key)
+    if bad:
+        bmesh.ops.delete(bm, geom=bad, context='FACES')
+    return bm
+
+
 def add_carved(P, bm, mat, m=None, glow=0.0):
     """append a carved bmesh to the piece: faces by kind -> materials, chamfers and chips lit"""
+    clean(bm)
     lay = bm.faces.layers.int.get('mat') or bm.faces.layers.int.new('mat')
     bev = []
     for f in bm.faces:
@@ -407,6 +423,7 @@ def bedded(P, pts, beds=(0.45,), dip=(0.06, 0.03), joints=1, mat='rockw', chamfe
                 if k in (BEV, CHIP):
                     bev.append(f)
             b = drop_faces(b, lambda c, n: not (n.z < -0.9 and c.z < 0.02))
+            clean(b)
             P.add_bm(b, m, names, 0.0, [f for f in bev if f.is_valid])
     return P
 
@@ -451,3 +468,231 @@ def helix_band(P, r, z0, z1, turns, w, t, mat='gold', phase=0.0, n_per_turn=None
         pts = [m @ p for p in pts]
         nrm = [R @ v for v in nrm]
     return P.timber(pts, w, t, lambda i: nrm[i], mat=mat, chamfer=min(w, t) * 0.3)
+
+
+# --------------------------------------------------------------------------------------------- polar masonry
+bake.TILES.setdefault('deepstone', 16)
+bake.TILES.setdefault('cliff', 7)
+
+
+def polar(r, a, z=0.0):
+    """a point r from the piece's axis at angle a from its front (-Y, the game's +Z), turning toward +X"""
+    return Vector((r * math.sin(a), -r * math.cos(a), z))
+
+
+def prism_bm(corners):
+    """a closed six-faced solid from 8 corners: [bottom 4 (front-left, front-right, back-right, back-left), top 4]"""
+    bm = bmesh.new()
+    v = [bm.verts.new(c) for c in corners]
+    for idx in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        bm.faces.new([v[i] for i in idx])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def inset_flats(bm, th, min_area=1.2):
+    """inset every big flat face by th: a ring of vertices inside its border, so the baked occlusion and the
+    grime can fall off from the joints toward the middle of the stone"""
+    fs = [f for f in bm.faces if f.material_index == FLAT and f.calc_area() > min_area]
+    if fs:
+        bmesh.ops.inset_individual(bm, faces=fs, thickness=th, depth=0.0, use_even_offset=True)
+    return bm
+
+
+def sector_block(P, r0, r1, a0, a1, z0, z1, mat='tier', chamfer_w=0.06, jitter=0.04, chips=0, chip=0.14, cracks=0,
+                 hide=('back', 'bottom'), inset=0.0, lean=0.0, lod_keep=True, crack_depth=0.14):
+    """a fitted block of a round wall: between radii r0 (its face, toward the axis) and r1, angles a0..a1,
+    heights z0..z1. Chamfered (lit), its face-and-top edges chipped, its face cracked; `lean` tips the top of
+    the face back (a battered wall). Faces nobody sees are dropped."""
+    rng = P.rng
+    j = lambda: (rng.random() - 0.5) * jitter
+    c = []
+    for z, top in ((z0, False), (z1, True)):
+        rf = r0 + (lean if top else 0.0)
+        for r, a in ((rf, a0), (rf, a1), (r1, a1), (r1, a0)):
+            p = polar(r + (j() if r is rf else 0.0), a, z + (j() * 0.6 if top else 0.0))
+            c.append(p)
+    bm = prism_bm(c)
+    for f in bm.faces:
+        f.material_index = FLAT
+    w = (a1 - a0) * r0
+    small = min(w, r1 - r0, z1 - z0)
+    chamfer(P, bm, min(chamfer_w, small * 0.25), 1, lod_keep=lod_keep)
+    if inset and not P.lod:
+        inset_flats(bm, min(inset, small * 0.2))
+    am = (a0 + a1) / 2
+    cuts = []
+    nchips = chips if not P.lod else 0
+    for _ in range(nchips):
+        t = rng.random()
+        k = rng.random()
+        if k < 0.6:      # the top edge of the face
+            at = polar(r0 + lean, a0 + (a1 - a0) * t, z1)
+            st = (1.5, 1.0, 0.8)
+        elif k < 0.85:   # an upright edge of the face
+            at = polar(r0 + lean * t, a0 if rng.random() < 0.5 else a1, z0 + (z1 - z0) * (0.3 + 0.7 * t))
+            st = (0.9, 1.0, 1.6)
+        else:            # a corner of the top
+            at = polar(r0 + lean, a0 if rng.random() < 0.5 else a1, z1)
+            st = (1.3, 1.3, 1.1)
+        cb = chunk(rng, chip * (0.6 + 0.9 * rng.random()), (0, 0, 0), st)
+        bmesh.ops.rotate(cb, cent=(0, 0, 0), matrix=Matrix.Rotation(am, 3, 'Z'), verts=cb.verts)
+        bmesh.ops.translate(cb, vec=at, verts=cb.verts)
+        cuts.append((cb, CHIP))
+    if cracks and not P.lod:
+        nrm = -polar(1.0, am)
+        for _ in range(cracks):
+            a = a0 + (a1 - a0) * rng.uniform(0.2, 0.8)
+            z = z1
+            pts = [polar(r0 + lean, a, z)]
+            for _k in range(rng.randint(2, 3)):
+                a += rng.uniform(-0.3, 0.3) * (z1 - z0) / r0
+                z -= rng.uniform(0.22, 0.4) * (z1 - z0)
+                pts.append(polar(r0 + lean * (z - z0) / (z1 - z0), a, max(z, z0 + 0.05)))
+            for p, q in zip(pts, pts[1:]):
+                cuts.append((wedge(p, q, crack_depth, 0.05 * (0.7 + 0.6 * rng.random()), nrm), CRACK))
+    bm = carve(bm, cuts)
+
+    def keep(cen, n):
+        rad = math.hypot(cen.x, cen.y)
+        u = Vector((cen.x, cen.y, 0)) / max(rad, 1e-6)
+        if 'back' in hide and n.dot(u) > 0.6 and rad > r1 - 0.12:
+            return False
+        if 'bottom' in hide and n.z < -0.6 and cen.z < z0 + 0.12:
+            return False
+        if 'top' in hide and n.z > 0.6 and cen.z > z1 - 0.12:
+            return False
+        if 'sides' in hide:
+            t = Vector((-u.y, u.x, 0))
+            ang = math.atan2(cen.x, -cen.y)
+            if abs(n.dot(t)) > 0.6 and (abs(ang - a0) * rad < 0.12 or abs(ang - a1) * rad < 0.12):
+                return False
+        return True
+    drop_faces(bm, keep)
+    return add_carved(P, bm, mat)
+
+
+def moss_pad(P, at, r, mat='moss', normal=(0, 0, 1), thick=0.035):
+    """a low irregular pad of moss lying on a face at `at`"""
+    rng = P.rng
+    n = 7 if not P.lod else 5
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * (i + rng.random() * 0.6) / n
+        k = r * rng.uniform(0.55, 1.0)
+        pts.append(Vector((math.cos(a) * k, math.sin(a) * k, 0.0)))
+        pts.append(Vector((math.cos(a) * k * 0.6, math.sin(a) * k * 0.6, thick * rng.uniform(0.7, 1.2))))
+    bm = hull(pts)
+    drop_faces(bm, lambda c, nn: nn.z > -0.5)
+    from .kit import along
+    m = along(Vector(at), Vector(at) + Vector(normal))
+    return P.add_bm(bm, m, mat if rng.random() < 0.6 else mat + '_alt')
+
+
+def rubble(P, at, r, mat='tier', n=8, chamfer_w=0.03, stretch=(1.3, 1.0, 0.7)):
+    """a broken stone lying at `at` (its lowest point about on the ground)"""
+    rng = P.rng
+    bm = chunk(rng, r, (0, 0, 0), stretch, n=n)
+    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(rng.uniform(0, 6.283), 3, 'Z'), verts=bm.verts)
+    zmin = min(v.co.z for v in bm.verts)
+    bmesh.ops.translate(bm, vec=Vector(at) - Vector((0, 0, zmin + r * 0.12)), verts=bm.verts)
+    for f in bm.faces:
+        f.material_index = FLAT
+    chamfer(P, bm, chamfer_w)
+    return add_carved(P, bm, mat)
+
+
+# --------------------------------------------------------------------------------------------- sculpted forms
+def meta_mesh(balls, res=0.25, threshold=0.6):
+    """the union of soft ellipsoids as a closed bmesh: balls are (centre, radii, rotation euler or None, sign)
+    with sign -1 carving (an eye socket). Blender's metaballs; the surface is smooth and organic."""
+    mb = bpy.data.metaballs.new('k2_meta')
+    mb.resolution = res
+    mb.render_resolution = res
+    mb.threshold = threshold
+    for cen, rad, rot, sign in balls:
+        e = mb.elements.new(type='ELLIPSOID')
+        e.co = cen
+        rad = [x * 0.873 for x in rad]      # (a lone ball's surface stands 1.145 radii out at this threshold)
+        m = max(rad)
+        e.radius = m * 2.0
+        e.size_x, e.size_y, e.size_z = rad[0] / m, rad[1] / m, rad[2] / m
+        if rot:
+            from mathutils import Euler
+            e.rotation = Euler(rot, 'XYZ').to_quaternion()
+        e.use_negative = sign < 0
+        e.stiffness = 2.0
+    o = bpy.data.objects.new('k2_meta', mb)
+    bpy.context.scene.collection.objects.link(o)
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    bpy.data.objects.remove(o)
+    bpy.data.metaballs.remove(mb)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=res * 0.05)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def decimate_bm(bm, ratio=None, planar=None):
+    """decimate a bmesh through a mesh object (collapse to `ratio`, then merge facets flatter than `planar` degrees)"""
+    me = bpy.data.meshes.new('k2_dec')
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new('k2_dec', me)
+    bpy.context.scene.collection.objects.link(o)
+    if ratio is not None and ratio < 1:
+        bake.apply_mod(o, 'DECIMATE', decimate_type='COLLAPSE', ratio=ratio)
+    if planar:
+        bake.apply_mod(o, 'DECIMATE', decimate_type='DISSOLVE', angle_limit=math.radians(planar))
+    out = bmesh.new()
+    out.from_mesh(o.data)
+    me2 = o.data
+    bpy.data.objects.remove(o)
+    bpy.data.meshes.remove(me2)
+    return out
+
+
+def taper_tube(P, pts, radii, n=8, mat='bone', ridge=0.0, closed=True, flat=1.0, m=None, mat_fn=None):
+    """a bent, tapering horn or bone through points (Catmull-Rom smoothed) with a radius per point; `flat`
+    squashes the section; `ridge` raises every other side (a keeled, faceted horn)"""
+    from .kit import catmull
+    Ps = [Vector(p) for p in pts]
+    sub = 3 if not P.lod else 2
+    S = catmull(Ps, sub)
+    R = []
+    for i in range(len(Ps) - 1):
+        for k in range(sub):
+            R.append(radii[i] + (radii[i + 1] - radii[i]) * k / sub)
+    R.append(radii[-1])
+    bm = bmesh.new()
+    rings = []
+    prev = None
+    for i, p in enumerate(S):
+        t = (S[min(i + 1, len(S) - 1)] - S[max(i - 1, 0)]).normalized()
+        if prev is None:
+            prev = t.orthogonal().normalized()
+        nrm = (prev - t * prev.dot(t)).normalized()
+        prev = nrm
+        bn = t.cross(nrm)
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            rr = R[i] * (1 + (ridge if k % 2 == 0 else 0.0))
+            ring.append(bm.verts.new(p + nrm * math.cos(a) * rr + bn * math.sin(a) * rr * flat))
+        rings.append(ring)
+    lay = bm.faces.layers.int.new('mat')
+    for i, (A, B) in enumerate(zip(rings, rings[1:])):
+        for k in range(n):
+            l = (k + 1) % n
+            f = bm.faces.new((A[k], A[l], B[l], B[k]))
+            f[lay] = mat_fn(i / max(1, len(rings) - 2), k) if mat_fn else 0
+    if closed:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    names = [mat, mat + '_alt', mat + '_dark', mat + '_chip']
+    return P.add_bm(bm, m, names)

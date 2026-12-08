@@ -101,6 +101,32 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane K2 (Claude Fable 5.2), 2026-12-07, the Dry Deep's set pieces
+and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,
+`lib/stone.py`, `src/render/sitesDeep.ts`). §4.3, §5.4-5.7, §5.9 and
+§11.9 read whole. The grade, lights and fog are not this lane's
+(§11.9 rule 2): geometry and its bake only.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 4.3  | `kitGeometry(name)` into the | near-white stone times the   |
+|      | scatter's instanced rocks    | instance tint; <= 120 tris   |
+|      |                              | desktop, 60 phone; tile 6    |
+| 5.4  | `stone.bedded()`: one body   | beds at .45-.5 of height,    |
+|      | cut into dipping beds        | dip up to .09, gap .03-.04   |
+| 5.5  | none: ledges stay in         | kit rock is laid on the      |
+|      | `terrainMesh.ts` (lane V)    | land, never cut into it      |
+| 5.6  | `crag()`: runs of jointed    | 1-2 joints a bed, blocks     |
+|      | blocks, merged into a site   | drift .02-.04 off true       |
+| 5.7  | bmesh hulls, exact boolean   | chamfer .03-.13 m, sharp     |
+|      | chips and cracks, weighted   | over 52 deg, chips to .24 m; |
+|      | normals (`lib/bake.py`)      | phone drops small chamfers   |
+| 5.9  | `Site.piece()`; corner bake; | atlas cell 512 desktop, 256  |
+|      | `P.atlas` for hero pieces    | phone; 7 cells in `deep`;    |
+|      | (`KIT_ATLAS_MAT`, no draw)   | AO floor .42, edge .26       |
+| 11.9 | `tools/media/shoot.mjs`      | views d and p of the golden  |
+|      | beside `docs/look/targets/`  | frame, judged whole          |
+
 Lane I (Claude Fable 5.2), 2026-12-07, the final image
 (`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read
 whole. The grade, exposure, toe and fog are not this lane's to move

@@ -62,6 +62,62 @@
           "public/models/kit/port.phone.atlas.webp"
         ]
       ]
+    },
+    "deep": {
+      "about": "The Dry Deep (lane K2): the Throne of Tides' amphitheatre tiers, pillars, dais, crystal seat and braziers, crystal lamp posts, the lantern pavilion, the leviathan's skull, ribs and vertebrae",
+      "script": "tools/blender/sets/deep.py",
+      "build": [
+        "deep.glb",
+        "deep.phone.glb",
+        "deep.json",
+        "deep.atlas.webp",
+        "deep.phone.atlas.webp"
+      ],
+      "meshopt": [
+        [
+          "deep.glb",
+          "public/models/kit/deep.glb"
+        ],
+        [
+          "deep.phone.glb",
+          "public/models/kit/deep.phone.glb"
+        ]
+      ],
+      "copy": [
+        [
+          "deep.atlas.webp",
+          "public/models/kit/deep.atlas.webp"
+        ],
+        [
+          "deep.phone.atlas.webp",
+          "public/models/kit/deep.phone.atlas.webp"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ]
+    },
+    "rocks": {
+      "about": "The rock and cliff library (lane K2): the scatter's instanced rocks, crystal rocks and Deep spires (about 1 m, tinted per instance), and big bedded boulders, shelves, slabs, fins, crags and spires merged into sites",
+      "script": "tools/blender/sets/rocks.py",
+      "build": [
+        "rocks.glb",
+        "rocks.phone.glb",
+        "rocks.json"
+      ],
+      "meshopt": [
+        [
+          "rocks.glb",
+          "public/models/kit/rocks.glb"
+        ],
+        [
+          "rocks.phone.glb",
+          "public/models/kit/rocks.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ]
     }
   }
 }

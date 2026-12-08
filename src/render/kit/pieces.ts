@@ -21,7 +21,7 @@ import { addAtlas, buildAtlas } from './atlas';
 interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; kit: Float32Array | null; tris: number; used: number }
 
 const pieces = new Map<string, KitPiece>();
-const SETS = ['camp', 'port'];
+const SETS = ['camp', 'port', 'deep', 'rocks'];
 
 export { KIT_BAKE } from './bakeLook';
 
@@ -149,6 +149,25 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();
   return out;
+}
+
+/**
+ * A piece as a geometry of its own, for an instanced draw that already exists (the scatter's rocks: lane K2's
+ * tools/blender/sets/rocks.py): non-indexed position, normal, color (the finished bake on a near-white stone, so
+ * a per-instance colour tints it) and `aTile`. Null when the kit is not loaded (the tests, `?kit=0`, `?look=old`).
+ */
+export function kitGeometry(name: string): THREE.BufferGeometry | null {
+  const k = pieces.get(name);
+  if (!k) return null;
+  const g = new THREE.BufferGeometry(), tile = new Uint8Array(k.tile.length);
+  for (let i = 0; i < tile.length; i++) tile[i] = k.tile[i] & 31;
+  g.setAttribute('position', new THREE.BufferAttribute(k.pos.slice(), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(k.nor.slice(), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(k.col.slice(), 3));
+  g.setAttribute('aTile', new THREE.BufferAttribute(tile, 1));
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  k.used++;
+  return g;
 }
 
 /** Dev: what the kit holds, how often each piece is placed and its triangles. */

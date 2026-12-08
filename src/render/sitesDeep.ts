@@ -5,6 +5,7 @@ import { T, mixc } from './geo';
 import { LOOK_NEW } from './look';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
+import { hasKit } from './kit/pieces';
 import { ship } from './models/ship';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -12,6 +13,8 @@ export type G = (x: number, z: number) => number;
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 const BONE = 0xe6e2d6, BONE2 = 0xb8c0d8;
 const WARM = [0xffc878, 0xff9a6a, 0x9fffe0, 0xffe07a, 0xff9ad8, 0x9fe8ff];
+/** a Blender kit piece (tools/blender/sets/deep.py, rocks.py) in place of what `code` draws; `code` still lays the colliders and lights */
+const kit = (s: Site) => (name: string, m: THREE.Matrix4, code: () => void, tint?: number) => s.piece(name, m, code, tint);
 
 /** A lantern on a long vine hanging from the island above. */
 function hangLantern(s: Site, x: number, yTop: number, z: number, yLamp: number, color: number, k = 1): void {
@@ -108,14 +111,17 @@ export function throne(g: G): Site {
   const s = new Site('throne', 311);
   const y0 = g(0, 0);
   // stepped dais
-  for (let i = 0; i < 3; i++) { const r = 8.5 - i * 1.7; s.b.cyl(r, r + 0.25, 0.32, 12, i % 2 ? 0x5a5a9a : 0x6c6cb0, T(0, y0 + i * 0.3, 0), { jitter: 0.05 }); s.solidCyl(r, 0.32, T(0, y0 + i * 0.3 - 0.02, 0), 12); }
+  const K = kit(s);
+  K('throne-dais', T(0, y0, 0), () => { for (let i = 0; i < 3; i++) { const r = 8.5 - i * 1.7; s.b.cyl(r, r + 0.25, 0.32, 12, i % 2 ? 0x5a5a9a : 0x6c6cb0, T(0, y0 + i * 0.3, 0), { jitter: 0.05 }); s.solidCyl(r, 0.32, T(0, y0 + i * 0.3 - 0.02, 0), 12); } });
   const ty = y0 + 0.9;
   // the seat: a tall fluted shell, north side, facing south
   const M = T(0, ty, -3.6);
+  K('throne-seat', M, () => {
   s.box(3.2, 0.9, 2.2, 0x7a7ac0, M.clone().multiply(T(0, 0.45, 0)), 0.05);
   for (const sx of [1, -1]) s.box(0.6, 1.5, 2.2, 0x8a8ad0, M.clone().multiply(T(sx * 1.6, 1.1, 0)), 0.05);
   for (let i = -4; i <= 4; i++) { const hh = 7.5 - Math.abs(i) * 0.75; s.b.box(0.62, hh, 0.4, LOOK_NEW ? (i % 2 ? 0xd4d6fa : 0xb4b8ee) : i % 2 ? 0x9a9ae0 : 0x7a7ac0, M.clone().multiply(T(i * 0.58, 0.9 + hh / 2, -1.0 - Math.abs(i) * 0.06, -0.06, 0, -i * 0.045)), { jitter: 0.05 }); }
   s.solid(5.4, 8, 0.6, M.clone().multiply(T(0, 4, -1.1)));
+  });
   // three sockets for the shards over the seat
   const sock = [0xffc83a, 0x9fe8ff, 0xffb8e8];
   for (let i = 0; i < 3; i++) s.b.octa(LOOK_NEW ? 0.5 : 0.36, glowc(sock[i], LOOK_NEW ? 1.2 : 0.5), M.clone().multiply(T((i - 1) * 1.15, 5.6 + (i === 1 ? 0.8 : 0), -0.72, 0, 0, 0, 1, 1.5, 0.5)));
@@ -127,13 +133,47 @@ export function throne(g: G): Site {
   // nine pillars under the nine Crown Stones
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.283, x = Math.sin(a) * 37, z = Math.cos(a) * 37, gy = g(x, z), broken = i % 3 === 1, hh = broken ? 7 + (i % 2) * 3 : 17;
-    s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken);
+    // (the kit pillar's niche, on its -z side, frames the glowing slit that faces the seat)
+    K(broken ? (hh > 8 ? 'throne-column-broken-b' : 'throne-column-broken-a') : 'throne-column', T(x, gy - 0.3, z, 0, a, 0), () => s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken));
     s.b.box(0.5, 2.6, 0.14, glowc(0x7ffff0, 1.1), T(x - Math.sin(a) * 1.5, gy + 3.4, z - Math.cos(a) * 1.5, 0, a, 0));
     if (!broken) { s.b.octa(LOOK_NEW ? 0.62 : 0.9, glowc(LOOK_NEW ? 0x3fc4d4 : 0x7ffff0, LOOK_NEW ? 0.55 : 1.2), T(x, gy + hh + 1.6, z, 0, a, 0, 1, 1.5, 1)); s.light(x, gy + hh + 1.6, z, 0x7ffff0, LOOK_NEW ? 11 : 16, false); }
   }
   // braziers of cold fire
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.sin(a) * 24, z = Math.cos(a) * 24, gy = g(x, z); s.b.cyl(0.5, 0.3, 1.1, 6, 0x4a4a82, T(x, gy, z), { jitter: 0.06 }).cyl(0.9, 0.5, 0.4, 7, 0x5a5a9a, T(x, gy + 1.1, z), { jitter: 0.06 }).cone(0.6, 1.3, 5, glowc(0x5ff0ff, 1.3), T(x, gy + 1.5, z)); s.solidCyl(0.7, 1.5, T(x, gy, z), 6); s.light(x, gy + 2, z, 0x5ff0ff, 12, true); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.sin(a) * 24, z = Math.cos(a) * 24, gy = g(x, z); K('deep-brazier', T(x, gy, z, 0, a, 0), () => s.b.cyl(0.5, 0.3, 1.1, 6, 0x4a4a82, T(x, gy, z), { jitter: 0.06 }).cyl(0.9, 0.5, 0.4, 7, 0x5a5a9a, T(x, gy + 1.1, z), { jitter: 0.06 })); s.b.cone(0.6, 1.3, 5, glowc(0x5ff0ff, 1.3), T(x, gy + 1.5, z)); s.solidCyl(0.7, 1.5, T(x, gy, z), 6); s.light(x, gy + 2, z, 0x5ff0ff, 12, true); }
+  throneTiers(s, g, y0);
   return s;
+}
+
+/**
+ * The amphitheatre round the Throne, in fitted stone (kit pieces `throne-tier-<ring><a|b|c>`, each 20 degrees of a
+ * ring): the land steps up 3.5 m every 6 m from 50 m out (world/terrain.ts lowerRaw), and each step's riser is
+ * rebuilt as two courses of blocks under capstones, its tread paved to the next riser. A stretch is laid only
+ * where the land is the plain step (the Bonefields and the roads cut the rings), and only with the kit: the
+ * paving stands 0.22 m over the land and the wall's face 2 m in front of the land's own slope, so each stretch
+ * lays the floor and the face it draws.
+ */
+function throneTiers(s: Site, g: G, y0: number): void {
+  if (!hasKit('throne-tier-1a')) return;
+  const FACE = 2.15, LIFT = 0.22, N = 18, half = Math.PI / N;
+  const P = (r: number, a: number, y: number) => V(Math.sin(a) * r, y, Math.cos(a) * r);
+  for (let k = 1; k <= 4; k++) {
+    const rk = 44 + 6 * k, lo = y0 + 3.5 * (k - 1), hi = lo + 3.5, rf = rk - FACE, top = hi + LIFT;
+    const plain = (a: number) => Math.abs(g(Math.sin(a) * (rk - 2.6), Math.cos(a) * (rk - 2.6)) - lo) < 0.5 && Math.abs(g(Math.sin(a) * (rk + 2.8), Math.cos(a) * (rk + 2.8)) - hi) < 0.5 && Math.abs(g(Math.sin(a) * (rk + 3.7), Math.cos(a) * (rk + 3.7)) - hi) < 0.5;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 6.2832 + k * 0.11;
+      let ok = true;
+      for (let j = -3; j <= 3 && ok; j++) ok = plain(a + (j / 3) * half * 1.12);
+      if (!ok) continue;
+      s.piece(`throne-tier-${k}${'abc'[(i * 7 + k * 3 + ((i * i) >> 1)) % 3]}`, T(0, lo, 0, 0, a, 0), () => {
+        // the floor and the face it draws: the tread from this wall to the next, and the riser under its lip
+        for (let j = 0; j < 2; j++) {
+          const a0 = a - half + j * half, a1 = a0 + half;
+          s.col.quad(P(rf - 0.13, a0, top), P(rf - 0.13, a1, top), P(rf + 6.4, a1, top), P(rf + 6.4, a0, top), 0xffffff, true);
+          s.col.quad(P(rf, a0, lo - 0.4), P(rf, a1, lo - 0.4), P(rf, a1, top), P(rf, a0, top), 0xffffff, true);
+        }
+      });
+    }
+  }
 }
 
 export function keep(g: G): Site {
@@ -190,29 +230,42 @@ export function bonefields(g: G): Site {
   const at = (t: number, side = 0, up = 0) => { const x = O.x + ax * t + az * side, z = O.z + az * t - ax * side; return V(x, g(x, z) + up, z); };
   const spine: THREE.Vector3[] = [];
   for (let t = -24; t <= 44; t += 6) spine.push(at(t, Math.sin(t * 0.12) * 1.5, 7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5));
+  const yaw = Math.atan2(-ax, -az), K = kit(s);
+  if (hasKit('bone-vertebra')) {
+    // the spine bone by bone: each vertebra a waisted drum with its blade raked toward the tail, smaller down the tail
+    for (let t = -24; t <= 44; t += 2.45) { const p = at(t, Math.sin(t * 0.12) * 1.5, 7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5), k = 1.18 - 0.66 * ((t + 24) / 68); K('bone-vertebra', T(p.x, p.y, p.z, Math.sin(t * 1.7) * 0.05, yaw + Math.sin(t * 0.9) * 0.06, Math.sin(t * 2.3) * 0.07, k, k, 1.25 * k), () => {}); }
+  } else {
   s.b.tube(spine, 1.0, 0.35, 6, BONE, { jitter: 0.06 });
   for (let t = -24; t <= 44; t += 3) { const p = at(t, Math.sin(t * 0.12) * 1.5, 7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5 + 0.7); s.b.cone(0.4, 1.5 - Math.max(0, t) * 0.02, 4, BONE2, T(p.x, p.y, p.z, 0, 0, 0)); }
+  }
   // ribs: arches you walk under
   for (let i = 0; i < 9; i++) {
     const t = -18 + i * 4.6, w = 9.5 - Math.abs(i - 3.5) * 1.0, top = at(t, Math.sin(t * 0.12) * 1.5, 7.3 - Math.abs(t - 6) * 0.07);
     for (const sd of [1, -1]) {
       const foot = at(t + 1.2, sd * w, -0.6), mid = at(t + 0.6, sd * w * 1.05, 4.6), sh = at(t, sd * w * 0.5, 7.6);
-      s.b.tube([top, sh, mid, foot], 0.5, 0.2, 5, (p) => mixc(BONE, BONE2, Math.max(0, Math.min(1, 1 - (p.y - foot.y) / 8))), { jitter: 0.06 });
-      s.solidCyl(0.55, 3.2, T(foot.x, foot.y, foot.z), 5);
+      // (the kit's rib arches 8 m out along its +x and comes down 8.5 m: stretched to this rib's reach and drop)
+      const dx = foot.x - top.x, dz = foot.z - top.z;
+      K('bone-rib', T(top.x, top.y + 0.1, top.z, 0, Math.atan2(-dz, dx), 0, Math.hypot(dx, dz) / 8.0, (top.y + 0.1 - foot.y) / 8.5, 1.3), () => {
+        s.b.tube([top, sh, mid, foot], 0.5, 0.2, 5, (p) => mixc(BONE, BONE2, Math.max(0, Math.min(1, 1 - (p.y - foot.y) / 8))), { jitter: 0.06 });
+        s.solidCyl(0.55, 3.2, T(foot.x, foot.y, foot.z), 5);
+      });
     }
   }
   // skull
-  const sk = at(-33, 0, 0), yaw = Math.atan2(-ax, -az);
+  const sk = at(-33, 0, 0);
   const SM = T(sk.x, sk.y, sk.z, 0, yaw, 0);
+  K('deep-skull', SM, () => {
   s.b.ico(1, 1, (p) => mixc(BONE, BONE2, p.y < 0 ? 0.5 : 0), SM.clone().multiply(T(0, 4.2, 0, 0.1, 0, 0, 5.2, 4.2, 7)), { jitter: 0.06, wobble: 0.06 });
   s.b.box(6.4, 2.6, 6.5, BONE, SM.clone().multiply(T(0, 2.3, 6.5, 0.12, 0, 0)), { jitter: 0.06 });
   s.b.box(5.8, 1.0, 7.5, BONE2, SM.clone().multiply(T(0, 0.5, 5.6, -0.1, 0, 0)), { jitter: 0.06 });
-  for (const sx of [1, -1]) { s.b.ico(1.25, 1, 0x1a1a34, SM.clone().multiply(T(sx * 3.3, 4.6, 3.2, 0, 0, 0, 1, 1.1, 1.3))); s.b.octa(0.45, glowc(0x9fe8ff, 1.2), SM.clone().multiply(T(sx * 3.5, 4.6, 3.5))); s.b.cone(0.9, 5.5, 5, BONE, SM.clone().multiply(T(sx * 3.2, 7.4, -2.5, -0.7, 0, sx * -0.35)), { jitter: 0.06 }); }
+  for (const sx of [1, -1]) { s.b.ico(1.25, 1, 0x1a1a34, SM.clone().multiply(T(sx * 3.3, 4.6, 3.2, 0, 0, 0, 1, 1.1, 1.3))); s.b.cone(0.9, 5.5, 5, BONE, SM.clone().multiply(T(sx * 3.2, 7.4, -2.5, -0.7, 0, sx * -0.35)), { jitter: 0.06 }); }
   for (let i = 0; i < 7; i++) for (const sx of [1, -1]) s.b.cone(0.38, 1.5, 4, 0xfff8ea, SM.clone().multiply(T(sx * 2.7, 1.3, 3.6 + i * 0.95, Math.PI, 0, 0)));
   s.solidCyl(5.2, 8, SM, 8); s.solid(6, 3.5, 7, SM.clone().multiply(T(0, 1.7, 6.5)));
+  });
+  for (const sx of [1, -1]) s.b.octa(0.45, glowc(0x9fe8ff, 1.2), SM.clone().multiply(T(sx * 3.4, 4.5, 3.3)));
   const eye = V(0, 4.6, 3.6).applyMatrix4(SM); s.light(eye.x, eye.y, eye.z, 0x9fe8ff, 16, true);
   // scattered vertebrae and lesser bones, with glow-moss lamps between them
-  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 }); else s.b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 }); }
+  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) K('bone-long', T(p.x, p.y - 0.08, p.z, 0, i * 1.3, 0.04, 1 + (i % 4) * 0.12), () => s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 })); else K('bone-vertebra', T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1), () => s.b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 })); }
   for (let i = 0; i < 7; i++) {
     const p = at(-14 + i * 8.5, (i % 2 ? 1 : -1) * 4.5, 0);
     // under the ribs the Glimmerfolk keep candles: warm flames on bone-pale posts, each with its pool (warm against the sea's cyan)
@@ -317,16 +370,20 @@ export function palace(g: G): Site {
 function beacon(s: Site, x: number, z: number, g: G, tint: number): void {
   const y0 = g(x, z);
   // under the cel look the floor is pale sandstone and the posts timber: surfaces a warm lamp can show itself on
+  // (kit: a sandstone plinth, bound timber posts braced to crossed beams, a swept roof of tile courses)
+  const pav = hasKit('falls-pavilion');
+  s.piece('falls-pavilion', T(x, y0, z), () => {
   s.b.cyl(4.2, 4.8, 0.5, 8, LOOK_NEW ? 0xcdbb9c : 0x5a5a9a, T(x, y0 - 0.3, z), { jitter: 0.06 }); s.solidCyl(4.2, 0.5, T(x, y0 - 0.32, z), 8);
   for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; s.column(7, 0.5, T(x + Math.sin(a) * 3.3, y0 + 0.15, z + Math.cos(a) * 3.3), LOOK_NEW ? 0x9a7252 : 0x6c6cb0, false); }
   s.b.cyl(4.6, 4.8, 0.5, 8, 0x5a5a9a, T(x, y0 + 7.5, z), { jitter: 0.06 });
   s.roofCone(4.9, 3.4, T(x, y0 + 7.9, z), 0x4a4a92, 8);
+  });
   s.b.octa(0.5, glowc(tint, 0.8), T(x, y0 + 11.6, z, 0, 0, 0, 1, 1.7, 1));
   if (LOOK_NEW) {
     // the pavilion keeps a small lamp of its own under the roof: its warm floor is what the eye finds in all the blue
     hangLantern(s, x, y0 + 7.5, z, y0 + 5.4, 0xffb45a, 1.2);
     s.light(x, y0 + 3.0, z, 0xffb45a, 12, true);
-    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, px = x + Math.sin(a) * 3.3, pz = z + Math.cos(a) * 3.3; s.b.cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 1.5, pz)).cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 5.8, pz)); }
+    if (!pav) for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, px = x + Math.sin(a) * 3.3, pz = z + Math.cos(a) * 3.3; s.b.cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 1.5, pz)).cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 5.8, pz)); }
   }
   for (let i = 0; i < 4; i++) { const a = i * 1.5708; s.crystalLamp(T(x + Math.sin(a) * 6.5, g(x + Math.sin(a) * 6.5, z + Math.cos(a) * 6.5) - 0.1, z + Math.cos(a) * 6.5), tint, 0.9); }
 }
@@ -446,7 +503,10 @@ export function fallsPools(g: G): Site {
   const s = new Site('falls', 411);
   for (const [x, z, r] of DEEP_FALLS) {
     const gy = g(x, z), R = r * 2.6;
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + x, k = 0.8 + ((i * 7) % 5) * 0.16; s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(x + Math.sin(a) * R, gy + 0.1, z + Math.cos(a) * R, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }); }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + x, k = 0.8 + ((i * 7) % 5) * 0.16, px = x + Math.sin(a) * R, pz = z + Math.cos(a) * R;
+      // (kit: bedded, split boulders from the rock library, tinted the Deep's stone)
+      s.piece(['boulder-a', 'boulder-b', 'boulder-c'][i % 3], T(px, g(px, pz) - 0.25 * k, pz, 0, a * 2, 0, [1.15, 0.92, 1.85][i % 3] * k), () => s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(px, gy + 0.1, pz, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }), i % 2 ? 0x56569a : 0x6a6ab0);
+    }
     s.b.cyl(R * 0.96, R * 0.96, 0.1, 10, glowc(0x7fe8ff, 0.55), T(x, gy + 0.32, z));
     // a basin lights its own rim, not the whole plateau (r 20 washed path, pavilion and wall into one blue)
     s.light(x, gy + 2, z, 0x7fe8ff, LOOK_NEW ? 9 : 20, true);
