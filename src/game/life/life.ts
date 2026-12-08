@@ -17,6 +17,11 @@ import { SailorView } from './sailorView';
 import { Folk, ROUNDS, type FolkState, type V2 } from './rounds';
 import { DAY_FRACTION } from '../../world/env';
 import { Signal } from './signal';
+import { FittingsView } from './fittingsView';
+import { fitOf } from '../../sim/progress/economy';
+import { BOAT_TUNING } from '../boat';
+import { fittingById } from '../../data/fittings';
+import type { ItemId } from '../../data/items';
 import { SUMMON, callsSailors, endBanner, flagsFor, holdsSailor, siteOf, type HapSite } from './calls';
 
 /** the name people use for where a point is: the smallest named place around it, or the nearest */
@@ -39,6 +44,7 @@ export class Life {
   readonly folk: Folk;
   readonly signal: Signal;
   readonly clock: HapClock;
+  readonly fittings: FittingsView;
   /** the happening that is calling, and the sailor it holds */
   private hap: { site: HapSite; captive: string | null } | null = null;
   /** everyone who may speak: the sailors first, then the folk */
@@ -75,6 +81,8 @@ export class Life {
     this.signal = new Signal(g.vfx);
     g.gfx.scene.add(this.signal.mesh);
     this.clock = new HapClock({ ui: root, hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine') });
+    // the Sandpiper's fittings: her handling, and what shows on her
+    this.fittings = new FittingsView(g.boatView.root);
     this.folk = new Folk(ROUNDS, g.quests.npcs.map((n) => n.id), (a, b) => this.blocked(a, b));
     this.listen();
     g.onStep.push((dt) => this.step(dt));
@@ -102,6 +110,9 @@ export class Life {
       d.heard({ topic: 'rare', x: en.pos.x, z: en.pos.z, vars: { rare, place }, news: `a shiny ${rare} was seen by ${place}`, once: 'rare:' + e.id }, this.now);
     });
     bus.on('happening:start', () => this.hapStart());
+    // the boat is ready: Nana has two first fittings, one of them is worth buying before the first sail
+    bus.on('quest:complete', (e) => { if (e.id === 'mq02_boat') this.hud.toast('Nana sells two fittings for the Sandpiper. Pick one before you sail.', 'info'); });
+    bus.on('item:gain', (e) => { if (fittingById(e.id)) d.heard({ topic: 'fitted', vars: { item: itemById(e.id)?.name ?? 'a fitting' } }, this.now); });
     bus.on('happening:end', (e) => this.hapEnd(e.id, e.success));
     // the ledger: loot and sand dollars
     bus.on('item:gain', (e) => { const it = itemById(e.id); if (it) d.note(`${it.name}${e.count > 1 ? ` ×${e.count}` : ''}`, 'loot', this.now); });
@@ -248,6 +259,15 @@ export class Life {
   /** the sailors' clock runs with the world's (it stops when the world is paused) */
   private step(dt: number): void {
     const g = this.g, p = g.player.pos;
+    // the boat handles as her fittings say (the broad sail's own top speed in src/game/boat.ts is
+    // folded in, so each sail tier is +15% over the bare boat)
+    const b = g.systems.boat, has = (id: string) => g.progress.has(id as ItemId);
+    if (b) {
+      const f = fitOf(has);
+      f.speed *= BOAT_TUNING.top / (b.bigSail ? BOAT_TUNING.topBigSail : BOAT_TUNING.top);
+      b.fit = f;
+    }
+    this.fittings.update(has);
     this.stepFolk(dt);
     this.sailors.step(dt, { hx: p.x, hz: p.z, night: g.world.env.isNight, time: g.time });
     for (const e of this.sailors.events.splice(0)) {

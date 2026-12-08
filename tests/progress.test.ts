@@ -418,7 +418,7 @@ describe('shops', () => {
     const { p } = rig();
     for (const id of ['camp', 'port_general', 'port_boat', 'stiltwick', 'lanternroot', 'forge']) expect(p.shop(id).length).toBeGreaterThan(0);
     expect(p.shop('nope')).toEqual([]);
-    expect(p.shop('forge').map((e) => e.id)).toEqual(['charmEmber']);
+    expect(p.shop('forge').map((e) => e.id)).toEqual(['charmEmber', 'hullStorm']);
     const camp = p.shop('camp');
     expect(camp[0]).toMatchObject({ id: 'coconut', owned: true, canAfford: false });
     expect(p.buy('camp', 0)).toBe(false);

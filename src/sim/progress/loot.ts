@@ -3,6 +3,7 @@
 import type { ItemId } from '../../data/items';
 import type { EnemyId } from '../../data/roster';
 import { CHARM_DUP_DOLLARS, VALUE, kindOf, type CharmId } from './tables';
+import { dollarCurve } from '../../data/balance';
 
 /** [item, chance 0..1, min count, max count] */
 export type LootRoll = readonly [ItemId, number, number?, number?];
@@ -17,8 +18,7 @@ export interface LootTable {
   first?: { dollars: number; items: readonly { id: ItemId; count: number }[] };
 }
 
-/** Sand dollars a normal enemy of a level drops before multipliers (about 2 at L2, 12 at L18). */
-export const dollarCurve = (level: number) => 1 + 0.6 * level;
+export { dollarCurve } from '../../data/balance';
 
 export const DOLLAR_MULT = { rare: 4, elite: 6, boss: 10 } as const;
 

@@ -95,6 +95,8 @@ export class Boat implements Mount {
   /** in the air off a swell crest (or falling into a hole) */
   airborne = false;
   bigSail = false;
+  /** handling from the Sandpiper's fittings (src/data/fittings.ts); 1 = as built */
+  fit = { speed: 1, turn: 1, grip: 1, accel: 1, boost: 1 };
   /** the game allows sailing into holes (the Maelstrom descent); otherwise their rims block like shallows */
   allowHoles = false;
   /** held by something else (the diving bell): step() leaves pos and yaw alone and levels the hull */
@@ -267,7 +269,8 @@ export class Boat implements Mount {
     const S = this.world.sea;
     const throttle = clamp(I.throttle || 0, -1, 1), steer = clamp(I.steer || 0, -1, 1);
     const boost = !!I.boost && throttle > 0;
-    const top = (this.bigSail ? B.topBigSail : B.top) * (boost ? B.boostMult : 1);
+    const F = this.fit;
+    const top = (this.bigSail ? B.topBigSail : B.top) * F.speed * (boost ? B.boostMult * F.boost : 1);
     this.hopCd -= dt;
     this.bonus = Math.max(0, this.bonus - 0.6 * dt);
 
@@ -278,7 +281,7 @@ export class Boat implements Mount {
       const d = (B.dragK + B.dragV * Math.abs(sp)) * dt;
       sp = Math.abs(sp) <= d ? 0 : sp - Math.sign(sp) * d;
     } else if (sp < target) {
-      sp = Math.min(target, sp + (sp < 0 ? B.reverseAccel + B.brake : B.accel * (boost ? 1.6 : 1)) * dt);
+      sp = Math.min(target, sp + (sp < 0 ? B.reverseAccel + B.brake : B.accel * F.accel * (boost ? 1.6 : 1)) * dt);
     } else if (sp > target) {
       sp = Math.max(target, sp - (sp > 0 ? Math.max(B.brake, (B.dragK + B.dragV * sp)) : B.reverseAccel) * dt);
     }
@@ -288,7 +291,7 @@ export class Boat implements Mount {
 
     // ---- steering: scaled by speed, reversed when backing
     const as = Math.abs(sp);
-    let rate = B.turn * (0.3 + 0.7 * clamp(as / 6, 0, 1)) * (1 - 0.25 * clamp((as - 10) / 7, 0, 1));
+    let rate = B.turn * F.turn * (0.3 + 0.7 * clamp(as / 6, 0, 1)) * (1 - 0.25 * clamp((as - 10) / 7, 0, 1));
     if (sp < -0.1) rate = -rate;
     let wantRate = -steer * rate; // steer > 0 turns right (yaw decreases)
     if (I.pivot) wantRate = -steer * Math.max(Math.abs(rate), B.pivotTurn);
@@ -298,7 +301,7 @@ export class Boat implements Mount {
     // ---- hull velocity follows the heading with a little drift
     const newYaw = wrapPi(this.yaw + this.yawRate * dt);
     const fx = Math.sin(newYaw), fz = Math.cos(newYaw);
-    const k = Math.min(1, (this.airborne ? 0.3 : B.grip) * dt);
+    const k = Math.min(1, (this.airborne ? 0.3 : B.grip * F.grip) * dt);
     this.vel.x += (fx * eff - this.vel.x) * k;
     this.vel.z += (fz * eff - this.vel.z) * k;
     const mx = (this.vel.x + this.externalVel.x) * dt, mz = (this.vel.z + this.externalVel.z) * dt;

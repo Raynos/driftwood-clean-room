@@ -13,6 +13,8 @@ import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
 import { escTop, type EscTop } from './frames';
+import { fittingDelta } from '../sim/progress/economy';
+import { BOAT_TUNING } from '../game/boat';
 
 type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -266,12 +268,31 @@ export class Panels {
 
   private renderShop(): void {
     const g = this.g, P = g.progress as Progress;
-    const { body } = this.frame('', [['Buy', 'ui-dollar'], ['Sell', 'ui-bag']], true);
+    // Buy, then Fittings for the Sandpiper (each with what it changes), then Sell
+    const all = P.shop(this.shopId), isFit = (id: ItemId) => itemById(id)?.kind === 'boat';
+    const tabs: [string, string][] = [];
+    if (!all.length || all.some((e) => !isFit(e.id))) tabs.push(['Buy', 'ui-dollar']);
+    if (all.some((e) => isFit(e.id))) tabs.push(['Fittings', 'ui-sail']);
+    tabs.push(['Sell', 'ui-bag']);
+    if (this.tab >= tabs.length) this.tab = 0;
+    const tab = tabs[this.tab][0];
+    const { body } = this.frame('', tabs, true);
     const sc = h('scroll', '', body); sc.dataset.scroll = '';
-    if (this.tab === 0) {
-      const list = P.shop(this.shopId);
+    if (tab === 'Fittings') {
+      all.forEach((e, i) => {
+        if (!isFit(e.id)) return;
+        const it = itemById(e.id)!, need = e.requires ? itemById(e.requires)?.name ?? e.requires : '';
+        const lines = fittingDelta(e.id, (id) => P.has(id as ItemId), BOAT_TUNING.top);
+        const r = h(`row fit${e.owned ? ' dim' : ''}`, `<div class="tile boat" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}</b><span>${esc(it.desc)}</span>${e.owned ? '' : `<span class="dl">${lines.map(esc).join('<br>')}</span>`}${need && !e.owned ? `<span class="nd">Needs ${esc(need)}</span>` : ''}</div><div class="rr"></div>`, sc);
+        const rr = r.querySelector('.rr') as HTMLElement;
+        if (e.owned) rr.textContent = 'Fitted';
+        else { const b = h(`sbtn${e.canAfford && !e.requires ? '' : ' off'}`, String(e.price), rr); onTap(b, () => { if (P.buy(this.shopId, i)) this.render(); }); }
+      });
+    } else if (tab === 'Buy') {
+      const list = all;
       if (!list.length) h('muted', 'Nothing for sale today.', sc);
       list.forEach((e, i) => {
+        if (isFit(e.id)) return;
         const it = itemById(e.id)!;
         const sold = e.stock <= 0;
         const r = h(`row${sold ? ' dim' : ''}`, `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}${P.count(e.id) > 0 && it.kind !== 'weapon' && it.kind !== 'key' && it.kind !== 'boat' ? ` <span class="muted" style="display:inline">· have ${P.count(e.id)}</span>` : ''}</b><span>${esc(e.requires ? e.requires : P.effectText(e.id) || it.desc)}</span></div><div class="rr"></div>`, sc);

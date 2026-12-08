@@ -81,3 +81,7 @@
 /* on a phone in portrait the top holds the tracker and the map: sit below them */
 .touch.port .hapclk { top: calc(var(--s, 1) * 160px + env(safe-area-inset-top, 0px)); }
 .talk .hapclk, .menu .hapclk, .cine .hapclk { opacity: 0; }
+
+/* ---- the shop's Fittings tab (src/ui/panels.ts): what each fitting changes */
+.row.fit .dl { display: block; color: #ffd86a; font-weight: 700; margin-top: calc(var(--s, 1) * 2px); }
+.row.fit .nd { display: block; color: #ff9a7a; margin-top: calc(var(--s, 1) * 2px); }

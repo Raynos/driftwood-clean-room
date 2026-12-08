@@ -7,12 +7,12 @@ export type Topic =
   // chatter, chosen when nothing has happened
   | 'banter' | 'sea' | 'fish' | 'fire' | 'shop' | 'fight' | 'deep' | 'lfg' | 'folk' | 'nightTalk'
   // reactions to the world
-  | 'night' | 'dawn' | 'tideLow' | 'tideHigh' | 'storm' | 'stormEnd' | 'rare' | 'hapStart' | 'hapWon' | 'hapLost' | 'caught' | 'freed' | 'sailorDing'
+  | 'night' | 'dawn' | 'tideLow' | 'tideHigh' | 'storm' | 'stormEnd' | 'rare' | 'hapStart' | 'hapWon' | 'hapLost' | 'caught' | 'freed' | 'fitted' | 'sailorDing'
   // reactions to you (these count on the unread badge)
   | 'boss' | 'ding' | 'death' | 'discover' | 'greet' | 'questDone';
 
 /** Topics spoken to the hero: their lines are meant for you. */
-export const TO_YOU: ReadonlySet<Topic> = new Set<Topic>(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon', 'freed']);
+export const TO_YOU: ReadonlySet<Topic> = new Set<Topic>(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon', 'freed', 'fitted']);
 
 export interface LineDef {
   id: string;
@@ -220,6 +220,11 @@ add('freed', [
   'You pulled me out of the surf! I owe you a fish. A big one. With a hat.',
   'Free! My boots are full of sea and I have never been happier. Thank you, castaway!',
   'They let go! You did that! I am buying the chowder at Stiltwick for a week.',
+]);
+add('fitted', [
+  'Is that a {item} on the Sandpiper? She looks proper now.',
+  'Saw your boat at the dock. {item}! Fancy. Race you to the Port.',
+  'Tully says you bought a {item}. He would not stop smiling about it.',
 ]);
 add('sailorDing', [
   'Ding! Level {level}! The sea fears me now. Slightly.',

@@ -3,6 +3,7 @@
 
 import { BOSSES, ROSTER, type EnemyId } from '../../../data/roster';
 import type { BountyDef } from '../types';
+import { purseCap } from '../../progress/economy';
 
 export const BOUNTY_TITLES: Record<EnemyId, string> = {
   // band 1-3
@@ -53,9 +54,10 @@ export const BOUNTY_TITLES: Record<EnemyId, string> = {
   oldHunger: 'Hunger Strike',
 };
 
+/** never more than half a gear piece of the band (src/sim/progress/economy.ts purseCap) */
 function reward(level: number, kind: 'normal' | 'elite' | 'boss'): number {
   const base = 10 + 7 * level;
-  return Math.round(base * (kind === 'boss' ? 5 : kind === 'elite' ? 3 : 1));
+  return Math.min(purseCap(level), Math.round(base * (kind === 'boss' ? 5 : kind === 'elite' ? 3 : 1)));
 }
 
 export const BOUNTIES: BountyDef[] = [

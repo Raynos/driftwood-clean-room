@@ -2,6 +2,8 @@
 // Identity (names, icons, descriptions) lives in src/data/items.ts.
 
 import { ITEMS, type ItemId, type ItemKind, type WeaponId } from '../../data/items';
+import { FITTINGS } from '../../data/fittings';
+import { fittingPrice } from './economy';
 
 export type CharmId = Extract<(typeof ITEMS)[number], { kind: 'charm' }>['id'];
 export type ConsumableId = Extract<(typeof ITEMS)[number], { kind: 'consumable' }>['id'];
@@ -155,10 +157,7 @@ export const VALUE: Partial<Record<ItemId, number>> = {
   grilledFish: 30,
   bubbleweed: 20,
   gingerFizz: 45,
-  // boat fittings
-  bigSail: 400,
-  boatLantern: 700,
-  divingBell: 1500,
+  // boat fittings: priced in minutes of play (src/sim/progress/economy.ts), filled in below
   // charms sold in shops
   charmGull: 350,
   charmKelp: 500,
@@ -174,6 +173,8 @@ export const VALUE: Partial<Record<ItemId, number>> = {
   charmLure: 1000,
   charmCrown: 1500,
 };
+
+for (const f of FITTINGS) VALUE[f.id as ItemId] = fittingPrice(f);
 
 /** Materials only exist to be sold (and for quests). */
 export const MATERIAL_PRICE: Partial<Record<ItemId, number>> = {
@@ -199,19 +200,24 @@ export const CHARM_DUP_DOLLARS = 0.25;
 
 export interface ShopItem { id: ItemId; price?: number; requires?: ItemId }
 
+/** the fittings a shop sells, cheapest first */
+function fittingsAt(shop: string): ShopItem[] {
+  return FITTINGS.filter((f) => f.shop === shop).sort((a, b) => a.level - b.level).map((f) => ({ id: f.id as ItemId, ...(f.requires ? { requires: f.requires as ItemId } : {}) }));
+}
+
 const CONS: ShopItem[] = [{ id: 'coconut' }, { id: 'grilledFish' }, { id: 'bubbleweed' }, { id: 'gingerFizz' }];
 
 export const SHOPS: Record<string, readonly ShopItem[]> = {
   // Nana Koa, Castaway Camp: a little cheaper, no fizz
-  camp: [{ id: 'coconut', price: 12 }, { id: 'grilledFish', price: 25 }, { id: 'bubbleweed', price: 18 }],
+  camp: [{ id: 'coconut', price: 12 }, { id: 'grilledFish', price: 25 }, { id: 'bubbleweed', price: 18 }, ...fittingsAt('camp')],
   // Harbourmaster Odessa, Port Barnacle
   port_general: [...CONS, { id: 'charmGull' }, { id: 'charmShark' }],
   // Tully the boatwright, Port Barnacle
-  port_boat: [{ id: 'bigSail' }, { id: 'boatLantern' }, { id: 'divingBell', requires: 'trident' }],
+  port_boat: fittingsAt('port_boat'),
   // Granny Wren, Stiltwick
   stiltwick: [...CONS, { id: 'charmTurtle' }, { id: 'charmKelp' }],
   // Mote, Lanternroot (Dry Deep)
   lanternroot: [...CONS, { id: 'charmMoon' }, { id: 'charmStorm' }],
   // Smith Brakka, Emberroot Forge
-  forge: [{ id: 'charmEmber' }],
+  forge: [{ id: 'charmEmber' }, ...fittingsAt('forge')],
 };

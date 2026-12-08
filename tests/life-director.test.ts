@@ -103,7 +103,7 @@ describe('the zone channel', () => {
     expect(d.unread).toBe(1);
     d.markRead();
     expect(d.unread).toBe(0);
-    for (const t of TO_YOU) expect(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon', 'freed']).toContain(t);
+    for (const t of TO_YOU) expect(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon', 'freed', 'fitted']).toContain(t);
   });
 
   it('answers a quick reply in 1.2 to 3.5 s, from whoever spoke to the hero', () => {

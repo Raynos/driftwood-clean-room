@@ -2,6 +2,9 @@
 
 export const MAX_LEVEL = 20;
 
+/** Sand dollars a normal enemy of a level drops before multipliers (about 2 at L2, 12 at L18). */
+export const dollarCurve = (level: number) => 1 + 0.6 * level;
+
 /** Player max health before charms. 100 at level 1, 518 at level 20. */
 export const playerMaxHp = (level: number) => 100 + 22 * (level - 1);
 /** Player base attack before weapon multipliers. 10 at level 1, 67 at level 20. */

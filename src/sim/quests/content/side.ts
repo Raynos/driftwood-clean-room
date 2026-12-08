@@ -367,7 +367,7 @@ export const SIDE_QUESTS: QuestDef[] = [
       { text: 'Ring the Last Light bell at night', objectives: [{ kind: 'use', ids: ['bell_lastlight'], night: true, text: 'Ring the bell at night' }] },
       { text: 'Beat 5 Trench Anglers', objectives: [{ kind: 'kill', enemies: ['trenchAngler'], need: 5, text: 'Trench Anglers' }], marker: { place: 'lastlight' } },
     ],
-    rewards: { dollars: 420, items: [{ item: 'gingerFizz', count: 3 }] },
+    rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 3 }] },
     text: {
       offer: [
         "Last Light's bell used to ring every night, so ships knew where the dark water started.",
@@ -401,7 +401,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     requires: { flags: ['ending_seen'] },
     summary: 'Ships in from Stormwatch tell the same story: a rider in the clouds, lightning for a lance. The Gale-Rider only comes out in a storm.',
     steps: [{ text: 'Find a storm at sea and bring down the Gale-Rider', objectives: [{ kind: 'kill', enemies: ['galeRider'], text: 'The Gale-Rider' }], marker: { place: 'stormwatch' } }],
-    rewards: { dollars: 1500, items: [{ item: 'gingerFizz', count: 5 }] },
+    rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 5 }, { item: 'pearl', count: 5 }] },
     text: {
       offer: [
         'Ships in from Stormwatch tell the same story. A rider in the clouds. Lightning for a lance.',
@@ -426,7 +426,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         { kind: 'kill', enemies: ['hollowMother'], text: 'Mother of Lures' },
       ],
     }],
-    rewards: { dollars: 2500, items: [{ item: 'gingerFizz', count: 5 }, { item: 'pearl', count: 10 }] },
+    rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 5 }, { item: 'pearl', count: 10 }] },
     text: {
       offer: [
         "The sea is crowned, but old things echo. Rustjaw, Scuttle, Maw, the Warden... they've come back. As echoes.",

@@ -368,7 +368,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       { text: 'Set the three shards in the Throne', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Crown the tide' }] },
       { text: 'Beat Old Hunger, the Tide-Eater', objectives: [{ kind: 'kill', enemies: ['oldHunger'], text: 'Old Hunger' }], marker: { ia: 'throne_tides' } },
     ],
-    rewards: { dollars: 1000, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame'] },
+    rewards: { dollars: 400, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame'] },
     doneToast: 'The tide is crowned. The sea will hold. Driftwood Isle is safe.',
     text: {},
   },
