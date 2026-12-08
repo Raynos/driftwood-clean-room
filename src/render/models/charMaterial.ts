@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { toonMaterial } from '../toon';
+import { inkOwnLine } from '../ink';
 import { CELL, FACE, FACE_ROWS } from './face';
 
 export interface FaceUniforms {
@@ -170,7 +171,9 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
       .replace('#include <common>', `#include <common>\n${PARS_F}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FACE_F}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_F}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`)
+      // the body carries its own ink hull to 16 m: the world's line (ink.ts) leaves it alone inside that
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(16)}`);
   };
   return m;
 }
@@ -186,6 +189,7 @@ export function outlineMaterial(): THREE.MeshBasicMaterial {
     // no line round what is marked above 1 in the face mask (the nose: the face paints its own)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aChar;').replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
       transformed += normalize(normal) * (0.0072 * step(aChar.z, 1.5));`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(16)}`);
   };
   return hull;
 }
