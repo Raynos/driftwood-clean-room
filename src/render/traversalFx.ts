@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Traversal } from '../game/traversal';
 import type { GameWorld } from '../world/world';
 import { Builder, T, mixc } from './geo';
+import { hasKit, placeKit, type KitPlace } from './kit/pieces';
 import { glowc } from './models/flora';
 import { WOOD } from './models/kit';
 import { toonMaterial } from './toon';
@@ -39,7 +40,7 @@ export class TraversalFx {
       mesh.position.set(v.x, v.y0 + hh / 2, v.z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
     }
-    const st = new Builder(81);
+    const st = new Builder(81), kit: KitPlace[] = [];
     for (const v of trav.vents) {
       // a cracked chimney of black rock with a glowing throat
       st.lathe([[v.r * 1.7, -1.2], [v.r * 1.45, 0.25], [v.r * 1.05, 0.7], [v.r * 0.8, 0.5], [v.r * 0.7, -0.6]], 7, (p) => (Math.hypot(p.x - v.x, p.z - v.z) < v.r * 0.95 ? glowc(0xff6a2a, 1.2) : mixc(0x2a2228, 0x4a3838, Math.random())), T(v.x, v.y0, v.z), { jitter: 0.12 });
@@ -59,7 +60,14 @@ export class TraversalFx {
         if (gy > p.y - 3.2) continue;
         const side = i % 4 === 1 ? 1 : -1, q = pts[i + 1], tx = q.x - p.x, tz = q.z - p.z, tl = Math.hypot(tx, tz) || 1, nx = (-tz / tl) * side, nz = (tx / tl) * side;
         const foot = Math.max(gy, -6) - 0.4;
-        st.tube([V(p.x, p.y - 0.2, p.z), V(p.x + nx * 1.5, p.y - 0.9, p.z + nz * 1.5), V(p.x + nx * 2.4, (p.y + foot) / 2, p.z + nz * 2.4), V(p.x + nx * 2.7, foot, p.z + nz * 2.7)], 0.24, 0.13, 5, 0x8a5c3c, { jitter: 0.06 });
+        // a timber trestle under the root when the Blender kit is loaded (render/kit/pieces.ts): the arch out of a
+        // rope saddle and a leg stretched to the bed; a living prop root without it
+        const arch = i % 4 === 1 ? 'root-arch-lantern' : 'root-arch', top = p.y - 0.2, leg = top - 2.7 - foot;
+        if (hasKit(arch) && hasKit('root-leg') && leg > 0) {
+          const X = V(nx, 0, nz), Y = V(0, 1, 0), Z = V(-nz, 0, nx);
+          kit.push({ name: arch, m: new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(p.x, top, p.z) });
+          kit.push({ name: 'root-leg', m: new THREE.Matrix4().makeBasis(X, Y.clone().multiplyScalar(leg), Z).setPosition(p.x + nx * 2.7, top - 2.7, p.z + nz * 2.7) });
+        } else st.tube([V(p.x, p.y - 0.2, p.z), V(p.x + nx * 1.5, p.y - 0.9, p.z + nz * 1.5), V(p.x + nx * 2.4, (p.y + foot) / 2, p.z + nz * 2.4), V(p.x + nx * 2.7, foot, p.z + nz * 2.7)], 0.24, 0.13, 5, 0x8a5c3c, { jitter: 0.06 });
         if (Math.hypot(p.x - l.path[l.path.length - 1].x, p.z - l.path[l.path.length - 1].z) > 7) st.ico(0.75, 0, (c) => mixc(0x4f9a52, 0x8ad86a, c.y - p.y), T(p.x - nx * 0.2, p.y + 0.75, p.z - nz * 0.2, 0, i, 0, 1.25, 0.6, 1.25), { jitter: 0.1 });
       }
       for (let i = 2; i < pts.length - 1; i += 3) {
@@ -100,7 +108,7 @@ export class TraversalFx {
         st.quad(V(a.x + 0.7, a.y + 0.7, a.z), V(a.x + 0.7, a.y + 0.2, a.z), V(a.x + 1.8, a.y + 0.45, a.z + 0.2), V(a.x + 1.8, a.y + 0.6, a.z + 0.2), 0xd9483a, true);
       }
     }
-    const stat = new THREE.Mesh(st.build(), mat);
+    const stat = new THREE.Mesh(placeKit(st.build(), kit), mat);
     stat.castShadow = true;
     this.group.add(stat);
 

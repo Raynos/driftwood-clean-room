@@ -13,13 +13,14 @@ function nodes(path: string): Map<string, { tris: number }> {
   return new Map(doc.nodes.map((n: { name: string; extras?: { tris: number } }) => [n.name, { tris: n.extras?.tris ?? 0 }]));
 }
 
-const SETS = { camp: ['src/render/sites.ts'] };
+// where each set's pieces are placed: `K('name'` in a site, or a quoted name beside hasKit in other builders
+const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'] };
 
 describe('kit pieces', () => {
   for (const [set, files] of Object.entries(SETS)) {
     const desk = nodes(`public/models/kit/${set}.glb`), phone = nodes(`public/models/kit/${set}.phone.glb`);
     const asked = new Set<string>();
-    for (const f of files) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'/g)) asked.add(m[1]);
+    for (const f of files) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'|hasKit\('([a-z0-9-]+)'|\? '(root-[a-z0-9-]+)' : '(root-[a-z0-9-]+)'/g)) for (const n of m.slice(1)) if (n) asked.add(n);
     it(`${set}: every piece placed is built for both tiers`, () => {
       expect(asked.size).toBeGreaterThan(0);
       for (const name of asked) {
@@ -33,6 +34,7 @@ describe('kit pieces', () => {
         expect(d.tris, name).toBeGreaterThan(100);
         expect(d.tris, name).toBeLessThanOrEqual(name.endsWith('-hut') || name.endsWith('-dock') ? 18000 : 4000);
         expect(p.tris, name).toBeLessThanOrEqual(d.tris);
+        expect(p.tris, `${name} on the phone`).toBeLessThanOrEqual(5000);
       }
     });
   }

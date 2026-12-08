@@ -73,6 +73,8 @@ class Piece:
         self.floor = True
         self.ao_dist = 0.6
         self.grime = (0.35, 0.18)
+        # the phone's level drops bevels narrower than this (a board's edge reads at phone size without one)
+        self.lod_bevel = 0.016
 
     # -------------------------------------------------------------- plumbing
     @property
@@ -147,7 +149,7 @@ class Piece:
 
     def _bevel(self, bm, off, size, seg=None, edges=None):
         off = min(off, size * 0.3)
-        if off < 0.003:
+        if off < 0.003 or (self.lod and off < self.lod_bevel):
             return []
         if seg is None:
             seg = 1 if (self.lod or off < 0.025) else 2
@@ -286,6 +288,36 @@ class Piece:
             f[lay] = zc % 2 if twist else 0
         return self.add_bm(bm, None, [mat, mat + '_b'] if twist else [mat])
 
+    def timber(self, pts, w, t, normal, mat='wood_b', chamfer=0.022):
+        """a bent timber swept along points: a w x t section with chamfered corners (the chamfers lit as bevels),
+        its t side facing `normal(i)` (a vector per point), end grain on both cut ends"""
+        P = [Vector(p) for p in pts]
+        c = min(chamfer, w * 0.3, t * 0.3)
+        sec = [(w / 2 - c, t / 2), (w / 2, t / 2 - c), (w / 2, -t / 2 + c), (w / 2 - c, -t / 2),
+               (-w / 2 + c, -t / 2), (-w / 2, -t / 2 + c), (-w / 2, t / 2 - c), (-w / 2 + c, t / 2)]
+        bev_seg = {0, 2, 4, 6}  # the section edges 0-1, 2-3, 4-5, 6-7 are the chamfers
+        bm = bmesh.new()
+        rings = []
+        for i, p in enumerate(P):
+            tg = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            nrm = Vector(normal(i))
+            nrm = (nrm - tg * nrm.dot(tg)).normalized()
+            bn = tg.cross(nrm)
+            rings.append([bm.verts.new(p + bn * x + nrm * y) for x, y in sec])
+        lay = bm.faces.layers.int.new('end')
+        bevs = []
+        for A, B in zip(rings, rings[1:]):
+            for k in range(8):
+                l = (k + 1) % 8
+                f = bm.faces.new((A[k], A[l], B[l], B[k]))
+                if k in bev_seg:
+                    bevs.append(f)
+        for ring, rev in ((rings[0], True), (rings[-1], False)):
+            f = bm.faces.new(list(reversed(ring)) if rev else ring)
+            f[lay] = 1
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.add_bm(bm, None, mat, 0.0, bevs)
+
     def rope(self, a, b, sag=0.15, r=0.02, mat='rope'):
         a, b = Vector(a), Vector(b)
         k = 6
@@ -372,9 +404,22 @@ def deck_boards(P, w, d, z, n=None, t=0.07, gap=0.025, mat='wood', along_y=True,
     return n
 
 
-def thatch_slope(P, top, bottom, width, rows, thick=0.12, mat='thatch'):
-    """a roof slope of thatch from `bottom` (the eave line's centre) up to `top` (the ridge's centre): rows laid
-    from the eave up, each a course whose hem bulges round and hangs ragged over the course below"""
+# thatch: tuned by Lane A's pass if wanted; every number that shapes a roof is here
+THATCH = {
+    'strand': 0.075,       # column width across the roof, desktop (m)
+    'strand_lod': 0.2,     # the phone's
+    'tuft': (0.04, 0.17),  # how far a tuft hangs below the course's hem (m), random in this range
+    'overlap': 1.75,       # a course's length up the slope, in course steps (above 1: it lies under the next)
+    'eave_k': 1.6,         # the eave course: this much thicker, and it overhangs by `eave_out`
+    'eave_out': 0.22,
+    'streak': 0.14,        # share of strands drawn a lighter straw
+}
+
+
+def thatch_slope(P, top, bottom, width, rows, thick=0.14, mat='thatch'):
+    """a roof slope of thatch from `bottom` (the eave line's centre) up to `top` (the ridge's centre): courses
+    laid from the eave up, each one overlapping the next, its hem a ragged fringe of tufts; the eave course
+    thicker and overhanging"""
     top, bottom = Vector(top), Vector(bottom)
     up = (top - bottom)
     L = up.length
@@ -384,49 +429,54 @@ def thatch_slope(P, top, bottom, width, rows, thick=0.12, mat='thatch'):
     if out.z < 0:
         out = -out
     step = L / rows
-    cols = max(8, round(width / (0.09 if not P.lod else 0.2)))
-    chunk = 4 if not P.lod else 2
+    cols = max(8, round(width / (THATCH['strand_lod'] if P.lod else THATCH['strand'])))
     for r in range(rows):
-        foot = bottom + upn * (step * r) + out * (thick * 0.55 * r / rows)
-        ln = min(step * 1.7, L - step * r + 0.05)
-        _course(P, foot, upn, side, out, width, ln, thick, cols, chunk, r, mat)
+        eave = r == 0
+        foot = bottom + upn * (step * r - (THATCH['eave_out'] if eave else 0)) + out * (thick * 0.6 * r / rows)
+        ln = min(step * THATCH['overlap'], L - step * r + 0.05) + (THATCH['eave_out'] if eave else 0)
+        _course(P, foot, upn, side, out, width + (0.12 if eave else 0), ln, thick * (THATCH['eave_k'] if eave else 1), cols, r, mat)
     return P
 
 
-def _course(P, foot, upn, side, out, width, ln, th, cols, chunk, row, mat):
-    """one course of thatch: across `width`, from its hem at `foot` up the slope `ln`; the hem is a rounded lip
-    `th` thick with a ragged edge, thinning to nothing up the slope"""
-    # (along the slope, out of the roof) profile: under the hem, the hem's round, then the thinning back
-    prof = [(0.0, 0.0), (-0.02, 0.55), (0.06, 1.0), (0.32, 0.62), (ln, 0.05)]
+def _course(P, foot, upn, side, out, width, ln, th, cols, row, mat):
+    """one course of thatch, one piece across `width`: from its hem at `foot` up the slope `ln`. Across, the
+    straw runs in strands (alternately proud, a few streaked lighter or darker); along, the profile is the
+    underside, the hem's face ending in a tuft of uneven length, then the back thinning up the slope"""
     rnd = P.rng
-    names = [mat, mat, mat + '_alt', mat, mat + '_dark']
-    for c0 in range(0, cols, chunk):
-        c1 = min(cols, c0 + chunk)
-        bm = bmesh.new()
-        grid = []
-        for c in range(c0, c1 + 1):
-            u = -width / 2 + width * c / cols
-            rag = (rnd.random() - 0.5) * 0.1 + 0.03 * math.sin(c * 1.7 + row * 2.1)
-            ridge = (0.22 if c % 2 else -0.12) if not P.lod else 0.0
-            col = []
-            for (a, k) in prof:
-                y = a + (rag if a < 0.2 else rag * 0.3)
-                col.append(bm.verts.new((u, y, k * th * (1 + ridge * min(1.0, k * 1.5)))))
-            grid.append(col)
-        for i in range(len(grid) - 1):
-            for j in range(len(prof) - 1):
-                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
-        # close the sides of the chunk so a gap between chunks shows straw, not a hole
-        for g, rev in ((grid[0], True), (grid[-1], False)):
-            vs = list(reversed(g)) if rev else g
-            try:
-                bm.faces.new(vs)
-            except ValueError:
-                pass
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        R = Matrix((side, upn, out)).transposed().to_4x4()
-        R.translation = foot
-        P.add_bm(bm, R, names[rnd.randrange(len(names))])
+    names = [mat, mat + '_alt', mat + '_dark']
+    # (along the slope, thickness fraction, band): band 0 underside, 1 the hem's face, 2 the back
+    prof = [(0.14, 0.0, 0), (None, 0.35, 1), (0.05, 1.0, 2), (0.45, 0.7, 2), (ln, 0.06, 2)]
+    if P.lod:
+        prof.pop(3)
+    bm = bmesh.new()
+    ml = bm.faces.layers.int.new('mat')
+    grid = []
+    streak = []
+    for c in range(cols + 1):
+        u = -width / 2 + width * c / cols
+        lo, hi = THATCH['tuft']
+        tuft = lo + (hi - lo) * rnd.random() ** 1.5
+        # bundles: the straw swells and dips gently across the course, never in a regular pleat
+        proud = 1.0 + 0.14 * math.sin(c * 0.85 + row * 1.9) + 0.1 * (rnd.random() - 0.5)
+        col = []
+        for (a, k, band) in prof:
+            y = -tuft if a is None else a
+            col.append(bm.verts.new((u, y, k * th * (proud if k > 0.3 else 1.0))))
+        grid.append(col)
+        x = rnd.random()
+        streak.append(1 if x < THATCH['streak'] else 0)
+    for i in range(cols):
+        for j in range(len(prof) - 1):
+            f = bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+            band = prof[j][2]
+            f[ml] = 2 if band == 0 else 1 if band == 1 else streak[i]
+    for g, rev in ((grid[0], True), (grid[-1], False)):
+        f = bm.faces.new(list(reversed(g)) if rev else g)
+        f[ml] = 2
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    R = Matrix((side, upn, out)).transposed().to_4x4()
+    R.translation = foot
+    P.add_bm(bm, R, names)
 
 
 def barrel(P, at=(0, 0, 0), h=0.9, r=0.3, bulge=0.08, staves=None, mat='wood_b', hoop='iron', rot=0.0):

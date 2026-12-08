@@ -2,7 +2,7 @@
  * The Blender kit (lane K, docs/REMASTER-PLAN.md Phase 4c): props and buildings modelled by bpy scripts
  * (tools/blender/sets/*.py), baked (Cycles occlusion, bevel flags, glow) and shipped as meshopt GLBs in
  * public/models/kit/. No materials, no UVs: each vertex carries a base colour (COLOR_0) and a bake
- * (_BAKE: occlusion, bevel, glow) that `finish` turns into the vertex colour the site material reads,
+ * (_BAKE: occlusion, bevel, glow, painted tile) that `finish` turns into the vertex colour the site material reads,
  * so a piece merges into its site's one mesh and costs triangles, never a draw.
  *
  * A Site places a piece with `site.piece(name, matrix, code)` (models/kit.ts): `code` is the primitive
@@ -16,7 +16,7 @@ import { LOOK_NEW } from '../look';
 import { pageTier } from '../tier';
 
 /** a piece as flat triangle arrays in its own space: positions, normals, finished linear colours */
-interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tris: number; used: number }
+interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; tris: number; used: number }
 
 const pieces = new Map<string, KitPiece>();
 const SETS = ['camp'];
@@ -46,15 +46,17 @@ function unpack(mesh: THREE.Mesh): KitPiece {
   const P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color'), B = g.getAttribute('_bake');
   const I = g.index;
   const n = I ? I.count : P.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), tile = new Uint8Array(n);
   const v = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const i = I ? I.getX(k) : k;
     v.fromBufferAttribute(P, i).applyMatrix4(m); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
     v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
     if (C) finish(C, B, i, col, k * 3); else col.fill(1, k * 3, k * 3 + 3);
+    // the painted tile (render/tiles.ts TILE + 1, 0 = none) the bake named for this vertex's material
+    if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 32);
   }
-  return { pos, nor, col, tris: n / 3, used: 0 };
+  return { pos, nor, col, tile, tris: n / 3, used: 0 };
 }
 
 let loading: Promise<void> | null = null;
@@ -97,8 +99,10 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   const P0 = g.getAttribute('position').array as Float32Array, N0 = g.getAttribute('normal')?.array as Float32Array | undefined, C0 = g.getAttribute('color').array as Float32Array;
   let n = P0.length;
   for (const { k } of list) n += k.pos.length;
-  const pos = new Float32Array(n), nor = new Float32Array(n), col = new Float32Array(n);
+  const pos = new Float32Array(n), nor = new Float32Array(n), col = new Float32Array(n), tile = new Uint8Array(n / 3);
   pos.set(P0); col.set(C0);
+  const T0 = g.getAttribute('aTile')?.array as Uint8Array | undefined;
+  if (T0) tile.set(T0);
   if (N0) nor.set(N0);
   let o = P0.length;
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
@@ -111,6 +115,7 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
         v.set(k.pos[s], k.pos[s + 1], k.pos[s + 2]).applyMatrix4(p.m); pos[d] = v.x; pos[d + 1] = v.y; pos[d + 2] = v.z;
         v.set(k.nor[s], k.nor[s + 1], k.nor[s + 2]).applyMatrix3(nm).normalize(); nor[d] = v.x; nor[d + 1] = v.y; nor[d + 2] = v.z;
         col[d] = k.col[s]; col[d + 1] = k.col[s + 1]; col[d + 2] = k.col[s + 2];
+        tile[d / 3] = k.tile[s / 3];
       }
       o += 9;
     }
@@ -120,6 +125,8 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the kit's own painted tiles (render/tiles.ts reads aTile; tagSiteTiles fills the code-built part)
+  out.setAttribute('aTile', new THREE.BufferAttribute(tile, 1));
   if (!N0) out.computeVertexNormals();
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();

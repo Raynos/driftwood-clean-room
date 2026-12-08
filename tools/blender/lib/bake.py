@@ -6,7 +6,7 @@ bake.py: a kit piece (lib/kit.py) -> triangles with corner normals, a base colou
     grain, grime toward the ground) -> welded arrays in game axes (x, z up -> y, -y front -> +z)
 
 Per vertex the game gets COLOR_0 (the base colour, linear) and _BAKE (occlusion 0..1, the bevel flag
-that src/render/kit paints as a light edge, glow). The look is tuned in the game, not here.
+that src/render/kit paints as a light edge, glow, and the painted tile the material wears: (TILE + 1) / 32). The look is tuned in the game, not here.
 """
 import math
 import random
@@ -43,6 +43,22 @@ def colour_of(name):
         if name.endswith(suf):
             return colour_of(name[: -len(suf)]) * k
     raise KeyError(f'no palette colour for material "{name}"')
+
+
+# the painted tile a material wears in the game (src/render/tiles.ts TILE, + 1; 0 = none)
+TILES = {'planks': 8, 'thatch': 9, 'rock': 6, 'bark': 13, 'sailcloth': 14, 'rope': 15}
+TILE_OF = [
+    ('thatch', 'thatch'), ('rope', 'rope'), ('bark', 'bark'), ('stone', 'rock'),
+    ('wood', 'planks'), ('door', 'planks'), ('drift', 'planks'),
+    ('canvas', 'sailcloth'), ('sack', 'sailcloth'),
+]
+
+
+def tile_of(name):
+    for pre, t in TILE_OF:
+        if name.startswith(pre):
+            return TILES[t]
+    return 0
 
 
 def only(obj):
@@ -145,6 +161,7 @@ def piece_arrays(P, jit=0.06):
     rnd = random.Random(sum(map(ord, P.name)))
     tone = {}
     pal = [colour_of(n) for n in P.mats]
+    tiles = [tile_of(n) for n in P.mats]
     zmin = co[:, 2].min()
     corners = []
     for f in range(nf):
@@ -165,7 +182,7 @@ def piece_arrays(P, jit=0.06):
                 h = p[2] - zmin
                 g = max(0.0, 1 - h / P.grime[0]) ** 1.5 * P.grime[1]
                 col = col * (1 - g * np.array([0.9, 1.0, 1.1]))
-            corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]))))
+            corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]), tiles[fmat[f]] / 32.0)))
     bpy.data.objects.remove(obj)
     # weld corners that agree (quantised), so the GLB is indexed
     key_of = {}
@@ -174,7 +191,7 @@ def piece_arrays(P, jit=0.06):
         g = (p[0], p[2], -p[1])
         gn = (n[0], n[2], -n[1])
         k = (round(g[0] * 2000), round(g[1] * 2000), round(g[2] * 2000), round(gn[0] * 100), round(gn[1] * 100), round(gn[2] * 100),
-             round(c[0] * 255), round(c[1] * 255), round(c[2] * 255), round(b[0] * 64), int(b[1]), round(b[2] * 16))
+             round(c[0] * 255), round(c[1] * 255), round(c[2] * 255), round(b[0] * 64), int(b[1]), round(b[2] * 16), round(b[3] * 32))
         i = key_of.get(k)
         if i is None:
             i = len(pos)

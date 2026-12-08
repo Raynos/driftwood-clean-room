@@ -210,7 +210,7 @@ def hut(P, w=4.6, d=3.8, h=2.5):
             P.box(0.44, 0.03, 0.07, at=(sx, fy - 0.085, cz + wh * 0.3), mat='teal_dark', bevel=0.006)
             P.box(0.44, 0.03, 0.07, at=(sx, fy - 0.085, cz - wh * 0.3), mat='teal_dark', bevel=0.006)
     # gables: vertical boards up to the roof line (their tops hide under the thatch)
-    nb = int(d / 0.22)
+    nb = int(d / (0.22 if not P.lod else 0.42))
     for s in (1, -1):
         for i in range(nb):
             y = -d / 2 + d * (i + 0.5) / nb
@@ -225,7 +225,7 @@ def hut(P, w=4.6, d=3.8, h=2.5):
         ang = math.atan2(rh + 0.15, d / 2 + ov)
         mid = (eave + ridge) / 2
         P.box(W, L, 0.06, mat='thatch_dark', bevel=0, m=M(mid, (-s * ang, 0, 0)) @ M((0, 0, -0.04)))
-        thatch_slope(P, ridge + V(0, s * 0.05, 0.02), eave + V(0, s * 0.12, -0.08), W, 7 if not P.lod else 5, thick=0.16)
+        thatch_slope(P, ridge + V(0, s * 0.05, 0.02), eave + V(0, s * 0.12, -0.08), W, 6 if not P.lod else 4, thick=0.17)
         # barge boards on the gable edges, crossed past the ridge
         for sx in (1, -1):
             a = eave + V(sx * (W / 2 + 0.03), s * 0.05, 0.05)
@@ -451,6 +451,56 @@ def dock_steps(P, w=2.2, rise=0.75, run=2.2):
             P.nail((s * (w / 2 - 0.08), yc, zt + 0.002), normal=(0, 0, 1))
 
 
+# ---------------------------------------------------------------- the great root's trestles
+
+ARCH_R = 2.7  # the arch's reach out from the root and its drop (src/render/traversalFx.ts places it)
+
+
+def root_arch(P, with_lantern=False):
+    """a timber trestle under the great root (the root lift past the camp): two laminated curved ribs bolted
+    through spacer blocks, from a rope saddle lashed round the root at the origin, curving out along game +x
+    and down to a vertical end at (ARCH_R, -ARCH_R) where an iron band takes the leg (root-leg)"""
+    P.floor = False
+    P.grime = None
+    R = ARCH_R
+    n = 6 if P.lod else 8  # (a root lift carries some sixty of these: kept lean)
+    for side in (1, -1):
+        pts = [V(R * math.sin((PI / 2) * i / n), side * 0.11, -R * (1 - math.cos((PI / 2) * i / n))) for i in range(n + 1)]
+        pts[0] = pts[0] - V(0.12, 0, 0)
+        # the rib curves about (0, y, -R): its deep side faces that centre
+        P.timber(pts, 0.09, 0.2, lambda i, pts=pts: (V(0, 0, -R) - pts[i]).normalized(), mat='wood_b' if side > 0 else 'wood_b_alt')
+    # spacer blocks and the bolts through them
+    for k in range(1, 4):
+        th = (PI / 2) * k / 4
+        c = V(R * math.sin(th), 0, -R * (1 - math.cos(th)))
+        P.box(0.16, 0.14, 0.16, mat='wood_dark', bevel=0.015, m=M(c, (0, -th, 0)))
+        P.nail((c.x, -0.17, c.z), normal=(0, -1, 0), r=0.02)
+    # the saddle: a cross timber under the root, the root lashed down to it
+    P.box(0.3, 0.9, 0.16, at=(0.05, 0, -0.08), mat='wood_dark', bevel=0.02, ends='y')
+    for k in (-0.2, 0.2):
+        P.torus(0.58, 0.035, at=(0.0, k, 0.2), rot=(PI / 2, 0, 0), mat='rope', n=10 if P.lod else 14, tube=4)
+    # the knee: an iron band where the leg takes over, a rope wrap above it
+    P.cyl(0.2, 0.2, 0.12, 8, at=(R, 0, -R - 0.06), mat='iron', bevel=0, ends=False)
+    P.lash((R - 0.02, 0, -R + 0.45), (0.15, 0, 1), 0.17, r=0.026, turns=2)
+    if with_lantern:
+        x = R * 0.55
+        z = -R * (1 - math.cos(math.asin(0.55))) - 0.05
+        P.tube([V(x, 0, z), V(x, 0, z - 0.35)], 0.01, mat='rope', twist=False, n=4)
+        lantern(P, (x, 0, z - 0.72))
+
+
+def root_arch_lantern(P):
+    root_arch(P, with_lantern=True)
+
+
+def root_leg(P):
+    """the leg under a root arch: a square timber 1 m long from its top at the origin straight down (the game
+    stretches it to the bed), its corners chamfered"""
+    P.floor = False
+    P.grime = None
+    P.box(0.22, 0.22, 1.0, at=(0, 0, -0.5), mat='wood_b', bevel=0.03, ends='z')
+
+
 SET = {
     'log-seat': log_seat,
     'crate': crate_piece,
@@ -469,6 +519,9 @@ SET = {
     'camp-flag': camp_flag,
     'camp-dock': camp_dock,
     'dock-steps': dock_steps,
+    'root-arch': root_arch,
+    'root-arch-lantern': root_arch_lantern,
+    'root-leg': root_leg,
 }
 
 run('camp', SET)
