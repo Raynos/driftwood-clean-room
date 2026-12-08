@@ -171,6 +171,31 @@ target; no light, fog or grade number is this lane's (§11.9 rule 2).
 | 11.9 | `tools/media/shoot.mjs       | both tiers at the desktop    |
 |      | --view d --q tier=...`       | lens, beside the target      |
 
+Lane KF (Claude Fable 5.2), 2026-12-07, the Blender kit after lane K
+(`tools/blender/sets/port.py`, `lanternroot.py`, `lib/boat.py`,
+`src/render/kit`, the swap lines in the site files). §5.9, §4.7,
+§4.9, §4.10 and §11.9 read whole. Geometry and its bake only: no
+grade, fog or light moved for a gap to a target (§11.9 rule 2).
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 5.9  | `Site.piece()` into the      | pan tiles .5 x .56 m in      |
+|      | site's one mesh; a phone LOD | lined-up columns, butt +.075 |
+|      | per piece; `P.atlas` cells   | m, a roll on each joint;     |
+|      | for hero buildings           | courses .6 m; boards .3 m    |
+| 5.9  | roofs at 100 m: form in      | no painted tile on `rtile`;  |
+|      | geometry, never speckle      | cream barge boards outline   |
+| 4.7  | none yet: no lettering built | signs stay code-built        |
+| 4.9  | `P.rng` seeded from the      | tile tones 70/25/5%; board   |
+|      | piece's name; island drift   | tones 2 in 3; drift +-6%     |
+| 4.10 | `KIT_BAKE.glow`: a glowing   | colour x (1 + glow x 1.55):  |
+|      | face is albedo over 1 in its | window (1, .6, .18) x 2.05,  |
+|      | own hue (was white + tint)   | lantern x 3.0; doorway in    |
+|      |                              | two bands, floor .3, room .62|
+| 11.9 | `tools/media/shoot.mjs       | both tiers at the golden     |
+|      | --view d --q tier=...`       | lens beside the target;      |
+|      |                              | pairs in `docs/look/kit/r2/` |
+
 Lane K2 (Claude Fable 5.2), 2026-12-07, the Dry Deep's set pieces
 and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,
 `lib/stone.py`, `src/render/sitesDeep.ts`). §4.3, §5.4-5.7, §5.9 and
@@ -594,6 +619,13 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | jelly states: the strike of | rim x1.2, glow .42 in its    |
 | soft  | an attack flares the rim    | own colour; `sp` 'blink' to  |
 |       | and lights its edge         | 5% wide at .35 s; 'fade'     |
+| 4c    | glass: a vertex below 0 in  | paler by .6 where it faces   |
+| glass | `aChar.w` (`glassy()`);     | the lens (dot > .15), rim    |
+|       | `uGlassA` lets the inside   | light .32 x fresnel^3;       |
+|       | show in a blended material  | `KitOpts.glass` .5 lantern,  |
+|       | (`GLASS`: desktop, not      | .55 wisp; bell drawn last    |
+|       | `?glass=0`); no extra draw  | (`drawLast()`), inner far    |
+|       |                             | wall and heart inside it     |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
