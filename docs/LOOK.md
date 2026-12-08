@@ -648,6 +648,9 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | 50 degrees: turf shoulders  | (was .6 to .7)               |
 | 5.13  | no terrain shelf where lane | `K3_ISLE`: driftwood, port,  |
 |       | K3's cliff modules stand    | lighthouse, faces ny < .64   |
+| 10.1  | no black specks under MSAA: | `CEL_SUM`: pow(max(albedo,   |
+|       | a colour run past its edge  | 0), 1.18); isolated dark px  |
+|       | is clamped before pow()     | 87 to 6 at Port (desktop)    |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

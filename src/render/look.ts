@@ -269,7 +269,7 @@ export const CEL_FILL = lk(/* glsl */ `
 export const CEL_SUM = lk(/* glsl */ `
   vec3 tGrad = mix(vec3(0.94, 0.97, 1.05), vec3(1.04, 1.015, 0.95), tNw.y * 0.5 + 0.5);
   float tInShade = 1.0 - clamp(tLit, 0.0, 1.0);
-  vec3 tAlb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.18)) * 1.06, tInShade);
+  vec3 tAlb = mix(diffuseColor.rgb, pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.18)) * 1.06, tInShade);
   vec3 tCol = tAlb * tGrad * (tAmb + tSun * tLit);`, /* glsl */ `
   vec3 tCol = diffuseColor.rgb * (tAmb + tSun * tLit);`);
 
