@@ -81,8 +81,10 @@ export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
  * nearest open ground found in rings `ring` metres apart out to `reach`: walkable under the feet and
  * round them (normal y at least `flatNy`), room for the body, no lower than `below` under the feet and
  * no more than `climb` over them. Nothing found: back to the last safe spot.
+ * Buried: a body standing inside a solid (a save, or a teleport, into what the world has since grown: a rock,
+ * a slab) where the stick moves it nowhere; after `buried` seconds of pushing it is set free the same way.
  */
-export const UNSTICK = { wait: 0.5, crease: 2, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
+export const UNSTICK = { wait: 0.5, crease: 2, buried: 0.5, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -634,12 +636,13 @@ export class PlayerController implements PlayerApi {
     }
 
     const nowGrounded = r.grounded && v.y <= 0.01;
+    const buried = this.buried();
     if (nowGrounded) {
       if (!wasGrounded) this.land(prevVy);
       this.grounded = true;
       this.platform = r.platform;
       this._mode = 'ground';
-      if (this.waterDepth <= 0.05 && !r.platform && !r.crease) this.lastSafe.copy(this.pos);
+      if (this.waterDepth <= 0.05 && !r.platform && !r.crease && !buried) this.lastSafe.copy(this.pos);
       // footsteps
       const hs = Math.hypot(r.dx, r.dz);
       this.stepDist += hs;
@@ -661,9 +664,11 @@ export class PlayerController implements PlayerApi {
     const q = this.pos, at = this.stuckAt;
     // (and one stood in a crease that the stick cannot move on: the end of a V too narrow to turn in)
     const creased = nowGrounded && this.footT >= UNSTICK.foot && r.crease && Math.hypot(mx, mz) > 0.3;
-    if ((creased || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
+    // (and one buried in a solid that the stick cannot move at all)
+    const dug = buried && Math.hypot(mx, mz) > 0.3;
+    if ((creased || dug || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
       if (Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.stuckT = 0; }
-      else if ((this.stuckT += dt) >= (creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
+      else if ((this.stuckT += dt) >= (dug ? UNSTICK.buried : creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
     } else { this.stuckT = 0; at.copy(q); }
 
     // ---- environment transitions
@@ -1083,6 +1088,12 @@ export class PlayerController implements PlayerApi {
     this._mode = 'air';
     this.airKind = 'fall';
     this.coyoteT = 0;
+  }
+
+  /** The body stands inside a solid: no room at the feet nor at the chest (UNSTICK, buried). */
+  private buried(): boolean {
+    const p = this.pos, r = K.radius - 0.1;
+    return this.physics.overlapSphere(p.x, p.y + K.radius + 0.08, p.z, r) && this.physics.overlapSphere(p.x, p.y + 1.4, p.z, r);
   }
 
   /** Set a wedged body on the nearest open ground (UNSTICK). */

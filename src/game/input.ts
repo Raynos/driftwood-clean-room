@@ -43,7 +43,8 @@ export class Input {
   private releasedSet = new Set<Btn>();
   private lookX = 0; private lookY = 0;
   private keys = new Set<string>();
-  private stickId = -1; private stickOX = 0; private stickOY = 0; private stickX = 0; private stickY = 0;
+  /** the finger on the stick, null when none: iOS Safari hands out negative pointer ids, so no number can mean "none" */
+  private stickId: number | null = null; private stickOX = 0; private stickOY = 0; private stickX = 0; private stickY = 0;
   private lookIds = new Map<number, { x: number; y: number; btn: Btn | null; moved: number; t: number }>();
   private stickEl: HTMLElement | null = null; private knobEl: HTMLElement | null = null;
   private locked = false;
@@ -115,7 +116,7 @@ export class Input {
     if (this.blocked) return;
     const w = innerWidth, h = innerHeight;
     const leftZone = (this.stickRight ? e.clientX > w * 0.55 : e.clientX < w * 0.45) && e.clientY > h * 0.3;
-    if (leftZone && this.stickId < 0) {
+    if (leftZone && this.stickId === null) {
       this.stickId = e.pointerId; this.stickOX = e.clientX; this.stickOY = e.clientY; this.stickX = this.stickY = 0;
       if (this.stickEl) { this.stickEl.style.left = e.clientX + 'px'; this.stickEl.style.top = e.clientY + 'px'; this.stickEl.classList.add('on'); }
     } else this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: null, moved: 0, t: performance.now() });
@@ -155,7 +156,7 @@ export class Input {
   private pup(e: PointerEvent): void {
     if (e.pointerType === 'mouse') { if (this.locked) this.release(mouseButton(e.button)); return; }
     if (e.pointerId === this.stickId) {
-      this.stickId = -1; this.stickX = this.stickY = 0;
+      this.stickId = null; this.stickX = this.stickY = 0;
       if (this.stickEl) this.stickEl.classList.remove('on');
       if (this.knobEl) this.knobEl.style.transform = '';
     }
@@ -187,7 +188,7 @@ export class Input {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    if (this.stickId >= 0) { x = this.stickX; y = this.stickY; }
+    if (this.stickId !== null) { x = this.stickX; y = this.stickY; }
     // gamepad
     const gp = navigator.getGamepads?.()[0];
     if (gp) {

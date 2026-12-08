@@ -551,6 +551,40 @@ describe('wedged (UNSTICK)', () => {
     expect(r.has('fallReset')).toBe(false);
   });
 
+  // A save (or a teleport) inside what the world has since grown: V2's rocks and slabs stand where a V1
+  // save left the hero. The touch stick showed and the hero walked nowhere (Jake, iPhone Safari,
+  // 2026-12-08; a Private tab, with no save, walked).
+  it('a body buried in a solid is set free after UNSTICK.buried of pushing, and not before it pushes', () => {
+    const r = rig();
+    standAt(r, CAMP.x, CAMP.z);
+    const g = physics.groundAt(CAMP.x + 6, CAMP.z, 300)!;
+    // a closed mesh pillar narrower than the body, from under the ground to over the head (rocks are meshes)
+    const cx = CAMP.x + 6, cz = CAMP.z, a = 0.25, y0 = g - 1, y1 = g + 3;
+    const c = [[cx - a, cz - a], [cx + a, cz - a], [cx + a, cz + a], [cx - a, cz + a]];
+    const v: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % 4];
+      v.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0);
+    }
+    for (const y of [y0, y1]) v.push(c[0][0], y, c[0][1], c[1][0], y, c[1][1], c[2][0], y, c[2][1], c[0][0], y, c[0][1], c[2][0], y, c[2][1], c[3][0], y, c[3][1]);
+    const h = physics.addMesh(new Float32Array(v));
+    physics.sync();
+    try {
+      r.p.teleport(CAMP.x + 6, g + 0.05, CAMP.z, 0);
+      r.run(1);
+      expect(r.has('fallReset')).toBe(false);
+      const at = r.p.pos.clone();
+      const t = r.run(UNSTICK.buried + 1.5, { moveZ: 1 }, () => r.has('fallReset'));
+      expect(t).toBeGreaterThan(UNSTICK.buried - 0.1);
+      expect(r.has('fallReset')).toBe(true);
+      expect(Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z)).toBeGreaterThan(0.5);
+      // free again: it walks
+      const out = r.p.pos.clone();
+      r.run(1.5, { moveZ: 1 });
+      expect(Math.hypot(r.p.pos.x - out.x, r.p.pos.z - out.z)).toBeGreaterThan(3);
+    } finally { physics.remove(h); physics.sync(); }
+  });
+
   // A crease that ends in a wall, too narrow to turn round in: the stick held into it moves nothing.
   it('a body stood in a crease the stick cannot move on is set free after UNSTICK.crease', () => {
     const r = rig();
