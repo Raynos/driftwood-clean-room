@@ -137,8 +137,10 @@ window.MEDIA_ADAPTER = {
     // a browser frame-rate cap loaded ahead of init.js (window.__agentFpsCap) defers its next real frame with
     // setTimeout; held on the fixed clock, that timer waits for a frame that waits for it, and the page stops
     const capTimer = (fn) => window.__agentFpsCap && /\braf\(flush\)/.test(Function.prototype.toString.call(fn));
+    // a timer set while frozen is the shooter's (the card waits on one between frames): nothing would
+    // ever fire it on the fixed clock, so it runs on the wall clock, as init.js does for its own
     window.setTimeout = (fn, ms, ...args) => {
-      if (typeof fn !== 'function' || capTimer(fn)) return realST(fn, ms, ...args);
+      if (typeof fn !== 'function' || capTimer(fn) || H.frozen) return realST(fn, ms, ...args);
       const id = ++tid;
       A._timers.push({ id, due: H.now() + (Number(ms) || 0), fn, args });
       return id;

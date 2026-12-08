@@ -39,7 +39,8 @@
         },
         {
           "shot": "through-the-floor",
-          "in": 30,
+          "in": 10,
+          "pin": 12,
           "beats": 3
         },
         {
@@ -79,7 +80,7 @@
         },
         {
           "shot": "pearl-warden",
-          "in": 0,
+          "in": 75,
           "beats": 2.5
         },
         {
@@ -250,7 +251,8 @@
         },
         {
           "shot": "through-the-floor",
-          "in": 30,
+          "in": 10,
+          "pin": 12,
           "beats": 2.5
         },
         {

@@ -27,8 +27,9 @@ over the Stepping Sands, Skimmer through the Coral Gardens and down
 through the floor of the sea, Lanternroot in the Dry Deep, the diving
 bell breaking through the ceiling, then the fights: the sword on the
 sands, the trident's lightning, the deck of the Grinning Gull, a
-storm at sea, the Maelstrom, the Pearl Warden, and Old Hunger rising
-over the Throne of Tides; then the card. The score moves title, day,
+storm at sea, the Maelstrom, the Pearl Warden lunging at the lens,
+and Old Hunger looming over the hero at the Throne of Tides; then the
+card. The score moves title, day,
 underwater, deep, combat, boss and victory, with the game's own sail,
 zipline, tide, splash, manta, bell, sword, lightning, cannon, thunder
 and roar effects on the cuts.
@@ -39,9 +40,11 @@ and roar effects on the cuts.
   with its place; the edit is `tools/media/trailer/cuts.json`.
 - Why: an island zone whose sea is held up over a second world, and
   the ways down into it (ZONE-DESCRIPTION.md; docs/DESIGN.md).
-- Weak: the Grinning Gull shot opens with a mast close to the lens
-  for a few frames, the tide shot is a quiet beat between two fast
-  ones, and in portrait the title runs nearly edge to edge.
+- Weak: the Grinning Gull shot is a fight at arm's length on her
+  deck, crew and blades close to the lens; the dive through the floor
+  of the sea is mostly open blue water; the tide shot is a quiet beat
+  between two fast ones; and in portrait the title runs nearly edge
+  to edge.
 
 ![Poster, 30 s portrait](driftwood-30s-portrait-poster.jpg)
 

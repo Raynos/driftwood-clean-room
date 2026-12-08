@@ -109,10 +109,10 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
 
 ## How it was shot
 
-The stills were shot from the production build of commit `809b6b8`,
-served locally, on 2026-12-01; the clips and trailers from commit
-`42ac110` on 2026-11-30. The game's code is the same at both: the
-commits between them change only this library and its tools.
+The trailers were shot from the production build of commit
+`1151cc4` (the V2 remaster), served locally, on 2026-12-08. The stills
+are still from `809b6b8` (2026-12-01) and the clips from `42ac110`
+(2026-11-30), before the remaster; they are being re-shot.
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
