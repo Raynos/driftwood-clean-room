@@ -19,9 +19,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-from lib.kit import M, V, stone_block  # noqa: E402
+from lib import boat  # noqa: E402
+from lib.kit import M, V, deck_boards, stone_block  # noqa: E402
 from lib.runner import run  # noqa: E402
-from sets.camp import awning  # noqa: E402
+from sets.camp import awning, camp_dock, lantern  # noqa: E402
 
 PI = math.pi
 
@@ -35,7 +36,9 @@ HOUSE = {
     'eave': 0.45,        # roof overhang
     'shingle': (0.42, 0.40),  # shingle width, exposed course height (desktop)
     'shingle_lod': (0.7, 0.62),
-    'timber': 0.16,      # half-timber width
+    'timber': 0.17,      # half-timber width
+    'tile': (0.5, 0.56),      # pan tile: column width, exposed course (desktop)
+    'tile_lod': (0.95, 0.9),
 }
 
 
@@ -79,37 +82,39 @@ def ring_courses(P, cx, cy, w, d, z0, h, rows, mat='stone'):
         P.pop()
 
 
-def timber_frame(P, w, h, y, z0, bays, out=-1, braces=True, skip=()):
+def timber_frame(P, w, h, y, z0, bays, out=-1, braces=False, skip=(), mat='timber', rail=True):
     """half-timbering on a wall plane y (out=-1: the front, facing -Y): sole and head plates, posts at
     the bay lines, a mid rail, and a brace across each bay not in `skip` (a window or a door's bay)"""
     t = HOUSE['timber']
     yy = y + out * 0.02
-    P.box(w + 0.04, t, t, at=(0, yy, z0 + t / 2), mat='wood_dark', bevel=0.022)
-    P.box(w + 0.04, t, t, at=(0, yy, z0 + h - t / 2), mat='wood_dark', bevel=0.022)
+    P.box(w + 0.04, t, t, at=(0, yy, z0 + t / 2), mat=mat, bevel=0.022)
+    P.box(w + 0.04, t, t, at=(0, yy, z0 + h - t / 2), mat=mat, bevel=0.022)
     xs = [-w / 2 + w * i / bays for i in range(bays + 1)]
     for x in xs:
-        P.box(t, t, h - 2 * t, at=(min(max(x, -w / 2 + t / 2), w / 2 - t / 2), yy, z0 + h / 2), mat='wood_dark', bevel=0.022, ends='z')
+        P.box(t, t, h - 2 * t, at=(min(max(x, -w / 2 + t / 2), w / 2 - t / 2), yy, z0 + h / 2), mat=mat, bevel=0.022, ends='z')
     for i in range(bays):
         if i in skip:
             continue
         a, b = xs[i] + t / 2, xs[i + 1] - t / 2
-        P.box(b - a, t * 0.85, t * 0.8, at=((a + b) / 2, yy, z0 + h * 0.5), mat='wood_dark', bevel=0.02)
+        if rail:
+            P.box(b - a, t * 0.85, t * 0.8, at=((a + b) / 2, yy, z0 + h * 0.5), mat=mat, bevel=0.02)
         if braces:
             s = 1 if i % 2 else -1
             pa = V((a if s > 0 else b), yy, z0 + t)
             pb = V((b if s > 0 else a), yy, z0 + h * 0.5 - t * 0.4)
-            P.plank(pa, pb, t * 0.8, t * 0.85, up=(0, out, 0), mat='wood_dark', bevel=0.02)
+            P.plank(pa, pb, t * 0.8, t * 0.85, up=(0, out, 0), mat=mat, bevel=0.02)
 
 
-def window(P, x, y, z, w, h, out=-1, shutters=True, box=False):
-    """a lit casement with a frame, a cross mullion, a sill, open shutters ('paint', tinted) and a flower box"""
+def window(P, x, y, z, w, h, out=-1, shutters=True, box=False, glass='glass_w', glow=0.6, frame='cream'):
+    """a casement with a frame, a cross mullion, a sill, open shutters ('paint', tinted) and a flower box: lit
+    from the room behind (`glow`), or a pane of daylight (glass='pane', glow=0)"""
     t = 0.09
-    P.box(w, 0.05, h, at=(x, y + out * 0.0, z), mat='glass', bevel=0, glow=0.32)
+    P.box(w, 0.05, h, at=(x, y + out * 0.0, z), mat=glass, bevel=0, glow=glow)
     for s in (1, -1):
-        P.box(t, 0.12, h + 2 * t, at=(x + s * (w / 2 + t / 2), y + out * 0.04, z), mat='wood_dark', bevel=0.02, ends='z')
-        P.box(w + 2 * t, 0.12, t, at=(x, y + out * 0.04, z + s * (h / 2 + t / 2)), mat='wood_dark', bevel=0.02)
-    P.box(0.045, 0.07, h, at=(x, y + out * 0.05, z), mat='wood_dark', bevel=0)
-    P.box(w, 0.07, 0.045, at=(x, y + out * 0.05, z + h * 0.08), mat='wood_dark', bevel=0)
+        P.box(t, 0.12, h + 2 * t, at=(x + s * (w / 2 + t / 2), y + out * 0.04, z), mat=frame, bevel=0.02, ends='z')
+        P.box(w + 2 * t, 0.12, t, at=(x, y + out * 0.04, z + s * (h / 2 + t / 2)), mat=frame, bevel=0.02)
+    P.box(0.045, 0.07, h, at=(x, y + out * 0.05, z), mat=frame, bevel=0)
+    P.box(w, 0.07, 0.045, at=(x, y + out * 0.05, z + h * 0.08), mat=frame, bevel=0)
     P.box(w + 0.36, 0.2, 0.07, at=(x, y + out * 0.1, z - h / 2 - t - 0.03), mat='stone_pale', bevel=0.02)
     if shutters:
         for s in (1, -1):
@@ -132,7 +137,7 @@ def window(P, x, y, z, w, h, out=-1, shutters=True, box=False):
                 P.ico(0.06, at=(fx + 0.04, y + out * 0.3, bz + 0.27 + 0.04 * P.rng.random()), sub=0, mat=['flower_a', 'flower_b', 'flower_c'][i % 3])
 
 
-def door(P, x, y, z0, w=0.95, h=1.8, out=-1):
+def door(P, x, y, z0, w=0.95, h=1.8, out=-1, lamp=0):
     """a plank door in a frame under a lintel, a brass ring, a step"""
     n = 4
     for k in range(n):
@@ -142,10 +147,14 @@ def door(P, x, y, z0, w=0.95, h=1.8, out=-1):
         P.box(w - 0.08, 0.04, 0.1, at=(x, y + out * 0.05, zz), mat='door_dark', bevel=0.01)
     t = 0.13
     for s in (1, -1):
-        P.box(t, 0.16, h + t, at=(x + s * (w / 2 + t / 2), y + out * 0.04, z0 + (h + t) / 2), mat='wood_dark', bevel=0.022, ends='z')
-    P.box(w + 2 * t + 0.16, 0.2, t + 0.04, at=(x, y + out * 0.06, z0 + h + t / 2), mat='wood_dark', bevel=0.022)
+        P.box(t, 0.16, h + t, at=(x + s * (w / 2 + t / 2), y + out * 0.04, z0 + (h + t) / 2), mat='timber_dark', bevel=0.022, ends='z')
+    P.box(w + 2 * t + 0.16, 0.2, t + 0.04, at=(x, y + out * 0.06, z0 + h + t / 2), mat='timber_dark', bevel=0.022)
     P.torus(0.06, 0.012, at=(x + w * 0.3, y + out * 0.08, z0 + h * 0.5), rot=(PI / 2, 0, 0), mat='brass', n=10, tube=4)
     P.box(w + 0.4, 0.45, 0.14, at=(x, y + out * 0.3, z0 - 0.07), mat='stone_pale', bevel=0.022)
+    if lamp:
+        lx = x + lamp * (w / 2 + 0.55)
+        P.box(0.07, 0.4, 0.07, at=(lx, y + out * 0.2, z0 + h + 0.42), mat='timber_dark', bevel=0.012, ends='y')
+        lantern(P, (lx, y + out * 0.34, z0 + h + 0.04), glow=1.3)
 
 
 def shingle_slope(P, x0, x1, top, bottom, mat='roof'):
@@ -183,6 +192,41 @@ def shingle_slope(P, x0, x1, top, bottom, mat='roof'):
                 # local +Y runs up the slope, +Z out of it
                 P.add_bm(bm, M(c) @ _basis(V(1, 0, 0), u, nrm), m, 0.0, butt_bevel(P, bm))
             x += sw
+
+
+def tile_slope(P, x0, x1, top, bottom, mat='rtile'):
+    """a roof slope of pan tiles (tinted): courses from the eave up, the tiles in columns that line up from eave
+    to ridge, every butt proud of the course below and a rounded roll over each joint between columns, so the
+    roof reads as a grid of tiles from across the harbour and not as speckle; `top`/`bottom` as shingle_slope"""
+    cw, ch = HOUSE['tile_lod' if P.lod else 'tile']
+    ty, tz = top
+    by, bz = bottom
+    L = math.hypot(ty - by, tz - bz)
+    rows = max(3, round(L / ch))
+    cols = max(2, round((x1 - x0) / cw))
+    w = (x1 - x0) / cols
+    u = V(0, (ty - by) / L, (tz - bz) / L)
+    nrm = V(0, -u.z, u.y) if by < ty else V(0, u.z, -u.y)
+    if nrm.z < 0:
+        nrm = -nrm
+    B = _basis(V(1, 0, 0), u, nrm)
+    for r in range(rows):
+        s = (r + 0.5) * L / rows
+        ln = L / rows * 1.2
+        base = V(0, by, bz) + u * s + nrm * 0.05
+        for c in range(cols):
+            k = P.rng.random()
+            m = mat if k > 0.3 else (mat + '_alt' if k > 0.05 else mat + '_dark')
+            bm = bmesh.new()
+            bmesh.ops.create_cube(bm, size=1.0)
+            bmesh.ops.scale(bm, vec=(w - 0.02, ln, 0.05), verts=bm.verts)
+            for v in bm.verts:
+                if v.co.y < 0:
+                    v.co.z += 0.075
+            P.add_bm(bm, M(base + V(x0 + w * (c + 0.5), 0, 0)) @ B, m, 0.0, butt_bevel(P, bm))
+    mid = V(0, (ty + by) / 2, (tz + bz) / 2) + nrm * 0.115
+    for c in range(cols + 1):
+        P.box(0.1, L + 0.04, 0.085, m=M(mid + V(x0 + w * c, 0, 0)) @ B, mat=mat + '_dark', bevel=0.028, ends='')
 
 
 def butt_bevel(P, bm):
@@ -235,44 +279,50 @@ def house(P, w=4.4, d=3.8):
         P.box(w + 0.1, d + 0.1, 0.5, at=(0, 0, 0.05), mat='stone_dark', bevel=0)
         ring_courses(P, 0, 0, w + 0.3, d + 0.3, -0.2, 0.25, 2)
     # ground storey: lime plaster between the timbers
-    P.box(w, d, H['ground'], at=(0, 0, jz0 + H['ground'] / 2), mat='lime', bevel=0, grid=0.8)
+    P.box(w, d, H['ground'], at=(0, 0, jz0 + H['ground'] / 2), mat='plaster', bevel=0, grid=0.8)
     dx, wx = -w * 0.2, w * 0.22
     bays = 4 if w < 5.5 else 6
     db = int((dx + w / 2) / (w / bays))
     wb = int((wx + w / 2) / (w / bays))
     for out in (-1, 1):
         P.push(M((0, 0, 0), (0, 0, 0 if out < 0 else PI)))
-        timber_frame(P, w, H['ground'], -d / 2, jz0, bays, skip=(db, wb) if out < 0 else (1,))
+        timber_frame(P, w, H['ground'], -d / 2, jz0, bays, skip=(db, wb) if out < 0 else (1,), rail=False)
         P.pop()
     for sx in (1, -1):
         P.push(M((0, 0, 0), (0, 0, sx * PI / 2)))
-        timber_frame(P, d, H['ground'], -w / 2, jz0, 2 if d < 4.2 else 3)
+        timber_frame(P, d, H['ground'], -w / 2, jz0, 2 if d < 4.2 else 3, rail=False)
         P.pop()
-    door(P, dx, -d / 2 - 0.03, jz0)
-    window(P, wx, -d / 2 - 0.03, jz0 + 1.4, 0.9, 0.9, shutters=False, box=True)
-    window(P, 0.4, d / 2 + 0.03, jz0 + 1.5, 0.7, 0.7, out=1, shutters=False)
+    door(P, dx, -d / 2 - 0.03, jz0, lamp=-1)
+    # the ground floor's room is lit; upstairs the panes hold the day's sky
+    window(P, wx, -d / 2 - 0.03, jz0 + 1.4, 0.95, 0.95, shutters=False, box=True)
+    window(P, 0.4, d / 2 + 0.03, jz0 + 1.5, 0.75, 0.75, out=1, shutters=False)
     # the jetty: a floor beam on joist ends that carry the upper storey out
-    P.box(w + 0.25, d + 0.25, 0.2, at=(0, 0, gz1 + 0.05), mat='wood_dark', bevel=0.022)
+    P.box(w + 0.25, d + 0.25, 0.2, at=(0, 0, gz1 + 0.05), mat='timber', bevel=0.022)
     n = int(w / (0.8 if P.lod else 0.55))
     for i in range(n + 1):
         x = -w / 2 + w * i / n
         for s in (1, -1):
-            P.box(0.13, 0.36, 0.17, at=(x, s * (d / 2 + 0.12), gz1 + 0.1), mat='wood_b', bevel=0.02, ends='y')
+            P.box(0.13, 0.36, 0.17, at=(x, s * (d / 2 + 0.12), gz1 + 0.1), mat='timber_dark', bevel=0.02, ends='y')
     # upper storey
-    P.box(W, D, H['upper'], at=(0, 0, uz0 + H['upper'] / 2), mat='lime_alt', bevel=0, grid=0.8)
+    P.box(W, D, H['upper'], at=(0, 0, uz0 + H['upper'] / 2), mat='cream', bevel=0, grid=0.8)
     ux = W / 2 - 0.9
     ubays = 4 if W < 5.8 else 6
     for out in (-1, 1):
         P.push(M((0, 0, 0), (0, 0, 0 if out < 0 else PI)))
-        timber_frame(P, W, H['upper'], -D / 2, uz0, ubays, skip=(0, ubays - 1) if out < 0 else (1, 2))
+        timber_frame(P, W, H['upper'], -D / 2, uz0, ubays, skip=(0, ubays - 1) if out < 0 else (1, 2), rail=False)
         P.pop()
     for sx in (1, -1):
         P.push(M((0, 0, 0), (0, 0, sx * PI / 2)))
-        timber_frame(P, D, H['upper'], -W / 2, uz0, 2, skip=(0,) if sx > 0 else ())
+        timber_frame(P, D, H['upper'], -W / 2, uz0, 2, skip=(0,) if sx > 0 else (), rail=False)
         P.pop()
     for s in (1, -1):
-        window(P, s * ux, -D / 2 - 0.03, uz0 + H['upper'] * 0.58, 0.7, 0.75, box=not P.lod or s < 0)
-    window(P, 0.0, D / 2 + 0.03, uz0 + H['upper'] * 0.58, 0.7, 0.75, out=1)
+        window(P, s * ux, -D / 2 - 0.03, uz0 + H['upper'] * 0.56, 0.8, 0.9, box=not P.lod or s < 0, glass='pane', glow=0.0)
+    window(P, 0.0, D / 2 + 0.03, uz0 + H['upper'] * 0.56, 0.8, 0.9, out=1, glass='pane', glow=0.0)
+    for sx in (1, -1):
+        on = M((0, 0, 0), (0, 0, sx * PI / 2))
+        P.push(on)
+        window(P, D * 0.25, -W / 2 - 0.03, uz0 + H['upper'] * 0.56, 0.7, 0.85, shutters=False, glass='pane', glow=0.0)
+        P.pop()
     # gables: plaster triangles with a king post and a collar
     for sx in (1, -1):
         bm = bmesh.new()
@@ -285,12 +335,12 @@ def house(P, w=4.4, d=3.8):
         bm.faces.new((a, b, c) if sx > 0 else (c, b, a))
         bm.faces.new((a, c, c2, a2) if sx > 0 else (a2, c2, c, a))
         bm.faces.new((c, b, b2, c2) if sx > 0 else (c2, b2, b, c))
-        P.add_bm(bm, None, 'lime')
+        P.add_bm(bm, None, 'cream')
         gx = sx * (W / 2 + 0.01)
-        P.box(0.14, 0.14, rh - 0.1, at=(gx, 0, uz1 + (rh - 0.1) / 2), mat='wood_dark', bevel=0.02, ends='z')
-        P.box(0.14, D * 0.5, 0.14, at=(gx, 0, uz1 + rh * 0.5), mat='wood_dark', bevel=0.02)
+        P.box(0.14, 0.14, rh - 0.1, at=(gx, 0, uz1 + (rh - 0.1) / 2), mat='timber', bevel=0.02, ends='z')
+        P.box(0.14, D * 0.5, 0.14, at=(gx, 0, uz1 + rh * 0.5), mat='timber', bevel=0.02)
         for s in (1, -1):
-            P.plank(V(gx, s * D * 0.22, uz1 + 0.08), V(gx, s * D * 0.08, uz1 + rh * 0.45), 0.12, 0.12, up=(1, 0, 0), mat='wood_dark', bevel=0.02)
+            P.plank(V(gx, s * D * 0.22, uz1 + 0.08), V(gx, s * D * 0.08, uz1 + rh * 0.45), 0.12, 0.12, up=(1, 0, 0), mat='timber', bevel=0.02)
     # roof: an underlay, shingle courses, barge boards, capping tiles along the ridge
     x0, x1 = -W / 2 - ov, W / 2 + ov
     for s in (1, -1):
@@ -298,18 +348,18 @@ def house(P, w=4.4, d=3.8):
         bot = (s * (D / 2 + ov), uz1 - 0.15)
         ang = math.atan2(ridge - (uz1 - 0.15), D / 2 + ov)
         L = math.hypot(D / 2 + ov, ridge - uz1 + 0.15)
-        P.box(x1 - x0, L, 0.08, m=M((0, s * (D / 2 + ov) / 2, (ridge + uz1 - 0.15) / 2), (-s * ang, 0, 0)), mat='wood_dark', bevel=0)
-        shingle_slope(P, x0, x1, top, bot)
+        P.box(x1 - x0, L, 0.08, m=M((0, s * (D / 2 + ov) / 2, (ridge + uz1 - 0.15) / 2), (-s * ang, 0, 0)), mat='rtile_dark', bevel=0)
+        tile_slope(P, x0 + 0.02, x1 - 0.02, top, bot)
         for sx in (1, -1):
             a = V(sx * (x1 + 0.03), 0, ridge + 0.12)
             b = V(sx * (x1 + 0.03), s * (D / 2 + ov + 0.08), uz1 - 0.2)
-            P.plank(a, b, 0.32, 0.07, up=(sx, 0, 0), mat='paint_dark', bevel=0.02)
+            P.plank(a, b, 0.34, 0.08, up=(sx, 0, 0), mat='cream', bevel=0.02)
         # the eave fascia
-        P.box(x1 - x0 + 0.1, 0.07, 0.2, m=M((0, s * (D / 2 + ov + 0.04), uz1 - 0.24), (-s * 0.15, 0, 0)), mat='wood_dark', bevel=0.02)
+        P.box(x1 - x0 + 0.1, 0.08, 0.22, m=M((0, s * (D / 2 + ov + 0.04), uz1 - 0.24), (-s * 0.15, 0, 0)), mat='cream', bevel=0.02)
     n = int((x1 - x0) / (0.7 if P.lod else 0.42))
     for i in range(n):
         x = x0 + (x1 - x0) * (i + 0.5) / n
-        P.cyl(0.16, 0.18, (x1 - x0) / n + 0.04, 6 if P.lod else 8, at=(x - (x1 - x0) / n / 2 - 0.02, 0, ridge + 0.1), rot=(0, PI / 2, 0), mat='roof_dark' if i % 2 else 'roof_alt', bevel=0.012, flat=None)
+        P.cyl(0.16, 0.18, (x1 - x0) / n + 0.04, 6 if P.lod else 8, at=(x - (x1 - x0) / n / 2 - 0.02, 0, ridge + 0.1), rot=(0, PI / 2, 0), mat='rtile' if i % 2 else 'rtile_alt', bevel=0.012, flat=None)
     # chimney through the back slope
     chimney(P, w * 0.28, d * 0.15 + 0.2, uz1 - 0.4, ridge + 0.9)
 
@@ -342,17 +392,18 @@ def round_tower(P, r=2.4, h=8.5, roof_r=2.5, roof_h=2.8):
 
     def rad(z):
         return r * (1.12 + (1.0 - 1.12) * z / (h * 0.12)) if z < h * 0.12 else r * (1.0 + (0.82 - 1.0) * (z - h * 0.12) / (h * 0.88))
-    P.lathe([(rad(0) - 0.08, 0), (rad(h * 0.12) - 0.08, h * 0.12), (rad(h) - 0.08, h), (0.01, h)], 12 if P.lod else 20, mat='stone_dark')
-    ch = 0.9 if P.lod else 0.66
+    P.lathe([(rad(0) + 0.11, 0), (rad(h * 0.12) + 0.11, h * 0.12), (rad(h) + 0.11, h), (0.01, h)], 16 if P.lod else 28, mat='ashlar_warm')  # the mortar, just behind the faces
+    ch = 1.06 if P.lod else 0.85
     rows = int(h / ch)
+    ch = h / rows
     for k in range(rows):
         z = k * ch
         R = rad(z + ch / 2)
-        n = max(8, int(2 * PI * R / (1.5 if P.lod else 1.1)))
+        n = max(8, int(2 * PI * R / (1.9 if P.lod else 1.5)))
         for i in range(n):
             a = 2 * PI * (i + (0.5 if k % 2 else 0)) / n
             wv = 2 * PI * R / n
-            ashlar(P, wv - 0.04, ch - 0.04, 0.3, (math.cos(a) * R, math.sin(a) * R, z + ch / 2), (0, 0, a + PI / 2), mat='stone_warm' if (i + k) % 3 else 'stone_warm_alt', chamfer=0.035)
+            ashlar(P, wv - 0.04, ch - 0.04, 0.3, (math.cos(a) * R, math.sin(a) * R, z + ch / 2), (0, 0, a + PI / 2), mat='ashlar' if (i * 3 + k * 5) % 4 else 'ashlar_warm', chamfer=0.035)
     # arrow slits
     for a in (-PI / 2, -PI / 2 + 1.2, -PI / 2 - 1.2):
         for z in (h * 0.45, h * 0.75):
@@ -364,8 +415,8 @@ def round_tower(P, r=2.4, h=8.5, roof_r=2.5, roof_h=2.8):
     Rt = rad(h)
     for i in range(n):
         a = 2 * PI * i / n
-        P.box(0.24, 0.42, 0.3, at=(math.cos(a) * (Rt + 0.12), math.sin(a) * (Rt + 0.12), h - 0.35), rot=(0, 0, a + PI / 2), mat='stone_warm_dark', bevel=0.022)
-    P.cyl(Rt + 0.34, Rt + 0.34, 0.24, 12 if P.lod else 20, at=(0, 0, h - 0.2), mat='stone_pale', bevel=0.022)
+        P.box(0.24, 0.42, 0.3, at=(math.cos(a) * (Rt + 0.12), math.sin(a) * (Rt + 0.12), h - 0.35), rot=(0, 0, a + PI / 2), mat='ashlar_warm', bevel=0.022)
+    P.cyl(Rt + 0.34, Rt + 0.34, 0.24, 12 if P.lod else 20, at=(0, 0, h - 0.2), mat='ashlar_pale', bevel=0.022)
     cone_roof(P, roof_r, roof_h, h, n=12 if P.lod else 20)
 
 
@@ -409,9 +460,10 @@ def clock_tower(P, w=3.2, h=11.0):
     (cream dial, hour marks, a brass rim and hands) and a shingled pyramid roof (tinted). Origin at its foot."""
     P.ao_dist = 1.4
     P.floor = False
-    P.box(w - 0.2, w - 0.2, h, at=(0, 0, h / 2), mat='stone_dark', bevel=0)
-    ch = 1.0 if P.lod else 0.7
+    P.box(w + 0.03, w + 0.03, h, at=(0, 0, h / 2), mat='ashlar_warm', bevel=0)  # the mortar, just behind the faces
+    ch = 1.1 if P.lod else 0.92
     rows = int(h / ch)
+    ch = h / rows
     for k in range(rows):
         z = k * ch
         for side in range(4):
@@ -420,29 +472,32 @@ def clock_tower(P, w=3.2, h=11.0):
             x = -w / 2 + o
             first = True
             while x < w / 2 - 0.05:
-                ln = (0.9 + 0.6 * P.rng.random()) if not first else (0.55 + o)
+                ln = (1.1 + 0.6 * P.rng.random()) if not first else (0.7 + o)
                 ln = min(ln, w / 2 - x)
                 if w / 2 - x - ln < 0.35:
                     ln = w / 2 - x
-                ashlar(P, ln - 0.04, ch - 0.04, 0.26, (x + ln / 2, -w / 2 + 0.08, z + ch / 2), mat='stone_warm' if P.rng.random() > 0.3 else 'stone_warm_alt', chamfer=0.035)
+                ashlar(P, ln - 0.04, ch - 0.04, 0.26, (x + ln / 2, -w / 2 + 0.08, z + ch / 2), mat='ashlar' if P.rng.random() > 0.3 else 'ashlar_warm', chamfer=0.035)
                 x += ln
                 first = False
             P.pop()
     # cornice and a band at the clock's foot
-    P.box(w + 0.4, w + 0.4, 0.3, at=(0, 0, h + 0.1), mat='stone_pale', bevel=0.05)
-    P.box(w + 0.2, w + 0.2, 0.18, at=(0, 0, h - 0.3), mat='stone_warm_dark', bevel=0.022)
-    P.box(w + 0.16, w + 0.16, 0.18, at=(0, 0, 7.2), mat='stone_pale', bevel=0.022)
+    P.box(w + 0.4, w + 0.4, 0.3, at=(0, 0, h + 0.1), mat='ashlar_pale', bevel=0.05)
+    P.box(w + 0.2, w + 0.2, 0.18, at=(0, 0, h - 0.3), mat='ashlar_warm', bevel=0.022)
+    P.box(w + 0.16, w + 0.16, 0.18, at=(0, 0, 6.9), mat='ashlar_pale', bevel=0.022)
     # the clock (its centre at 8.6, on the front face)
     cz, fy = 8.6, -w / 2 - 0.12
-    P.cyl(1.05, 1.05, 0.08, 24 if not P.lod else 14, at=(0, fy - 0.04, cz), rot=(PI / 2, 0, 0), mat='paper', bevel=0.01)
-    P.torus(1.08, 0.07, at=(0, fy - 0.08, cz), rot=(PI / 2, 0, 0), mat='brass', n=24 if not P.lod else 14, tube=6 if not P.lod else 4)
+    # (the dial is a lathe with a ring inside its rim and a point at its middle, so the corner bake has lit
+    # corners to work with: as one disc every corner sat under the brass rim and the whole face baked dark)
+    n = 14 if P.lod else 24
+    P.lathe([(1.3, 0.0), (1.3, 0.08), (1.16, 0.09), (0.6, 0.09), (0.001, 0.09)], n=n, at=(0, fy, cz), rot=(PI / 2, 0, 0), mat='paper')
+    P.torus(1.32, 0.085, at=(0, fy - 0.08, cz), rot=(PI / 2, 0, 0), mat='brass', n=n, tube=4 if P.lod else 6)
     for i in range(12):
         a = 2 * PI * i / 12
-        L = 0.2 if i % 3 == 0 else 0.11
-        P.box(0.05 if i % 3 else 0.08, 0.03, L, at=(math.sin(a) * 0.85, fy - 0.1, cz + math.cos(a) * 0.85), rot=(0, a, 0), mat='iron', bevel=0)
-    P.box(0.07, 0.03, 0.62, at=(0.12, fy - 0.13, cz + 0.27), rot=(0, 0.45, 0), mat='iron', bevel=0)
-    P.box(0.08, 0.03, 0.45, at=(0.21, fy - 0.15, cz - 0.04), rot=(0, -1.75, 0), mat='iron', bevel=0)
-    P.ico(0.07, at=(0, fy - 0.16, cz), sub=1, mat='brass')
+        L = 0.26 if i % 3 == 0 else 0.14
+        P.box(0.07 if i % 3 else 0.11, 0.03, L, at=(math.sin(a) * 1.0, fy - 0.1, cz + math.cos(a) * 1.0), rot=(0, a, 0), mat='char', bevel=0)
+    P.box(0.1, 0.03, 0.86, at=(0.17, fy - 0.13, cz + 0.36), rot=(0, 0.45, 0), mat='char', bevel=0)
+    P.box(0.12, 0.03, 0.6, at=(0.28, fy - 0.15, cz - 0.05), rot=(0, -1.75, 0), mat='char', bevel=0)
+    P.ico(0.09, at=(0, fy - 0.16, cz), sub=1, mat='brass')
     # pyramid roof: shingle courses on four faces
     r = 2.9 / math.sqrt(2) * 1.0  # half side of the original 4-sided cone (2.9 to its corners)
     rz = h + 0.25
@@ -514,18 +569,18 @@ def gate_arch(P, w=4.4, h=4.6, t=1.4):
     a proud keystone, as arch() lays it (piers at x = +-(w/2 + t/2), the arch's centre at height h)"""
     P.ao_dist = 1.2
     P.floor = False
-    ch = 0.62 if not P.lod else 0.9
+    ch = 0.77 if not P.lod else 0.92
     rows = int(h / ch)
     for sx in (1, -1):
         px = sx * (w / 2 + t / 2)
         for k in range(rows):
             z = k * ch
             if k % 2:
-                stone_block(P, t - 0.04, t - 0.04, ch - 0.04, at=(px, 0, z + ch / 2), mat='stone_warm', chamfer=0.05, jitter=0.03)
+                stone_block(P, t - 0.04, t - 0.04, ch - 0.04, at=(px, 0, z + ch / 2), mat='ashlar', chamfer=0.05, jitter=0.03)
             else:
                 for s in (1, -1):
-                    stone_block(P, t / 2 - 0.04, t - 0.04, ch - 0.04, at=(px + s * t / 4, 0, z + ch / 2), mat='stone_warm_alt' if s > 0 else 'stone_warm', chamfer=0.05, jitter=0.03)
-        P.box(t + 0.3, t + 0.24, 0.26, at=(px, 0, rows * ch + 0.13), mat='stone_pale', bevel=0.05)
+                    stone_block(P, t / 2 - 0.04, t - 0.04, ch - 0.04, at=(px + s * t / 4, 0, z + ch / 2), mat='ashlar_warm' if s > 0 else 'ashlar', chamfer=0.05, jitter=0.03)
+        P.box(t + 0.3, t + 0.24, 0.26, at=(px, 0, rows * ch + 0.13), mat='ashlar_pale', bevel=0.05)
     cz = rows * ch + 0.26
     n = 9 if not P.lod else 7
     r0, r1 = w / 2, w / 2 + t
@@ -533,7 +588,339 @@ def gate_arch(P, w=4.4, h=4.6, t=1.4):
         a0 = PI * i / n + 0.012
         a1 = PI * (i + 1) / n - 0.012
         key = i == n // 2
-        voussoir(P, 0, cz, r0 - (0.08 if key else 0), r1 + (0.25 if key else 0), a0, a1, t + (0.16 if key else 0), 'stone_pale' if key else ('stone_warm' if i % 2 else 'stone_warm_alt'))
+        voussoir(P, 0, cz, r0 - (0.08 if key else 0), r1 + (0.25 if key else 0), a0, a1, t + (0.16 if key else 0), 'ashlar_pale' if key else ('ashlar' if i % 2 else 'ashlar_warm'))
+
+
+# ---------------------------------------------------------------- walls
+
+def block_wall(P, L, h, t, mat='ashlar', crenel=False, cap=False, course=0.86, size=(1.2, 1.9)):
+    """a wall of big dressed blocks L long (along Y), h high, t thick, its foot at z = 0: staggered courses on
+    both faces and both ends, then a string course and merlons with cap stones (`crenel`) or a coping (`cap`)"""
+    P.ao_dist = 1.2
+    P.floor = False
+    P.grime = None
+    alt = mat + '_warm' if mat == 'ashlar' else 'ashlar'
+    ch = 1.2 if P.lod else course
+    rows = max(2, round(h / ch))
+    ch = h / rows
+    if P.lod:
+        size = (size[0] * 1.5, size[1] * 1.4)
+    P.box(t - 0.07, L - 0.07, h, at=(0, 0, h / 2), mat=alt, bevel=0)  # the mortar, just behind the faces
+
+    def run(x0, x1, y, z, lo, hi, lead):
+        x = x0
+        k = 0
+        while x < x1 - 0.05:
+            ln = lead if (k == 0 and lead) else lo + (hi - lo) * P.rng.random()
+            ln = min(ln, x1 - x)
+            if x1 - x - ln < 0.5:
+                ln = x1 - x
+            ashlar(P, ln - 0.035, ch - 0.035, 0.3, (x + ln / 2, y, z + ch / 2), mat=mat if P.rng.random() > 0.3 else alt, chamfer=0.035)
+            x += ln
+            k += 1
+    for r in range(rows):
+        z = r * ch
+        for sx in (1, -1):
+            P.push(M((0, 0, 0), (0, 0, sx * PI / 2)))
+            run(-L / 2, L / 2, -(t / 2 - 0.15), z, size[0], size[1], size[0] * 0.55 if r % 2 else 0)
+            P.pop()
+        for sy in (1, -1):
+            P.push(M((0, 0, 0), (0, 0, 0 if sy < 0 else PI)))
+            run(-t / 2, t / 2, -(L / 2 - 0.15), z, t, t, 0)
+            P.pop()
+    if crenel:
+        P.box(t + 0.16, L + 0.06, 0.2, at=(0, 0, h - ch), mat='ashlar_pale', bevel=0.04)
+        P.box(t + 0.02, L + 0.02, 0.1, at=(0, 0, h + 0.0), mat=alt, bevel=0)
+        n = max(2, round(L / 1.9))
+        for k in range(n):
+            y = -L / 2 + L * (k + 0.5) / n
+            stone_block(P, t + 0.1, L / n * 0.56, 0.8, at=(0, y, h + 0.4), mat=mat if k % 3 else alt, chamfer=0.06, jitter=0.02)
+            P.box(t + 0.22, L / n * 0.56 + 0.12, 0.12, at=(0, y, h + 0.84), mat='ashlar_pale', bevel=0.03)
+    if cap:
+        P.box(t + 0.22, L + 0.22, 0.26, at=(0, 0, h + 0.11), mat='ashlar_pale', bevel=0.05)
+
+
+def town_wall(P):
+    """the curtain wall each side of the north gate (wall() in sitesSurface.ts: 9.81 m, 6 high, 1 thick, crenellated)"""
+    block_wall(P, 9.81, 6.0, 1.0, crenel=True)
+
+
+def stair_wall(P):
+    """a cheek wall of the grand stair: dressed pale stone under a coping (9.5 m, 7.4 high, 0.7 thick)"""
+    block_wall(P, 9.5, 7.4, 0.7, mat='ashlar_pale', cap=True, course=0.92)
+
+
+# ---------------------------------------------------------------- the boatwright's shed
+
+def plank_house(P, w, d, h, door_w=2.6, door_h=2.3, leaves=2, footing=True, wall='wood_pale', win_x=1.2):
+    """a boarded house: upright boards (each its own plank) between corner posts with rails across them, the
+    gable ends boarded up to the roof line, a painted plank door of one or two leaves (tinted with the roof)
+    under a heavy lintel, a shuttered window in the back wall, a pan-tile roof (tinted) with cream barge
+    boards. As hut(w, d, h): floor at 0, the door on the front, the ridge along X."""
+    rh = min(w, d) * 0.55
+    ov = 0.45
+    ridge = h + rh
+    if footing:
+        if P.lod:
+            P.box(w + 0.2, d + 0.2, 0.4, at=(0, 0, 0.1), mat='stone', bevel=0.05)
+        else:
+            ring_courses(P, 0, 0, w + 0.12, d + 0.12, -0.1, 0.42, 1)
+    zf = 0.3 if footing else 0.0
+    for sx in (1, -1):
+        for sy in (1, -1):
+            P.box(0.22, 0.22, h, at=(sx * (w / 2), sy * (d / 2), h / 2), mat='timber_dark', bevel=0.03, ends='z')
+    P.box(w - 0.1, d - 0.1, h, at=(0, 0, h / 2), mat='wood_dark', bevel=0)  # the dark behind the boards
+    bw = 0.5 if P.lod else 0.3
+    for out in (-1, 1):
+        n = round(w / bw)
+        for i in range(n):
+            x = -w / 2 + w * (i + 0.5) / n
+            z0, z1 = (door_h + zf + 0.16, h) if (out < 0 and abs(x) < door_w / 2) else (zf, h)
+            if out > 0 and abs(x - win_x) < 0.45:
+                P.box(w / n - 0.02, 0.05, 0.9, at=(x, out * (d / 2 + 0.01), zf + 0.45), mat=wall, bevel=0.012, ends='z')
+                z0 = 2.1
+            if z1 - z0 > 0.05:
+                P.box(w / n - 0.02, 0.05, z1 - z0, at=(x, out * (d / 2 + 0.01), (z0 + z1) / 2), mat=wall if (i * 7) % 3 else wall + '_alt', bevel=0.012, ends='z')
+    for sx in (1, -1):
+        n = round(d / bw)
+        for i in range(n):
+            y = -d / 2 + d * (i + 0.5) / n
+            ya, yb = y - d / n / 2, y + d / n / 2
+            ta, tb = h + rh * (1 - abs(ya) / (d / 2)) - 0.05, h + rh * (1 - abs(yb) / (d / 2)) - 0.05
+            bm = bmesh.new()
+            bmesh.ops.create_cube(bm, size=1.0)
+            bmesh.ops.scale(bm, vec=(0.05, d / n - 0.02, 1.0), verts=bm.verts)
+            for v in bm.verts:
+                v.co.z = zf if v.co.z < 0 else (ta if v.co.y < 0 else tb)
+            P.add_bm(bm, M((sx * (w / 2 + 0.01), y, 0)), wall if (i * 5) % 3 else wall + '_alt')
+    # rails across the boards
+    for z in (0.95, h - 0.2):
+        for out in (-1, 1):
+            if z < 2 and out < 0:
+                for s in (1, -1):
+                    P.box((w - door_w) / 2 - 0.1, 0.06, 0.12, at=(s * (door_w / 2 + (w - door_w) / 4 + 0.03), out * (d / 2 + 0.05), z), mat='timber', bevel=0.02)
+            else:
+                P.box(w + 0.1, 0.06, 0.12, at=(0, out * (d / 2 + 0.05), z), mat='timber', bevel=0.02)
+        for sx in (1, -1):
+            P.box(0.06, d + 0.1, 0.12, at=(sx * (w / 2 + 0.05), 0, z), mat='timber', bevel=0.02)
+    # the door: painted planks, a Z brace on each leaf, one leaf ajar
+    fy = -d / 2 - 0.03
+    for s in ((1, -1) if leaves == 2 else (-1,)):
+        P.push(M((s * door_w / 2, fy, zf), (0, 0, s * (0.5 if s > 0 else 0.0))))
+        n = 3 if P.lod else 4
+        lw = door_w / leaves - 0.03
+        for k in range(n):
+            P.box(lw / n - 0.015, 0.06, door_h, at=(-s * lw * (k + 0.5) / n, -0.03, door_h / 2), mat='paint' if k % 2 else 'paint_alt', bevel=0.012, ends='z')
+        for zz in (0.3, door_h - 0.3):
+            P.box(lw - 0.06, 0.04, 0.12, at=(-s * lw / 2, -0.08, zz), mat='paint_dark', bevel=0.01)
+        P.plank(V(-s * 0.08, -0.08, 0.36), V(-s * (lw - 0.08), -0.08, door_h - 0.36), 0.11, 0.04, up=(0, -1, 0), mat='paint_dark', bevel=0.01)
+        P.box(0.26, 0.03, 0.06, at=(-s * 0.14, -0.1, door_h - 0.3), mat='iron', bevel=0)
+        P.pop()
+    P.box(door_w + 0.5, 0.2, 0.22, at=(0, fy - 0.02, zf + door_h + 0.11), mat='timber_dark', bevel=0.03)
+    for s in (1, -1):
+        P.box(0.2, 0.18, door_h, at=(s * (door_w / 2 + 0.1), fy - 0.01, zf + door_h / 2), mat='timber_dark', bevel=0.03, ends='z')
+    window(P, win_x, d / 2 + 0.04, 1.65, 0.8, 0.8, out=1, shutters=True, glass='pane', glow=0.0, frame='cream')
+    # the roof
+    x0, x1 = -w / 2 - ov, w / 2 + ov
+    for s in (1, -1):
+        top = (0.0, ridge)
+        bot = (s * (d / 2 + ov), h - 0.15)
+        ang = math.atan2(ridge - (h - 0.15), d / 2 + ov)
+        L = math.hypot(d / 2 + ov, ridge - h + 0.15)
+        P.box(x1 - x0, L, 0.08, m=M((0, s * (d / 2 + ov) / 2, (ridge + h - 0.15) / 2), (-s * ang, 0, 0)), mat='rtile_dark', bevel=0)
+        tile_slope(P, x0 + 0.02, x1 - 0.02, top, bot)
+        for sx in (1, -1):
+            P.plank(V(sx * (x1 + 0.03), 0, ridge + 0.12), V(sx * (x1 + 0.03), s * (d / 2 + ov + 0.08), h - 0.2), 0.34, 0.08, up=(sx, 0, 0), mat='cream', bevel=0.02)
+        P.box(x1 - x0 + 0.1, 0.08, 0.22, m=M((0, s * (d / 2 + ov + 0.04), h - 0.24), (-s * 0.15, 0, 0)), mat='cream', bevel=0.02)
+    n = int((x1 - x0) / (0.9 if P.lod else 0.5))
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        P.cyl(0.16, 0.18, (x1 - x0) / n + 0.04, 6 if P.lod else 8, at=(x - (x1 - x0) / n / 2 - 0.02, 0, ridge + 0.1), rot=(0, PI / 2, 0), mat='rtile' if i % 2 else 'rtile_alt', bevel=0.012)
+    return ridge
+
+
+def boat_shed(P, w=5.2, d=4.2, h=2.8):
+    """the boatwright's shed: a boarded house with wide double doors, a hoist beam out of its gable with a block
+    and a fall of rope, planks seasoning against the wall, an oar, a coil of rope"""
+    P.ao_dist = 1.0
+    P.lod_bevel = 0.03
+    ridge = plank_house(P, w, d, h)
+    P.box(1.9, 0.16, 0.18, at=(w / 2 + 0.6, 0, ridge - 0.55), mat='timber_dark', bevel=0.025, ends='x')
+    P.cyl(0.11, 0.11, 0.08, 8, at=(w / 2 + 1.35, -0.04, ridge - 0.78), rot=(PI / 2, 0, 0), mat='iron', bevel=0.01, ends=False)
+    P.tube([V(w / 2 + 1.35, 0, ridge - 0.66), V(w / 2 + 1.35, 0, 1.5)], 0.02, mat='rope', n=4)
+    P.torus(0.07, 0.016, at=(w / 2 + 1.35, 0, 1.42), rot=(PI / 2, 0, 0), mat='iron', n=8, tube=4)
+    for i in range(3 if P.lod else 5):
+        P.plank(V(-w / 2 - 0.5 - 0.07 * i, -1.2 + 0.5 * i, 0.02), V(-w / 2 - 0.1 - 0.03 * i, -1.3 + 0.52 * i, 2.5 - 0.15 * i), 0.26, 0.05, up=(-1, 0, 0.2), mat='wood' if i % 2 else 'wood_b', bevel=0.012)
+    P.post(V(-w / 2 - 0.3, 1.5, 0.0), V(-w / 2 - 0.08, 1.6, 2.7), 0.03, mat='wood_b', n=5, bevel=0, wobble=0)
+    P.box(0.03, 0.16, 0.6, at=(-w / 2 - 0.1, 1.59, 2.9), rot=(0.0, -0.08, 0), mat='wood_b', bevel=0)
+    for i in range(3):
+        P.torus(0.26 - i * 0.05, 0.03, at=(w / 2 - 0.9, -d / 2 - 0.7, 0.03 + i * 0.05), mat='rope', n=12)
+
+
+def stilt_hut(P, w=3.6, d=3.2, h=2.3, stilts=13.0):
+    """a Stiltwick house (hut(3.6, 3.2, 2.3, stilts) in sitesSurface.ts): a boarded house with a tinted pan-tile
+    roof on a plank deck 1.4 m wider than it, on six stilts with cross braces and rope wraps; the stilts run
+    13 m down (the code's are as long as the water is deep: the bed hides the rest). Floor at z = 0."""
+    P.ao_dist = 0.9
+    P.floor = False
+    P.grime = None
+    P.lod_bevel = 0.03
+    plank_house(P, w, d, h, door_w=0.95, door_h=1.8, leaves=1, footing=False, win_x=0.9)
+    W, D = w + 1.4, d + 1.4
+    deck_boards(P, W, D, 0.0, t=0.08, along_y=False, n=7 if P.lod else None)
+    for s in (1, -1):
+        P.box(W + 0.1, 0.16, 0.2, at=(0, s * (D / 2 - 0.25), -0.18), mat='timber_dark', bevel=0.025, ends='x')
+        P.box(0.16, D - 0.2, 0.18, at=(s * (W / 2 - 0.3), 0, -0.36), mat='timber_dark', bevel=0.025, ends='y')
+    n = 6 if P.lod else 9
+    for sx in (1, -1):
+        for sy in (1, 0, -1):
+            x, y = sx * (w / 2 - 0.2 + 0.5), sy * (d / 2 - 0.2 + 0.45)
+            P.post(V(x + sx * 0.25, y, -stilts), V(x, y, 0.95 if sy else -0.1), 0.15, mat='wood_b', n=n, taper=0.9, wobble=0.04, endmat='wood_pale')
+            if sy:
+                P.torus(0.16, 0.026, at=(x, y, 0.5), mat='rope', n=8, tube=4)
+    # cross braces under the deck, and a rope rail on the corner posts along the two sides
+    for sx in (1, -1):
+        x = sx * (w / 2 + 0.3)
+        for (ya, yb) in ((-D / 2 + 0.5, 0.0), (0.0, D / 2 - 0.5)):
+            P.plank(V(x + sx * 0.03, ya, -0.5), V(x + sx * 0.07, yb, -3.4), 0.14, 0.07, up=(sx, 0, 0), mat='timber', bevel=0.015)
+        P.rope(V(x, -(d / 2 + 0.25), 0.88), V(x, d / 2 + 0.25, 0.88), sag=0.18, r=0.022)
+    # a net hung to dry on the back posts, a float or two
+    for i in range(2 if P.lod else 4):
+        P.ico(0.1, at=(-(w / 2 + 0.3) + 0.05, D / 2 - 0.9 - i * 0.32, 0.55 - 0.05 * (i % 2)), sub=1, mat=['red', 'amber', 'teal', 'paper'][i % 4])
+
+
+# ---------------------------------------------------------------- the harbour crane
+
+def harbour_crane(P):
+    """the quay's crane: a king post on a crossed sole with four struts, iron bands, a jib of two timbers with
+    a sheave at its head, a stay, a winch drum with a crank, and the fall running over the head down to a hook
+    and a rope sling round the crate the code hangs there. As port() lays it: the post 6 m at the origin, the
+    jib's head 6 m out (front) at 7.2, the hook over the crate's top at 2.2."""
+    P.ao_dist = 0.8
+    P.floor = True
+    tip = V(0, -6.0, 7.2)
+    # sole and struts
+    for a in (0, PI / 2):
+        P.box(2.6, 0.26, 0.24, at=(0, 0, 0.12), rot=(0, 0, a + PI / 4), mat='timber_dark', bevel=0.03, ends='x')
+    for k in range(4):
+        a = PI / 4 + k * PI / 2
+        P.plank(V(math.cos(a) * 1.15, math.sin(a) * 1.15, 0.24), V(math.cos(a) * 0.14, math.sin(a) * 0.14, 1.9), 0.16, 0.14, up=(-math.sin(a), math.cos(a), 0), mat='timber', bevel=0.02)
+    # the king post, banded
+    P.box(0.36, 0.36, 6.2, at=(0, 0, 3.1), mat='timber', bevel=0.045, ends='z')
+    for z in (0.5, 2.0, 3.6, 5.85):
+        P.box(0.4, 0.4, 0.1, at=(0, 0, z), mat='iron', bevel=0.012)
+    P.box(0.46, 0.46, 0.12, at=(0, 0, 6.26), mat='timber_dark', bevel=0.03)
+    # the jib: two cheeks from behind the post to the head, spacer blocks between
+    heel = V(0, 0.45, 5.72)
+    for sx in (1, -1):
+        P.plank(heel + V(sx * 0.24, 0, 0), tip + V(sx * 0.14, -0.25, 0.05), 0.24, 0.12, up=(sx, 0, 0), mat='timber_dark', bevel=0.02)
+    for f in (0.3, 0.62, 0.9):
+        c = heel.lerp(tip, f)
+        P.box(0.26 + 0.2 * (1 - f), 0.2, 0.2, at=tuple(c), rot=(-0.19, 0, 0), mat='timber', bevel=0.02)
+    # the stay under the jib
+    P.plank(V(0, -0.16, 3.6), V(0, -3.8, 6.62), 0.2, 0.2, up=(1, 0, 0), mat='timber', bevel=0.025)
+    P.box(0.3, 0.3, 0.1, at=(0, -3.8, 6.68), rot=(-0.19, 0, 0), mat='iron', bevel=0.01)
+    # sheaves at the head and the heel
+    n = 8 if P.lod else 12
+    for c in (tip + V(0, 0.2, -0.02), V(0, 0.2, 5.98)):
+        P.cyl(0.2, 0.2, 0.09, n, at=(c.x - 0.045, c.y, c.z), rot=(0, PI / 2, 0), mat='iron', bevel=0.012, ends=False)
+    # the winch: a drum between two cheeks on the post's front, a crank, rope wound on it
+    for sx in (1, -1):
+        P.box(0.07, 0.6, 0.7, at=(sx * 0.42, -0.38, 1.25), mat='timber_dark', bevel=0.02)
+    P.cyl(0.17, 0.17, 0.78, n, at=(-0.39, -0.5, 1.3), rot=(0, PI / 2, 0), mat='wood_b', bevel=0.012)
+    for i in range(3 if P.lod else 6):
+        P.torus(0.19, 0.022, at=(-0.2 + i * 0.075, -0.5, 1.3), rot=(0, PI / 2, 0), mat='rope', n=10, tube=4)
+    P.box(0.05, 0.05, 0.4, at=(0.5, -0.5, 1.45), rot=(0.5, 0, 0), mat='iron', bevel=0)
+    P.box(0.26, 0.05, 0.05, at=(0.62, -0.58, 1.62), mat='iron', bevel=0)
+    # the fall: drum, up the post to the heel sheave, along the jib, over the head, down to the hook
+    P.tube([V(0.05, -0.5, 1.48), V(0.05, 0.0, 5.9)], 0.022, mat='rope', n=4)
+    P.tube([V(0.0, 0.2, 6.18), tip + V(0, 0.2, 0.18)], 0.022, mat='rope', n=4)
+    P.tube([tip + V(0, 0.0, 0.0), V(0, -6.0, 3.05)], 0.024, mat='rope', n=4)
+    P.box(0.14, 0.1, 0.26, at=(0, -6.0, 2.95), mat='iron', bevel=0.02)
+    P.torus(0.08, 0.02, at=(0, -6.0, 2.76), rot=(0, PI / 2, 0), mat='iron', n=8, tube=4)
+    # the sling to the crate's corners (the crate: 1.1 m, turned 0.5 rad, its top at 2.2)
+    for k in range(4):
+        a = PI / 4 + k * PI / 2 + 0.5
+        cx, cz = math.sin(a) * 0.72, math.cos(a) * 0.72   # game x, z about the crate's middle
+        P.tube([V(0, -6.0, 2.7), V(cx, -6.0 - cz, 2.22)], 0.016, mat='rope', n=4, twist=False)
+    # a bollard and a coil at the foot
+    P.cyl(0.16, 0.13, 0.5, n, at=(1.3, -1.2, 0.0), mat='iron', bevel=0.02)
+    P.cyl(0.2, 0.2, 0.08, n, at=(1.3, -1.2, 0.46), mat='iron', bevel=0.02)
+    for i in range(3):
+        P.torus(0.3 - i * 0.05, 0.03, at=(-1.2, -1.0, 0.03 + i * 0.05), mat='rope', n=12)
+
+
+# ---------------------------------------------------------------- docks, the fountain, the hull on the slip
+
+def port_dock(P):
+    """a harbour pier (dock(15, 2.6) in sitesSurface.ts): the camp's dock, longer and wider, on taller posts"""
+    camp_dock(P, 15.0, 2.6, 6.0)
+
+
+def fountain(P):
+    """the plaza's fountain: a round step of blocks, a basin wall of chamfered stones under a rolled coping, the
+    water (it glows a little), a turned pedestal, an upper bowl spilling in six streams, a gilt finial.
+    As port() lays it: the step 2.6 to 2.8 m in radius, the basin's lip at 0.8, the bowl at 2.4, the tip at 3.6"""
+    P.ao_dist = 1.0
+    n = 12 if P.lod else 24
+    P.lathe([(2.84, -0.3), (2.84, 0.12), (2.74, 0.2), (0.001, 0.2)], n=n, mat='stone')
+    nb = 10 if P.lod else 16
+    for i in range(nb):
+        a = 2 * PI * i / nb
+        ashlar(P, 2 * PI * 2.18 / nb - 0.03, 0.56, 0.36, (math.cos(a) * 2.14, math.sin(a) * 2.14, 0.2 + 0.28), (0, 0, a + PI / 2), mat='stone_pale' if i % 3 else 'stone_pale_alt', chamfer=0.045)
+    P.lathe([(2.36, 0.74), (2.4, 0.8), (2.36, 0.88), (2.0, 0.88), (1.94, 0.8), (1.96, 0.5)], n=n, mat='stone_warm')
+    P.lathe([(1.97, 0.66), (0.001, 0.66)], n=n, mat='water', glow=0.3)
+    # the pedestal and the bowl
+    P.lathe([(0.62, 0.2), (0.62, 0.52), (0.5, 0.6), (0.4, 0.8), (0.3, 1.05), (0.26, 1.5), (0.33, 1.86), (0.3, 2.02), (0.46, 2.2)], n=10 if P.lod else 16, mat='stone_pale')
+    P.torus(0.34, 0.06, at=(0, 0, 1.9), mat='stone_warm', n=10 if P.lod else 16, tube=4)
+    P.lathe([(0.34, 2.14), (0.9, 2.3), (1.1, 2.52), (1.12, 2.6), (1.04, 2.64), (0.98, 2.56), (0.8, 2.44), (0.001, 2.4)], n=n, mat='stone_pale')
+    P.lathe([(0.99, 2.56), (0.001, 2.56)], n=n, mat='water', glow=0.3)
+    P.lathe([(0.2, 2.4), (0.16, 2.8), (0.24, 2.9), (0.14, 3.02), (0.001, 3.04)], n=8 if P.lod else 12, mat='stone_pale')
+    P.ico(0.2, at=(0, 0, 3.24), sub=1, mat='brass', scale=(1, 1, 1.5))
+    # water: a plume at the top and six streams falling from the bowl's lip into the basin
+    for i in range(6):
+        a = 2 * PI * (i + 0.5) / 6
+        pts = [V(math.cos(a) * r, math.sin(a) * r, z) for (r, z) in ((1.04, 2.6), (1.24, 2.5), (1.42, 2.0), (1.5, 1.3), (1.53, 0.68))]
+        P.tube(pts, 0.035, mat='water', n=4, twist=False, r_end=0.075, glow=0.45)
+        P.lathe([(0.2, 0.68), (0.12, 0.7), (0.001, 0.74)], n=6, at=(math.cos(a) * 1.53, math.sin(a) * 1.53, 0), mat='water', glow=0.5)
+    # coins of light on the water: a paler ring round the pedestal
+    P.lathe([(0.9, 0.665), (0.66, 0.665)], n=n, mat='water', glow=0.55)
+
+
+def slip_hull(P):
+    """the hull on the boatwright's slip: a clinker boat in build, her sheer strake painted red, some strakes
+    still off so the ribs show, on two cradles with props to her bilge; her keel 0.2 m over the quay"""
+    P.ao_dist = 0.6
+    H = boat.Hull(4.4, 1.6, 0.78, transom=0.62, fine=0.5, sheer=0.2, rocker=0.5, tumble=0.72)
+    P.push(M((0, 0, 0.26)))
+    n = 8 if P.lod else 14
+    k = 3 if P.lod else 5
+    boat.planking(P, H, strakes=k, n=n, mats=('hullred', 'hullred_alt'), top_mat='cream', holes=[(1, k - 2, 0.3, 0.75), (-1, k - 2, 0.1, 0.42)])
+    boat.lining(P, H, n=6 if P.lod else 10, rows=3 if P.lod else 4)
+    boat.backbone(P, H, n=n)
+    boat.gunwales(P, H, n=n)
+    boat.transom(P, H)
+    boat.ribs(P, H, [0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86] if not P.lod else [0.26, 0.5, 0.74], seg=4 if P.lod else 6)
+    boat.thwart(P, H, 0.34)
+    P.pop()
+    # cradles and props
+    for y in (1.15, -1.0):
+        P.box(1.5, 0.22, 0.2, at=(0, y, 0.1), mat='timber_dark', bevel=0.03, ends='x')
+        for sx in (1, -1):
+            P.box(0.26, 0.2, 0.24, at=(sx * 0.3, y, 0.3), rot=(0, sx * 0.5, 0), mat='timber', bevel=0.03)
+    for (sx, y) in ((1, 0.2), (-1, 0.4), (1, -1.5), (-1, -1.4)):
+        P.post(V(sx * 1.25, y, 0.0), V(sx * 0.66, y, 0.66), 0.045, mat='wood_b', n=5, bevel=0, wobble=0)
+    # shavings of work: a mallet's block, spare planks beside her
+    for i in range(2):
+        P.box(0.22, 2.6 - 0.5 * i, 0.04, at=(-1.15 - 0.03 * i, -0.2 + 0.1 * i, 0.03 + 0.045 * i), rot=(0, 0, 0.06 * (i + 1)), mat='wood_pale' if i else 'wood', bevel=0.01, ends='y')
+
+
+def rowboat(P):
+    """a clinker rowboat, afloat or drawn up: her keel at z = 0"""
+    P.ao_dist = 0.5
+    P.floor = False
+    P.grime = None
+    boat.rowboat(P, 3.2, 1.2, 0.5)
 
 
 # ---------------------------------------------------------------- the set
@@ -545,6 +932,15 @@ SET = {
     'gate-tower': gate_tower,
     'clock-tower': clock_tower,
     'gate-arch': gate_arch,
+    'town-wall': town_wall,
+    'stair-wall': stair_wall,
+    'boat-shed': boat_shed,
+    'harbour-crane': harbour_crane,
+    'port-dock': port_dock,
+    'fountain': fountain,
+    'slip-hull': slip_hull,
+    'rowboat': rowboat,
+    'stilt-hut': stilt_hut,
 }
 
 if __name__ == '__main__':

@@ -31,8 +31,13 @@ function hangLantern(s: Site, x: number, yTop: number, z: number, yLamp: number,
   s.light(x, yLamp, z, color, 9 * k, true);
 }
 
-/** A Glimmerfolk house: a fat mushroom with a glowing door and window. */
+/** A Glimmerfolk house: the Blender kit's gilled mushroom cottage (render/kit, tools/blender/sets/lanternroot.py: built
+ *  at r = 2.6, its cap tinted `cap`); capHutCode still lays the collider and the door's light, and draws without the kit. */
 function capHut(s: Site, x: number, y: number, z: number, yaw: number, r: number, cap: number, glow: number): void {
+  s.piece('cap-cottage', T(x, y - 0.2, z, 0, yaw, 0, r / 2.6, r / 2.6, r / 2.6), () => capHutCode(s, x, y, z, yaw, r, cap, glow), cap);
+}
+/** A Glimmerfolk house: a fat mushroom with a glowing door and window. */
+function capHutCode(s: Site, x: number, y: number, z: number, yaw: number, r: number, cap: number, glow: number): void {
   const m = T(x, y - 0.2, z, 0, yaw, 0), h = r * 1.25;
   s.b.lathe([[r * 0.95, 0], [r * 1.05, h * 0.45], [r * 0.8, h]], 8, (p) => mixc(0xe8e0f4, 0xb8a8dc, Math.max(0, Math.min(1, 1 - p.y / h))), m, { jitter: 0.05 });
   if (LOOK_NEW) {
@@ -90,8 +95,9 @@ export function lanternroot(g: G, root: G): Site {
   const huts: [number, number, number, number, number][] = [[-97, 101, 3.0, 0xd9584a, 0], [-94, 112, 2.4, 0x3f9a9a, 1], [-81, 116, 3.2, 0xe8a84a, 2], [-67, 112, 2.6, 0x7a5ad8, 3], [-60, 98, 3.0, 0xd96a9a, 4], [-61, 84, 2.4, 0x3f9a9a, 5], [-99, 84, 2.6, 0xe8a84a, 0], [-104, 93, 2.0, 0x7a5ad8, 3]];
   for (const [x, z, r, cap, gi] of huts) capHut(s, x, g(x, z), z, face(x, z, cx, cz), r, cap, WARM[gi]);
   // Mote's stall and the plaza lamps
-  s.awning(3.2, 2.0, 2.2, T(-88.6, g(-88.6, 100.6), 100.6, 0, face(-88.6, 100.6, cx, cz), 0), 0x5a4a9a, 0xffb86a);
-  s.crate(0.7, T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0), 0x6a5a9a).barrel(T(-87.2, g(-87.2, 102), 102), 0x5a4a8a);
+  s.piece('market-stall', T(-88.6, g(-88.6, 100.6), 100.6, 0, face(-88.6, 100.6, cx, cz), 0, 3.2 / 3.4, 2.2 / 2.4, 2.0 / 2.4), () => s.awning(3.2, 2.0, 2.2, T(-88.6, g(-88.6, 100.6), 100.6, 0, face(-88.6, 100.6, cx, cz), 0), 0x5a4a9a, 0xffb86a), 0x4a6ad8);
+  s.piece('crate', T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0, 0.7, 0.7, 0.7), () => s.crate(0.7, T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0), 0x6a5a9a));
+  s.piece('barrel', T(-87.2, g(-87.2, 102), 102), () => s.barrel(T(-87.2, g(-87.2, 102), 102), 0x5a4a8a));
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.5, x = cx + Math.sin(a) * 11.4, z = cz + Math.cos(a) * 11.4; s.crystalLamp(T(x, g(x, z) - 0.1, z), LOOK_NEW ? [0xffc070, 0xff9a5a, 0xffd67a][i % 3] : WARM[(i * 2) % 6], 1.1); }
   // lanterns hung from the island on long vines
   const R = (i: number) => { const v = Math.sin(i * 127.1 + 3.3) * 43758.5; return v - Math.floor(v); };

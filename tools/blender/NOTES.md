@@ -51,12 +51,33 @@ export are committed; a .blend never is.
 
 ## Sets so far
 
-| Set  | Pieces                                                        |
-|------|---------------------------------------------------------------|
-| camp | hut, awning, tents, crates, barrels, sacks, fire, board, rack |
-|      | easel, flag, dock, steps, lantern posts, root trestles        |
-| port | town house, tavern (atlas), stall, gate towers, clock tower   |
-|      | gate arch                                                     |
+| Set         | Pieces                                                 |
+|-------------|--------------------------------------------------------|
+| camp        | hut, awning, tents, crates, barrels, sacks, fire,      |
+|             | board, rack, easel, flag, dock, steps, lantern posts,  |
+|             | root trestles                                          |
+| port        | town house, tavern (atlas), stall, gate towers, clock  |
+|             | tower, gate arch, town wall, stair wall, boat shed,    |
+|             | harbour crane, 15 m dock, fountain, hull on the slip,  |
+|             | rowboat, stilt hut                                     |
+| lanternroot | cap cottage (atlas): Lanternroot's mushroom houses     |
+
+Lane KF's additions (2026-12-07):
+
+- `lib/boat.py`: a clinker hull from a few numbers (`Hull`), with `planking` (laps, holes for a
+  wreck), `lining`, `backbone`, `gunwales`, `transom`, `ribs`, `thwart`, and `rowboat`.
+- Glow: a glowing face is its own colour times `1 + glow * KIT_BAKE.glow` (1.55), so amber glass
+  glows amber (bible §4.10). Pick the pane colour first (`glass_w`), then the glow.
+- `rtile` is a tinted roof with no painted tile: its tiles are geometry (`tile_slope` in port.py),
+  which reads as a regular grid from the golden camera where the shingle tile turned to speckle.
+- `ashlar`, `ashlar_warm`, `ashlar_pale` are dressed stone with no painted tile; walls and towers
+  are built of blocks 0.85 m and up so the joints do not swarm at a distance.
+- A flat disc under a rim bakes dark (every corner is in the rim's shade): give it an inner ring
+  and a middle point (the clock dial is a lathe for this reason).
+- `plank_house` in port.py is the boarded house behind the boat shed and the stilt hut.
+- Walls are placed by `kitWall()` in sitesSurface.ts (stretches the piece to the wall's length and
+  height; `Site.wall` still lays the collider). The kit test also reads names after `kitWall(s, '`.
+- Build a piece into both GLBs before adding its swap line: the kit test runs in the shared tree.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 
@@ -76,13 +97,11 @@ Comparisons: docs/look/kit/camp/*.jpg, docs/look/kit/port/*.jpg.
 
 ## Next (gap list r1, docs/look/gaps/r1/gaps.md, K items)
 
-1. Lanternroot's mushroom cottages (16): gilled scalloped caps over timber posts, round windows,
-   arched doors, flower boxes. Site code: src/render/sitesDeep.ts lanternroot() (lane K2's file:
-   change only the swap lines and tell K2). Reuse port.py `window`, `door`, `timber_frame`;
-   use `P.atlas = True` and a `roof`-style tinted cap material if the caps vary in colour.
-2. Port Barnacle (11): the quay houses use the town house; still primitive: the town walls
-   (`s.wall` crenellated), the boatwright's shed (`s.hut` blue roof), the crane, the docks
-   (`s.dock`: camp's dock piece is 13 m; build a port dock at 15 m), the fountain.
+1. Done (KF): Lanternroot's mushroom cottages, `sets/lanternroot.py`, placed by `capHut()` in
+   src/render/sitesDeep.ts (lane K2's file; lane V's `rootPerch()` hangs two more).
+2. Done (KF): Port Barnacle's walls, shed, crane, docks, fountain and slip hull; Stiltwick's huts,
+   pier, rowboats and props. Still code-built there: stair treads, quay edge, pier stairs (lane
+   T2 paints them), the rope bridges, bunting, signs.
 3. The camp's cook tent, lashed shelters and furniture (9): suspended pot, barrel hoops, stitched
    canvas; lash the curved shelter posts (the root trestles).
 4. Hulls, rigging and spars on the wrecks and boats (6): sitesSurface.ts wreck(), models/ship.ts.

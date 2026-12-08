@@ -46,18 +46,19 @@ def colour_of(name):
 
 
 # the painted tile a material wears in the game (src/render/tiles.ts TILE, + 1; 0 = none)
-TILES = {'planks': 8, 'thatch': 9, 'shingles': 10, 'paving': 11, 'rock': 6, 'bark': 13, 'sailcloth': 14, 'rope': 15}
+TILES = {'planks': 8, 'thatch': 9, 'shingles': 10, 'paving': 11, 'rock': 6, 'bark': 13, 'sailcloth': 14, 'rope': 15, 'mushcap': 12}
 TILE_OF = [
     ('roof', 'shingles'), ('paint', 'planks'), ('stripe', 'sailcloth'), ('paving', 'paving'),
     ('thatch', 'thatch'), ('rope', 'rope'), ('bark', 'bark'), ('stone', 'rock'),
     ('wood', 'planks'), ('door', 'planks'), ('drift', 'planks'),
     ('canvas', 'sailcloth'), ('sack', 'sailcloth'),
+    ('mcap', 'mushcap'), ('timber', 'planks'), ('hull', 'planks'), ('sail', 'sailcloth'),
 ]
 
 
 # materials the game tints per placement (KitPlace.tint): a house's roof and shutters, a stall's stripes.
 # They are baked near white; the game multiplies them by the colour the site code gives.
-TINTED = ('roof', 'paint', 'stripe')
+TINTED = ('roof', 'paint', 'stripe', 'mcap', 'rtile')  # (rtile: a pan-tile roof, its form in geometry, no painted tile)
 
 
 def tile_of(name):

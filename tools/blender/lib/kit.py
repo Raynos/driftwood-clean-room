@@ -27,6 +27,12 @@ PAL = {
     'flower_a': 0xff6a8a, 'flower_b': 0xffd24a, 'flower_c': 0xb07aff,
     'roof': 0xf4f4f4, 'paint': 0xf0f0f0, 'stripe': 0xf6f6f6, 'paving': 0xc8bca8, 'lime': 0xf2e8d2,
     'plaster': 0xe8d8b0, 'door': 0x5a3a28, 'sack': 0xd9c9a0, 'fish_a': 0xff9a7a, 'fish_b': 0xb8c8e0,
+    # (lane KF) a mushroom cap and a pan-tile roof (both tinted by the game), gills, mid-brown framing timber,
+    # daylight window panes, fountain water, cream trim, sail and hull paint
+    'mcap': 0xf4f4f4, 'rtile': 0xf6f6f6, 'gill': 0xffdf9e, 'timber': 0x8f6844, 'pane': 0x7fb6e6, 'water': 0x5fd8e8,
+    'mcap_rim': 0xd9d9d9, 'glass_w': 0xffcb76, 'cream': 0xf6e9cc, 'hull': 0x8a5a3c, 'hullred': 0xc2473a, 'sail': 0xf0e6cc, 'moss': 0x6a9a4a,
+    # dressed sandstone (no painted tile: a town wall reads as clean pale blocks at a distance), two near tones
+    'ashlar': 0xe8d6b4, 'ashlar_warm': 0xdfc9a4, 'ashlar_pale': 0xe9e2d2,
 }
 
 
@@ -265,7 +271,7 @@ class Piece:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return self.add_bm(bm, m if m is not None else M(at, rot, scale), mat)
 
-    def tube(self, pts, r, mat='rope', n=None, closed=True, twist=True, r_end=None):
+    def tube(self, pts, r, mat='rope', n=None, closed=True, twist=True, r_end=None, glow=0.0):
         """rope through points (Catmull-Rom smoothed); a rope is banded light/dark every ring so it reads as twisted strands"""
         n = n or (4 if self.lod else 6)
         P = [Vector(p) for p in pts]
@@ -297,7 +303,7 @@ class Piece:
         for f in bm.faces:
             zc = sum(v.index for v in f.verts) // len(f.verts) // n
             f[lay] = zc % 2 if twist else 0
-        return self.add_bm(bm, None, [mat, mat + '_b'] if twist else [mat])
+        return self.add_bm(bm, None, [mat, mat + '_b'] if twist else [mat], glow)
 
     def timber(self, pts, w, t, normal, mat='wood_b', chamfer=0.022):
         """a bent timber swept along points: a w x t section with chamfered corners (the chamfers lit as bevels),

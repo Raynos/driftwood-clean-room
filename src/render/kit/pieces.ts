@@ -30,7 +30,8 @@ function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, 
   // (an atlas vertex is shaded per pixel by kit/atlas.ts: no vertex occlusion or edge here)
   const ao = bake && !atlas ? bake.getX(i) : 1, bev = bake && !atlas ? bake.getY(i) : 0, glow = bake ? bake.getZ(i) : 0;
   if (glow > 0.001) {
-    out[o] = 1 + r * glow; out[o + 1] = 1 + g * glow; out[o + 2] = 1 + b * glow;
+    const k = 1 + glow * KIT_BAKE.glow;
+    out[o] = r * k; out[o + 1] = g * k; out[o + 2] = b * k;
     return;
   }
   const k = KIT_BAKE.aoFloor + (1 - KIT_BAKE.aoFloor) * ao, c = 1 - ao;
@@ -61,6 +62,9 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
   }
   return { pos, nor, col, tile, kit, tris: n / 3, used: 0 };
 }
+
+// lane KF's sets: Lanternroot's mushroom cottages
+SETS.push('lanternroot');
 
 let loading: Promise<void> | null = null;
 /** Download and unpack the kit for this page's tier. Safe to call more than once; never rejects. */

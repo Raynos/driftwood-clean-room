@@ -14,17 +14,19 @@ function nodes(path: string): Map<string, { tris: number }> {
 }
 
 // where each set's pieces are placed: `K('name'` in a site, or a quoted name beside hasKit in other builders
-const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts'] };
+const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts'], lanternroot: ['src/render/sitesDeep.ts'] };
+// sitesDeep.ts also places lane K2's pieces (tests/kit-deep.test.ts holds those): here only the names this file's sets build
+const OWN: Record<string, RegExp | undefined> = { lanternroot: /^(cap-cottage|market-stall|crate|barrel)$/ };
 
 // the hero buildings (a hut, a house, a tower, the dock) may carry more than a prop
-const HERO = /-(hut|dock|house|tavern|tower)$/;
+const HERO = /-(hut|dock|house|tavern|tower|cottage|shed|wall|crane|hull)$|^fountain$/;
 
 describe('kit pieces', () => {
   const built = Object.keys(SETS).map((set) => ({ set, desk: nodes(`public/models/kit/${set}.glb`), phone: nodes(`public/models/kit/${set}.phone.glb`) }));
   const inAny = (name: string, tier: 'desk' | 'phone') => built.some((b) => b[tier].has(name));
   for (const { set, desk, phone } of built) {
     const asked = new Set<string>();
-    for (const f of SETS[set as keyof typeof SETS]) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'|hasKit\('([a-z0-9-]+)'|\? '([a-z0-9]+-[a-z0-9-]+)' : '([a-z0-9]+-[a-z0-9-]+)'/g)) for (const n of m.slice(1)) if (n) asked.add(n);
+    for (const f of SETS[set as keyof typeof SETS]) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'|\.piece\('([a-z0-9-]+)'|kitWall\(s, '([a-z0-9-]+)'|hasKit\('([a-z0-9-]+)'|\? '([a-z0-9]+-[a-z0-9-]+)' : '([a-z0-9]+-[a-z0-9-]+)'/g)) for (const n of m.slice(1)) if (n && (OWN[set]?.test(n) ?? true)) asked.add(n);
     it(`${set}: every piece placed is built for both tiers (in this set or another)`, () => {
       expect(asked.size).toBeGreaterThan(0);
       for (const name of asked) {

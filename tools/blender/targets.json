@@ -118,6 +118,40 @@
       "feeds": [
         "src/render/kit/pieces.ts"
       ]
+    },
+    "lanternroot": {
+      "about": "Lanternroot: the Glimmerfolk's mushroom cottage (cap tinted per house): gilled cap, timber posts, round windows, arched doors",
+      "script": "tools/blender/sets/lanternroot.py",
+      "build": [
+        "lanternroot.glb",
+        "lanternroot.phone.glb",
+        "lanternroot.json",
+        "lanternroot.atlas.webp",
+        "lanternroot.phone.atlas.webp"
+      ],
+      "meshopt": [
+        [
+          "lanternroot.glb",
+          "public/models/kit/lanternroot.glb"
+        ],
+        [
+          "lanternroot.phone.glb",
+          "public/models/kit/lanternroot.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ],
+      "copy": [
+        [
+          "lanternroot.atlas.webp",
+          "public/models/kit/lanternroot.atlas.webp"
+        ],
+        [
+          "lanternroot.phone.atlas.webp",
+          "public/models/kit/lanternroot.phone.atlas.webp"
+        ]
+      ]
     }
   }
 }

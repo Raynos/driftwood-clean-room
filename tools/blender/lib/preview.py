@@ -15,7 +15,7 @@ def final_colour(a):
     ao, bev, glow = a['_BAKE'][:, 0:1], a['_BAKE'][:, 1:2], a['_BAKE'][:, 2:3]
     c = c * (0.38 + 0.62 * ao) * np.array([0.92, 0.95, 1.0]) ** (1 - ao)
     c = c * (1 + 0.28 * bev) + 0.02 * bev
-    c = np.where(glow > 0, 0.6 + c * 1.0, c)
+    c = np.where(glow > 0, a['COLOR_0'].astype(np.float64) * (1 + glow * 1.55), c)
     return np.clip(c, 0, 1)
 
 
