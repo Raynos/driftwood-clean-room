@@ -31,7 +31,14 @@ export interface DriftwoodAudio extends AudioApi {
 
 type AC = typeof AudioContext;
 
+/** Automated browsers (bots, media shoots, playtests: navigator.webdriver) stay silent so no
+ *  run ever plays sound on the desk it runs on; `?sound` brings it back for audio checks. */
+export function silencedForAutomation(nav: { webdriver?: boolean } | undefined, search: string): boolean {
+  return !!nav?.webdriver && !new URLSearchParams(search).has('sound');
+}
+
 function audioCtor(): AC | null {
+  if (typeof location !== 'undefined' && silencedForAutomation(globalThis.navigator, location.search)) return null;
   const g = globalThis as unknown as { AudioContext?: AC; webkitAudioContext?: AC };
   return g.AudioContext ?? g.webkitAudioContext ?? null;
 }
