@@ -44,7 +44,8 @@ export function lookout(g: G): Site {
   for (const [dx, dz] of [[1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) s.post(4.6, 0.16, T(x + dx, y - 0.4, z + dz, dx * 0.03, 0, -dz * 0.03), WOOD.drift, true);
   s.deck(4.2, 4.2, T(x, y + 4.2, z), WOOD.a);
   for (const [a, c] of [[V(x - 2, y + 4.2, z - 2), V(x + 2, y + 4.2, z - 2)], [V(x + 2, y + 4.2, z - 2), V(x + 2, y + 4.2, z + 2)], [V(x - 2, y + 4.2, z + 2), V(x - 2, y + 4.2, z - 2)]] as const) s.fence(a, c, 0.95);
-  s.stairs(1.2, 4.2, 5.4, T(x, y, z + 7.4, 0, Math.PI, 0), WOOD.b);
+  // the stair comes down the slope until it meets the ground: its first step is a step, not a ledge
+  s.stairsDown(1.2, x, y + 4.2, z + 2.1, Math.PI, 4.2 / 5.4, g, WOOD.b);
   // brass spyglass on a tripod
   s.b.cyl(0.08, 0.12, 0.9, 6, 0xd9a03a, T(x + 1.3, y + 5.4, z - 1.3, 1.3, 0.8, 0)).cyl(0.03, 0.03, 1.2, 4, WOOD.dark, T(x + 1.3, y + 4.2, z - 1.3));
   s.post(3.2, 0.07, T(x - 1.8, y + 4.2, z - 1.8), WOOD.dark);
@@ -60,7 +61,8 @@ export function wreck(g: G): Site {
   const x = -172, z = 52, y = -2.6;
   // she lies on her side a little, back broken across the reef
   const M = T(x + 1, y + 1.55, z, 0.0, 0.9, 0.13);
-  ship(s, M, { wrecked: true, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 });
+  // her back is broken wide open: the hold is Rustjaw's floor, walked into from either beam
+  ship(s, M, { wrecked: true, breach: 4, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 });
   // spilled cargo and the path through her ribs
   for (const [dx, dz, r] of [[-6, 4, 0.4], [-8, -2, 1.2], [5, -5, 2.2], [7, 5, 0.2], [-2, 8, 0.9], [9, -1, 1.7]] as const) s.crate(0.9, T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1), WOOD.b);
   for (const [dx, dz] of [[-4, -6], [3, 7], [10, 4], [-10, 3]] as const) s.barrel(T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0));
@@ -148,7 +150,8 @@ export function port(g: G): Site {
   const s = new Site('port', 151);
   const qy = 3.2, uy = 9;
   // ---- the quay: stone edge, bollards, two piers
-  for (let x = -22; x <= 22; x += 4) { const gy = g(x, -183.6); if (gy < 0.4) continue; s.box(4.02, 1.2, 1.6, STONE.a, T(x, Math.max(gy - 0.3, 1.2), -183.6), 0.07); if (x % 8 === 2) s.b.cyl(0.2, 0.26, 0.6, 6, 0x3a3a48, T(x, Math.max(gy + 0.3, 1.8), -183.4)); }
+  for (let x = -22; x <= 22; x += 4) { const gy = g(x, -183.6); if (gy < 0.4 || Math.abs(x + 8) < 2.8 || Math.abs(x - 9) < 2.8) continue; // (open where a pier meets its stair)
+    s.box(4.02, 1.2, 1.6, STONE.a, T(x, Math.max(gy - 0.3, 1.2), -183.6), 0.07); if (x % 8 === 2) s.b.cyl(0.2, 0.26, 0.6, 6, 0x3a3a48, T(x, Math.max(gy + 0.3, 1.8), -183.4)); }
   s.dock(15, 2.6, T(-8, 1.9, -184.5, 0, 0, 0), 6); s.dock(15, 2.6, T(9, 1.9, -184.5, 0, 0, 0), 6);
   s.stairs(2.6, qy - 1.9, 3.0, T(-8, 1.9, -184.4, 0, Math.PI, 0), STONE.b).stairs(2.6, qy - 1.9, 3.0, T(9, 1.9, -184.4, 0, Math.PI, 0), STONE.b);
   s.lanternPost(T(-9.6, 1.9, -170.2), 2.2).lanternPost(T(10.6, 1.9, -170.2), 2.2);

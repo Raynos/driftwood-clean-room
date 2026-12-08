@@ -16,6 +16,8 @@ export interface ShipOpts {
   sail?: number | null; emblem?: number | null;
   /** broken back, snapped masts, holes */
   wrecked?: boolean;
+  /** a wreck's broken back, in hull stations open from the keel up (2 by default; the Marigold's hold is a boss's floor) */
+  breach?: number;
   /** pale glow trim (the Drowned Fleet) */
   ghost?: boolean;
   cannons?: boolean;
@@ -34,6 +36,8 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   const A = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(M);
   const m = (t: THREE.Matrix4) => M.clone().multiply(t);
   const deckY = 2.1, quarterY = 3.7, foreY = 3.1;
+  const br = W ? Math.max(1, Math.min(6, o.breach ?? 2)) : 0, b0 = Math.round((10 - br) / 2); // stations b0 .. b0+br-1 are open
+  const zB0 = -h2 + (b0 / 10) * L, zB1 = -h2 + ((b0 + br) / 10) * L, inBreach = (z: number) => W && z > zB0 - 0.2 && z < zB1 + 0.2;
   const zQ = -h2 * 0.36, zF = h2 * 0.5; // quarterdeck ends / forecastle starts
 
   // ---- hull: stations of [z, half-beam, keel, gunwale]
@@ -48,7 +52,7 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   const sec = (q: [number, number, number, number]) => { const [z, b, k, gy] = q; return [A(b, gy, z), A(b * 1.02, 1.0, z), A(b * 0.86, -0.3, z), A(b * 0.4, k * 0.85, z), A(0, k, z), A(-b * 0.4, k * 0.85, z), A(-b * 0.86, -0.3, z), A(-b * 1.02, 1.0, z), A(-b, gy, z)]; };
   for (let i = 0; i < N; i++) {
     const a = sec(st[i]), c = sec(st[i + 1]);
-    const gap = W && (i === 4 || i === 5); // the broken back
+    const gap = W && i >= b0 && i < b0 + br; // the broken back
     for (let k = 0; k < 8; k++) {
       if (gap && k !== 3 && k !== 4) continue;
       if (W && k > 0 && k < 7 && rnd() < 0.13) continue; // holes
@@ -81,7 +85,7 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
     const n = Math.max(1, Math.round((z1 - z0) / 2.4));
     for (let i = 0; i < n; i++) {
       const a = z0 + ((z1 - z0) * i) / n, c = z0 + ((z1 - z0) * (i + 1)) / n, w = Math.min(deckW(a), deckW(c));
-      if (W && a > -2.6 && c < 2.8) continue;
+      if (W && a > zB0 - 0.2 && c < zB1 + 0.2) continue;
       s.deck(w, c - a + 0.02, m(T(0, y, (a + c) / 2)), col, 0.22);
     }
   };
@@ -110,7 +114,10 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   }
   // hatch, barrels, crates
   if (!W) { s.b.box(2.2, 0.16, 2.6, WOOD.dark, m(T(0, deckY + 0.08, 0.6)), { jitter: 0.07 }); for (let i = -2; i <= 2; i++) s.b.box(0.08, 0.2, 2.5, WOOD.pale, m(T(i * 0.45, deckY + 0.1, 0.6))); }
-  s.barrel(m(T(2.2, deckY, -1.2))).barrel(m(T(2.3, deckY, -2.1)), WOOD.a).crate(0.8, m(T(-2.3, deckY, -1.6, 0, 0.4, 0)));
+  // (nothing stands on a deck that is not there: no cargo floats over a wreck's broken back)
+  if (!inBreach(-1.2)) s.barrel(m(T(2.2, deckY, -1.2)));
+  if (!inBreach(-2.1)) s.barrel(m(T(2.3, deckY, -2.1)), WOOD.a);
+  if (!inBreach(-1.6)) s.crate(0.8, m(T(-2.3, deckY, -1.6, 0, 0.4, 0)));
   s.crate(0.7, m(T(-1.6, foreY, zF + 1.6, 0, 0.2, 0))).barrel(m(T(1.2, quarterY, -h2 + 1.6)));
 
   // ---- cannons along the main deck
@@ -125,6 +132,8 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   let mastTop = V(0, 0, 0), nest = V(0, 0, 0);
   masts.forEach(([z, hgt, base], k) => {
     const snapped = W && k !== 2;
+    // a mast stepped where the back broke went with it: no post standing in the air, nor in the hold's floor
+    if (snapped && inBreach(z)) return;
     const H = snapped ? 3.5 + k * 2.2 : hgt;
     s.b.cyl(0.2, 0.3, H, 7, WOOD.dark, m(T(0, base, z, snapped ? 0.06 : 0, 0, snapped ? 0.1 : 0)), { jitter: 0.06 });
     s.solidCyl(0.34, Math.min(H, 4), m(T(0, base, z)), 6);

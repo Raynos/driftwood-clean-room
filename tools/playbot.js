@@ -9,6 +9,53 @@
     note(s) { bot.log.push(s); return s; },
     step() { const t = q.tracked(); return t ? `${t.id}: ${t.step} [${t.objectives.map((o) => `${o.have}/${o.need}`).join(' ')}]` : 'none'; },
     async tp(x, z, y) { dw.tp(x, z, y); await w(350); },
+    // the stick, as a player holds it (the game's own intent each fixed step, as tools/bots/walker.js drives it)
+    want: null,
+    drive() {
+      const P = g.player;
+      if (P.__pbDrive) return;
+      const step = P.step.bind(P);
+      P.step = (dt, I, ...r) => { const m = bot.want; if (m && I) { I.moveX = m.x; I.moveZ = m.z; I.sprint = !!m.s; } return step(dt, I, ...r); };
+      P.__pbDrive = true;
+    },
+    /** press a button for a moment, as a player does */
+    async press(name) { g.input.press(name); await w(80); g.input.release(name); await w(200); },
+    /**
+     * Board the Grinning Gull the way a player does: swim up under her boarding net, wait for the "Board"
+     * prompt and press interact. (The bot starts in the water a little off her beam.)
+     */
+    async boardGull(ms = 30000) {
+      const sp = g.setPieces, G = sp.gull, P = g.player, t0 = performance.now();
+      const fromGull = (lx, lz) => { const c = Math.cos(G.yaw), s = Math.sin(G.yaw); return [G.pos.x + lx * c + lz * s, G.pos.z - lx * s + lz * c]; };
+      for (let side = 1; !G.aboard && performance.now() - t0 < ms; side = -side) {
+        const [x, z] = fromGull(side * 10, 0.4);
+        dw.tp(x, z, g.world.sea.level - 0.2); await w(600);
+        for (let k = 0; k < 60 && !G.aboard && !(sp.prompt && sp.prompt.id === 'gull'); k++) {
+          const [tx, tz] = fromGull(side * 2, 0.4);
+          await bot.walkTo(tx, tz, { r: 1, ms: 300, until: () => !!(sp.prompt && sp.prompt.id === 'gull') });
+        }
+        if (sp.prompt && sp.prompt.id === 'gull') { await bot.press('interact'); await w(800); }
+      }
+      return G.aboard;
+    },
+    /** walk to (x, z) with the stick held: no teleport. Resolves true on arrival (or once `until()` holds). */
+    async walkTo(x, z, { r = 0.8, ms = 12000, until } = {}) {
+      bot.drive();
+      const P = g.player, t0 = performance.now();
+      let ok = false, mark = P.pos.clone(), markT = t0;
+      while (performance.now() - t0 < ms) {
+        if (until && until()) { ok = true; break; }
+        const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz);
+        if (d < r) { ok = true; break; }
+        // stuck against something: give up this line, the caller tries another
+        if (performance.now() - markT > 2000) { if (P.pos.distanceTo(mark) < 0.5) break; mark.copy(P.pos); markT = performance.now(); }
+        g.cam.yaw = Math.atan2(dx, dz);
+        bot.want = { x: dx / d, z: dz / d, s: d > 10 };
+        await w(100);
+      }
+      bot.want = null;
+      return ok;
+    },
     async talk(id, pick = 0) {
       const n = q.npcs.find((n) => n.id === id);
       if (!n) return bot.note('no npc ' + id);
@@ -72,7 +119,18 @@
       else if (ref.ia) { const it = q.interactables.find((i) => i.id === ref.ia); if (!it) return false; dw.tp(it.pos.x + 0.8, it.pos.z + 0.8, it.pos.y + 0.4); }
       else if (ref.npc) { const n = q.npcs.find((i) => i.id === ref.npc); if (!n) return false; dw.tp(n.pos.x + 1.2, n.pos.z + 1.2, n.pos.y + 0.3); }
       else if (ref.at) { const [x, z, mode] = ref.at; dw.tp(x, z, mode === 'deep' ? g.world.groundAt(x, z, -100) + 0.3 : undefined); }
-      else if (ref.near) { dw.tp(ref.near.x, ref.near.z, ref.near.minY !== undefined ? ref.near.minY + 3 : ref.near.maxY !== undefined ? Math.min(ref.near.maxY, g.world.groundAt(ref.near.x, ref.near.z, 400) + 0.3) : undefined); }
+      else if (ref.near && ref.near.maxY !== undefined) {
+        // somewhere low and walled (the Marigold's hold): stand on the open floor outside, then walk in with
+        // the stick, trying each side in turn (a teleport into the middle can land inside her timbers)
+        const n = ref.near, P = g.player, inside = () => P.mode === 'ground' && Math.hypot(P.pos.x - n.x, P.pos.z - n.z) < n.r - 1 && P.pos.y <= n.maxY;
+        for (let k = 0; k < 8 && !inside(); k++) {
+          const a = (k * Math.PI) / 4, d = n.r + 5, x = n.x + Math.sin(a) * d, z = n.z + Math.cos(a) * d, gy = g.world.groundAt(x, z, n.maxY + 1);
+          if (!(gy > -50 && gy <= n.maxY)) continue;
+          dw.tp(x, z, gy + 0.2); await w(500);
+          await bot.walkTo(n.x, n.z, { r: 1.5, ms: 9000, until: inside });
+        }
+      }
+      else if (ref.near) { dw.tp(ref.near.x, ref.near.z, ref.near.minY !== undefined ? ref.near.minY + 3 : undefined); }
       else return false;
       await w(700);
       return true;
@@ -118,8 +176,16 @@
             const alt = o.alt ?? {};
             if (alt.lowTide) { /* a bell was rung; wait for the water */ for (let k = 0; k < 40 && q.questState(next.id).step === si; k++) await w(500); }
             else if (alt.mode === 'sail') { const s = g.systems; if (s.boat) { dw.tp(s.boat.pos.x + 2.2, s.boat.pos.z + 0.5, 0.5); await w(900); s.interact(); await w(700); } }
+            else if (o.id === 'ship:boarded') await bot.boardGull();
             else if (alt.near) await bot.goto({ near: alt.near });
-            else if (alt.away) { dw.tp(alt.away.x + alt.away.r + 12, alt.away.z); await w(900); }
+            else if (alt.away) {
+              // run for it on foot: out of the hold by the nearest open beam, then on until far enough away
+              const a0 = alt.away, P = g.player, far = () => Math.hypot(P.pos.x - a0.x, P.pos.z - a0.z) > a0.r + 1;
+              for (let k = 0; k < 8 && !far(); k++) {
+                const a = Math.atan2(P.pos.x - a0.x, P.pos.z - a0.z) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
+                await bot.walkTo(a0.x + Math.sin(a) * (a0.r + 6), a0.z + Math.cos(a) * (a0.r + 6), { r: 1, ms: 15000, until: far });
+              }
+            }
             else if (alt.place) await bot.goto({ place: alt.place });
             else if (o.at) await bot.goto(o.at);
             await w(1200);
