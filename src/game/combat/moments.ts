@@ -117,7 +117,13 @@ export class CombatMoments {
     });
     bus.on('enemy:trick', (t) => {
       const p = this.v.set(t.pos.x, t.pos.y, t.pos.z);
-      if (t.what === 'ward_break') {
+      if (t.what === 'read') {
+        // a heavy that answered the tell: a gold crack of light where the blow broke, a hard kick, and the lesson once
+        g.vfx.p(PT.ring, p.x, p.y + 0.9, p.z, 0, 0, 0, 0.35, 0xffd24a, 0.35, 2.6);
+        g.vfx.burst({ x: p.x, y: p.y + 1, z: p.z }, { type: PT.streak, n: 18, color: 0xffd24a, color2: 0xffffff, speed: [5, 11], up: 2, life: [0.25, 0.45], size: [0.1, 0.2], sizeEnd: 0.01, drag: 3 });
+        g.cam.kick(2);
+        this.tip('read', 'Read! A heavy swung into a tell breaks the blow and leaves the foe reeling');
+      } else if (t.what === 'ward_break') {
         // the ward's shell flies apart in pale blue shards
         g.vfx.p(PT.ring, p.x, p.y + 0.8, p.z, 0, 0, 0, 0.4, 0x9fe8ff, 0.4, 3.2);
         g.vfx.burst({ x: p.x, y: p.y + 0.8, z: p.z }, { type: PT.diamond, n: 22, color: 0x9fe8ff, color2: 0xffffff, speed: [5, 12], up: 4, life: [0.4, 0.8], size: [0.12, 0.26], sizeEnd: 0, gravity: 16 });
