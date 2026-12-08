@@ -119,7 +119,7 @@
     },
     release() { IN.stick(0, 0); for (const [n, v] of IN.held) if (v) IN.hold(n, false); },
   };
-  SR.IN = IN;
+  SR.IN = IN; SR.steer = (...a) => steer(...a);
 
   // ------------------------------------------------------------------ reading the world
   const mainView = () => {
@@ -216,10 +216,11 @@
     return legs;
   }
   /** A* over the ground in 2 m cells, every step no steeper than the hero can walk (50 degrees, kept to 45) */
-  function footPath(t, relaxed = false) {
+  function footPath(t, relaxed = false, C = 2) {
+    const fine = C === 1; // 1 m cells: a narrow gorge floor the 2 m cells straddle
     const T = D.world.terrain, deep = P.pos.y < CEIL;
     const h = (x, z) => { const v = deep ? T.lowerAt(x, z) : T.upperAt(x, z); return Number.isFinite(v) ? v : null; };
-    const C = 2, pad = 80;
+    const pad = fine ? 60 : 80;
     const x0 = Math.min(P.pos.x, t.x) - pad, z0 = Math.min(P.pos.z, t.z) - pad;
     const nx = Math.ceil((Math.abs(t.x - P.pos.x) + 2 * pad) / C), nz = Math.ceil((Math.abs(t.z - P.pos.z) + 2 * pad) / C);
     if (nx * nz > 60000) return null;
@@ -245,16 +246,17 @@
         if (!di && !dj) continue;
         const i2 = ci + di, j2 = cj + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= nz) continue;
         const k = j2 * nx + i2, hk = H[k]; if (shut[k] || Number.isNaN(hk)) continue;
-        if (!relaxed && rough(k) > 2.6 && Math.hypot(i2 - si, j2 - sj) > 3 && Math.hypot(i2 - ti, j2 - tj) > 3) continue; // sheer ground: gorge walls and the V of a gorge floor, where the body wedges
-        const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * (relaxed ? 1.19 : 1.1)) continue; // too steep to climb (the body takes 50 degrees)
-        if (Math.hypot(i2 - si, j2 - sj) > 2 && R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
-        if (!relaxed && rise < -run * 1.4) continue; // no stepping off into a gorge (they wedge you)
-        const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12 + rough(k) * 6; // steep climbs and gorge rims only when there is no other way
+        if (!relaxed && !fine && rough(k) > 2.6 && Math.hypot(i2 - si, j2 - sj) > 3 && Math.hypot(i2 - ti, j2 - tj) > 3) continue; // sheer ground: gorge walls and the V of a gorge floor, where the body wedges
+        const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * (relaxed ? 1.19 : fine ? 1.15 : 1.1)) continue; // too steep to climb (the body takes 50 degrees)
+        if (Math.hypot(x0 + i2 * C - P.pos.x, z0 + j2 * C - P.pos.z) > 2.5 && R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
+        if (!relaxed && (fine ? rise < -3 : rise < -run * 1.4)) continue; // no stepping off into a gorge (they wedge you)
+        const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12 + (fine ? 0 : rough(k) * 6); // steep climbs and gorge rims only when there is no other way
         if (ng < gS[k]) { gS[k] = ng; from[k] = c; open.push([ng + hd(k), k]); }
       }
     }
     R.footDbg = { bestH: Math.round(bestH), n, best: [Math.round(x0 + (best % nx) * C), Math.round(z0 + ((best / nx) | 0) * C)] };
-    if (bestH > 6) return relaxed ? null : footPath(t, true); // down in a gorge: out along its floor and up at the body's steepest
+    // down in a gorge: out along its floor on 1 m cells, then up at the body's steepest
+    if (bestH > 6) return fine ? footPath(t, true) : relaxed ? null : footPath(t, false, 1);
     const out = []; for (let k = best; k >= 0; k = from[k]) out.push({ x: x0 + (k % nx) * C, z: z0 + ((k / nx) | 0) * C });
     out.reverse(); out.push({ x: t.x, z: t.z });
     return out;
@@ -345,7 +347,7 @@
       if (P.mode !== 'swim' && (R.climbOut || R.wedges.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 6)) && climbOut()) return false;
       // no way in the graph: walk the ground itself, on a path that keeps to slopes a hero can climb
       if (P.mode !== 'swim' && flatD > 6) {
-        if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { const fp = footPath(t); R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
+        if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { const fp = R.footBlock.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 10) ? footPath(t, false, 1) : footPath(t); R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
         const fp = R.foot.path;
         if (fp && fp.length > 1) {
           while (R.foot.pi < fp.length - 1 && Math.hypot(fp[R.foot.pi].x - P.pos.x, fp[R.foot.pi].z - P.pos.z) < 2.2) R.foot.pi++;
@@ -353,7 +355,10 @@
           // no headway for 8 s: the ground is not what the height map says here; plan round it
           const F = R.foot; if (!F.mark || Math.hypot(P.pos.x - F.mark.x, P.pos.z - F.mark.z) > 2) F.mark = { x: P.pos.x, z: P.pos.z, t: g.time };
           else if (g.time - F.mark.t > 8) { R.footBlock.push({ x: w.x, z: w.z }); if (R.footBlock.length > 40) R.footBlock.shift(); say(`footpath blocked near ${Math.round(w.x)},${Math.round(w.z)}; round it`); F.until = 0; F.mark = null; }
-          steer(w.x, w.z, { r: 0.5, sprint, careful: true }); return false;
+          // no headway for 2 s: hop along, as a player does in the V of a gorge floor where walking wedges the body
+          const hop = F.mark && g.time - F.mark.t > 2;
+          if (hop && Math.random() < 0.3) IN.tap('jump');
+          steer(w.x, w.z, { r: 0.5, sprint, careful: !hop }); return false;
         }
       }
       SR.leg = 'walk'; return steer(t.x, t.z, { r, sprint, ty: t.y });

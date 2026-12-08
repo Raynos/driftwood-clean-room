@@ -58,13 +58,13 @@ for _ in $(seq 1 40); do curl -sf "http://localhost:$PORT/" >/dev/null && break;
 say "storyrun $LAYOUT: HEAD $HEAD_SHA served from $TREE on port $PORT"
 
 # ---- the browser: headless and muted, always
-export AGENT_BROWSER_SESSION="storyrun-$RUN"
+export AGENT_BROWSER_SESSION="storyrun-$RUN-$(date +%s)"  # a fresh daemon for each driver start
 # its own daemon namespace: another tool's "agent-browser close --all" does not reach this run
 export AGENT_BROWSER_NAMESPACE="storyrun"
-# its own profile on disk: if something closes the browser mid-run, the relaunch still holds the
-# run's own autosave in localStorage, and the title's Continue picks the run up where it was
-export AGENT_BROWSER_PROFILE="$SCR/$RUN/profile"
-agent-browser close >/dev/null 2>&1; rm -rf "$AGENT_BROWSER_PROFILE"; mkdir -p "$AGENT_BROWSER_PROFILE"
+# a fresh temporary profile each launch: the run carries its own autosave across a lost page itself
+# (a persistent profile left the desktop page blank on every reopen once it had been killed a few times)
+unset AGENT_BROWSER_PROFILE
+agent-browser close >/dev/null 2>&1
 export AGENT_BROWSER_ARGS="--disable-background-timer-throttling,--disable-backgrounding-occluded-windows,--disable-renderer-backgrounding,--use-mock-keychain,--password-store=basic,--mute-audio"
 # every browser call is bounded: a browser killed mid-call must not hang the run
 ab() { gtimeout 40 agent-browser "$@"; }
