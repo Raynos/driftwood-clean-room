@@ -117,6 +117,21 @@ describe('routes', () => {
     expect(l[4]).toBe('Ride the vent up to the caldera');
   });
 
+  // STORYRUN 14: the nearest water to the Emberpeak landing lay under a bank 2.6 m high in 2 m, and a
+  // swimmer sent there stood in the shallows below it
+  it('a swim to the Emberpeak landing comes ashore where the land climbs to it', () => {
+    const s = W.spots.find((q) => q.id === 'ember_ledge0')!;
+    const c = s.landing!, L = Math.hypot(s.pos.x - c.x, s.pos.z - c.z), hs: number[] = [];
+    expect(1 - T.upperRawAt(c.x, c.z)).toBeGreaterThan(2);
+    for (let d = 0; d <= L; d += 0.5) {
+      const h = T.upperAt(c.x + ((s.pos.x - c.x) * d) / L, c.z + ((s.pos.z - c.z) * d) / L);
+      if (!hs.length && h < 1 - 1.1) continue;
+      hs.push(h);
+      if (hs.length > 4) expect(Math.abs(h - hs[hs.length - 5])).toBeLessThan(2 * Math.tan((40 * Math.PI) / 180));
+    }
+    expect(hs.length).toBeGreaterThan(4);
+  });
+
   it('every trail is a way, and every route is quick to find', () => {
     for (const t of TRAILS) expect(W.ways.some((w) => w.id === t.id && w.kind === 'trail'), t.id).toBe(true);
     const t0 = performance.now();

@@ -239,14 +239,37 @@ export class Ways {
   }
 
   private findLanding(p: Vector3): Vector3 | null {
+    // the nearest deep water from which the swim (or the walk off the boat) comes ashore on a slope the
+    // feet climb up to the spot; failing that, the nearest deep water. (Emberpeak's landing: the nearest
+    // water lay under a bank 2.6 m high in 2 m, where a swimmer stood in the shallows; STORYRUN 14.)
+    let near: Vector3 | null = null;
     for (let r = 0; r <= LANDING_REACH; r += 3) {
       const n = Math.max(1, Math.round(r));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
-        if (TIDE_HIGH - this.T.upperRawAt(x, z) > 2) return v3(x, TIDE_HIGH, z);
+        if (TIDE_HIGH - this.T.upperRawAt(x, z) <= 2) continue;
+        const c = v3(x, TIDE_HIGH, z);
+        if (this.climbsAshore(c, p)) return c;
+        near ??= c;
       }
     }
-    return null;
+    return near;
+  }
+
+  /**
+   * From the water at `c` straight to `p`: once the feet touch (wading depth), does the land rise no
+   * steeper than WALK_MAX over any 2 m of the way?
+   */
+  private climbsAshore(c: Vector3, p: Vector3): boolean {
+    const L = flat(c, p), tan2 = 2 * Math.tan((WALK_MAX * Math.PI) / 180), hs: number[] = [];
+    for (let d = 0; d <= L; d += 0.5) {
+      const x = c.x + ((p.x - c.x) * d) / L, z = c.z + ((p.z - c.z) * d) / L, h = this.T.upperAt(x, z);
+      if (!(h > -Infinity)) return false;
+      if (!hs.length && TIDE_HIGH - h > WADE_MAX) continue;
+      hs.push(h);
+      if (hs.length > 4 && Math.abs(h - hs[hs.length - 5]) > tan2) return false;
+    }
+    return true;
   }
 
   /** The legs leaving a spot. */
