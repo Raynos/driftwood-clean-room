@@ -16,7 +16,7 @@ import { Wake } from './wake';
 import { columnMat } from './worldFx';
 import { LOOK_NEW } from './look';
 import { noiseTex } from './noiseTex';
-import { SEA_SPOUTS } from './seaSurface';
+import { SEA_SPOUTS, bakeSeaContact } from './seaSurface';
 
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const SPOUT_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -208,6 +208,8 @@ export class SetpieceFx {
   private v = new THREE.Vector3();
 
   constructor(private g: Game) {
+    // the sea's foam knows what stands in it: every collider through the tide's range (seaSurface.ts, contact)
+    if (LOOK_NEW) bakeSeaContact(g.gfx.sites.filter((s) => s.layer === 'upper' && s.collision).map((s) => s.collision!.getAttribute('position').array), g.gfx.scatter.colliders);
     const scene = g.gfx.scene, S = g.setPieces, vfx = g.vfx;
     const mat = toonMaterial({ rim: 0.5, side: THREE.DoubleSide });
 

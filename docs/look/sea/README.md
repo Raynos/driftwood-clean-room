@@ -1,4 +1,4 @@
-# The sea, beside its targets (lane W)
+# The sea, beside its targets (lanes W and W2)
 
 Bible §11.9: each frame is our capture (left) beside its painted
 target (right). `-d` is the desktop tier at 1440 x 900, `-p` the
@@ -7,8 +7,10 @@ phone capture stands beside the same target. Rounds are folders; a
 round's frames are shot from that round's commit with
 `tools/media/shoot.mjs --view d,p golden/<name>`.
 
-Frames: sunset-sea, port-barnacle, driftwood-isle, the-whole-zone,
-castaway-camp, the-maelstrom, storm-front.
+Frames, rounds 1 to 3 (lane W): sunset-sea, port-barnacle,
+driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom,
+storm-front. From round 4 (lane W2): sunset-sea, crown-stones,
+driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom.
 
 ## Round 1: the open sea, the shoals and the shore
 
@@ -66,6 +68,53 @@ curling water; wave faces near the bow have no translucent green
 through their crests; from below, the water's fog (lane V's) tints
 the underside pale by 30 m.
 
+## Round 4: swell, contact, the wash, the Maelstrom's bowl
+
+Gap lists round 2 put the sea first: swell faces and broken crests,
+contact with landmarks, layered swash, the banked spiral. Built
+(`src/render/seaSurface.ts`, `src/render/setpieceFx.ts`):
+
+- **Swell.** A ladder of wave trains, each 1.8 times as long as the
+  last, from 5.2 m to 570 m. Each has cusped crests that lean
+  forward, wanders along its length and comes in sets. It is a
+  crossing sea: every other train runs east, the rest
+  south-south-east, so some crests lie across any view. The three
+  shortest move the mesh; the shader paints the three that suit each
+  pixel's distance, so swells read to the horizon. Each train gives
+  dark troughs, lighter faces, a pale line along its crest in dashes,
+  and from a low lens a band of lit turquoise under the crest.
+- **Broken crests.** White water sits on the swell's own crests, where
+  a set stands tall inside a gust: a solid front that spills ahead in
+  round tongues, lace behind it. The three wind trains of rounds 1 to
+  3 are gone.
+- **Lace.** Foam's holes come from a baked field with round-cornered
+  cells of mixed sizes, sized to the lens. It replaces the dots.
+- **The mesh** is rings round the lens's foot, each cell 4.5% of its
+  distance: 0.2 m at the bow, 4.5 m at 100 m. 41k triangles; the grid
+  was 51k.
+- **Contact.** A map of metres to the nearest collider, baked at boot
+  for low, middle and high water, with each thing's lee down the
+  swell. Every Crown Stone, pile, boulder and wreck rib gets a collar
+  of foam that swells as waves pass, lace round it, and a patch of
+  broken water in its lee. A thing with a collider needs nothing else.
+- **The wash.** Three sheets, measured in metres from the still
+  waterline: the first runs up the sand and slides back, two follow
+  on their own beats, and the sand above the first is wet and dark.
+- **The Maelstrom.** The bowl is shaded by its lean: the far bank lit
+  turquoise, the near bank in its own shade. Thin threads of foam
+  follow the turn behind each ridge. From over the sea the throat is
+  glass that runs down out of sight; it ended in a tip.
+
+The boats, swimmers and the lens still ride `world/sea.ts`'s five
+trains, unchanged. The swell drawn lies below that surface but for its
+crests, which top it by at most 0.39 m in a storm; the Sandpiper's
+deck is 0.45 m over her waterline (`tests/sea-swell.test.ts`).
+
+Still short of the targets: sunset-sea's swells are fewer and lower
+in contrast than the painting's; the Maelstrom's arms are flat strokes
+where the target curls them; storm swells do not reach into shoal
+water; lace near the lens is angular.
+
 ## Shader cost on the phone tier
 
 `tools/look/seabench.mjs`: the sea mesh alone, 12 draws into a
@@ -73,11 +122,17 @@ the underside pale by 30 m.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens         | Before     | Round 1    | Round 2 | Round 3 |
-|--------------|-----------:|-----------:|--------:|--------:|
-| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |     3.0 |
-| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |     2.9 |
-| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |     1.5 |
+| Lens         | Before     | Round 1    | Round 2 | Round 3 | Round 4 |
+|--------------|-----------:|-----------:|--------:|--------:|--------:|
+| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |     3.0 |     3.4 |
+| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |     2.9 |     3.1 |
+| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |     1.5 |     2.0 |
+
+Round 4 was measured against round 3 in turn, twice each, at a load
+average of 12: round 3 gave 3.0, 2.8 and 1.45. The swell's three
+trains a pixel cost about 0.3 ms. Texture reads: 7 on open water (the
+contact map is the new one), up to 12 at a shore. No new draw; one
+new texture, 768 x 768 RGBA, baked at boot.
 
 Texture reads: 11 before; now 6 on open water, 9 or 10 over a shoal.
 

@@ -101,6 +101,38 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane W2 (Claude Fable 5.2), 2026-12-07, the sea's swell, its contact
+with what stands in it, the wash and the Maelstrom's bowl
+(`src/render/seaSurface.ts`, `src/render/setpieceFx.ts`). §6.6, §6.7,
+§6.10 and §11.9 read whole. The five trains the boats ride
+(`world/sea.ts`), the fog, the light and the grade are not moved
+(§11.9 rule 2). The swell drawn tops the game's surface by under
+0.39 m, less than a deck's height (`tests/sea-swell.test.ts`).
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 6.10 | Gerstner-style swell in the  | 9 trains, 5.2 m x 1.8^j; the |
+|      | vertex shader: cusped crests | first 3 fall .12, .28, .46 m,|
+|      | that lean forward, in sets;  | .35 of it over the game's    |
+|      | the same function paints 3   | surface; trough .34 of a wave|
+|      | trains a pixel, by distance  | ahead of the crest           |
+| 6.10 | mesh: rings round the lens's | 144 spokes, cell 4.5% of its |
+|      | foot, far rings drawn first  | distance; 41k tris (was 51k) |
+| 6.7  | foam on the swell's own      | core .04, lace to .18 of a   |
+|      | crests, gated by gust and    | wave; tongues .05; lace cut  |
+|      | set; lace from a baked field | .12 to .72, cells .9 m x 2^lv|
+| 6.6  | contact: metres to the       | 768 sq RGBA, 3 tide bands and|
+|      | nearest collider, baked at   | a lee; reach 12 m; collar    |
+|      | boot (the "missed rocks"     | .12-.42 m, lace to 2 m, lee  |
+|      | trap)                        | 10 m down the swell          |
+| 6.6  | wash: 3 sheets by metres     | sheet .12 m over still water |
+|      | from the still waterline;    | on shoals; run-up to 2.6 m;  |
+|      | wet sand as a dark glaze     | sheets 1.0-1.5, 1.3 m apart  |
+| 6.6  | Maelstrom: bowl shaded by    | steps at -.52 and .58 of its |
+|      | its lean; throat as glass    | lean; wall alpha .62, 70 m   |
+|      | from over the sea            | deeper, 1.4 wide at its foot |
+| 11.9 | pairs in `docs/look/sea/r4`  | 6 frames, d and p, by target |
+
 Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, turf lips
 and shore boulders (`tools/blender/sets/cliffs.py`,
 `src/render/cliffRocks.ts`). §4.2, §4.3, §5.4-5.7, §5.13 and §11.9
