@@ -20,7 +20,7 @@ import { Actors } from '../render/actors';
 import type { MoveAnim } from '../render/models/humanoid';
 import { Physics, initPhysics } from './physics';
 import { PlayerController, emptyIntent, type PlayerEvent } from './player';
-import { CameraRig, angDiff } from './camera';
+import { CameraRig, angDiff, thumbRects } from './camera';
 import { Input } from './input';
 import { Actions } from './actions';
 import { Systems } from './systems';
@@ -89,6 +89,7 @@ export class Game {
   private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
   private readonly camWarn = new THREE.Vector3();
   private camWarnT = -1;
+  private thumbKey = '';
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
   private heroLamp = false;
@@ -304,6 +305,11 @@ export class Game {
       for (const e of this.combat.enemies) if (e.alive && e.aggro) { const d = e.pos.distanceTo(this.rpos); if (d < bd) { bd = d; foe = e.pos; } }
       cam.fight.foe = foe;
       cam.fight.warn = foe && this.camWarnT > this.vfx.now ? this.camWarn : null;
+    }
+    // the thumb buttons a touch fight keeps hero and foe clear of (layout.ts seats)
+    if (cam.touch) {
+      const k = innerWidth + 'x' + innerHeight + (input.stickRight ? 'L' : '');
+      if (k !== this.thumbKey) { this.thumbKey = k; cam.thumbs = thumbRects(innerWidth, innerHeight, input.stickRight); }
     }
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;

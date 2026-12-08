@@ -6,13 +6,25 @@ import * as THREE from 'three';
 import type { World } from '../sim/api';
 import type { SolidQuery } from '../world/world';
 import { setScreenDoor } from '../render/screenDoor';
+import { SEATS, STANCE_SEATS, type SeatId } from '../ui/layout';
 
 /** talk shots tried in turn: [swing off the hero's line (rad), share of the boom]; the last is close in */
 export const SPEAKER_SHOTS: readonly (readonly [number, number])[] = [
   [0.55, 1], [-0.55, 1], [0.95, 1], [-0.95, 1], [0.25, 0.75], [-0.25, 0.75], [0.55, 0.6], [-0.55, 0.6], [1.4, 0.75], [-1.4, 0.75], [0, 0.45], [0.3, 0.35],
 ];
-/** a wall nearer than this beside the lens turns the boom away from it (m) */
-export const SIDE_CLEAR = 1.6;
+/**
+ * A near wall (a cliff, a trunk, a hull) may fill at most this share of the frame, counting what lies within
+ * VIEW_NEAR.depth m of the lens: `idle` with the thumb off the look pad, `steer` while it turns the view.
+ */
+export const VIEW_NEAR = { depth: 2.5, idle: 0.2, steer: 0.35 } as const;
+/**
+ * With the thumb off the pad, a wall face (steeper than 53 deg, not the ground) within `depth` m may fill at
+ * most `idle` of the frame: a cliff alongside the hero that does not touch the lens still turns the view.
+ */
+export const VIEW_WALL = { depth: 8, idle: 0.3 } as const;
+/** the yaw swings a near wall tries, nearest first (rad); then the same, risen */
+const YAW_TRIES = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, 3.1];
+const RISE_TRIES = [0, -0.3, -0.6];
 /** the boom's lens keeps this clear of anything solid (m) */
 export const BOOM_R = 0.4;
 /** a talk shot wants no occluder this near the lens anywhere in its frame but the top (m) */
@@ -50,17 +62,42 @@ export const FIGHT_BAND = { lo: -0.86, hi: 0.72, x: 0.78 } as const;
  * The pitch nearest `want` that keeps every point (anchor below the lens, depth ahead) inside the band;
  * when no pitch holds them all, the one that splits the miss evenly.
  */
-export function fitTilt(want: number, pts: readonly { anchor: number; depth: number }[], vfovDeg: number, lo: number = FIGHT_BAND.lo, hi: number = FIGHT_BAND.hi): number {
+export function fitTilt(want: number, pts: readonly { anchor: number; depth: number; lo?: number }[], vfovDeg: number, lo: number = FIGHT_BAND.lo, hi: number = FIGHT_BAND.hi): number {
   let min = -Infinity, max = Infinity;
   for (const p of pts) {
     if (p.depth < 0.5) continue;
     // a point sits lower on screen as the lens tilts up: tilt for it at the band's top is the least
     min = Math.max(min, tiltFor(p.anchor, p.depth, hi, vfovDeg));
-    max = Math.min(max, tiltFor(p.anchor, p.depth, lo, vfovDeg));
+    max = Math.min(max, tiltFor(p.anchor, p.depth, Math.max(lo, p.lo ?? lo), vfovDeg));
   }
   if (min > max) return (min + max) / 2;
   return Math.max(min, Math.min(max, want));
 }
+
+/** A rect on screen in fractions of its width and height, y up from the bottom. */
+export interface ScreenRect { x0: number; x1: number; y0: number; y1: number }
+/**
+ * The fight stance's thumb buttons on a touch screen `w` x `h` px, as rects in screen fractions: the seats
+ * of src/ui/layout.ts at the HUD's scale (hud.ts layout), the cluster on the thumb side, `far` across.
+ */
+export function thumbRects(w: number, h: number, lefty: boolean): ScreenRect[] {
+  const table = SEATS[h > w ? 'portrait' : 'landscape'], s = Math.max(0.78, Math.min(1.5, Math.min(w, h) / 400));
+  const out: ScreenRect[] = [];
+  for (const id of Object.keys(STANCE_SEATS.fight) as SeatId[]) {
+    const seat = table[id], d = Math.max(44, s * seat.d), x = s * seat.x, y = s * seat.y;
+    const right = id === 'far' ? lefty : !lefty;
+    const x0 = right ? w - x - d : x;
+    out.push({ x0: x0 / w, x1: (x0 + d) / w, y0: y / h, y1: (y + d) / h });
+  }
+  return out;
+}
+/** A fight on a touch screen sets the hero's feet this far up, clear of the thumb cluster (travel stays low). */
+export const FIGHT_FEET = 0.32;
+/** what keeps clear of a thumb button: this much screen (fraction of the height) over its top */
+const THUMB_MARGIN = 0.03;
+
+/** what a pose needs from the frame being composed */
+interface PoseK { boom: number; fight: number; feet: number; shoulder: number; fov: number; aspect: number }
 
 export interface CamTarget {
   /** feet */
@@ -117,6 +154,16 @@ export class CameraRig {
   private lookDir = new THREE.Vector3();
   /** meshes that block a view but not the boom (the sites' tents, stalls, awnings): a talk shot looks round them */
   occluders: THREE.Mesh[] = [];
+  /** the thumb buttons on screen in a fight (thumbRects; set by the game on a touch screen, empty elsewhere) */
+  thumbs: ScreenRect[] = [];
+  /** turn off the near-wall swing (the audit's before) */
+  clearView = true;
+  /** the near-wall swing: what it has added to yaw and pitch, where it is headed, the next look */
+  private heldY = 0; private heldP = 0; private goY = 0; private goP = 0; private going = false; private viewT = 0;
+  /** a swing to check once it lands: the frame it left and how near that one was; a pause before the next search */
+  private from: { y: number; p: number; share: number } | null = null; private lockT = 0;
+  /** the share of the frame within VIEW_NEAR.depth at the last look (0..1) */
+  viewNear = 0;
   /** a framing beat (a boss showing itself): the point held in frame, its height, and the time left of it */
   private beatAt = new THREE.Vector3(); private beatH = 0; private beatT = 0; private beatLen = 0;
   /** a slow push in (a perfect dodge): its share of the boom and the time left of it */
@@ -169,7 +216,7 @@ export class CameraRig {
     const f = smooth(this.fp);
 
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
-    if (this.autoFollow && !this.wantFp && lookIdle > 1.1 && tg.speed > 2.5) {
+    if (this.autoFollow && !this.wantFp && lookIdle > 1.1 && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
       const d = angDiff(this.yaw, tg.moveYaw);
       if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
       this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
@@ -185,16 +232,6 @@ export class CameraRig {
       else if (Math.abs(d) > half * 0.7 && Math.abs(d) < 2.9) this.yaw += (d - Math.sign(d) * half * 0.5) * Math.min(1, dt * 2.5);
     }
 
-    // a cliff or a trunk alongside the lens fills its side of the frame: with the thumb off the pad, orbit
-    // away from it toward the open side (combat strip p1, Mossback)
-    if (!this.wantFp && !this.shot && lookIdle > 0.6 && !this.first) {
-      const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw), P = this.tpP, reach = SIDE_CLEAR;
-      const r = this.world.raycast(P.x, P.y, P.z, rx, 0, rz, reach)?.dist ?? reach;
-      const l = this.world.raycast(P.x, P.y, P.z, -rx, 0, -rz, reach)?.dist ?? reach;
-      // the lens moves along +right as yaw grows
-      if (Math.abs(r - l) > 0.3) this.yaw += Math.sign(r - l) * (1 - Math.min(r, l) / reach) * 1.1 * dt;
-    }
-
     // pivot follows the player with a little lag on y so jumps read
     const pivotH = 1.5 + portrait * 0.4 + tg.lift;
     if (this.first) { this.pivot.set(tg.pos.x, tg.pos.y + pivotH, tg.pos.z); this.first = false; }
@@ -202,22 +239,16 @@ export class CameraRig {
     this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, 16, dt);
     if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > 3) this.pivot.y = tg.pos.y + pivotH;
 
+    // a near wall filling the frame: swing away toward the open side, and rise if that is not enough;
+    // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
+    if (this.clearView && f < 0.5 && !this.shot && !this.keepUnder && !this.keepAbove) {
+      const fightBoom0 = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
+      this.steerClear(dt, lookIdle, tg, { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect });
+    }
+
     // a hillside or wall close behind: rather than jam the lens into the hero's hair, swing the boom up and look down over them
     {
-      let wantTilt = 0;
-      if (f < 0.5) {
-        const reach0 = boom0 * this.zoom * this.boomK;
-        const reach = (tilt: number): number => {
-          const p = this.pitch - tilt, c = Math.cos(p);
-          const h = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, -Math.sin(this.yaw) * c, -Math.sin(p), -Math.cos(this.yaw) * c, reach0 + 0.5);
-          return h ? h.dist : reach0 + 0.5;
-        };
-        const r0 = reach(0);
-        if (r0 < reach0 * 0.62) {
-          const r1 = reach(0.4), r2 = reach(0.8);
-          if (r1 > r0 * 1.25 || r2 > r0 * 1.25) wantTilt = r1 >= reach0 * 0.62 || r1 >= r2 ? 0.4 : 0.8;
-        }
-      }
+      const wantTilt = f < 0.5 ? this.tiltAt(this.yaw, this.pitch, boom0 * this.zoom * this.boomK) : 0;
       this.tilt = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
     }
     const lookPitch = Math.max(-1.25, this.pitch - this.tilt * (1 - f));
@@ -269,12 +300,26 @@ export class CameraRig {
     {
       const yx = Math.sin(this.yaw), yz = Math.cos(this.yaw), P = this.tpP;
       const depth = (x: number, z: number) => (x - P.x) * yx + (z - P.z) * yz;
-      let want = travelTilt(P.y - tg.pos.y, depth(tg.pos.x, tg.pos.z), feet0, fovTP);
+      // a fight on a touch screen lifts the feet clear of the thumbs (playtest strip p1-grass-declutter)
+      const thumbs = this.touch ? this.thumbs : [];
+      const feet = thumbs.length ? feet0 + (Math.max(feet0, FIGHT_FEET) - feet0) * this.fightK : feet0;
+      let want = travelTilt(P.y - tg.pos.y, depth(tg.pos.x, tg.pos.z), feet, fovTP);
       if (this.fightK > 0.01) {
-        const pts = [{ anchor: P.y - tg.pos.y, depth: depth(tg.pos.x, tg.pos.z) }, { anchor: P.y - tg.pos.y - 1.8, depth: depth(tg.pos.x, tg.pos.z) }];
-        if (foe) pts.push({ anchor: P.y - foe.y, depth: depth(foe.x, foe.z) }, { anchor: P.y - foe.y - (beat > 0.01 ? Math.max(1.6, this.beatH) : 1.6), depth: depth(foe.x, foe.z) });
+        // each point keeps above the thumb buttons in its column of the screen
+        const th = Math.tan((fovTP * Math.PI) / 360) * aspect, rx = -yz, rz = yx;
+        const lo = (x: number, z: number): number => {
+          const d = depth(x, z);
+          if (d < 0.5) return FIGHT_BAND.lo;
+          const sx = ((((x - P.x) * rx + (z - P.z) * rz) / d / th) + 1) / 2;
+          let top = -1;
+          for (const r of thumbs) if (sx > r.x0 - 0.04 && sx < r.x1 + 0.04) top = Math.max(top, r.y1 + THUMB_MARGIN);
+          return top < 0 ? FIGHT_BAND.lo : top * 2 - 1;
+        };
+        const hl = lo(tg.pos.x, tg.pos.z);
+        const pts: { anchor: number; depth: number; lo?: number }[] = [{ anchor: P.y - tg.pos.y, depth: depth(tg.pos.x, tg.pos.z), lo: hl }, { anchor: P.y - tg.pos.y - 1.8, depth: depth(tg.pos.x, tg.pos.z) }];
+        if (foe) pts.push({ anchor: P.y - foe.y, depth: depth(foe.x, foe.z), lo: lo(foe.x, foe.z) }, { anchor: P.y - foe.y - (beat > 0.01 ? Math.max(1.6, this.beatH) : 1.6), depth: depth(foe.x, foe.z) });
         const w = this.fight.warn;
-        if (w) pts.push({ anchor: P.y - w.y, depth: depth(w.x, w.z) });
+        if (w) pts.push({ anchor: P.y - w.y, depth: depth(w.x, w.z), lo: lo(w.x, w.z) });
         want += (fitTilt(want, pts, fovTP) - want) * this.fightK;
       }
       if (this.aim !== this.aim) this.aim = want;
@@ -321,8 +366,8 @@ export class CameraRig {
    * it sweeps a BOOM_R ball, so a tree trunk or a cliff face beside the line (not only on it) holds the lens
    * off and nothing fills the near plane (combat strip p1, Mossback); headless, a ray kept 0.45 m short.
    */
-  private boomReach(want: number): number {
-    const P = this.pivot, D = this.dir;
+  private boomReach(want: number, D: THREE.Vector3 = this.dir): number {
+    const P = this.pivot;
     const solids = (this.world as { solids?: SolidQuery | null }).solids;
     if (solids?.sphereCast) {
       const h = solids.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, BOOM_R, want + 0.5, false);
@@ -332,15 +377,148 @@ export class CameraRig {
     return hit ? hit.dist - 0.45 : want;
   }
 
+  private steerClear(dt: number, lookIdle: number, tg: CamTarget, k: PoseK): void {
+    const limit = lookIdle > 0.6 ? VIEW_NEAR.idle : VIEW_NEAR.steer;
+    this.viewT -= dt; this.lockT -= dt;
+    if (this.viewT <= 0 && !this.going) {
+      this.viewT = 0.2;
+      // the frame as it stands (last frame's lens and look); the tries below are predictions, and the next
+      // look measures where they landed
+      const idle = lookIdle > 0.6;
+      const nowS = this.frameShares(this.camera.position, this.lookDir, k.fov, k.aspect, 8, 16);
+      const now = this.viewNear = nowS.near;
+      const nowS0 = { ...nowS, boom: this.camera.position.distanceTo(this.pivot) / Math.max(0.1, k.boom * (1 + Math.max(0, -this.pitch) * 0.25)) };
+      const over = (sh: { near: number; wall: number }, m: number) => sh.near > limit * m || (idle && sh.wall > VIEW_WALL.idle * m);
+      // a short boom fills the frame with the hero's back: it counts as near as a wall would
+      const score = (sh: { near: number; wall: number; boom: number }) => sh.near + (idle ? sh.wall : 0) + Math.max(0, 0.75 - sh.boom) * 2;
+      const from = this.from;
+      this.from = null;
+      if (from && score(nowS0) > from.share + 0.02) {
+        // the prediction was wrong: the frame it found is nearer than the one it left; go back, wait a while
+        this.goY = from.y; this.goP = from.p; this.going = true; this.lockT = 2;
+      } else if (over(nowS, 1) && this.lockT <= 0) {
+        // the open bearings round the hero: sky and sea count, a wall within 25 m does not
+        const open = this.openRing();
+        let best: { dy: number; dp: number; cost: number; share: number } | null = null;
+        for (const dp of RISE_TRIES) {
+          const p = Math.max(-1.2, this.pitch + dp);
+          for (const dy of YAW_TRIES) {
+            const sh = this.shareFor(this.yaw + dy, p, tg, k);
+            const ok = !over(sh, 0.75) && sh.boom >= 0.75;
+            const cost = (ok ? 0 : 10 + score(sh) * 10) + Math.abs(dy) * 0.5 + Math.abs(p - this.pitch) * 1.5 - 0.6 * open(this.yaw + dy);
+            if (!best || cost < best.cost) best = { dy, dp: p - this.pitch, cost, share: score(sh) };
+          }
+          if (best && best.cost < 10) break;
+        }
+        if (best && best.share < score(nowS0) - 0.05) {
+          this.from = { y: this.yaw, p: this.pitch, share: score(nowS0) };
+          this.goY = this.yaw + best.dy; this.goP = this.pitch + best.dp; this.going = true;
+        } else this.lockT = 1;
+      } else if (!this.going && lookIdle > 0.6 && (Math.abs(this.heldY) > 0.02 || Math.abs(this.heldP) > 0.02)) {
+        // the wall is behind us: go back to the frame the player had, if that one is clear now
+        if (!over(this.shareFor(this.yaw - this.heldY, this.pitch - this.heldP, tg, k), 0.5)) {
+          this.goY = this.yaw - this.heldY; this.goP = this.pitch - this.heldP; this.going = true;
+        }
+      }
+    }
+    if (this.going) {
+      const dy = angDiff(this.yaw, this.goY), dp = this.goP - this.pitch;
+      const sy = Math.sign(dy) * Math.min(Math.abs(dy), 1.6 * dt * (0.35 + Math.min(1, Math.abs(dy) * 2))), sp = Math.sign(dp) * Math.min(Math.abs(dp), 1.0 * dt);
+      this.yaw += sy; this.pitch += sp; this.heldY += sy; this.heldP += sp;
+      if (Math.abs(dy) < 0.01 && Math.abs(dp) < 0.01) this.going = false;
+    }
+  }
+
+  /** The boom's swing up over a hillside or wall close behind, for this yaw and pitch (0, 0.4 or 0.8 rad). */
+  private tiltAt(yaw: number, pitch: number, reach0: number): number {
+    const reach = (tilt: number): number => {
+      const p = pitch - tilt, c = Math.cos(p);
+      const h = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, -Math.sin(yaw) * c, -Math.sin(p), -Math.cos(yaw) * c, reach0 + 0.5);
+      return h ? h.dist : reach0 + 0.5;
+    };
+    const r0 = reach(0);
+    if (r0 >= reach0 * 0.62) return 0;
+    const r1 = reach(0.4), r2 = reach(0.8);
+    return r1 > r0 * 1.25 || r2 > r0 * 1.25 ? (r1 >= reach0 * 0.62 || r1 >= r2 ? 0.4 : 0.8) : 0;
+  }
+
+  /** Bearing (yaw) -> how open the view that way is (0..1): twelve rays round the pivot, out 25 m. */
+  private openRing(): (yaw: number) => number {
+    const P = this.pivot, n = 12, far = 25, d: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      d.push((this.world.raycast(P.x, P.y, P.z, Math.sin(a), 0.05, Math.cos(a), far)?.dist ?? far) / far);
+    }
+    return (yaw: number) => {
+      let s = 0, w = 0;
+      for (let i = 0; i < n; i++) { const g = Math.max(0, 1 - Math.abs(angDiff(yaw, (i / n) * Math.PI * 2)) / 0.9); s += d[i] * g; w += g; }
+      return w ? s / w : 0;
+    };
+  }
+
+  /**
+   * Where the third-person lens would stand and look for this yaw and pitch (the boom, its sweep, the ground
+   * lift and the travel tilt, without the easing), and the share of that frame within VIEW_NEAR.depth.
+   */
+  shareFor(yaw: number, pitch: number, tg: CamTarget, k: PoseK, cols = 8, rows = 16): { near: number; wall: number; boom: number; pos: THREE.Vector3; look: THREE.Vector3 } {
+    const lp = Math.max(-1.25, pitch - this.tiltAt(yaw, pitch, k.boom / Math.max(0.01, k.fight)));
+    const c = Math.cos(lp), P = this.pivot;
+    const dir = new THREE.Vector3(-Math.sin(yaw) * c, -Math.sin(lp), -Math.cos(yaw) * c);
+    const want = k.boom * (1 + Math.max(0, -pitch) * 0.25);
+    const d = Math.max(0.6, Math.min(want, this.boomReach(want, dir)));
+    const pos = P.clone().addScaledVector(dir, d);
+    pos.x += -Math.cos(yaw) * k.shoulder; pos.z += Math.sin(yaw) * k.shoulder;
+    const gy = this.world.terrain.groundAt(pos.x, pos.z, pos.y + 1.5);
+    if (pos.y < gy + 0.85) pos.y = gy + 0.85;
+    this.settle(pos);
+    const depth = (tg.pos.x - pos.x) * Math.sin(yaw) + (tg.pos.z - pos.z) * Math.cos(yaw);
+    const a = travelTilt(pos.y - tg.pos.y, depth, k.feet, k.fov), ca = Math.cos(a);
+    const look = new THREE.Vector3(Math.sin(yaw) * ca, Math.sin(a), Math.cos(yaw) * ca);
+    // the boom's share of its length: a swing into a wall that crushes the lens onto the hero's back is no fix
+    return { ...this.frameShares(pos, look, k.fov, k.aspect, cols, rows), boom: pos.distanceTo(P) / want, pos, look };
+  }
+
+  /**
+   * The share of a frame (lens at `pos` looking along `look`, vertical fov in degrees) that lies within
+   * `depth` m of the lens: a cols x rows grid of rays against the solids (the audit's metric, VIEW_NEAR).
+   */
+  nearShare(pos: THREE.Vector3, look: THREE.Vector3, fov: number, aspect: number, cols = 16, rows = 32, depth: number = VIEW_NEAR.depth): number {
+    return this.frameShares(pos, look, fov, aspect, cols, rows, depth, 0).near;
+  }
+
+  /** The VIEW_NEAR share and the VIEW_WALL share (wall faces only) of one frame, from one grid of rays. */
+  frameShares(pos: THREE.Vector3, look: THREE.Vector3, fov: number, aspect: number, cols = 16, rows = 32, depth: number = VIEW_NEAR.depth, wallDepth: number = VIEW_WALL.depth): { near: number; wall: number } {
+    const fwd = look.clone().normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, UP);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = new THREE.Vector3().crossVectors(right, fwd);
+    const tv = Math.tan((fov * Math.PI) / 360), th = tv * aspect, r = new THREE.Vector3();
+    let near = 0, wall = 0;
+    const far = Math.max(depth, wallDepth);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const x = ((i + 0.5) / cols) * 2 - 1, y = ((j + 0.5) / rows) * 2 - 1;
+      r.copy(fwd).addScaledVector(right, x * th).addScaledVector(up, y * tv);
+      const cosA = 1 / r.length();
+      r.multiplyScalar(cosA);
+      const h = this.world.raycast(pos.x, pos.y, pos.z, r.x, r.y, r.z, far / cosA);
+      if (!h) continue;
+      if (h.dist * cosA <= depth) near++;
+      if (h.dist * cosA <= wallDepth && Math.abs(h.ny) < 0.6) wall++;
+    }
+    return { near: near / (cols * rows), wall: wall / (cols * rows) };
+  }
+
   /** Pull the lens in along its line from the pivot to where a BOOM_R ball first touches something solid. */
-  private settleLens(): void {
+  private settleLens(): void { this.settle(this.tpP); }
+  private settle(lens: THREE.Vector3): void {
     const solids = (this.world as { solids?: SolidQuery | null }).solids;
     if (!solids?.sphereCast) return;
-    const P = this.pivot, d = this.tmp.copy(this.tpP).sub(P), L = d.length();
+    const P = this.pivot, d = this.tmp.copy(lens).sub(P), L = d.length();
     if (L < 0.7) return;
     d.divideScalar(L);
     const h = solids.sphereCast(P.x, P.y, P.z, d.x, d.y, d.z, BOOM_R, L, false);
-    if (h && h.dist - 0.05 < L) this.tpP.copy(P).addScaledVector(d, Math.max(0.6, h.dist - 0.05));
+    if (h && h.dist - 0.05 < L) lens.copy(P).addScaledVector(d, Math.max(0.6, h.dist - 0.05));
   }
 
   /** Nothing solid and no occluder between two points (ends excluded by `pad` m). */

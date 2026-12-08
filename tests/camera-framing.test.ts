@@ -2,7 +2,7 @@
 // screen: the rig driven headless, its camera projected.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CameraRig, FIGHT_BAND, FRAMING, fitTilt, layoutFor, travelTilt, type CamTarget } from '../src/game/camera';
+import { CameraRig, FIGHT_BAND, FIGHT_FEET, FRAMING, fitTilt, layoutFor, thumbRects, travelTilt, type CamTarget } from '../src/game/camera';
 import type { World } from '../src/sim/api';
 
 // open flat ground at y 0: nothing for the boom to hit
@@ -106,6 +106,41 @@ describe('fight framing', () => {
   }
 });
 
+describe('thumbs', () => {
+  for (const [name, w, h] of [['portrait', 402, 874], ['landscape', 874, 402]] as const) {
+    for (const lefty of [false, true]) {
+      it(`${name}${lefty ? ', left-handed' : ''}: a touch fight lifts the feet to a third up and keeps hero and foe off the thumb buttons; travel stays low`, () => {
+        const { r, tg, run, ndc } = rig(w, h, true);
+        const rects = thumbRects(w, h, lefty);
+        expect(rects.length).toBeGreaterThan(4);
+        r.thumbs = rects;
+        run(2);
+        // travel: the bible's low feet
+        expect((ndc(tg.pos).y + 1) / 2).toBeCloseTo(FRAMING[name].feet, 1);
+        const under = (p: THREE.Vector3) => {
+          const s = ndc(p), x = (s.x + 1) / 2, y = (s.y + 1) / 2;
+          return rects.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1);
+        };
+        for (const side of [-4, 0, 4]) {
+          // a crab 5 m ahead, off to one side or straight on
+          const right = new THREE.Vector3(-Math.cos(r.yaw), 0, Math.sin(r.yaw)), fwd = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
+          const foe = tg.pos.clone().addScaledVector(fwd, 5).addScaledVector(right, side);
+          r.fight.foe = foe;
+          run(2.5);
+          const feet = (ndc(tg.pos).y + 1) / 2;
+          expect(feet, `feet with the foe at ${side}`).toBeGreaterThan(FIGHT_FEET - 0.05);
+          expect(feet, `feet with the foe at ${side}`).toBeLessThan(0.4);
+          for (const y of [0, 0.6, 1.2, 1.8]) expect(under(tg.pos.clone().setY(y)), `hero at ${y} m, foe at ${side}`).toBe(false);
+          for (const y of [0, 0.5]) expect(under(foe.clone().setY(y)), `foe at ${y} m, ${side} to the side`).toBe(false);
+        }
+        r.fight.foe = null;
+        run(4);
+        expect((ndc(tg.pos).y + 1) / 2).toBeCloseTo(FRAMING[name].feet, 1);
+      });
+    }
+  }
+});
+
 describe('talk shots', () => {
   it("look round a tent that stands between the lens and the speaker (playtest 1, #8)", () => {
     const { r } = rig(402, 874, true);
@@ -191,31 +226,55 @@ describe('beats', () => {
 });
 
 describe('walls beside the lens', () => {
-  it('a cliff alongside the lens turns the boom away from it while the thumb is off the pad', () => {
-    // a wall standing at x = 9.2, the lens a little to its east, looking north up it
-    const wallX = 9.2;
-    const walled = {
-      raycast: (ox: number, oy: number, oz: number, dx: number, _dy: number, _dz: number, max: number) => {
-        if (ox <= wallX || dx >= 0) return null;
-        const t = (ox - wallX) / -dx;
-        return t <= max ? { dist: t, x: wallX, y: oy, z: oz, nx: 1, ny: 0, nz: 0 } : null;
-      },
-      terrain: { groundAt: () => 0 },
-      sea: { surfaceAt: () => -1e6 },
-    } as unknown as World;
+  // a cliff face standing along x = 9, 30 m long (z 0..40) and high; the hero 1 m east of it, looking north
+  const wallX = 9;
+  const walled = {
+    raycast: (ox: number, oy: number, oz: number, dx: number, _dy: number, dz: number, max: number) => {
+      if (Math.abs(dx) < 1e-9) return null;
+      const t = (wallX - ox) / dx;
+      if (t < 0 || t > max) return null;
+      const z = oz + dz * t;
+      return z >= 0 && z <= 40 ? { dist: t, x: wallX, y: oy, z, nx: Math.sign(-dx), ny: 0, nz: 0 } : null;
+    },
+    terrain: { groundAt: () => 0 },
+    sea: { surfaceAt: () => -1e6 },
+  } as unknown as World;
+  const setup = () => {
     const cam = new THREE.PerspectiveCamera(60, 402 / 874, 0.1, 1000);
     const r = new CameraRig(cam, walled);
     r.touch = true;
     const tg: CamTarget = { pos: new THREE.Vector3(10, 0, 20), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
-    r.snapBehind(0);
-    r.update(1 / 60, tg, 5, false);
-    const gap0 = cam.position.x - wallX;
-    expect(gap0).toBeLessThan(1.2);
+    r.snapBehind(0.6); // looking north-east, the boom back against the cliff
+    const share = () => { cam.updateMatrixWorld(); return r.nearShare(cam.position, cam.getWorldDirection(new THREE.Vector3()), cam.fov, cam.aspect); };
+    return { cam, r, tg, share };
+  };
+
+  it('a cliff filling the frame: the boom swings away until at most a fifth of the frame is within 2.5 m', () => {
+    const { r, tg, share } = setup();
+    r.clearView = false;
     for (let i = 0; i < 120; i++) r.update(1 / 60, tg, 5, false);
-    expect(cam.position.x - wallX).toBeGreaterThan(gap0 + 0.8);
-    // a thumb on the pad holds the yaw where it is
-    const yaw = r.yaw;
-    for (let i = 0; i < 60; i++) r.update(1 / 60, tg, 0, false);
-    expect(r.yaw).toBeCloseTo(yaw, 5);
+    const before = share();
+    expect(before).toBeGreaterThan(0.3);
+    r.clearView = true;
+    for (let i = 0; i < 180; i++) r.update(1 / 60, tg, 5, false);
+    expect(share()).toBeLessThanOrEqual(0.2);
+  });
+
+  it('while the thumb steers, a third of the frame may be near; on release it eases to a fifth', () => {
+    const { r, tg, share } = setup();
+    for (let i = 0; i < 180; i++) r.update(1 / 60, tg, 0, false);
+    expect(share()).toBeLessThanOrEqual(0.35);
+    for (let i = 0; i < 180; i++) r.update(1 / 60, tg, 5, false);
+    expect(share()).toBeLessThanOrEqual(0.2);
+  });
+
+  it('once the hero walks clear of the cliff, the swing eases back', () => {
+    const { r, tg } = setup();
+    const yaw0 = r.yaw;
+    for (let i = 0; i < 180; i++) r.update(1 / 60, tg, 5, false);
+    expect(Math.abs(r.yaw - yaw0)).toBeGreaterThan(0.3);
+    tg.pos.set(40, 0, 80); // far off: no wall
+    for (let i = 0; i < 240; i++) r.update(1 / 60, tg, 5, false);
+    expect(r.yaw).toBeCloseTo(yaw0, 1);
   });
 });
