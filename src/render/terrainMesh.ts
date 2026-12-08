@@ -100,9 +100,11 @@ function upperColor(x: number, z: number, h: number, ny: number, isle: number, o
   else if (isle === IS.ember) sandC = P.sandBlack;
   else if (isle === IS.mossback) sandC = P.sandPink;
   if (h < 1.1) {
-    mix3(out, P.sandWet, sandC, smoothstep(-1.5, 1.1, h) * 0.6 + n2 * 0.08);
+    // cel look: the sand dries without a step at h 1.1 (it showed as pale polygons on Halo Atoll)
+    mix3(out, P.sandWet, sandC, smoothstep(-1.5, 1.1, h) * 0.6 + n2 * 0.08 + (LOOK_NEW ? 0.4 * smoothstep(0.2, 1.1, h) : 0));
     if (isle === IS.ember) out.lerp(P.basalt, 0.5);
-    if (isle === IS.wreck || isle === IS.shoals) out.lerp(P.slate, isle === IS.wreck ? 0.55 : 0.2 + 0.3 * saturate(n1 * 2));
+    // cel look: Wrecker's Teeth's flat is sand, as its target has it; the slate is the rocks'
+    if (isle === IS.wreck || isle === IS.shoals) out.lerp(P.slate, isle === IS.wreck ? (LOOK_NEW ? 0.12 : 0.55) : 0.2 + 0.3 * saturate(n1 * 2));
   } else {
     const beachTop = isle === IS.atoll ? 9 : isle === IS.sands ? 9 : 2.6 + n1 * 1.2;
     let g1 = P.grass, g2 = P.grass2;

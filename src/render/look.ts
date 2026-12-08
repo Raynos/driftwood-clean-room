@@ -46,7 +46,7 @@ vec3 lampPool(vec3 wp, float ny) {
   float pk = max(e.r, max(e.g, e.b));
   e *= mix(1.0, 0.75 + 0.85 * smoothstep(0.3, 0.36, pk), deep);
   lampLit = mix(1.0, smoothstep(0.06, 0.34, pk * near), deep);
-  lampFlood = deep * smoothstep(0.12, 0.5, pk * near);
+  lampFlood = deep * pk * near;
   return e * (near * facing * mix(uLampK, 1.7, deep));
 }`);
 /** in the lit sum, after the carried lamp */
@@ -120,49 +120,53 @@ export const DEEP_AIR = lk(/* glsl */ `
   if (cameraPosition.y < CEIL_Y) fogC = mix(uFogColor * vec3(0.8, 0.42, 1.12), uFogColor, smoothstep(-45.0, 12.0, wpos.y - cameraPosition.y));`);
 /** the net of light on the Deep's floor is drawn, like the sea bed's (CAUSTIC_NET) */
 export const DEEP_NET = lk(/* glsl */ `
-    cDeep = smoothstep(0.5, 0.68, cDeep) * 0.75 + cDeep * 0.25;`);
-/** §6.6 in the Deep: the net of light the sea's ceiling throws is the floor's material: cells about 3 m across
- *  with thin bright edges that wander (cell noise whose points drift, its domain bent a little so no edge is
- *  ruled), a soft glow round each edge and a white knot at each corner, on everything that faces up: floor,
- *  tiers, rock tops. Where lamps flood the ground the lamp is the light and the net gives way. No draw. */
+    // the banded net is gone from the floor: DEEP_CAUSTIC lays the baked one in its place
+    cDeep = 0.0;`);
+/** §6.6 the net of light water throws on what lies under it, read from the baked caustic (causticTex.ts):
+ *  x a fine net (about six cells a tile of `p`), y a second net, larger and turned, that crosses it. Both
+ *  drift and breathe. Far off the texture's mips melt the net into an even glow, so it recedes by itself. */
 export const DEEP_CAUSTIC_PARS = lk(/* glsl */ `
-/** x: distance to the nearest cell edge, y: to the nearest corner (both in cells) */
-vec2 deepCell(vec2 p, float t) {
-  p += 0.34 * sin(p.yx * 2.1 + t * 0.6) + 0.19 * sin(p.yx * 4.3 - t * 0.9 + 1.7) + 0.08 * sin((p.x + p.y) * 7.1 + t * 1.3);
-  vec2 ip = floor(p), fp = fract(p);
-  float d1 = 8.0, d2 = 8.0, d3 = 8.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 g = vec2(float(i), float(j));
-    vec2 h = fract(sin(vec2(dot(ip + g, vec2(127.1, 311.7)), dot(ip + g, vec2(269.5, 183.3)))) * 43758.5453);
-    vec2 o = g + 0.5 + 0.4 * sin(t + 6.2832 * h) - fp;
-    float d = dot(o, o);
-    if (d < d1) { d3 = d2; d2 = d1; d1 = d; } else if (d < d2) { d3 = d2; d2 = d; } else if (d < d3) { d3 = d; }
-  }
-  d1 = sqrt(d1);
-  return vec2(sqrt(d2) - d1, sqrt(d3) - d1);
+uniform sampler2D uCausticTex;
+vec2 lightNet(vec2 p, float t) {
+  vec2 w = 0.028 * vec2(sin(p.y * 6.2832 + t * 0.8), cos(p.x * 6.2832 - t * 0.63));
+  float a = texture2D(uCausticTex, p + w + t * vec2(0.012, 0.007)).r;
+  vec2 q = vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) * 0.57;
+  float b = texture2D(uCausticTex, q - w * 0.7 - t * vec2(0.008, -0.011)).r;
+  return vec2(a, b);
 }`);
+/** In the Deep the net is the floor's material: a fine sparkling net with a larger one through it, lines
+ *  thin, brightest where the two cross and at the caustic's own knots, strong in places and nearly gone in
+ *  others. Only on what faces up (gone past about 35 degrees of slope), not in cast shade (so a pillar's
+ *  shadow is a shape on the floor, a step darker), and it gives way where lamps flood the ground. No draw. */
 export const DEEP_CAUSTIC = lk(/* glsl */ `
   #ifndef TOON_NO_WATER
-  if (deepAir > 0.5 && tNw.y > 0.3) {
-    float cUp = smoothstep(0.5, 0.82, tNw.y);
-    float cDist = length(vWPos - cameraPosition);
-    float cFar = 1.0 - smoothstep(90.0, 230.0, cDist);
-    if (cFar > 0.0) {
-      vec2 cc = deepCell((vWPos.xz + vWPos.y * vec2(0.31, 0.17)) / 2.5, uTime * 0.55);
-      float cw = clamp(fwidth(cc.x) * 1.2, 0.012, 0.2);
-      float cLine = 1.0 - smoothstep(0.028, 0.028 + cw + 0.028, cc.x);
-      float cHalo = 1.0 - smoothstep(0.0, 0.34, cc.x);
-      float cKnot = (1.0 - smoothstep(0.06, 0.3, cc.y)) * cLine;
-      // a line is not one brightness along its length: it swells and nearly breaks, and the breaks drift
-      float cBr = 0.5 + 0.5 * sin(vWPos.x * 0.9 + uTime * 0.7 + sin(vWPos.z * 0.7 - uTime * 0.4) * 2.0) * sin(vWPos.z * 1.1 - uTime * 0.5);
-      cLine *= 0.3 + 0.7 * smoothstep(0.15, 0.6, cBr);
-      // a wide slow swell under the net: it is brighter in places and nearly gone in others, as the ceiling's is
-      float cSw = 0.55 + 0.45 * sin(vWPos.x * 0.043 + uTime * 0.21) * sin(vWPos.z * 0.051 - uTime * 0.17);
-      float cK = (cLine * 0.5 + cHalo * cHalo * 0.1 + cKnot * 0.34) * (0.55 + 0.45 * cSw) * cFar * cUp * mix(0.4, 1.0, tShadow) * (1.0 - 0.88 * lampFlood) * uCaustics * (1.0 - uNight * 0.6);
-      tCol += (diffuseColor.rgb * 0.6 + 0.4) * vec3(0.52, 0.95, 1.0) * cK;
-    }
+  if (deepAir > 0.5 && tNw.y > 0.72) {
+    float cUp = smoothstep(0.74, 0.86, tNw.y);
+    vec2 cn = lightNet((vWPos.xz + vWPos.y * vec2(0.31, 0.17)) / 4.4, uTime * 0.55);
+    float cA = smoothstep(0.14, 0.4, cn.x), cB = smoothstep(0.16, 0.44, cn.y);
+    float cKnot = smoothstep(0.5, 0.9, cn.x) + smoothstep(0.55, 0.95, cn.y) * 0.6 + cA * cB;
+    float cVar = texture2D(uNoiseTex, vWPos.xz * 0.013 + vec2(uTime * 0.002, 0.0)).r;
+    float cSh = clamp((tShadow - (1.0 - uShadowK)) / max(uShadowK, 0.01), 0.0, 1.0);
+    float cK = (cA * 0.3 + cB * 0.26 + cKnot * 0.42 + (cn.x + cn.y) * 0.16) * (0.3 + 1.2 * smoothstep(0.28, 0.72, cVar));
+    // a square flooded by its lamps (Lanternroot) has no net; a lamp or two (the Throne's dais) only thin it
+    cK *= cUp * cSh * (1.0 - 0.9 * smoothstep(0.55, 1.05, lampFlood)) * uCaustics * (1.0 - uNight * 0.6);
+    #ifdef TOON_NET_TILE
+    // the net is the ground's: stone, paving, sand, rock. Not roofs, caps, boards, cloth or bark
+    float cT = mod(vTile, 128.0);
+    cK *= (cT > 7.5 && cT < 10.5) || (cT > 11.5 && cT < 15.5) ? 0.0 : 1.0;
+    #endif
+    tCol += (diffuseColor.rgb * 0.6 + 0.4) * vec3(0.52, 0.95, 1.0) * cK;
+    tCol *= 1.0 - 0.22 * (1.0 - cSh) * cUp;
   }
   #endif`);
+/** §6.6 on the sea bed: the same baked net in place of the banded one: fine branching cells, a larger net
+ *  through them, pinched bright where they cross */
+export const SEA_NET = lk(/* glsl */ `
+    {
+      vec2 sn = lightNet((vWPos.xz + vWPos.y * vec2(0.13, 0.09)) / 8.5, uTime * 0.7);
+      float sA = smoothstep(0.14, 0.42, sn.x), sB = smoothstep(0.16, 0.46, sn.y);
+      tC = sA * 0.65 + sB * 0.5 + sA * sB * 0.7 + smoothstep(0.5, 0.9, sn.x) * 0.5 + (sn.x + sn.y) * 0.3;
+    }`);
 /** the cave fill on walls: teal from the side the sea's light comes, violet from the other */
 export const DEEP_SIDE = lk(/* glsl */ `float tSd = 0.5 + 0.5 * dot(tNw.xz / max(length(tNw.xz), 1e-3), vec2(0.8, 0.6));
     tAmb += tSide * mix(vec3(0.3, 0.16, 0.5), vec3(0.1, 0.4, 0.48), smoothstep(0.25, 0.75, tSd)) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`,

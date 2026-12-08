@@ -148,25 +148,23 @@ export class Water {
             // a broad net, a middle net, and the fine one overhead; a line is white at its core and where nets cross
             float cd = length(vWPos.xz - cameraPosition.xz);
             float nA = caustic(vWPos.xz * 0.026 + 3.1, uSeaTime * 0.3);
-            // the middle net doubles its cell with each doubling of distance, so the far vault between the
-            // spires is still rippled and never a flat band
-            float lod = max(log2(cd / 120.0), 0.0), l0 = floor(lod);
-            float sc = 0.057 * exp2(-l0);
-            float nM = mix(caustic(vWPos.zx * sc - 1.7, uSeaTime * 0.45), caustic(vWPos.zx * sc * 0.5 - 1.7, uSeaTime * 0.45), smoothstep(0.55, 1.0, lod - l0));
-            float nF = ca * (1.0 - smoothstep(50.0, 150.0, cd));
-            // the broad net is bands of lighter water; the middle and fine nets are the thin white lines,
-            // each fold lighter toward its line and deeper in its hollow
-            float broad = smoothstep(0.3, 0.7, nA);
+            // the ceiling recedes (critic r5 F2): one net of folds about 15 m across, left to perspective, so it
+            // is narrower the further it lies; with distance its lines thin and lose contrast, the broad bands
+            // and the white knots are for the near ceiling only, and a finer net shows inside the near folds
+            float rec = smoothstep(90.0, 480.0, cd);
+            float nM = caustic(vWPos.zx * 0.17 - 1.7, uSeaTime * 0.5);
+            float nF = caustic(vWPos.xz * 0.41 + 0.6, uSeaTime * 0.8) * (1.0 - smoothstep(60.0, 170.0, cd));
+            float broad = smoothstep(0.3, 0.7, nA) * (1.0 - rec);
             float fold = pow(nM, 0.3);
-            float core = max(smoothstep(0.7, 0.88, nM), smoothstep(0.7, 0.86, nF) * 0.8);
-            float knot = smoothstep(0.45, 0.66, min(nA, nM)) + smoothstep(0.93, 0.995, nM) * 0.6;
+            float core = max(smoothstep(mix(0.68, 0.8, rec), mix(0.86, 0.94, rec), nM), smoothstep(0.76, 0.92, nF) * 0.32) * mix(1.0, 0.36, rec);
+            float knot = (smoothstep(0.45, 0.66, min(nA, nM)) + smoothstep(0.93, 0.995, nM) * 0.6) * (1.0 - rec);
             float net = core * 0.8;
             float sw = texture2D(uNoiseTex, vWPos.xz * 0.0035 + vec2(uSeaTime * 0.002, 0.0)).r;
             float rb = texture2D(uNoiseTex, vWPos.zx * 0.0017 + vec2(0.31, uSeaTime * 0.0013)).g;
             float ribbon = 1.0 - smoothstep(0.02, 0.09, abs(rb - 0.5));
             vec3 dC = mix(vec3(0.03, 0.34, 0.6), vec3(0.1, 0.66, 0.78), smoothstep(0.32, 0.68, sw));
             dC = mix(dC, vec3(0.16, 0.76, 0.86), max(ribbon * 0.25, broad * 0.22));
-            dC *= 0.8 + 0.42 * smoothstep(0.25, 0.85, fold);
+            dC *= 1.0 + (0.42 * smoothstep(0.25, 0.85, fold) - 0.2) * mix(1.0, 0.35, rec);
             colB = dC * (0.35 + 0.65 * day) + (lightC * (net * 0.8 + sunGlow * 0.45) + vec3(0.9, 1.0, 1.0) * knot * 0.4) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
           // from above (diving): a shimmer far below

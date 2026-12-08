@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS, SCREEN_DOOR_VEIL } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET } from './look';
 import { noiseTex } from './noiseTex';
+import { causticTex } from './causticTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 import { TILES_ON, TILE_U, TILES_PARS, TILES_FRAG, TILES_VERT, TILES_VERT_PARS } from './tiles';
 
@@ -39,6 +40,8 @@ export const U = {
   uLampK: { value: 1 },
   /** the shared tiling noise (noiseTex.ts): ground paint, foliage tone */
   uNoiseTex: { value: (LOOK_NEW ? noiseTex() : null) as THREE.Texture | null },
+  /** §6.6 the baked net of light (causticTex.ts): the Deep's floor and the sea bed read it */
+  uCausticTex: { value: (LOOK_NEW ? causticTex() : null) as THREE.Texture | null },
   /** §2.6c: the warm fill figures take in the dark (sky.ts sets it; look.ts CHAR_LIFT reads it) */
   uCharLift: { value: new THREE.Color(0, 0, 0) },
   /** §6.4: where grass lies down: the hero and the foes near him, each x, z, radius, y (actors.ts fills it) */
@@ -147,7 +150,7 @@ const TOON_LIGHT = /* glsl */ `
   #ifndef TOON_NO_WATER
     float inSea = step(0.0, tDepth) * step(mix(CEIL_Y, -260.0, inTrench(vWPos.xz)), vWPos.y);
     tUnder = inSea;
-    float tC = caustic(vWPos.xz * 0.42 + vWPos.y * 0.13, uTime * 1.1);${lk(CAUSTIC_NET)}
+    float tC = caustic(vWPos.xz * 0.42 + vWPos.y * 0.13, uTime * 1.1);${lk(CAUSTIC_NET)}${SEA_NET}
     float cFade = inSea * smoothstep(0.0, 1.5, tDepth) * (1.0 - smoothstep(18.0, 50.0, tDepth));
     // under the ceiling: the whole Dry Deep is lit by light falling through the water
     float deepAir = step(vWPos.y, CEIL_Y - 0.5) * (1.0 - inTrench(vWPos.xz));
@@ -301,7 +304,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))

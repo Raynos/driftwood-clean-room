@@ -57,9 +57,9 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
         // the splash ring on the pool: churned white at the fall's foot, rings of foam running out and thinning
         float rn = texture2D(uNoiseTex, vec2(vUv.x * 3.0, t * 0.5 - uT * 0.04)).r;
         float w = fract(t * 2.6 - uT * 0.42 + rn * 0.4);
-        float ring = smoothstep(0.0, 0.1, w) * (1.0 - smoothstep(0.2, 0.36, w)) * (1.0 - t);
-        float churn = 1.0 - smoothstep(0.1, 0.3 + rn * 0.2, t);
-        gl_FragColor = vec4(uB, max(ring * 0.8, churn) * (1.0 - smoothstep(0.82, 1.0, t)) * uAlpha);
+        float ring = smoothstep(0.0, 0.1, w) * (1.0 - smoothstep(0.2, 0.36, w)) * (1.0 - t) * smoothstep(0.3, 0.55, rn + 0.25 * (1.0 - t));
+        float churn = (1.0 - smoothstep(0.0, 0.26 + rn * 0.2, t)) * smoothstep(0.3, 0.6, rn + 0.2);
+        gl_FragColor = vec4(uB, max(ring * 0.6, churn * 0.7) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.7, 1.0, t)) * uAlpha);
       } else {
         // mist: soft torn puffs that rise off the foot and are gone a few metres up
         float mn = texture2D(uNoiseTex, vec2(vUv.x * 2.0 + uT * 0.008, t * 0.45 - uT * 0.05)).r;
@@ -77,8 +77,8 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
     float th = mix(0.4, 0.57, p);
     float light = smoothstep(th - e, th + e, n1);
     float white = max(smoothstep(th + 0.075 - e, th + 0.075 + e, n1), smoothstep(0.6 - e, 0.6 + e, n2) * (1.0 - 0.6 * p));
-    // a fall's foot: spray, its top edge torn
-    float foot = uDir < 0.0 ? smoothstep(0.9, 0.94, p + (n2 - 0.5) * 0.22) : 0.0;
+    // a fall's foot: spray, its top edge torn; it thins into the mist and never ends in a white band
+    float foot = uDir < 0.0 ? smoothstep(0.9, 0.96, p + (n2 - 0.5) * 0.22) * 0.7 : 0.0;
     white = max(white, foot);
     if (uDir < 0.0) {
       // foam bands: scalloped crests riding down the sheet, each file of them at its own pace, bent by the same
@@ -93,7 +93,15 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
       light = max(light, lobe * 0.8);
     }
     vec3 c = mix(mix(uA, mix(uA, uB, 0.55), light), uB, white);
-    float a = (0.36 * (1.0 - 0.45 * p) + light * 0.22 + white * 0.42) * edge * uAlpha;
+    // critic r5 F1: a column of water is thick through its middle and thin at its sides: its density falls off
+    // toward the silhouette, the far wall adds little, and a fall is gone into its mist before the ground
+    float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
+    float body = smoothstep(0.0, 0.62, face) * (gl_FrontFacing ? 1.0 : 0.45);
+    float base = uDir < 0.0 ? 1.0 - smoothstep(0.965, 1.0, p) : 1.0;
+    // a riser is brightest and thickest where it leaves the floor
+    float rise = uDir > 0.0 ? 1.0 - smoothstep(0.0, 0.07, p) : 0.0;
+    c = mix(c, uB, rise * 0.5);
+    float a = (0.3 * (1.0 - 0.45 * p) + light * 0.2 + white * 0.4 + rise * 0.3) * edge * body * base * uAlpha;
     gl_FragColor = vec4(c, a);
     #include <colorspace_fragment>
   }`;
@@ -107,7 +115,7 @@ export function columnMat(a: number, b: number, len: number, dir: number, cols: 
 
 /** A fall's sheet with its foot built on: a ring on the pool (uv.y 2..3 from the foot out) and a skirt of mist
  *  (uv.y 4..5 from the foot up), in the same geometry, so the foot costs no draw. */
-function fallGeometry(r: number, hh: number): THREE.BufferGeometry {
+function fallGeometry(r: number, hh: number, ring: boolean): THREE.BufferGeometry {
   const col = new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true).toNonIndexed();
   const pos: number[] = Array.from(col.getAttribute('position').array as Float32Array), uv: number[] = Array.from(col.getAttribute('uv').array as Float32Array);
   const seg = 18, y0 = -hh / 2;
@@ -119,7 +127,7 @@ function fallGeometry(r: number, hh: number): THREE.BufferGeometry {
       uv.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
     }
   };
-  strip(r * 0.7, y0 + 0.22, r * 2.45, y0 + 0.22, 2.0, 2.999);
+  if (ring) strip(r * 0.7, y0 + 0.22, r * 2.45, y0 + 0.22, 2.0, 2.999);
   strip(r * 0.95, y0 + 0.1, r * 2.9, y0 + r * 4.2, 4.0, 4.999);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -142,7 +150,10 @@ export class WorldFx {
     for (const [x, z, r] of DEEP_FALLS) {
       const y0 = terrain.lowerAt(x, z) + 0.2, hh = CEIL - y0;
       const m = columnMat(0x4fc8f0, 0xf4ffff, hh / (r * 5), -1, 18, 0.95);
-      const g = LOOK_NEW ? fallGeometry(r, hh) : new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true);
+      // a ring of foam needs level water to lie on: a fall that lands on a slope has only its mist
+      let lo = y0, hi = y0;
+      for (let i = 0; i < 8; i++) { const y = terrain.lowerAt(x + Math.cos(i * 0.7854) * r * 2, z + Math.sin(i * 0.7854) * r * 2) + 0.2; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      const g = LOOK_NEW ? fallGeometry(r, hh, hi - lo < 0.45) : new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true);
       const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y0 + hh / 2, z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
       // inner brighter core
@@ -184,7 +195,9 @@ export class WorldFx {
       const m = columnMat(0x7ffff0, 0xffffff, hh / (r.r * 4), 1, 12, 0.5);
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r * 1.25, hh, 12, 1, true), m); mesh.position.set(r.x, r.y0 + hh / 2, r.z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
-      // a ring of glow stones marks the foot
+      // a ring of glow stones marks the foot (old look; in the cel look the column's own bright foot does, and
+      // nothing ends in a white crescent where the ground slopes: critic r5 F1)
+      if (LOOK_NEW) { this.risers.push(r); continue; }
       const ring = new THREE.Mesh(new THREE.TorusGeometry(r.r * 1.3, 0.18, 5, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.2, 2.1) }));
       ring.rotation.x = Math.PI / 2; ring.position.set(r.x, r.y0 + 0.2, r.z); this.group.add(ring);
       this.risers.push(r);

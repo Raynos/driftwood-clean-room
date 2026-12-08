@@ -80,6 +80,10 @@ function cloudGeometry(seed: number, tower: boolean): THREE.BufferGeometry {
   return g;
 }
 
+/** half the shadow box, in metres: on the surface, and in the Dry Deep, where the light slants and a box this
+ *  much smaller takes in no more casters than the upright one did (and draws a pillar's shadow finer) */
+const SHADOW_HALF = 46, SHADOW_HALF_DEEP = 34;
+
 export class Sky {
   readonly group = new THREE.Group();
   readonly sunLight: THREE.DirectionalLight;
@@ -150,17 +154,20 @@ export class Sky {
               float ray = smoothstep(0.46, 0.7, r1) * 0.7 + smoothstep(0.5, 0.7, r2) * 0.45;
               float band = smoothstep(-0.16, 0.1, d.y) * (1.0 - smoothstep(0.25, 0.7, d.y));
               col += vec3(0.3, 0.8, 0.86) * ray * band * 0.3 * uDeepK * (1.0 - uSkyNight * 0.8);
-              // §6.6 the vault goes on past the ceiling's mesh: the same net, on the same plane, its cell doubling
-              // with distance as the ceiling's does, so the water-sky between the far spires is rippled to the haze
-              if (d.y > 0.012) {
+              // §6.6 the vault goes on past the ceiling's mesh: the same net of folds on the same plane, left to
+              // perspective, so the water-sky between the far spires is thin streaks that fade into the haze
+              if (d.y > 0.03) {
                 float vt = (${CEIL.toFixed(1)} - cameraPosition.y) / d.y;
                 vec2 hp = cameraPosition.xz + d.xz * vt;
-                float lod = max(log2(length(d.xz) * vt / 120.0), 0.0), l0 = floor(lod);
-                float sc = 0.057 * exp2(-l0);
-                float nM = mix(vaultNet(hp.yx * sc - 1.7, uSeaTime * 0.45), vaultNet(hp.yx * sc * 0.5 - 1.7, uSeaTime * 0.45), smoothstep(0.55, 1.0, lod - l0));
-                float vk = smoothstep(0.012, 0.1, d.y) * uDeepK * (1.0 - uSkyNight * 0.8);
-                col *= 1.0 + (smoothstep(0.25, 0.85, pow(nM, 0.3)) * 0.42 - 0.12) * vk;
-                col += vec3(0.55, 0.95, 0.95) * (smoothstep(0.7, 0.88, nM) * 0.5 + smoothstep(0.93, 0.995, nM) * 0.2) * vk;
+                float vd = length(d.xz) * vt, rec = smoothstep(90.0, 480.0, vd);
+                // the folds go under a pixel deep long before the haze: they hand over to a net three times
+                // their size, which lies as long thin streaks
+                float fine = 1.0 - smoothstep(330.0, 620.0, vd);
+                float nM = vaultNet(hp.yx * 0.17 - 1.7, uSeaTime * 0.5) * fine;
+                float nB = vaultNet(hp * 0.055 + 3.1, uSeaTime * 0.3);
+                float vk = smoothstep(0.03, 0.12, d.y) * uDeepK * (1.0 - uSkyNight * 0.8);
+                col *= 1.0 + (0.42 * smoothstep(0.25, 0.85, pow(nM, 0.3)) - 0.2 * fine + 0.2 * smoothstep(0.2, 0.8, pow(nB, 0.3)) - 0.08) * mix(1.0, 0.35, rec) * vk;
+                col += vec3(0.55, 0.95, 0.95) * (smoothstep(mix(0.68, 0.8, rec), mix(0.86, 0.94, rec), nM) * mix(1.0, 0.36, rec) * 0.64 + smoothstep(0.62, 0.84, nB) * 0.3 * (1.0 - fine * 0.7)) * vk;
               }
             }`)}
             float sd = dot(d, uSunDir);
@@ -460,7 +467,8 @@ export class Sky {
         SKY_U.uGlow.value.lerp(ca.set(0x2590b4).multiplyScalar(dk), k);
       }
       SKY_U.uSunDisc.value.multiplyScalar(1 - k);
-      this.tmp.set(0.18, 1, 0.12).normalize();
+      // the Deep's light falls at a slant (cel look), so a pillar throws a shadow as long as half its height across the floor
+      if (LOOK_NEW) this.tmp.set(-0.5, 1, -0.34).normalize(); else this.tmp.set(0.18, 1, 0.12).normalize();
       U.uSunDir.value.lerp(this.tmp, k).normalize();
       U.uFogDensity.value = THREE.MathUtils.lerp(0.0015, 0.0052, k);
       U.uNight.value = n * (1 - k * 0.5);
@@ -512,6 +520,10 @@ export class Sky {
 
     // shadow camera: centred on the focus, snapped to texels to stop shimmer
     const L = this.sunLight;
+    if (LOOK_NEW) {
+      const half = this.deepK > 0.5 ? SHADOW_HALF_DEEP : SHADOW_HALF, sc = L.shadow.camera;
+      if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.updateProjectionMatrix(); }
+    }
     const size = (L.shadow.camera.right - L.shadow.camera.left) / L.shadow.mapSize.x;
     this.tmp.copy(focus);
     this.tmp.x = Math.round(this.tmp.x / size) * size;
