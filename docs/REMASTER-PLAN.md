@@ -486,3 +486,13 @@ missing".
   costumes: A resumed for a face-shading path, hands, expressions,
   costume textures, silhouettes and stride before creatures. Lane C
   resumed for a cliff-occlusion metric (camera within 2.5 m <= 20%).
+- 23:10: Lane C (f959fd9): near-wall metric and audit (2.5 m share
+  p90 0.051 idle, max 0.197; wall faces within 8 m p90 0.311 ->
+  0.223), the camera swings off walls toward open sky; touch fights
+  frame the feet at 0.32 with hero, foe and warning clear of the
+  thumbs. Open: a hero facing a cliff square on (0.52 -> 0.44), and
+  actors near the lens (a sailor under the camera) not yet cut. Lane
+  F2 (56d7f0c): declutter (thin con-colour rings, red only in the
+  wind-up, faint decals), brawl 0.169 ms/step, Rustjaw beaten by the
+  bot with 0 deaths (tight), journal steps say where; resumed for foe
+  tricks, weapon movesets, kit roles and a second early set piece.
