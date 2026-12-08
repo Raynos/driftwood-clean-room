@@ -122,10 +122,19 @@ the game. Every round so far has rated its two worst faults severity 3.
 |       | rim a slit across its face  | fixed: a floor in the bell   |
 | r6    | Kelp Stalker's tail and     | kept: a kelp mimic (lead)    |
 |       | fins all read as leaves;    |                              |
-|       | Ash Hawk's wings end square | open                         |
+|       | Ash Hawk's wings end square | mended: a tapered hand, its  |
+|       |                             | primaries stepped            |
 
-Named at severity 1 or 2 in three or more of the six rounds and still open:
-the skink's blue tongue reads as a plug or a gem (five rounds); the
-Pufferpop's eye rings show their corners (all six, mostly severity 1); the
-hound's ribs read as hoops (three, and praised once); the moth's wings are
-rods head-on (three); the Snapjaw's teeth sit outside its lip (three).
+Named at severity 1 or 2 in three or more of the six rounds, and mended
+since: the skink's blue tongue read as a plug or a gem (five rounds; it is
+a flat tongue now, pink at the root and blue at the tip); the Pufferpop's
+eye rings showed their corners (all six; its eyes are round now, a tall
+amber iris in a white under a lid line); the Snapjaw's teeth sat outside
+its lip (three; fat cream teeth stand in dark gums behind a thick yellow
+lip). The skink's moss is a mantle down its back and flanks now. Still
+open: the hound's ribs read as hoops (three, and praised once); the moth's
+wings are rods head-on (three).
+
+The four mends were scored together on one board against the four sheets:
+4.8 before, 5.2 now (`docs/look/assets/boards/held-score/`). The critic's
+gap: the hawk's swept brow feathers and wingtips broken into points.

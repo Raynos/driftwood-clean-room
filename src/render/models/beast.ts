@@ -166,16 +166,33 @@ export function beast(lookKey: string, rare: boolean): Creature {
             S.ball([sd * 0.07, hc.y + 0.085, hc.z + hz * 0.86], [0.016, 0.01, 0.02], 5, 3, { col: 0x1e3a18, skin: HEAD });
             cone(V(sd * 0.17, hc.y - 0.045, hc.z + hz * 0.74), V(sd * 0.05, -1, 0.1), 0.055, 0.02, L.bone, HEAD);
           }
-          // the blue tongue, out a little at the front
-          S.ball([0, 0, 0], [0.055, 0.014, 0.085], 8, 4, { col: (p) => mix(0x3a6ae0, 0x6aa8ff, sat(p.z * 8)), skin: JAW, m: M(0, hc.y - 0.07, hc.z + hz * 0.93, 0.5, 0, 0), shape: (d, p) => { if (d.z > 0.6) p.x *= 1 + (Math.abs(d.x) - 0.3) * 0.5; } });
+          // the tongue: pink at its root and blue at its tip, lolling out over the lip and down, a groove along it
+          const ty = hc.y - 0.072, tz = hc.z + hz;
+          S.tube([V(0, ty, tz - 0.2), V(0, ty + 0.004, tz - 0.06), V(0, ty - 0.012, tz + 0.03), V(0, ty - 0.05, tz + 0.075)], (t) => [0.052 * Math.sqrt(Math.max(0.02, 1 - Math.pow(t, 4))) * (1 + 0.15 * t), 0.013], S.n(8, 6), S.n(8, 5), {
+            skin: JAW, side: V(1, 0, 0), col: (p, _u, v) => mix(mix(0xe8859c, 0x4f86e8, sstep(0.45, 0.8, v)), 0x2a3a8a, sstep(0.012, 0, Math.abs(p.x)) * 0.5),
+          });
         }
 
         // ---- what grows on it: a mound of moss, ferns, a mushroom
         const tuft = (n: number, k: number) => (d: THREE.Vector3, p: THREE.Vector3): void => { p.multiplyScalar(1 + k * Math.sin(Math.atan2(d.x, d.z) * n + d.y * 4)); if (d.y < 0) p.y *= 0.3; };
-        const mound: [number, number, number][] = [[0, 0.3, 0.2], [0.14, 0.12, 0.17], [-0.15, 0.08, 0.17], [0.02, -0.08, 0.21], [-0.12, -0.25, 0.16], [0.13, -0.3, 0.16], [0, -0.46, 0.14], [0.2, -0.1, 0.12], [-0.21, -0.1, 0.12]];
-        mound.slice(0, hull ? 5 : 9).forEach(([x, z, r], i) => { const s = sOf(z), y = BY + UP(s) * Math.sqrt(Math.max(0.1, 1 - (x / HW(s)) ** 2)) - 0.03; S.ball([x, y, z], [r, r * 0.62, r], S.n(9, 6), S.n(6, 4), { col: (p) => mix(mix(L.moss, 0x3c6a22, 0.45), mix(L.moss, 0xd8e86a, 0.35), sstep(y - r * 0.1, y + r * 0.6, p.y)), skin: BODY, shape: tuft(5 + (i % 3), 0.09) }); });
+        // a mantle of uneven cushions: a row down the spine from the shoulders to the tail's root, two rows
+        // spilling down each flank (the low ones lean out and droop)
+        const mound: [number, number, number, number][] = [];
+        for (let i = 0; i < 9; i++) { const z = lerp(0.36, zB + 0.02, i / 8); mound.push([0.04 * Math.sin(i * 2.3), z, 0.17 + 0.04 * Math.sin(i * 1.7 + 0.5) - (i > 6 ? 0.04 : 0), 0]); }
+        if (!hull) for (const sd of [1, -1]) for (let i = 0; i < 6; i++) {
+          const z = lerp(0.3, -0.5, i / 5) + 0.05 * sd * Math.sin(i * 1.9), hw = HW(sOf(z));
+          // (the phone keeps every other cushion of the upper flank row and none of the low one)
+          if (q < 0.8 && i % 2) continue;
+          mound.push([sd * hw * (0.62 + 0.06 * Math.sin(i * 2.7)), z, (0.14 + 0.03 * Math.sin(i * 2.1 + sd)) * (q < 0.8 ? 1.2 : 1), 0.3]);
+          if (q >= 0.8 && (i % 2 === (sd > 0 ? 0 : 1) || i === 2)) mound.push([sd * hw * 0.9, z - 0.06, 0.1 + 0.02 * Math.sin(i * 3.1), 0.65]);
+        }
+        const mossSkin: Skin = (p, o) => { o.a = T[0]; o.b = BODY; o.w = sstep(zB + 0.2, zB - 0.02, p.z) * 0.6; };
+        mound.forEach(([x, z, r, droop], i) => {
+          const s = sOf(z), y = BY + UP(s) * Math.sqrt(Math.max(0.1, 1 - (x / HW(s)) ** 2)) - 0.03 - droop * 0.06;
+          S.ball([x, y, z], [r, r * (0.62 + droop * 0.2), r], droop ? S.n(7, 5) : S.n(9, 6), droop ? S.n(5, 3) : S.n(6, 4), { col: (p) => mix(mix(L.moss, 0x3c6a22, 0.45), mix(L.moss, 0xd8e86a, 0.35), sstep(y - r * 0.1, y + r * 0.6, p.y)), skin: mossSkin, shape: tuft(5 + (i % 3), 0.11) });
+        });
         if (!hull) {
-          const ferns: [number, number, number, number, number][] = [[0.03, 0.34, 0.2, 0.5, 0.34], [-0.1, 0.1, -0.5, 0.2, 0.3], [0.12, -0.12, 0.5, -0.3, 0.3], [-0.04, -0.34, -0.2, -0.5, 0.26]];
+          const ferns: [number, number, number, number, number][] = [[0.03, 0.34, 0.2, 0.5, 0.36], [-0.1, 0.1, -0.5, 0.2, 0.32], [0.12, -0.12, 0.5, -0.3, 0.32], [-0.04, -0.34, -0.2, -0.5, 0.28], [0.2, 0.22, 0.7, 0.2, 0.26], [-0.2, -0.2, -0.7, -0.25, 0.26], [0.05, -0.56, 0.3, -0.6, 0.22]];
           for (const [x, z, dx, dz, fl] of ferns) {
             const s = sOf(z), y = BY + UP(s) + 0.05, pinnae = 6, rowsF = pinnae * 2, pts: THREE.Vector3[] = [], ws: number[] = [], side = V(dz, 0, -dx).normalize();
             for (let i = 0; i <= rowsF; i++) { const t = i / rowsF; pts.push(V(x + dx * fl * t, y + fl * (t * 0.9 - t * t * 0.55), z + dz * fl * t)); ws.push(Math.max(0.004, 0.07 * Math.pow(Math.sin(Math.PI * (0.08 + t * 0.92)), 0.7) * (i % 2 ? 1 : 0.4))); }

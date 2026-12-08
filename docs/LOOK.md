@@ -1072,6 +1072,23 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | spines, barnacles, scars    | 7 barnacle sites a side      |
 |       | all four, budget            | under 10k near + ink, 6k     |
 |       |                             | phone; 2 draws; far 5 x len  |
+| 4c    | the hawk's hand: each       | chord x (1 - .6 sstep(.25,   |
+| crit  | primary's tip overhangs the | 1, t)); past t .45, 4 rows a |
+|       | next one's root, a stepped  | feather, chord x .5 to 1.22  |
+|       | trailing edge               | across each                  |
+|       | the skink's tongue: a flat  | .052 wide, .013 thick; pink  |
+|       | strip lolling over the lip, | to blue from .45 to .8 of    |
+|       | a groove down it            | its length                   |
+|       | the skink's moss: a mantle  | 9 cushions down the spine to |
+|       | of cushions spilling down   | the tail root, 2 rows a      |
+|       | both flanks, 7 ferns        | flank (phone: 3 a side)      |
+|       | `paintedEye` is round, and  | rim 20 sides, iris 18, pupil |
+|       | can have a white and a lid  | 14; iris .7 w, .86 h in a    |
+|       | (the Pufferpop's: amber     | white .92; lid a tube, .025  |
+|       | iris, white either side)    | to .11 h thick               |
+|       | the Snapjaw's scowl: a      | lip a tube r .055 tall, up   |
+|       | thick yellow lip under fat  | 2.6 r into the cheeks; teeth |
+|       | cream teeth, in dark gums   | .66 fat, at .9 of the jaw    |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

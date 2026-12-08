@@ -180,18 +180,38 @@ export interface EyeLook {
   tilt?: number;
   /** which side the big light sits (+1 toward +x; the default -1 is the viewer's left) */
   light?: number;
+  /** a white round the iris: the iris goes tall and narrow inside it, the white showing either side and below */
+  white?: number | THREE.Color;
+  /** an upper lid line along the top of the white, thick in the middle and tapering to both corners */
+  lid?: number | THREE.Color;
 }
 /** An anime eye painted on a surface in layers: a dark rim, the iris (paler low down), the pupil, two lights. */
 export function paintedEye(S: Sculpt, at: Surf, e: EyeLook, lights = true): void {
   const t = Math.min(e.w, e.h) * 0.3, ls = e.light ?? -1;
   const layer = (k: number): THREE.Matrix4 => frame(at.p.clone().addScaledVector(at.n, -t * 0.55 + k * t * 0.2), at.n, e.tilt ?? 0);
   const o = (col: FormOpts['col'], k: number): FormOpts & { v1: number } => ({ col, skin: e.skin, m: layer(k), v1: 0.5 });
-  S.ball([0, 0, 0], [e.w, t, e.h], S.n(12, 7), 3, o(e.rim, 0));
+  S.ball([0, 0, 0], [e.w, t, e.h], S.n(20, 10), 3, o(e.rim, 0));
   const low = e.low ?? e.iris;
-  S.ball([0, 0, e.h * 0.03], [e.w * 0.8, t, e.h * 0.83], S.n(12, 7), 3, o((p) => (p.z > e.h * 0.22 ? low : e.iris), 1));
-  if (e.pupil !== undefined) S.ball([0, 0, -e.h * 0.04], [e.w * 0.5, t, e.h * 0.52], S.n(8, 5), 2, o(e.pupil, 2));
+  if (e.white !== undefined) {
+    // the white, then a tall iris under the lid, the pupil, the lid line, the lights
+    S.ball([0, 0, e.h * 0.02], [e.w * 0.92, t, e.h * 0.93], S.n(20, 10), 3, o(e.white, 1));
+    S.ball([0, 0, -e.h * 0.03], [e.w * 0.7, t, e.h * 0.86], S.n(18, 9), 3, o((p) => (p.z > e.h * 0.12 ? low : e.iris), 2));
+    if (e.pupil !== undefined) S.ball([0, 0, -e.h * 0.08], [e.w * 0.34, t, e.h * 0.44], S.n(14, 7), 2, o(e.pupil, 3));
+    if (e.lid !== undefined) {
+      const arc: THREE.Vector3[] = [];
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + 0.12 - (i / 8) * (Math.PI + 0.24); arc.push(new THREE.Vector3(Math.cos(a) * e.w * 1.0, 0, -Math.sin(a) * e.h * 0.97)); }
+      S.tube(arc, (u) => e.h * (0.025 + 0.085 * Math.pow(Math.sin(Math.PI * u), 0.8)), S.n(6, 4), S.n(12, 8), { col: e.lid, skin: e.skin, m: layer(4) });
+    }
+    if (lights) {
+      S.ball([e.w * 0.22 * ls, 0, -e.h * 0.36], [e.w * 0.24, t, e.h * 0.2], S.n(10, 6), 2, o(hot(0xffffff, 0.12), 5));
+      S.ball([-e.w * 0.2 * ls, 0, e.h * 0.38], [e.w * 0.12, t, e.h * 0.09], 5, 2, o(hot(0xffffff, 0.12), 5));
+    }
+    return;
+  }
+  S.ball([0, 0, e.h * 0.03], [e.w * 0.8, t, e.h * 0.83], S.n(18, 9), 3, o((p) => (p.z > e.h * 0.22 ? low : e.iris), 1));
+  if (e.pupil !== undefined) S.ball([0, 0, -e.h * 0.04], [e.w * 0.5, t, e.h * 0.52], S.n(14, 7), 2, o(e.pupil, 2));
   if (lights) {
-    S.ball([e.w * 0.3 * ls, 0, -e.h * 0.42], [e.w * 0.33, t, e.h * 0.25], 6, 2, o(hot(0xffffff, 0.12), 3));
+    S.ball([e.w * 0.3 * ls, 0, -e.h * 0.42], [e.w * 0.33, t, e.h * 0.25], S.n(10, 6), 2, o(hot(0xffffff, 0.12), 3));
     S.ball([-e.w * 0.3 * ls, 0, e.h * 0.42], [e.w * 0.15, t, e.h * 0.11], 5, 2, o(hot(0xffffff, 0.12), 3));
   }
 }

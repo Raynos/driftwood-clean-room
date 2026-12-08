@@ -138,11 +138,13 @@ export function flyer(lookKey: string, rare: boolean): Creature {
 
         // ---- wings: one feathered blade a side, the trailing edge cut into feathers, deeper between the primaries
         for (const sd of [1, -1]) {
-          const feathers = 11, per = 3, rowsW = hull ? feathers : feathers * per, pts: THREE.Vector3[] = [], half: number[] = [];
+          const feathers = 11, per = gull || gale ? 3 : 4, rowsW = hull ? feathers : feathers * per, pts: THREE.Vector3[] = [], half: number[] = [];
           for (let i = 0; i <= rowsW; i++) {
             const t = i / rowsW, lead = 0.2 + 0.07 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.5 * Math.pow(t, 2.4);
-            const chord = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t)) * (gale ? (1 - 0.55 * sstep(0.25, 1, t)) * 1.35 : 1);
-            const c = chord * (hull || i % per ? 1 : lerp(0.88, gale ? 0.4 : 0.6, t));
+            // (the hawk's hand tapers to splayed primaries, cut deep between them: a broad square end read as a board)
+            const chord = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t)) * (gull ? 1 : 1 - (gale ? 0.55 : 0.6) * sstep(0.25, 1, t)) * (gale ? 1.35 : 1);
+            // (the hawk's hand: each primary's tip overhangs the root of the next, a stepped trailing edge, not a smooth one)
+            const c = !gull && !gale && !hull && t > 0.45 ? chord * lerp(0.5, 1.22, (i % per) / (per - 1)) * lerp(1, 1.08, sstep(0.45, 0.8, t)) : chord * (hull || i % per ? 1 : lerp(0.88, gull ? 0.6 : gale ? 0.4 : 0.3, t));
             half.push(Math.max(0.004, c / 2)); pts.push(V(sd * (0.08 + t * Lw), Y0 + 0.08 + 0.03 * Math.sin(Math.PI * t), lead - c / 2));
           }
           const tip0 = gull ? 0.58 : -1;

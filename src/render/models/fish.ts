@@ -106,7 +106,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
         const j = Math.min(N - 1, Math.max(0, Math.round((J0 - p.z) / segLen))), zj = J0 - j * segLen, h = segLen * 0.3;
         o.a = SEG[j]; o.b = j === 0 ? BODY : SEG[j - 1]; o.w = sstep(zj + h, zj - h, p.z);
       };
-      const dark = mix(L.b, 0x0c0a18, 0.5), pale = mix(L.a, 0xffffff, 0.3), mouth = kind === 'angler' ? 0x5a1838 : lev ? 0x6a3050 : warden ? 0x4a2a6a : 0x8a2030, toothCol = kind === 'angler' ? 0xe8e0d0 : lev ? 0xf0dcae : 0xfff6e2;
+      const dark = mix(L.b, 0x0c0a18, 0.5), pale = mix(L.a, 0xffffff, 0.3), mouth = kind === 'angler' ? 0x5a1838 : lev ? 0x6a3050 : warden ? 0x4a2a6a : 0x8a2030, toothCol = kind === 'snapper' ? 0xf2e2b8 : kind === 'angler' ? 0xe8e0d0 : lev ? 0xf0dcae : 0xfff6e2;
       const gold = 0xe8b64a, pearl = (k: number): THREE.Color => mix(mix(0xfff8ff, 0xd8f0ff, 0.5 + 0.5 * Math.sin(k * 7.3)), 0xffd8f0, 0.5 + 0.5 * Math.sin(k * 4.1 + 1));
       const g = L.glow !== undefined ? hot(L.glow, 0.25) : hot(0xffffff, 0.2);
       /** a point on the body at s and round it (0 the back, toward +x), lifted, and the way it faces */
@@ -143,7 +143,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
         S.tube(pts, (t) => [0.008 + w * 0.05, Math.max(0.004, w * Math.pow(Math.sin(Math.PI * (0.04 + Math.pow(t, 0.72) * 0.96)), 1.15))], 8, S.n(10, 5), { col: (_p, u, v) => mix(mix(L.fin, L.fin2, v), rib, (1 - Math.abs(Math.cos(u * TAU))) * 0.6), skin, side: face });
       };
       const tooth = (at: THREE.Vector3, dir: THREE.Vector3, h: number, r: number, skin: Skin): void => {
-        S.loft([{ y: -h * 0.15, rx: r }, { y: h * 0.5, rx: r * 0.66 }, { y: h, rx: r * 0.06 }], 5, { exact: true, col: (_p, _u, v) => (v < 0.3 ? mix(toothCol, mouth, 0.25) : toothCol), skin, m: frame(at, dir) });
+        S.loft([{ y: -h * 0.15, rx: r }, { y: h * 0.5, rx: r * 0.66 }, { y: h, rx: r * 0.06 }], 5, { exact: true, col: (_p, _u, v) => (v < 0.3 ? mix(toothCol, mouth, kind === 'snapper' ? 0.8 : 0.25) : toothCol), skin, m: frame(at, dir) });
       };
 
       // ---- the body, nose to tail
@@ -169,17 +169,27 @@ export function fish(lookKey: string, rare: boolean): Creature {
           return { y: zAt(s), rx: Math.max(1e-3, HW(sc) * (1.02 + L.jut * 2) * round), rz: Math.max(1e-3, (DN0(sc) - my) * lerp(1, 0.75, t) * round), rb: 0.012, cz: my };
         });
         S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? mouth : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' || lev ? 0.0 : 0.25))), skin: JAW, m: along });
+        // the Snapjaw's scowl: a thick roll of lower lip arching under its teeth, folding back up into both cheeks
+        if (kind === 'snapper') {
+          const pts: THREE.Vector3[] = [], rr = L.tall * 0.055;
+          const W = HW(L.hinge * 0.75) * (1.0 + L.jut * 2), zB = zAt(L.hinge * 0.8), zF = zAt(tip + 0.01) + rr * 0.3;
+          for (let i = 0; i <= 14; i++) {
+            const ph = (i / 14 - 0.5) * (Math.PI + 0.6), out = Math.max(0, Math.abs(ph) - Math.PI / 2), c = Math.cos(Math.min(Math.abs(ph), Math.PI / 2));
+            pts.push(V(Math.sin(ph) * W * (1 - out * 0.4), -my - rr * 0.9 + (1 - c) * rr * 1.3 + out * rr * 2.6, lerp(zB, zF, c) - out * rr * 1.6));
+          }
+          S.tube(pts, (v) => rr * (0.45 + 0.75 * Math.pow(Math.sin(Math.PI * v), 0.6)), S.n(8, 6), S.n(16, 8), { col: mix(L.belly, 0xfff2a0, 0.25), skin: JAW });
+        }
         // the eel's two fangs at the front of its muzzle, so its mouth reads head-on: a few spaced teeth, the dark mouth between
         if (!hull && kind === 'eel') for (const sd of [1, -1]) {
           const h = L.tooth * L.tall, s0 = L.snout + 0.004;
           tooth(V(HW(s0) * 0.5 * sd, -my * 0.5, zAt(s0) - 0.004), V(0.05 * sd, -1, 0.22), h * 1.3, h * 0.24, BODY);
         }
         if (!hull) for (const sd of [1, -1]) for (let k = 0; k < L.teeth; k++) {
-          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : lev ? 0.75 + 0.5 * Math.abs(Math.sin(k * 2.9 + (sd > 0 ? 0 : 1.3))) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.5 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : lev ? 0.36 : 0.29;
+          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : lev ? 0.75 + 0.5 * Math.abs(Math.sin(k * 2.9 + (sd > 0 ? 0 : 1.3))) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.66 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : lev ? 0.36 : 0.29;
           // the upper row hangs from the lip, the lower stands on the jaw's rim
           tooth(V(HW(s) * 0.86 * sd, -my * 0.5, zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : lev ? big : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
           const sl = lerp(tip + 0.02, L.hinge * 0.8, f);
-          tooth(V(HW(Math.max(L.snout + 0.02, sl)) * (0.9 + L.jut * 2) * sd * Math.sqrt(Math.max(0.1, 1 - Math.pow(1 - f, 3) * 0.6)), -my - 0.004, zAt(sl)), V(0.1 * sd, 1, 0.12), h * L.lower * big * (0.8 + 0.4 * ((k * 5) % 3) / 2), h * fat * 1.15, JAW);
+          tooth(V(HW(Math.max(L.snout + 0.02, sl)) * (kind === 'snapper' ? 0.9 : 0.9 + L.jut * 2) * sd * Math.sqrt(Math.max(0.1, 1 - Math.pow(1 - f, 3) * 0.6)), -my - 0.004, zAt(sl)), V(0.1 * sd, 1, 0.12), h * L.lower * big * (0.8 + 0.4 * ((k * 5) % 3) / 2), h * fat * 1.15, JAW);
         }
       } else if (!hull) {
         // a small round mouth
@@ -194,7 +204,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
       const eyes: [number, number, number][] = lev ? [[0, 0, 1], [0.022, 0.2, 0.8], [-0.016, 0.22, 0.66]] : [[0, 0, 1]];
       if (!hull) for (const sd of [1, -1]) for (const [ds, da, ek] of eyes) {
         const er = er0 * ek;
-        if (puffer) { paintedEye(S, surf(L.eyeS, eAng * sd), { w: er * 0.95, h: er * 1.12, rim: 0x4a2410, iris: mix(L.eye, 0x7a3a10, 0.3), low: mix(L.eye, 0xffd87a, 0.45), pupil: 0x2a1208, skin: BODY }, near); continue; }
+        if (puffer) { paintedEye(S, surf(L.eyeS, eAng * sd), { w: er * 1.0, h: er * 1.12, rim: 0x6a3a1c, white: 0xfffaf0, lid: 0x3a1a0c, iris: mix(L.eye, 0x7a3a10, 0.35), low: mix(L.eye, 0xffd87a, 0.5), pupil: 0x2a1208, skin: BODY }, near); continue; }
         const s = surf(L.eyeS + ds, (eAng + da) * sd, -er * 0.4), d = s.n.clone().add(V(0, 0, 1)).normalize(), c = s.p, shark = kind === 'shark';
         S.ball([c.x, c.y, c.z], er, S.n(12, 7), S.n(8, 4), { col: L.glow !== undefined ? mix(L.eye, 0xffffff, 0.4) : kind === 'snapper' || kind === 'leafy' ? 0xffe9a0 : 0xfff8ea, skin: BODY });
         S.ball([0, 0, 0], [er * (shark ? 0.6 : 0.72), er * 0.3, er * (shark ? 0.6 : 0.72)], S.n(10, 6), 2, { col: L.eye, skin: BODY, m: frame(c.clone().addScaledVector(d, er * 0.74), d), v1: 0.5 });
