@@ -1,0 +1,9 @@
+1	docs/look/v/storm/after/golden/the-maelstrom-d.jpg
+2	docs/look/v/night/after/golden/castaway-camp-night-d.jpg
+3	docs/look/v/deep/after/golden/lanternroot-d.jpg
+4	docs/look/v/storm/after/golden/storm-front-d.jpg
+5	docs/look/v/storm/after/golden/lanternroot-d.jpg
+6	docs/look/v/deep/after/golden/dry-deep-ceiling-d.jpg
+7	docs/look/v/storm/after/golden/glasswater-falls-d.jpg
+8	docs/look/v/deep/after/golden/bonefields-d.jpg
+9	docs/look/v/deep/after/golden/throne-of-tides-d.jpg

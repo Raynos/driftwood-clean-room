@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 6 — Across the upper centre and lower left (x 0–85%, y 0–100%), two dark masses cut into the bright water ceiling with sawtooth edges. The teeth dominate the view before either silhouette reads as rock. Read 5, nothing breaks the picture. Hunt list: stair-stepped silhouettes. Severity 3.
+2. Tile 5 — The blue mushroom house at bottom centre (x 43–61%, y 71–92%) has a polygonal cap with an almost solid blue face over a bare lavender base. At that size it reads as a blockout. Read 2, information at every scale. Hunt list: one colour per face. Severity 3.
+3. Tile 4 — The white water bands flanking the lighthouse (x 33–60%, y 0–93%) are brighter and much broader than its lantern. The eye follows them straight past the lamp. Read 6, a chosen focal point. Hunt list: the landmark loses its read. Severity 2.
+4. Tile 7 — Across the back ridge (x 6–97%, y 0–32%), a row of dark, nearly straight-sided spikes cuts into the teal distance. Their silhouettes read as repeated triangles more readily than peaks. Read 2, information at every scale. Hunt list: blockout cliffs. Severity 2.
+5. Tile 9 — Around the central pedestal (x 35–70%, y 42–67%), the little cyan floor lights sit on a pale blue patterned surface. The floor looks about as bright halfway between lights as it does at their feet. Read 1, explained light. Hunt list: lamps with no visible pool. Severity 2.
+
+B. Two strongest tiles
+
+- Tile 1 — The inward curve of the white foam describes the mouth of the whirlpool at a glance.
+- Tile 2 — One warm pool on the sand gathers the figures, tent and stall into a camp against the blue night.
+
+C. Two weakest tiles
+
+- Tile 6 — Rebuild the ceiling-facing rock contours as broad, irregular ledges so the upward view has a legible cavern frame.
+- Tile 5 — Reshape the mushroom caps into smooth domes with rolled rims so their volume reads at the village camera distance.
+tokens used
+11,823
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 6 — Across the upper centre and lower left (x 0–85%, y 0–100%), two dark masses cut into the bright water ceiling with sawtooth edges. The teeth dominate the view before either silhouette reads as rock. Read 5, nothing breaks the picture. Hunt list: stair-stepped silhouettes. Severity 3.
+2. Tile 5 — The blue mushroom house at bottom centre (x 43–61%, y 71–92%) has a polygonal cap with an almost solid blue face over a bare lavender base. At that size it reads as a blockout. Read 2, information at every scale. Hunt list: one colour per face. Severity 3.
+3. Tile 4 — The white water bands flanking the lighthouse (x 33–60%, y 0–93%) are brighter and much broader than its lantern. The eye follows them straight past the lamp. Read 6, a chosen focal point. Hunt list: the landmark loses its read. Severity 2.
+4. Tile 7 — Across the back ridge (x 6–97%, y 0–32%), a row of dark, nearly straight-sided spikes cuts into the teal distance. Their silhouettes read as repeated triangles more readily than peaks. Read 2, information at every scale. Hunt list: blockout cliffs. Severity 2.
+5. Tile 9 — Around the central pedestal (x 35–70%, y 42–67%), the little cyan floor lights sit on a pale blue patterned surface. The floor looks about as bright halfway between lights as it does at their feet. Read 1, explained light. Hunt list: lamps with no visible pool. Severity 2.
+
+B. Two strongest tiles
+
+- Tile 1 — The inward curve of the white foam describes the mouth of the whirlpool at a glance.
+- Tile 2 — One warm pool on the sand gathers the figures, tent and stall into a camp against the blue night.
+
+C. Two weakest tiles
+
+- Tile 6 — Rebuild the ceiling-facing rock contours as broad, irregular ledges so the upward view has a legible cavern frame.
+- Tile 5 — Reshape the mushroom caps into smooth domes with rolled rims so their volume reads at the village camera distance.
