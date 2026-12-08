@@ -112,7 +112,11 @@ export interface Bus {
 // World (src/world/world.ts)
 // =============================================================================
 
-export interface RayHit { dist: number; x: number; y: number; z: number; nx: number; ny: number; nz: number }
+export interface RayHit {
+  dist: number; x: number; y: number; z: number; nx: number; ny: number; nz: number;
+  /** a sphere cast hit a solid primitive (a trunk, a post, a box), not a mesh (the ground, a site's walls) */
+  prim?: boolean;
+}
 
 export interface World {
   readonly env: Env;

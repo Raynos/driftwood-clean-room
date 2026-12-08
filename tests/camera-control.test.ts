@@ -169,6 +169,66 @@ describe('in the air', () => {
     }
   }
 
+  // palms at the foot of a zip line (the Lookout Zipline's, where the lens fell 6.6 m in a frame): tall trunks
+  // 0.3 m round standing by the cable, and a boulder 0.9 m round beside it on the way down; the boom sweeps
+  // a ball against them (in the air passing the thin ones, as physics.ts does)
+  const palms: [number, number, number][] = [[-0.5, 44, 0.3], [0.9, 46.5, 0.3], [-0.6, 49, 0.3], [1.2, 50.5, 0.3], [-1.4, 52.5, 0.3], [1.2, 30, 0.9]];
+  const cast = (ox: number, oz: number, dx: number, dy: number, dz: number, r: number, max: number, skipThin = false) => {
+    let best: number | null = null;
+    const a = dx * dx + dz * dz;
+    for (const [px, pz, R] of palms) {
+      if (skipThin && R <= 0.6) continue;
+      const fx = ox - px, fz = oz - pz, rr = r + R, c = fx * fx + fz * fz - rr * rr;
+      if (c <= 0) { best = 0; continue; } // starts touching it
+      if (a < 1e-9) continue;
+      const b = fx * dx + fz * dz, disc = b * b - a * c;
+      if (disc < 0) continue;
+      const t = (-b - Math.sqrt(disc)) / a;
+      if (t >= 0 && t <= max && (best === null || t < best)) best = t;
+    }
+    return best === null ? null : { dist: best, x: ox + dx * best, y: 0, z: oz + dz * best, nx: 0, ny: 0, nz: 0, prim: true };
+  };
+  const grove = {
+    raycast: (ox: number, _oy: number, oz: number, dx: number, dy: number, dz: number, max: number) => cast(ox, oz, dx, dy, dz, 0, max),
+    terrain: { groundAt: () => 0 },
+    sea: { surfaceAt: () => -1e6 },
+    solids: {
+      groundAt: () => 0,
+      raycast: (ox: number, _oy: number, oz: number, dx: number, dy: number, dz: number, max: number) => cast(ox, oz, dx, dy, dz, 0, max),
+      sphereCast: (ox: number, _oy: number, oz: number, dx: number, dy: number, dz: number, r: number, max: number, _stop?: boolean, skipThin?: boolean) => cast(ox, oz, dx, dy, dz, r, max, skipThin),
+      overlapSphere: (x: number, _y: number, z: number, r: number) => palms.some(([px, pz, R]) => Math.hypot(x - px, z - pz) < r + R),
+    },
+  } as unknown as World;
+  for (const fps of [30, 60]) {
+    it(`a zip's arrival through the palms at ${fps} fps: the lens comes in at a capped rate and eases back out, never jumps`, () => {
+      const cam = new THREE.PerspectiveCamera(60, 402 / 874, 0.1, 1000);
+      const r = new CameraRig(cam, grove);
+      r.touch = true;
+      const tg: CamTarget = { pos: new THREE.Vector3(0, 20, 0), eye: 1.6, speed: 17, moveYaw: 0, lift: 0, air: true };
+      const dt = 1 / fps;
+      r.boom = 1.25; r.snapBehind(0);
+      for (let i = 0; i < fps; i++) r.update(dt, tg, 10, false);
+      let prevCam = cam.position.clone(), prevHero = tg.pos.clone(), worst = 0, least = Infinity;
+      // down the cable at 17 m/s through the palms to its end at z 51, 4 m up, then off it and down onto the
+      // sand (the landing, on the ground among the palms, is the ground's business: measured until then)
+      for (let t = 0; t < 3.85; t += dt) {
+        if (t < 3) tg.pos.set(0, 22 - 6 * t, 17 * t);
+        else tg.pos.set(0, 4 - 6 * (t - 3) - 2 * (t - 3) ** 2, 51 + 15 * (t - 3));
+        tg.speed = t < 3 ? 17 : 15; r.boom = t < 3 ? 1.25 : 1;
+        r.update(dt, tg, 10, false);
+        const lens = cam.position.distanceTo(prevCam), hero = tg.pos.distanceTo(prevHero);
+        worst = Math.max(worst, (lens - hero) / dt);
+        least = Math.min(least, r.dist);
+        prevCam.copy(cam.position); prevHero.copy(tg.pos);
+      }
+      // the boom came in for the boulder at the capped rate, and the lens never outran the hero by more than
+      // that and the swing off the palms filling the frame at the end (where the boom snapped 6.6 m in a
+      // frame, 200-400 m/s)
+      expect(least, 'the boom came in for the boulder').toBeLessThan(7.5);
+      expect(worst, 'lens speed over the hero (m/s)').toBeLessThan(12);
+    });
+  }
+
   it('a crab in reach does not swing the view while the hero is in the air', () => {
     const { r, tg } = rig();
     r.snapBehind(0);

@@ -42,8 +42,16 @@ export const LOOK_GRACE = 2.5;
  * enemies, but I'm trying to walk away"; "it goes too close to me ... up the little watch tower".
  */
 export const FIGHT_HOLD = { level: 4, away: (100 * Math.PI) / 180, hot: 0.6 } as const;
-/** in the air the boom passes through anything thinner than this (m) along it (CameraRig.thinAt) */
-const THIN = 1.5;
+/**
+ * In the air the boom passes a thin round solid (a palm trunk, a post: physics THIN_R) as if it were not
+ * there, and a boom swept into any other solid primitive (a boulder) comes in at most this fast (m/s), so
+ * long as the lens itself stays out of it (LENS_R). A zip through the palms at the Lookout Zipline's foot
+ * yanked it in 6-8 m in a frame and let it out over a second (docs/look/camera/). The ground and a site's
+ * walls (meshes) still pull it in at once: their inside never shows.
+ */
+const AIR_IN = 6;
+/** the lens's own clearance for that test (m) */
+const LENS_R = 0.25;
 /** a mode's boom (gliding, a zip) eases in on a critically damped spring of this rate (1/s): about 0.5 s */
 const BOOM_W = 8;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -339,7 +347,11 @@ export class CameraRig {
     this.dir.copy(this.forward).multiplyScalar(-1);
     const d = Math.max(0.6, Math.min(want, this.boomReach(want, this.dir, air)));
     this.distGoal = d;
-    this.curDist = d < this.curDist ? damp(this.curDist, d, 30, dt) : damp(this.curDist, d, 4, dt);
+    if (d < this.curDist) {
+      // in the air, past a trunk or a post, the boom comes in at a capped rate while the lens is clear
+      const step = Math.max(d, this.curDist - AIR_IN * dt);
+      this.curDist = air && this.reachPrim && !this.lensIn(step) ? step : damp(this.curDist, d, 30, dt);
+    } else this.curDist = damp(this.curDist, d, 4, dt); // and eases back out over about 0.8 s
     this.dist = this.curDist;
     const side = shoulder;
     this.tpP.copy(this.pivot).addScaledVector(this.dir, this.curDist);
@@ -446,12 +458,14 @@ export class CameraRig {
    * it sweeps a BOOM_R ball, so a tree trunk or a cliff face beside the line (not only on it) holds the lens
    * off and nothing fills the near plane (combat strip p1, Mossback); headless, a ray kept 0.45 m short.
    */
+  /** the last boom sweep hit a solid primitive (RayHit.prim) */
+  private reachPrim = false;
   private boomReach(want: number, D: THREE.Vector3 = this.dir, thin = false): number {
     const P = this.pivot;
     const solids = (this.world as { solids?: SolidQuery | null }).solids;
     if (solids?.sphereCast) {
-      const h = solids.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, BOOM_R, want + 0.5, false);
-      if (h && thin && this.thinAt(solids, P, D, want, h.dist)) return want;
+      const h = solids.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, BOOM_R, want + 0.5, false, thin);
+      this.reachPrim = !!h?.prim;
       return h ? h.dist - 0.05 : want;
     }
     const hit = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, want + 0.5);
@@ -465,18 +479,10 @@ export class CameraRig {
   }
   private tmp2 = new THREE.Vector3();
 
-  /**
-   * In the air, what the boom swept into is passed for a moment if it is thin (a post, a palm trunk, a
-   * cable: under THIN m through along the boom) and the lens's own spot is clear: a zip past a palm or the
-   * lookout's legs no longer yanks the lens in 6 m and lets it out over a second (the trace in
-   * docs/look/camera/); the screen-door cut shows the hero through it.
-   */
-  private thinAt(solids: SolidQuery, P: THREE.Vector3, D: THREE.Vector3, L: number, hit: number): boolean {
-    if (!solids.overlapSphere) return false;
-    const ex = P.x + D.x * L, ey = P.y + D.y * L, ez = P.z + D.z * L;
-    if (solids.overlapSphere(ex, ey, ez, BOOM_R)) return false;
-    const back = solids.sphereCast!(ex, ey, ez, -D.x, -D.y, -D.z, BOOM_R, L, true);
-    return !!back && L - back.dist - hit < THIN;
+  /** Whether a lens `L` m back along `D` from the pivot would sit inside something solid. */
+  private lensIn(L: number, D: THREE.Vector3 = this.dir): boolean {
+    const solids = (this.world as { solids?: SolidQuery | null }).solids, P = this.pivot;
+    return !!solids?.overlapSphere?.(P.x + D.x * L, P.y + D.y * L, P.z + D.z * L, LENS_R);
   }
 
   private steerClear(dt: number, lookIdle: number, air: boolean, tg: CamTarget, k: PoseK): void {
@@ -638,8 +644,8 @@ export class CameraRig {
     const P = this.pivot, d = this.tmp.copy(lens).sub(P), L = d.length();
     if (L < 0.7) return;
     d.divideScalar(L);
-    const h = solids.sphereCast(P.x, P.y, P.z, d.x, d.y, d.z, BOOM_R, L, false);
-    if (h && thin && this.thinAt(solids, P, d, L, h.dist)) return;
+    const h = solids.sphereCast(P.x, P.y, P.z, d.x, d.y, d.z, BOOM_R, L, false, thin);
+    if (h && thin && h.prim && !solids.overlapSphere?.(lens.x, lens.y, lens.z, LENS_R)) return;
     if (h && h.dist - 0.05 < L) lens.copy(P).addScaledVector(d, Math.max(0.6, h.dist - 0.05));
   }
 

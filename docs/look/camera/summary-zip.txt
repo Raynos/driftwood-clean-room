@@ -1,0 +1,11 @@
+before (affe18b):
+17 boom hits under 60%
+run 0: lens 2.68..9.34 after 0.3 s; worst lens drop -6.60 m at 2.333 s zip hero [-110.84, 5.29, 93.53]
+run 1: lens 6.44..9.70 after 0.3 s; worst lens drop -0.18 m at 2.766 s air hero [-114.61, 2.2, 96.48]
+
+after:
+13 boom hits under 60%
+run 0: lens 5.98..10.01 after 0.3 s; worst lens drop -1.69 m at 0.583 s zip hero [-98.19, 17.25, 83.61]
+run 1: lens 6.50..9.78 after 0.3 s; worst lens drop -0.19 m at 2.729 s air hero [-114.31, 2.25, 96.24]
+run 2: lens 6.82..9.66 after 0.3 s; worst lens drop -0.18 m at 2.758 s air hero [-114.61, 2.2, 96.48]
+run 3: lens 6.01..10.02 after 0.3 s; worst lens drop -1.68 m at 0.584 s zip hero [-98.19, 17.25, 83.61]

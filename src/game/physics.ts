@@ -27,6 +27,8 @@ export const G_CHAR = 0x0008;
 const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (filter & 0xffff);
 /** query group that sees everything solid */
 const Q_SOLID = groups(0xffff, G_TERRAIN | G_STRUCT | G_PLATFORM);
+/** a round solid this thin or thinner (m) is one the camera's boom passes in the air (Physics.sphereCast) */
+const THIN_R = 0.6;
 const Q_STRUCT = groups(0xffff, G_STRUCT | G_PLATFORM);
 
 export type ColliderHandle = number;
@@ -644,16 +646,24 @@ export class Physics implements SolidQuery {
   /**
    * Sweep a sphere. Returns the first contact (point on the obstacle, its normal, travel distance) or null.
    * With stopAtPenetration = false a sphere that starts overlapping can still move out of the overlap.
+   * With skipThin, a thin round solid (a palm trunk, a post: THIN_R) is passed through (the camera in the air).
    */
-  sphereCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration = true): RayHit | null {
+  sphereCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration = true, skipThin = false): RayHit | null {
     this.sync();
     this.ball.radius = radius;
     const p = this.tmpV; p.x = ox; p.y = oy; p.z = oz;
     const v = this.tmpV2; v.x = dx; v.y = dy; v.z = dz;
-    const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, stopAtPenetration, undefined, Q_SOLID);
+    const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, stopAtPenetration, undefined, Q_SOLID, undefined, undefined, skipThin ? this.notThin : undefined);
     if (!h) return null;
-    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z };
+    const st = h.collider.shapeType();
+    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z, prim: st !== RAPIER.ShapeType.TriMesh && st !== RAPIER.ShapeType.HeightField };
   }
+
+  /** false for a thin round solid (a trunk, a post, a pebble: THIN_R round at most) */
+  private readonly notThin = (c: RAPIER.Collider): boolean => {
+    const st = c.shapeType();
+    return !((st === RAPIER.ShapeType.Cylinder || st === RAPIER.ShapeType.RoundCylinder || st === RAPIER.ShapeType.Capsule || st === RAPIER.ShapeType.Ball) && c.radius() <= THIN_R);
+  };
 
   /** True if a sphere overlaps any solid. */
   overlapSphere(x: number, y: number, z: number, r: number): boolean {
