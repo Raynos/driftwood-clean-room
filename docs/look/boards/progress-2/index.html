@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driftwood Isle V2: progress, round 2</title>
+<meta name="description" content="Progress photos from the Driftwood Isle V2 remaster, round 2: remastered characters against their concept sheets, Castaway Camp built from a Blender kit, painted ground textures, the storm, night and the Dry Deep, motion, combat and the blind critic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1a22;--card:#12252f;--line:#1f3a47;--ink:#eaf4f6;--dim:#9bb3bb;--sea:#3fd0c9;--sun:#ffc857;--rose:#ff7a8a}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.1}
+h2{font-size:28px;margin:56px 0 6px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:6px 0}
+.lede{color:var(--dim);max-width:780px;margin-top:12px}
+.dim{color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+nav a:hover{border-color:var(--sea)}
+.note{background:linear-gradient(180deg,#123a3f,#10262f);border:1px solid #23646a;border-radius:14px;padding:14px 18px;margin:22px 0 0;max-width:980px}
+.note b{color:var(--sea)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.lbl{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-bottom:6px}
+.lbl.b{background:#2a3b44;color:#cfe0e6}.lbl.n{background:var(--sea);color:#05252a}.lbl.t{background:var(--sun);color:#3a2600}
+figure{margin:0}
+img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;background:#0e2029}
+figcaption{color:var(--dim);font-size:14px;margin-top:6px}
+.row{margin-top:26px}
+.rowhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.wide{margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.sev3{color:var(--rose);font-weight:700}.ok{color:var(--sea);font-weight:700}
+@media(max-width:820px){.trio{grid-template-columns:1fr}.grid3,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+#lb{position:fixed;inset:0;background:rgba(3,10,14,.94);display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;z-index:9}
+#lb.on{display:flex}
+#lb img{max-width:96vw;max-height:86vh;width:auto;cursor:zoom-out;border:0}
+#lb p{color:var(--ink);margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Driftwood Isle V2: progress, round 2</h1>
+<p class="lede">Taken late on 7 December 2026, after the character, prop, texture, world and motion lanes each pushed a checkpoint. Every picture is a capture from the game, except the targets (yellow tags) and the concept rows on the character sheets, which are paintings. Click any picture to enlarge it.</p>
+<nav>
+<a href="#people">Characters</a><a href="#camp">Castaway Camp</a><a href="#tiles">Painted textures</a><a href="#world">World</a><a href="#motion">Motion</a><a href="#combat">Combat and bosses</a><a href="#critic">Blind critic</a><a href="#next">Next</a>
+</nav>
+<div class="note"><b>Since round 1.</b> All 23 people are rebuilt as v5: real proportions, layered hair, jointed fingers, painted costumes, and creases baked into their colours. The camp is now modelled in Blender with bevelled, shaded edges. The ground and buildings carry 17 hand-painted textures. The storm, the maelstrom, night and the Dry Deep are rebuilt. The hero lands, leans and looks at people. Every boss has new moves. Draw counts held the whole way: the busiest phone view is 259 of 300.</div>
+
+<h2 id="people">Characters</h2>
+<p class="dim">The hero and all 22 people, version 5. Each draws in 2 calls at 6k triangles on a phone and 14k on desktop. Next for this lane: crabs and the other creatures, then the bosses.</p>
+<figure class="wide"><img src="img/lineup.jpg" alt="The hero and 22 villagers, sailors and Glimmerfolk, front view" data-cap="Everyone, v5, front view"><figcaption>Left to right: the hero, Nana, Brakka, Fitch, Gus, Lumen, Mote, Odessa, Pip, Tully, Wren, the villagers (Marisol, Hollis, Quill, Teo and two more), three pirates and three Glimmerfolk.</figcaption></figure>
+<div class="grid2">
+<figure><img src="img/hero-board.jpg" alt="The hero from old to v5, with the concept sheet" data-cap="The hero: old, v2, v3, v4, v5, concept"><figcaption>The hero, old to v5, with the concept sheet at the bottom. Still to do: a rounder satchel and painted strands in the hair.</figcaption></figure>
+<figure><img src="img/nana-board.jpg" alt="Nana from old to v5, with the concept sheet" data-cap="Nana: old, v2, v3, v4, v5, concept"><figcaption>Nana, old to v5. Still to do: her hair turns lilac in shade, and the skirt shows pale diamonds where the pleats are baked.</figcaption></figure>
+</div>
+
+<h2 id="camp">Castaway Camp, built in Blender</h2>
+<p class="dim">17 pieces are modelled from Blender scripts and merged into the camp's single mesh, so the draw count stayed level: 259 of 300 on a phone, 275 of 400 on desktop. Every edge is bevelled and highlighted, with shade baked into the creases. Next: ragged thatch, the wreck arches, then Port Barnacle, the lighthouse, the mushroom houses and the rocks.</p>
+<figure class="wide"><img src="img/kit-camp.jpg" alt="Castaway Camp: before, after the Blender kit, and the painted target" data-cap="Castaway Camp: primitives, the Blender kit, target"><figcaption>Top: the old shapes. Middle: the Blender kit. Bottom: the painted target.</figcaption></figure>
+<figure class="wide"><img src="img/kit-close.jpg" alt="Six close-ups of camp props, before and after" data-cap="Close-ups: hut, stall, board, fire, dock, tents"><figcaption>Up close: the hut, the stall, the bounty board, the fire, the dock and the tents. The thatch still reads as a grid of squares and is being redone.</figcaption></figure>
+<div class="grid2">
+<figure><span class="lbl b">Before</span><img src="img/camp-veg-before.jpg" alt="Camp grass before" data-cap="Camp turf, before"></figure>
+<figure><span class="lbl n">Now</span><img src="img/camp-veg-now.jpg" alt="Camp grass after the turf pass" data-cap="Camp turf, now"></figure>
+</div>
+<p class="dim">The turf is off neon lime and patched with warmer and deeper greens, with bigger wildflower clumps. From the play camera it is still too subtle, so it is being pushed harder.</p>
+
+<h2 id="tiles">Painted textures</h2>
+<p class="dim">17 seamless textures painted for this game. They are picked by height, slope and place, and tinted by the existing colours, so the palette holds. They add no draw calls.</p>
+<figure class="wide"><img src="img/tiles-board.jpg" alt="The 17 painted tiles" data-cap="The 17 tiles"></figure>
+<div class="grid4">
+<figure><span class="lbl b">Before</span><img src="img/tiles-camp-before.jpg" alt="Camp on a phone without tiles" data-cap="Camp, phone, no tiles"></figure>
+<figure><span class="lbl n">Now</span><img src="img/tiles-camp-now.jpg" alt="Camp on a phone with tiles" data-cap="Camp, phone, tiles: sand ripples"></figure>
+<figure><span class="lbl b">Before</span><img src="img/tiles-lr-before.jpg" alt="Lanternroot without tiles" data-cap="Lanternroot, phone, no tiles"></figure>
+<figure><span class="lbl n">Now</span><img src="img/tiles-lr-now.jpg" alt="Lanternroot with tiles" data-cap="Lanternroot, phone, tiles: plaza stones, mushroom caps"></figure>
+</div>
+<p class="dim">Next: textures on the cliffs and grass that show from the play camera, a distant ground layer for wide shots, bark and coral.</p>
+
+<h2 id="world">World: before, now, target</h2>
+<div id="worldRows"></div>
+
+<h2 id="motion">Motion</h2>
+<p class="dim">The hero dips on landing by how far they fell. They lean into turns and up slopes, shift their weight while standing, and turn their head toward the person they're talking to or the foe they're fighting. On the boat they lean against the heel, with a hand on the tiller. Scarves, sails and flags sway on springs. Villagers who pass near the camera fade out.</p>
+<div class="grid2" id="motionGrid"></div>
+
+<h2 id="combat">Combat and bosses</h2>
+<div class="card wide"><table>
+<tr><th>Boss</th><th>New moves, phase 1 / phase 2</th><th>What you answer with</th></tr>
+<tr><td>Rustjaw</td><td>barnacle lobs / hauls you in on his chain</td><td>the tide; crack his tucked shell; crabs join</td></tr>
+<tr><td>Scuttle</td><td>powder keg / swivel guns</td><td>two corsairs at half health</td></tr>
+<tr><td>Maw</td><td>lightning / the Maelstrom pulls you in</td><td>two marines muster</td></tr>
+<tr><td>The Warden</td><td>undertow / pearl nova</td><td>a weak pearl; two jellies</td></tr>
+</table>
+<p class="dim">Each boss falls with a beat: the world slows, a ring of light, a line for what it meant, and its adds break and run. New balance tests fail the build if a mid-skill player dies to any normal enemy at levels 7–15, or if button-mashing wins. Elites with affixes now appear in the wild from level 7. Next: softer bosses, so a mid-skill player at the boss's level wins with at most one death, plus reachable Snapvine and Powder Monkey camps. The effects for the new moves are queued with the world-look lane.</p></div>
+
+<h2 id="critic">Blind critic</h2>
+<p class="dim">A fresh model that has never seen the plan scores unlabelled frames against the look's rules each round. To pass, an area needs two clean rounds in a row: no severity 3, and at most two severity 2.</p>
+<div class="card wide"><table>
+<tr><th>Round</th><th>Severity 3</th><th>Severity 2</th><th>Best frames</th><th>Fixed since</th></tr>
+<tr><td>r2</td><td class="sev3">2</td><td>3</td><td>sunset gold road; night lamp pool</td><td>-</td></tr>
+<tr><td>r3</td><td class="sev3">1</td><td>3</td><td>maelstrom foam; night lamp pool</td><td>spout chevrons, maelstrom panels</td></tr>
+<tr><td>r4</td><td class="sev3">2</td><td>3</td><td>lighthouse silhouette; Port Barnacle stair</td><td>sawtooth ceiling roots, ridge spikes, spout bands</td></tr>
+</table>
+<p class="dim">Open: lamps in the Dry Deep light nothing around them (now a fix across every lamp), the Deep ceiling has nothing to show its scale, rain falls at a single depth, the Port Barnacle headland is a flat wedge, and the ring crystals in the Throne outshine the centre.</p></div>
+
+<h2 id="next">Next</h2>
+<div class="card wide"><p>Creatures and bosses rebuilt to the same standard as the people. Port Barnacle, the lighthouse and the mushroom houses from the Blender kit. Lamp pools through the whole Deep, and effects for every boss move. Then a blind phone and desktop playtest, a run of the whole story on both, and a re-shoot of every media frame.</p></div>
+</div>
+<div id="lb"><img alt=""><p></p></div>
+<script>
+const W=[
+ ['the-maelstrom','The Maelstrom','Rebuilt from flat panels to curling foam; the critic now picks it among the best frames.'],
+ ['storm-front','The storm front','The zigzag waterspout is gone; the rain still falls at a single depth.'],
+ ['castaway-camp-night','Castaway Camp, night','A moon that lights the scene, stars, and characters lifted out of the dark.'],
+ ['lanternroot','Lanternroot, the Dry Deep','Teal air, domed mushroom caps, plaza stones, lanterns on vines.'],
+ ['dry-deep-ceiling','The Dry Deep ceiling','Light shafts through the water ceiling; the sawtooth roots are fixed; a ledge for scale is next.'],
+ ['throne-of-tides','The Throne of Tides','Pale columns and braziers; the ring crystals still outshine the dais.'],
+ ['glasswater-falls','Glasswater Falls','Falls and risers rebuilt; the lamps don\'t yet light the ground around them.'],
+ ['port-barnacle','Port Barnacle','Paving and cliff now read as two different stones, with cliff shelves; the houses are next for the kit.'],
+ ['lighthouse-rock','Lighthouse Rock','The meadow holds in far shots; the critic picked this lighthouse silhouette among the best.']];
+const wr=document.getElementById('worldRows');
+for(const [id,name,cap] of W){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML=`<div class="rowhead"><h3>${name}</h3><span class="dim">${cap}</span></div>
+ <div class="trio">
+ <figure><span class="lbl b">Before</span><img src="img/${id}-before.jpg" alt="${name}, before" data-cap="${name}: before" loading="lazy"></figure>
+ <figure><span class="lbl n">Now</span><img src="img/${id}-now.jpg" alt="${name}, now" data-cap="${name}: now" loading="lazy"></figure>
+ <figure><span class="lbl t">Target</span><img src="img/${id}-target.jpg" alt="${name}, painted target" data-cap="${name}: target (painted)" loading="lazy"></figure>
+ </div>`;
+ wr.appendChild(d);
+}
+const M=[['landing','Landing: a dip and spring scaled by the fall'],['boat-heel','The boat: heel, lean, hand on the tiller'],['zipline','Zipline: legs swing from the launch'],['gaze','Gaze: the head turns toward who you can talk to'],['folk-screen-door','Villagers near the lens fade out, like props']];
+const mg=document.getElementById('motionGrid');
+for(const [id,cap] of M){const f=document.createElement('figure');f.innerHTML=`<img src="img/motion-${id}.jpg" alt="${cap}" data-cap="${cap}" loading="lazy"><figcaption>${cap}.</figcaption>`;mg.appendChild(f);}
+const lb=document.getElementById('lb'),li=lb.querySelector('img'),lp=lb.querySelector('p');
+document.addEventListener('click',e=>{const t=e.target;if(t.tagName==='IMG'&&t.closest('#lb')==null){li.src=t.src;li.alt=t.alt;lp.textContent=t.dataset.cap||t.alt;lb.classList.add('on')}else if(t.closest('#lb')){lb.classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+</script>
+</body>
+</html>
