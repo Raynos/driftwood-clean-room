@@ -105,8 +105,11 @@ Lane KF's additions (2026-12-07):
 - `storm-stage` is one tower stage at radius 1 and height 1; the game stretches and tints it per stage.
   `lighthouse-lantern` sits on the code shaft (lane T2's bands) from the gallery up; its panes glow and the
   lamp's beam stays the game's. `climb-ladder` is 3 m of ladder that traversalFx.ts stacks up a mast.
-- Lanternroot's gills are a fluted roll under the cap's rim (ridges and grooves glow a little, the inner
-  rows do not); doors are shut plank leaves in deep arches. The cottage's phone LOD is 5874 of 6000.
+- Lanternroot's gills (lane KF2, gap list r3) are a pleated belly from the cap's rim down to the wall at `GILL_Z`,
+  just over the door's arch: steep enough to face the golden lens (35-45 degrees down) as a pale band, and the
+  wall, doors and windows still show under it. Pleats are lit as paint (crown .45, flank .2, groove .04). The
+  brim hangs in four lobes between the doors and curls up over each door and side (`droop()` < 0 lifts only the
+  very edge), and the cap leans (`CAP_TILT`). The cottage's phone LOD is 5970 of 6000: no more room on phone.
 - The Shell Dunes' shells (`shell-scallop`, `shell-fan`, `pearl-clam`) all come from `valve()` in
   lanternroot.py: a fluted fan with a rim, or a round clam bowl. In the Deep an unlit cream goes grey-blue
   and baked AO turns the grooves teal, so a shell's outside carries a small `glow` (glowing faces skip AO).

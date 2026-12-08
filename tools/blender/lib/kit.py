@@ -40,6 +40,8 @@ PAL = {
     # (lane KF) the Grinning Gull's slate sails and their seams
     'sail_gull': 0x5a6280, 'sail_gull_seam': 0x8890b0,
     'hullgull': 0x7c5236, 'iron_dark': 0x23232c,
+    # (lane KF, gap list r3) Lanternroot: pale plaster for the cottage walls, lilac in the window boxes
+    'daub_pale': 0xf1e4d0, 'flower_lilac': 0xb9a2f2, 'gill_line': 0xc09068,
     # amber daub (a Glimmerfolk wall) and the lamplight that lies on it round a window or a door
     'daub': 0xf3bf74, 'spill': 0xffc070, 'sail_amber': 0xf2b644, 'root': 0x7a4a2c, 'copper': 0xd98a4a,
     # the Marigold: weathered planking, her faded red paint, her old sail

@@ -1,19 +1,19 @@
 {
  "lanternroot.glb": {
   "cap-cottage": {
-   "verts": 21209,
-   "tris": 14104,
+   "verts": 24634,
+   "tris": 16648,
    "min": [
-    -3.895,
+    -3.958,
     -0.42,
-    -3.986
+    -4.034
    ],
    "max": [
-    4.073,
-    6.851,
-    4.077
+    4.169,
+    7.212,
+    4.056
    ],
-   "hash": "8a579d39fd403629"
+   "hash": "3fb1f27bc13f1a9e"
   },
   "shell-scallop": {
    "verts": 2309,
@@ -63,19 +63,19 @@
  },
  "lanternroot.phone.glb": {
   "cap-cottage": {
-   "verts": 9506,
-   "tris": 5874,
+   "verts": 9834,
+   "tris": 5970,
    "min": [
-    -3.887,
+    -3.925,
     -0.4,
-    -3.986
+    -4.019
    ],
    "max": [
-    4.073,
-    6.851,
-    4.074
+    4.143,
+    7.212,
+    4.042
    ],
-   "hash": "c9e974346d2eac13"
+   "hash": "acdd68345e8ce5cd"
   },
   "shell-scallop": {
    "verts": 1143,

@@ -407,6 +407,24 @@ grade, fog or light moved for a gap to a target (§11.9 rule 2).
 | 5.9  | `gull-rig` over the code     | cloths 8 x 5 (4 x 2 phone),  |
 |      | hull, built to `ship.ts`'s   | belly 1.25 m; shrouds r .045 |
 |      | stations; bare poles in code | m; 3272 / 860 tris           |
+
+Lane KF2 (Claude Opus 5.5), 2026-12-08, the Blender kit after lane KF
+(`tools/blender/sets/lanternroot.py`). §5.9, §4.10 and §11.9 read
+whole. Geometry and its bake only (§11.9 rule 2).
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 5.9  | `cap()`: the gills a belly   | rim 4.68 m up (was 4.37), to |
+|      | from the rim to the wall's   | the wall at 2.86 m; 40       |
+|      | head, over the door's arch   | pleats (16 phone), groove    |
+|      |                              | .14 of a pleat               |
+| 5.9  | brim lobes hang between the  | +-.34 m (4 lobes, 3 and 7    |
+|      | doors, curl up over them;    | waves on top); lean .06;     |
+|      | the cap leans                | curl to the 12th power of r  |
+| 4.10 | pleats lit as paint: crown,  | glow .45, .2, .04; walls     |
+|      | flank, groove                | `daub_pale`, flowers .3      |
+| 11.9 | board and blind scores in    | 5.0 to 5.4 and 5.3; desk     |
+|      | `docs/look/kit/r3/`          | 1.40M to 1.43M; phone 5970   |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

@@ -26,29 +26,39 @@ from sets.port import ashlar  # noqa: E402
 
 PI = math.pi
 R = 2.6            # the r the cottage is built at (capHut's r)
-WALL_H = 1.73 * R  # the wall's top, inside the cap
-CAP_Z = 1.68 * R   # the cap's rim line
+WALL_H = 1.85 * R  # the wall's top, inside the cap
+CAP_Z = 1.8 * R    # the cap's rim line (gap list r3: raised 0.3 m, so the gills' band shows over the door)
+CAP_TILT = 0.06    # (how far the cap leans: metres down per metre toward +X)
+GILL_Z = CAP_Z - 0.7 * R   # where the gills meet the wall (cap() `roll`'s last row)
 # the cap's dome as (radius, height above the rim line) in units of R, rim first: a low dome, widest at its rim,
 # so the gills hanging from the rim show from above
-DOME = [(1.52, 0.00), (1.515, 0.07), (1.455, 0.19), (1.31, 0.33), (1.09, 0.47), (0.8, 0.58), (0.47, 0.655), (0.19, 0.69), (0.0, 0.695)]
-DOME_LOD = [(1.52, 0.00), (1.50, 0.1), (1.31, 0.33), (0.94, 0.53), (0.47, 0.655), (0.0, 0.695)]
+# (gap list r3: the caps droop. A fuller dome with a round shoulder, and a rim in four big lobes that hang)
+RIM = 1.58
+DOME = [(RIM, 0.00), (1.585, 0.075), (1.53, 0.2), (1.38, 0.35), (1.14, 0.49), (0.83, 0.6), (0.48, 0.67), (0.19, 0.7), (0.0, 0.705)]
+DOME_LOD = [(RIM, 0.00), (1.575, 0.1), (1.38, 0.35), (0.98, 0.55), (0.48, 0.67), (0.0, 0.705)]
 
 
 def wave(a):
     """the cap's rim is never a circle: how far it swells at angle a (1 = the drawn radius)"""
-    return 1 + 0.02 * math.sin(7 * a + 1.3) + 0.018 * math.sin(3 * a + 0.4) + 0.005 * math.sin(11 * a + 2.1)
+    return 1 + 0.02 * math.sin(4 * a - PI / 2) + 0.028 * math.sin(3 * a + 1.1) + 0.012 * math.sin(5 * a + 0.3)   # (not four-square)
 
 
 def droop(a):
     """and how far the rim hangs at angle a (metres, down)"""
-    return 0.045 * R * (0.5 + 0.5 * math.sin(5 * a + 0.7)) + 0.012 * R * (0.5 + 0.5 * math.sin(9 * a + 2.9))
+    # (gap list r3: the brim rises and dips. A lobe that swells also hangs; the four lobes hang between the doors
+    # and the sides, and over each door and each side the brim lifts and shows the gills under it. Negative: up)
+    return 0.13 * R * math.sin(4 * a - PI / 2) + 0.04 * R * math.sin(3 * a + 1.1) + 0.015 * R * math.sin(7 * a + 2.9)
 
 
 def cap_at(a, rho, z):
     """a point of the cap: `rho`, `z` from the profile (units of R); the wave and the droop fade toward the crown"""
-    k = min(1.0, rho / 1.52) ** 2
+    k = min(1.0, rho / RIM) ** 2
     rr = rho * R * (1 + (wave(a) - 1) * k)
-    return V(math.cos(a) * rr, math.sin(a) * rr, CAP_Z + z * R - droop(a) * k * k)
+    d = droop(a)
+    # a lobe hangs from well in; where the brim lifts it curls up at its very edge, so the gills under it show
+    # from above. The whole cap leans a little toward the house's right (no cap sits square)
+    d *= k * k if d > 0 else k ** 6
+    return V(math.cos(a) * rr, math.sin(a) * rr, CAP_Z + z * R - d - CAP_TILT * math.cos(a) * rr * k)
 
 
 def dome_at(a, t, prof):
@@ -76,7 +86,7 @@ def on_wall(P, deg, z, sink=0.0):
     P.push(M((math.cos(a) * rho, math.sin(a) * rho, z), (0, 0, a + PI / 2)))
 
 
-def spill(P, deg, z0, a0, b0, a1, b1, glow, zmin=0.96, zmax=2.96):
+def spill(P, deg, z0, a0, b0, a1, b1, glow, zmin=0.96, zmax=GILL_Z - 0.1):
     """lamplight lying on the wall: a band between two ellipses (half-axes a along the wall, b up it) about
     (deg, z0), bent to the wall's curve and painted as light (the cottages stand in the Deep's blue light: what
     makes their walls warm is the light of their own windows and doorways)"""
@@ -107,7 +117,7 @@ def cap(P):
     bm = bmesh.new()
     rings = []
     # the lip rolls under the rim before the dome starts
-    rows = [(1.5, -0.03)] + prof
+    rows = [(RIM - 0.025, -0.035)] + prof
     for (rho, z) in rows:
         if rho <= 1e-4:
             rings.append([bm.verts.new(cap_at(0, 0, z))])
@@ -159,30 +169,39 @@ def cap(P):
             bm.faces.new((loops[0][j], loops[1][j], loops[1][l], loops[0][l]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         P.add_bm(bm, None, 'mcap_dark' if k % 3 else 'mcap_alt', island=False)
-    # gills: a soft roll of cream under the rim, fluted, every flute a round lobe so its lower edge is
-    # scalloped; then in under the cap to the wall. The lamplight from the windows lies on the roll (it is
-    # painted as light, a ridge brighter than a valley), so it reads from above as a pale band under the colour.
+    # gills: from the rim in and down to the wall's head, a full skirt that bellies out (gap list r3: the lens
+    # looks down on these houses, and gills that turned back up under the rim hid behind it). Fluted, every
+    # flute a round ridge with a thin groove beside it, so the skirt's upper edge is scalloped against the cap.
+    # The lamplight from the windows lies on all of it: it is painted as light.
     # (rho, z, how far a flute stands out here)
-    G = 16 if P.lod else 30
-    sub = 3 if P.lod else 6
-    roll = ([(1.5, -0.03, 0.0), (1.5, -0.17, 1.0), (1.36, -0.3, 1.0), (0.88, -0.03, 0.0)] if P.lod else
-            [(1.5, -0.03, 0.0), (1.512, -0.1, 0.6), (1.5, -0.2, 1.0), (1.42, -0.29, 1.0), (1.26, -0.3, 0.7), (1.05, -0.19, 0.3), (0.88, -0.03, 0.0)])
+    G = 16 if P.lod else 40
+    # across one flute: (where, 0..1, how far it stands out, -1..1). A broad round pleat and a thin V groove at
+    # its edge (gap list r3: broad stripes of light and shade read as an awning; the target's gills are pale
+    # pleats parted by thin dark lines)
+    FL = [(0.0, 0.3), (0.45, 1.0), (0.88, -1.0)] if P.lod else [(0.0, 0.25), (0.18, 0.75), (0.36, 1.0), (0.54, 1.0), (0.72, 0.75), (0.86, 0.25), (0.93, -1.0)]
+    sub = len(FL)
+    # (a belly: steep under the rim, turning in toward the wall, so from the golden lens (about 35 degrees down)
+    # it faces the lens as a broad pale band under the cap's colour; it meets the wall just over the door's arch,
+    # so the wall, the doors and the windows stay in sight under it. A skirt that hung sheer from the rim hid them)
+    roll = ([(RIM - 0.025, -0.035, 0.0), (RIM - 0.06, -0.22, 1.0), (1.32, -0.47, 0.9), (1.08, -0.64, 0.5), (0.95, -0.7, 0.1)] if P.lod else
+            [(RIM - 0.025, -0.035, 0.0), (RIM - 0.03, -0.11, 0.7), (RIM - 0.07, -0.2, 1.0), (1.43, -0.3, 1.0), (1.31, -0.42, 0.9), (1.18, -0.53, 0.8), (1.06, -0.62, 0.5), (0.95, -0.7, 0.1)])
     cols = G * sub
-    lit = len(roll) - (2 if P.lod else 3)   # rows of faces the light reaches
-    for part in range(3):                   # ridges, valleys, the dark under the cap
+    lit = len(roll)   # rows of faces the light reaches: all of them
+    for part in range(4):                   # the pleats' crowns, their flanks, the grooves, the dark under the cap
         bm = bmesh.new()
         grid = []
         for (rho, z, k) in roll:
             row = []
             for c in range(cols):
-                lobe = abs(math.cos(PI * c / sub))
-                b = 0.034 * k * (lobe - 0.45)
-                row.append(bm.verts.new(cap_at(2 * PI * c / cols, rho + b * 0.6, z - b * 0.8)))
+                f, u = FL[c % sub]
+                b = 0.06 * k * u
+                row.append(bm.verts.new(cap_at(2 * PI * (c // sub + f) / G, rho + b * 0.6, z - b * 0.8)))
             grid.append(row)
         for r, (A, B) in enumerate(zip(grid, grid[1:])):
             for c in range(cols):
-                valley = (c % sub) in ((1,) if sub == 3 else (2, 3))   # (the two faces that meet in a flute's groove)
-                if (2 if r >= lit else 1 if valley else 0) != part:
+                valley = (c % sub) >= sub - (1 if P.lod else 2)   # (the faces either side of a flute's groove)
+                flank = (c % sub) in ((0,) if P.lod else (0, sub - 3))
+                if (3 if r >= lit else 2 if valley else 1 if flank else 0) != part:
                     continue
                 l = (c + 1) % cols
                 f = bm.faces.new((A[c], B[c], B[l], A[l]))
@@ -191,7 +210,7 @@ def cap(P):
                 if f.normal.x * m.x + f.normal.y * m.y - f.normal.z * 2.0 < 0:
                     f.normal_flip()
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-        P.add_bm(bm, None, ('gill', 'gill_b', 'gill_b')[part], glow=(0.34, 0.3, 0.0)[part])
+        P.add_bm(bm, None, ('gill', 'gill', 'gill_line', 'gill_b')[part], glow=(0.45, 0.2, 0.04, 0.0)[part])
 
 
 def round_window(P, deg, z, r=0.43, box=True):
@@ -199,9 +218,9 @@ def round_window(P, deg, z, r=0.43, box=True):
     on_wall(P, deg, z, sink=0.03)
     n = 10 if P.lod else 16
     P.cyl(r, r, 0.06, n, at=(0, 0.02, 0), rot=(PI / 2, 0, 0), mat='glass_w', glow=0.68, bevel=0, ends=False)
-    P.torus(r + 0.03, 0.075, at=(0, -0.06, 0), rot=(PI / 2, 0, 0), mat='timber', n=n, tube=4 if P.lod else 6)
-    P.box(0.05, 0.05, 2 * r, at=(0, -0.07, 0), mat='timber', bevel=0)
-    P.box(2 * r, 0.05, 0.05, at=(0, -0.07, 0), mat='timber', bevel=0)
+    P.torus(r + 0.04, 0.095, at=(0, -0.06, 0), rot=(PI / 2, 0, 0), mat='timber_dark', n=n, tube=4 if P.lod else 6)
+    P.box(0.07, 0.05, 2 * r, at=(0, -0.07, 0), mat='timber_dark', bevel=0)
+    P.box(2 * r, 0.05, 0.07, at=(0, -0.07, 0), mat='timber_dark', bevel=0)
     if box:
         flower_box(P, 0, -0.2, -r - 0.3, 2 * r + 0.2)
     P.pop()
@@ -216,9 +235,9 @@ def flower_box(P, x, y, z, w):
     n = 3 if P.lod else 5
     for i in range(n):
         fx = x - (w - 0.14) / 2 + (w - 0.14) * (i + 0.5) / n
-        P.ico(0.1 + 0.03 * P.rng.random(), at=(fx, y - 0.02 * P.rng.random(), z + 0.19), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.2, 1, 0.8))
+        P.ico(0.15 + 0.03 * P.rng.random(), at=(fx, y - 0.02 * P.rng.random(), z + 0.2), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.2, 1, 0.8))
         if i % 2 == 0 or not P.lod:
-            P.ico(0.065, at=(fx + 0.04, y - 0.07, z + 0.27 + 0.04 * P.rng.random()), sub=0, mat=['flower_a', 'flower_b', 'flower_c'][i % 3], glow=0.0)
+            P.ico(0.13, at=(fx + 0.04, y - 0.1, z + 0.33 + 0.05 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a'][i % 4], glow=0.3)
 
 
 def plank_door(P, deg, z0, w=1.2, h=1.55, lanterns=(1,)):
@@ -281,7 +300,7 @@ def planter(P, deg, w=0.7, tall=True):
         fy = 0.1 * (1 if i % 2 else -1)
         P.ico(0.15 + 0.04 * P.rng.random(), at=(fx, fy, 0.52), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.15, 1, 0.85))
         if i % 2 == 0 or not P.lod:
-            P.ico(0.085, at=(fx + 0.04, fy - 0.06, 0.66 + 0.05 * P.rng.random()), sub=0, mat=['flower_a', 'flower_c', 'flower_b'][i % 3])
+            P.ico(0.12, at=(fx + 0.04, fy - 0.06, 0.68 + 0.05 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a', 'flower_c', 'shell_w'][i % 6], glow=0.3)
     if tall:
         for i in range(1 if P.lod else 3):
             fx = (i - 1) * 0.2
@@ -295,11 +314,12 @@ def post(P, deg):
     a = math.radians(deg)
     pts = []
     def rho_at(z):
-        return wall_r(z) + 0.05 + (0.42 * ((z - 2.4) / 1.7) ** 2 if z > 2.4 else 0.0)
-    for z in (-0.3, 1.1, 2.4, 3.3, WALL_H - 0.45):
+        z0 = GILL_Z - 0.4
+        return wall_r(z) + 0.05 + (0.42 * ((z - z0) / 1.7) ** 2 if z > z0 else 0.0)
+    for z in (-0.3, 1.1, GILL_Z - 0.4, GILL_Z + 0.5, WALL_H - 0.45):
         pts.append(V(math.cos(a) * rho_at(z), math.sin(a) * rho_at(z), z))
-    P.tube(pts, 0.13, mat='timber', n=5 if P.lod else 8, twist=False, r_end=0.11)
-    for z in ((3.0,) if P.lod else (0.82, 3.0)):
+    P.tube(pts, 0.15, mat='timber_dark', n=5 if P.lod else 8, twist=False, r_end=0.12)
+    for z in ((GILL_Z - 0.3,) if P.lod else (0.82, GILL_Z - 0.3)):
         for i in range(1 if P.lod else 2):
             P.torus(0.142, 0.022, at=(math.cos(a) * rho_at(z), math.sin(a) * rho_at(z), z + i * 0.05), mat='rope', n=8, tube=3)
 
@@ -329,7 +349,7 @@ def cap_cottage(P):
     P.lod_bevel = 0.03
     # the wall: amber daub, round, swelling at the waist
     n = 14 if P.lod else 28
-    P.lathe([(wall_r(z), z) for z in (-0.4, 0.5, 1.6, 3.2, WALL_H)], n=n, mat='daub')
+    P.lathe([(wall_r(z), z) for z in (-0.4, 0.5, 1.6, 3.2, WALL_H)], n=n, mat='daub_pale')
     # a stone footing in blocks
     if P.lod:
         P.lathe([(wall_r(0) + 0.16, -0.4), (wall_r(0) + 0.16, 0.4), (wall_r(0) + 0.02, 0.48)], n=n, mat='stone')
@@ -344,26 +364,26 @@ def cap_cottage(P):
     for deg in (-90 - 21, -90 + 21, 90 - 21, 90 + 21, 0, 180):
         post(P, deg)
     # a rail round the wall under the windows and a plate round its head
-    for z, t in ((0.94, 0.07), (3.0, 0.085)):
+    for z, t in ((0.94, 0.07), (GILL_Z - 0.05, 0.1)):
         P.torus(wall_r(z) + 0.03, t, at=(0, 0, z), mat='timber_dark' if z > 2 else 'timber', n=n, tube=4)
     # windows either side of each door, the door in front, a plainer one behind
     for deg in (-90 + 52, -90 - 52, 90 + 52, 90 - 52):
-        round_window(P, deg, 1.78, r=0.46)
-        spill(P, deg, 1.78, 0.5, 0.5, 0.86, 0.86, 0.36)
-        spill(P, deg, 1.78, 0.86, 0.86, 1.3, 1.25, 0.2)
+        round_window(P, deg, 1.92, r=0.5)
+        spill(P, deg, 1.92, 0.54, 0.54, 0.84, 0.84, 0.3)
+        spill(P, deg, 1.92, 0.84, 0.84, 1.14, 1.09, 0.13)
     # the light of each doorway on the wall beside and over it
     # (the doors are shut: a lantern lights the wall by each, less than an open room would)
-    for deg, w, h, g in ((-90, 1.2, 1.55, 0.6), (90, 1.1, 1.5, 0.6)):
-        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.3, h * 0.8, w / 2 + 0.6, h * 0.98, 0.34 * g)
-        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.6, h * 0.98, w / 2 + 0.95, h * 1.2, 0.18 * g)
+    for deg, w, h, g in ((-90, 1.2, 1.6, 0.6), (90, 1.1, 1.6, 0.6)):
+        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.3, h * 0.8, w / 2 + 0.6, h * 0.98, 0.26 * g)
+        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.6, h * 0.98, w / 2 + 0.95, h * 1.2, 0.1 * g)
     # studs between the rail and the plate where the wall is blind
     for deg in (20, -20, 160, 200):
         a = math.radians(deg)
-        P.post(V(math.cos(a) * (wall_r(0.94) + 0.02), math.sin(a) * (wall_r(0.94) + 0.02), 0.94), V(math.cos(a) * (wall_r(3.0) + 0.02), math.sin(a) * (wall_r(3.0) + 0.02), 3.0), 0.085, mat='timber', n=5 if P.lod else 7, bevel=0, wobble=0.02)
-    plank_door(P, -90, 0.3, w=1.2, h=1.55, lanterns=(1,))
-    for deg, tall in ((-90 - 36, True), (-90 + 37, False), (90 + 36, True)):
-        planter(P, deg, tall=tall)
-    plank_door(P, 90, 0.3, w=1.1, h=1.5, lanterns=(-1,))
+        P.post(V(math.cos(a) * (wall_r(0.94) + 0.02), math.sin(a) * (wall_r(0.94) + 0.02), 0.94), V(math.cos(a) * (wall_r(GILL_Z) + 0.02), math.sin(a) * (wall_r(GILL_Z) + 0.02), GILL_Z), 0.1, mat='timber_dark', n=5 if P.lod else 7, bevel=0, wobble=0.02)
+    plank_door(P, -90, 0.3, w=1.2, h=1.6, lanterns=(1,))
+    for deg, tall in ((-90 - 36, True), (-90 + 37, False), (90 + 36, True)) + (() if P.lod else ((-90 + 58, True), (-90 - 60, False))):
+        planter(P, deg, w=0.7 if abs(deg + 90) < 50 else 0.55, tall=tall)
+    plank_door(P, 90, 0.3, w=1.1, h=1.6, lanterns=(-1,))
     cap(P)
     chimney(P, -0.5 * R, 0.2 * R)
     for (x, y, s) in ((1.75, -2.5, 1.0), (2.15, -2.2, 0.7), (-2.35, 2.0, 0.85)):
