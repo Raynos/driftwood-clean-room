@@ -184,6 +184,8 @@ export class PlayerController implements PlayerApi {
   private _mode: PlayerMode = 'air';
   private _alive = true;
   private _submerged = false;
+  /** the surface under a floating swimmer at the last step (NaN when not floating) */
+  private floatPrev = NaN;
   private scripted = false;
   private readonly world: GameWorld;
   private readonly physics: Physics;
@@ -783,6 +785,7 @@ export class PlayerController implements PlayerApi {
       this.underwater = this.waterDepth > K.floatDepth + 1.2;
       v.y = Math.max(v.y, -2);
     }
+    this.floatPrev = NaN;
     this.event('enterWater', Math.max(0, -prevVy));
   }
 
@@ -849,9 +852,14 @@ export class PlayerController implements PlayerApi {
         this.accelH(mx * top, mz * top, mag, K.swimAccel, K.swimDecel, dt);
       }
       const target = surf - K.floatDepth;
-      const want = clamp((target - this.pos.y) * 7, -5, 5);
+      // (the swell's faces rise and fall at up to 2 m/s under a swimmer: she rides them, not lags them, so a crest
+      // never closes over her head)
+      const rise = Number.isFinite(this.floatPrev) && dt > 0 ? clamp((surf - this.floatPrev) / dt, -4, 4) : 0;
+      this.floatPrev = surf;
+      const want = clamp((target - this.pos.y) * 7 + rise, -5, 5);
       v.y += (want - v.y) * Math.min(1, 9 * dt);
     } else {
+      this.floatPrev = NaN;
       // ---- 3D swim along the camera
       if (this.dodgeT < 0) {
         const top = (I.sprint ? K.swimUnderSprint : K.swimUnder) * swimMult;

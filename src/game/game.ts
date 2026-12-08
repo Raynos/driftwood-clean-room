@@ -326,6 +326,7 @@ export class Game {
     ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 1.3 : player.mode === 'ride' ? -0.6 : 0;
     cam.keepUnder = player.mode === 'ride' && !this.traversal.manta.airborne;
     cam.keepAbove = player.mode === 'sail' && this.traversal.bell.phase === 'idle' && this.setPieces.maelstrom.phase === 'idle' && this.rpos.y > -6;
+    cam.riding = cam.keepAbove || (player.mode === 'swim' && !player.submerged);
     cam.boom = player.mode === 'sail' ? 2.3 : player.mode === 'ride' ? 1.6 : player.gliding ? 1.35 : player.mode === 'grapple' || player.mode === 'zip' ? 1.25 : 1;
     { // fight framing (camera.ts): the nearest foe that is after the hero, and its warning while it stands
       let foe: THREE.Vector3 | null = null, bd = 14;

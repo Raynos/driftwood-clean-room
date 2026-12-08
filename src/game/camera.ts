@@ -124,6 +124,11 @@ export class CameraRig {
   keepUnder = false;
   /** set by the game while sailing on the surface */
   keepAbove = false;
+  /** set by the game while the hero rides the swell (at the helm, swimming at the surface): the lens's height
+   *  follows it slowly, so a 2 m swell lifts the frame and lets it down without heaving it at every wave */
+  riding = false;
+  /** at the helm, the least height the lens keeps over the sea: up at once with a crest, down slowly after it */
+  private seaFloor = -Infinity;
   /** boom multiplier set by the game per activity (sailing pulls out) */
   boom = 1;
   private boomK = 1;
@@ -248,8 +253,8 @@ export class CameraRig {
     const pivotH = 1.5 + portrait * 0.4 + tg.lift;
     if (this.first) { this.pivot.set(tg.pos.x, tg.pos.y + pivotH, tg.pos.z); this.first = false; }
     this.pivot.x = tg.pos.x; this.pivot.z = tg.pos.z;
-    this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, 16, dt);
-    if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > 3) this.pivot.y = tg.pos.y + pivotH;
+    this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, this.riding ? 3 : 16, dt);
+    if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > (this.riding ? 4.5 : 3)) this.pivot.y = tg.pos.y + pivotH;
 
     // a near wall filling the frame: swing away toward the open side, and rise if that is not enough;
     // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
@@ -295,7 +300,10 @@ export class CameraRig {
     const surf = sea.surfaceAt(this.tpP.x, this.tpP.z);
     if (surf > -1e5 && Math.abs(this.tpP.y - surf) < 0.3 && f < 0.5) this.tpP.y = surf + (underwater ? -0.3 : 0.3);
     // at the helm the lens never dips under the sea
-    if (this.keepAbove && surf > -1e5 && this.tpP.y < surf + 0.45 && f < 0.5) this.tpP.y = surf + 0.45;
+    if (this.keepAbove && surf > -1e5) {
+      this.seaFloor = surf + 0.45 > this.seaFloor ? surf + 0.45 : damp(this.seaFloor, surf + 0.45, 1.5, dt);
+      if (this.tpP.y < this.seaFloor && f < 0.5) this.tpP.y = this.seaFloor;
+    } else this.seaFloor = -Infinity;
     // riding something that swims: the lens stays down in the water with it
     if (this.keepUnder && surf > -1e5 && this.tpP.y > surf - 0.5) this.tpP.y = surf - 0.5;
 

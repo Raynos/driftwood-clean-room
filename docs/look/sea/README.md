@@ -11,7 +11,9 @@ Frames, rounds 1 to 3 (lane W): sunset-sea, port-barnacle,
 driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom,
 storm-front. From round 4 (lane W2): sunset-sea, crown-stones,
 driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom; round
-5 adds storm-front and halo-atoll.
+5 adds storm-front and halo-atoll. Round 7 (lane W3) adds port-barnacle
+and scores each frame against HEAD's capture (`tools/look/score.sh`,
+r7/score.md).
 
 ## Round 1: the open sea, the shoals and the shore
 
@@ -155,6 +157,75 @@ Still short: storm-front's sea has no rows of tall breakers; whitecaps
 from a height are solid shapes where the targets' are sprays of
 flecks; the Maelstrom's arms do not curl over; waterspouts untouched.
 
+## Round 6: deeper values at the helm, lace from a height
+
+- **At the helm** the long waves stand in deeper values: troughs are
+  navy, the tone runs 1.4 times as far, and their crests break more
+  readily, in lace behind a thinner solid front.
+- **From a height** a whitecap is a thin front with a long tail of
+  lace that the wind draws out in streaks. It was a solid shape.
+- **Storms.** The band of lit water under a crest shows from any
+  height under a storm, and troughs are darker.
+- **The Maelstrom's arms** fling spray inward off their fronts.
+- **Cost.** A pixel is painted with two trains of the ladder, one
+  whole and one going out or coming in; it was three. The game's own
+  five trains, shaded off the mesh since round 5, are the rest of the
+  picture. The pale crest lines are gone. A flat shoal counts as
+  shore only as far out as the wash's lines reach.
+
+Still short: storm-front's sea beyond the storm's own ring stays
+fair-weather blue (the storm's light is not this lane's); the
+Maelstrom's arms are flat paint, torn and shaded, not a wave that
+stands up; waterspouts untouched.
+
+## Round 7: real swell, facets, the throat closed, thin wash (lane W3)
+
+The drawn swell was capped at 0.39 m over the game's sea, and that sea
+was five gentle sines. The swell is now the game's own:
+
+- **The game rides it.** Three of the ladder's trains, 17, 31 and
+  55 m long, falling 0.85, 1.0 and 1.2 m crest to trough, are in
+  `world/sea.ts`'s `surfaceAt`: boats, swimmers, buoyancy and the lens
+  ride them. The shader's swTrain and the game's `swellTrain` are the
+  same function on the same numbers. On open water the sea stands 1.5
+  to 2.5 m from trough to crest near the lens; the five sines are cut
+  to about half to make room.
+- **Where it runs.** A map baked once from the terrain (`swellExposure`)
+  says how open each point is: none within 3 m of land at mid water,
+  all of it 20 m out, none in calm discs at every jetty and Port
+  Barnacle's harbour, none in the Maelstrom's bowl. The depth of still
+  water tapers it from 11 m to 1 m, so a shoal or the atoll's lagoon
+  barely moves. The GPU reads the same map as a texture.
+- **At the helm.** Pitch and roll are capped at 0.28 and 0.22 rad; the
+  lens's height follows the swell slowly at the helm and swimming, and
+  its floor over the sea rises at once and falls slowly. A swimmer's
+  float feeds forward the surface's rise, so a crest never closes over
+  her head. A crest hop needs a 3.5 m/s rise, which keeps it to two or
+  three a minute at full sail.
+- **Facets.** From a low lens the swell's faces are cut into triangles
+  a few metres across, each lit flat by the swell's lean at its middle
+  and turned a little off true, as the painting cuts them. The sun's
+  road breaks on them. Each vertex hands the trains' phase down, so the
+  fragment shapes their crests without a sine.
+- **Its crests break** where a crest stands tall, in patches some
+  metres long, with lace behind. From a height the ladder paints the
+  swell as before, with the long sines' whitecaps.
+- **The Maelstrom's throat** closes below the bowl's white water, so
+  the sea no longer shows through its lower wall, and bands of churn
+  wind down it, closer set the deeper they go.
+- **The wash** runs up in scallops a few metres across. Its first sheet
+  is a crisp line with a narrower fringe of lace, and thin lines of
+  wash run out round whatever stands in shoal water.
+
+Scored against HEAD's capture (r7/score.md): the-maelstrom 4.4 to 4.7
+(4.6 to 5.0 in an earlier run); every other frame within 0.2 either
+way. The swell reads from the helm, but the graders still name the
+clouds at sunset-sea and flat open water at crown-stones.
+
+Still short: crown-stones' open water from a height wants long ridges
+with torn crests; the storm's transverse breaker is not built; Halo
+Atoll's rim and the reef shelves are untouched.
+
 ## Shader cost on the phone tier
 
 `tools/look/seabench.mjs`: the sea mesh alone, 12 draws into a
@@ -162,11 +233,11 @@ flecks; the Maelstrom's arms do not curl over; waterspouts untouched.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens         | Before     | R1         |  R2 |  R3 |  R4 |  R5 |
-|--------------|-----------:|-----------:|----:|----:|----:|----:|
-| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 | 3.2 | 3.0 | 3.4 | 3.6 |
-| Open water   | 3.2 to 3.7 | 2.6 to 4.1 | 3.1 | 2.9 | 3.1 | 3.4 |
-| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 | 1.6 | 1.5 | 2.0 | 2.2 |
+| Lens         | Before     | R1         |  R2 |  R3 |  R4 |  R5 |  R6 |  R7 |
+|--------------|-----------:|-----------:|----:|----:|----:|----:|----:|----:|
+| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 | 3.2 | 3.0 | 3.4 | 3.6 | 3.3 | 3.6 |
+| Open water   | 3.2 to 3.7 | 2.6 to 4.1 | 3.1 | 2.9 | 3.1 | 3.4 | 3.1 | 3.2 |
+| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 | 1.6 | 1.5 | 2.0 | 2.2 | 2.0 | 2.4 |
 
 Round 4 was measured against round 3 in turn, twice each, at a load
 average of 12: round 3 gave 3.0, 2.8 and 1.45. The swell's three
@@ -190,3 +261,13 @@ day's tree, which gave 3.3, 3.1 and 2.05: the shared shader chunks
 had grown under it. Round 5's own share is 0.1 to 0.3 ms. Foam's
 lace is now read only where white water was found, and the second
 size of wavelets only where the two sizes cross over.
+
+Round 6 was measured three times in turn with round 4's sea, at a
+load average of 12 to 14: the least were 3.2, 3.1 and 2.0 against
+3.6, 3.25 and 2.15 for round 4 in the same runs.
+
+Round 7 was measured twice in turn with HEAD's sea (round 5), at a load
+average of 17 to 23: the least were 3.62, 3.23 and 2.44 against 3.63,
+3.43 and 2.16. At the helm the swell's crests and facets cost about
+0.3 ms; over a shoal and on open water it costs nothing measurable.
+No new draw; one new 281 x 281 R8 texture (the swell's map).

@@ -35,11 +35,14 @@ export const BOAT_TUNING = {
   /** water needed under every hull probe */
   minDepth: 0.5,
   heel: 0.22,
+  /** the most the hull pitches and rolls (rad), whatever the swell */
+  maxPitch: 0.28, maxRoll: 0.22,
   heaveK: 55, heaveC: 7.5,
   tiltK: 70, tiltC: 10,
   hopGravity: 18,
-  /** the surface under the hull must have been rising at least this fast (m/s) for a crest hop */
-  hopCrest: 1.6,
+  /** the surface under the hull must have been rising at least this fast (m/s) for a crest hop (a swell's face
+   *  rises at 3 to 6 m/s under a hull at full sail: only a tall one throws her, two or three times a minute) */
+  hopCrest: 3.5,
   hopBonus: 1.4,
   summonDepth: 1.5,
   summonRange: 40,
@@ -406,8 +409,9 @@ export class Boat implements Mount {
       this.pitchV += (B.tiltK * (pitchT - this.pitch) - B.tiltC * this.pitchV) * dt;
     }
     this.rollV += (B.tiltK * (rollT - this.roll) - B.tiltC * this.rollV) * dt;
-    this.pitch = clamp(this.pitch + this.pitchV * dt, -0.6, 0.6);
-    this.roll = clamp(this.roll + this.rollV * dt, -0.6, 0.6);
+    // (capped, so a swell never throws the helm about: the sea rides under her, not through the lens)
+    this.pitch = clamp(this.pitch + this.pitchV * dt, -B.maxPitch, B.maxPitch);
+    this.roll = clamp(this.roll + this.rollV * dt, -B.maxRoll, B.maxRoll);
     this.updateQuat();
 
     // ---- view values

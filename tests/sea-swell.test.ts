@@ -5,8 +5,9 @@ import { EXTENT } from '../src/world/layout';
 import { SEA_CONTACT, SWELL_UP, bakeSeaContact } from '../src/render/seaSurface';
 
 describe('the swell you see', () => {
+  // (the long trains are the game's own now, tests/sea-ride.test.ts: only the two short ones are drawn alone)
   it("tops the game's surface by less than the Sandpiper's deck stands over her waterline, in any weather", () => {
-    expect(SWELL_UP).toBeGreaterThan(0.2);
+    expect(SWELL_UP).toBeGreaterThan(0.15);
     expect(SWELL_UP).toBeLessThan(BOAT_TUNING.deck);
   });
 });

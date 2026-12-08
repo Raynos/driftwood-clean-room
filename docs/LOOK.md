@@ -147,6 +147,32 @@ with what stands in it, the wash and the Maelstrom's bowl
 | 6.9  | thunderhead as a shelf: 2    | rims at .78 and .45 of its   |
 |      | rings of rolls, dark bellies | radius; 44 lumps (was 49)    |
 | 11.9 | pairs in `docs/look/sea/r5`  | 8 frames, d and p, by target |
+| 6.10 | two ladder trains a pixel    | one whole, one fading; share |
+|      | (was three); no crest lines  | .67 x 1.8^-f of the tone     |
+| 6.7  | whitecap by lens height:     | front .012-.036, tail .42-   |
+|      | thin front, long lace tail   | .28 of a wave; wind streaks  |
+|      | from a height                | weigh .5 in the lace         |
+| 6.10 | at the helm: deeper values;  | tone x1.4, trough x(.4, .55, |
+|      | storms: a crest's lit band   | .86); band by max(low lens,  |
+|      | from any height              | storm)                       |
+| 6.6  | shore reach by the slope     | under min(3.5 m, 14 x slope  |
+|      | (flat shoals skip the wash)  | + .45 m) of still water      |
+| 11.9 | pairs in `docs/look/sea/r6`  | 8 frames, d and p, by target |
+| 6.10 | real swell: three ladder     | 17, 31, 55 m long; .85, 1,   |
+|      | trains in `surfaceAt`, read  | 1.2 m high; open 3-20 m off  |
+|      | by game and GPU (one map)    | land; depth taper 1-11 m     |
+| 6.10 | calm at jetties, harbour;    | discs r 14-32 m; Hs .3 m at  |
+|      | helm caps, a slow lens       | jetties; pitch .28 roll .22  |
+| 6.10 | facets at the helm: lean at  | 3.6 m x 2^fl(log2(d x .022)) |
+|      | a triangle's middle, turned  | jitter .13; gone 35-80 m     |
+| 6.7  | ride crests break where tall | patches .085/m; from a       |
+|      | in patches, lace behind      | height, sine-swell whitecaps |
+| 6.6  | Maelstrom throat shut under  | alpha .86 to .96 by depth;   |
+|      | the bowl; churn bands down   | churn x.7, log2 spacing      |
+| 6.6  | wash in scallops; thin rings | scallop .75 at 1/30 m; rings |
+|      | of wash round shoal things   | to 4-8 m in under 1.2-2.6 m  |
+| 11.9 | pairs in `docs/look/sea/r7`  | maelstrom 4.4 to 4.7; the    |
+|      |                              | rest within .2 either way    |
 
 Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, their
 turf rims and the shore boulders (`tools/blender/sets/cliffs.py`,
