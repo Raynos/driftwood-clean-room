@@ -226,6 +226,9 @@
     if (nx * nz > 60000) return null;
     const H = new Float32Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = h(x0 + i * C, z0 + j * C); H[j * nx + i] = v === null || (!deep && v < SEA.level - 0.6) ? NaN : v; }
+    // how sheer the ground is round a cell: rims of gorges score high
+    const RG = new Float32Array(nx * nz).fill(-1);
+    const rough = (k) => { if (RG[k] >= 0) return RG[k]; const i = k % nx, j = (k / nx) | 0, h0 = H[k]; let m = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= nz) continue; const v = H[j2 * nx + i2]; if (!Number.isNaN(v)) m = Math.max(m, Math.abs(v - h0)); } return (RG[k] = Math.max(0, m - 1.6)); };
     const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.round((x - x0) / C))), Math.max(0, Math.min(nz - 1, Math.round((z - z0) / C)))];
     const [si, sj] = cell(P.pos.x, P.pos.z), [ti, tj] = cell(t.x, t.z);
     const N = nx * nz, gS = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
@@ -243,10 +246,11 @@
         if (!di && !dj) continue;
         const i2 = ci + di, j2 = cj + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= nz) continue;
         const k = j2 * nx + i2, hk = H[k]; if (shut[k] || Number.isNaN(hk)) continue;
+        if (rough(k) > 2.6 && Math.hypot(i2 - si, j2 - sj) > 3 && Math.hypot(i2 - ti, j2 - tj) > 3) continue; // sheer ground: gorge walls and the V of a gorge floor, where the body wedges
         const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * 1.1) continue; // too steep to climb (the body takes 50 degrees)
         if (R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
-        if (!Number.isNaN(hc) && hc - hk > run * 2.5) continue; // a drop to fall off
-        const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12; // steep climbs only when there is no other way
+        if (rise < -run * 1.4) continue; // no stepping off into a gorge (they wedge you)
+        const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12 + rough(k) * 6; // steep climbs and gorge rims only when there is no other way
         if (ng < gS[k]) { gS[k] = ng; from[k] = c; open.push([ng + hd(k), k]); }
       }
     }
