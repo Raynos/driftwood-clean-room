@@ -117,6 +117,8 @@ export interface QuestDef {
     /** said after accepting */
     accept?: Pages;
     remind?: Pages;
+    /** the reminder in the turn-in's own voice, when the giver is someone else (Fitch for Nana's errand) */
+    remindTurnIn?: Pages;
     turnin?: Pages;
   };
   /** toast on completion (auto-complete quests have no turn-in lines) */

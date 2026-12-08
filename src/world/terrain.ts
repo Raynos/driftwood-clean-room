@@ -4,7 +4,7 @@
 //  - lower: the Dry Deep floor, the full footprint.
 // Pure math (no three.js, no DOM): shared by rendering, physics, AI and tests.
 
-import { CEIL, CELL, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, MAELSTROM, PADS, THRONE, TRENCH, type IsleId } from './layout';
+import { CEIL, CELL, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, MAELSTROM, PADS, THRONE, TRAILS, TRENCH, type IsleId, type TrailDef } from './layout';
 import { clamp, fbm, hash2, lerp, ridged, saturate, smax, smin, smoothstep, vnoise } from './noise';
 
 const NO_ROCK = CEIL - 40;
@@ -413,6 +413,30 @@ export function lowerRaw(x: number, z: number): number {
 
 // ---- Baked grids --------------------------------------------------------------
 
+/** Nearest point of a trail's line to (x, z): its distance across the ground, the line's height there and how far along. */
+export function trailAt(line: readonly (readonly [number, number, number])[], x: number, z: number): { d: number; y: number; s: number } {
+  let bd = Infinity, by = 0, bs = 0, acc = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, az, ay] = line[i], [bx, bz, byy] = line[i + 1];
+    const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz, l = Math.sqrt(l2);
+    const t = l2 > 0 ? saturate(((x - ax) * vx + (z - az) * vz) / l2) : 0;
+    const d = Math.hypot(x - ax - vx * t, z - az - vz * t);
+    if (d < bd) { bd = d; by = ay + (byy - ay) * t; bs = acc + t * l; }
+    acc += l;
+  }
+  return { d: bd, y: by, s: bs };
+}
+
+/**
+ * Height of the faceted roughness at a vertex whose land rises `g` (|dh/dx| + |dh/dz| over 1 m):
+ * `flat` on level ground, fading on a walkable hill so a facet never tips past the 50 degrees the
+ * feet climb, and growing by `cliff` per unit of rise where the land is a cliff anyway.
+ */
+export function roughAmp(g: number, flat: number, cliff: number): number {
+  const walk = 1 - smoothstep(1.15, 1.6, g);
+  return lerp(flat + Math.min(g, 2.2) * cliff, flat * (1 - 0.6 * smoothstep(0.3, 1.1, g)), walk);
+}
+
 export class Terrain {
   readonly n = GRID_N;
   readonly cell = CELL;
@@ -433,12 +457,16 @@ export class Terrain {
         const x = this.origin + i * CELL;
         upperRaw(x, z, s);
         let hu = s.h, hl = lowerRaw(x, z);
-        // faceted roughness: a little everywhere on land, more on cliffs
+        // faceted roughness: more on cliffs, a little on land, and on a hill a player walks up (to 45
+        // degrees) only so little that no facet tips past what the feet climb (snagwalk.ts audits it)
         if (hu > 2.6) {
           const g = Math.abs(upperRaw(x + 1, z, s2).h - hu) + Math.abs(upperRaw(x, z + 1, s2).h - hu);
-          hu += (hash2(i, j, 601) - 0.5) * (0.3 + Math.min(g, 2.2) * 0.9);
+          hu += (hash2(i, j, 601) - 0.5) * roughAmp(g, 0.3, 0.9);
         }
-        hl += (hash2(i, j, 602) - 0.5) * 0.5;
+        {
+          const g = Math.abs(lowerRaw(x + 1, z) - hl) + Math.abs(lowerRaw(x, z + 1) - hl);
+          hl += (hash2(i, j, 602) - 0.5) * roughAmp(g, 0.5, 0.5);
+        }
         for (const p of PADS) {
           const d = Math.hypot(x - p.x, z - p.z);
           if (d > p.r + p.blend) continue;
@@ -451,6 +479,28 @@ export class Terrain {
         this.isle[k] = s.isle;
         this.lower[k] = hl;
       }
+    }
+    for (const t of TRAILS) this.cutTrail(t);
+  }
+
+  /** The line of a trail with every y filled in (a missing y is the land's own height there). */
+  trailLine(t: TrailDef): [number, number, number][] {
+    return t.pts.map(([x, z, y]) => [x, z, y ?? this.sample(this.upper, x, z)]);
+  }
+
+  /** Grade the upper land along a trail (after the pads: a trail may climb out of one). */
+  private cutTrail(t: TrailDef): void {
+    const line = this.trailLine(t), n = this.n, reach = t.w + t.blend;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of line) { x0 = Math.min(x0, x - reach); x1 = Math.max(x1, x + reach); z0 = Math.min(z0, z - reach); z1 = Math.max(z1, z + reach); }
+    const i0 = Math.max(0, Math.floor((x0 - this.origin) / CELL)), i1 = Math.min(n - 1, Math.ceil((x1 - this.origin) / CELL));
+    const j0 = Math.max(0, Math.floor((z0 - this.origin) / CELL)), j1 = Math.min(n - 1, Math.ceil((z1 - this.origin) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = this.origin + i * CELL, z = this.origin + j * CELL;
+      const at = trailAt(line, x, z);
+      if (at.d > reach) continue;
+      const k = j * n + i, w = 1 - smoothstep(t.w, reach, at.d);
+      this.upper[k] = lerp(this.upper[k], at.y, w);
     }
   }
 

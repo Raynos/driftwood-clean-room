@@ -31,6 +31,9 @@ const Q_STRUCT = groups(0xffff, G_STRUCT | G_PLATFORM);
 
 export type ColliderHandle = number;
 
+/** tallest step the feet climb without a jump: 0.5 m, with a little over for a capsule's offset */
+export const STEP_UP = 0.52;
+
 export interface PlatformBox { hx: number; hy: number; hz: number; x?: number; y?: number; z?: number; yaw?: number }
 /** Shape of a kinematic platform, in its local frame (origin = the pose you pass to setPose). */
 export interface PlatformSpec {
@@ -155,6 +158,10 @@ export class CharacterMover {
   private readonly probePos = { x: 0, y: 0, z: 0 };
   private readonly down = { x: 0, y: -1, z: 0 };
   private readonly ident = { x: 0, y: 0, z: 0, w: 1 };
+  /** tallest step climbed without a jump */
+  private readonly stepH: number;
+  private readonly tryRes = newMoveResult();
+  private readonly tryFeet = new Vector3();
 
   constructor(private readonly phys: Physics, readonly radius: number, readonly height: number, opts: { step?: number; maxSlopeDeg?: number; snap?: number } = {}) {
     const w = phys.world;
@@ -167,7 +174,10 @@ export class CharacterMover {
     const slope = ((opts.maxSlopeDeg ?? 50) * Math.PI) / 180;
     k.setMaxSlopeClimbAngle(slope);
     k.setMinSlopeSlideAngle(slope);
-    k.enableAutostep(opts.step ?? 0.45, 0.2, false);
+    // Rapier 0.21's own autostep is unreliable (a 0.4 m kerb stops it while a 0.5 m one passes, and it
+    // changes with the minimum width): CharacterMover.stepUp does it by hand, the same every time
+    k.disableAutostep();
+    this.stepH = opts.step ?? STEP_UP;
     k.enableSnapToGround(opts.snap ?? 0.4);
     k.setApplyImpulsesToDynamicBodies(false);
     this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -222,6 +232,46 @@ export class CharacterMover {
   }
 
   /**
+   * A grounded walk the horizontal sweep fell short on: lift the feet a step, sweep the rest of the way,
+   * and set down again. Kept only when it lands on walkable ground and gets further than the plain
+   * sweep did, so a kerb, a log seat or a stair's first tread up to `stepH` never needs a jump.
+   */
+  private stepUp(feet: Vector3, dx: number, dz: number, out: MoveResult): void {
+    const want = Math.hypot(dx, dz), got = Math.hypot(out.dx, out.dz);
+    if (want < 1e-4 || got > want * 0.7) return;
+    const rx = dx - out.dx, rz = dz - out.dz;
+    const t = this.tryRes, f = this.tryFeet.copy(feet);
+    t.dx = 0; t.dy = 0; t.dz = 0; t.ceiling = false; t.wall = false; t.platform = null;
+    const s0 = this.supported, sx = this.sNx, sy = this.sNy, sz = this.sNz;
+    this.sweep(f, 0, this.stepH, 0, t);
+    const up = t.dy;
+    if (up < 0.05) { this.restore(feet, s0, sx, sy, sz); return; }
+    this.sweep(f, rx, 0, rz, t);
+    // set down with a straight cast, not a sweep: a sweep slides the round of the capsule back off a
+    // kerb's edge, where a cast leaves it resting on the edge for the next step to roll it on
+    const c = this.probePos; c.x = f.x; c.y = f.y + this.half; c.z = f.z;
+    const hit = this.phys.world.castShape(c, this.ident, this.down, this.collider.shape, 0, up + 0.04, true, undefined, Q_SOLID);
+    const drop = hit ? hit.time_of_impact : up + 0.04;
+    f.y -= drop; t.dy -= drop;
+    this.setFeet(f);
+    // the step is as tall as what it set down on (an edge's top when the capsule rests on its round)
+    const rise = hit ? hit.witness1.y - feet.y : 0;
+    const prog = (t.dx * rx + t.dz * rz) / Math.hypot(rx, rz);
+    if (hit && prog > Math.hypot(rx, rz) * 0.3 && f.y - feet.y > -0.05 && rise <= this.stepH + 0.01) {
+      out.dx += t.dx; out.dy += t.dy; out.dz += t.dz; out.wall = false;
+      feet.copy(f);
+      this.setFeet(feet);
+      return;
+    }
+    this.restore(feet, s0, sx, sy, sz);
+  }
+
+  private restore(feet: Vector3, s0: boolean, sx: number, sy: number, sz: number): void {
+    this.setFeet(feet);
+    this.supported = s0; this.sNx = sx; this.sNy = sy; this.sNz = sz;
+  }
+
+  /**
    * Move `feet` by (dx,dy,dz) with collide-and-slide. Mutates feet; fills out.
    * Horizontal and vertical motion run as two sweeps: Rapier 0.21's controller intermittently
    * refuses to slide when a single sweep combines horizontal motion with a downward push into flat ground.
@@ -249,6 +299,7 @@ export class CharacterMover {
       }
       this.iNy = 2;
       this.sweep(feet, dx, hy, dz, out);
+      if (this.snap) this.stepUp(feet, dx, dz, out);
       // The same pin hits a walkable incline met mid-sweep that is not the floor underfoot (the foot of a
       // ramp, a box edge the autostep left the capsule perched on): Rapier slides nowhere, toi 0 every
       // iteration. Redo the rest of the step along that incline's plane.
@@ -406,8 +457,13 @@ export class Physics implements SolidQuery {
     return this.add(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }));
   }
 
+  /**
+   * Upright cylinder (a trunk, a rock) standing on the land at yBase. Its foot is sunk a radius deeper:
+   * on a slope a flat foot stands proud of the downhill side as a sharp rim the feet wedge on.
+   */
   addCylinder(x: number, yBase: number, z: number, r: number, h: number): ColliderHandle {
-    return this.add(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, yBase + h / 2, z));
+    const sink = Math.min(r, 1.5);
+    return this.add(RAPIER.ColliderDesc.cylinder((h + sink) / 2, r).setTranslation(x, yBase - sink + (h + sink) / 2, z));
   }
 
   addBall(x: number, y: number, z: number, r: number): ColliderHandle {

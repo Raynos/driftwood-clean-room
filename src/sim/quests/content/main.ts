@@ -97,6 +97,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       ],
       accept: ['Tell him Nana says hello. Then duck.'],
       remind: ['Lighthouse Rock is north of here. Big rock, dead lamp, grumpy man. Off you sail.'],
+      remindTurnIn: ["Five of them. Pirates or crabs, I'm not fussy. They're on the slopes, eating my biscuits. Loudly."],
       turnin: [
         "Quiet at last. You've earned these.",
         'My old harpoon gun: it reels small things in, and hauls you to big things. And the clapper from a tide bell.',

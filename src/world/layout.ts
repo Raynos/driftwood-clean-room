@@ -92,6 +92,48 @@ export const PADS: Pad[] = [
   { x: 165, z: 165, r: 20, blend: 6, y: -244, layer: 'lower' },    // Sunken Palace floor
 ];
 
+// ---- Trails: graded ways cut into the land ---------------------------------------
+
+/**
+ * A way a player walks that the raw land would not give them: the land within `w` metres of the line
+ * is set to the line's height (straight grades between points, so each leg is a plane), and blends
+ * back to the land over `blend` metres. A point's y may be left out: it is then the land's own height
+ * there (an end that meets the ground). Every leg stays under 36 degrees; src/render/sites.ts lays
+ * the treads, posts and lamps that mark them, and src/world/ways.ts routes along them.
+ */
+export interface TrailDef {
+  id: string;
+  /** what the tracker says to do on it: "Climb" */
+  verb: string;
+  name: string;
+  pts: readonly (readonly [number, number, number?])[];
+  w: number;
+  blend: number;
+  /** lay timber treads on it (a stair); otherwise a path marked with posts */
+  treads?: boolean;
+}
+
+export const TRAILS: readonly TrailDef[] = [
+  // Castaway Camp to the crab meadow: straight up the bank behind Nana's kettle, on the line the
+  // first waypoint points along
+  { id: 'meadow_stair', verb: 'Climb', name: 'the meadow stair', w: 1.7, blend: 2.4, treads: true, pts: [[-71, 96], [-78.5, 82]] },
+  // Lighthouse Rock: the spine rises gently from the south beach; the lamp's plinth is a 7 m scarp.
+  // Two legs zig-zag up it to Keeper Fitch's door
+  // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee
+  { id: 'port_stair', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
+  { id: 'keepers_path', verb: 'Climb', name: "the keeper's path", w: 1.4, blend: 1.4, pts: [[-118, -118.5], [-132.5, -124.5, 24.6], [-134, -126.5, 25.2], [-119, -132.5, 30], [-120.5, -135.5, 32]] },
+];
+
+/** Circles along every trail that nothing is planted in (src/render/scatter.ts keeps clear of them). */
+export function trailClear(): { x: number; z: number; r: number; layer: 'upper' }[] {
+  const out: { x: number; z: number; r: number; layer: 'upper' }[] = [];
+  for (const t of TRAILS) for (let i = 0; i < t.pts.length - 1; i++) {
+    const [ax, az] = t.pts[i], [bx, bz] = t.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
+    for (let k = 0; k <= n; k++) out.push({ x: ax + ((bx - ax) * k) / n, z: az + ((bz - az) * k) / n, r: t.w + 1.2, layer: 'upper' });
+  }
+  return out;
+}
+
 // ---- Places (named regions, level bands) -------------------------------------
 
 export interface PlaceDef {
@@ -105,11 +147,13 @@ export interface PlaceDef {
   band: [number, number] | null;
   safe?: boolean;
   blurb: string;
+  /** where a waypoint to the place points, when its middle is not somewhere to stand (default x, z) */
+  mark?: readonly [number, number];
 }
 
 export const PLACES = [
   // --- surface
-  { id: 'driftwood', name: 'Driftwood Isle', layer: 'surface', x: -80, z: 95, r: 52, band: [1, 3], blurb: 'Where the tide left you.' },
+  { id: 'driftwood', name: 'Driftwood Isle', layer: 'surface', x: -80, z: 95, r: 52, band: [1, 3], blurb: 'Where the tide left you.', mark: [-80, 83] },
   { id: 'camp', name: 'Castaway Camp', layer: 'surface', x: -70, z: 103, r: 13, band: null, safe: true, blurb: 'A fire, a kettle, a bounty board.' },
   { id: 'sands', name: 'The Stepping Sands', layer: 'surface', x: -131, z: 74, r: 26, band: [1, 3], blurb: 'Sandbars that come and go with the planet.' },
   { id: 'wreck', name: "Wrecker's Teeth", layer: 'surface', x: -172, z: 52, r: 38, band: [4, 6], blurb: 'The Marigold died here. She is still angry.' },

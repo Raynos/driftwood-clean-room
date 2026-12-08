@@ -587,6 +587,9 @@ export class QuestSystem implements QuestApi {
       const u = w.terrain.upperAt(p.x, p.z);
       y = u > -Infinity ? u : p.layer === 'surface' ? 0 : w.groundAt(p.x, p.z, 400);
     }
+    // a place whose middle is no place to stand (Driftwood's is a bank) is marked where its work is
+    const m = (p as { mark?: readonly [number, number] }).mark;
+    if (m && p.layer === 'surface') { const u = w.terrain.upperAt(m[0], m[1]); if (u > -Infinity) return { x: m[0], y: u, z: m[1], label: p.name }; }
     return { x: p.x, y, z: p.z, label: p.name };
   }
 
@@ -787,7 +790,9 @@ export class QuestSystem implements QuestApi {
     for (const def of ordered) {
       const st = this.st.get(def.id);
       if (!st || st.s !== 'active' || (def.giver !== npcId && this.turnInOf(def) !== npcId)) continue;
-      return this.show(npcId, def.text.remind ?? [def.steps[st.step].text + '.'], [...so, { text: 'Okay', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
+      // a turn-in who did not give the quest does not speak the giver's reminder
+      const own = def.giver === npcId || !def.giver;
+      return this.show(npcId, (own ? def.text.remind : def.text.remindTurnIn) ?? [def.steps[st.step].text + '.'], [...so, { text: 'Okay', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
     }
     // 6. idle chatter
     const pool = this.night && npc.night?.length ? npc.night : npc.idle;

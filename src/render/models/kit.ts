@@ -12,12 +12,16 @@ export interface LightPoint { x: number; y: number; z: number; color: number; r:
 export const WOOD = { a: 0xc9a06a, b: 0xa87f52, dark: 0x7a5a3c, pale: 0xe0cfa8, drift: 0xd9c9ae, red: 0xb8483a, teal: 0x3f9a9a, rope: 0xe8dcc0 };
 export const STONE = { a: 0xb8b0a8, b: 0x9a9088, dark: 0x6a6460, warm: 0xd9b890, white: 0xf3ede0, deep: 0x4a4a82, deep2: 0x343466, keep: 0x4d5373, keep2: 0x343a5a, palace: 0xd8d0ec, palace2: 0xa8a0d0 };
 
+export interface Flight { foot: THREE.Vector3; top: THREE.Vector3; w: number }
+
 export class Site {
   readonly b: Builder;
   /** collision geometry (boxes mostly) */
   readonly col = new Builder(1);
   readonly lights: LightPoint[] = [];
   readonly anchors: Record<string, THREE.Vector3> = {};
+  /** every stair, foot and top in world space (the route graph climbs them; tests hold each foot to the ground) */
+  readonly flights: Flight[] = [];
   private hasCol = false;
 
   constructor(readonly name: string, seed = 1) { this.b = new Builder(seed); }
@@ -99,11 +103,30 @@ export class Site {
     }
     return this;
   }
-  /** Stairs rising along +z from the matrix origin: visual steps and a ramp collider. */
-  stairs(w: number, rise: number, run: number, m: THREE.Matrix4, color: number = STONE.a): this {
+  /**
+   * Stairs down from a top edge (x, y, z) to wherever they meet the ground: rising toward `yaw`, at
+   * `slope` metres up per metre along. The foot lands on the land (`g`), so the first step is a step.
+   */
+  stairsDown(w: number, x: number, y: number, z: number, yaw: number, slope: number, g: (x: number, z: number) => number, color: number = STONE.a): this {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    let run = 0.5;
+    for (; run < 40; run += 0.05) if (y - run * slope <= g(x + fx * run, z + fz * run)) break;
+    const footY = Math.min(y - run * slope, g(x + fx * run, z + fz * run));
+    return this.stairs(w, y - footY, run, T(x + fx * run, footY, z + fz * run, 0, yaw, 0), color);
+  }
+  /** Visual steps only, rising along +z from the matrix origin (laid on a graded trail, whose land is the floor). */
+  steps(w: number, rise: number, run: number, m: THREE.Matrix4, color: number = STONE.a): this {
     const n = Math.max(2, Math.round(rise / 0.3));
     for (let i = 0; i < n; i++) this.b.box(w, rise / n, run / n, mixc(color, 0x000000, (i % 2) * 0.07), m.clone().multiply(T(0, (i + 0.5) * (rise / n), (i + 0.5) * (run / n))), { jitter: 0.05 });
+    return this;
+  }
+  /** Stairs rising along +z from the matrix origin: visual steps and a ramp collider. */
+  stairs(w: number, rise: number, run: number, m: THREE.Matrix4, color: number = STONE.a): this {
+    this.flights.push({ foot: V(0, 0, 0).applyMatrix4(m), top: V(0, rise, run).applyMatrix4(m), w });
+    this.steps(w, rise, run, m, color);
     const ang = Math.atan2(rise, run), L = Math.hypot(rise, run);
+    // a flat lip past the top tread: the feet roll off the slope onto a floor, not into a floor's edge
+    this.solid(w, 0.2, 0.4, m.clone().multiply(T(0, rise - 0.1, run + 0.2)));
     return this.solid(w, 0.3, L, m.clone().multiply(T(0, rise / 2 - 0.15 * Math.cos(ang), run / 2 + 0.15 * Math.sin(ang), -ang, 0, 0)));
   }
   ladder(h: number, m: THREE.Matrix4): this {

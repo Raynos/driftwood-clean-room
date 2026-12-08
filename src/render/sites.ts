@@ -3,10 +3,11 @@
 
 import * as THREE from 'three';
 import { T, mixc } from './geo';
-import { Site, WOOD, STONE, type LightPoint } from './models/kit';
+import { Site, WOOD, STONE, type Flight, type LightPoint } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import type { Terrain } from '../world/terrain';
+import { TRAILS } from '../world/layout';
 import * as SF from './sitesSurface';
 import * as DP from './sitesDeep';
 
@@ -52,7 +53,40 @@ function camp(g: G): Site {
   return s;
 }
 
-export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.BufferGeometry | null; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
+/**
+ * The graded trails (world/layout.ts TRAILS) marked so a player sees them from below: timber treads
+ * on a stair, rope on posts along the open side of a path, a lamp at each end and every turn. Nothing
+ * here collides: the land itself is the floor, and a post in the way would be a snag.
+ */
+function trails(terrain: Terrain): Site {
+  const s = new Site('trails', 171);
+  for (const t of TRAILS) {
+    if (t.id === 'port_stair') continue; // the town's own stone stair is laid on it
+    const line = terrain.trailLine(t);
+    for (let i = 0; i < line.length - 1; i++) {
+      const [ax, az, ay] = line[i], [bx, bz, by] = line[i + 1];
+      const run = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az);
+      const sx = Math.cos(yaw), sz = -Math.sin(yaw);
+      if (t.treads && by > ay) s.steps(t.w * 1.4, by - ay, run, T(ax, ay - 0.02, az, 0, yaw, 0), WOOD.b);
+      // rope on posts both sides, a post every 2.5 m
+      const n = Math.max(1, Math.round(run / 2.5));
+      for (const side of [1, -1]) {
+        const off = t.w + 0.35, pts: THREE.Vector3[] = [];
+        for (let k = 0; k <= n; k++) {
+          const f = k / n, x = ax + (bx - ax) * f + sx * off * side, z = az + (bz - az) * f + sz * off * side;
+          const y = Math.max(ay + (by - ay) * f, terrain.upperAt(x, z)) - 0.1;
+          s.post(1.1, 0.07, T(x, y, z, 0, k, 0), WOOD.drift);
+          pts.push(V(x, y + 0.95, z));
+        }
+        for (let k = 0; k < pts.length - 1; k++) s.rope(pts[k], pts[k + 1], 0.12, 0.025);
+      }
+    }
+    for (const [x, z, y] of line) s.lanternPost(T(x + 0.2, y - 0.05, z + (t.w + 0.9), 0, 0.4, 0), 2.2);
+  }
+  return s;
+}
+
+export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.BufferGeometry | null; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; flights: Flight[]; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
 
 export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
@@ -63,7 +97,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
-    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'],
+    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'],
   ];
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide });
   return list.map(([s, layer]) => {
@@ -72,7 +106,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     const bs = geometry.boundingSphere!;
-    return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, layer, center: bs.center.clone(), radius: bs.radius };
+    return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });
 }
 void mixc; void STONE; void glowc;

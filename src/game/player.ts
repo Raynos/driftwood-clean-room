@@ -438,6 +438,9 @@ export class PlayerController implements PlayerApi {
     const S = this.world.sea;
     this.surfaceY = S.surfaceAt(this.pos.x, this.pos.z);
     this.waterDepth = this.surfaceY === -Infinity ? -1e6 : this.surfaceY - this.pos.y;
+    // under the held-up sea (the Dry Deep) the surface far overhead is not water round the feet: no
+    // wading at half speed across the whole floor, and the last safe spot keeps up
+    if (this.waterDepth > 0 && this.pos.y < S.floorAt(this.pos.x, this.pos.z) - 0.5) this.waterDepth = -1e6;
     const head = this.pos.y + K.eye;
     this._submerged = this.world.inWater(this.pos.x, head, this.pos.z);
   }
@@ -590,7 +593,7 @@ export class PlayerController implements PlayerApi {
     if (r.ceiling && v.y > 0) v.y = 0;
     if (!r.grounded && dy < 0 && r.dy > dy * 0.2 + 1e-4 && !r.wall) {
       // blocked going down while not grounded (steep slope / edge): bleed vertical speed
-      v.y = Math.max(v.y, r.dy / dt);
+      v.y = Math.max(v.y, Math.min(0, r.dy / dt));
     }
 
     const nowGrounded = r.grounded && v.y <= 0.01;
