@@ -202,9 +202,11 @@ function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: n
 /**
  * A feathered frond: leaflets in pairs along a rib that rises and droops. Each leaflet is one
  * triangle on the rib; together they give the leaf its combed edge. Normals lean to the sky and away
- * from `heart`, so a crown of fronds is lit on top and on its sunward side.
+ * from `heart`, so a crown of fronds is lit on top and on its sunward side. `comb` is how far a leaflet's foot runs
+ * under its neighbours' (0.5 a whole leaf with a combed edge, near 0 leaflets standing apart); `sweep` rakes them
+ * toward the tip.
  */
-function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: number, droop: number, w: number, pairs: number, c0: number, c1: number, heart: THREE.Vector3, r: () => number): void {
+function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: number, droop: number, w: number, pairs: number, c0: number, c1: number, heart: THREE.Vector3, r: () => number, comb = 0.5, sweep = 0): void {
   const side = V(-d.z, 0, d.x);
   const at = (t: number) => base.clone().addScaledVector(d, L * t * (1 - 0.14 * t)).add(V(0, L * (rise * t - droop * t * t), 0));
   const nAt = (p: THREE.Vector3, lean: THREE.Vector3 | null) => {
@@ -218,11 +220,11 @@ function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: 
   for (let k = 0; k < pairs; k++) {
     const t0 = k / pairs, t1 = (k + 1) / pairs, tm = (t0 + t1) / 2;
     // each leaflet's foot runs half way under its neighbours': the leaf is whole near the rib and combed at its edge
-    const a = at(Math.max(0, t0 - 0.5 / pairs)), b = at(Math.min(1, t1 + 0.5 / pairs)), mid = at(tm);
+    const a = at(Math.max(0, t0 - comb / pairs)), b = at(Math.min(1, t1 + comb / pairs)), mid = at(tm);
     const len = w * (0.4 + 0.6 * Math.sin(Math.PI * Math.pow(tm, 0.75))) * (1 - 0.35 * tm * tm);
     const ca = mixc(c0, c1, 0.1 + t0 * 0.6), cb = mixc(c0, c1, 0.1 + t1 * 0.6), ct = mixc(c0, c1, 0.42 + tm * 0.5);
     for (const sg of [1, -1]) {
-      const tip = mid.clone().addScaledVector(side, sg * len * 0.9).addScaledVector(d, len * (0.3 + 0.25 * tm)).add(V(0, -len * (0.06 + 0.2 * tm) + sg * tw * len, 0));
+      const tip = mid.clone().addScaledVector(side, sg * len * 0.9).addScaledVector(d, len * (0.3 + 0.25 * tm + sweep)).add(V(0, -len * (0.06 + 0.2 * tm) + sg * tw * len, 0));
       // one normal a side: half a frond takes the light as one piece, not leaflet by leaflet
       const nn = nAt(mid, side.clone().multiplyScalar(sg * 0.45));
       if (sg > 0) s.tri(a, tip, b, ca, ct, cb, nn);
@@ -268,32 +270,33 @@ export function palm(seed: number, height = 7, lean = 0.9): THREE.BufferGeometry
   const dirA = r() * Math.PI * 2;
   const lx = Math.cos(dirA) * lean, lz = Math.sin(dirA) * lean;
   const pts: THREE.Vector3[] = [];
-  const N = 6;
+  const N = 12;
   for (let i = 0; i <= N; i++) { const t = i / N; pts.push(V(lx * height * 0.32 * t * t, height * t, lz * height * 0.32 * t * t)); }
-  // the trunk's rings: old leaf scars, a band every stride
-  b.tube(pts, 0.3, 0.16, 6, (p) => mixc(0x8a6a4a, 0xcbaa7c, p.y / height).multiplyScalar(Math.sin(p.y * 5.2) > 0.2 ? 1 : 0.84), { jitter: 0.03 });
+  // the trunk's rings: old leaf scars, a dark band at every other ring of the tube
+  b.tube(pts, 0.34, 0.2, 6, (p) => mixc(0xa67c52, 0xdcbc8a, p.y / height).multiplyScalar(Math.round((p.y / height) * N) % 2 ? 0.6 : 1.06), { jitter: 0.03 });
   b.cone(0.5, 0.75, 6, 0x7d5f43, T(0, 0, 0));
   const top = pts[N];
   b.ico(0.34, 0, 0x7a9a40, T(top.x, top.y + 0.02, top.z));
   for (let i = 0; i < 4; i++) { const a = r() * 6.28; b.ico(0.19, 0, 0x6b4a2f, T(top.x + Math.cos(a) * 0.3, top.y - 0.26, top.z + Math.sin(a) * 0.3)); }
   const s = new Soup().kit(b);
   const heart = top.clone().add(V(0, -0.9, 0));
-  // three tiers: old fronds hang below the bud, the full ones arch out, young spears stand up
+  // three tiers: a few old fronds hang below the bud, the full ones arch out and dip at the tip, young spears stand
+  // up: a star of feathers seen from any side, with sky between them, not a mop
   // count, length, rise, droop, pairs, dark, light
   const tiers: [number, number, number, number, number, number, number][] = [
-    [5, 0.4, 0.2, 1.05, 10, 0x1f7e44, 0x86c852],
-    [8, 0.46, 0.55, 1.0, 13, 0x279046, 0xa8e05a],
-    [5, 0.34, 1.15, 0.9, 9, 0x3cae4c, 0xcaf066],
+    [3, 0.42, 0.3, 0.85, 8, 0x1f7e44, 0x86c852],
+    [8, 0.5, 0.72, 0.88, 10, 0x279046, 0xa8e05a],
+    [4, 0.36, 1.15, 0.9, 8, 0x3cae4c, 0xcaf066],
   ];
   tiers.forEach(([n, len, rise, droop, pairs, c0, c1], ti) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.5 + ti * 0.4;
       const d = V(Math.cos(a), 0, Math.sin(a));
       const L = height * (len + r() * 0.08);
-      const up = rise + r() * 0.3, down = droop + r() * 0.4, at = top.clone().add(V(0, 0.12, 0));
+      const up = rise + r() * 0.2, down = droop + r() * 0.22, at = top.clone().add(V(0, 0.12, 0));
       // far off and in the shadow pass a frond is three leaflets a side (§6.11)
-      s.far(() => frond(s, at, d, L, up, down, L * 0.25, 3, c0, c1, heart, () => 0.5));
-      s.near(() => frond(s, at, d, L, up, down, L * 0.25, pairs, c0, c1, heart, r));
+      s.far(() => frond(s, at, d, L, up, down, L * 0.23, 3, c0, c1, heart, () => 0.5));
+      s.near(() => frond(s, at, d, L, up, down, L * 0.23, pairs, c0, c1, heart, r, 0.2, 0.2));
     }
   });
   return s.build();

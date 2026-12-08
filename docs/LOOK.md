@@ -204,9 +204,9 @@ grade number is this lane's (§11.9 rule 2).
 |      | heart; a shell of leaves over| own tone, none underneath; a |
 |      | the mass; `userData.lod`     | far mass of 20-face lobes    |
 |      | `woundTrunk` (flora.ts): a   | 7 strands, .85 of a turn,    |
-|      | fluted, twisting great root  | roots to 9 m (Lanternroot)   |
-| 6.4  | palm: tiers of bent blades on| 3 tiers; 660 triangles; far  |
-|      | a curved trunk               | fronds of 3 leaflets a side  |
+|      | fluted, twisting great root  | roots 9-14 m out, .32 m high |
+| 6.4  | palm: tiers of bent blades on| 15 fronds, 3 tiers, arching; |
+|      | a curved, ringed trunk       | far fronds 3 leaflets a side |
 | 6.5  | bush, fern, flower bed: solid| bush 300-520 triangles, bed  |
 |      | faceted crowns, bloom caps   | 170, fern 100-180            |
 | 6.11 | `thin`: instance count falls | grass from 45 m to 35 % at   |

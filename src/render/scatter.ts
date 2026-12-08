@@ -69,6 +69,8 @@ interface Rule {
   clump?: [number, number];
   /** sink into the ground */
   sink?: number;
+  /** only inside a disc: [x, z, radius] */
+  within?: [number, number, number];
   /** in the trench massif only (lower) / never */
   trench?: boolean;
   /** cel look, §6.2: thick and bare patches a few strides across: [patch size in metres, seed] */
@@ -89,6 +91,8 @@ const PORT = idx('port');
 const GREEN = [0xb8f090, 0x9fe878, 0xc8f5a0, 0xe0f8a0];
 const JUNGLE = [0xbfe8b0, 0x9fd8a0, 0xd0f0b0];
 const FLOWERS = [0xffffff, 0xffe45c, 0xff9ac4, 0x8fd8ff, 0xffb05c];
+/** Halo Atoll's lagoon, inside its ring of sand */
+const LAGOON: [number, number, number] = [70, 105, 20];
 const CORAL = [0xff7fa0, 0xff9a4a, 0xb080ff, 0xffd84a, 0x4fe0c8, 0xff6a6a, 0xf0f0ff];
 const ROCK = [0xb8a898, 0x9a8c84, 0xc8b8a0];
 const ROCK_SEA = [0x6f8a9a, 0x5f7a8a, 0x8fa0a8];
@@ -295,6 +299,14 @@ function celRules(): Rule[] {
     { type: 'spear', layer: U, isles: ['lighthouse'], density: 7, h: [3, 60], slope: 0.8, scale: [0.7, 1.2], cluster: [8, 0.08, 64], clump: [3, 1.0], turf: true },
     // ---- the Throne of Tides: its stalagmites are lane K2's fluted spires (the rest of the Deep's wait for room under the cap)
     { type: 'spire', layer: 'lower', place: 'throne', density: 0.8, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2 },
+    // ---- Halo Atoll's lagoon: a few colonies beside sunk stones on the bank under the inner beach, in water shallow
+    // enough to see them through: the sea hides what stands more than a metre or so under it, and the reef rules above
+    // keep below the lowest tide. These stand about a metre under the mid tide, their tops near its face, and are left in the open when it is out.
+    { type: 'coralBrain', layer: U, isles: ['atoll'], within: LAGOON, density: 4, h: [-1.6, -0.6], slope: 1.2, scale: [1.0, 1.6], colors: [0x8a90a8, 0x767c98, 0x9a98ac], sink: 0.2 },
+    { type: 'coralFan', layer: U, isles: ['atoll'], within: LAGOON, density: 6, h: [-1.6, -0.8], slope: 1.2, scale: [0.7, 1.0], colors: [0xb080ff, 0x9a6adf, 0xc890ff], clump: [3, 1.0] },
+    { type: 'coralBranch', layer: U, isles: ['atoll'], within: LAGOON, density: 8, h: [-1.6, -0.8], slope: 1.2, scale: [0.6, 0.9], colors: [0x4a8adf, 0x5ab0ff, 0x4fc8e0, 0xff8ab0], clump: [3, 1.1] },
+    { type: 'coralTube', layer: U, isles: ['atoll'], within: LAGOON, density: 3, h: [-1.6, -0.8], slope: 1.2, scale: [0.7, 1.1], colors: [0xff8ab0, 0xb080ff], clump: [3, 0.8] },
+    { type: 'seagrass', layer: U, isles: ['atoll'], within: LAGOON, density: 10, h: [-2.0, -0.8], slope: 1.2, scale: [0.7, 1.1], cluster: [7, 0.0, 93], clump: [4, 0.8] },
   ];
 }
 
@@ -573,6 +585,7 @@ export class Scatter {
           }
           const rs = r(), rr = r(), rc = r(), rv = r(), ry = r();
           if (Math.abs(x) > HALF + 14 || Math.abs(z) > HALF + 14) continue;
+          if (rule.within && Math.hypot(x - rule.within[0], z - rule.within[1]) > rule.within[2]) continue;
           let y: number;
           if (rule.layer === 'upper') {
             y = T.upperAt(x, z);
