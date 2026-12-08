@@ -8,6 +8,7 @@ import { Builder, T, mixc } from './geo';
 import { glowc } from './models/flora';
 import { U, toonMaterial } from './toon';
 import { PT, type Vfx } from './vfx';
+import { BossMoves } from './fx/bossMoves';
 
 import { CEIL } from '../world/layout';
 
@@ -36,11 +37,14 @@ export class BossFx {
   private lampK = 0; private lampOn = false;
   private pearl: THREE.Mesh;
   private t = 0;
+  /** tells and effects of the moves that have no model of their own (pulls, lobs, grapeshot, muster, nova, rout) */
+  private moves: BossMoves;
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private s = new THREE.Vector3();
   private readonly Y = new THREE.Vector3(0, 1, 0);
 
   constructor(scene: THREE.Scene, private combat: CombatApi, private vfx: Vfx, bus: Bus) {
     scene.add(this.group);
+    this.moves = new BossMoves(scene, combat, vfx, bus);
     // one unit segment: a faceted trunk slice, pale underside with glowing suckers on +Z
     const sg = new Builder(71);
     sg.cyl(0.9, 1, 1, 7, (p) => (p.z > 0.45 ? mixc(0x6a8ad0, 0x9fc0f0, sat(p.y)) : mixc(0x1a2452, 0x2c3c7a, sat(p.x * 0.5 + 0.5))), T(), { jitter: 0.035 });
@@ -89,6 +93,7 @@ export class BossFx {
 
   /** Where the rig of this enemy should be drawn (bosses that are not where the sim keeps them). */
   place(e: EnemyState, root: THREE.Object3D): void {
+    this.moves.place(e, root);
     if (e.defId !== 'oldHunger') return;
     const die = e.alive ? 1 : Math.max(0.001, 1 - Math.max(0, e.deadT - 0.75) * 5);
     if (!this.hungerOpen && e.alive) {
@@ -113,6 +118,7 @@ export class BossFx {
 
   update(dt: number, cam: THREE.Vector3): void {
     this.t += dt;
+    this.moves.update(dt);
     let hunger: EnemyState | null = null, rust: EnemyState | null = null, warden: EnemyState | null = null;
     for (const e of this.combat.enemies) {
       if (e.defId === 'oldHunger') hunger = e;

@@ -270,6 +270,13 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | specks in drifts            | gone by 420 m                |
 | 6.3   | wildflowers bigger and more | bloom r .13-.19, stem .28-   |
 |       | of them, in clumps          | .56; density 34 and 52       |
+| 9.3   | boss pulls: one ground disc | `BossMoves` (fx/bossMoves):  |
+|       | of strokes running in to    | strokes .3-1.8 m wide, 22%   |
+|       | the boss; rim shows only    | in the windup; haul chain 44 |
+|       | once the telegraph has gone | links .4 m apart, one draw   |
+| 9.3   | lobs, grapeshot, muster,    | particles from their cause:  |
+|       | nova, rout: cel shapes on   | shell chips, fuse sparks at  |
+|       | the boss or the ground      | the guns, rings off the arm  |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
