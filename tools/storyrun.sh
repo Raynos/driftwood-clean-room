@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# The story run (rubric P7): a fresh save played from the title screen to the ending card by real
+# input only, in one layout, and every place it sticks named.
+#
+#   tools/storyrun.sh [--layout phone|desktop] [--cap MINUTES] [--stuck SECONDS] [--keep]
+#
+# - serves a `git archive HEAD` copy of the game (never the working tree, so other lanes' unsaved
+#   edits are not what is judged) on port 5417 (STORYRUN_PORT; the next free port if it is taken)
+# - opens it in a headless, muted agent-browser (phone: 402x874 touch; desktop: 1440x900), clears
+#   the save, taps the title's play button, lets the sail-in play
+# - evals tools/bots/story.js, the player: it reads window.__dw to decide and acts only through
+#   key, touch and pointer events (see the head of that file); no teleports, no flags, no state writes
+# - logs each main-quest step with game time and wall time to docs/look/storyrun/<layout>/run.log
+# - screenshots every quest turn-in (and the first death, and the ending) into docs/look/storyrun/<layout>/
+# - the browser keeps a profile on disk, so if it dies (another tool closing every session) it reopens
+#   on the run's own autosave and continues through the title's Continue: still no forged state
+# - exits 0 at the ending card; 1 naming the step where it stuck; 2 when the cap runs out
+#
+# Never --headed, never ?sound: the game is silent under automation and the browser is muted.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+LAYOUT=phone; CAP=300; STUCK=900; KEEP=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --layout) LAYOUT=$2; shift 2;;
+    --cap) CAP=$2; shift 2;;
+    --stuck) STUCK=$2; shift 2;;
+    --keep) KEEP=1; shift;;
+    *) echo "unknown arg $1" >&2; exit 64;;
+  esac
+done
+[ "$LAYOUT" = phone ] || [ "$LAYOUT" = desktop ] || { echo "--layout phone|desktop" >&2; exit 64; }
+
+SCR="${STORYRUN_SCRATCH:-/private/tmp/claude-501/s/041042624194/scratchpad/storyrun}"
+TREE="$SCR/$LAYOUT/tree"
+OUT="$REPO/docs/look/storyrun/$LAYOUT"
+LOG="$OUT/run.log"
+mkdir -p "$OUT" "$SCR/$LAYOUT"
+rm -f "$OUT"/*.jpg "$OUT"/*.png
+: > "$LOG"
+say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$LOG"; }
+
+# ---- the game, as committed
+rm -rf "$TREE"; mkdir -p "$TREE"
+( cd "$REPO" && git archive HEAD | tar -x -C "$TREE" )
+ln -s "$REPO/node_modules" "$TREE/node_modules"
+HEAD_SHA=$(cd "$REPO" && git rev-parse --short HEAD)
+PORT="${STORYRUN_PORT:-5417}"
+while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do PORT=$((PORT + 1)); done
+( cd "$TREE" && DW_PORT=$PORT nohup npx vite --port "$PORT" --strictPort > "$SCR/$LAYOUT/vite.log" 2>&1 & echo $! > "$SCR/$LAYOUT/vite.pid" )
+for _ in $(seq 1 40); do curl -sf "http://localhost:$PORT/" >/dev/null && break; sleep 0.5; done
+say "storyrun $LAYOUT: HEAD $HEAD_SHA served from $TREE on port $PORT"
+
+# ---- the browser: headless and muted, always
+export AGENT_BROWSER_SESSION="storyrun-$LAYOUT"
+# its own profile on disk: if something closes the browser mid-run, the relaunch still holds the
+# run's own autosave in localStorage, and the title's Continue picks the run up where it was
+export AGENT_BROWSER_PROFILE="$SCR/$LAYOUT/profile"
+agent-browser close >/dev/null 2>&1; rm -rf "$AGENT_BROWSER_PROFILE"; mkdir -p "$AGENT_BROWSER_PROFILE"
+export AGENT_BROWSER_ARGS="--disable-background-timer-throttling,--disable-backgrounding-occluded-windows,--disable-renderer-backgrounding,--use-mock-keychain,--password-store=basic,--mute-audio"
+ab() { agent-browser "$@"; }
+abv() { agent-browser eval "$1" 2>/dev/null | tail -1; }
+if [ "$LAYOUT" = phone ]; then URL="http://localhost:$PORT/?touch"; else URL="http://localhost:$PORT/"; fi
+cleanup() {
+  kill "$(cat "$SCR/$LAYOUT/vite.pid" 2>/dev/null)" 2>/dev/null
+  pkill -f "vite --port $PORT --strictPort" 2>/dev/null
+  [ "$KEEP" = 1 ] || ab close >/dev/null 2>&1
+}
+trap cleanup EXIT
+
+SHOTN=0
+shot() { # name -> docs/look/storyrun/<layout>/NN-name.jpg
+  SHOTN=$((SHOTN + 1))
+  local f; f=$(printf '%s/%02d-%s' "$OUT" "$SHOTN" "$1")
+  ab screenshot "$f.png" >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 82 "$f.png" --out "$f.jpg" >/dev/null 2>&1 && rm -f "$f.png"
+  say "shot $(basename "$f").jpg"
+}
+
+open_game() { # $1 = fresh | continue
+  local k=0
+  until [ "$(ab get url 2>/dev/null | tail -1)" = "$URL" ] || [ $k -gt 4 ]; do ab open "$URL" >/dev/null 2>&1; sleep 1; k=$((k + 1)); done
+  if [ "$LAYOUT" = phone ]; then ab set viewport 402 874 2 >/dev/null; else ab set viewport 1440 900 >/dev/null; fi
+  if [ "$1" = fresh ]; then abv "localStorage.clear(); sessionStorage.clear(); setTimeout(()=>location.reload(),30); 'cleared'" >/dev/null; sleep 2; fi
+  local n=0
+  until [ "$(abv "document.querySelector('.play')&&document.querySelector('.play').offsetParent?1:0")" = "1" ] || [ $n -gt 60 ]; do sleep 1; n=$((n + 1)); done
+  [ $n -gt 60 ] && { say "FAIL: the title never showed its play button"; return 1; }
+  sleep 1
+  [ "$1" = fresh ] && shot title
+  ab click ".play" >/dev/null 2>&1   # a real click on the title's button
+  n=0
+  until [ "$(abv "window.__dw&&__dw.front.state")" = '"play"' ] || [ $n -gt 90 ]; do sleep 1; n=$((n + 1)); done
+  [ $n -gt 90 ] && { say "FAIL: never reached play from the title (state $(abv "window.__dw&&__dw.front.state"))"; return 1; }
+  abv "window.__layout='$LAYOUT'; window.__stuckS=$STUCK; $(cat "$HERE/bots/story.js")" >/dev/null
+  [ "$(abv "window.__sr?1:0")" = "1" ] || { say "FAIL: the story bot did not start"; return 1; }
+  return 0
+}
+
+open_game fresh || exit 1
+say "playing from a fresh save ($LAYOUT)"
+T0=$(date +%s); SEEN=0; RESUMES=0; RC=2
+while :; do
+  sleep 3
+  NOW=$(date +%s)
+  if [ $((NOW - T0)) -gt $((CAP * 60)) ]; then say "CAP: $CAP minutes ran out at $(abv "__sr.step") ($(abv "__sr.state"))"; shot cap; RC=2; break; fi
+  ST=$(abv "window.__sr?JSON.stringify({n:__sr.log.length,shot:__sr.shotReq,end:__sr.ending,done:__sr.done,stuck:__sr.stuck}):'none'")
+  if [ "$ST" = '"none"' ] || [ -z "$ST" ]; then
+    RESUMES=$((RESUMES + 1))
+    say "the browser lost the page (url $(ab get url 2>/dev/null)); resuming from the run's own save (#$RESUMES)"
+    [ $RESUMES -gt 8 ] && { say "FAIL: too many browser losses"; RC=1; break; }
+    SEEN=0
+    open_game continue || { RC=1; break; }
+    continue
+  fi
+  N=$(echo "$ST" | sed -E 's/.*\\"n\\":([0-9]+).*/\1/')
+  if [ "$N" -gt "$SEEN" ] 2>/dev/null; then
+    abv "JSON.stringify(__sr.log.slice($SEEN).join('\n'))" | python3 -c 'import json,sys; print(json.loads(json.loads(sys.stdin.read())))' | tee -a "$LOG"
+    SEEN=$N
+  fi
+  # desktop: the bot asks for the mouse; a real click on the canvas takes the pointer lock
+  if [ "$LAYOUT" = desktop ] && [ "$(abv "__sr.lockReq&&!__dw.game.input.pointerLocked&&!__dw.game.quests.dialog?1:0")" = 1 ]; then
+    ab mouse move 720 330 >/dev/null 2>&1; ab mouse down >/dev/null 2>&1; ab mouse up >/dev/null 2>&1; abv "__sr.lockReq=false; 1" >/dev/null
+  fi
+  REQ=$(abv "__sr.shotReq||''" | tr -d '"')
+  if [ -n "$REQ" ]; then sleep 0.6; shot "$REQ"; abv "__sr.shotReq=null; 1" >/dev/null; fi
+  case "$ST" in *'\"end\":true'*)
+    sleep 6; shot ending-lines
+    for _ in $(seq 1 40); do [ "$(abv "(()=>{const f=document.querySelector('.ending .fin');return f&&getComputedStyle(f).opacity>0.9?1:0})()")" = 1 ] && break; sleep 2; done
+    sleep 1; shot ending-card; say "ENDING CARD reached in $(( ($(date +%s) - T0) / 60 )) min wall, game time $(abv "Math.round(__dw.game.time)")s, deaths $(abv "__sr.deaths"), resumes $RESUMES"; RC=0; break;;
+  esac
+  case "$ST" in *'\"stuck\":\"'*)
+    shot stuck; say "STUCK at: $(abv "__sr.stuck")"; RC=1; break;;
+  esac
+done
+abv "JSON.stringify(__sr.log.slice($SEEN).join('\n'))" 2>/dev/null | python3 -c 'import json,sys; print(json.loads(json.loads(sys.stdin.read())))' 2>/dev/null | tee -a "$LOG"
+exit $RC

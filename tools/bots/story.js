@@ -1,0 +1,544 @@
+// The story runner: a player who plays the main quest from a fresh save by real input only.
+//
+// It READS the game through window.__dw (where the quest marker is, who is hostile, what the
+// prompt says) and ACTS only through DOM events the game's own input layer listens to:
+//   phone   - touch PointerEvents: a floating stick on the left, taps on the HUD buttons, taps on
+//             the dialog options and the death card
+//   desktop - KeyboardEvents (WASD, Shift, E, Space, C, R, X, Z, digits) and mouse PointerEvents on
+//             the action bar
+// No teleports, no flags, no __dw writes, no P.step hooks, no camera writes. Observers only:
+// bus.on() listeners that log what happens.
+//
+// Eval once per page load (tools/storyrun.sh does it): window.__layout = 'phone' | 'desktop' first.
+// Status lives in window.__sr; the shell polls it for screenshots, the log and where it stuck.
+(() => {
+  if (window.__sr && window.__sr.iv) clearInterval(window.__sr.iv);
+  const D = window.__dw, g = D.game, q = g.quests, P = g.player, S = g.systems, pr = g.progress;
+  const MAIN = D.defs.main, PLACES = D.defs.places;
+  const LAYOUT = window.__layout === 'desktop' ? 'desktop' : 'phone';
+  const t0 = performance.now();
+  const SR = (window.__sr = {
+    layout: LAYOUT, log: [], shots: [], shotReq: null, shotAck: null, done: false, ending: false, stuck: null,
+    deaths: 0, wantDeath: true, kills: 0, state: '', step: '', stepT: 0, notes: [], iv: 0,
+  });
+  const wall = () => Math.round((performance.now() - t0) / 1000);
+  const gt = () => Math.round(g.time);
+  const say = (s) => { SR.log.push(`[game ${gt()}s | wall ${wall()}s] ${s}`); };
+  const note = (s) => { if (!SR.notes.includes(s)) { SR.notes.push(s); say('NOTE ' + s); } };
+
+  // ------------------------------------------------------------------ input: DOM events only
+  const W = innerWidth, H = innerHeight;
+  const vis = (el) => !!el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
+  const btnEl = (name) => [...document.querySelectorAll(`[data-btn="${name}"]`)].find(vis) || null;
+  const center = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const pev = (type, target, x, y, id, ptype, button = 0) =>
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: ptype, isPrimary: id === 11, clientX: x, clientY: y, button, buttons: type === 'pointerup' ? 0 : 1, width: 20, height: 20, pressure: type === 'pointerup' ? 0 : 0.5 }));
+  const kev = (type, code, key) => window.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, code, key: key ?? code }));
+  const KEY = { interact: 'KeyE', jump: 'Space', dodge: 'KeyC', potion: 'KeyR', whistle: 'KeyX', dive: 'KeyZ', skill: 'KeyQ', heavy: 'KeyV', barrel: 'KeyG', map: 'KeyM', menu: 'Escape' };
+  let pid = 40;
+  const IN = {
+    stickOn: false, sx: 0, sy: 0, keys: new Set(),
+    /** hold the stick at (x right, y forward), each -1..1; (0,0) lets go */
+    stick(x, y) {
+      const m = Math.hypot(x, y);
+      if (LAYOUT === 'desktop') {
+        const want = new Set();
+        if (m > 0.05) {
+          const nx = x / m, ny = y / m;
+          if (ny > 0.38) want.add('KeyW'); if (ny < -0.38) want.add('KeyS');
+          if (nx > 0.38) want.add('KeyD'); if (nx < -0.38) want.add('KeyA');
+          if (m > 0.93) want.add('ShiftLeft');
+        }
+        for (const k of [...IN.keys]) if (!want.has(k)) { kev('keyup', k); IN.keys.delete(k); }
+        for (const k of want) if (!IN.keys.has(k)) { kev('keydown', k); IN.keys.add(k); }
+        return;
+      }
+      const ox = W * 0.2, oy = H * 0.8, R = Math.min(W, H) * 0.13;
+      if (m < 0.05) { if (IN.stickOn) { pev('pointerup', document, ox, oy, 11, 'touch'); IN.stickOn = false; } return; }
+      if (IN.stickOn && g.input.stickId !== 11) { pev('pointerup', document, ox, oy, 11, 'touch'); IN.stickOn = false; } // the game dropped it (a menu, a cut-scene)
+      if (!IN.stickOn) {
+        const el = document.elementFromPoint(ox, oy) || document.body;
+        pev('pointerdown', el, ox, oy, 11, 'touch'); IN.stickOn = true;
+      }
+      const k = Math.min(1, m) / m;
+      pev('pointermove', document, ox + x * k * R, oy - y * k * R, 11, 'touch');
+    },
+    /** tap a HUD button the way a thumb or a mouse does */
+    tap(name, hold = 60) {
+      if (LAYOUT === 'desktop' && KEY[name]) { kev('keydown', KEY[name]); setTimeout(() => kev('keyup', KEY[name]), hold); return true; }
+      const el = btnEl(name);
+      if (!el) { note(`no visible '${name}' button`); return false; }
+      const [x, y] = center(el), id = ++pid;
+      if (LAYOUT === 'desktop') { pev('pointerdown', el, x, y, 1, 'mouse'); setTimeout(() => pev('pointerup', window, x, y, 1, 'mouse'), hold); }
+      else { pev('pointerdown', el, x, y, id, 'touch'); setTimeout(() => pev('pointerup', el, x, y, id, 'touch'), hold); }
+      return true;
+    },
+    /** hold a button down (true) or let it go (false) */
+    held: new Map(),
+    hold(name, on) {
+      if (!!IN.held.get(name) === on) return;
+      if (LAYOUT === 'desktop' && (KEY[name] || name === 'up')) { const k = name === 'up' ? 'Space' : KEY[name]; kev(on ? 'keydown' : 'keyup', k); IN.held.set(name, on); return; }
+      const el = btnEl(name);
+      if (on) { if (!el) { note(`no visible '${name}' button to hold`); return; } const [x, y] = center(el), id = ++pid; pev('pointerdown', el, x, y, id, 'touch'); IN.held.set(name, { el, x, y, id }); }
+      else { const h = IN.held.get(name); pev('pointerup', h.el, h.x, h.y, h.id, 'touch'); IN.held.set(name, false); }
+    },
+    /** tap a DOM element (dialog option, death card button) */
+    click(el) {
+      const [x, y] = center(el), id = ++pid, ty = LAYOUT === 'desktop' ? 'mouse' : 'touch';
+      pev('pointerdown', el, x, y, id, ty); pev('pointerup', el, x, y, id, ty);
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+    },
+    key(code) { kev('keydown', code); setTimeout(() => kev('keyup', code), 50); },
+    /** turn the view: a drag on the right half (phone); nothing on desktop (the camera follows) */
+    look(dx, dy = 0) {
+      if (LAYOUT === 'desktop') {
+        // the mouse under pointer lock (the shell clicks the canvas for real to take the lock: SR.lockReq)
+        if (!g.input.pointerLocked) { SR.lockReq = true; return; }
+        const n = Math.max(1, Math.round(Math.hypot(dx, dy) / 20));
+        for (let i = 0; i < n; i++) document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: dx / n, movementY: dy / n }));
+        return;
+      }
+      const x0 = W * 0.75, y0 = H * 0.45, id = 31;
+      pev('pointerdown', document.elementFromPoint(x0, y0) || document.body, x0, y0, id, 'touch');
+      const n = Math.max(1, Math.round(Math.hypot(dx, dy) / 20));
+      for (let i = 1; i <= n; i++) pev('pointermove', document, x0 + (dx * i) / n, y0 + (dy * i) / n, id, 'touch');
+      pev('pointerup', document, x0 + dx, y0 + dy, id, 'touch');
+    },
+    /** swing the camera by about `rad` (phone: a drag on the look pad; 20 px steps turn ~0.0113 rad a pixel) */
+    turn(rad) {
+      if (LAYOUT === 'desktop') { const px = Math.max(-400, Math.min(400, -rad / 0.0023)); if (Math.abs(px) > 4) IN.look(px); return; }
+      const px = Math.max(-170, Math.min(170, -rad / 0.0113)); if (Math.abs(px) > 8) IN.look(px);
+    },
+    /** tilt the camera toward a pitch (radians, negative looks down) */
+    tilt(want) {
+      const d = want - g.cam.pitch;
+      if (Math.abs(d) < 0.08) return;
+      if (LAYOUT === 'desktop') IN.look(0, Math.max(-200, Math.min(200, -d / 0.0023)));
+      else IN.look(0, Math.max(-150, Math.min(150, -d / (0.0113 * 0.85))));
+    },
+    release() { IN.stick(0, 0); for (const [n, v] of IN.held) if (v) IN.hold(n, false); },
+  };
+  SR.IN = IN;
+
+  // ------------------------------------------------------------------ reading the world
+  const mainView = () => {
+    const views = q.quests();
+    for (const d of MAIN) { const v = views.find((x) => x.id === d.id); if (!v || v.state !== 'done') return { def: d, v: v || null }; }
+    return null;
+  };
+  const qstate = (id) => q.questState(id);
+  const npcPos = (id) => { const n = q.npcs.find((x) => x.id === id); return n && n.pos; };
+  const iaPos = (id) => { const n = q.interactables.find((x) => x.id === id); return n && n.pos; };
+  const place = (id) => PLACES.find((p) => p.id === id);
+  const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  // ------------------------------------------------------------------ steering
+  // world direction -> the stick, through the camera (src/game/camera.ts moveDir, inverted)
+  const stickFor = (wx, wz) => { const s = Math.sin(g.cam.yaw), c = Math.cos(g.cam.yaw); return [-c * wx + s * wz, s * wx + c * wz]; };
+  const nav = { last: P.pos.clone(), lastT: 0, stuckN: 0, veer: 0, veerT: 0, hop: false };
+  function steer(tx, tz, { r = 0.8, sprint = true, ty, careful = false } = {}) {
+    const dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz);
+    if (d < r) { IN.stick(0, 0); return true; }
+    let yaw = Math.atan2(dx, dz);
+    nav.lastT += TICK;
+    if (nav.lastT >= 1.1) {
+      if (P.pos.distanceTo(nav.last) < 0.35 && P.mode !== 'sail') { nav.stuckN++; nav.hop = true; if (!careful || nav.stuckN > 3) { nav.veer = (nav.stuckN % 2 ? 1 : -1) * (0.9 + 0.3 * (nav.stuckN % 3)); nav.veerT = careful ? 0.5 : 1.3; } }
+      else if (P.pos.distanceTo(nav.last) > 2) nav.stuckN = 0;
+      nav.last.copy(P.pos); nav.lastT = 0;
+    }
+    if (nav.veerT > 0) { nav.veerT -= TICK; yaw += nav.veer; }
+    // keep the camera behind the hero's heading (a player swings the view to see where they go)
+    nav.camT = (nav.camT || 0) - TICK;
+    if (nav.camT <= 0 && P.mode !== 'scripted') {
+      let diff = Math.atan2(dx, dz) - g.cam.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) > 0.8) { IN.turn(diff * 0.85); nav.camT = 1.2; } else nav.camT = 0.4;
+    }
+    const [sx, sy] = stickFor(Math.sin(yaw), Math.cos(yaw));
+    const mag = careful ? 0.8 : sprint && d > 8 ? 1 : 0.85;
+    IN.stick(sx * mag, sy * mag);
+    if (nav.hop) { nav.hop = false; IN.tap('jump'); }
+    // swimming: up (jump held) or down (the down button; on desktop the view tilts down) to the target's height
+    swimVert(P.mode === 'swim' && ty !== undefined ? ty - P.pos.y : 0, d);
+    return false;
+  }
+
+  function swimVert(dy, flat) {
+    const up = dy > 1, down = dy < -1.5;
+    IN.hold('jump', up);
+    if (LAYOUT === 'desktop') { if (down || P.mode === 'swim') IN.tilt(down ? -Math.min(1.2, Math.atan2(-dy, Math.max(flat, 1)) + 0.3) : up ? 0.2 : -0.1); }
+    else IN.hold('down', down);
+  }
+  const SEA = D.world.sea, TER = D.world.terrain;
+  /** a point in open water: under the surface, or on the sea with no land under it */
+  const wet = (t) => { const sf = SEA.surfaceAt(t.x, t.z); return sf > -1e9 && (t.y < sf - 1.2 || TER.upperAt(t.x, t.z) < sf - 2.5) && t.y > -78; };
+  /** to a point in the sea: sail near (when it is far), step off over it, swim to it */
+  function goSea(t, r) {
+    const flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
+    const ty = Math.min(t.y, SEA.surfaceAt(t.x, t.z) - 0.6);
+    if (S.sailing) {
+      if (flat < 10) { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('over the spot: over the side'); } return false; }
+      SR.leg = 'sail to the spot'; steer(t.x, t.z, { r: 6 }); return false;
+    }
+    if (P.mode === 'swim' || flat < 30 || !pr.has('boat')) {
+      SR.leg = 'swim'; if (flat < r && Math.abs(ty - P.pos.y) < 2) { IN.stick(0, 0); swimVert(0, 0); return true; }
+      steer(t.x, t.z, { r: Math.min(r, 1), ty, sprint: flat > 6 }); return false;
+    }
+    SR.leg = 'board for the spot'; boardBoat(null); return false;
+  }
+
+  // ------------------------------------------------------------------ routes (src/world/ways.ts, read only)
+  // The route graph the quest tracker uses: trails, stairs, ziplines, lifts, risers, vents, sea lanes.
+  // A player who knows the map; the bot still walks every metre of it.
+  const R = { ways: null, legs: null, key: '', i: 0, pi: 0, t: 0, wait: 0, sail: '' };
+  SR.ready = (async () => {
+    try {
+      const m = await import('/src/world/ways.ts');
+      R.ways = m.buildWays(D.world.terrain, D.gfx.sites.flatMap((s) => s.flights));
+      say(`route graph: ${R.ways.spots.length} spots, ${R.ways.ways.length} ways`);
+    } catch (err) { say('no route graph (' + err + '); steering straight'); }
+  })();
+  const routeOpts = () => ({ boat: pr.has('boat'), flag: (f) => q.flag(f), sailing: S.sailing });
+  /** the route to a point, with the climb onto a build (a deck, the lookout) the graph's walk check misses */
+  function planRoute(t) {
+    const W = R.ways;
+    let legs = W.route(P.pos, t, routeOpts());
+    const layer = t.y < -80 ? 'deep' : 'surface';
+    const land = W.landAt(t.x, t.z, layer);
+    if (t.y - land > 2.2) {
+      const stair = W.ways.find((w) => w.kind === 'stair' && w.to.built && Math.hypot(w.to.pos.x - t.x, w.to.pos.z - t.z) < 9 && Math.abs(w.to.pos.y - t.y) < 3);
+      if (stair && !(Math.hypot(P.pos.x - stair.to.pos.x, P.pos.z - stair.to.pos.z) < 9 && Math.abs(P.pos.y - stair.to.pos.y) < 2)) {
+        const climb = { way: stair, kind: 'stair', from: stair.from, to: stair.to, reversed: false, cost: 0, path: stair.path };
+        const head = W.onLeg(climb, P.pos) && P.pos.y > stair.from.pos.y - 1 ? [] : W.route(P.pos, stair.from.pos, routeOpts()) || [];
+        legs = [...head, climb];
+      }
+    }
+    return legs;
+  }
+  const legName = (l) => l ? `${l.kind} ${l.from.name} -> ${l.to.name}` : 'walk';
+  /** go to a point by the route graph; true when there */
+  function goTo(t, { r = 1.2, sprint = true } = {}) {
+    const flatD = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
+    if (flatD < r && Math.abs((t.y ?? P.pos.y) - P.pos.y) < 3.5) { IN.stick(0, 0); return true; }
+    if (P.pos.y > -78 && wet(t)) return goSea(t, r);
+    if (!R.ways) return steer(t.x, t.z, { r, sprint, ty: t.y });
+    const key = `${Math.round(t.x)},${Math.round(t.z)}`;
+    R.t -= TICK;
+    const cur = R.legs && R.legs[R.i];
+    if (key === R.key && cur && R.t <= 0 && cur.kind !== 'sail' && R.ways.onLeg(cur, P.pos)) R.t = 3; // on a leg: keep to it
+    if (key !== R.key || !R.legs || R.t <= 0) {
+      const legs = planRoute(t);
+      const nk = (legs || []).map((l) => l.way.id).join('|');
+      if (key !== R.key || nk !== R.legIds) { R.i = 0; R.pi = 1; if (legs && legs.length) say(`route to ${key}: ${legs.map(legName).join(' / ')}`); }
+      R.legs = legs || []; R.key = key; R.legIds = nk; R.t = 6;
+    }
+    const leg = R.legs[R.i];
+    if (!leg) { SR.leg = 'walk'; return steer(t.x, t.z, { r, sprint, ty: t.y }); }
+    SR.leg = legName(leg);
+    return followLeg(leg, t) && false;
+  }
+  function nextLeg() { R.i++; R.pi = 1; R.wait = 0; }
+  function followLeg(leg, t) {
+    const path = leg.path, end = path[path.length - 1];
+    if (leg.kind === 'sail') return sailLeg(leg);
+    if (['zip', 'lift', 'riser', 'vent'].includes(leg.kind)) {
+      // a ride: get to its start, use it, let it carry you
+      if (P.mode === 'zip' || P.mode === 'ride' || P.mode === 'scripted' || P.mode === 'air' && R.wait > 0) { IN.stick(0, 0); R.wait += TICK; return; }
+      if (R.wait > 0 && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 12) { nextLeg(); return; }
+      if (Math.hypot(P.pos.x - path[0].x, P.pos.z - path[0].z) > 2.5) { steer(path[0].x, path[0].z, { r: 1.5, ty: path[0].y }); return; }
+      IN.stick(0, 0);
+      if (prompt()) { IN.tap('interact'); R.wait = 0.01; useT = 1.5; }
+      else { note(`no prompt at the start of ${legName(leg)}`); steer(path[0].x + 0.8, path[0].z, { r: 0.3 }); }
+      return;
+    }
+    // walk, trail, stair, swim, glide: along the line, point by point
+    if (Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 2.2 && Math.abs(P.pos.y - end.y) < 3) { nextLeg(); return; }
+    // pure pursuit: the nearest point on the line (never behind the segment we are on), then 2.5 m on
+    let bi = Math.max(0, R.pi - 1), bt = 0, bd = Infinity;
+    for (let i = Math.max(0, R.pi - 1); i + 1 < path.length; i++) {
+      const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6;
+      const t = Math.max(0, Math.min(1, ((P.pos.x - a.x) * dx + (P.pos.z - a.z) * dz) / l2));
+      const d = Math.hypot(a.x + dx * t - P.pos.x, a.z + dz * t - P.pos.z);
+      if (d < bd - 0.01) { bd = d; bi = i; bt = t; }
+    }
+    R.pi = bi + 1;
+    let left = bd > 1.2 ? 0.8 : 2.5, si = bi, st = bt, ax = 0, az = 0, ay = 0;
+    for (;;) {
+      const a = path[si], b = path[si + 1], L = Math.hypot(b.x - a.x, b.z - a.z), rem = L * (1 - st);
+      if (rem >= left || si + 2 >= path.length) { const k = L > 0 ? Math.min(1, st + left / L) : 1; ax = a.x + (b.x - a.x) * k; az = a.z + (b.z - a.z) * k; ay = a.y + (b.y - a.y) * k; break; }
+      left -= rem; si++; st = 0;
+    }
+    steer(ax, az, { r: 0.2, ty: ay, careful: leg.kind === 'trail' || leg.kind === 'stair' });
+  }
+  /** a sea lane: to the water, whistle the Sandpiper, board, sail to the far landing, step off */
+  function sailLeg(leg) {
+    const path = leg.path, land0 = path[1], land1 = path[path.length - 2], to = path[path.length - 1];
+    const b = S.boat;
+    if (S.sailing) {
+      R.sail = 'sailing';
+      const d = Math.hypot(P.pos.x - land1.x, P.pos.z - land1.z);
+      if (d < 14 || (b && b.grounded && d < 40)) { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say(`step off the Sandpiper near ${leg.to.name}`); } return; }
+      // aground (a beach at low tide): step off, wade out, whistle her to deep water
+      R.sm = R.sm || { p: P.pos.clone(), t: 0 };
+      R.sm.t += TICK;
+      if (R.sm.t > 5) { const moved = P.pos.distanceTo(R.sm.p); R.sm.p.copy(P.pos); R.sm.t = 0; if (moved < 1.5) { say('the Sandpiper is aground; wading out to whistle her off'); R.aground = { x: land1.x, z: land1.z, until: g.time + 25 }; R.sail = ''; IN.stick(0, 0); IN.tap('interact'); useT = 1.5; return; } }
+      steer(land1.x, land1.z, { r: 6 });
+      return;
+    }
+    R.sm = null;
+    if (R.aground && g.time < R.aground.until && P.mode !== 'swim') { SR.state = 'wading out'; steer(R.aground.x, R.aground.z, { r: 3 }); return; }
+    if (R.aground && P.mode === 'swim') { R.aground = null; R.whistleT = 0; }
+    // aboard already passed: walk up from the landing to the spot
+    if (R.sail === 'sailing') { if (Math.hypot(P.pos.x - to.x, P.pos.z - to.z) < 3) { R.sail = ''; nextLeg(); return; } steer(to.x, to.z, { r: 2, ty: to.y }); return; }
+    boardBoat(land0);
+  }
+  /** get aboard the Sandpiper: walk to her if she is near, else to the water and whistle */
+  function boardBoat(water) {
+    const b = S.boat, p = prompt();
+    if (p && p.kind === 'board') { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Sandpiper'); } return; }
+    const bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
+    if (bd < 40 && !(P.mode === 'swim' && bd > 12)) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
+    if (P.mode === 'swim' || (water && Math.hypot(P.pos.x - water.x, P.pos.z - water.z) < 4)) {
+      IN.stick(0, 0);
+      if ((R.whistleT = (R.whistleT || 0) - TICK) <= 0) { IN.tap('whistle'); R.whistleT = 4; say('whistle for the Sandpiper'); }
+      return;
+    }
+    if (water) { SR.state = 'to the water'; steer(water.x, water.z, { r: 3 }); return; }
+    // no landing given: head for the nearest landing spot on the route graph
+    const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface').sort((a, c) => Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z))[0];
+    if (s0) { SR.state = 'to the water at ' + s0.name; steer(s0.landing.x, s0.landing.z, { r: 3 }); }
+  }
+
+  // ------------------------------------------------------------------ the dialog and the death card
+  let dlgT = 0;
+  function talkStep() {
+    const v = q.dialog;
+    if (!v) return false;
+    IN.release();
+    dlgT += TICK;
+    if (dlgT < 0.5) return true;
+    dlgT = 0;
+    const box = document.querySelector('.dlg');
+    const ops = box ? [...box.querySelectorAll('.op')] : [];
+    const shown = ops.length && box.querySelector('.ops').style.visibility !== 'hidden';
+    if (!shown) {
+      // finish the typewriter: tap the text (or Space)
+      if (LAYOUT === 'desktop') IN.key('Space'); else if (box) IN.click(box.querySelector('.tx') || box);
+      return true;
+    }
+    const kinds = v.options.map((o) => o.kind || '');
+    const mv = mainView();
+    let pick = kinds.indexOf('turnin');
+    if (pick >= 0 && v.options[pick].text === 'Pay up!') pick = 0; // bounty pay-out: take it
+    if (pick < 0 && kinds.includes('accept')) {
+      const mine = mv && mv.def.giver === v.npcId && (!mv.v || mv.v.state === 'available' || mv.v.state === 'none');
+      pick = mine ? kinds.indexOf('accept') : kinds.indexOf('bye');
+    }
+    if (pick < 0) pick = kinds.findIndex((k) => k === '' || k === 'ask');
+    if (pick < 0) pick = kinds.indexOf('bye');
+    if (pick < 0) pick = 0;
+    if (kinds[pick] === 'turnin' && !SR.shotReq && SR.lastShot !== v.text) {
+      SR.lastShot = v.text;
+      shoot(`turnin-${mv ? mv.def.id : 'x'}-${v.npcId}`);
+      return true;
+    }
+    if (SR.shotReq) return true;
+    if (kinds[pick] === 'accept' || kinds[pick] === 'turnin') say(`${kinds[pick]} at ${v.npcId}: "${v.options[pick].text}"`);
+    if (LAYOUT === 'desktop') IN.key('Digit' + (pick + 1)); else IN.click(ops[pick]);
+    return true;
+  }
+  function shoot(name) { if (window.__srNoShots) { say('(shot skipped) ' + name); return; } SR.shotReq = name; SR.shotAt = performance.now(); say('SHOT ' + name); }
+
+  let deadT = 0;
+  function deadStep() {
+    if (!S.dead) { deadT = 0; return false; }
+    IN.release();
+    if (!deadT) { SR.deaths++; say(`DIED (${SR.deaths}) at L${pr.sheet.level} in ${S.place ? S.place.id : '?'}`); if (SR.deaths === 1) shoot('death-1'); }
+    deadT += TICK;
+    if (deadT > 2.5 && !SR.shotReq) {
+      const b = document.querySelector('.dead .btn');
+      if (LAYOUT === 'desktop') IN.key('Enter'); else if (b) IN.click(b);
+      if (deadT > 2.6 && deadT < 2.75) say('tapped "' + (b ? b.textContent : 'Enter') + '"');
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------------------ fighting
+  let atkT = 0, potT = 0;
+  const alive = (e) => e.alive && e.hp > 0 && !e.removed;
+  function fightStep(only) {
+    if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted') return false;
+    const foes = g.combat.enemies.filter(alive);
+    const near = (e) => d2(e.pos, P.pos);
+    let list = foes.filter((e) => e.aggro && near(e) < 16 && Math.abs(e.pos.y - P.pos.y) < 6);
+    if (only) { const want = foes.filter((e) => only.includes(e.defId) && near(e) < 45); list = list.concat(want); }
+    if (!list.length) return false;
+    list.sort((a, b) => near(a) - near(b));
+    const e = list[0];
+    const reach = (e.radius || 0.8) + 1.3;
+    SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
+    if (near(e) > reach) steer(e.pos.x, e.pos.z, { r: reach, sprint: near(e) > 8, ty: e.pos.y });
+    else IN.stick(0, 0);
+    atkT -= TICK;
+    if (near(e) < reach + 1.4 && Math.abs(e.pos.y - P.pos.y) < 3 && atkT <= 0) { IN.tap('attack'); atkT = 0.25; }
+    return true;
+  }
+  function potionStep() {
+    potT -= TICK;
+    const s = pr.sheet;
+    if (s.hp < s.maxHp * 0.4 && potT <= 0 && pr.count('coconut') > 0 && !(SR.wantDeath && SR.deaths === 0 && SR.dieNow)) { IN.tap('potion'); potT = 2.5; }
+  }
+
+  // ------------------------------------------------------------------ objectives
+  const prompt = () => g.setPieces.prompt || S.prompt || null;
+  let useT = 0;
+  function useIfPrompt(ids) {
+    const p = prompt();
+    if (!p || useT > 0) return false;
+    if (ids && !ids.includes(p.id)) return false;
+    IN.stick(0, 0); IN.tap('interact'); useT = 1.2; SR.state = 'use ' + p.id;
+    return true;
+  }
+  function goTalk(npc) {
+    const p = npcPos(npc);
+    if (!p) { note('no npc ' + npc); return; }
+    if (useIfPrompt([npc])) return;
+    SR.state = `to ${npc} ${Math.round(d2(p, P.pos))}m`;
+    goTo(p, { r: 1.6 });
+  }
+  function goUse(ids) {
+    if (useIfPrompt(ids)) return;
+    const live = ids.map((id) => q.interactables.find((x) => x.id === id)).filter((x) => x && x.enabled !== false && x.visible !== false && !x.used);
+    const pool = live.length ? live : ids.map((id) => q.interactables.find((x) => x.id === id)).filter(Boolean);
+    if (!pool.length) { note('no interactable ' + ids.join('/')); return; }
+    pool.sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
+    const it = pool[0];
+    SR.state = `to ${it.id} ${Math.round(d2(it.pos, P.pos))}m`;
+    goTo(it.pos, { r: 1.0 });
+  }
+  function goMarker(v) {
+    const m = v && v.marker;
+    if (!m) { IN.stick(0, 0); SR.state = 'no marker'; return; }
+    SR.state = `marker ${Math.round(d2(m, P.pos))}m`;
+    goTo(m, { r: 2 });
+  }
+
+  function questStep() {
+    const mv = mainView();
+    if (!mv) { SR.done = true; return; }
+    const { def, v } = mv;
+    const st = v ? v.state : 'none';
+    const key = `${def.id}:${st}:${v ? v.step : ''}`;
+    if (key !== SR.step) {
+      SR.step = key; SR.stepT = g.time;
+      say(`L${pr.sheet.level} hp${Math.round(pr.sheet.hp)} | ${def.id} ${st}${v ? ' - ' + v.step : ''}`);
+    }
+    // not started: find the giver
+    if (!v || st === 'available' || st === 'none' || st === 'locked') {
+      if (def.giver) return goTalk(def.giver);
+      SR.state = 'waiting for ' + def.id + ' to start'; IN.stick(0, 0); return;
+    }
+    if (st === 'ready') return goTalk(def.turnIn || def.giver);
+    const si = qstate(def.id).step, step = def.steps[si];
+    const special = PLAN[`${def.id}#${si}`];
+    if (special && special(def, v, step) !== false) return;
+    for (let oi = 0; oi < step.objectives.length; oi++) {
+      const o = step.objectives[oi];
+      if (v.objectives[oi] && v.objectives[oi].done) continue;
+      if (o.kind === 'talk') return goTalk(o.npc);
+      if (o.kind === 'use') return goUse(o.need > 1 ? o.ids : [o.ids[0]]); // "ring a tide bell": the one the step names
+      if (o.kind === 'collect') return goUse(o.hint || []);
+      if (o.kind === 'kill') {
+        if (fightStep(o.enemies)) return;
+        // none close: walk to the nearest of them anywhere near the marker, or wait there for the next
+        const m = v.marker, pl = o.place && place(o.place);
+        const far = g.combat.enemies.filter((e) => alive(e) && o.enemies.includes(e.defId) && (!pl || Math.hypot(e.pos.x - pl.x, e.pos.z - pl.z) < pl.r + 25)).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
+        if (far.length) { SR.state = `hunt ${far[0].defId} ${Math.round(d2(far[0].pos, P.pos))}m`; return goTo(far[0].pos, { r: 2 }); }
+        if (m && d2(m, P.pos) > 6) return goMarker(v);
+        SR.state = 'waiting for ' + o.enemies.join('/') + ' to come back'; IN.stick(0, 0); return;
+      }
+      return goMarker(v);
+    }
+    goMarker(v);
+  }
+
+  // per-step plans: `${quest}#${step}` -> handler; return false to fall through to the generic
+  const WRECK = { x: -172, z: 52 };
+  const CEIL = -80;
+  /** open water over the Dry Deep nearest a point below: nothing under the sea but the drop */
+  function diveSpot(x, z) {
+    let best = null, bd = Infinity;
+    for (let r = 10; r < 260; r += 8) for (let a = 0; a < 6.283; a += 0.12) {
+      const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      if (TER.upperAt(px, pz) > -1e9 || TER.lowerAt(px, pz) > CEIL - 25 || SEA.inHole(px, pz)) continue;
+      // keep clear of the land: every point 12 m round is open too
+      let ok = true; for (let k = 0; k < 8 && ok; k++) { const qx = px + Math.sin(k * 0.785) * 12, qz = pz + Math.cos(k * 0.785) * 12; if (TER.upperAt(qx, qz) > -1e9) ok = false; }
+      if (!ok) continue;
+      const d = Math.hypot(px - P.pos.x, pz - P.pos.z) * 0.3 + r;
+      if (d < bd) { bd = d; best = { x: px, z: pz }; }
+    }
+    return best;
+  }
+  const PLAN = {
+    // down through the floor of the sea: out over open water, then down until the water lets go
+    'mq07_below#0': () => {
+      if (P.pos.y < CEIL + 1) { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
+      if (!R.dive) { const l = npcPos('lumen'); R.dive = diveSpot(l.x, l.z); say(`dive spot ${R.dive && [Math.round(R.dive.x), Math.round(R.dive.z)]}`); }
+      const t = R.dive, flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
+      if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: t.x, y: SEA.level - 0.5, z: t.z }, 6); return; }
+      SR.state = `diving ${Math.round(P.pos.y)}m`;
+      IN.stick(0, 0);
+      if (LAYOUT === 'desktop') { IN.tilt(-1.25); IN.stick(0, 0.5); IN.hold('jump', false); } else IN.hold('down', true);
+    },
+    // low tide: wait on the Stepping Sands for the sea to drain
+    'mq04_wreck#1': () => { const sp = place('sands'); if (d2(sp, P.pos) > 14) return goTo({ x: sp.x, y: 1, z: sp.z }, { r: 6 }); SR.state = 'waiting for the tide'; IN.stick(0, 0); },
+    // walk into the Marigold's hold while the sea is out
+    'mq04_wreck#2': () => { const c = iaPos('chest_marigold'); SR.state = `into the Marigold ${Math.round(d2(c, P.pos))}m`; goTo({ x: c.x, y: c.y, z: c.z }, { r: 1.5 }); },
+    // the sea is coming back: run for the sands
+    'mq04_wreck#5': () => { const sp = place('sands'); SR.state = 'running from the wreck'; const a = Math.atan2(sp.x - WRECK.x, sp.z - WRECK.z); steer(WRECK.x + Math.sin(a) * 50, WRECK.z + Math.cos(a) * 50, { r: 2 }); },
+    // launch the Sandpiper: get aboard her where Nana built her
+    'mq03_lighthouse#0': () => { if (S.sailing) return false; boardBoat(null); },
+    // the death and restart the proof asks for: let the crabs win once, then get back up
+    'mq01_ashore#1': (def, v) => {
+      if (SR.wantDeath && SR.deaths === 0 && v.objectives[0].have >= 2) {
+        SR.dieNow = true;
+        const foes = g.combat.enemies.filter((e) => alive(e) && e.defId === 'sandCrab').sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
+        if (foes[0] && !foes[0].aggro) { fightStep(['sandCrab']); return; }
+        SR.state = 'letting the crabs win'; IN.stick(0, 0); return;
+      }
+      SR.dieNow = false;
+      return false;
+    },
+  };
+
+  // ------------------------------------------------------------------ the loop
+  const TICK = 0.12;
+  let lastStepLog = '';
+  g.bus.on('quest:complete', (e) => { say(`QUEST COMPLETE ${e.id}`); const d = MAIN.find((m) => m.id === e.id); if (d && d.turnIn === null) setTimeout(() => shoot(`complete-${e.id}`), 600); });
+  g.bus.on('quest:start', (e) => say(`quest start ${e.id}`));
+  g.bus.on('player:levelup', (e) => say(`level ${e.level}`));
+  g.bus.on('enemy:death', () => SR.kills++);
+  g.bus.on('boss:start', (e) => say(`boss start ${e.defId}`));
+  g.bus.on('boss:end', (e) => say(`boss end ${e.defId} won=${e.won}`));
+  g.bus.on('trigger', (e) => { say(`trigger ${e.id}`); if (e.id === 'ending') SR.ending = true; });
+  g.bus.on('player:respawn', () => say('respawned'));
+  SR.iv = setInterval(() => {
+    try {
+      if (SR.halt) { IN.release(); return; }
+      if (SR.shotReq) { IN.release(); if (performance.now() - SR.shotAt > 20000) SR.shotReq = null; return; }
+      useT -= TICK;
+      if (document.querySelector('.ending, .end-card')) { SR.ending = true; }
+      if (SR.ending) { IN.release(); return; }
+      if (deadStep()) return;
+      if (talkStep()) return;
+      if (g.paused) { IN.release(); SR.state = 'paused'; return; }
+      potionStep();
+      if (!SR.dieNow && fightStep()) return;
+      questStep();
+      // stuck watchdog: the same main-quest step for too long
+      const lim = (window.__stuckS || 900);
+      if (g.time - SR.stepT > lim && !SR.stuck) { SR.stuck = `${SR.step} (${SR.state}) for ${Math.round(g.time - SR.stepT)}s game time at ${[P.pos.x, P.pos.y, P.pos.z].map((n) => n.toFixed(1)).join(',')} mode ${P.mode}`; say('STUCK ' + SR.stuck); }
+    } catch (err) { say('ERR ' + (err && err.stack || err)); }
+  }, TICK * 1000);
+  say(`story bot on (${LAYOUT}), ${W}x${H}`);
+  return 'story bot on';
+})()
