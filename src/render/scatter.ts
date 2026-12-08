@@ -226,7 +226,74 @@ function buildTypes(): Record<string, TypeDef> {
 
 export interface ScatterCollider { x: number; y: number; z: number; r: number; h: number }
 
-interface Batch { mesh: THREE.InstancedMesh; cx: number; cy: number; cz: number; cull: number }
+interface Batch { mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean }
+
+interface DeepChunk {
+  batch: Batch;
+  sphere: THREE.Sphere;
+  instances: THREE.Sphere[];
+  matrices: THREE.InstancedBufferAttribute;
+  colors: THREE.InstancedBufferAttribute;
+}
+
+/** Positions used by the toon vertex shader, including wind and flattening near the lens. */
+function scatterBounds(geometry: THREE.BufferGeometry, sway: number): THREE.Sphere {
+  if (!sway) return geometry.boundingSphere!;
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox!.clone();
+  const height = Math.max(0, box.max.y);
+  box.expandByVector(new THREE.Vector3(height * sway, 0, height * sway * 0.6));
+  if (sway >= 0.1) {
+    box.min.y = Math.min(box.min.y, 0);
+    box.max.y = Math.max(box.max.y, 0);
+  }
+  return box.getBoundingSphere(new THREE.Sphere());
+}
+
+/** Non-casters of one variant share a draw. Retain the original chunk distance and
+ * frustum gates, then compact surviving instances into the GPU buffers in source order. */
+function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
+  const capacity = chunks.reduce((n, chunk) => n + chunk.instances.length, 0);
+  // The first chunk owns the draw. All chunks keep their immutable source attributes.
+  const matrices = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
+  const colors = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+  mesh.instanceMatrix = matrices.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor = colors.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0;
+  mesh.boundingBox = null;
+  mesh.boundingSphere = new THREE.Sphere();
+  for (const chunk of chunks) mesh.boundingSphere.union(chunk.sphere);
+
+  const sourceAt = new Int32Array(capacity).fill(-1);
+  mesh.intersectsFrustum = frustum => {
+    let count = 0, base = 0, start = capacity, end = 0;
+    for (const chunk of chunks) {
+      const instances = chunk.instances;
+      if (chunk.batch.visible && frustum.intersectsSphere(chunk.sphere)) {
+        for (let i = 0; i < instances.length; i++) {
+          if (!frustum.intersectsSphere(instances[i])) continue;
+          if (sourceAt[count] !== base + i) {
+            matrices.copyAt(count, chunk.matrices, i);
+            colors.copyAt(count, chunk.colors, i);
+            sourceAt[count] = base + i;
+            start = Math.min(start, count);
+            end = count + 1;
+          }
+          count++;
+        }
+      }
+      base += instances.length;
+    }
+    if (end > start) {
+      matrices.addUpdateRange(start * 16, (end - start) * 16);
+      colors.addUpdateRange(start * 3, (end - start) * 3);
+      matrices.needsUpdate = true;
+      colors.needsUpdate = true;
+    }
+    mesh.count = count;
+    return count > 0;
+  };
+}
 
 export class Scatter {
   readonly upper = new THREE.Group();
@@ -238,11 +305,12 @@ export class Scatter {
 
   constructor(T: Terrain, keepOut: { x: number; z: number; r: number; layer: 'upper' | 'lower' }[] = []) {
     const types = buildTypes();
+    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11 };
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45 }),
-      sway: toonMaterial({ rim: 0.5, sway: 0.012, side: THREE.DoubleSide }),
-      swayGrass: toonMaterial({ rim: 0.3, sway: 0.16, side: THREE.DoubleSide }),
-      swaySea: toonMaterial({ rim: 0.4, sway: 0.11, side: THREE.DoubleSide }),
+      sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide }),
+      swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide }),
+      swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
     };
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);
@@ -324,6 +392,11 @@ export class Scatter {
       }
     });
 
+    const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
+    const localBounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
+    type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[] };
+    const detail = { lower: new Map<THREE.BufferGeometry, DetailBatch>(), root: new Map<THREE.BufferGeometry, DetailBatch>() };
+    const matrix = new THREE.Matrix4();
     for (const L of lists.values()) {
       const td = types[L.type];
       const im = new THREE.InstancedMesh(td.geos[L.variant], mats[td.mat], L.m.length);
@@ -342,9 +415,46 @@ export class Scatter {
       im.matrixAutoUpdate = false;
       im.computeBoundingSphere();
       im.computeBoundingBox();
-      (L.layer === 'upper' ? this.upper : L.layer === 'lower' ? this.lower : this.roots).add(im);
-      this.batches.push({ mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 });
+      const group = L.layer === 'upper' ? this.upper : L.layer === 'lower' ? this.lower : this.roots;
+      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50, visible: true };
+      this.batches.push(batch);
       this.count += L.m.length;
+      if (cullDeep && L.layer !== 'upper') {
+        let local = localBounds.get(im.geometry);
+        if (!local) {
+          local = scatterBounds(im.geometry, sway[td.mat]);
+          localBounds.set(im.geometry, local);
+        }
+        const instances: THREE.Sphere[] = [];
+        for (let i = 0; i < im.count; i++) {
+          im.getMatrixAt(i, matrix);
+          instances.push(local.clone().applyMatrix4(matrix));
+        }
+        if (td.cast) {
+          // Each pass supplies its own frustum, so an off-camera caster can still cast.
+          im.intersectsFrustum = frustum => {
+            if (!frustum.intersectsObject(im)) return false;
+            for (const sphere of instances) if (frustum.intersectsSphere(sphere)) return true;
+            return false;
+          };
+          group.add(im);
+        } else {
+          const byGeometry = detail[L.layer];
+          let draw = byGeometry.get(im.geometry);
+          if (!draw) {
+            draw = { mesh: im, chunks: [] };
+            byGeometry.set(im.geometry, draw);
+            group.add(im);
+          }
+          batch.mesh = null;
+          draw.chunks.push({ batch, sphere: im.boundingSphere!, instances, matrices: im.instanceMatrix, colors: im.instanceColor! });
+        }
+      } else {
+        group.add(im);
+      }
+    }
+    for (const byGeometry of Object.values(detail)) {
+      for (const draw of byGeometry.values()) batchDeepDetail(draw.mesh, draw.chunks);
     }
   }
 
@@ -352,7 +462,8 @@ export class Scatter {
   update(cam: THREE.Vector3): void {
     for (const b of this.batches) {
       const dx = b.cx - cam.x, dy = b.cy - cam.y, dz = b.cz - cam.z;
-      b.mesh.visible = dx * dx + dy * dy * 0.5 + dz * dz < b.cull * b.cull;
+      b.visible = dx * dx + dy * dy * 0.5 + dz * dz < b.cull * b.cull;
+      if (b.mesh) b.mesh.visible = b.visible;
     }
   }
 }
