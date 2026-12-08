@@ -383,10 +383,15 @@ Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
 | 4.3   | paint fades by distance,    | 28-42 m phone (bias +.6),    |
 |       | tinted by vertex colour     | 55-90 m desktop; spans 0.7-7 |
 |       |                             | m; strength .6-.9            |
-| 4.12  | far layer: the same tile at | span x7, 60%; in 42-62 m on  |
-|       | 7x its span past the near   | a phone (after the near, one |
-|       | paint, not on turf (§6.11   | fetch), 50-85 m desktop; out |
-|       | paints far turf)            | by 380-620 m                 |
+| 4.12  | far layer held to golden-   | span x3.3 at full strength,  |
+|       | frame distance (150-250 m), | turf 75%; in 36-48 m phone   |
+|       | plus a slow ALU mottle      | (one fetch), 45-95 desktop;  |
+|       |                             | out 280-440 m; mottle +-11%  |
+| 4.12  | site paint keeps its size   | out 220-340 m, both tiers    |
+|       | and holds as far            |                              |
+| 4.4   | the Deep: Throne terraces   | deepstone k 1.15 within 76 m |
+|       | and floor are dressed       | of the Throne; elsewhere     |
+|       | stone, other rock is rock   | rock/cliff, pale floor sand  |
 | 4.2   | stone and turf pushed past  | rock 1.3, cliff 1.35, turf   |
 |       | the painting's contrast     | 1.1 (mix past 1, floor 0)    |
 | 5.9   | `aTile` +128: an up face's  | the triangle's longer leg    |

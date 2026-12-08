@@ -53,4 +53,9 @@ describe('painted tiles', () => {
     const t = g0.getAttribute('aTile');
     expect([t.getX(0), t.getX(3), t.getX(6)]).toEqual([1 + TILE.planks + 128, 1 + TILE.planks + 128, 1 + TILE.thatch]);
   });
+  it('reads the port\'s warm sandstone as stone, not boards', () => {
+    expect(siteTileOf(...lin(0xd9b890), 0.0, false)).toBe(1 + TILE.rock);
+    expect(siteTileOf(...lin(0xd9b890), 1.0, false)).toBe(1 + TILE.paving);
+    for (const w of [0xc9a06a, 0xa87f52, 0xe0cfa8, 0xd9c9ae]) expect(siteTileOf(...lin(w), 0.0, false)).not.toBe(1 + TILE.rock);
+  });
 });

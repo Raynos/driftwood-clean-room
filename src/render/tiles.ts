@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { LOOK_NEW } from './look';
 import { pickTier } from './tier';
-import { CEIL } from '../world/layout';
+import { CEIL, THRONE } from '../world/layout';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 /** tiles are drawn: the new look and not `?tiles=0` */
@@ -36,7 +36,7 @@ export const TILE_COUNT = 17;
 const SPAN: Record<TileName, [number, number]> = {
   sand: [5, 0.9], sandwet: [5, 0.8], grass: [4.2, 1.1], meadow: [4.2, 1.1], path: [3.5, 0.85], rock: [4.5, 1.3], cliff: [6, 1.35],
   planks: [2.2, 0.8], thatch: [1.8, 0.9], shingles: [2.2, 0.85], paving: [4.5, 0.85], mushcap: [3, 0.5], bark: [1.6, 0.8],
-  sailcloth: [2, 0.6], rope: [0.7, 0.7], deepstone: [6, 0.8], coral: [3, 0.85],
+  sailcloth: [2, 0.6], rope: [0.7, 0.7], deepstone: [6, 1.15], coral: [3, 0.85],
 };
 
 /** The shared array: a neutral one-texel placeholder (paint factor 1) until the baked array lands. */
@@ -114,12 +114,22 @@ vec3 tilePaintT(vec3 p, vec3 n, int layer, bool turnSide, bool turnTop, float s)
     return c / max(ws, 1e-3);
   #endif
 }
-float tileFade(float d) { return uTilesK * (1.0 - smoothstep(${PHONE ? '28.0, 42.0' : '55.0, 90.0'}, d)); }
-/** the far layer: the same painting at seven times the size, where the near paint has gone (on a phone only
- *  past it, so a pixel still pays for one tile), and gone itself into the haze */
-float tileMacro(float d) { return uTilesK * smoothstep(${PHONE ? '42.0, 62.0' : '50.0, 85.0'}, d) * (1.0 - smoothstep(380.0, 620.0, d)); }
-#define TILE_MACRO_SPAN 0.14
-#define TILE_MACRO_K 0.6
+/** the near paint at its painted size: ground until its repeat would show (a phone hands over sooner, so a
+ *  pixel pays for one tile) */
+float tileFade(float d) { return uTilesK * (1.0 - smoothstep(${PHONE ? '26.0, 38.0' : '60.0, 100.0'}, d)); }
+/** the far layer: the same painting at three times the size, held to the golden frames' distance (150-250 m)
+ *  and gone into the haze by 440 m; on a phone it starts where the near paint ends */
+float tileMacro(float d) { return uTilesK * smoothstep(${PHONE ? '36.0, 48.0' : '45.0, 95.0'}, d) * (1.0 - smoothstep(280.0, 440.0, d)); }
+/** a site's paint (boards, shingles, dressed stone) keeps its true size and holds as far: mips soften it */
+float tileSiteFade(float d) { return uTilesK * (1.0 - smoothstep(220.0, 340.0, d)); }
+#define TILE_MACRO_SPAN 0.3
+#define TILE_MACRO_K 1.0
+/** value noise from arithmetic alone (no fetch: a phone's one fetch is the tile) */
+float tileHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tileVN(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tileHash(i), tileHash(i + vec2(1.0, 0.0)), f.x), mix(tileHash(i + vec2(0.0, 1.0)), tileHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 /** paint strengths over 1 push the painting's own contrast (stone and turf at chase distance) */
 vec3 tileMix(vec3 p, float k) { return max(mix(vec3(1.0), p, k), vec3(0.0)); }
 `;
@@ -136,32 +146,39 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
     if (tlF + tlM > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       vec3 tlC = vColor.rgb;
-      float tlNs = texture2D(uNoiseTex, vWPos.xz * 0.013).g;
+      float tlNs = tileVN(vWPos.xz * 0.03);
       bool tlDeep = vWPos.y < ${f(CEIL - 0.5)};
       int tl;
-      if (gpRockW > 0.5) tl = tlDeep ? ${TILE.deepstone} : (tlN.y < 0.55 ? ${TILE.cliff} : ${TILE.rock});
+      // the Throne's cut terraces and arena floor are dressed stone; the Deep's other rock is rock, as above
+      bool tlThrone = tlDeep && length(vWPos.xz - vec2(${f(THRONE.x)}, ${f(THRONE.z)})) < 76.0;
+      if (tlThrone) tl = ${TILE.deepstone};
+      else if (gpRockW > 0.5) tl = tlN.y < 0.55 ? ${TILE.cliff} : ${TILE.rock};
       else {
         float tlTurf = tlC.g - max(tlC.r, tlC.b);
         float tlLum = dot(tlC, vec3(0.3, 0.55, 0.15));
         float tlChroma = max(tlC.r, max(tlC.g, tlC.b)) - min(tlC.r, min(tlC.g, tlC.b));
         // the turf's edge is ragged, as GROUND_PAINT cuts its stone: a noise bends the line
-        float tlEdge = (texture2D(uNoiseTex, vWPos.xz * 0.17).r - 0.5) * 0.06;
+        float tlEdge = (tileVN(vWPos.xz * 0.35) - 0.5) * 0.06;
         if (!tlDeep && vWPos.y < uSeaLevel - 1.5 && tlChroma > 0.42 * max(tlC.r, max(tlC.g, tlC.b))) tl = ${TILE.coral};
         else if (tlTurf > 0.08 + tlEdge) tl = tlNs > 0.6 ? ${TILE.meadow} : ${TILE.grass};
-        else if (tlDeep) tl = tlLum < 0.22 ? ${TILE.deepstone} : ${TILE.sand};
+        else if (tlDeep) tl = tlLum < 0.22 ? ${TILE.rock} : ${TILE.sand};
         // earth: dark ground, and olive ground that is no beach (green nearly as strong as red; the atoll's white sand is paler)
         else if (tlLum < 0.36 || (tlC.g > 0.86 * tlC.r && tlLum < 0.6)) tl = ${TILE.path};
         else if (tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r) tl = ${TILE.paving}; // Port Barnacle's paved levels
         else tl = vWPos.y < uSeaLevel + 0.9 + (tlNs - 0.5) * 1.6 ? ${TILE.sandwet} : ${TILE.sand};
       }
       if (tlF > 0.004) diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]), TILE_K[tl] * tlF);
-      // far off the ground keeps the painting's large shapes (dune bands, strata, flagstone courses); turf far off
-      // is painted by GROUND_PAINT's own carpet (§6.11), so it takes none
-      if (tlM > 0.004 && tl != ${TILE.grass} && tl != ${TILE.meadow}) diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN), TILE_MACRO_K * tlM);
+      // far off the ground keeps the painting's large shapes (dune bands, strata, flagstones, turf strokes), with
+      // a slow mottle of light and dark so a wide shot's ground is never one flat colour
+      if (tlM > 0.004) {
+        bool tlTurfT = tl == ${TILE.grass} || tl == ${TILE.meadow};
+        diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN), TILE_K[tl] * TILE_MACRO_K * (tlTurfT ? 0.75 : 1.0) * tlM);
+        diffuseColor.rgb *= 1.0 + (tileVN(vWPos.xz * 0.045) + 0.5 * tileVN(vWPos.xz * 0.13) - 0.75) * 0.22 * tlM;
+      }
     }
   }` : /* glsl */ `
   if (vTile > 0.5) {
-    float tlF = tileFade(length(cameraPosition - vWPos));
+    float tlF = tileSiteFade(length(cameraPosition - vWPos));
     if (tlF > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
       bool tlTurn = vTile > 127.5;
       int tl = int(vTile - (tlTurn ? 128.0 : 0.0) + 0.5) - 1;
@@ -189,7 +206,9 @@ export function siteTileOf(r: number, g: number, b: number, ny: number, deep: bo
   // the Dry Deep's pale lavender and cream (mushroom stems, gills, palace whites) stay smooth
   if (deep && l > 0.74 && ((hd > 220 && hd < 300) || (hd >= 18 && hd <= 50))) return 0;
   if (s < 0.16 || (deep && hd > 220 && hd < 290 && s < 0.45)) return 1 + (deep ? TILE.deepstone : ny > 0.7 ? TILE.paving : TILE.rock);
-  // straw and wood: warm hues
+  // straw and wood: warm hues; but the port's warm sandstone (STONE.warm: castle, towers, stairs) holds its own
+  // linear channel ratios, which no WOOD shade shares, so it is stone
+  if (hd >= 18 && hd <= 50 && r > 0 && g / r > 0.655 && g / r < 0.73 && b / r > 0.36 && b / r < 0.45) return 1 + (ny > 0.7 ? TILE.paving : TILE.rock);
   if (hd >= 18 && hd <= 50) {
     if (slope && s > 0.55 && s < 0.72 && l > 0.45) return 1 + TILE.thatch;
     if (l > 0.85) return 0; // lime plaster and whitewash stay smooth
