@@ -1,0 +1,160 @@
+# The story run (rubric P7)
+
+`tools/storyrun.sh [--layout phone|desktop]` plays a fresh save from the
+title screen toward the ending card by real input, and names every place it
+sticks. Rubric row P7 is scored only on such a run: no forged save, no
+teleports, no flags, one death and a restart.
+
+## How it plays
+
+- The game served is a `git archive HEAD` copy (never the working tree), on
+  port 5417 or the next free port, in a headless, muted agent-browser with its
+  own profile on disk. Phone is 402x874 touch (`?touch`); desktop 1440x900.
+- The run clears the save, taps the title's play button for real, lets the
+  sail-in play, then evals `tools/bots/story.js`.
+- The player in `story.js` READS `window.__dw` (quest marker, who is hostile,
+  the prompt, the route graph of `src/world/ways.ts`) and ACTS only through
+  DOM events the game's own input layer listens to:
+  - phone: touch PointerEvents - the floating stick on the left, taps on HUD
+    buttons, drags on the look pad, taps on dialog options, the bag, the shop
+    and the death card;
+  - desktop: KeyboardEvents (WASD, Shift, E, Space, C, R, X, B, Esc, digits),
+    mouse PointerEvents on the action bar, a real click on the canvas for the
+    pointer lock and mouse movement under it.
+- It does what a decent player does: follows the tracked quest by the route
+  graph (trails, stairs, ziplines, lifts, vents, sea lanes), and off the
+  graph walks a path over the ground that keeps to slopes a hero can
+  climb; sails and swims, rolls clear of warned blows with probability
+  0.6, drinks coconut water when low, rests before a boss, wears a
+  stronger weapon from the bag, buys coconuts from a vendor when low.
+- The death: with the boat quest in hand it swims out from the camp and
+  stays under until the air runs out (unless something killed it first),
+  then taps the death card's button; the card is shot.
+- Browsers are closed under the run every few minutes by something outside
+  it (every lane's agent-browser sessions die together). The shell copies
+  the game's own autosave and the player's tally (deaths, rolls, boss
+  fights) out of the page every 15 s; when the page is lost it reopens,
+  puts that save back where the game keeps it and taps Continue. Nothing is
+  written that this run's own play did not write; a loss costs at most the
+  30 s between autosaves. Each reopen is logged.
+- Output: `docs/look/storyrun/<layout>/run.log` (each main-quest step with
+  game time and wall time) and a shot of the title, every turn-in, every
+  quest that completes without a turn-in, the first death, and the ending.
+  Exit 0 at the ending card, 1 naming the step where it stuck, 2 at the cap.
+
+## Results
+
+Run 5 (fresh saves, 22:09, HEAD 12566b7 and later bot fixes; resumed
+from the run's own save after each browser loss and two driver restarts):
+
+- phone: mq01 to mq07 done by real input in 26 min wall (title, sail-in,
+  scuttlers, boat, Lighthouse Rock, Rustjaw won first try, low-tide wreck,
+  lamp, ghost nets, the dive to the Dry Deep). One death and restart early
+  (raid at the camp, "Get back up" tapped). In mq08 (Three Lanterns): the
+  Deep floor around the Shell Dunes and Glasswater lanterns (findings 1
+  and 9).
+- desktop: mq01 to mq06 in 23 min wall, same beats by keyboard and mouse;
+  mq07's dive drowned once at Halo Atoll, then on.
+- Neither reached the ending card yet. The lab got past mq09 (Scuttle,
+  boarded by input: 1 death in 3 tries at skill 0.6, won the third in
+  31 s with 219/386 HP) and mq10 (Maw, won first try in 60 s, 23 rolls of
+  42 warnings) from forged saves; mq11 stuck on the Deep floor near the
+  forge and on Emberpeak's landing props, mq12 and mq13 are untried.
+- Run 4 (20:55) reached mq08 on both layouts and stuck in the Glasswater
+  gorge (finding 1); its shots are not kept.
+
+## Findings
+
+Each place the run stuck or a player would; owner lanes: C camera, physics,
+traversal, site geometry; F2 src/sim/combat, systems.ts, input.ts; U2 src/ui;
+L src/game/life; V src/render; A src/render/models.
+
+### 1. Wedged mid-fall in the Dry Deep (C: physics, terrain)
+
+- Step: mq08_beacons (Three Lanterns), on the way to the Glasswater and
+  Shell Dunes lanterns.
+- What happened: in the narrow crevices of the Deep floor the hero stops
+  in mid-air, velocity -40 m/s down, not grounded, not moving. Jump, roll
+  and the stick do nothing; the HUD shows no way out. Reloading the page
+  frees it (the hero comes back grounded on the same spot). Seen in the
+  phone run at -114,-225,-10 (falls) and in a lab at 24,-212,134 and
+  22,-212,138 (dunes), twice in a row in the same crevice field.
+- Shots: `findings/deep-falls-wedged-phone.jpg`,
+  `findings/deep-crevice-wedged.jpg`.
+- A real player would be softlocked until they reload. Owner C.
+
+### 2. No boat at the Port Barnacle quay at low tide on phone (U2, F2)
+
+- Step: any boat leg that starts at Port Barnacle, e.g. after dying there
+  (lane F2 saw the bot whistle forever there).
+- What happened: at low tide the jetty end stands 5.4 m over the water;
+  `systems.whistle` wants you within 4 m of the water, so the whistle says
+  "The Sandpiper can't reach you here. Find open water." In the water the
+  phone HUD hides the whistle button unless you own the manta whistle
+  (`hud.ts`, the `av.add('whistle')` line), and once you do, a whistle in
+  the water calls Skimmer instead. The phone player's only way is to drop
+  off the jetty onto the sand the ebb has bared and whistle there; nothing
+  says so. Desktop X works in the water.
+- Shot: `findings/port-jetty-low-tide.jpg`.
+- Fixed in the bot (whistles only from the water's edge, walks off the
+  jetty). Game bug for a real phone player. Owners U2 (button) or F2
+  (whistle range on a quay).
+
+### 3. The Twin Palms zipline offers no prompt from the lookout (C)
+
+- Step: any route from the lookout down to the camp.
+- What happened: `zip_palms` sits at y 15 on the ground under the
+  lookout deck while its cable starts on the deck (21.7); standing on the
+  deck there is no prompt. The bot logs `no prompt at the start of zip the
+  lookout -> Driftwood Isle` and walks down instead.
+- Owner C (traversal content, ways).
+
+### 4. The boat runs aground on straight sea lanes at low tide (C)
+
+- Step: mq05 / mq06 sailing from Lighthouse Rock to Halo Atoll.
+- What happened: the sea lanes in `ways.ts` are straight landing to
+  landing and cross shoals that dry at low tide; the Sandpiper grounds and
+  the player has to wade out and whistle her off. The bot does this; a
+  player sailing by the quest marker meets the same shoals.
+- Owner C.
+
+### 5. `ways.route()` has no way onto built decks (C)
+
+- `route()` returns no legs when the target is on a built deck over
+  walkable ground (the lookout, the lighthouse gallery): it tests the
+  ground under the deck. The bot adds the stair climb itself.
+- Owner C.
+
+### 6. Desktop swimming down needs the mouse (F2)
+
+- There is no key to dive while swimming on desktop (phone has the down
+  button); you look down with the mouse and swim forward. The bot does
+  that under pointer lock. Owner F2 (`input.ts`) if a key is wanted.
+
+### 7. The route graph walks through Maelstrom Keep's wall (C)
+
+- Step: mq11_ember, leaving the Keep for Brakka.
+- `ways.ts` joins the Keep (140,-145) straight to the Keep Riser's foot
+  (110.5,-135.6); the line crosses the curtain wall (r 20.5). The only
+  way out is the south-west gate by the quay. The bot goes by the gate and
+  round the wall at r 25. Owner C.
+
+### 8. Riser pairs missing in the route graph (C)
+
+- `riser_falls` has an out spot and no foot; `riser_throne` has a foot
+  and no out. Nothing can be routed up from Glasswater Falls, which is
+  where the gorge of finding 1 is. Owner C.
+
+### 9. Pits on the Dry Deep floor (C)
+
+- Step: mq11_ember, from Brakka's forge toward the Forge Riser.
+- Near 153,-211,34 the hero drops into a pit whose walls the height map
+  calls climbable (under 50 degrees in 2 m cells) but the body cannot
+  climb; a bone hound stands on the rim. Together with finding 1 the Deep
+  floor's collision is rougher than `terrain.lowerAt` says. Owner C.
+
+### 10. Browsers are closed under every lane (tooling)
+
+- Every few minutes all agent-browser sessions on the machine go to
+  about:blank at the same moment. The run now keeps its own daemon
+  namespace and carries its save across; each reopen is in the log.

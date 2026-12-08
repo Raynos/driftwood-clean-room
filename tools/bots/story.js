@@ -528,7 +528,7 @@
     IN.release();
     if (!deadT) { SR.deaths++; say(`DIED (${SR.deaths}) at L${pr.sheet.level} in ${S.place ? S.place.id : '?'}`); if (SR.deaths === 1) shoot('death-1'); }
     deadT += TICK;
-    if (deadT > 2.5 && (!SR.shotReq || deadT > 4.4)) { // the card waits 6 s before it gets you up itself
+    if (deadT > 2.5 && (!SR.shotReq || deadT > 5.4)) { // the card waits 6 s before it gets you up itself
       const b = document.querySelector('.dead .btn');
       if (!SR.tappedUp) { SR.tappedUp = true; say(LAYOUT === 'desktop' ? 'pressed Enter on the death card' : 'tapped "' + (b ? b.textContent : '?') + '" on the death card'); }
       if (LAYOUT === 'desktop') IN.key('Enter'); else if (b) IN.click(b);

@@ -120,6 +120,9 @@ while :; do
   NOW=$(date +%s)
   if [ $((NOW - T0)) -gt $((CAP * 60)) ]; then say "CAP: $CAP minutes ran out at $(abv "__sr.step") ($(abv "__sr.state"))"; shot cap; RC=2; break; fi
   ST=$(abv "window.__sr?JSON.stringify({n:__sr.log.length,shot:__sr.shotReq,end:__sr.ending,done:__sr.done,stuck:__sr.stuck}):'none'")
+  # a shot asked for is taken before anything else (the death card gets you up by itself after 6 s)
+  REQ0=$(printf '%s' "$ST" | sed -n 's/.*\\"shot\\":\\"\([^\\]*\)\\".*/\1/p')
+  if [ -n "$REQ0" ]; then shot "$REQ0"; abv "__sr.shotReq=null; 1" >/dev/null; fi
   # copy the game's own autosave and the player's tally out of the browser every ~15 s
   if [ $((NOW - SAVED)) -ge 15 ] && [ "$ST" != '"none"' ] && [ -n "$ST" ]; then
     SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,wedges:__sr.R.wedges,badWhistle:__sr.R.badWhistle})])")
