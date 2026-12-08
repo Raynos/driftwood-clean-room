@@ -17,6 +17,7 @@ import { calmWorld, lowTide, makeSim, type Sim } from './testkit';
 import { resetEnemyIds, type Enemy } from './enemy';
 import { MOLTEN_TRAIL, applyAffix } from './affix';
 import type { SlotDef } from './types';
+import type { BossBase } from './bosses';
 
 /** driftSword combo from src/game/actions.ts: windup, active, active+recover (rest), range, arc, power, knock, lunge */
 const COMBO = [
@@ -42,7 +43,7 @@ export interface FightOpts {
   ashore?: boolean;
   /** give up after (s) */
   maxT?: number;
-  /** a boss in its lair instead of a camp (the hero starts 8 m off; adds it calls are fought too) */
+  /** a boss in its lair instead of a camp (the hero starts 8 m off; adds it calls are fought too; a fall wipes the fight) */
   lair?: { x: number; y: number; z: number; swim?: boolean; lowTide?: boolean; opts?: SpawnOpts };
   /** coconuts in the pack: one is eaten below 35% health and heals 40% */
   heals?: number;
@@ -232,7 +233,19 @@ export function fight(o: FightOpts): FightResult | null {
     if (o.trace === 'threats') for (const f of foes) if (f.ai === 'windup' || f.ai === 'attack') console.log(`  t${s.t.toFixed(2)} ${f.ai} atkT${f.atkT.toFixed(2)} d${f.pos.distanceTo(P.pos).toFixed(1)} dy${(f.pos.y - P.pos.y).toFixed(1)} th[${s.combat.threats.map((t) => t.lands.toFixed(2)).join(',')}] spd${f.speedMul}`);
     if (o.trace && ++frame % 60 === 0) console.log(`t${(s.t - t0).toFixed(0)} P(${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}) hp${(P.hp / max * 100).toFixed(0)} ` + foes.filter((f) => f.alive).map((f) => `${f.ai}${f.aggro ? '!' : ''}(${f.pos.x.toFixed(1)},${f.pos.y.toFixed(1)},${f.pos.z.toFixed(1)})`).join(' '));
     // hits taken this frame: a hit that would kill counts a death and the hero gets up at full
-    if (P.hp <= 0) { deaths++; P.hp = max; }
+    if (P.hp <= 0) {
+      deaths++; P.hp = max;
+      // a boss is fought as the game has it: the hero's fall wipes the fight (the boss whole again, its adds
+      // and its arena gone), and the hero comes back with a fresh three coconuts and starts over
+      if (L && foes[0].script) {
+        (foes[0].script as BossBase).wipe(foes[0]);
+        P.pos.copy(at); P.mode = swim ? 'swim' : 'ground'; P.submerged = swim; P.vel.set(0, 0, 0);
+        heals = o.heals ?? 0; rollT = -1; strikeAt = -1; activeEnd = -1; swat = -1; holdFrom = -1; airT = 0; rooted = 0;
+        decided.clear();
+        s.step(1.5, dt);
+        continue;
+      }
+    }
     if (heals > 0 && P.hp < max * 0.35) { heals--; P.hp = Math.min(max, P.hp + max * 0.4); }
     if (P.hp < hpSeen) low = Math.min(low, Math.max(0, P.hp) / max);
     hpSeen = P.hp;

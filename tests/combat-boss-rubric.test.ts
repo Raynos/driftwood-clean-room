@@ -91,26 +91,29 @@ describe('boss rubric', () => {
 });
 
 // Beatable on a phone, by the fair-fight bot (rolls on a tell with probability `skill`, walks out of fire it reads,
-// eats a coconut under 35%, three to a fight), in the boss's own lair, seeds 1-6:
-//   a 0.6 player at the boss's level dies at most once; a 0.4 player at most three times, and does die;
-//   a 0.6 player one level under pays a death or two (at most three in one fight).
+// eats a coconut under 35%), in the boss's own lair, seeds 1-6. A fall wipes the fight as in the game: the boss is
+// whole again and the hero starts over with three coconuts. Deaths before the win:
+//   a 0.6 player at the boss's level: at most one; a 0.4 player: at most three, and it is a fight (brought under
+//   a third of health in most tries); a 0.6 player one level under: a death or two at most on average.
 describe('the bosses are beatable by a fair player', () => {
   for (const l of LAIRS) {
     it(`${l.id} at L${l.level}`, () => {
       const y = l.y(makeSim());
       const lair = { x: l.x, y, z: l.z, swim: l.swim, lowTide: l.tide, opts: l.opts };
       const run = (level: number, skill: number) => [1, 2, 3, 4, 5, 6].map((seed) => {
-        const r = fight({ defId: l.id, level, skill, seed, lair: lair as never, heals: 3, maxT: 400 });
+        const r = fight({ defId: l.id, level, skill, seed, lair: lair as never, heals: 3, maxT: 900 });
         expect(r?.won, `${l.id} L${level} skill ${skill} seed ${seed} wins`).toBe(true);
-        return r!.deaths;
+        return r!;
       });
-      const at6 = run(l.level, 0.6), at4 = run(l.level, 0.4), under = run(l.level - 1, 0.6);
+      const deaths = (rs: { deaths: number }[]) => rs.map((r) => r.deaths);
+      const at6 = deaths(run(l.level, 0.6)), r4 = run(l.level, 0.4), at4 = deaths(r4), under = deaths(run(l.level - 1, 0.6));
       expect(Math.max(...at6), `0.6 at level: ${at6}`).toBeLessThanOrEqual(1);
       expect(Math.max(...at4), `0.4 at level: ${at4}`).toBeLessThanOrEqual(3);
-      expect(at4.reduce((a, b) => a + b), `0.4 at level is not a walkover: ${at4}`).toBeGreaterThan(0);
+      const close = r4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length;
+      expect(close, `0.4 at level is a fight: lows ${r4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(4);
       expect(under.reduce((a, b) => a + b) / under.length, `0.6 one under: ${under}`).toBeLessThanOrEqual(2);
       expect(Math.max(...under), `0.6 one under: ${under}`).toBeLessThanOrEqual(3);
-    }, 60_000);
+    }, 90_000);
   }
 });
 
