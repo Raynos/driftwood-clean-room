@@ -525,6 +525,29 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | boss  | as boards, 2 iron bands, a  | .46 tall, front staves .34-  |
 |       | mast, 4 barnacle clusters;  | .46 of it; near 11k tris,    |
 |       | plated claw, tusks, bell    | phone 6.2k drawn             |
+| 4c    | `creatureKit.dome(prof,     | `at(az, v, lift)` gives the  |
+| kit   | warp)`: a body turned on a  | place and facing for a part  |
+|       | wheel; `paintedEye()`: rim, | laid on it; eye light on the |
+|       | iris, pupil, two lights     | viewer's left                |
+| 4c    | `bake.ts` weld key is exact | half a mm a step, 16 m each  |
+| bake  | (the hash welded a point to | way; a smooth dome bakes     |
+|       | its mirror through the axis)| with no bright patches       |
+| 4c    | `jelly.ts` `blob()`: dome   | R .56, H .74; near 4.2k      |
+| soft  | on a scalloped skirt, cap   | tris, phone 2.2k drawn;      |
+|       | in drips, 5 fins on a slant,| bones + `top`, `crest`,      |
+|       | painted face, gloss, bubbles| `lobe`                       |
+| 4c    | blob states: `small` (a     | flung .5 s, trembles .7 s    |
+| soft  | teardrop droplet, no fins), | before 3.5 s (the sim's      |
+|       | `merged` (two lobes into    | MERGE_T); lobes join in .6 s |
+|       | one)                        | and ring 1.1 s               |
+| 4c    | `jelly.ts` `jelly()`: bell  | lantern R .6, abyss 1.0,     |
+| soft  | with frilled rim and        | wisp .38; near 4.0-7.0k      |
+|       | underside, collar, 4 ribbon | tris, phone 2.5-4.0k drawn;  |
+|       | arms, 5 bead tentacles      | bones + `rim`, `eyes`,       |
+|       |                             | `a0-3`, `b0-3`               |
+| 4c    | jelly states: the strike of | rim x1.2, glow .42 in its    |
+| soft  | an attack flares the rim    | own colour; `sp` 'blink' to  |
+|       | and lights its edge         | 5% wide at .35 s; 'fade'     |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

@@ -172,7 +172,9 @@ export class BakeJob {
     const group = new Uint32Array(nv), seen = new Map<number, number>();
     let ng = 0;
     for (let i = 0; i < nv; i++) {
-      const key = (Math.round(P[i * 3] * 2000) * 73856093) ^ (Math.round(P[i * 3 + 1] * 2000) * 19349663) ^ (Math.round(P[i * 3 + 2] * 2000) * 83492791);
+      // an exact key (half a millimetre a step, 16 m each way): a hashed one welded a point to its mirror through the
+      // middle on a body of revolution, which read as a hard edge and painted bright patches on a smooth dome
+      const key = (Math.round(P[i * 3] * 2000) + 32768) + (Math.round(P[i * 3 + 1] * 2000) + 32768) * 65536 + (Math.round(P[i * 3 + 2] * 2000) + 32768) * 4294967296;
       let g = seen.get(key);
       if (g === undefined) { g = ng++; seen.set(key, g); }
       group[i] = g;

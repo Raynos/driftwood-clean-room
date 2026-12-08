@@ -7,6 +7,8 @@ import { pageTier } from '../tier';
 import { charMaterial, faceUniforms, outlineMaterial } from './charMaterial';
 import { BakeJob, bakeLater } from './bake';
 import { creatureAtlas } from './creaturePaint';
+import { lerp, type FormOpts, type Sculpt, type Skin } from './sculpt';
+import type { CreatureInput } from './creatures';
 
 export type Lod = 'near' | 'far' | 'hull';
 
@@ -67,4 +69,79 @@ export const toward = (x: number, to: number, rate: number, dt: number): number 
 export function hot(hex: number | THREE.Color, k = 1): THREE.Color {
   const c = new THREE.Color(hex);
   return c.multiplyScalar(1 + k);
+}
+
+/** where an attack is: -1 wound up, +1 struck, back to 0 */
+export function drive(s: CreatureInput): number {
+  if (!s.atk) return 0;
+  if (s.atkPhase === 0) return -easeOut(s.atkU);
+  if (s.atkPhase === 1) return -1 + 2 * ease(sat(s.atkU * 1.6));
+  return 1 - ease(s.atkU);
+}
+
+/** an elite's state as a rim of light: a ward is a cool rim that breathes, a frenzy a hot one that beats */
+export function affixGlow(glow: THREE.Vector4, s: CreatureInput): boolean {
+  if (s.dead >= 0) { glow.w = 0; return false; }
+  if (s.ward) { glow.set(0.4, 0.85, 1.0, 0.55 + 0.2 * Math.sin(s.time * 3)); return true; }
+  if (s.frenzy) { glow.set(1.0, 0.22, 0.08, 0.65 + 0.35 * Math.sin(s.time * 14)); return true; }
+  glow.w = 0;
+  return false;
+}
+
+export interface Surf { p: THREE.Vector3; n: THREE.Vector3 }
+export interface Dome {
+  /** the point at `az` round (0 the front, toward +x) and `v` along the profile, lifted off the surface, and the way it faces */
+  at(az: number, v: number, lift?: number): Surf;
+  /** lay the surface (or a band of it, v0..v1) into a sculpt */
+  add(S: Sculpt, seg: number, rows: number, o: FormOpts, v0?: number, v1?: number): void;
+}
+/**
+ * A body turned on a wheel: `prof(v)` gives [radius, height] from its top (v 0) down and round to its foot or
+ * the middle of its underside (v 1); `warp` may push each point (a frilled rim, a scalloped skirt). Parts laid
+ * on it (eyes, veins, fins) ask `at` for their place.
+ */
+export function dome(prof: (v: number) => [number, number], warp?: (az: number, v: number, p: THREE.Vector3) => void): Dome {
+  const raw = (az: number, v: number, out: THREE.Vector3): THREE.Vector3 => {
+    const [r, y] = prof(v);
+    out.set(Math.sin(az) * Math.max(1e-4, r), y, Math.cos(az) * Math.max(1e-4, r));
+    if (warp) warp(az, v, out);
+    return out;
+  };
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+  return {
+    at(az, v, lift = 0) {
+      const e = 0.006;
+      raw(az, Math.min(1, v + e), a); raw(az, Math.max(0, v - e), b); raw(az + e * 3, v, c); raw(az - e * 3, v, d);
+      const n = a.sub(b).cross(c.sub(d)).normalize().clone();
+      return { p: raw(az, v, new THREE.Vector3()).addScaledVector(n, lift), n };
+    },
+    add(S, seg, rows, o, v0 = 0, v1 = 1) { S.grid(rows, seg, (u, v, out) => { raw(u * Math.PI * 2, lerp(v0, v1, v), out); }, o); },
+  };
+}
+
+export interface EyeLook {
+  /** half width and half height (m) */
+  w: number; h: number;
+  rim: number | THREE.Color; iris: number | THREE.Color;
+  /** the iris low down (paler), the pupil */
+  low?: number | THREE.Color; pupil?: number | THREE.Color;
+  skin?: Skin;
+  /** turned about the way it faces (an angry slant) */
+  tilt?: number;
+  /** which side the big light sits (+1 toward +x; the default -1 is the viewer's left) */
+  light?: number;
+}
+/** An anime eye painted on a surface in layers: a dark rim, the iris (paler low down), the pupil, two lights. */
+export function paintedEye(S: Sculpt, at: Surf, e: EyeLook, lights = true): void {
+  const t = Math.min(e.w, e.h) * 0.3, ls = e.light ?? -1;
+  const layer = (k: number): THREE.Matrix4 => frame(at.p.clone().addScaledVector(at.n, -t * 0.55 + k * t * 0.2), at.n, e.tilt ?? 0);
+  const o = (col: FormOpts['col'], k: number): FormOpts & { v1: number } => ({ col, skin: e.skin, m: layer(k), v1: 0.5 });
+  S.ball([0, 0, 0], [e.w, t, e.h], S.n(12, 7), 3, o(e.rim, 0));
+  const low = e.low ?? e.iris;
+  S.ball([0, 0, e.h * 0.03], [e.w * 0.8, t, e.h * 0.83], S.n(12, 7), 3, o((p) => (p.z > e.h * 0.22 ? low : e.iris), 1));
+  if (e.pupil !== undefined) S.ball([0, 0, -e.h * 0.04], [e.w * 0.5, t, e.h * 0.52], S.n(8, 5), 2, o(e.pupil, 2));
+  if (lights) {
+    S.ball([e.w * 0.3 * ls, 0, -e.h * 0.42], [e.w * 0.33, t, e.h * 0.25], 6, 2, o(hot(0xffffff, 0.12), 3));
+    S.ball([-e.w * 0.3 * ls, 0, e.h * 0.42], [e.w * 0.15, t, e.h * 0.11], 5, 2, o(hot(0xffffff, 0.12), 3));
+  }
 }

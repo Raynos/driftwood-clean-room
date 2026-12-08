@@ -43,7 +43,10 @@ function creature(arch: string, look: string, scale = 1): Stand | null {
   c.root.scale.setScalar(scale);
   const input = { ...CIN };
   const bs = c.rig.geometry.boundingSphere;
-  return { root: c.root, height: c.height * scale, width: (bs ? (bs.radius + Math.hypot(bs.center.x, bs.center.z) * 0.6) * 2 : c.height) * scale, input, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
+  // what hangs under its own origin (a jellyfish) stands that far over the disc
+  const lowY = new THREE.Box3().setFromBufferAttribute(c.rig.geometry.attributes.position as THREE.BufferAttribute).min.y, lift = lowY < -0.1 ? (0.1 - lowY) * scale : 0;
+  c.root.position.y = lift;
+  return { root: c.root, height: c.height * scale + lift, width: (c.span ?? (bs ? (bs.radius + Math.hypot(bs.center.x, bs.center.z) * 0.6) * 2 : c.height * 1.5)) * scale, input, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
 }
 
 function names(set: string): string[] {

@@ -8,6 +8,7 @@ import { Rig, RigBuilder } from '../rig';
 import { glowc } from './flora';
 import { LOOK_NEW } from '../look';
 import { crab } from './crab';
+import { blob, jelly } from './jelly';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -36,6 +37,8 @@ export interface CreatureInput {
   flip?: boolean;
   /** an elite's ward is up; a frenzied elite has turned */
   ward?: boolean; frenzy?: boolean;
+  /** a blob's droplet; a blob that two droplets ran back into */
+  small?: boolean; merged?: boolean;
   time: number;
 }
 
@@ -45,6 +48,8 @@ export interface Creature {
   /** approximate top of the model at scale 1, for name plates */
   height: number;
   update(dt: number, s: CreatureInput): void;
+  /** how wide it stands, where its rest geometry does not say (a part kept folded away): the lineup frames by it */
+  span?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -174,7 +179,7 @@ function crabOld(lookKey: string, rare: boolean): Creature {
 // =====================================================================================
 // blob
 // =====================================================================================
-function blob(lookKey: string, rare: boolean): Creature {
+function blobOld(lookKey: string, rare: boolean): Creature {
   const rig = cached(`blob:${lookKey}:${rare}`, () => {
     const rb = new RigBuilder();
     rb.bone('root', null).bone('body', 'root', 0, 0, 0).bone('eyes', 'body', 0, 0.42, 0.42);
@@ -386,7 +391,7 @@ function fish(lookKey: string, rare: boolean): Creature {
 // =====================================================================================
 // jelly
 // =====================================================================================
-function jelly(lookKey: string, rare: boolean): Creature {
+function jellyOld(lookKey: string, rare: boolean): Creature {
   const wisp = lookKey === 'wisp';
   const P = rare ? { a: 0xffe07a, b: 0xff8ad8, g: 0xfff0a0 } : lookKey === 'abyss' ? { a: 0x4a2a8a, b: 0x2a1a5a, g: 0xc070ff } : wisp ? { a: 0xbfe8ff, b: 0x6fa8e0, g: 0xdff6ff } : { a: 0xff9a8a, b: 0xff6aa0, g: 0xffd88a };
   const R = lookKey === 'abyss' ? 1.0 : 0.6, NT = wisp ? 0 : 5;
@@ -557,10 +562,10 @@ function beast(lookKey: string, rare: boolean): Creature {
 export function makeCreature(archetype: string, look: string, rare: boolean): Creature | null {
   switch (archetype) {
     case 'crab': return LOOK_NEW ? crab(look, rare) : crabOld(look, rare);
-    case 'blob': return blob(look, rare);
+    case 'blob': return LOOK_NEW ? blob(look, rare) : blobOld(look, rare);
     case 'flyer': return flyer(look, rare);
     case 'fish': return fish(look, rare);
-    case 'jelly': return jelly(look, rare);
+    case 'jelly': return LOOK_NEW ? jelly(look, rare) : jellyOld(look, rare);
     case 'plant': return plant(look, rare);
     case 'beast': return beast(look, rare);
     default: return null;
