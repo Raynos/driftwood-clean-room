@@ -133,8 +133,8 @@ with what stands in it, the wash and the Maelstrom's bowl
 |      | from over the sea            | deeper, 1.4 wide at its foot |
 | 11.9 | pairs in `docs/look/sea/r4`  | 6 frames, d and p, by target |
 
-Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, turf lips
-and shore boulders (`tools/blender/sets/cliffs.py`,
+Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, their
+turf rims and the shore boulders (`tools/blender/sets/cliffs.py`,
 `src/render/cliffRocks.ts`). §4.2, §4.3, §5.4-5.7, §5.13 and §11.9
 read whole. The grade, lights, fog and the land's own paint are not
 this lane's (§11.9 rule 2): rock form, its bake and where it stands.
@@ -142,22 +142,27 @@ this lane's (§11.9 rule 2): rock form, its bake and where it stands.
 | §    | API                          | Starting values              |
 |------|------------------------------|------------------------------|
 | 4.2  | none: no relief in a shader; | kit rock baked near white,   |
-|      | planes are geometry, no tile | tinted to the land's stone   |
-| 4.3  | chamfered arrises flagged in | chamfer .11-.18 m desktop,   |
+|      | plane changes painted in the | tinted to the land's stone;  |
+|      | vertex colour by compass     | three tones: .76, .89, 1     |
+| 4.3  | chamfered arrises flagged in | chamfer .11-.2 m desktop,    |
 |      | the bake (a lit edge)        | none on the phone or far     |
-| 5.4  | courses step back up a face; | a course 3-6.2 m (10.4 m of  |
-|      | the land's ledges stay V's   | columns), 1.7 m proud on top |
-| 5.5  | none: nothing is cut into    | rock stands on the land,     |
-|      | the heightfield              | no collider, faces over 50°  |
+| 5.4  | each run in two beds, the    | bed at .5-.62 of 8 m, upper  |
+|      | upper set back: one ledge    | bed back .5-.9 m; a course   |
+|      | line along a face            | 8.4 m (10.4 m of columns)    |
+| 5.5  | none: nothing is cut into    | rock stands on the land, no  |
+|      | the heightfield              | collider, faces over 51°     |
 | 5.6  | `cliffPlan()`: fall lines    | seed slope 1.22, rise 2.6 m, |
-|      | foot to brow, tallest first  | runs 8 m then 4.5 m in gaps  |
-| 5.7  | hulls with battered sides, a | 4-5 buttresses a run; 250-   |
-|      | kink, a tilted pale top      | 370 tris, 50-100 phone       |
-| 5.13 | real cliff meshes over 60°:  | far level 28-81 tris past    |
-|      | `[near, far]` draw range in  | 80 m (60 m phone); one draw  |
-|      | one mesh an island           | an island, no shadow         |
+|      | foot to brow, tallest first; | runs 8 m then 4.5 m in gaps; |
+|      | a run lies back on its face  | lean to 45°, wall .3 m proud |
+| 5.7  | two broad buttresses and a   | 110-260 tris a run, 50-110   |
+|      | folded wall behind a run;    | phone; plates 6 by 4.5 m on  |
+|      | plates on 40-50° scarps      | painted stone, under .5 m    |
+| 5.13 | real cliff meshes over 60°:  | far level 30-90 tris past    |
+|      | `[near, rim, far]` ranges in | 80 m (60 m phone); one draw  |
+|      | one mesh an island; scale 3  | an island, no shadow; rim a  |
+|      | on Emberpeak, 2 on Mossback  | strip on the 45° contour     |
 | 11.9 | `tools/media/shoot.mjs`,     | both tiers beside the target |
-|      | golden lenses and close-ups  | in `docs/look/cliffs/r1/`    |
+|      | golden lenses and close-ups  | in `docs/look/cliffs/r2/`    |
 
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,

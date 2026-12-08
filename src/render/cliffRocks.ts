@@ -1,12 +1,13 @@
 // The island cliffs (lane K3; tools/blender/sets/cliffs.py; bible §5.6, §5.7, §5.13): runs of chiselled buttresses
 // laid over the faces of the land too steep to walk, in courses that step back up the face (the bed above
-// stands on the ledge of the bed below), turf lips where a brow meets turf, and the big boulders of the shore.
+// stands on the ledge of the bed below), fracture plates on the scarps under them, a rim of turf hanging over
+// every brow, and the big boulders of the shore.
 //
 // The plan is pure: placements from the ground function alone. The rock on a face is drawn here, in one mesh
 // an island that holds two levels of detail, [near | far], and draws one of them by its distance from
-// the lens (a far piece is three or four plain hulls of the same outline); it casts no shadow, standing in the
-// face's own. It has no collider: every piece stands on ground over 50 degrees (the walk limit), its nose at
-// the face's foot, clear of every trail. The shore's boulders do collide: the island sites lay them
+// the lens (a far piece is two to four plain hulls of the same outline); it casts no shadow, standing in the
+// face's own. It has no collider: every run stands on ground over 50 degrees (the walk limit), its nose at
+// the face's foot, clear of every trail; a scarp's plates lie on walked ground, under half a metre proud. The shore's boulders do collide: the island sites lay them
 // (`shoreRocks`, through Site.piece with a shadow proxy).
 import * as THREE from 'three';
 import { T } from './geo';
@@ -18,8 +19,8 @@ import { ISLES, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 
 type G = (x: number, z: number) => number;
-/** a kit piece laid on a cliff: `far` is the piece drawn in its place past the near range (none: not drawn there) */
-export interface CliffPlace { name: string; far?: string; m: THREE.Matrix4; tint: number; x: number; z: number }
+/** a kit piece laid on a cliff: `far` is the piece drawn in its place past the near range */
+export interface CliffPlace { name: string; far: string; m: THREE.Matrix4; tint: number; x: number; z: number }
 
 const hash = (a: number, b: number, c: number): number => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -29,31 +30,55 @@ interface IsleCliffs {
   reach: number;
   /** the stone, as the land's own faces are painted (render/terrainMesh.ts): the kit rock is baked near white */
   rock: number[];
-  /** the turf at a brow, where the land's own colour is not asked */
-  turf: number[];
+  /** the island whose mesh this one's rock is drawn in (its own, if none) */
+  mesh?: IsleId;
   /** tall sheer faces stand in columns */
   columns?: boolean;
+  /** every face stands in columns, in short runs: a reef's teeth are blades */
+  blades?: boolean;
   /** a spot no rock is laid on (a built wall, a quay) */
   keep?: (x: number, z: number) => boolean;
+  /** its scarps of 40 to 50 degrees are laid with fracture plates where the land is painted stone: where a face's normal.y is under this (the isle's line in render/terrainMesh.ts) */
+  scarps?: number;
+  /** how many times the kit's size the runs are laid at (a mountain's flank: 3) */
+  scale?: number;
+  /** how far the top course may stand over its brow, m: a crown of fins */
+  crown?: number;
+  /** discs no run comes near, [x, z, r]: a ledge to land on, a marked way up */
+  avoid?: [number, number, number][];
   /** a brow that carries no turf (paving, bare rock) */
   bare?: (x: number, z: number, y: number) => boolean;
 }
 
+/** the way up Emberpeak, as discs: the landing, the lantern path, the four vent ledges, the summit shrine */
+const EMBER_WAY: [number, number, number][] = [[150, 22, 14], [169, 24, 9], [180, 19, 9], [188, 9, 9], [192.8, 1, 9], [213, 5, 12]];
+{
+  const way: [number, number][] = [[150, 22], [160, 20], [168, 15], [176, 12], [183, 14], [189, 9], [194, 3], [199, 6]];
+  for (let i = 0; i < way.length - 1; i++) for (let k = 0; k < 3; k++) EMBER_WAY.push([way[i][0] + ((way[i + 1][0] - way[i][0]) * k) / 3, way[i][1] + ((way[i + 1][1] - way[i][1]) * k) / 3, 7]);
+}
+
 const CLIFFS: IsleCliffs[] = [
   // Driftwood Isle: warm sandstone under the camp's hill and the lookout
-  { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], turf: [0x94c652, 0x86be50] },
+  { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6 },
   // Lighthouse Rock: pale limestone in tall columns
-  { id: 'lighthouse', reach: 48, rock: [0xf6f0e2, 0xece4d4, 0xe2dac8, 0xf2ecdc], turf: [0xa4c858, 0xb4cc5c], columns: true },
+  { id: 'lighthouse', reach: 48, rock: [0xf6f0e2, 0xece4d4, 0xe2dac8, 0xf2ecdc], columns: true, scarps: 0.65 },
   // Port Barnacle: tan sandstone on the headland and under the town; the quay's own dressed wall is left alone,
   // and a brow inside the town is paved
-  { id: 'port', reach: 78, rock: [0xe6c09a, 0xdcb48e, 0xd0a680, 0xe0b890], turf: [0x7cba50, 0x6eb450],
+  { id: 'port', reach: 78, rock: [0xe6c09a, 0xdcb48e, 0xd0a680, 0xe0b890], scarps: 0.8,
     keep: (x, z) => !(Math.abs(x) < 30 && z > -192) && !(Math.abs(x) < 7 && z > -220 && z < -200),
     bare: (x, z, y) => y < 12 || (Math.abs(x) < 34 && z > -236 && z < -196) },
+  // Emberpeak: dark basalt in great fins, three times the kit's size, standing over the brows as a broken crown;
+  // the pilgrims' way up the west flank (its lanterns, the vents' ledges, the molten seam) and the shrine are left bare
+  { id: 'ember', reach: 84, rock: [0xa07c78, 0x906e74, 0xac8872, 0x96747c], columns: true, scale: 3, crown: 4, avoid: EMBER_WAY },
+  // Wrecker's Teeth: the reef's teeth are dark slate blades; the Marigold's berth is left bare
+  { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, avoid: [[-172, 52, 16]], mesh: 'driftwood' },
+  // Mossback Isle: its two peaks are grey blades, twice the kit's size; the ruins' terrace and the landing are left bare
+  { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, avoid: [[4, 205, 17], [-3, 172, 12]] },
 ];
 
 /** the slope under which a face is walked (tan 50 degrees) and the least a face rises to be dressed */
 const WALK = 1.19, MIN_RISE = 2.6;
-const W = 8, H_CLIFF = 6, H_PILLAR = 10.4, COURSE = 6.2;
+const W = 8, H_CLIFF = 8, H_PILLAR = 10.4, COURSE = 8.4;
 
 const trailPts: [number, number][] = [];
 for (const t of TRAILS) for (let i = 0; i < t.pts.length - 1; i++) {
@@ -63,16 +88,17 @@ for (const t of TRAILS) for (let i = 0; i < t.pts.length - 1; i++) {
 const nearTrail = (x: number, z: number, r: number): boolean => trailPts.some(([tx, tz]) => (tx - x) * (tx - x) + (tz - z) * (tz - z) < r * r);
 
 const FOOT = new THREE.Vector3();
-interface Column { short?: boolean; fx: number; fz: number; bx: number; bz: number; ux: number; uz: number; rise: number; run: number; mx: number; mz: number }
+interface Column { short?: boolean; fy: number; fx: number; fz: number; bx: number; bz: number; ux: number; uz: number; rise: number; run: number; mx: number; mz: number }
 
 /**
  * The rock for one island's steep faces. A column is a fall line from a face's foot to its brow; columns are
- * taken tallest first, about one module apart, and each carries one course of buttresses per 6 m of rise (10 m
+ * taken tallest first, about one module apart, and each carries one course of buttresses per 8 m of rise (10 m
  * of columns on a sheer face), every course set on the land at its own height, leaned back to the slope it
- * stands on and shifted along the face so no joint runs from foot to brow. A brow that meets turf gets lips.
+ * stands on and shifted along the face so no joint runs from foot to brow.
  */
-export function cliffPlan(g: G, isle: IsleCliffs, turf?: (x: number, z: number, y: number) => number): CliffPlace[] {
-  const I = ISLES[isle.id], step = 1.6;
+export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
+  const I = ISLES[isle.id], step = 1.6, S = isle.scale ?? 1;
+  const avoided = (x: number, z: number): boolean => !!isle.avoid && isle.avoid.some(([ax, az, r]) => (ax - x) * (ax - x) + (az - z) * (az - z) < r * r);
   const grad = (x: number, z: number): [number, number, number] => { const dx = (g(x + 1, z) - g(x - 1, z)) / 2, dz = (g(x, z + 1) - g(x, z - 1)) / 2; return [Math.hypot(dx, dz), dx, dz]; };
   const cols: Column[] = [];
   const n = Math.ceil(isle.reach / step);
@@ -83,98 +109,224 @@ export function cliffPlan(g: G, isle: IsleCliffs, turf?: (x: number, z: number, 
     if (sl < 1.22) continue;
     const ux = -dx / sl, uz = -dz / sl;                    // downhill
     let fx = x, fz = z, bx = x, bz = z;
-    for (let k = 0; k < 90 && g(fx, fz) > -3 && g(fx, fz) - g(fx + ux * 0.5, fz + uz * 0.5) > 0.52; k++) { fx += ux * 0.5; fz += uz * 0.5; }
-    for (let k = 0; k < 90 && g(bx - ux * 0.5, bz - uz * 0.5) - g(bx, bz) > 0.52; k++) { bx -= ux * 0.5; bz -= uz * 0.5; }
+    // (the face is what stands over 51 degrees: a flare at its foot that a hero could climb is left as land)
+    for (let k = 0; k < 240 && g(fx, fz) > -3 && g(fx, fz) - g(fx + ux * 0.5, fz + uz * 0.5) > 0.62; k++) { fx += ux * 0.5; fz += uz * 0.5; }
+    for (let k = 0; k < 240 && g(bx - ux * 0.5, bz - uz * 0.5) - g(bx, bz) > 0.56; k++) { bx -= ux * 0.5; bz -= uz * 0.5; }
     const rise = g(bx, bz) - g(fx, fz), run = Math.hypot(bx - fx, bz - fz);
-    if (rise < MIN_RISE || rise / Math.max(run, 0.5) < WALK) continue;
-    cols.push({ fx, fz, bx, bz, ux, uz, rise, run, mx: (fx + bx) / 2, mz: (fz + bz) / 2 });
+    // (nor a rock that barely clears the high tide)
+    if (rise < MIN_RISE * S * (S > 1 ? 1.6 : 1) || rise / Math.max(run, 0.5) < WALK || g(bx, bz) < 2.2) continue;
+    cols.push({ fy: 0, fx, fz, bx, bz, ux, uz, rise, run, mx: (fx + bx) / 2, mz: (fz + bz) / 2 });
   }
   cols.sort((a, b) => b.rise - a.rise || a.fx - b.fx || a.fz - b.fz);
   const taken: Column[] = [], out: CliffPlace[] = [];
   // (twice over: the tallest faces a long run apart, then short runs in the gaps that leaves)
   for (const short of [false, true]) for (const c of cols) {
-    const sheer = !!isle.columns && c.rise > 9 && c.rise / Math.max(c.run, 0.5) > 2.1;
-    // a course stands about 2 m proud of the face at its top, so a face that leans back is cut into more, lower courses
-    const lean = c.run / c.rise, course = sheer ? H_PILLAR : Math.min(COURSE, Math.max(3, 2.2 / Math.max(0.06, lean - 0.2)));
+    const sheer = !!isle.blades || (!!isle.columns && c.rise > 9 * S && c.rise / Math.max(c.run, 0.5) > 2.1);
+    if (isle.blades && !short) continue;
+    const course = (sheer ? H_PILLAR : COURSE) * S;
     const courses = Math.max(1, Math.round(c.rise / course)), hc = c.rise / courses;
-    const k0 = Math.min(1.25, Math.max(0.82, Math.sqrt((hc + 1) / (sheer ? H_PILLAR : H_CLIFF))));
-    const wide = (short ? (sheer ? 3.6 : 4.5) : sheer ? 7 : W) * k0, gap = (short ? (sheer ? 5.3 : 6.2) : wide) * k0 * 0.7;
-    if (taken.some((t) => t.ux * c.ux + t.uz * c.uz > 0.2 && Math.hypot(t.mx - c.mx, t.mz - c.mz) < (t.short && short ? wide * 0.75 : gap))) continue;
+    const k0 = S * Math.min(1.25, Math.max(0.82, Math.sqrt((hc + 1) / ((sheer ? H_PILLAR : H_CLIFF) * S))));
+    const wide = (short ? (sheer ? 3.6 : 4.5) : sheer ? 7 : W) * k0, gap = (short ? (sheer ? 5.3 : 6.2) * k0 : wide) * (k0 / S) * 0.7;
+    // (not beside a face already taken that looks the same way at the same height: one above it is its own)
+    const fy = g(c.fx, c.fz);
+    if (taken.some((t) => t.ux * c.ux + t.uz * c.uz > 0.2 && Math.hypot(t.mx - c.mx, t.mz - c.mz) < (t.short && short ? wide * 0.75 : gap) && t.fy < fy + c.rise && fy < t.fy + t.rise)) continue;
     if (isle.keep && !(isle.keep(c.fx, c.fz) && isle.keep(c.bx, c.bz))) continue;
     const tx = -c.uz, tz = c.ux;
     // (no rock within a stride of a trail's edge, across the module's whole width)
     if ([-0.45 * wide, 0, 0.45 * wide].some((s) => nearTrail(c.fx + tx * s, c.fz + tz * s, 3.1) || nearTrail(c.bx + tx * s, c.bz + tz * s, 3.1) || nearTrail(c.mx + tx * s, c.mz + tz * s, 3.1))) continue;
-    c.short = short; taken.push(c);
-    const id = taken.length, yF = g(c.fx, c.fz);
+    if ([-0.5 * wide, -0.25 * wide, 0, 0.25 * wide, 0.5 * wide].some((s) => avoided(c.fx + tx * s, c.fz + tz * s) || avoided(c.bx + tx * s, c.bz + tz * s) || avoided(c.mx + tx * s, c.mz + tz * s))) continue;
+    c.short = short; c.fy = fy; taken.push(c);
+    const id = taken.length, yF = fy;
     /** the point of the face `side` metres along it at height `y`, by its own fall line from the foot */
     const at = (side: number, y: number): [number, number] | null => {
       let x = c.fx + tx * side + c.ux * 1.5, z = c.fz + tz * side + c.uz * 1.5;
       let best: [number, number] = [x, z], top = -1e9;
-      for (let k = 0; k < 140; k++) { const h = g(x, z); if (h >= y) return [x, z]; if (h > top) { top = h; best = [x, z]; } x -= c.ux * 0.25; z -= c.uz * 0.25; }
-      return top >= y - 1.6 ? best : null;                  // (a brow a little lower to this side: its own top)
+      // (no further back than the face itself runs: beside a thin tooth the line would cross the reef to the next one)
+      // (and where the ground in front of the foot is already that high, a beach as level as the foot, the foot itself)
+      if (g(x, z) >= y) return [c.fx + tx * side, c.fz + tz * side];
+      for (let k = 0, n = Math.ceil((c.run * 1.5 + 8) / 0.25); k < n; k++) { const h = g(x, z); if (h >= y) return [x, z]; if (h > top) { top = h; best = [x, z]; } x -= c.ux * 0.25; z -= c.uz * 0.25; }
+      return top >= y - 1.6 * S ? best : null;                  // (a brow a little lower to this side: its own top)
     };
     for (let i = 0; i < courses; i++) {
-      const side = i ? (hash(id, i, 3) - 0.5) * (short ? 1.6 : 3.4) : 0, yb = yF + i * hc;
+      const side = i ? (hash(id, i, 3) - 0.5) * (short ? 1.6 : 3.4) * S : 0, yb = yF + i * hc;
       const p0 = at(side, yb), p1 = at(side, yb + hc);
       if (!p0 || !p1) continue;
       const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       if (hc / Math.max(d, 0.3) < 1.1) continue;         // a bench in the face: nothing stands on it
-      const pitch = Math.min(0.5, Math.atan(Math.max(0, d - 1.7) / hc));   // (so its top stands about 1.7 m proud of the face)
-      const hm = sheer ? H_PILLAR : H_CLIFF;
+      // (a run lies back on its face as a slab does)
+      const pitch = Math.min(0.78, Math.atan(d / hc));
+      const hm = (sheer ? H_PILLAR : H_CLIFF) * S;
       // (the top course ends under the brow: the piece's tallest block is 1.08 of its height)
-      const sy = Math.min(1.6, Math.max(0.5, (i < courses - 1 ? hc + 1.0 : (hc - 0.25) / 1.08) / (hm * Math.cos(pitch))));
-      const k = Math.min(1.25, Math.max(0.82, Math.sqrt(sy))) * (0.94 + hash(id, i, 4) * 0.12);
-      const back = 0.6 * k, flip = hash(id, i, 5) < 0.5 ? -1 : 1;
+      const sy = S * Math.min(1.6, Math.max(0.5, (i < courses - 1 ? hc + 1.0 * S : (hc - 0.25 + (isle.crown ?? 0)) / 1.08) / (hm * Math.cos(pitch))));
+      const k = S * Math.min(1.25, Math.max(0.82, Math.sqrt(sy / S))) * (0.94 + hash(id, i, 4) * 0.12);
+      // (its wall is a hand in front of the face where the face comes nearest; each course stands a little behind the one under it)
+      const back = 0.25 * i * S, flip = hash(id, i, 5) < 0.5 ? -1 : 1;
       const name = sheer ? (short ? 'pillars-c' : hash(id, i, 6) < 0.5 ? 'pillars-a' : 'pillars-b') : short ? (hash(id, i, 6) < 0.5 ? 'cliff-d' : 'cliff-e') : ['cliff-a', 'cliff-b', 'cliff-c'][Math.floor(hash(id, i, 6) * 3)];
       const yaw = Math.atan2(c.ux, c.uz) + (hash(id, i, 7) - 0.5) * 0.2;
-      const ox = p0[0] - c.ux * back, oz = p0[1] - c.uz * back;
+      // where the face bulges out of the line from the course's foot to its top (a rounded brow, a headland's
+      // nose), the run is moved out to stand in front of the bulge
+      let bulge = 0;
+      for (const s of [0, -0.35 * wide, 0.35 * wide]) for (let j = s ? 0 : 1; j <= (s ? 5 : 4); j++) {
+        const q = at(side + s, yb + (hc * j) / 5);
+        if (q) bulge = Math.max(bulge, Math.tan(pitch) * ((hc * j) / 5) - ((p0[0] - q[0]) * c.ux + (p0[1] - q[1]) * c.uz));
+      }
+      bulge = Math.min(2.6 * S, bulge);
+      const ox = p0[0] - c.ux * (back - bulge), oz = p0[1] - c.uz * (back - bulge);
       // (YXZ would read better, but T is XYZ: lean the piece in its own frame, then turn and place it)
-      const lay = (drop: number) => T(ox, yb - 0.35 - back * Math.sin(pitch) - drop, oz, 0, yaw, 0).multiply(T(0, 0, 0, -pitch, 0, 0, k * flip, sy, k));
+      const lay = (drop: number) => T(ox, yb - 0.35 * S - back * Math.sin(pitch) - drop, oz, 0, yaw, 0).multiply(T(0, 0, 0, -pitch, 0, 0, k * flip, sy, k));
       // its nose must not hang over the ground in front of it: the piece's foot is 1.4 under its origin, 1.3 out
       let m = lay(0);
       const foot = FOOT.set(0, -1.4, 1.3).applyMatrix4(m), over = foot.y - g(foot.x, foot.z);
-      if (over > -0.2 && over < 2.4) m = lay(over + 0.2);
+      // (a course above stands on the one under it, not on the land: it is let down a little at most)
+      if (over > -0.2 && over < 2.4 * S) m = lay(Math.min(over + 0.2, i ? 0.7 * S : 9 * S));
       out.push({ name, far: name + '_far', m, tint: isle.rock[Math.floor(hash(id, i, 8) * isle.rock.length)], x: ox, z: oz });
     }
-    // turf rolling over the brow, two lips to a column, each on its own brow
-    for (const side of short ? [0] : [-1.9, 1.9]) {
-      let x = c.mx + tx * side, z = c.mz + tz * side, k = 0;
-      for (; k < 90 && g(x - c.ux * 0.4, z - c.uz * 0.4) - g(x, z) > 0.34; k++) { x -= c.ux * 0.4; z -= c.uz * 0.4; }
-      const y = g(x, z);
-      if (k >= 90 || y < 3.2 || Math.abs(y - g(c.bx, c.bz)) > 2.5) continue;
-      if (g(x - c.ux * 2.5, z - c.uz * 2.5) - y > 0.9 || y - g(x + c.ux * 2.2, z + c.uz * 2.2) < 1.5 || (isle.bare && isle.bare(x, z, y)) || nearTrail(x, z, 4)) continue;
-      const s = 0.78 + hash(id, side, 9) * 0.2;
-      out.push({
-        name: hash(id, side, 10) < 0.7 ? 'turf-lip-a' : 'turf-lip-b',
-        m: T(x + c.ux * 0.15, y + 0.04, z + c.uz * 0.15, 0, Math.atan2(c.ux, c.uz) + (hash(id, side, 11) - 0.5) * 0.24, 0, s * (hash(id, side, 12) < 0.5 ? -1 : 1), s * 1.15, s),
-        tint: turf ? turf(x - c.ux * 1.2, z - c.uz * 1.2, y) : isle.turf[Math.floor(hash(id, side, 13) * isle.turf.length)], x, z,
-      });
+  }
+  // Fracture plates on the scarps a hero can still climb (40 to 52 degrees), where the land is painted stone: broad
+  // tilted planes lying on the slope, under half a metre proud, in the isle's stone. No collider:
+  // a hero on a scarp walks the land under them, ankle deep at most.
+  const line = isle.scarps;
+  if (line) {
+    // where the land is painted stone (render/terrainMesh.ts): a point takes the steepest of the grid's faces
+    // round it, and is stone where that face's normal stands under the isle's line
+    const faceNy = (x0: number, z0: number): number => {
+      const a = g(x0, z0), b = g(x0 + 2, z0), c = g(x0, z0 + 2), d = g(x0 + 2, z0 + 2);
+      const s1 = Math.max(Math.hypot(b - a, c - a), Math.hypot(d - c, d - b), Math.hypot(b - a, d - b), Math.hypot(d - c, c - a)) / 2;
+      return 1 / Math.sqrt(1 + s1 * s1);
+    };
+    const stone = (x: number, z: number): boolean => {
+      const x0 = Math.floor(x / 2) * 2, z0 = Math.floor(z / 2) * 2;
+      return Math.min(faceNy(x0, z0), faceNy(x0 - 2, z0), faceNy(x0 + 2, z0), faceNy(x0, z0 - 2), faceNy(x0, z0 + 2)) < line;
+    };
+    const spots: { x: number; z: number; s: number; ux: number; uz: number }[] = [];
+    for (let ix = -n; ix <= n; ix++) for (let iz = -n; iz <= n; iz++) {
+      const x = I.x + (ix + hash(ix, iz, 31) - 0.5) * step, z = I.z + (iz + hash(ix, iz, 32) - 0.5) * step;
+      if (Math.hypot(x - I.x, z - I.z) > isle.reach || g(x, z) < 2.5) continue;
+      const [sl, dx, dz] = grad(x, z);
+      if (sl < 0.84 || sl > 1.35) continue;
+      const ux = -dx / sl, uz = -dz / sl;
+      // (the scarp runs on a stride up, down and to each side: a plate has a plane to lie on)
+      if ([[ux * 1.5, uz * 1.5], [-ux * 1.5, -uz * 1.5], [-uz * 1.9, ux * 1.9], [uz * 1.9, -ux * 1.9]].some(([ox, oz]) => { const q = grad(x + ox, z + oz)[0]; return !(q > 0.5 && q < 2.2); })) continue;
+      if ((isle.keep && !isle.keep(x, z)) || nearTrail(x, z, 4.4) || avoided(x, z) || out.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue;
+      spots.push({ x, z, s: sl, ux, uz });
+    }
+    spots.sort((a, b) => b.s - a.s || a.x - b.x || a.z - b.z);
+    const laid: { x: number; z: number }[] = [];
+    for (const c of spots) {
+      if (laid.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 4.6)) continue;
+      if (!stone(c.x, c.z)) continue;
+      const y = g(c.x, c.z);
+      const id = laid.length + 1, sc = 0.85 + hash(id, 1, 33) * 0.3, name = ['slabs-a', 'slabs-b', 'slabs-c'][Math.floor(hash(id, 1, 34) * 3)];
+      const m = T(c.x, y + 0.02, c.z, 0, Math.atan2(c.ux, c.uz) + (hash(id, 1, 35) - 0.5) * 0.5, 0).multiply(T(0, 0, 0, Math.atan(c.s), 0, 0, sc * (hash(id, 1, 36) < 0.5 ? -1 : 1), sc, sc));
+      // (it must lie on the land: no corner of its top a stride over the ground, none of its underside in the air)
+      if ([[0, 0], [-2.2, -1.6], [2.2, -1.6], [-2.2, 1.6], [2.2, 1.6]].some(([lx, lz]) => {
+        const top = FOOT.set(lx, 0.5, lz).applyMatrix4(m), over = top.y - g(top.x, top.z), und = FOOT.set(lx, -0.6, lz).applyMatrix4(m);
+        return over > 1.4 || und.y - g(und.x, und.z) > 0.25;
+      })) continue;
+      laid.push(c);
+      out.push({ name, far: name + '_far', m, tint: isle.rock[Math.floor(hash(id, 1, 37) * isle.rock.length)], x: c.x, z: c.z });
     }
   }
   return out;
 }
 
+/** the turf rim of an island's brows as triangles: positions, normals and colours, three numbers a corner */
+export interface CliffRim { pos: number[]; nor: number[]; col: number[] }
+
+/**
+ * The turf that rolls over a cliff's brow: one unbroken strip along the line where the land turns from turf
+ * to a face (the contour of its slope at 45 degrees, traced a metre at a time), lying on the turf behind the
+ * line, standing out over the drop and hanging in a ragged skirt, no two points of it the same length. It takes
+ * the land's own turf colour at each point (`turf`; null where the land there is not turf), so it reads as
+ * the same grass gone over the edge.
+ */
+export function rimPlan(g: G, isle: IsleCliffs, turf: (x: number, z: number, y: number, ny: number, out: THREE.Color) => boolean): CliffRim {
+  const I = ISLES[isle.id], n = Math.ceil(isle.reach), w = 2 * n + 1, TH = 1.0;
+  const rim: CliffRim = { pos: [], nor: [], col: [] };
+  const slope = (x: number, z: number): number => {
+    const a = g(x + 1, z), b = g(x - 1, z), c = g(x, z + 1), d = g(x, z - 1);
+    return a > -4 && b > -4 && c > -4 && d > -4 ? Math.hypot(a - b, c - d) / 2 : 0;
+  };
+  const S = new Float32Array(w * w);
+  for (let iz = 0; iz < w; iz++) for (let ix = 0; ix < w; ix++) S[iz * w + ix] = Math.hypot(ix - n, iz - n) <= isle.reach ? slope(I.x + ix - n, I.z + iz - n) : 0;
+  const c0 = new THREE.Color(), c1 = new THREE.Color();
+  /** a point of the rim: where it leaves the turf (c), its outer edge (o), the tip of its skirt (h), its colour */
+  interface V { c: number[]; o: number[]; h: number[]; d: number[]; col: number[] }
+  const vert = (x: number, z: number, long: number): V | null => {
+    const dx = (g(x + 1, z) - g(x - 1, z)) / 2, dz = (g(x, z + 1) - g(x, z - 1)) / 2, sl = Math.hypot(dx, dz);
+    if (!(sl > 0.3)) return null;
+    const ux = -dx / sl, uz = -dz / sl, r = hash(Math.round(x * 16), Math.round(z * 16), 21), r2 = hash(Math.round(x * 16), Math.round(z * 16), 22);
+    const cx = x - ux * 0.45, cz = z - uz * 0.45, cy = g(cx, cz) + 0.06, out = 0.5 + r * 0.4;
+    if (!turf(x - ux * 1.5, z - uz * 1.5, cy, 1 / Math.sqrt(1 + slope(x - ux * 1.5, z - uz * 1.5) ** 2), c0)) return null;
+    return {
+      c: [cx, cy, cz], o: [x + ux * out, cy - 0.06 - 0.05 * r2, z + uz * out],
+      h: [x + ux * (out + 0.1), cy - 0.3 - (0.25 + 0.75 * r2) * long, z + uz * (out + 0.1)], d: [ux, uz], col: [c0.r, c0.g, c0.b],
+    };
+  };
+  const quad = (a: number[], b: number[], c: number[], d: number[], nx: number, ny: number, nz: number, ca: number[], cb: number[], ka: number, kb: number): void => {
+    // (wound so the face looks the way of its normal)
+    const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], fx = d[0] - a[0], fy = d[1] - a[1], fz = d[2] - a[2];
+    const flip = (ey * fz - ez * fy) * nx + (ez * fx - ex * fz) * ny + (ex * fy - ey * fx) * nz < 0;
+    const P = flip ? [a, d, c, a, c, b] : [a, b, c, a, c, d], K = flip ? [0, 1, 1, 0, 1, 0] : [0, 0, 1, 0, 1, 1];
+    // corners a, d are of the first point (ca), b, c of the second (cb); a, b the upper edge (ka), c, d the lower (kb)
+    const who = flip ? [0, 0, 1, 0, 1, 1] : [0, 1, 1, 0, 1, 0];
+    for (let i = 0; i < 6; i++) {
+      rim.pos.push(P[i][0], P[i][1], P[i][2]); rim.nor.push(nx, ny, nz);
+      const cc = who[i] ? cb : ca, k = K[i] ? kb : ka;
+      rim.col.push(Math.min(1, cc[0] * k), Math.min(1, cc[1] * k), Math.min(1, cc[2] * k));
+    }
+  };
+  for (let iz = 0; iz < w - 1; iz++) for (let ix = 0; ix < w - 1; ix++) {
+    const s = [S[iz * w + ix], S[iz * w + ix + 1], S[(iz + 1) * w + ix + 1], S[(iz + 1) * w + ix]];
+    const E: [number, number, number, number][] = [[0, 0, 1, 0], [1, 0, 1, 1], [0, 1, 1, 1], [0, 0, 0, 1]], si = [[0, 1], [1, 2], [3, 2], [0, 3]];
+    const pts: [number, number][] = [];
+    for (let e = 0; e < 4; e++) {
+      const a = s[si[e][0]], b = s[si[e][1]];
+      if ((a - TH) * (b - TH) >= 0) continue;
+      const u = (TH - a) / (b - a);
+      pts.push([I.x + ix - n + E[e][0] + (E[e][2] - E[e][0]) * u, I.z + iz - n + E[e][1] + (E[e][3] - E[e][1]) * u]);
+    }
+    if (pts.length !== 2) continue;
+    const mx = (pts[0][0] + pts[1][0]) / 2, mz = (pts[0][1] + pts[1][1]) / 2, y = g(mx, mz);
+    const dx = (g(mx + 1, mz) - g(mx - 1, mz)) / 2, dz = (g(mx, mz + 1) - g(mx, mz - 1)) / 2, sl = Math.hypot(dx, dz);
+    if (!(sl > 0.3) || y < 3.2) continue;
+    const ux = -dx / sl, uz = -dz / sl;
+    // a brow: gentle and higher behind the line, a drop in front of it
+    if (slope(mx - ux * 1.6, mz - uz * 1.6) > 0.75 || g(mx - ux * 1.6, mz - uz * 1.6) < y || y - g(mx + ux * 2.2, mz + uz * 2.2) < 1.7) continue;
+    if ((isle.bare && isle.bare(mx, mz, y)) || nearTrail(mx, mz, 3.6)) continue;
+    const a = vert(pts[0][0], pts[0][1], 1), b = vert(pts[1][0], pts[1][1], 1), m = vert(mx, mz, 0.45);
+    if (!a || !b || !m) continue;
+    c1.setRGB(m.col[0], m.col[1], m.col[2]);
+    for (const [p, q] of [[a, m], [m, b]] as [V, V][]) {
+      quad(p.c, q.c, q.o, p.o, 0, 1, 0, p.col, q.col, 1, 1.04);
+      // (the skirt is lit as turf that leans out: mostly up, so it stays in the turf's own tone, a step darker)
+      const nx = (p.d[0] + q.d[0]) * 0.22, nz = (p.d[1] + q.d[1]) * 0.22, nl = Math.hypot(nx, 0.9, nz);
+      quad(p.o, q.o, q.h, p.h, nx / nl, 0.9 / nl, nz / nl, p.col, q.col, 0.9, 0.74);
+    }
+  }
+  return rim;
+}
+
 /** every island's cliff plan, by island (the tests count and check them) */
-export function cliffPlans(terrain: Terrain): { id: IsleId; places: CliffPlace[] }[] {
+export function cliffPlans(terrain: Terrain): { id: IsleId; places: CliffPlace[]; rim: CliffRim }[] {
   let plans = planned.get(terrain);
   if (!plans) {
-    const g: G = (x, z) => terrain.upperAt(x, z), c = new THREE.Color();
-    // a lip takes the colour of the turf it hangs from (render/terrainMesh.ts, as lane G's grass does), a little lighter
-    const turf = (x: number, z: number, y: number) => upperColor(x, z, y, 0.97, terrain.isleAt(x, z), c).multiplyScalar(1.1).getHex();
-    planned.set(terrain, (plans = CLIFFS.map((isle) => ({ id: isle.id, places: cliffPlan(g, isle, turf) }))));
+    const g: G = (x, z) => terrain.upperAt(x, z);
+    // the rim takes the colour of the turf it hangs from (render/terrainMesh.ts, as lane G's grass does), and is laid only where that is green
+    const turf = (x: number, z: number, y: number, ny: number, out: THREE.Color): boolean => { upperColor(x, z, y, ny, terrain.isleAt(x, z), out); return out.g > out.r * 1.1 && out.g > out.b * 1.25; };
+    planned.set(terrain, (plans = CLIFFS.map((isle) => ({ id: isle.id, places: cliffPlan(g, isle), rim: rimPlan(g, isle, turf) }))));
   }
   return plans;
 }
-const planned = new WeakMap<Terrain, { id: IsleId; places: CliffPlace[] }[]>();
-
+const planned = new WeakMap<Terrain, { id: IsleId; places: CliffPlace[]; rim: CliffRim }[]>();
 
 // ---------------------------------------------------------------- the meshes
-const UP = new THREE.Vector3(0, 1, 0);
+/** the way the painted light comes from, round the compass (out of the south-west) */
+const PAINT = [-0.8, 0.6];
 /** the painted rock tile on the cliff's planes: off, the planes are clean cel tones as the targets paint them */
 const TILED = false;
 
 /** pieces merged into one non-indexed geometry: position, normal, colour (the piece's bake times its tint), aTile */
-// (a lip's faces are lit as the turf they hang from: their normals stand up)
 function merge(list: { name: string; m: THREE.Matrix4; tint: number }[], pos: number[], nor: number[], col: number[], tile: number[], cache: Map<string, THREE.BufferGeometry | null>): void {
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(), tc = new THREE.Color();
   for (const p of list) {
@@ -183,22 +335,24 @@ function merge(list: { name: string; m: THREE.Matrix4; tint: number }[], pos: nu
     if (!kg) continue;
     const P = kg.getAttribute('position').array as Float32Array, N = kg.getAttribute('normal').array as Float32Array, C = kg.getAttribute('color').array as Float32Array, Tl = kg.getAttribute('aTile').array as Uint8Array;
     nm.getNormalMatrix(p.m); tc.set(p.tint);
-    const lip = p.name.startsWith('turf');
     const flip = p.m.determinant() < 0;
     for (let i = 0; i < P.length; i += 9) for (let c = 0; c < 3; c++) {
       const s = i + (flip ? [0, 2, 1][c] : c) * 3;
       v.set(P[s], P[s + 1], P[s + 2]).applyMatrix4(p.m); pos.push(v.x, v.y, v.z);
       v.set(N[s], N[s + 1], N[s + 2]).applyMatrix3(nm).normalize();
-      if (lip) v.multiplyScalar(0.3).add(UP).normalize();
       nor.push(v.x, v.y, v.z);
-      col.push(C[s] * tc.r, C[s + 1] * tc.g, C[s + 2] * tc.b);
+      // plane changes are painted, as the targets paint them: a face takes one of three tones by the way it looks
+      // round the compass, so two planes that meet at an arris never share a tone whatever the hour
+      const side = Math.abs(v.y) > 0.75 ? 1 : (v.x * PAINT[0] + v.z * PAINT[1]) / Math.max(1e-4, Math.hypot(v.x, v.z));
+      const tone = side < -0.25 ? 0.76 : side < 0.4 ? 0.89 : 1;
+      col.push(C[s] * tc.r * tone, C[s + 1] * tc.g * tone, C[s + 2] * tc.b * tone);
       tile.push(TILED ? Tl[s / 3] : 0);
     }
   }
 }
 
 /**
- * The cliff rock of every island as a group for the upper world, one mesh (one draw) an island. Empty
+ * The cliff rock of every island as a group for the upper world, one mesh (one draw) an island or two. Empty
  * without the kit (`?look=old`, `?kit=0`, the tests): the land's own painted faces stand as before.
  */
 export function buildCliffRocks(terrain: Terrain): THREE.Group {
@@ -208,13 +362,21 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
   const near = pageTier().name === 'phone' ? 60 : 80;
   const mat = toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' });
   const cache = new Map<string, THREE.BufferGeometry | null>();
-  for (const { places: list } of cliffPlans(terrain)) {
+  // (islands that share a mesh are drawn as one: Wrecker's Teeth with Driftwood Isle, a strait apart)
+  const plans = cliffPlans(terrain), meshOf = (id: IsleId): IsleId => CLIFFS.find((c) => c.id === id)?.mesh ?? id;
+  for (const key of new Set(plans.map((p) => meshOf(p.id)))) {
+    const mine = plans.filter((p) => meshOf(p.id) === key), list = mine.flatMap((p) => p.places);
+    // [near rock | turf rim | far rock]: the rim is drawn with either
     const pos: number[] = [], nor: number[] = [], col: number[] = [], tile: number[] = [];
     merge(list, pos, nor, col, tile, cache);
-    const nNear = pos.length / 3;
-    merge(list.filter((p) => p.far).map((p) => ({ name: p.far!, m: p.m, tint: p.tint })), pos, nor, col, tile, cache);
-    const nFar = pos.length / 3 - nNear;
-    if (!nNear) continue;
+    const nRock = pos.length / 3;
+    for (const { rim } of mine) for (let i = 0; i < rim.pos.length; i++) { pos.push(rim.pos[i]); nor.push(rim.nor[i]); col.push(rim.col[i]); }
+    const nRim = pos.length / 3 - nRock;
+    for (let i = 0; i < nRim; i++) tile.push(0);
+    const nNear = nRock + nRim;
+    merge(list.map((p) => ({ name: p.far, m: p.m, tint: p.tint })), pos, nor, col, tile, cache);
+    const nFar = pos.length / 3 - nRock;
+    if (!nRock) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
@@ -225,7 +387,7 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
     mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     geo.setDrawRange(0, nNear);
     mesh.onBeforeRender = (_r, _s, camera) => {
-      if (camera.position.distanceTo(bs.center) - bs.radius < near) geo.setDrawRange(0, nNear); else geo.setDrawRange(nNear, nFar);
+      if (camera.position.distanceTo(bs.center) - bs.radius < near) geo.setDrawRange(0, nNear); else geo.setDrawRange(nRock, nFar);
     };
     group.add(mesh);
   }

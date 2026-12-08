@@ -1,19 +1,21 @@
 """
 The island cliffs (lane K3; bible 5.6 "outcrops: bedded block runs standing out of the wall", 5.7 "big rock from
 many weathered blocks", 5.13 "real cliff meshes over 60 degrees"). The painted targets show an island cliff as a
-row of big chiselled buttresses: broad flat planes that meet at pale arrises, dark joints between them, a pale
-cap, a ledge half way up, turf rolling over the brow, boulders at the foot. These are those pieces, laid by
+few big chiselled buttresses: broad flat planes that meet at pale arrises with a hard split of light and shade
+between them, a pale cap, a ledge along the bedding half way up, boulders at the foot (the turf that rolls over
+the brow is drawn by the game, a rim that follows the land). These are those pieces, laid by
 src/render/cliffRocks.ts over the faces of the land too steep to walk.
 
-  cliff-a..c       a run of four or five buttresses about 8 m wide and 6 m tall, their backs in the hill
+  cliff-a..c       a run of two big buttresses about 8 m wide and 8 m tall, in two beds, their backs in the hill
   cliff-d..e       a short run, 4.5 m wide
   pillars-a..c     a run of tall narrow columns, 7 m wide (c: 3.6 m) and 10 m tall, for a sheer face (Lighthouse Rock)
+  slabs-a..c       fracture planes for a scarp of 40 to 50 degrees: two or three broad tilted plates, 6 m by 4.5 m,
+                   lying on the slope, under half a metre proud
   *_far            each of the above as three or four plain hulls, some forty triangles: what the game draws
                    past 80 m (the same seed, so the outline holds when it swaps)
-  turf-lip-a..b    a strip of turf that rolls over a brow and hangs in tongues
   shore-boulder-*  the big chiselled boulders at a cliff's foot and in the surf
 
-Everything is baked near white and tinted where it is laid (the island's own stone; the turf's own green).
+Everything is baked near white and tinted where it is laid (the island's own stone).
 Blender axes: Z up, the piece's front (game +Z) is -Y; a cliff piece's origin is the middle of its foot.
 
     bash tools/blender/build.sh cliffs
@@ -37,12 +39,10 @@ PI = math.pi
 PAL.update({
     # cliff stone: the faces a step under the tops and the arrises, the joints deep
     'rockwk': 0xd6d6dc, 'rockwk_alt': 0xc6c6ce, 'rockwk_chip': 0xf8f8fa, 'rockwk_dark': 0x8c8c9a,
-    # turf: its top, and the tongues that hang in their own shade
-    'turfw': 0xf4f4f4, 'turfw_alt': 0xd4d8cc, 'turfw_dark': 0xa8b09c,
 })
 if ('rockw', 'rock') not in bake.TILE_OF:
     bake.TILE_OF.insert(0, ('rockw', 'rock'))
-for pre in ('rockw', 'turfw'):
+for pre in ('rockw',):
     if pre not in bake.TINTED:
         bake.TINTED = tuple(bake.TINTED) + (pre,)
 
@@ -67,7 +67,7 @@ def finish(P, bm, cham, m=None, back=None, pale_top=True, keep_cham=True, foot=0
     return add_carved(P, bm, 'rockwk', m)
 
 
-def buttress_pts(rng, w, d, h, kink=True, tilt=1.0):
+def buttress_pts(rng, w, d, h, kink=True, tilt=1.0, kink_p=0.3):
     """a chiselled buttress: a five-sided plan with its nose to the front, battered (the top set back and
     narrower), the top one tilted plane, and maybe a kink part way up one side so a face breaks in two planes"""
     nose = rng.uniform(-0.28, 0.28) * w
@@ -85,79 +85,94 @@ def buttress_pts(rng, w, d, h, kink=True, tilt=1.0):
         zt = min(h * 1.08, h * (1 + tx * x / w + ty * (yt / d)))
         pts.append(Vector((x * (0.86 + 0.14 * k), yt, zt)))
         # (the dice are thrown whether or not the kink is kept, so a far piece is the near one's outline)
-        on, f, q = rng.random() < 0.55, rng.uniform(0.35, 0.62), rng.uniform(0.2, 0.7)
+        on, f, q = rng.random() < kink_p, rng.uniform(0.35, 0.62), rng.uniform(0.2, 0.7)
         if kink and i in (2, 3, 4, 5) and on:
             kk = 1 + (k - 1) * f * q                       # the kink stands out of the straight batter
             pts.append(Vector((x * (0.93 + 0.07 * kk), d / 2 + (y - d / 2) * kk, h * f)))
     return pts
 
 
-def cliff(seed, run_w=8.0, height=6.0, depth=3.4, columns=False, far=False):
-    """a run of buttresses side by side, their widths and heights uneven, some carrying a second block set back
-    on top, fallen stones at the foot"""
+def cliff(seed, run_w=8.0, height=8.0, depth=3.4, columns=False, far=False):
+    """a run of big buttresses side by side: two broad ones to a long run, each a few large planes, most of
+    them in two beds with the upper set back, so a lit ledge runs along the face at one height (the run's
+    bedding line). Columns (a sheer face): narrow and wide ones of very uneven height, each leaning its own
+    way, some jointed across with the upper length shifted"""
     def build(P):
         rng = seeded(P, seed)
         P.ao_dist = 1.6
         P.grime = (1.6, 0.22)
         x = -run_w / 2
         first = True
+        bed = height * rng.uniform(0.5, 0.62)               # the run's bedding line
         while x < run_w / 2 - 0.5:
-            if columns:
-                w = rng.uniform(1.0, 2.0)
-            else:
-                w = rng.uniform(1.5, 3.3)
+            w = rng.choice((rng.uniform(1.1, 1.7), rng.uniform(1.8, 2.6), rng.uniform(2.6, 3.4))) if columns else rng.uniform(3.3, 4.7)
             w = min(w, run_w / 2 - x)
-            if w < 0.8:
-                break
-            hh = height * (rng.uniform(0.72, 1.0) if columns else rng.uniform(0.7, 1.0))
+            if run_w / 2 - (x + w) < (0.9 if columns else 2.0):
+                w = run_w / 2 - x                           # (no sliver left at the run's end)
+            hh = height * (rng.choice((rng.uniform(0.46, 0.66), rng.uniform(0.7, 0.86), rng.uniform(0.88, 1.0))) if columns else rng.uniform(0.8, 1.0))
             dd = depth * rng.uniform(0.8, 1.1)
             fwd = rng.uniform(0.0, 0.9) if not first else rng.uniform(0.3, 0.9)
-            top = (not columns) and rng.random() < 0.4      # a second block, set back: the bed above
-            if top:
-                hh *= 0.68
-            pts = buttress_pts(rng, w * 1.12, dd, hh, kink=not far, tilt=0.5 if columns else 1.0)
+            split = rng.random() < (0.4 if columns else 0.75)   # two beds: a joint across a column
+            low = (hh * rng.uniform(0.38, 0.66)) if columns else min(hh - 1.6, bed * rng.uniform(0.95, 1.06))
+            lean = (rng.uniform(-0.035, 0.09), rng.uniform(-0.085, 0.085)) if columns else (0.0, 0.0)
+            pts = buttress_pts(rng, w * (1.06 if columns else 1.04), dd, low if split else hh, kink=not far, tilt=0.5 if columns else 1.0, kink_p=0.3 if columns else 0.25)
             at = (x + w / 2, dd / 2 - 0.9 - fwd, 0.0)
-            yaw = rng.uniform(-0.2, 0.2)
-            finish(P, hull(pts), 0.0 if far else 0.11 + 0.02 * w, M(at, (0, 0, yaw)), back=dd / 2 - 0.5, foot=1.4)
-            if top:
-                h2 = height * rng.uniform(0.3, 0.42)
-                pts = buttress_pts(rng, w * rng.uniform(0.7, 0.95), dd * 0.7, h2, kink=False)
-                finish(P, hull(pts), 0.0 if far else 0.1, M((at[0] + rng.uniform(-0.2, 0.2), at[1] + dd * 0.3, hh * 0.93), (0, 0, rng.uniform(-0.3, 0.3))), back=dd * 0.35 - 0.4, foot=1.4)
+            yaw = rng.uniform(-0.2, 0.2) if columns else rng.uniform(-0.14, 0.14)
+            finish(P, hull(pts), 0.0 if far else 0.11 + 0.02 * w, M(at, (lean[0], lean[1], yaw)), back=dd / 2 - 0.5, foot=1.4)
+            if split:
+                setb = rng.uniform(0.25, 0.5) if columns else rng.uniform(0.5, 0.9)
+                pts = buttress_pts(rng, w * rng.uniform(0.84, 0.98), dd * 0.8, hh - low + 1.0, kink=False, tilt=0.5 if columns else 1.0)
+                # (its foot, 1.4 under its origin, is inside the bed below)
+                finish(P, hull(pts), 0.0 if far else 0.1 + 0.02 * w, M((at[0] + rng.uniform(-0.25, 0.25), at[1] + setb + dd * 0.1, low - 1.0), (lean[0] * 1.3, -lean[1] * 0.6, yaw + rng.uniform(-0.22, 0.22))), back=dd * 0.4 - 0.5, foot=1.4)
             x += w
             first = False
+        # the wall the buttresses stand out of: one broad folded plane behind them, so the joints between
+        # them are rock in shade and the run reads as one face
+        ww, fold, top = run_w / 2 + 0.5, rng.uniform(-0.25, 0.25) * run_w, height * rng.uniform(0.84, 0.94)
+        plan = [(-ww, 1.5), (ww, 1.5), (ww, rng.uniform(-0.2, 0.1)), (fold, rng.uniform(-0.55, -0.3)), (-ww, rng.uniform(-0.2, 0.1))]
+        pts = []
+        for (px, py) in plan:
+            pts.append(Vector((px, py, -1.4)))
+            pts.append(Vector((px * 0.97, py + (0.3 if py < 1 else 0), top * (1 + 0.05 * px / ww))))
+        finish(P, hull(pts), 0.0, back=1.2, foot=1.4)
     return build
 
 
-def turf_lip(seed, length=5.0):
-    """turf that rolls over a brow: a row of thin tongues, each lying a metre back on the top (flush with the
-    ground there), rounding the edge and hanging to a blunt tip, no two the same length. Front = -Y (out over
-    the drop); the origin is on the brow."""
+def slabs(seed, far=False):
+    """fracture planes for a scarp a hero can still climb: two or three broad plates lying side by side on the
+    slope (the piece's XY plane; -Y is down the slope), each top tilted its own way so each takes the light
+    differently, none more than half a metre proud; their undersides are in the land"""
     def build(P):
         rng = seeded(P, seed)
-        P.ao_dist = 0.4
+        P.ao_dist = 0.9
         P.grime = None
         P.floor = False
-        x = -length / 2
-        while x < length / 2 - 0.2:
-            w = rng.uniform(0.6, 1.1) if not P.lod else rng.uniform(1.0, 1.6)
-            w = min(w, length / 2 - x)
-            hang = rng.uniform(0.3, 0.85)
-            out = rng.uniform(0.2, 0.32)
-            cx = x + w / 2
-            a, b = cx - w * 0.58, cx + w * 0.58
-            tip = cx + rng.uniform(-0.2, 0.2) * w
-            tw = rng.uniform(0.16, 0.3) * w
-            pts = [Vector((a, 1.25, -0.02)), Vector((b, 1.25, -0.02)), Vector((a, 0.05, 0.15)), Vector((b, 0.05, 0.15)),
-                   Vector((a + 0.06 * w, -out, 0.03)), Vector((b - 0.06 * w, -out, 0.03)),
-                   Vector((tip - tw, -out * 1.05, -hang)), Vector((tip + tw, -out * 1.05, -hang)),
-                   Vector((a, 0.12, -0.1)), Vector((b, 0.12, -0.1))]
+        x = -3.1
+        while x < 3.0:
+            w = min(rng.uniform(2.3, 3.4), 3.1 - x)
+            if 3.1 - (x + w) < 1.3:
+                w = 3.1 - x
+            dpt = rng.uniform(3.6, 5.0)
+            cx, cy = x + w / 2, rng.uniform(-0.5, 0.5)
+            n = 6
+            plan = []
+            for i in range(n):
+                a = 2 * PI * (i + rng.uniform(-0.3, 0.3)) / n + 0.5
+                plan.append((cx + math.cos(a) * w * 0.62 * rng.uniform(0.85, 1.1), cy + math.sin(a) * dpt * 0.56 * rng.uniform(0.85, 1.1)))
+            ta, tm = rng.uniform(0, 2 * PI), rng.uniform(0.06, 0.12)
+            pts = []
+            for (px, py) in plan:
+                top = 0.28 + tm * (math.cos(ta) * (px - cx) + math.sin(ta) * (py - cy))
+                pts.append(Vector((px, py, -0.6)))
+                pts.append(Vector((cx + (px - cx) * 0.93, cy + (py - cy) * 0.93, max(0.04, min(0.55, top)))))
             bm = hull(pts)
-            lay = bm.faces.layers.int.new('mat')
             for f in bm.faces:
-                f[lay] = 2 if f.normal.z < -0.25 or f.normal.y > 0.5 else 1 if f.normal.z < 0.5 and f.calc_center_median().z < -hang * 0.45 else 0
-            drop_faces(bm, lambda c, n: not (n.z < -0.9 and c.y > 0.3))
-            P.add_bm(bm, None, ['turfw', 'turfw_alt', 'turfw_dark'])
-            x += w * rng.uniform(0.8, 0.96)
+                f.material_index = FLAT
+            if not P.lod and not far:
+                chamfer(P, bm, 0.07, 1, min_angle=24, lod_keep=True)
+            drop_faces(bm, lambda c, nn: not (nn.z < -0.8))
+            add_carved(P, bm, 'rockwk', None)
+            x += w
     return build
 
 
@@ -183,14 +198,15 @@ SET = {}
 for nm, seed in (('cliff-a', 101), ('cliff-b', 102), ('cliff-c', 103)):
     SET[nm] = cliff(seed)
     SET[nm + '_far'] = cliff(seed, far=True)
-for nm, seed in (('cliff-d', 104), ('cliff-e', 105)):      # short runs, for a short face and the gaps between the long ones
+for nm, seed in (('cliff-d', 104), ('cliff-e', 105)):      # short runs (one buttress), for a short face and the gaps between the long ones
     SET[nm] = cliff(seed, run_w=4.5)
     SET[nm + '_far'] = cliff(seed, run_w=4.5, far=True)
 for nm, seed, rw in (('pillars-a', 111, 7.0), ('pillars-b', 112, 7.0), ('pillars-c', 113, 3.6)):
     SET[nm] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True)
     SET[nm + '_far'] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, far=True)
-SET['turf-lip-a'] = turf_lip(121, 5.0)
-SET['turf-lip-b'] = turf_lip(122, 3.2)
+for nm, seed in (('slabs-a', 141), ('slabs-b', 142), ('slabs-c', 143)):
+    SET[nm] = slabs(seed)
+    SET[nm + '_far'] = slabs(seed, far=True)
 SET['shore-boulder-a'] = shore_boulder(131, (3.8, 3.2, 2.5), lumps=2)
 SET['shore-boulder-b'] = shore_boulder(132, (2.6, 2.2, 1.8), lumps=1)
 SET['shore-boulder-c'] = shore_boulder(133, (4.4, 3.0, 1.6), lumps=1)
