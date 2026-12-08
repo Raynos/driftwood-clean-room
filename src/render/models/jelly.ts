@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
 import type { Creature } from './creatures';
 import { M, Sculpt, cr, lerp, mix, sstep, type FormOpts, type Skin } from './sculpt';
-import { affixGlow, dome, drive, ease, frame, glowOf, hot, paintedEye, sat, sculptRig, toward, type Dome, type Lod } from './creatureKit';
+import { GLASS, affixGlow, dome, drawLast, drive, ease, frame, glassy, glowOf, hot, paintedEye, sat, sculptRig, toward, type Dome, type Lod } from './creatureKit';
 
 const TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -55,7 +55,9 @@ export function blob(lookKey: string, rare: boolean): Creature {
       const c1 = rare ? 0xff8ad8 : 0x4ed8c0, c2 = rare ? 0xd0508a : 0x1ea0a8, c3 = rare ? 0xfff0c0 : 0xc8fff0;
       const deep = mix(c1, c2, 0.62), pale = mix(c1, c3, 0.5), ink = mix(c2, 0x08283a, 0.72), white = hot(0xffffff, 0.15);
       const soft: Skin = (p, o) => { o.a = TOP; o.b = BODY; o.w = sstep(BH * 0.5, BH * 0.92, p.y); };
+      const vb = S.pos.length / 3;
       D.add(S, S.n(30, 14), S.n(16, 9), { col: (p) => { const y = p.y / BH; return mix(mix(c1, deep, sstep(0.52, 0.14, y)), pale, sstep(0.1, 0.02, y)); }, skin: soft });
+      glassy(S, vb, 0.8);
       S.ball([0, 0.012, 0], [BR * 1.1, 0.012, BR * 1.1], S.n(14, 8), 2, { col: deep, skin: BODY, v0: 0.5 });
       // the paler cap, run down over the dome in drips
       const edge = (az: number): number => 0.43 + 0.05 * Math.sin(az * 5 + 0.4) + 0.035 * Math.sin(az * 3 + 2) + 0.018 * Math.sin(az * 8);
@@ -158,11 +160,13 @@ interface JellyLook {
   frill: number; frillN: number;
   a: number; b: number; g: number;
   arms: number; armLen: number; tentLen: number; strands: number;
+  /** how much shows through the bell where it faces the lens (0: a dark bell, glass in its shading only) */
+  glass: number;
 }
 const JELLIES: Record<string, JellyLook> = {
-  lantern: { R: 0.6, r: [0, 0.42, 0.78, 0.97, 1.0, 0.92, 0.62, 0.3, 0], y: [1.0, 0.94, 0.72, 0.36, 0.02, -0.12, -0.02, 0.03, 0.05], lip: 5, frill: 0.085, frillN: 8, a: 0xff8a94, b: 0xf0568a, g: 0xffd87a, arms: 4, armLen: 2.0, tentLen: 1.7, strands: 2 },
-  abyss: { R: 1.0, r: [0, 0.06, 0.14, 0.36, 0.74, 0.96, 1.0, 0.9, 0.6, 0.3, 0], y: [1.5, 1.25, 1.02, 0.82, 0.6, 0.3, -0.02, -0.17, -0.06, 0, 0.02], lip: 7, frill: 0.05, frillN: 10, a: 0x3a2c7c, b: 0x1a1440, g: 0x4af0e0, arms: 4, armLen: 1.9, tentLen: 2.3, strands: 2 },
-  wisp: { R: 0.38, r: [0, 0.5, 0.88, 1.0, 0.98, 0.86, 0.55, 0.25, 0], y: [1.3, 1.2, 0.88, 0.4, -0.02, -0.2, -0.1, -0.04, 0], lip: 5, frill: 0.07, frillN: 8, a: 0x9fd0ff, b: 0x5f98e0, g: 0xdff6ff, arms: 0, armLen: 0, tentLen: 0.9, strands: 1 },
+  lantern: { R: 0.6, r: [0, 0.42, 0.78, 0.97, 1.0, 0.92, 0.62, 0.3, 0], y: [1.0, 0.94, 0.72, 0.36, 0.02, -0.12, -0.02, 0.03, 0.05], lip: 5, frill: 0.085, frillN: 8, a: 0xff8a94, b: 0xf0568a, g: 0xffd87a, arms: 4, armLen: 2.0, tentLen: 1.7, strands: 2, glass: 0.5 },
+  abyss: { R: 1.0, r: [0, 0.06, 0.14, 0.36, 0.74, 0.96, 1.0, 0.9, 0.6, 0.3, 0], y: [1.5, 1.25, 1.02, 0.82, 0.6, 0.3, -0.02, -0.17, -0.06, 0, 0.02], lip: 7, frill: 0.05, frillN: 10, a: 0x3a2c7c, b: 0x1a1440, g: 0x4af0e0, arms: 4, armLen: 1.9, tentLen: 2.3, strands: 2, glass: 0 },
+  wisp: { R: 0.38, r: [0, 0.5, 0.88, 1.0, 0.98, 0.86, 0.55, 0.25, 0], y: [1.3, 1.2, 0.88, 0.4, -0.02, -0.2, -0.1, -0.04, 0], lip: 5, frill: 0.07, frillN: 8, a: 0x9fd0ff, b: 0x5f98e0, g: 0xdff6ff, arms: 0, armLen: 0, tentLen: 0.9, strands: 1, glass: 0.55 },
 };
 const NT = 5;
 
@@ -197,7 +201,8 @@ export function jelly(lookKey: string, rare: boolean): Creature {
       const bellSkin: Skin = (_p, o, _u, v) => { o.a = RIM; o.b = BELL; o.w = rimW(v); };
       /** the same weights for a part lying on the bell at v */
       const on = (v: number): Skin => (_p, o) => { o.a = RIM; o.b = BELL; o.w = rimW(v); };
-      D.add(S, S.n(L.frillN * 4, L.frillN * 2), S.n(nk * 2, nk + 2), {
+      const see = GLASS && L.glass > 0 && !hull, bv = S.pos.length / 3, bi = S.idx.length, bSeg = S.n(L.frillN * 4, L.frillN * 2), bRows = S.n(nk * 2, nk + 2);
+      D.add(S, bSeg, bRows, {
         col: (p, _u, v) => {
           if (v > vLip + 0.1) return dark;
           if (kind === 'abyss') return mix(mix(L.b, L.a, sstep(0.1, vLip - 0.1, v)), pale, sstep(vLip - 0.07, vLip, v) * 0.5);
@@ -207,6 +212,15 @@ export function jelly(lookKey: string, rare: boolean): Creature {
           return mix(mix(body, pale, sstep(vLip - 0.1, vLip, v) * 0.6), kind === 'wisp' ? hot(0xf4fbff, 0.12) : hot(L.g, 0.12), k * (kind === 'wisp' ? 0.6 : 0.9));
         }, skin: bellSkin,
       });
+      const be = S.idx.length;
+      glassy(S, bv, (i) => (Math.floor(i / (bSeg + 1)) / bRows < vLip + 0.08 ? (L.glass > 0 ? 1 : 0.6) : 0));
+      // seen through the bell: the inside of its far wall, paler, the heart on it
+      if (see) S.grid(S.n(nk, 5), S.n(L.frillN * 3, L.frillN * 2), (u, v, out) => { out.copy(D.at(u * TAU, v * (vLip + 0.03), -0.025 * R).p); }, {
+        col: (p) => mix(mix(L.a, 0xffffff, 0.5), kind === 'wisp' ? 0xffffff : L.g, sstep(0.9 * R, 0.3 * R, p.distanceTo(heart)) * 0.85),
+        skin: (_p, o, _u, v) => { o.a = RIM; o.b = BELL; o.w = rimW(v * (vLip + 0.03)); }, flip: true,
+      });
+      // and what lives in it: the lantern's warm heart, the wisp's white knot of storm
+      if (see) S.ball([0, top * (kind === 'wisp' ? 0.5 : 0.47), 0], [0.5 * R, top * 0.3, 0.5 * R], S.n(12, 7), S.n(8, 5), { col: (p) => (kind === 'wisp' ? hot(0xeaf6ff, 0.3) : p.y > top * 0.5 ? hot(mix(L.g, 0xffffff, 0.3), 0.3) : hot(L.g, 0.18)), skin: BELL });
       // ---- what each kind carries on its bell
       if (kind === 'abyss') {
         // a crown of horns round the spire
@@ -283,10 +297,12 @@ export function jelly(lookKey: string, rare: boolean): Creature {
         if (!hull) S.tube(pts, (t) => lerp(0.024, 0.011, t) * R, 4, S.n(10, 5), { col: (_p, _u, v) => mix(pale, kind === 'abyss' ? L.a : mix(L.a, L.g, 0.4), v * 0.8), skin });
         if (!hull) for (let k = near ? 2 : n; k <= n; k++) if (k === n || (k + j) % 2 === 0) S.ball([pts[k].x, pts[k].y, pts[k].z], (k === n ? 0.05 : 0.036) * R, 5, 3, { col: k === n ? g : gSoft, skin });
       }
+      // a blended bell is drawn over what is inside it
+      if (see) drawLast(S, bi, be);
       if (fine && kind === 'lantern') for (let i = 0; i < 8; i++) { const s = D.at((i + 0.5) * (TAU / 8), vLip - 0.07, 0.004); S.ball([s.p.x, s.p.y, s.p.z], 0.022 * R, 5, 3, { col: gSoft, skin: on(vLip - 0.07) }); }
       return S.build();
     };
-    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, (top - tL) / 2, 0), (top + tL) * 0.62 + R * 0.5), reach: 0.25 * R, phoneQ: 0.55, farQ: 0.35 });
+    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, (top - tL) / 2, 0), (top + tL) * 0.62 + R * 0.5), reach: 0.25 * R, phoneQ: 0.55, farQ: 0.35, glass: L.glass });
     cache.set(key, built);
     rig = built.clone();
   }

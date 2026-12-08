@@ -23,6 +23,21 @@ export interface KitOpts {
   outlineTo?: number;
   /** detail of the phone's near body and of the far body (defaults 0.6 and 0.4) */
   phoneQ?: number; farQ?: number;
+  /** a glass body: how much shows through where it faces the lens (see `glassy`); blended, so only where GLASS is on */
+  glass?: number;
+}
+
+const ASK = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glass') : null;
+/** see-through glass bodies: desktop only (one blended draw each, sorted with the other blended things); `?glass=0` turns it off */
+export const GLASS = typeof document !== 'undefined' && ASK !== '0' && pageTier().name !== 'phone';
+
+/** mark the vertices a form laid since `from` (S.pos.length / 3 before it) as glass, by `k` (0..1) */
+export function glassy(S: Sculpt, from: number, k: number | ((i: number) => number)): void {
+  for (let i = from, n = S.pos.length / 3; i < n; i++) S.chr[i * 4 + 3] = -(typeof k === 'number' ? k : k(i - from));
+}
+/** move the triangles laid since `from` (S.idx.length before them) to the end, so a blended body draws them over what is inside */
+export function drawLast(S: Sculpt, from: number, to: number): void {
+  S.idx.push(...S.idx.splice(from, to - from));
 }
 
 /** detail by body: near 1 (phone 0.6), far 0.4, hull 0.6 (phone 0.4) */
@@ -37,7 +52,9 @@ export function sculptRig(rb: RigBuilder, make: (q: number, lod: Lod) => THREE.B
       const f = faceUniforms(null);
       f.uGlow = { value: new THREE.Vector4(0, 0, 0, 0) };
       f.uCostMap.value = creatureAtlas(phone ? 256 : 512);
+      if (o.glass && GLASS) f.uGlassA = { value: o.glass };
       const m = charMaterial(f);
+      if (o.glass && GLASS) m.transparent = true;
       m.userData.glow = f.uGlow.value;
       return m;
     },

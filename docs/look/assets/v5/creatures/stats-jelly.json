@@ -6,10 +6,10 @@
   "verts": 2785
  },
  "lanternJelly": {
-  "tris": 5616,
+  "tris": 6192,
   "draws": 2,
   "bones": 22,
-  "verts": 3748
+  "verts": 4090
  },
  "abyssJelly": {
   "tris": 7042,
@@ -18,9 +18,9 @@
   "verts": 4616
  },
  "stormWisp": {
-  "tris": 4024,
+  "tris": 4600,
   "draws": 2,
   "bones": 17,
-  "verts": 2834
+  "verts": 3176
  }
 }

@@ -25,6 +25,8 @@ export interface FaceUniforms {
   uCostMap: { value: THREE.Texture | null };
   /** a rim of coloured light over the body: rgb and strength (a ward, a frenzy); none if left out */
   uGlow?: { value: THREE.Vector4 };
+  /** how much of the light a glass body lets through where it faces the lens (0: none; needs a blended material) */
+  uGlassA?: { value: number };
 }
 
 const PARS_V = /* glsl */ `
@@ -53,6 +55,7 @@ uniform sampler2D uFaceMap;
 uniform sampler2D uCostMap;
 uniform vec3 uFaceBrow;
 uniform vec4 uGlow;
+uniform float uGlassA;
 // the face does not take the body's light step: its own flat normal, leaning to the lit side, and near the step
 // the change is spread over the whole face (a soft cheek shadow, never a line across the nose)
 float cFace = 0.0;
@@ -140,7 +143,19 @@ const RIM_F = /* glsl */ `
 {
   float cRim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.0);
   totalEmissiveRadiance = totalEmissiveRadiance * (0.22 + 2.0 * cRim) + uGlow.rgb * uGlow.a * (0.1 + 1.7 * cRim);
-}`;
+}{
+  // glass (a vertex marked below 0 in the hair channel): what faces the lens is paler and, in a blended material,
+  // lets what is inside show; the edge that turns away keeps its colour and catches the light
+  float cGlass = max(-vChar.w, 0.0);
+  if (cGlass > 0.0) {
+    float gF = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
+    float gIn = (1.0 - smoothstep(0.2, 0.85, gF)) * cGlass;
+    diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, min(diffuseColor.rgb * 1.1 + 0.12, vec3(1.0))), gIn * 0.6);
+    diffuseColor.a *= 1.0 - uGlassA * gIn;
+    totalEmissiveRadiance += min(diffuseColor.rgb, vec3(1.0)) * (pow(gF, 3.0) * 0.32 * cGlass);
+  }
+}
+`;
 
 export function faceUniforms(map: THREE.Texture | null): FaceUniforms {
   return {
@@ -163,6 +178,7 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
     baseCompile.call(m, sh, r);
     Object.assign(sh.uniforms, face);
     sh.uniforms.uGlow = face.uGlow ?? { value: new THREE.Vector4(0, 0, 0, 0) };
+    sh.uniforms.uGlassA = face.uGlassA ?? { value: 0 };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${PARS_V}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar; vTex = aTex; vBake = aBake;`)
@@ -173,7 +189,8 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_F}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`)
       // the body carries its own ink hull to 16 m: the world's line (ink.ts) leaves it alone inside that
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(16)}`);
+      // (a blended body is veiled by its own blend, and must not blend by the mark, which is an alpha of 2)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>${m.transparent ? '' : inkOwnLine(16)}`);
   };
   return m;
 }
