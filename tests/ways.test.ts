@@ -225,6 +225,14 @@ describe("walks on the Deep's floor", () => {
     expect(tr.aim.distanceTo(path[1])).toBeLessThan(0.01);
   });
 
+  // STORYRUN 17, on: from the floor of the Shell Dunes canyon (a V a body wide, walls 13 m high) the walk's
+  // first turn went straight up the west wall; the floor's climb is judged between cells' lowest points
+  it('from the bottom of a narrow canyon, leads along its floor and never up its wall', () => {
+    const here = deep(22, 137.5), path = D.route(here, D.spot('dunes')!.pos.clone(), { boat: false })![0].path;
+    expect(path.length).toBeGreaterThan(2);
+    for (let i = 1; i < 6; i++) expect(T.lowerAt(path[i].x, path[i].z) - here.y, `${path[i].x},${path[i].z}`).toBeLessThan(3);   // the wall: 13 m
+  });
+
   it('a walk the floor leaves clear stays straight, and the plain graph knows no obstacles', () => {
     const a = deep(-80, 95), b = deep(-70, 92);
     expect(D.deepClear(a, b)).toBe(true);

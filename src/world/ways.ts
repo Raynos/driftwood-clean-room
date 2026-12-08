@@ -108,12 +108,16 @@ const BODY_BAND: readonly [number, number] = [0.55, 2.2];
 /** the ends of a walk on the Deep's floor are let off this far (a spot on a deck, a stair's foot) */
 const DEEP_FREE = 2.5;
 /** how far (m) round the two ends a walk on the Deep's floor may stray to go round */
-const DEEP_BOX = 40;
+const DEEP_BOX = 80;
 /** the body's radius (m), round a post; and the steepest face (deg) of the floor the feet walk up (the mover's own) */
 const BODY_R = 0.6, STEEP_DEG = 45;
 /** a step over floor steeper than STEEP_DEG costs this many level ones: the search goes round where it can */
 const STEEP_COST = 12;
-const STEEP_TAN = Math.tan((STEEP_DEG * Math.PI) / 180) * DEEP_CELL;
+/** a walk on the Deep's floor keeps within this (m) of the lowest point of each cell it crosses */
+const ON_FLOOR = 0.3;
+const STEEP_TAN = Math.tan((STEEP_DEG * Math.PI) / 180);
+/** a climb between two cells' floors steeper than this (60 deg) is a cliff: never walked, only left from or come to as an end */
+const CLIFF_TAN = Math.tan((60 * Math.PI) / 180);
 /** a surface spot under this height over high tide stands at the water's edge (joins) */
 const SHORE_SPOT = 2.5;
 /**
@@ -395,9 +399,9 @@ export class Ways {
   private readonly deepCache = new Map<string, Vector3[]>();
 
   /**
-   * The Deep's floor on a DEEP_CELL grid: bit 1 where something stands at body height (from a stride over
-   * the floor to over the head; a post's round widened by the body's), never crossed; bit 2 where the floor
-   * is steeper than STEEP_DEG, crossed only at STEEP_COST. Built once, when first asked.
+   * The Deep's floor on a DEEP_CELL grid: 1 where something stands at body height (from a stride over the
+   * floor to over the head; a post's round widened by the body's). Built once, when first asked. (The
+   * floor's own climb is judged between cells: floorOf, pitch.)
    */
   private blockGrid(): Uint8Array {
     if (this.block) return this.block;
@@ -433,33 +437,58 @@ export class Ways {
     return (this.block = g);
   }
 
-  /** A cell's bits (blockGrid), with the floor's own steepness found the first time it is asked (bit 4: known). */
-  private cellAt(i: number, j: number): number {
-    const g = this.blockGrid(), n = this.blockN, k = j * n + i;
-    if (!(g[k] & 4)) {
-      // the floor's own faces too steep to walk up (a gully's sides, a fin): the stretch (deepPatch) is
-      // joined over 2 m, these are found over 1 m
-      const x = -HALF + i * DEEP_CELL, z = -HALF + j * DEEP_CELL, h = (dx: number, dz: number) => this.T.lowerAt(x + dx * DEEP_CELL * 0.5, z + dz * DEEP_CELL * 0.5);
-      g[k] |= 4 | (Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) > STEEP_TAN ? 2 : 0);
+  private floorH: Float32Array | null = null;
+
+  /**
+   * A cell's floor: the lowest of 9 points across it, found the first time it is asked. The rise between
+   * two cells' floors is the climb a walk between them makes: along the bottom of a V (the canyon's floor,
+   * which the feet walk in) it is gentle, up its side it is not.
+   */
+  private floorOf(i: number, j: number): number {
+    const n = (this.blockGrid(), this.blockN), k = j * n + i;
+    if (!this.floorH) this.floorH = new Float32Array(n * n).fill(NaN);
+    let v = this.floorH[k];
+    if (v !== v) {
+      const x = -HALF + i * DEEP_CELL, z = -HALF + j * DEEP_CELL, r = DEEP_CELL * 0.4;
+      v = Infinity;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) v = Math.min(v, this.T.lowerAt(x + dx * r, z + dz * r));
+      this.floorH[k] = v;
     }
-    return g[k];
+    return v;
   }
 
-  private blockedAt(x: number, z: number): boolean {
+  /** the cell (i, j) under a point, or null off the grid */
+  private cellIJ(x: number, z: number): [number, number] | null {
     const n = (this.blockGrid(), this.blockN);
     const i = Math.round((x + HALF) / DEEP_CELL), j = Math.round((z + HALF) / DEEP_CELL);
-    return i >= 0 && j >= 0 && i < n && j < n && (this.cellAt(i, j) & 3) !== 0;
+    return i >= 0 && j >= 0 && i < n && j < n ? [i, j] : null;
   }
 
-  /** The line from a to b on the Deep's floor meets nothing standing on it (ends let off DEEP_FREE m: a spot may stand on a deck). */
+  /** the climb from one cell's floor to a neighbour's, per metre across */
+  private pitch(i: number, j: number, ii: number, jj: number): number {
+    return Math.abs(this.floorOf(ii, jj) - this.floorOf(i, j)) / (Math.hypot(ii - i, jj - j) * DEEP_CELL);
+  }
+
+  /**
+   * The line from a to b on the Deep's floor meets nothing standing on it, and climbs from no cell's floor
+   * to the next steeper than STEEP_DEG. What stands is let off DEEP_FREE m at the ends (a spot may stand on
+   * a deck); the floor's climb is not (a hero in a pit must not be sent up its wall).
+   */
   deepClear(a: Vector3, b: Vector3): boolean {
     if (!this.obstacles.meshes?.length && !this.obstacles.posts?.length) return true;
+    const g = this.blockGrid(), N = this.blockN;
     const L = flat(a, b), n = Math.max(1, Math.ceil(L / (DEEP_CELL * 0.5))), pa = this.deepPatch(a);
+    let prev: [number, number] | null = null;
     for (let i = 0; i <= n; i++) {
-      const d = (L * i) / n;
-      if (d < DEEP_FREE || d > L - DEEP_FREE) continue;
-      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n;
-      if (this.blockedAt(x, z) || this.deepPatch(v3(x, 0, z)) !== pa) return false;
+      const d = (L * i) / n, end = Math.min(d, L - d);
+      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n, c = this.cellIJ(x, z);
+      if (!c) return false;
+      if (g[c[1] * N + c[0]] && end >= DEEP_FREE) return false;
+      if (end >= DEEP_CELL && this.deepPatch(v3(x, 0, z)) !== pa) return false;
+      if (prev && (prev[0] !== c[0] || prev[1] !== c[1]) && this.pitch(prev[0], prev[1], c[0], c[1]) > STEEP_TAN) return false;
+      // and the line keeps to the floor, not up the side of a V whose bottom runs through the cell
+      if (end >= DEEP_CELL && this.T.lowerAt(x, z) - this.floorOf(c[0], c[1]) > ON_FLOOR) return false;
+      prev = c;
     }
     return true;
   }
@@ -489,9 +518,9 @@ export class Ways {
     const px = (k: number) => -HALF + (i0 + (k % w)) * DEEP_CELL, pz = (k: number) => -HALF + (j0 + Math.floor(k / w)) * DEEP_CELL;
     const isOpen = (k: number): boolean => {
       if (open[k] < 0) {
-        const x = px(k), z = pz(k), free = Math.hypot(x - a.x, z - a.z) < DEEP_FREE || Math.hypot(x - b.x, z - b.z) < DEEP_FREE;
-        const c = this.cellAt(i0 + (k % w), j0 + Math.floor(k / w));
-        open[k] = (free || !(c & 1)) && this.deepPatch(v3(x, 0, z)) === pa ? (c & 2 && !free ? 2 : 1) : 0;
+        const x = px(k), z = pz(k), free = Math.hypot(x - a.x, z - a.z) < DEEP_FREE || Math.hypot(x - b.x, z - b.z) < DEEP_FREE, end = k === s0 || k === s1;
+        // what stands is let off near the ends (the floor's own climb is judged between cells, below)
+        open[k] = (free || end || !g[(j0 + Math.floor(k / w)) * n + i0 + (k % w)]) && (end || this.deepPatch(v3(x, 0, z)) === pa) ? 1 : 0;
       }
       return open[k] > 0;
     };
@@ -518,7 +547,10 @@ export class Ways {
         if ((!di && !dj) || ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
         const q = jj * w + ii;
         if (done[q] || !isOpen(q) || (di && dj && (!isOpen(j * w + ii) || !isOpen(jj * w + i)))) continue;
-        const c = cost[k] + Math.hypot(di, dj) * (open[q] === 2 ? STEEP_COST : 1);
+        // the climb between the two floors: past a cliff's never; past STEEP_DEG only at STEEP_COST
+        const up = this.pitch(i0 + i, j0 + j, i0 + ii, j0 + jj);
+        if (up > CLIFF_TAN && k !== s0 && q !== s1) continue;
+        const c = cost[k] + Math.hypot(di, dj) * (up > STEEP_TAN ? STEEP_COST : 1);
         if (c < cost[q]) { cost[q] = c; from[q] = k; f[q] = c + hh(q); push(q); }
       }
     }
