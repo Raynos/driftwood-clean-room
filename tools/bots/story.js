@@ -327,7 +327,8 @@
     }
     if (k >= 0 && !S.sailing && R.sail !== 'sailing') {
       const b = S.boat, bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
-      if (k === R.i || P.mode === 'swim' || bd < 40) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
+      // (the boat overhead counts only up on the sea: down in the Deep under her, the lift or riser comes first)
+      if (k === R.i || P.mode === 'swim' || (bd < 40 && Math.abs(b.pos.y - P.pos.y) < 15)) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
     }
     const leg = R.legs[R.i];
     if (!leg && t.y < CEIL - 10 && descend(t)) return false;
@@ -459,7 +460,7 @@
     }
     if (p && p.kind === 'board') { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Sandpiper'); } return; }
     const bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
-    if (bd < 40) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
+    if (bd < 40 && Math.abs(b.pos.y - P.pos.y) < 15) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
     // the game says when she can't reach a spot ("Find open water"): never whistle within 25 m of one again
     const bad = (p) => R.badWhistle.some((w) => Math.hypot(p.x - w.x, p.z - w.z) < 12);
     if (R.wadeTo && Math.hypot(R.wadeTo.x - P.pos.x, R.wadeTo.z - P.pos.z) > 60) R.wadeTo = null;
