@@ -861,6 +861,13 @@ Session 2, the cel core and after (the look is anime cel now):
 |       |                             | spikes (score r3, -0.3)      |
 | 11.9  | pairs in `docs/look/v3/c1`  | ceiling d +.3, p +.2; root   |
 |       |                             | +.1/+.2; dunes +.1           |
+| 6.7   | waterspout seen through:    | setpieceFx.ts: alpha .92 to  |
+|       | thin where it faces the     | .42 by facing, silhouette    |
+|       | lens, lit edge at its side  | .3-.06 lit .66, .84, 1       |
+| 6.7   | spray crown at the foot,    | crown .13 high, r .45+8.5y;  |
+|       | torn into fine jets         | jets: noise x13 (lane V3)    |
+| 11.9  | pairs in `docs/look/v3/c4`  | storm d 5.0 to 5.3, p 5.0    |
+|       |                             | to 5.3                       |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

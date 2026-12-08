@@ -56,8 +56,10 @@ const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; varyin
     float n2 = texture2D(uNoiseTex, vec2(vUv.x * 2.0 - vUv.y, vUv.y * 2.3 - uT * 0.3)).g;
     if (vShell > 1.5) {
       // the crown of spray thrown up and out where the spout meets the sea: whole at the water, torn into teeth above
-      float v = vUv.y + (0.5 - n) * 0.75 + (0.5 - n2) * 0.35;
-      float a = 1.0 - smoothstep(0.42, 0.5, v);
+      // torn into many fine jets of spray, the more so the higher it flies
+      float n3 = texture2D(uNoiseTex, vec2(vUv.x * 13.0, vUv.y * 1.6 - uT * 0.7)).b;
+      float v = vUv.y + (0.5 - n) * 0.6 + (0.5 - n2) * 0.3 + (0.5 - n3) * 0.7 * vUv.y;
+      float a = (1.0 - smoothstep(0.5, 0.6, v)) * mix(1.0, smoothstep(0.35, 0.55, n3), smoothstep(0.15, 0.5, vUv.y));
       vec3 c = mix(vec3(0.62, 0.8, 0.98), vec3(0.9, 0.96, 1.0), smoothstep(0.25, 0.1, v));
       gl_FragColor = vec4(c, a * 0.95 * uAlpha);
       #include <colorspace_fragment>
@@ -92,8 +94,14 @@ const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; varyin
     c = mix(c, vec3(0.6, 0.78, 0.97), foam);
     c = mix(c, vec3(0.84, 0.92, 1.0), skirt);
     foam = max(foam, skirt);
+    // gap list r3 (the storm: "translucent sheets round an open core"): the spout is water seen through. Where
+    // its wall faces the lens the eye looks through two thin walls and the core between, and the sky and the
+    // tower show through it; at its sides the eye runs along the wall, which thickens to a lit edge
+    float sil = smoothstep(0.3, 0.06, face);
+    c = mix(c, vec3(0.66, 0.84, 1.0), sil * 0.75);
+    float body = mix(0.92, 0.42, smoothstep(0.42, 0.9, face));
     float edge = smoothstep(0.0, 0.015, vUv.y) * smoothstep(1.0, 0.93, vUv.y);
-    gl_FragColor = vec4(c, (0.9 + foam * 0.1) * edge * uAlpha);
+    gl_FragColor = vec4(c, max(body, max(foam * 0.95, sil)) * edge * uAlpha);
     #include <colorspace_fragment>
   }`;
 
@@ -123,7 +131,9 @@ function spoutGeometry(): THREE.BufferGeometry {
   const body = (y: number) => 0.34 + 0.22 * y + 1.75 * Math.pow(y, 1.7);
   tube(36, 0, 0, 1, (y, a) => body(y) * (1 + 0.1 * Math.sin(a * 2 + y * 15) * Math.min(1, y * 6)));
   tube(36, 1, 0.01, 1, (y, a) => body(y) * (1.16 + 0.1 * Math.sin(a * 3 - y * 11)) + 0.1);
-  tube(5, 2, -0.004, 0.06, (y, a) => 0.5 + y * 26 * (1 + 0.18 * Math.sin(a * 5)));
+  // (gap list r3, the storm: spray flying where a spout strikes the sea) the crown stands an eighth of the
+  // spout's own height at the foot, flaring out to three times its girth
+  tube(6, 2, -0.004, LOOK_NEW ? 0.13 : 0.06, (y, a) => LOOK_NEW ? 0.45 + y * 8.5 * (1 + 0.2 * Math.sin(a * 5) + 0.1 * Math.sin(a * 13)) : 0.5 + y * 26 * (1 + 0.18 * Math.sin(a * 5)));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
