@@ -115,6 +115,9 @@ Lane KF's additions (2026-12-07):
 - `gull-rig` (port.py) is everything the Grinning Gull carries above the hull that ship.ts builds: sails,
   yards, shrouds, stays, the gunwale rail and the stern lantern. setpieceFx.ts builds her bare-poled when
   the piece is loaded. Its stations are a copy of ship.ts's, like the Marigold's.
+- `gull-hull` (port.py) planks the Gull with the Marigold's helpers: `mg_at()` reads the stations on top
+  of `_ST`, and `gull_hull` lays `GL` (24 x 7 m) there while it builds. ship.ts's `skin: false` leaves out
+  the code planking, rail cap and transom; walls, decks, guns and masts stay the game's.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 

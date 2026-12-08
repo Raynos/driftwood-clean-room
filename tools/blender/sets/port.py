@@ -1378,6 +1378,87 @@ def crown_obelisk(P):
                 P.ico(0.11, at=tuple(q + dirs[f][0] * 0.14 + up * 0.25), sub=1, mat='flower_a', glow=0.1)
 
 
+# ---------------------------------------------------------------- the Grinning Gull's hull
+
+def gull_hull(P):
+    """the Grinning Gull's planking over the ship src/render/models/ship.ts builds (which then leaves her skin
+    out): lapped strakes from the sheer to the keel on both sides, lofted through the same stations as the
+    game's walls; a dark wale and a gold moulding along her topsides, riders up them, gun ports behind the
+    game's guns; a boarded transom with three lit windows in gold frames; keel, stem, sternpost and rudder.
+    Her decks, guns, masts and colliders stay the game's."""
+    _ST.append(GL)
+    try:
+        _gull_hull(P)
+    finally:
+        _ST.pop()
+
+
+def _gull_hull(P):
+    P.ao_dist = 1.2
+    P.floor = False
+    P.grime = None
+    lod = P.lod
+    z0, z_end = GL[0][0], 12.72
+    rows = [0.0, 0.14, 0.28, 0.42, 0.6, 0.8, 1.0] if lod else [0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.51, 0.6, 0.73, 0.86, 1.0]
+    n = 10 if lod else 20
+    for side in (1, -1):
+        for j in range(len(rows) - 1):
+            a0, a1 = rows[j], rows[j + 1]
+            if j == 0:
+                mat = 'hullgull_b'
+            elif a1 <= 0.421:
+                mat = 'hullgull' if j % 2 else 'hullgull_alt'
+            elif a1 <= 0.601:
+                mat = 'hullgull_b' if j % 2 else 'hullgull_dark'
+            else:
+                mat = 'hullgull_dark'
+            mg_plank(P, z0, z_end, a0, a1, side, mat, n, lap=0.0 if lod else 0.035)
+        zs = [z0 + (z_end - z0) * i / n for i in range(n + 1)]
+        # the wale under her topsides, a gold moulding above it
+        P.timber([mg_pt(z, 0.42, side, 0.05) for z in zs], 0.24, 0.1, lambda i, s=side: V(s, 0, 0), mat='timber_dark', chamfer=0 if lod else 0.02)
+        P.timber([mg_pt(z, 0.14, side, 0.04) for z in zs], 0.09, 0.06, lambda i, s=side: V(s, 0, 0), mat='amber', chamfer=0)
+        if not lod:   # riders up her topsides
+            for z in (-10.6, -8.2, -5.6, -3.4, 3.0, 6.2, 8.4, 10.4):
+                P.timber([mg_pt(z, a, side, 0.05) for a in (0.0, 0.14, 0.28, 0.42)], 0.16, 0.08, lambda i, s=side: V(s, 0, 0), mat='timber', chamfer=0.02)
+        # gun ports: a dark square in a frame where each of the game's guns runs out
+        for z in (-1.8, 1.6, 4.4):
+            hb = mg_at(z)[0]
+            P.box(0.06, 0.74, 0.6, at=Gm(side * (hb + 0.03), 2.66, z), mat='iron_dark', bevel=0)
+            if not lod:
+                for dz in (-0.4, 0.4):
+                    P.box(0.1, 0.07, 0.72, at=Gm(side * (hb + 0.04), 2.66, z + dz), mat='timber', bevel=0)
+                for dy in (-0.33, 0.33):
+                    P.box(0.1, 0.87, 0.07, at=Gm(side * (hb + 0.04), 2.66 + dy, z), mat='timber', bevel=0)
+    # keel, stem and sternpost; the rudder on its irons
+    nk = 10 if lod else 20
+    zk = [z0 + (12.9 - z0) * i / nk for i in range(nk + 1)]
+    P.timber([Gm(0, mg_at(z)[1] - 0.15, z + 0.12 * max(0.0, (z - 9.4) / 3.5)) for z in zk] + [Gm(0, 2.9, 13.12), Gm(0, 4.3, 13.2), Gm(0, 5.3, 13.24)],
+             0.3, 0.36, lambda i: V(0, -1, -1), mat='timber_dark', chamfer=0 if lod else 0.04)
+    P.box(0.3, 0.3, 5.6, at=Gm(0, 1.9, z0 - 0.12), mat='timber_dark', bevel=0 if lod else 0.04, ends='z')
+    P.box(0.14, 1.2, 3.3, at=Gm(0, 0.5, z0 - 0.85), mat='timber', bevel=0 if lod else 0.03, ends='z')
+    for y in (1.6, 0.4):
+        P.box(0.2, 0.85, 0.1, at=Gm(0, y, z0 - 0.58), mat='iron', bevel=0)
+    # the transom: boards across, cut to her section; three lit windows in gold frames, a gold rail over them
+    tr = [0.0, 0.14, 0.28, 0.42, 0.7, 1.0] if lod else [0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.55, 0.7, 0.85, 1.0]
+    for j in range(len(tr) - 1):
+        bm = bmesh.new()
+        ring = [mg_pt(z0, a, s) for (a, s) in ((tr[j], -1), (tr[j], 1), (tr[j + 1], 1), (tr[j + 1], -1))]
+        vs = [bm.verts.new(V(p.x, p.y + dy, p.z)) for dy in (0.0, -0.1) for p in ring]
+        for q in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+            bm.faces.new([vs[i] for i in q])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        P.add_bm(bm, None, 'hullgull_b' if j == 0 else ('hullgull' if j % 2 else 'hullgull_alt') if tr[j + 1] <= 0.421 else 'hullgull_dark')
+    hb0 = GL[0][1]
+    for x in (-1.0, 0.0, 1.0):
+        xx = x * hb0 / 1.75
+        P.box(0.86, 0.07, 0.92, at=Gm(xx, 2.75, z0 - 0.03), mat='amber', bevel=0 if lod else 0.02)
+        P.box(0.68, 0.07, 0.74, at=Gm(xx, 2.75, z0 - 0.05), mat='glass_w', bevel=0, glow=0.7)
+        if not lod:
+            P.box(0.05, 0.08, 0.74, at=Gm(xx, 2.75, z0 - 0.06), mat='amber', bevel=0)
+            P.box(0.68, 0.08, 0.05, at=Gm(xx, 2.75, z0 - 0.06), mat='amber', bevel=0)
+    P.box(hb0 * 2.02, 0.12, 0.12, at=Gm(0, 3.5, z0 - 0.05), mat='amber', bevel=0)
+
+
 # ---------------------------------------------------------------- the Grinning Gull's rig
 
 def gull_rig(P):
@@ -1475,21 +1556,24 @@ def gull_rig(P):
 MG_L, MG_B, MG_DECK, MG_QUARTER, MG_FORE = 26.0, 7.6, 2.1, 3.7, 3.1
 
 
-def mg_stations():
+def mg_stations(L=None, B=None):
     """her stations as src/render/models/ship.ts lays them (game z, half-beam, keel, gunwale). The game's walls,
     decks and stairs stand on these, so the kit hull is lofted through the same ones."""
-    N, hb, h2 = 10, MG_B / 2, MG_L / 2
+    L, B = L or MG_L, B or MG_B
+    N, hb, h2 = 10, B / 2, L / 2
     st = []
     for i in range(N + 1):
         t = i / N
         wide = math.sin(min(1.0, t * 1.25 + 0.2) * PI / 2) ** 0.8 * (max(0.0, (1 - t) / 0.28) ** 0.62 if t > 0.72 else 1.0)
         gun = MG_QUARTER + 0.9 if t < 0.32 else (MG_FORE + 0.9 + (t - 0.76) * 3.2 if t > 0.76 else MG_DECK + 0.95)
         keel = -2.0 * math.sin(min(1.0, t * 1.6 + 0.25) * PI / 2) * ((1 - t) / 0.2 * 0.7 + 0.3 if t > 0.8 else 1.0) + (1.6 if i == N else 0.0)
-        st.append((-h2 + t * MG_L + (0.9 if i == N else 0.0), max(0.05, hb * wide * (0.78 + t * 2.2 if t < 0.1 else 1.0)), keel, gun))
+        st.append((-h2 + t * L + (0.9 if i == N else 0.0), max(0.05, hb * wide * (0.78 + t * 2.2 if t < 0.1 else 1.0)), keel, gun))
     return st
 
 
 MG = mg_stations()
+GL = mg_stations(24.0, 7.0)   # the Grinning Gull's (GULL_SHIP_OPTS in src/game/setpieces.ts)
+_ST = [MG]                    # the stations mg_at() reads: the Marigold's, unless a piece lays its own on top
 MG_ZQ, MG_ZF = -MG_L / 2 * 0.36, MG_L / 2 * 0.5   # where the quarterdeck ends and the forecastle starts
 MG_B0, MG_B1 = MG[3][0], MG[7][0]                 # her broken back: the hull is open between these
 MG_KNOT = (0.0, 0.42, 0.6, 0.86, 1.0)
@@ -1502,11 +1586,12 @@ def _cr(p0, p1, p2, p3, t):
 def mg_at(z):
     """(half-beam, keel, gunwale) at game z: a smooth line through the stations that stays by the straight
     one between them (the game's walls are straight from station to station)"""
-    z = min(max(z, MG[0][0]), MG[-1][0])
-    i = max(k for k in range(len(MG) - 1) if MG[k][0] <= z)
-    a, b = MG[i], MG[i + 1]
+    S = _ST[-1]
+    z = min(max(z, S[0][0]), S[-1][0])
+    i = max(k for k in range(len(S) - 1) if S[k][0] <= z)
+    a, b = S[i], S[i + 1]
     t = (z - a[0]) / (b[0] - a[0])
-    p, q = MG[max(i - 1, 0)], MG[min(i + 2, len(MG) - 1)]
+    p, q = S[max(i - 1, 0)], S[min(i + 2, len(S) - 1)]
     lin = a[1] + (b[1] - a[1]) * t
     hb = max(0.05, min(max(_cr(p[1], a[1], b[1], q[1], t), lin - 0.02), lin + 0.1))
     keel = min(max(_cr(p[2], a[2], b[2], q[2], t), min(a[2], b[2]) - 0.05), max(a[2], b[2]))
@@ -1847,6 +1932,7 @@ SET = {
     'lighthouse-lantern': lighthouse_lantern,
     'crown-obelisk': crown_obelisk,
     'gull-rig': gull_rig,
+    'gull-hull': gull_hull,
 }
 
 if __name__ == '__main__':

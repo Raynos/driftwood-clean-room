@@ -21,6 +21,8 @@ export interface ShipOpts {
   /** pale glow trim (the Drowned Fleet) */
   ghost?: boolean;
   cannons?: boolean;
+  /** false: leave out her planking, rail cap and transom (a kit hull brings them); her walls and decks stay */
+  skin?: boolean;
   seed?: number;
 }
 
@@ -30,7 +32,7 @@ export interface ShipInfo { deckY: number; quarterY: number; foreY: number; len:
 export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   const L = o.len ?? 24, B = o.beam ?? 7, hb = B / 2, h2 = L / 2;
   const HULL = o.hull ?? 0x6a4630, STRAKE = o.strake ?? 0x8a5c3c, TRIM = o.trim ?? 0xd9483a;
-  const W = o.wrecked ?? false, G = o.ghost ?? false;
+  const W = o.wrecked ?? false, G = o.ghost ?? false, SKIN = o.skin ?? true;
   let seed = o.seed ?? 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const A = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(M);
@@ -58,7 +60,7 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
       if (W && k > 0 && k < 7 && rnd() < 0.13) continue; // holes
       const top = k === 0 || k === 7, mid = k === 1 || k === 6;
       const col = top ? mixc(STRAKE, 0x000000, (i % 2) * 0.08) : mid ? mixc(TRIM, 0x000000, (i % 2) * 0.1) : mixc(HULL, 0x000000, ((i + k) % 2) * 0.1 + (k === 3 || k === 4 ? 0.12 : 0));
-      s.b.quad(a[k], c[k], c[k + 1], a[k + 1], G ? mixc(col, 0x3fd0c9, 0.28) : col, true);
+      if (SKIN) s.b.quad(a[k], c[k], c[k + 1], a[k + 1], G ? mixc(col, 0x3fd0c9, 0.28) : col, true);
     }
     // ribs show through the wounds
     if (W) for (const sx of [1, -1]) { const q = st[i]; s.b.tube([A(sx * q[1], q[3] + 0.4, q[0]), A(sx * q[1] * 0.98, 0.6, q[0]), A(sx * q[1] * 0.6, q[2] * 0.6, q[0]), A(0, q[2], q[0])], 0.13, 0.1, 4, WOOD.dark); }
@@ -69,15 +71,15 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
         const mx = (sx * (b0 + b1)) / 2, mz = (z0 + z1) / 2, yaw = Math.atan2(sx * (b1 - b0), z1 - z0), len = Math.hypot(b1 - b0, z1 - z0);
         s.solid(0.3, gy + 2.2, len + 0.2, m(T(mx, (gy - 2.2) / 2, mz, 0, yaw, 0)));
         // rail cap
-        s.b.box(0.22, 0.12, len + 0.1, G ? glowc(0x7ffff0, 0.25) : TRIM, m(T(mx, gy + 0.02, mz, 0, yaw, 0)), { jitter: 0.06 });
+        if (SKIN) s.b.box(0.22, 0.12, len + 0.1, G ? glowc(0x7ffff0, 0.25) : TRIM, m(T(mx, gy + 0.02, mz, 0, yaw, 0)), { jitter: 0.06 });
       }
     }
   }
   // transom with lit windows
   const t0 = sec(st[0]);
-  s.b.quad(t0[0], t0[1], t0[7], t0[8], STRAKE, true).quad(t0[1], t0[2], t0[6], t0[7], TRIM, true).quad(t0[2], t0[3], t0[5], t0[6], HULL, true).quad(t0[3], t0[4], t0[4], t0[5], HULL, true);
+  if (SKIN) s.b.quad(t0[0], t0[1], t0[7], t0[8], STRAKE, true).quad(t0[1], t0[2], t0[6], t0[7], TRIM, true).quad(t0[2], t0[3], t0[5], t0[6], HULL, true).quad(t0[3], t0[4], t0[4], t0[5], HULL, true);
   s.solid(st[0][1] * 2, quarterY + 3, 0.3, m(T(0, (quarterY - 1) / 2, st[0][0])));
-  for (const x of [-1.5, 0, 1.5]) s.b.box(0.9, 0.8, 0.1, glowc(G ? 0x7ffff0 : 0xffd88a, W ? 0.1 : 0.7), m(T(x * (st[0][1] / 2.6), 2.6, st[0][0] - 0.06)));
+  if (SKIN) for (const x of [-1.5, 0, 1.5]) s.b.box(0.9, 0.8, 0.1, glowc(G ? 0x7ffff0 : 0xffd88a, W ? 0.1 : 0.7), m(T(x * (st[0][1] / 2.6), 2.6, st[0][0] - 0.06)));
 
   // ---- decks
   const deckW = (z: number) => { const t = (z + h2) / L; const i = Math.min(N - 1, Math.max(0, Math.floor(t * N))), f = t * N - i; return (st[i][1] + (st[i + 1][1] - st[i][1]) * f) * 2 - 0.3; };

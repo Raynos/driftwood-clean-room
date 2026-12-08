@@ -405,6 +405,10 @@ grade, fog or light moved for a gap to a target (§11.9 rule 2).
 | 5.9  | `gull-rig` over the code     | cloths 8 x 5 (4 x 2 phone),  |
 |      | hull, built to `ship.ts`'s   | belly 1.25 m; shrouds r .045 |
 |      | stations; bare poles in code | m; 3272 / 860 tris           |
+| 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
+|      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
+|      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |
+|      | `ship()` drops the code skin |                              |
 
 Lane K2 (Claude Fable 5.2), 2026-12-07, the Dry Deep's set pieces
 and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,

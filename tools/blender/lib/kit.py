@@ -38,7 +38,8 @@ PAL = {
     # (lane KF) the Crown Stones: the obelisks' stone and their pale arrises, the lit rune
     'stone_crown': 0x989ba6, 'stone_crown_pale': 0xe2e5ee, 'rune': 0x7ffff0,
     # (lane KF) the Grinning Gull's slate sails and their seams
-    'sail_gull': 0x4e5474, 'sail_gull_seam': 0x7e86a8,
+    'sail_gull': 0x5a6280, 'sail_gull_seam': 0x8890b0,
+    'hullgull': 0x7c5236, 'iron_dark': 0x23232c,
     # amber daub (a Glimmerfolk wall) and the lamplight that lies on it round a window or a door
     'daub': 0xf3bf74, 'spill': 0xffc070, 'sail_amber': 0xf2b644, 'root': 0x7a4a2c, 'copper': 0xd98a4a,
     # the Marigold: weathered planking, her faded red paint, her old sail
