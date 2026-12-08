@@ -26,7 +26,7 @@
 // for swimmers (draw those as volumes), the target point for `atTarget` circles.
 
 import { checkFrenzy, throughWard, WARD_STAGGER } from './affix';
-import { FLIP_T, FLIP_TAKEN, RIPOSTE_MULT, RIPOSTE_T, flips, splits } from './tricks';
+import { BAT_BACK_KNOCK, BAT_BACK_POWER, FLIP_T, FLIP_TAKEN, RIPOSTE_MULT, RIPOSTE_T, flips, splits } from './tricks';
 import { Vector3 } from 'three';
 import type {
   CombatApi, DamageKind, EnemyPart, EnemyState, EventName, HitResult, MeleeSpec, PlayerProjectileSpec, ProjectileState,
@@ -603,7 +603,7 @@ export class Combat implements CombatApi, CombatExtras {
     }
     if (part?.weak) { amt *= 2; weak = true; }
     else if (e.vars.flip) { amt *= FLIP_TAKEN; weak = true; }
-    if (e.script?.onDamage) amt = e.script.onDamage(e, amt, part);
+    if (e.script?.onDamage) amt = e.script.onDamage(e, amt, part, dot ? 0 : knock);
     if (!(amt > 0)) { blockedHit(); return null; }
     amt = Math.max(1, Math.round(amt));
     if (part) { part.hp -= amt; if (part.hp <= 0) { part.hp = 0; part.alive = false; } }
@@ -705,7 +705,29 @@ export class Combat implements CombatApi, CombatExtras {
       const res = this.playerHit(e, s.weapon, s.power, s.kind, v2, v1, s.knock ?? 0, part);
       if (res) hits.push(res);
     }
+    this.batBack(s, inArc);
     return hits;
+  }
+
+  /**
+   * A swing that catches a thrown bomb before it blows bats it home: it bursts on the one who threw it
+   * (a powder monkey, Captain Scuttle's kegs). The answer to a bomber is to stand in and swing.
+   */
+  private batBack(s: MeleeSpec, inArc: (x: number, z: number, r: number) => boolean): void {
+    const vert = (s.vertical ?? 1.2) + 0.6;
+    for (const p of this.proj.list) {
+      if (!p.alive || p.fromPlayer || p.kind !== 'bomb' || Math.abs(p.pos.y - s.origin.y) > vert) continue;
+      if (!inArc(p.pos.x, p.pos.z, p.radius + 0.3)) continue;
+      p.alive = false;
+      const o = this.get(p.owner);
+      this.emit('enemy:trick', { id: p.owner, what: 'bat_back', pos: p.pos.clone() });
+      this.emit('sfx', { name: 'explosion', pos: (o?.pos ?? p.pos).clone() });
+      if (!o || !o.hittable) continue;
+      o.centre(v2);
+      this.emit('aoe', { pos: v2.clone(), r: p.blast, kind: 'fire', source: 'player' });
+      v1.copy(o.pos).sub(s.origin).setY(0).normalize();
+      this.playerHit(o, s.weapon, BAT_BACK_POWER, 'fire', v2.clone(), v1, BAT_BACK_KNOCK, null, false);
+    }
   }
 
   /** Ray against one enemy (body or parts): t or -1, writing the part hit into out. */

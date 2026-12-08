@@ -6,17 +6,21 @@ import * as THREE from 'three';
 import { PT } from '../../render/vfx';
 import type { Game } from '../game';
 import { PERFECT_SLOW, isPerfect } from './feel';
+import { RARITIES, RARITY_COLOR, bestRarity } from '../../sim/progress/rarity';
 
 export class CombatMoments {
   /** seconds since the hero's current roll began (-1 when not rolling) */
   rollAge = -1;
   /** real seconds of slow world still owed to a perfect dodge */
   slowT = 0;
+  /** sim seconds since the last roll ended (a light press inside a moment of it is the roll strike) */
+  sinceRoll = 99;
   /** real seconds since the last perfect dodge */
   sincePerfect = 99;
   /** for tests and bots: perfect dodges so far */
   perfects = 0;
   private wasRolling = false;
+  private beams: { x: number; y: number; z: number; color: number; tier: number; t: number }[] = [];
   private v = new THREE.Vector3();
 
   constructor(private g: Game) {
@@ -53,6 +57,12 @@ export class CombatMoments {
       } else if (t.what === 'flip') {
         g.vfx.dust(p.x, p.y, p.z, 10, 0.4);
         g.vfx.burst({ x: p.x, y: p.y + 0.5, z: p.z }, { type: PT.star, n: 6, color: 0xfff0a0, speed: [2, 4], up: 4, life: [0.4, 0.7], size: [0.12, 0.22], sizeEnd: 0, gravity: 8 });
+      } else if (t.what === 'bat_back') {
+        // the bomb flies home and bursts on its thrower
+        const o = g.combat.get(t.id);
+        if (o) { const c = this.v.set(o.pos.x, o.pos.y + o.height * 0.5, o.pos.z); g.vfx.bolt(t.pos as THREE.Vector3, c, 0xffd88a, 0.1, 0.2); g.vfx.explosion(c, 2.6, 0xff9a3a); }
+        g.hitStop = Math.max(g.hitStop, 0.1);
+        g.cam.shake(0.45);
       } else if (t.what === 'split') {
         g.vfx.splash(p.x, p.y + 0.3, p.z, 1.3);
         g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.35, 0xa8f0ff, 0.3, 2.4);
@@ -66,6 +76,18 @@ export class CombatMoments {
       g.cam.shake(0.55);
       g.vfx.p(PT.ring, e.pos.x, e.pos.y + 0.2, e.pos.z, 0, 0, 0, 0.9, 0xffffff, 0.5, 9);
       g.vfx.dust(e.pos.x, e.pos.y, e.pos.z, 16, 0.6);
+    });
+    bus.on('loot:drop', (l) => {
+      // a drop worth a look stands a beam of its rarity's colour over it, taller the rarer
+      const r = bestRarity(l.items.map((i) => i.id));
+      if (!r || r === 'common') return;
+      this.beams.push({ x: l.pos.x, y: l.pos.y, z: l.pos.z, color: RARITY_COLOR[r], tier: RARITIES.indexOf(r), t: 0 });
+      if (RARITIES.indexOf(r) >= 2) g.bus.emit('sfx', { name: 'collect', pos: (l.pos as THREE.Vector3).clone(), vol: 0.5, pitch: 1.2 });
+    });
+    bus.on('player:levelup', () => {
+      // a level is a beat, not a toast: the world breathes out for a moment
+      this.slowT = Math.max(this.slowT, 0.35);
+      g.cam.shake(0.3);
     });
     bus.on('enemy:death', (d) => {
       // the boss's last blow holds the world for a long beat before the slow fall
@@ -87,6 +109,31 @@ export class CombatMoments {
     g.cam.kick(2.5);
   }
 
+  /** Elites wear their affix where you can see it: a ward's motes, a frenzy's red, embers, a swift wake.
+   *  Flipped crabs kick their legs in dust; a dazed boss sees stars. */
+  private auras(raw: number): void {
+    const g = this.g, P = g.player.pos;
+    for (const e of g.combat.enemies) {
+      if (!e.alive || (!e.affix && !e.vars.flip && !e.vars.daze)) continue;
+      const dx = e.pos.x - P.x, dz = e.pos.z - P.z;
+      if (dx * dx + dz * dz > 35 * 35) continue;
+      const h = e.height, cy = e.pos.y + h * 0.55, r = e.radius * 1.15;
+      const roll = (rate: number) => Math.random() < raw * rate;
+      const a = Math.random() * 6.283;
+      if (e.vars.daze && roll(14)) g.vfx.p(PT.star, e.pos.x + Math.cos(a) * r * 0.6, e.pos.y + h + 0.3, e.pos.z + Math.sin(a) * r * 0.6, -Math.sin(a) * 2, 0.3, Math.cos(a) * 2, 0.45, 0xfff0a0, 0.26, 0.05);
+      if (e.vars.flip && roll(8)) g.vfx.dust(e.pos.x, e.pos.y, e.pos.z, 1, 0.3);
+      if (e.affix === 'warded' && e.vars.ward && roll(22)) {
+        g.vfx.p(PT.diamond, e.pos.x + Math.cos(a) * r, cy + (Math.random() - 0.4) * h * 0.8, e.pos.z + Math.sin(a) * r, -Math.sin(a) * 1.2, 0.2, Math.cos(a) * 1.2, 0.5, 0x9fe8ff, 0.12, 0.02);
+      } else if (e.affix === 'frenzied' && e.vars.frenzy && roll(26)) {
+        g.vfx.p(PT.streak, e.pos.x + Math.cos(a) * r * 0.8, e.pos.y + Math.random() * h, e.pos.z + Math.sin(a) * r * 0.8, 0, 3.5, 0, 0.35, 0xff3a2a, 0.12, 0.02);
+      } else if (e.affix === 'molten' && roll(10)) {
+        g.vfx.fire(e.pos.x + Math.cos(a) * r * 0.5, e.pos.y + h * 0.4, e.pos.z + Math.sin(a) * r * 0.5, 0.7);
+      } else if (e.affix === 'swift' && roll(12) && Math.hypot(e.vel.x, e.vel.z) > 2) {
+        g.vfx.p(PT.streak, e.pos.x + Math.cos(a) * r, cy, e.pos.z + Math.sin(a) * r, -e.vel.x * 0.6, 0, -e.vel.z * 0.6, 0.25, 0xe8f4ff, 0.1, 0.01);
+      }
+    }
+  }
+
   /** dt: sim seconds this frame (0 in hit-stop); raw: real seconds. */
   update(dt: number, raw: number): void {
     const g = this.g, pl = g.player;
@@ -94,12 +141,24 @@ export class CombatMoments {
     if (rolling && !this.wasRolling) this.rollAge = 0;
     else if (rolling) this.rollAge += dt;
     else this.rollAge = -1;
+    if (this.wasRolling && !rolling) this.sinceRoll = 0;
+    else if (!rolling) this.sinceRoll += dt;
     this.wasRolling = rolling;
     this.sincePerfect += raw;
     if (this.slowT > 0) {
       this.slowT -= raw;
       g.timeScale = Math.min(g.timeScale, PERFECT_SLOW.scale);
     }
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const b = this.beams[i];
+      b.t += raw;
+      if (b.t > 1.6 + b.tier * 0.4) { this.beams.splice(i, 1); continue; }
+      if (Math.random() < raw * (18 + b.tier * 8)) {
+        const a = Math.random() * 6.283, r = 0.25 + Math.random() * 0.2;
+        g.vfx.p(PT.streak, b.x + Math.cos(a) * r, b.y + 0.2, b.z + Math.sin(a) * r, 0, 3 + b.tier * 1.5, 0, 0.6 + b.tier * 0.15, b.color, 0.12, 0.03);
+      }
+    }
+    this.auras(raw);
     // an armed riposte glints on the blade
     if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
       const t = g.hero.tipWorld;

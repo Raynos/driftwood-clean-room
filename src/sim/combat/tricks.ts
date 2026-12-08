@@ -1,5 +1,6 @@
 // One trick per kind beyond chase-and-hit, where the kind had none: crabs go over on their backs when hit
-// hard (belly up, x1.5 damage taken), blobs split into two droplets when they die. And the riposte a perfect
+// hard (belly up, x1.5 damage taken), blobs split into two droplets when they die, a bomb caught by a swing
+// flies home (index.ts batBack). And the riposte a perfect
 // dodge arms. Pure rules; index.ts applies them.
 
 import type { Enemy } from './enemy';
@@ -13,6 +14,9 @@ export const FLIP_TAKEN = 1.5;
 /** droplets: size and health against the blob they came from */
 export const SPLIT_SCALE = 0.62;
 export const SPLIT_HP = 0.35;
+/** a bomb batted home: power of the burst on its thrower (sheet attack multiples) and its knock (staggers most) */
+export const BAT_BACK_POWER = 3;
+export const BAT_BACK_KNOCK = 8;
 /** seconds a perfect dodge keeps the riposte armed, and its extra multiplier on a crit */
 export const RIPOSTE_T = 1.6;
 export const RIPOSTE_MULT = 1.25;

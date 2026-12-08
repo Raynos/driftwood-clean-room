@@ -22,7 +22,7 @@ export interface BossScript {
   engaged: boolean;
   step(e: Enemy, dt: number): void;
   /** modify incoming damage; return the final amount (0 = immune) */
-  onDamage?(e: Enemy, amount: number, part: EnemyPart | null): number;
+  onDamage?(e: Enemy, amount: number, part: EnemyPart | null, knock?: number): number;
   onActive?(e: Enemy, a: EAtk, dt: number, first: boolean): void;
   /** fill e.pts with telegraphed points for an attack; return the count (0 = default placement) */
   points?(e: Enemy, a: EAtk): number;
@@ -35,7 +35,7 @@ export interface BossScript {
 }
 
 export type Special =
-  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'shut' | 'despawn';
+  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'shut' | 'despawn' | 'dazed';
 
 let NEXT_ID = 1;
 

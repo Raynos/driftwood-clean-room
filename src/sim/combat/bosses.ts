@@ -32,7 +32,8 @@ import type { EnemyPart } from '../api';
 import type { EnemyId } from '../../data/roster';
 import type { Combat } from './index';
 import type { BossScript, Enemy } from './enemy';
-import type { EAtk } from './types';
+import type { EAtk, HazardDef } from './types';
+import { WARD_BREAK } from './affix';
 import { atkById, hasten } from './defs';
 import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { moveEnemy, orient } from './move';
@@ -42,6 +43,14 @@ import { bossById } from '../../data/roster';
 
 /** seconds of a boss's entrance (it holds still and takes no damage while it shows itself) */
 export const BOSS_INTRO = 2.0;
+/** Rustjaw cracked out of his tuck by a heavy: seconds dazed and the damage he takes meanwhile */
+export const RUSTJAW_DAZE = 2.4;
+export const RUSTJAW_DAZED_TAKEN = 1.5;
+// the arena hazards each phase leaves (long-lived; cleared on a wipe or the kill)
+const BILGE: HazardDef = { hk: 'acid', kind: 'poison', r: 2.4, life: 120, dmg: 0.25, tick: 0.5 };
+const POWDER_FIRE: HazardDef = { hk: 'burn', kind: 'fire', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
+const STORM_SPOUT: HazardDef = { hk: 'spout', kind: 'water', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
+const CHAMBER_INK: HazardDef = { hk: 'ink', kind: 'poison', r: 3.5, life: 120, dmg: 0.25, tick: 0.5, sphere: true };
 
 const chest = new Vector3();
 const tmp = new Vector3();
@@ -221,6 +230,25 @@ export abstract class BossBase implements BossScript {
       this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase: e.phase });
       this.c.emit('sfx', { name: 'boss_phase', pos: e.pos.clone() });
       this.onPhase(e, e.phase);
+      this.arena(e, e.phase);
+    }
+  }
+
+  /** The arena changes at each phase (default: it does not). */
+  arena(_e: Enemy, _phase: number): void {}
+
+  /**
+   * Lay lasting hazards at the arena's rim, on the far side from the hero first, so each phase leaves less
+   * floor to fight on. Owned by the boss: a wipe or the kill clears them.
+   */
+  rimHazards(e: Enemy, h: HazardDef, n: number, at = 0.68): void {
+    const P = this.c.ctx.player, w = this.c.ctx.world;
+    const away = yawOf(this.ax - P.pos.x, this.az - P.pos.z);
+    for (let i = 0; i < n; i++) {
+      const ang = away + (i - (n - 1) / 2) * (Math.PI * 2 / Math.max(3, n + 1)) + e.phase * 0.7;
+      const x = this.ax + Math.sin(ang) * this.ar * at, z = this.az + Math.cos(ang) * this.ar * at;
+      const gy = h.sphere ? this.ay : w.groundAt(x, z, this.ay + 3);
+      this.c.proj.addHazard(h, x, Number.isFinite(gy) ? gy : this.ay, z, this.c.baseDamage(e) * h.dmg, e.id);
     }
   }
 
@@ -347,6 +375,13 @@ class Rustjaw extends BossBase {
       cancelAttack(this.c, e);
       e.ai = 'special'; e.sp = 'tuck'; e.spT = 0; e.dmgIn = 0.2; e.vars.tuck = 1;
     }
+    if (e.sp === 'dazed') {
+      e.spT += dt;
+      e.dv.set(0, 0, 0);
+      moveEnemy(this.c.ctx.world, e, dt);
+      if (e.spT >= RUSTJAW_DAZE) { e.sp = ''; e.dmgIn = 1; e.vars.daze = 0; e.ai = 'chase'; this.gap = 0.6; }
+      return true;
+    }
     if (e.sp === 'tuck') {
       e.spT += dt;
       e.dv.set(0, 0, 0);
@@ -359,6 +394,20 @@ class Rustjaw extends BossBase {
     }
     return false;
   }
+
+  /** the answer to the tuck: a heavy blow cracks the bell open and leaves him dazed and soft */
+  onDamage(e: Enemy, amount: number, part: EnemyPart | null, knock = 0): number {
+    if (e.sp === 'tuck' && knock >= WARD_BREAK) {
+      e.sp = 'dazed'; e.spT = 0; e.dmgIn = RUSTJAW_DAZED_TAKEN; e.vars.tuck = 0; e.vars.daze = 1;
+      this.c.emit('enemy:trick', { id: e.id, what: 'ward_break', pos: e.pos.clone() });
+      this.c.emit('sfx', { name: 'ward_break', pos: e.pos.clone() });
+      amount = (amount / 0.2) * RUSTJAW_DAZED_TAKEN;
+    }
+    return super.onDamage(e, amount, part);
+  }
+
+  /** bilge spills from the cracked hull: each phase leaves acid pools at the hold's edge */
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, BILGE, phase === 1 ? 2 : 3); }
 
   onReset(): void { this.tucked = false; this.perchT = 0; }
 }
@@ -391,6 +440,9 @@ class Scuttle extends BossBase {
     this.spawnAdd(e, 'gullCorsair', e.pos.x - sx * 3, e.pos.z - sz * 3, 11);
   }
 
+  /** spilled powder catches: each phase sets fires burning at the deck's edge */
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, POWDER_FIRE, phase === 1 ? 2 : 3); }
+
   onReset(): void { this.whistled = false; }
 }
 
@@ -407,6 +459,9 @@ class Admiral extends BossBase {
   onPhase(e: Enemy, phase: number): void {
     if (phase === 2) { e.speedMul = 1.3; e.vars.enrage = 1; }
   }
+
+  /** the sea comes into the arena: spouts rise at the rim each phase and stand there for the rest of the fight */
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, STORM_SPOUT, phase + 1, 0.85); }
 
   /** Waterspouts rise from the water wall at the arena's edge, around the player's side. */
   points(e: Enemy, a: EAtk): number {
@@ -464,6 +519,9 @@ class Warden extends BossBase {
   onPhase(e: Enemy, phase: number): void {
     if (phase === 1) { cancelAttack(this.c, e); beginAttack(this.c, e, A(e, 'call')); }
   }
+
+  /** the chamber darkens: ink banks drift in from the walls each phase */
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, CHAMBER_INK, phase + 1, 0.75); }
 
   onSummon(e: Enemy): void {
     const sx = Math.cos(e.yaw), sz = -Math.sin(e.yaw);

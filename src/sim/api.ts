@@ -66,7 +66,7 @@ export interface SimEvents {
   /** a roll timed into a blow: the world slows and the next swing is a sure crit (a riposte) */
   'player:perfect': { fromId: number; pos: Vector3 };
   /** a foe did its trick, for the views to sell: an elite's ward broke or its frenzy began, a crab flipped, a jelly split */
-  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split'; pos: Vector3 };
+  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back'; pos: Vector3 };
   'player:damaged': { amount: number; kind: DamageKind; fromId: number | null; dir: Vector3 | null; hp: number };
   'player:death': { kind: DamageKind };
   'player:respawn': { pos: Vector3 };
@@ -450,6 +450,22 @@ export interface DialogView {
   options: DialogOption[];
   /** shop to open if the player picks a 'shop' option */
   shopId?: string;
+  /** which page of this beat is showing (n pages in all) */
+  page?: { i: number; n: number };
+  /** a quest on offer: what it is and pays, so the card shows it from the first page */
+  offer?: QuestOffer;
+  /** an offer's own choices (accept, wares, not now), answerable from any page through skipDialog then choose */
+  final?: DialogOption[];
+}
+export interface QuestOffer {
+  id: string;
+  name: string;
+  kind: 'main' | 'side';
+  level: number;
+  summary: string;
+  xp: number;
+  dollars: number;
+  items: readonly { item: ItemId; count: number }[];
 }
 
 export type InteractKind =
@@ -490,6 +506,8 @@ export interface QuestApi {
   readonly npcs: readonly NpcState[];
   talk(npcId: string): DialogView | null;
   choose(option: number): DialogView | null;
+  /** jump to the last page of what is being said (the offer's choices), so a choice is one tap from any page */
+  skipDialog(): DialogView | null;
   readonly dialog: DialogView | null;
   // interactables
   readonly interactables: readonly Interactable[];

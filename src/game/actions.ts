@@ -45,6 +45,15 @@ const HEAVY: Record<MeleeId, Move> = {
   anchor: mv('uppercut', 0.28, 0.14, 0.5, 3.3, 2.4, 2.6, 'blunt', 12, 1.4, 'swing_anchor', 0.45, 0.11),
   trident: mv('spin', 0.18, 0.2, 0.38, 3.8, 6.3, 1.6, 'slash', 7, 0.4, 'swing_heavy', 0.3, 0.08),
 };
+/** A light attack pressed out of a roll: a lunging counter that closes the gap and lands like a finisher
+ *  (knock enough to flip a crab or crack a ward). After a perfect dodge it is the riposte. */
+const ROLL_STRIKE: Record<MeleeId, Move> = {
+  driftSword: mv('slash3', 0.06, 0.12, 0.34, 3.2, 2.6, 1.5, 'slash', 7, 3.2, 'swing_heavy', 0.28, 0.08),
+  anchor: mv('uppercut', 0.12, 0.14, 0.44, 3.3, 2.4, 2.1, 'blunt', 9, 2.8, 'swing_anchor', 0.4, 0.1),
+  trident: mv('thrust', 0.05, 0.12, 0.3, 4.4, 1.0, 1.4, 'pierce', 7, 3.8, 'thrust', 0.25, 0.075),
+};
+/** seconds after a roll ends in which a light press becomes the roll strike */
+export const ROLL_STRIKE_WINDOW = 0.3;
 export const SKILLS: Record<string, { name: string; icon: string; cd: number }> = {
   whirl: { name: 'Whirl', icon: 'whirl', cd: 5 },
   wave: { name: 'Breaking Wave', icon: 'wave', cd: 6.5 },
@@ -482,6 +491,8 @@ export class Actions {
     this.queued = null;
     if (q === 'skill') { this.skill(); return; }
     const combo = COMBO[w];
+    // out of a roll, the first light is a lunging counter
+    if (q === 'light' && this.moments.sinceRoll < ROLL_STRIKE_WINDOW) { this.comboIndex = 1; this.begin(ROLL_STRIKE[w]); return; }
     // holding the button at the end of a string finishes with the heavy
     if (q === 'heavy' || (this.holdT > 0.34 && this.comboIndex > 0)) { this.comboIndex = 0; this.begin(HEAVY[w]); return; }
     const m = combo[this.comboIndex % combo.length];

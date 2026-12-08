@@ -9,8 +9,10 @@ import type { Enemy } from '../src/sim/combat/enemy';
 import type { SimEvents } from '../src/sim/api';
 import { AFFIXES, AFFIX_NAME, FRENZY_AT, WARD_PASS, WARD_STAGGER, pickAffix } from '../src/sim/combat/affix';
 import { FLIP_TAKEN, FLIP_T, SPLIT_HP } from '../src/sim/combat/tricks';
-import { BOSS_INTRO } from '../src/sim/combat/bosses';
+import { BOSS_INTRO, RUSTJAW_DAZE, RUSTJAW_DAZED_TAKEN } from '../src/sim/combat/bosses';
 import { generateSlots } from '../src/sim/combat';
+import { beginAttack } from '../src/sim/combat/attacks';
+import { atkById } from '../src/sim/combat/defs';
 import { PERFECT_COOLDOWN, PERFECT_WINDOW, STOP, blowShake, hitStop, isPerfect } from '../src/game/combat/feel';
 
 const world = new GameWorld();
@@ -143,6 +145,32 @@ describe('kinds have a trick', () => {
   });
 });
 
+describe('bombs fly home', () => {
+  it('a swing that catches a thrown bomb before it blows bursts it on the thrower', () => {
+    const { s, at } = field(8);
+    const tricks = listen(s, 'enemy:trick');
+    s.player.invulnerable = true;
+    const m = s.combat.spawn('powderMonkey', at.x, at.y, at.z, { level: 8, aggro: true }) as Enemy;
+    s.player.pos.set(at.x + 6, at.y, at.z);
+    const bomb = () => s.combat.proj.list.find((p) => p.alive && p.kind === 'bomb' && p.owner === m.id);
+    s.player.pos.set(at.x + 4, at.y, at.z);
+    beginAttack(s.combat, m, atkById(m.def, 'bomb')!);
+    let b = bomb();
+    for (let i = 0; i < 300 && !b; i++) { s.step(1 / 60); b = bomb(); }
+    expect(b).toBeDefined();
+    // step off the mark; it lands where the hero stood, fizzing
+    s.player.pos.z += 2.5;
+    for (let i = 0; i < 300 && b!.alive && !b!.landed; i++) s.step(1 / 60);
+    expect(b!.landed).toBe(true);
+    const hp = m.hp;
+    const o = b!.pos.clone().setY(b!.pos.y + 0.8);
+    s.combat.melee({ origin: o, yaw: 0, range: 3.5, arc: Math.PI * 2, vertical: 2.4, weapon: 'driftSword', power: 1, kind: 'slash', knock: 3 });
+    expect(b!.alive).toBe(false);
+    expect(m.hp).toBeLessThan(hp);
+    expect(tricks.some((t) => t.what === 'bat_back' && t.id === m.id)).toBe(true);
+  });
+});
+
 describe('elite affixes', () => {
   it('every generic elite wears one, on its name; flyers never burn the ground', () => {
     const { s, at } = field(5);
@@ -228,5 +256,46 @@ describe('boss entrance', () => {
     s.step(BOSS_INTRO);
     expect(e.invuln).toBe(false);
     expect(s.combat.strike(e.id, 'driftSword', 5, 'slash')).not.toBeNull();
+  });
+
+  function rustjaw(): { s: Sim; e: Enemy } {
+    const s = makeSim({ level: 6, world: new GameWorld() });
+    lowTide(s.world);
+    s.combat.naturalSpawns = false;
+    s.player.invulnerable = true;
+    s.player.pos.set(-172, -2.6, 52 + 6);
+    const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
+    s.step(0.3 + BOSS_INTRO);
+    return { s, e };
+  }
+
+  it('each phase changes the arena: Rustjaw\'s hold spills bilge at its edge', () => {
+    const { s, e } = rustjaw();
+    const mine = () => s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 30).length;
+    expect(mine()).toBe(0);
+    e.hp = e.maxHp * 0.6;
+    s.step(0.1);
+    expect(e.phase).toBe(1);
+    expect(mine()).toBe(2);
+    e.hp = e.maxHp * 0.3;
+    s.step(0.1);
+    expect(mine()).toBe(5);
+  });
+
+  it('Rustjaw\'s tuck has an answer: a heavy cracks the bell and leaves him dazed and soft', () => {
+    const { s, e } = rustjaw();
+    e.hp = Math.floor(e.maxHp * 0.48);
+    s.step(0.5);
+    expect(e.sp).toBe('tuck');
+    const dir = new Vector3(0, 0, -1);
+    const light = s.combat.playerHit(e, 'driftSword', 1, 'slash', e.pos.clone(), dir, 3, null)!;
+    expect(e.sp).toBe('tuck');
+    const heavy = s.combat.playerHit(e, 'driftSword', 1, 'slash', e.pos.clone(), dir, 9, null)!;
+    expect(e.sp).toBe('dazed');
+    expect(e.vars.daze).toBe(1);
+    expect(heavy.amount / light.amount).toBeGreaterThan(RUSTJAW_DAZED_TAKEN / 0.2 - 1.5);
+    s.step(RUSTJAW_DAZE + 0.2);
+    expect(e.sp).not.toBe('dazed');
+    expect(e.dmgIn).toBe(1);
   });
 });
