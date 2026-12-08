@@ -732,13 +732,13 @@
   /** no way down in the graph to a point in the Dry Deep: up a riser off a Deep island first, then dive through the sea floor near it */
   function descend(t) {
     const W = R.ways;
+    // on the Deep floor: the route graph walks the floor to every riser now (lane C, 9b897eb); only an island
+    // the floor can't reach (the Keep's mesa) goes up its riser to dive down nearer
     if (P.pos.y < CEIL - 2 && P.mode !== 'swim') {
-      // on the Deep floor or an island in it: if neither the graph nor the ground gets us there, take the nearest riser up
-      if (!R.noFoot || R.noFoot.key !== `${Math.round(t.x)},${Math.round(t.z)}` || g.time > R.noFoot.until) R.noFoot = { key: `${Math.round(t.x)},${Math.round(t.z)}`, ok: !!footPath(t), until: g.time + 20 };
-      if (R.noFoot.ok) return false;
-      const outs = W.spots.filter((s) => /^riser_.*:out$/.test(s.id)).sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos));
-      for (const o of outs.slice(0, 3)) { const r = W.route(P.pos, o.pos, routeOpts()); if (r && r.length) { R.upTo = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; say(`no way across the Deep from here: up ${o.name || o.id} to dive down nearer`); goTo(R.upTo, { r: 2 }); return true; } }
-      return false;
+      if (Math.abs(P.pos.y + 120) > 4) return false;
+      const o = R.ways.spots.find((s) => s.id === 'riser_keep:out');
+      if (!o) return false;
+      R.upTo = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; say('no way across the Deep from the Keep: up the Keep Riser to dive down nearer'); goTo(R.upTo, { r: 2 }); return true;
     }
     if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return true; }
     if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return true; }
