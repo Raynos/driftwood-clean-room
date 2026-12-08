@@ -73,6 +73,16 @@ const DJUMP_V = Math.sqrt(2 * K.gravityUp * K.doubleJumpApex);
  * carries the hero away from the follow-up.
  */
 export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
+/**
+ * Wedged in the air: a body held off the ground by steep faces alone (a crevice narrower than the capsule,
+ * the wall of a pit too steep to climb) falls no further and can't jump. After `wait` seconds in the air
+ * (or touching down for less than `foot` seconds at a time) with the feet wanting down and the body moving
+ * less than `still` metres up or down (twice that across), it is set on the
+ * nearest open ground found in rings `ring` metres apart out to `reach`: walkable under the feet and
+ * round them (normal y at least `flatNy`), room for the body, no lower than `below` under the feet and
+ * no more than `climb` over them. Nothing found: back to the last safe spot.
+ */
+export const UNSTICK = { wait: 0.5, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -135,6 +145,7 @@ export interface PlayerDeps { world: GameWorld; physics: Physics; bus: Bus; prog
 type AirKind = 'jump' | 'double' | 'fall' | 'breach';
 
 const _v = new Vector3();
+const _u = new Vector3();
 const _v2 = new Vector3();
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
@@ -193,6 +204,12 @@ export class PlayerController implements PlayerApi {
   private readonly dodgeDir = new Vector3();
   /** the roll met a steep edge: it stays where it is for the rest of the roll (ROLL_SLOPE) */
   private rollHalt = false;
+  /** UNSTICK: seconds held still in the air, the height it is held at, and when it last set the body free */
+  private stuckT = 0;
+  private readonly stuckAt = new Vector3();
+  private unstuckT = Infinity;
+  /** seconds on the ground without a break */
+  private footT = 0;
   private airDashUsed = false;
   private rootT = 0;
   /** feet planted by the hero's own swing: no walking, but a roll or a jump still gets out of it */
@@ -412,6 +429,7 @@ export class PlayerController implements PlayerApi {
     this.dodgeCd -= dt; this.rootT = Math.max(0, this.rootT - dt); this.plantT = Math.max(0, this.plantT - dt); this.hurtT -= dt; this.graceT -= dt;
     this.dodgeBufT -= dt;
     this.coyoteT -= dt; this.jumpBufT -= dt; this.landT += dt; this.airT += dt;
+    this.unstuckT += dt;
     if (edges && I.jumpPressed) this.jumpBufT = K.jumpBuffer;
     if (edges && I.dodgePressed) this.dodgeBufT = K.dodgeBuffer;
 
@@ -635,6 +653,14 @@ export class PlayerController implements PlayerApi {
       this.platform = null;
       this._mode = 'air';
     }
+    // held still in the air by steep faces (UNSTICK)
+    // (a body that only touches down now and then, in the crease of two faces too steep to climb, counts)
+    this.footT = nowGrounded ? this.footT + dt : 0;
+    const q = this.pos, at = this.stuckAt;
+    if ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0 && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
+      if (Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.stuckT = 0; }
+      else if ((this.stuckT += dt) >= UNSTICK.wait) this.unstick();
+    } else { this.stuckT = 0; at.copy(q); }
 
     // ---- environment transitions
     this.sampleWater();
@@ -1047,6 +1073,50 @@ export class PlayerController implements PlayerApi {
     this._mode = 'air';
     this.airKind = 'fall';
     this.coyoteT = 0;
+  }
+
+  /** Set a wedged body on the nearest open ground (UNSTICK). */
+  private unstick(): void {
+    const p = this.pos, U = UNSTICK;
+    this.stuckT = 0;
+    // twice in quick succession: the ground the rings found did not hold, so back to the last safe spot
+    // (unless that is where the body is held); nothing in reach: look twice as far, then go back
+    const back = this.unstuckT < 2 && p.distanceTo(this.lastSafe) > 1;
+    const to = (back ? null : this.openGround(1) ?? this.openGround(2)) ?? this.lastSafe;
+    this.event('fallReset', 2);
+    p.copy(to);
+    this.vel.set(0, 0, 0);
+    this.mover.setFeet(p);
+    this.stuckAt.copy(p);
+    this.unstuckT = 0;
+  }
+
+  /** The nearest open ground round the feet for UNSTICK, with its reach and climb scaled by `k`. */
+  private openGround(k: number): Vector3 | null {
+    const p = this.pos, P = this.physics, U = UNSTICK, flat = U.flatNy - 0.1 * (k - 1);
+    const open = (x: number, z: number, g: number): boolean => {
+      const h = P.raycast(x, g + 0.5, z, 0, -1, 0, 1);
+      if (!h || h.ny < flat || Math.abs(h.y - g) > 0.1) return false;
+      for (let i = 0; i < 4; i++) {
+        const ox = x + K.radius * Math.sin(i * Math.PI / 2), oz = z + K.radius * Math.cos(i * Math.PI / 2);
+        const e = P.raycast(ox, g + 0.6, oz, 0, -1, 0, 1.2);
+        if (!e || e.ny < flat) return false;
+      }
+      return !P.overlapSphere(x, g + K.radius + 0.08, z, K.radius - 0.02) && !P.overlapSphere(x, g + 1.4, z, K.radius - 0.02);
+    };
+    for (let r = U.ring; r <= U.reach * k; r += U.ring) {
+      const steps = Math.max(8, Math.round((2 * Math.PI * r) / U.ring));
+      let best = Infinity;
+      for (let i = 0; i < steps; i++) {
+        const a = ((i + 0.5 * (r / U.ring)) / steps) * 2 * Math.PI, x = p.x + r * Math.sin(a), z = p.z + r * Math.cos(a);
+        const g = P.groundAt(x, z, p.y + U.climb * k);
+        if (g === null || g < p.y - U.below || g > p.y + U.climb * k || g - p.y >= best || !open(x, z, g)) continue;
+        best = g - p.y;
+        _u.set(x, g + 0.05, z);
+      }
+      if (best < Infinity) return _u;
+    }
+    return null;
   }
 
   private safety(): void {

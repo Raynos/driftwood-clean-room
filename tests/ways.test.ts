@@ -38,9 +38,38 @@ describe('routes', () => {
     expect(labels(CAMP, at(-75, 100))).toEqual([]);
   });
 
-  it('the Dry Deep comes up by the root lift once it is open, and not before', () => {
-    expect(labels(deep(-80, 95), CAMP, { boat: true, flag: () => false })).toBeNull();
+  it('the Dry Deep comes up by the root lift once it is open, and by a riser before', () => {
+    const shut = labels(deep(-80, 95), CAMP, { boat: true, flag: () => false })!;
+    expect(shut.join(' / ')).not.toContain('Root Lift');
+    expect(shut.some((l) => /^Ride the .* Riser up$/.test(l))).toBe(true);
     expect(labels(deep(-80, 95), CAMP, { boat: true, flag: (f) => f === 'lift_driftwood' })).toContain('Ride the Driftwood Root Lift up to Castaway Camp');
+  });
+
+  // STORYRUN findings 1 and 8: the Glasswater riser's foot shared the falls' spot and its id was lost,
+  // the Throne riser's out the shoals'; and on the rough floor of the Deep no straight line held, so
+  // nothing walked to a riser and nothing routed up from the gorge below Glasswater Falls
+  it('every riser has its foot and its out, and the floor of the Deep walks to it', () => {
+    for (const w of W.ways.filter((v) => v.kind === 'riser')) {
+      const id = w.id;
+      expect(W.spot(`${id}:foot`), id).toBe(w.from);
+      expect(W.spot(`${id}:out`), id).toBe(w.to);
+      if (id === 'riser_quarry') continue; // the quarry's terraces: down its stairs, not across the floor
+      expect(W.ways.some((v) => v.kind === 'walk' && (v.from === w.from || v.to === w.from)), id).toBe(true);
+    }
+    const gorge = deep(-116, -12);
+    const up = labels(gorge, CAMP, { boat: true, flag: () => false })!;
+    expect(up[0]).toBe('Ride the Glasswater Riser up');
+    // with no boat: across the floor to the riser that comes up by Driftwood Isle
+    expect(labels(gorge, CAMP, { boat: false, flag: () => false })).toContain('Ride the Lanternroot Riser up');
+    // a riser that comes up by a reef no walk leaves swims on to a shore that walks on
+    const reef = W.ways.find((v) => v.id === 'swim:riser_falls:out');
+    expect(reef?.kind).toBe('swim');
+  });
+
+  it('a zipline that ends on a pier sets you down on it, not at the bottom of the Deep', () => {
+    const off = W.spot('zip_stormwatch:off')!;
+    expect(off.layer).toBe('surface');
+    expect(Number.isFinite(off.pos.y)).toBe(true);
   });
 
   it('Emberpeak climbs vent by vent to the caldera', () => {

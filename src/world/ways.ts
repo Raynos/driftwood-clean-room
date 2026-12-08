@@ -109,10 +109,14 @@ export class Ways {
 
   spot(id: string): Spot | undefined { return this.byId.get(id); }
 
-  /** Add a spot, or return the one already standing within 4 m (and 2.5 m of height) of it. */
-  addSpot(id: string, name: string, pos: Vector3, built = false): Spot {
+  /**
+   * Add a spot, or return the one already standing within 4 m (and 2.5 m of height) of it (its id then
+   * names that spot too). `own`: a spot of its own even so (a riser's foot by a place's mark: the riser
+   * is found by its own ids, and the walk derived between the two joins them).
+   */
+  addSpot(id: string, name: string, pos: Vector3, built = false, own = false): Spot {
     const layer = pos.y < CEIL ? 'deep' : 'surface';
-    for (const s of this.spots) if (s.layer === layer && flat(s.pos, pos) < 4 && Math.abs(s.pos.y - pos.y) < 2.5) return s;
+    if (!own) for (const s of this.spots) if (s.layer === layer && flat(s.pos, pos) < 4 && Math.abs(s.pos.y - pos.y) < 2.5) { if (!this.byId.has(id)) this.byId.set(id, s); return s; }
     const s: Spot = { id, name, pos, layer, built, landing: null };
     this.spots.push(s);
     this.byId.set(id, s);
@@ -130,10 +134,16 @@ export class Ways {
     return layer === 'deep' ? this.T.lowerAt(x, z) : this.T.upperAt(x, z);
   }
 
-  /** Can the land between a and b be walked: nothing steeper than WALK_MAX over 2 m, no deep water. */
+  /**
+   * Can the land between a and b be walked: nothing steeper than WALK_MAX over 2 m, no deep water. On the
+   * floor of the Dry Deep, which is rough all over (fault gorges, pits, spires) and has no trails or
+   * stairs to prefer, a straight line rarely holds: there the two need only stand on one stretch of
+   * floor the feet can cross both ways (deepPatch), however the way between winds.
+   */
   walkable(a: Vector3, b: Vector3, layer: 'surface' | 'deep', skipA = 0, skipB = 0): boolean {
     const L = flat(a, b);
     if (L < 0.5) return true;
+    if (layer === 'deep') { const pa = this.deepPatch(a); return pa >= 0 && pa === this.deepPatch(b); }
     const n = Math.max(1, Math.ceil(L / 2)), tan = Math.tan((WALK_MAX * Math.PI) / 180);
     let prev = NaN;
     for (let i = 0; i <= n; i++) {
@@ -145,6 +155,55 @@ export class Ways {
       prev = h;
     }
     return true;
+  }
+
+  private patch: Int32Array | null = null;
+  private patchSize: Int32Array | null = null;
+
+  /**
+   * Which stretch of the Deep's floor a point stands on (-1: none, or a scrap under 40 m2): stretches are
+   * the floor's grid vertices joined where the land between neighbours (8 of them) rises no more than
+   * WALK_MAX. A point takes the largest stretch among the 4 vertices round it, so a point on a facet
+   * too steep to stand on still belongs to the floor it slides down to or climbs out onto.
+   */
+  deepPatch(p: Vector3): number {
+    const T = this.T, n = T.n;
+    if (!this.patch) this.patch = this.buildPatches();
+    const fx = (p.x - T.origin) / T.cell, fz = (p.z - T.origin) / T.cell;
+    const i0 = Math.floor(fx), j0 = Math.floor(fz);
+    let best = -1, size = 0;
+    for (let j = j0; j <= j0 + 1; j++) for (let i = i0; i <= i0 + 1; i++) {
+      if (i < 0 || j < 0 || i >= n || j >= n) continue;
+      const c = this.patch[j * n + i];
+      if (c >= 0 && this.patchSize![c] > size) { size = this.patchSize![c]; best = c; }
+    }
+    return size * T.cell * T.cell >= 40 ? best : -1;
+  }
+
+  private buildPatches(): Int32Array {
+    const T = this.T, n = T.n, L = T.lower, tan = Math.tan((WALK_MAX * Math.PI) / 180);
+    const lab = new Int32Array(n * n).fill(-1), sizes: number[] = [], st: number[] = [];
+    const floor = (k: number) => L[k] < CEIL - 3;
+    for (let k0 = 0; k0 < n * n; k0++) {
+      if (lab[k0] >= 0 || !floor(k0)) continue;
+      const c = sizes.length;
+      let cnt = 0;
+      lab[k0] = c; st.push(k0);
+      while (st.length) {
+        const k = st.pop()!, i = k % n, j = (k - i) / n;
+        cnt++;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const ii = i + di, jj = j + dj;
+          if ((!di && !dj) || ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+          const q = jj * n + ii;
+          if (lab[q] >= 0 || !floor(q) || Math.abs(L[q] - L[k]) > tan * T.cell * Math.hypot(di, dj)) continue;
+          lab[q] = c; st.push(q);
+        }
+      }
+      sizes.push(cnt);
+    }
+    this.patchSize = Int32Array.from(sizes);
+    return lab;
   }
 
   /** Derive the walks and the sea lanes. Call once every spot and built way is in. */
@@ -351,8 +410,9 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = []): Ways
     const c0 = z.cable[0], c1 = z.cable[z.cable.length - 1];
     const startY = z.climb ? W.landAt(z.at[0], z.at[1], 'surface') : c0[1] - 3.2;
     const a = W.addSpot(`${z.id}:on`, `the ${z.name}`, v3(z.at[0], startY, z.at[1]), !z.climb);
-    const endP = at(c1[0], c1[2]);
-    const b = W.addSpot(`${z.id}:off`, placeName(c1[0], c1[2], 'surface'), endP);
+    // a line that ends over no land (Stormwatch's, on the pier) sets you down on what is built there
+    const land = W.landAt(c1[0], c1[2], 'surface'), endP = v3(c1[0], land > -Infinity ? land : c1[1] - 1.9, c1[2]);
+    const b = W.addSpot(`${z.id}:off`, placeName(c1[0], c1[2], 'surface'), endP, land === -Infinity);
     W.addWay({ id: z.id, kind: 'zip', from: a, to: b, oneWay: true, name: z.name, path: [a.pos, ...z.cable.map(([x, y, zz]) => v3(x, y - 1.9, zz)), endP] });
   }
   // root lifts: the Dry Deep to the land above, both ways once their flag is set
@@ -364,13 +424,13 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = []): Ways
   // risers: up from the Dry Deep floor through the held-up sea; you come up beside the nearest land
   for (const r of RISER_SPOTS) {
     if (r.water) continue;
-    const a = W.addSpot(`${r.id}:foot`, r.name, at(r.x, r.z, 'deep'));
+    const a = W.addSpot(`${r.id}:foot`, r.name, at(r.x, r.z, 'deep'), false, true);
     let isle = ISLE_LIST[0], bd = Infinity;
     for (const i of ISLE_LIST) { const d = Math.hypot(i.x - r.x, i.z - r.z) - i.r; if (d < bd) { bd = d; isle = i; } }
     const dx = r.x - isle.x, dz = r.z - isle.z, l = Math.hypot(dx, dz) || 1;
     let ex = isle.x, ez = isle.z;
     for (let s = 0; s < isle.r * 1.6; s += 1) { const x = isle.x + (dx / l) * s, z = isle.z + (dz / l) * s; if (T.upperAt(x, z) > TIDE_HIGH) { ex = x; ez = z; } }
-    const b = W.addSpot(`${r.id}:out`, isle.name, at(ex, ez));
+    const b = W.addSpot(`${r.id}:out`, isle.name, at(ex, ez), false, true);
     W.addWay({ id: r.id, kind: 'riser', from: a, to: b, oneWay: true, name: r.name, path: [a.pos, v3(r.x, TIDE_HIGH, r.z), b.pos] });
   }
   // Emberpeak: each vent lifts you from its ledge to the next; from any ledge you can glide down to the landing
@@ -381,6 +441,17 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = []): Ways
   });
   for (let i = 1; i < ledges.length; i++) W.addWay({ id: `glide_ember${i}`, kind: 'glide', from: ledges[i], to: ledges[0], oneWay: true, path: [ledges[i].pos, ledges[0].pos] });
   W.derive();
+  // a riser that comes up by a shore no walk leaves (a reef, a cliff foot): swim on to the nearest shore
+  // that does, so a hero without the boat still has a way on
+  const walked = new Set<Spot>();
+  for (const w of W.ways) if (w.kind === 'walk') { walked.add(w.from); walked.add(w.to); }
+  for (const r of W.ways.filter((w) => w.kind === 'riser')) {
+    const out = r.to;
+    if (walked.has(out)) continue;
+    let best: Spot | null = null, bd = SWIM_REACH;
+    for (const s of W.spots) if (s.layer === 'surface' && s !== out && !s.built && s.landing && walked.has(s) && flat(s.pos, out.pos) < bd) { bd = flat(s.pos, out.pos); best = s; }
+    if (best) W.addWay({ id: `swim:${out.id}`, kind: 'swim', from: out, to: best, oneWay: true, path: [out.pos, best.landing!, best.pos] });
+  }
   return W;
 }
 

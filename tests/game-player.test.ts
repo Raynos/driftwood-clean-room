@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
 import { initPhysics, Physics } from '../src/game/physics';
-import { emptyIntent, PlayerController, PLAYER_TUNING, type PlayerEvent, type PlayerIntent } from '../src/game/player';
+import { emptyIntent, PlayerController, PLAYER_TUNING, UNSTICK, type PlayerEvent, type PlayerIntent } from '../src/game/player';
 import { EventBus } from '../src/sim/bus';
 import type { EventName, SimContext } from '../src/sim/api';
 import { createProgress, type Progress } from '../src/sim/progress';
@@ -531,6 +531,57 @@ describe('the Dry Deep', () => {
     r.p.addUpdraft({ x, z, r: 4, y0: floor - 2, y1: floor + 30 });
     r.run(6, {}, () => r.p.gliding);
     expect(r.p.gliding).toBe(true);
+  });
+});
+
+describe('wedged (UNSTICK)', () => {
+  // A crevice of the Glasswater gorge narrower than the body (STORYRUN finding 1): the feet hang on two
+  // faces too steep to stand on, and before UNSTICK nothing but a reload got the hero out.
+  it('a body held in the air by a crevice is set on open ground within a second', () => {
+    const r = rig();
+    const x = -117.5, z = -13.5;
+    r.p.teleport(x, T.lowerAt(x, z) + 6, z, 0);
+    let held = 0, lastY = r.p.pos.y, wedgedAt = 0;
+    r.run(4, {}, () => {
+      if (!r.p.grounded && Math.abs(r.p.pos.y - lastY) < 0.002) held += DT; else held = 0;
+      if (held > 0.2 && !wedgedAt) wedgedAt = r.p.pos.y;
+      lastY = r.p.pos.y;
+      return r.events.some((e) => e.type === 'fallReset');
+    });
+    expect(wedgedAt).toBeLessThan(-224);   // it does wedge there
+    expect(held).toBeLessThan(UNSTICK.wait + 0.1);
+    const e = r.events.find((v) => v.type === 'fallReset')!;
+    expect(e.strength).toBe(2);
+    expect(e.y).toBeLessThan(-224);         // the event marks where it was held
+    r.run(1);
+    expect(r.p.grounded).toBe(true);
+    expect(r.p.pos.y).toBeGreaterThan(wedgedAt - UNSTICK.below);
+    expect(Math.hypot(r.p.pos.x - x, r.p.pos.z - z)).toBeLessThan(UNSTICK.reach + 4);
+    const h = physics.raycast(r.p.pos.x, r.p.pos.y + 0.5, r.p.pos.z, 0, -1, 0, 1)!;
+    expect(h.ny).toBeGreaterThan(UNSTICK.flatNy - 0.01);
+  });
+
+  // The pit by Brakka's forge (finding 9): walls the height map calls climbable (each 2 m edge under
+  // 50 degrees) whose faces are steeper; the body stalls in a crease on the wall, touching down now and then.
+  it('a body stalled on the wall of a pit it cannot climb is lifted out, and walks on', () => {
+    const r = rig();
+    r.p.teleport(152, T.lowerAt(152, 34) + 0.3, 34, 0);
+    r.run(0.5);
+    expect(r.p.grounded).toBe(true);
+    r.run(6, { moveZ: 1 });
+    expect(r.has('fallReset')).toBe(true);
+    expect(Math.hypot(r.p.pos.x - 152, r.p.pos.z - 34)).toBeGreaterThan(10);
+  });
+
+  it('standing still, or walking into a wall on flat ground, never sets the body anywhere', () => {
+    const r = rig();
+    standAt(r, CAMP.x, CAMP.z);
+    r.run(3);
+    standAt(r, 152, 40 - 16);
+    r.run(3, { moveZ: 1 });   // up into the foot of the spire by the pit
+    standAt(r, -75, 103, Math.PI / 2);
+    r.run(3, { moveX: 1 });
+    expect(r.has('fallReset')).toBe(false);
   });
 });
 
