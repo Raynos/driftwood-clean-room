@@ -347,14 +347,14 @@ export function glowShroom(seed: number, tall = false): THREE.BufferGeometry {
 }
 
 /** Crystal cluster ~1 m. Tint with instanceColor. */
-export function crystal(seed: number): THREE.BufferGeometry {
+export function crystal(seed: number, glow = 1): THREE.BufferGeometry {
   const r = rng(seed);
   const b = new Builder(seed);
   for (let i = 0; i < 5; i++) {
     const h = i === 0 ? 1 : 0.35 + r() * 0.5, rad = h * 0.16;
     const m = T((r() - 0.5) * 0.5 * (i ? 1 : 0), 0, (r() - 0.5) * 0.5 * (i ? 1 : 0), (r() - 0.5) * (i ? 0.9 : 0.2), r() * 6, (r() - 0.5) * (i ? 0.9 : 0.2));
-    b.cyl(rad, rad * 0.9, h * 0.75, 5, (p) => glowc(0xffffff, 0.25 + 0.5 * THREE.MathUtils.clamp(p.y / h, 0, 1)), m, { jitter: 0.12 });
-    b.cone(rad, h * 0.3, 5, glowc(0xffffff, 0.9), m.clone().multiply(T(0, h * 0.75, 0)), { jitter: 0.1 });
+    b.cyl(rad, rad * 0.9, h * 0.75, 5, (p) => glowc(0xffffff, (0.25 + 0.5 * THREE.MathUtils.clamp(p.y / h, 0, 1)) * glow), m, { jitter: 0.12 });
+    b.cone(rad, h * 0.3, 5, glowc(0xffffff, 0.9 * glow), m.clone().multiply(T(0, h * 0.75, 0)), { jitter: 0.1 });
   }
   return b.build();
 }
@@ -385,6 +385,29 @@ export function kelpTree(seed: number): THREE.BufferGeometry {
     b.quad(o, mid.clone().add(side), tip, mid.clone().sub(side), mixc(0x2f8a7a, 0x7fe0b0, r()), true);
     if (r() > 0.5) b.ico(0.012, 0, glowc(0x9fffe0, 1.2), T(tip.x, tip.y, tip.z));
   }
+  return b.build();
+}
+
+/**
+ * The cel look's kelp tree, unit height: a pale stem that brightens as it climbs, a lit bud at the tip of every other leaf,
+ * and a crown of long leaves arching from its head, so a grove is stems and crowns and not a haze of dots.
+ */
+export function kelpTreeCel(seed: number): THREE.BufferGeometry {
+  const r = rng(seed);
+  const b = new Builder(seed);
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 7; i++) { const t = i / 7; pts.push(V(Math.sin(t * 5 + seed) * 0.03, t, Math.cos(t * 4 + seed) * 0.03)); }
+  const at = (t: number) => V(Math.sin(t * 5 + seed) * 0.03, t, Math.cos(t * 4 + seed) * 0.03);
+  b.tube(pts, 0.022, 0.01, 5, (p) => mixc(0x2f6f6a, 0x9ff0c0, p.y * p.y), { jitter: 0.08 });
+  const leaf = (o: THREE.Vector3, a: number, L: number, lift: number, w: number, bud: number) => {
+    const d = V(Math.cos(a), 0, Math.sin(a)), side = V(-d.z, 0, d.x).multiplyScalar(w);
+    const tip = o.clone().addScaledVector(d, L).add(V(0, L * (lift - 0.5), 0)), mid = o.clone().lerp(tip, 0.5).add(V(0, L * 0.3, 0));
+    b.quad(o, mid.clone().add(side), tip, mid.clone().sub(side), mixc(0x2f9a7a, 0x8ff0b8, r()), true);
+    if (bud > 0) b.octa(bud, glowc(0x9fffe0, 1.3), T(tip.x, tip.y, tip.z));
+  };
+  for (let i = 0; i < 14; i++) { const t = 0.16 + (i / 14) * 0.74; leaf(at(t), r() * 6.28, 0.08 + r() * 0.07, 0.25, 0.028, i % 2 ? 0.012 : 0); }
+  for (let i = 0; i < 6; i++) leaf(at(1), (i / 6) * 6.28 + r() * 0.6, 0.15 + r() * 0.07, 0.75 + r() * 0.3, 0.04, 0.014);
+  b.octa(0.02, glowc(0xbfffe8, 1.4), T(at(1).x, 1.012, at(1).z));
   return b.build();
 }
 

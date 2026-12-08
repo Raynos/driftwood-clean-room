@@ -307,6 +307,11 @@ function celRules(): Rule[] {
     { type: 'coralBranch', layer: U, isles: ['atoll'], within: LAGOON, density: 8, h: [-1.6, -0.8], slope: 1.2, scale: [0.6, 0.9], colors: [0x4a8adf, 0x5ab0ff, 0x4fc8e0, 0xff8ab0], clump: [3, 1.1] },
     { type: 'coralTube', layer: U, isles: ['atoll'], within: LAGOON, density: 3, h: [-1.6, -0.8], slope: 1.2, scale: [0.7, 1.1], colors: [0xff8ab0, 0xb080ff], clump: [3, 0.8] },
     { type: 'seagrass', layer: U, isles: ['atoll'], within: LAGOON, density: 10, h: [-2.0, -0.8], slope: 1.2, scale: [0.7, 1.1], cluster: [7, 0.0, 93], clump: [4, 0.8] },
+    // ---- Glasswater Falls: sprigs and small flowers in the patches where its crystals stand (the same noise as the
+    // crystal rule), so a crystal has growth at its foot
+    { type: 'coralBranch', layer: 'lower', place: 'falls', density: 5, h: [-250, CEIL - 6], slope: 0.8, scale: [0.35, 0.7], colors: [0xff7fa0, 0xff6a8a, 0x5fe0a0, 0xffa0c8], cluster: [14, 0.05, 24], clump: [3, 0.7] },
+    { type: 'glowGrass', layer: 'lower', place: 'falls', density: 16, h: [-250, CEIL - 6], slope: 0.7, scale: [0.8, 1.5], colors: [0x6fe89a, 0x8ff0b0, 0x5fd8c0], cluster: [14, 0.0, 24], clump: [4, 0.6] },
+    { type: 'glowShroom', layer: 'lower', place: 'falls', density: 2.5, h: [-250, CEIL - 6], slope: 0.6, scale: [0.7, 1.4], colors: [0xff8ad8, 0xffb0e8, 0xffc070], cluster: [10, 0.1, 25], clump: [4, 0.6] },
   ];
 }
 
@@ -376,10 +381,10 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
     clam: { geos: [F.clam(241)], mat: 'solid', cast: false, cull: 120 },
     glowShroom: { geos: many(3, (i) => F.glowShroom(251 + i)), mat: 'solid', cast: false, cull: 170 },
     shroomTall: { geos: many(2, (i) => F.glowShroom(261 + i, true)), mat: 'solid', cast: true, cull: 320, collide: [0.12, 1] },
-    crystal: { geos: many(3, (i) => F.crystal(271 + i)), mat: 'solid', cast: false, cull: 260 },
+    crystal: { geos: many(3, (i) => F.crystal(271 + i, LOOK_NEW ? 0.5 : 1)), mat: 'solid', cast: false, cull: 260 },
     crystalDown: { geos: many(2, (i) => down(F.crystal(281 + i))), mat: 'solid', cast: false, cull: 260 },
     lanternFlower: { geos: many(2, (i) => F.lanternFlower(291 + i)), mat: 'swayGrass', cast: false, cull: 170 },
-    kelpTree: { geos: many(3, (i) => F.kelpTree(301 + i)), mat: 'sway', cast: true, cull: 400, collide: [0.03, 1] },
+    kelpTree: { geos: many(3, (i) => (LOOK_NEW ? F.kelpTreeCel : F.kelpTree)(301 + i)), mat: 'sway', cast: true, cull: 400, collide: [0.03, 1] },
     // lane K2's deep_spire_a/b are five times the triangles of the code stalagmite, in both passes: they stand at the
     // Throne of Tides only (`spire`), and the rest of the Deep's wait until its desktop views have room under the cap
     stalagmite: { geos: many(3, (i) => F.stalagmite(311 + i)), mat: 'solid', cast: true, cull: 380, collide: [0.2, 1] },
