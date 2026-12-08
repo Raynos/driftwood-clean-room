@@ -51,8 +51,20 @@ Built (`src/render/seaSurface.ts`, `src/render/setpieceFx.ts`):
 - The sea from below: its wavelets as bright dashes, small and
   crowded far off, long overhead, whitest round the sun.
 
-Not yet (round 3): the Maelstrom's ridges as raised water (they are
-flat on the surface), wave faces near the bow, a sun road by day.
+## Round 3: the sun road, sparkle on the shoals, the storm's sea
+
+- A low sun lays a road of short gold dashes with dark water between,
+  crowded down its middle and thinning to the sides (it was sheets of
+  the sky's pink).
+- Sun sparkle on clear shoals by day.
+- Under a storm the sea is a darker navy and more of each crest
+  breaks.
+
+Still short of the targets: the Maelstrom's ridges and the storm's
+breakers are flat on the surface, where the targets paint raised,
+curling water; wave faces near the bow have no translucent green
+through their crests; from below, the water's fog (lane V's) tints
+the underside pale by 30 m.
 
 ## Shader cost on the phone tier
 
@@ -61,11 +73,11 @@ flat on the surface), wave faces near the bow, a sun road by day.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens         | Before     | Round 1    | Round 2 |
-|--------------|-----------:|-----------:|--------:|
-| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |
-| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |
-| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |
+| Lens         | Before     | Round 1    | Round 2 | Round 3 |
+|--------------|-----------:|-----------:|--------:|--------:|
+| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |     3.0 |
+| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |     2.9 |
+| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |     1.5 |
 
 Texture reads: 11 before; now 6 on open water, 9 or 10 over a shoal.
 

@@ -435,7 +435,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     float stormK = uStorm.w * (1.0 - smoothstep(uStorm.z * 0.6, uStorm.z * 1.1, length(P - uStorm.xy)));
     float maelK = 1.0 - smoothstep(${MAELSTROM.rWall.toFixed(1)}, ${(MAELSTROM.rOuter * 1.2).toFixed(1)}, mr);
     // the Maelstrom's bowl is one gradient that follows it down: deep blue at the rim, lit turquoise at the throat
-    base = mix(base, vec3(0.03, 0.15, 0.25), stormK * 0.6);
+    base = mix(base, vec3(0.012, 0.07, 0.24), stormK * 0.72);
     base = mix(base, mix(vec3(0.01, 0.14, 0.5), vec3(0.06, 0.66, 0.78), pow(maelK, 4.0)), smoothstep(0.0, 0.3, maelK));
     // its ridges: seven waves wound inward with the current, each breaking toward the mouth: a crisp white front,
     // feathers combed out behind it along the current, a dark trough ahead and lit water on its back. They are
@@ -512,10 +512,20 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // the middle and thinning to the sides
     float azd = 1.0 + dot(vd, normalize(uSunDir.xz + 1e-5));
     float road = (1.0 - smoothstep(0.002, 0.03, azd)) * (1.0 - smoothstep(0.22, 0.5, uSunDir.y)) * sunUp;
-    ribbon = max(ribbon, smoothstep(0.5 - te, 0.5 + te, tone + road * 0.62) * step(0.001, road));
+    float lowSun = 1.0 - smoothstep(0.22, 0.5, uSunDir.y);
+    ribbon *= 1.0 - 0.45 * lowSun;
+    if (road > 0.001) {
+      // the road is short bright dashes with dark water between, not sheets: wavelets of a finer size carry it,
+      // crowded down its middle
+      vec3 c2 = chopOct(pA * 2.6 + wA * 1.6 + 7.3, uSeaTime * sqrt(sA) * 1.5);
+      float t2 = dot(c2.xy, vd) * 0.9 + tone * 0.5;
+      float e2 = clamp(te * 2.2, 0.012, 0.3);
+      ribbon = max(ribbon, smoothstep(0.4 - e2, 0.4 + e2, t2 + road * 0.6));
+    }
     float gt = glitter(P, dist, uSeaTime);
-    float glint = ribbon * 1.05 + gt * (pow(max(dot(R, uSunDir), 0.0), 9.0) * 1.1 + 0.22 * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(0.2, 1.2, depth));
-    col += uSunColor * glint * (1.0 - uNight * 0.6) * 1.5;
+    float glint = ribbon * 1.05 + gt * (pow(max(dot(R, uSunDir), 0.0), 9.0) * 1.1 + (0.22 + 0.3 * (1.0 - d2) * hasBed) * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(0.2, 1.2, depth));
+    // (a low sun's light on the water is gold, not the sky's pink)
+    col += mix(uSunColor, vec3(1.0, 0.7, 0.28), 0.75 * lowSun) * glint * (1.0 - uNight * 0.6) * mix(1.5, 1.4, lowSun);
 
     // ---- the net of light on the bed, seen through clear water: it sits on the bed (the eye's ray is
     // followed down to it) and wriggles with the wavelets over it
@@ -536,7 +546,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // cells (bubbles about 0.4 m across) and run its strokes
     float cth = 0.25 - (uSwell - 1.0) * 0.16 - stormK * 0.3;
     float gust = wh * 0.8 + (big.r - 0.5) * 1.3 + (big.b - 0.5) * 0.9 + (n1 - 0.5) * 0.2;
-    float cg = smoothstep(cth, cth + 0.34, gust) * (1.0 + stormK * 0.5) * smoothstep(2.0, 9.0, depth) * (1.0 - smoothstep(900.0, 2200.0, dist));
+    float cg = smoothstep(cth, cth + 0.34, gust) * (1.0 + stormK * 1.3) * smoothstep(2.0, 9.0, depth) * (1.0 - smoothstep(900.0, 2200.0, dist));
     bool atShore = hasBed > 0.5 && depth < 3.5;
     vec2 lzu = P * 0.19 + (nz.rg - 0.5) * 0.05;
     vec2 lzx = dFdx(lzu), lzy = dFdy(lzu);
