@@ -429,6 +429,11 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | left and right cottages turn | thick, an 11th wave .025 R;  |
 |      | a door to the lens; thin lip | flowers 1.3x, tubs .85 m     |
 | 11.9 | `lanternroot-doors.jpg`      | 5.1 to 5.4, 5.2 to 5.5       |
+| 5.9  | `bonefields()`: the spine    | spine (.39, -.92) through    |
+|      | down the bowl toward the     | (75, 60); ribs w 6.4 to 9.8  |
+|      | lens, ribs narrowing to the  | toward the head; skull at    |
+|      | skull, which faces the lens  | t -37, yawed to (121.5, 5.7) |
+| 11.9 | `bonefields.jpg`             | 4.1 to 5.2, 4.2 to 5.4       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

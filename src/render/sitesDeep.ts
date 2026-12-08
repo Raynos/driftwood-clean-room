@@ -281,7 +281,9 @@ export function keep(g: G): Site {
 export function bonefields(g: G): Site {
   const s = new Site('bonefields', 331);
   // a leviathan lies here, nose to the south-west. You can walk the length of its ribs.
-  const ax = 0.78, az = 0.62; // spine direction (unit, roughly north-east)
+  // (gap list r3: the ribs ran broadside across the golden lens. The spine now lies down the bowl, from the gap
+  // in its north-west rim (the skull) to the bank under the lens (the tail), so the arches recede to the skull)
+  const ax = 0.39, az = -0.92; // spine direction (unit, toward the tail: south-south-east)
   const O = V(75, 0, 60);
   const at = (t: number, side = 0, up = 0) => { const x = O.x + ax * t + az * side, z = O.z + az * t - ax * side; return V(x, g(x, z) + up, z); };
   const spine: THREE.Vector3[] = [];
@@ -297,7 +299,7 @@ export function bonefields(g: G): Site {
   }
   // ribs: arches you walk under
   for (let i = 0; i < 9; i++) {
-    const t = -18 + i * 4.6, w = 9.5 - Math.abs(i - 3.5) * 1.0, top = at(t, Math.sin(t * 0.12) * 1.5, 7.3 - Math.abs(t - 6) * 0.07);
+    const t = -18 + i * 4.6, w = 6.4 + 3.4 * Math.sin(Math.min(1, (i + 1) / 6) * Math.PI / 2), top = at(t, Math.sin(t * 0.12) * 1.5, 7.3 - Math.abs(t - 6) * 0.07);
     for (const sd of [1, -1]) {
       const foot = at(t + 1.2, sd * w, -0.6), mid = at(t + 0.6, sd * w * 1.05, 4.6), sh = at(t, sd * w * 0.5, 7.6);
       // (the kit's rib arches 8 m out along its +x and comes down 8.5 m: stretched to this rib's reach and drop)
@@ -309,8 +311,9 @@ export function bonefields(g: G): Site {
     }
   }
   // skull
-  const sk = at(-33, 0, 0);
-  const SM = T(sk.x, sk.y, sk.z, 0, yaw, 0);
+  // the skull lies where it fell at the head of the spine, turned to look back down the bowl (toward the golden lens)
+  const sk = at(-37, 0, 0);
+  const SM = T(sk.x, sk.y, sk.z, 0, Math.atan2(121.5 - sk.x, 5.7 - sk.z), 0);
   K('deep-skull', SM, () => {
   s.b.ico(1, 1, (p) => mixc(BONE, BONE2, p.y < 0 ? 0.5 : 0), SM.clone().multiply(T(0, 4.2, 0, 0.1, 0, 0, 5.2, 4.2, 7)), { jitter: 0.06, wobble: 0.06 });
   s.b.box(6.4, 2.6, 6.5, BONE, SM.clone().multiply(T(0, 2.3, 6.5, 0.12, 0, 0)), { jitter: 0.06 });
