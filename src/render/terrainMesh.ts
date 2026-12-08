@@ -26,6 +26,9 @@ const P = {
   dSlate: c(0x6468a8), dSlate2: c(0x565a9c), dGlass: c(0x8fd8f0), dFalls: c(0x6fa9d6), dKelpShelf: c(0x46643a), dKelpShelf2: c(0x2f4a36), dWood: c(0x6d5a58), dKeep: c(0x4d5373),
 };
 
+// Glasswater Falls: a deep clear blue, so the falls and every lamp's pool are the light things there (it was the palest ground of the Deep)
+if (LOOK_NEW) P.dFalls = c(0x4672c4);
+
 const tmp = new THREE.Color();
 const tmp2 = new THREE.Color();
 const isleIdx = (id: string) => ISLE_LIST.findIndex((i) => i.id === id);
@@ -151,7 +154,7 @@ function lowerColor(x: number, z: number, h: number, ny: number, out: THREE.Colo
   let w: number;
   if ((w = placeW(x, z, 'dunes')) > 0) out.lerp(n2 > 0 ? P.dPearl : P.dPearl2, w * 0.9);
   if ((w = placeW(x, z, 'kelpwood')) > 0) out.lerp(n1 > 0 ? P.dKelp : P.dKelp2, w * 0.85);
-  if ((w = placeW(x, z, 'falls')) > 0) out.lerp(P.dFalls, w * 0.55);
+  if ((w = placeW(x, z, 'falls')) > 0) out.lerp(P.dFalls, w * (LOOK_NEW ? 0.8 : 0.55));
   if ((w = placeW(x, z, 'bonefields')) > 0) out.lerp(P.dBone, w * 0.8);
   if ((w = placeW(x, z, 'forge', 10)) > 0) { out.lerp(P.dAsh, w * 0.9); out.lerp(P.dEmber, w * saturate(ridged(x / 14, z / 14, 2, 77) - 0.72) * 3); }
   if ((w = placeW(x, z, 'hollow')) > 0) out.lerp(n2 > 0.2 ? P.dHollow2 : P.dHollow, w * 0.9);

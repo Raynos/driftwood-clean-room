@@ -277,6 +277,13 @@ Session 2, the cel core and after (the look is anime cel now):
 | 9.3   | lobs, grapeshot, muster,    | particles from their cause:  |
 |       | nova, rout: cel shapes on   | shell chips, fuse sparks at  |
 |       | the boss or the ground      | the guns, rings off the arm  |
+| 2.8   | every glowing plant of the  | `Scatter.lights` baked with  |
+|       | Deep is a lamp in the map   | the sites: pool r 2-5.5 m    |
+| 2.8   | a value drop between pools  | x .62 where the map's peak   |
+|       | in the Deep (not figures)   | is under .06, full by .34    |
+| 2.8   | a fall's basin lights its   | r 20 to 9; pavilion lamp     |
+|       | rim; the pavilion a warm    | ffb45a r 12 at 3 m; dais     |
+|       | lamp; the dais is brightest | e6f6ff r 24, ring r 16 to 11 |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

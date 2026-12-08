@@ -114,12 +114,14 @@ export function throne(g: G): Site {
   const M = T(0, ty, -3.6);
   s.box(3.2, 0.9, 2.2, 0x7a7ac0, M.clone().multiply(T(0, 0.45, 0)), 0.05);
   for (const sx of [1, -1]) s.box(0.6, 1.5, 2.2, 0x8a8ad0, M.clone().multiply(T(sx * 1.6, 1.1, 0)), 0.05);
-  for (let i = -4; i <= 4; i++) { const hh = 7.5 - Math.abs(i) * 0.75; s.b.box(0.62, hh, 0.4, i % 2 ? 0x9a9ae0 : 0x7a7ac0, M.clone().multiply(T(i * 0.58, 0.9 + hh / 2, -1.0 - Math.abs(i) * 0.06, -0.06, 0, -i * 0.045)), { jitter: 0.05 }); }
+  for (let i = -4; i <= 4; i++) { const hh = 7.5 - Math.abs(i) * 0.75; s.b.box(0.62, hh, 0.4, LOOK_NEW ? (i % 2 ? 0xd4d6fa : 0xb4b8ee) : i % 2 ? 0x9a9ae0 : 0x7a7ac0, M.clone().multiply(T(i * 0.58, 0.9 + hh / 2, -1.0 - Math.abs(i) * 0.06, -0.06, 0, -i * 0.045)), { jitter: 0.05 }); }
   s.solid(5.4, 8, 0.6, M.clone().multiply(T(0, 4, -1.1)));
   // three sockets for the shards over the seat
   const sock = [0xffc83a, 0x9fe8ff, 0xffb8e8];
-  for (let i = 0; i < 3; i++) s.b.octa(0.36, glowc(sock[i], 0.5), M.clone().multiply(T((i - 1) * 1.15, 5.6 + (i === 1 ? 0.8 : 0), -0.72, 0, 0, 0, 1, 1.5, 0.5)));
-  s.light(0, ty + 5, -2.6, 0x9fe8ff, 16, false);
+  for (let i = 0; i < 3; i++) s.b.octa(LOOK_NEW ? 0.5 : 0.36, glowc(sock[i], LOOK_NEW ? 1.2 : 0.5), M.clone().multiply(T((i - 1) * 1.15, 5.6 + (i === 1 ? 0.8 : 0), -0.72, 0, 0, 0, 1, 1.5, 0.5)));
+  // the seat is the arena's brightest thing (critic r4 F5): a wide pale pool on the dais, the ring's crystals a step under it
+  if (LOOK_NEW) { s.light(0, ty + 3.2, -1.2, 0xe6f6ff, 24, false); s.light(0, ty + 6.5, -2.9, 0xe6f6ff, 14, false); }
+  else s.light(0, ty + 5, -2.6, 0x9fe8ff, 16, false);
   // rune ring on the floor
   for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.283; s.b.box(1.5, 0.05, 0.22, glowc(0x7ffff0, 0.8), T(Math.sin(a) * 15, g(Math.sin(a) * 15, Math.cos(a) * 15) + 0.05, Math.cos(a) * 15, 0, a, 0)); }
   // nine pillars under the nine Crown Stones
@@ -127,7 +129,7 @@ export function throne(g: G): Site {
     const a = (i / 9) * 6.283, x = Math.sin(a) * 37, z = Math.cos(a) * 37, gy = g(x, z), broken = i % 3 === 1, hh = broken ? 7 + (i % 2) * 3 : 17;
     s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken);
     s.b.box(0.5, 2.6, 0.14, glowc(0x7ffff0, 1.1), T(x - Math.sin(a) * 1.5, gy + 3.4, z - Math.cos(a) * 1.5, 0, a, 0));
-    if (!broken) { s.b.octa(0.9, glowc(0x7ffff0, 1.2), T(x, gy + hh + 1.6, z, 0, a, 0, 1, 1.5, 1)); s.light(x, gy + hh + 1.6, z, 0x7ffff0, 16, false); }
+    if (!broken) { s.b.octa(LOOK_NEW ? 0.62 : 0.9, glowc(LOOK_NEW ? 0x3fc4d4 : 0x7ffff0, LOOK_NEW ? 0.55 : 1.2), T(x, gy + hh + 1.6, z, 0, a, 0, 1, 1.5, 1)); s.light(x, gy + hh + 1.6, z, 0x7ffff0, LOOK_NEW ? 11 : 16, false); }
   }
   // braziers of cold fire
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.sin(a) * 24, z = Math.cos(a) * 24, gy = g(x, z); s.b.cyl(0.5, 0.3, 1.1, 6, 0x4a4a82, T(x, gy, z), { jitter: 0.06 }).cyl(0.9, 0.5, 0.4, 7, 0x5a5a9a, T(x, gy + 1.1, z), { jitter: 0.06 }).cone(0.6, 1.3, 5, glowc(0x5ff0ff, 1.3), T(x, gy + 1.5, z)); s.solidCyl(0.7, 1.5, T(x, gy, z), 6); s.light(x, gy + 2, z, 0x5ff0ff, 12, true); }
@@ -309,11 +311,18 @@ export function palace(g: G): Site {
 /** One of the three great lanterns: a stone pavilion; the lamp itself is the interactable prop inside. */
 function beacon(s: Site, x: number, z: number, g: G, tint: number): void {
   const y0 = g(x, z);
-  s.b.cyl(4.2, 4.8, 0.5, 8, 0x5a5a9a, T(x, y0 - 0.3, z), { jitter: 0.06 }); s.solidCyl(4.2, 0.5, T(x, y0 - 0.32, z), 8);
-  for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; s.column(7, 0.5, T(x + Math.sin(a) * 3.3, y0 + 0.15, z + Math.cos(a) * 3.3), 0x6c6cb0, false); }
+  // under the cel look the floor is pale sandstone and the posts timber: surfaces a warm lamp can show itself on
+  s.b.cyl(4.2, 4.8, 0.5, 8, LOOK_NEW ? 0xcdbb9c : 0x5a5a9a, T(x, y0 - 0.3, z), { jitter: 0.06 }); s.solidCyl(4.2, 0.5, T(x, y0 - 0.32, z), 8);
+  for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; s.column(7, 0.5, T(x + Math.sin(a) * 3.3, y0 + 0.15, z + Math.cos(a) * 3.3), LOOK_NEW ? 0x9a7252 : 0x6c6cb0, false); }
   s.b.cyl(4.6, 4.8, 0.5, 8, 0x5a5a9a, T(x, y0 + 7.5, z), { jitter: 0.06 });
   s.roofCone(4.9, 3.4, T(x, y0 + 7.9, z), 0x4a4a92, 8);
   s.b.octa(0.5, glowc(tint, 0.8), T(x, y0 + 11.6, z, 0, 0, 0, 1, 1.7, 1));
+  if (LOOK_NEW) {
+    // the pavilion keeps a small lamp of its own under the roof: its warm floor is what the eye finds in all the blue
+    hangLantern(s, x, y0 + 7.5, z, y0 + 5.4, 0xffb45a, 1.2);
+    s.light(x, y0 + 3.0, z, 0xffb45a, 12, true);
+    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, px = x + Math.sin(a) * 3.3, pz = z + Math.cos(a) * 3.3; s.b.cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 1.5, pz)).cyl(0.6, 0.6, 0.28, 8, 0xd8a24a, T(px, y0 + 5.8, pz)); }
+  }
   for (let i = 0; i < 4; i++) { const a = i * 1.5708; s.crystalLamp(T(x + Math.sin(a) * 6.5, g(x + Math.sin(a) * 6.5, z + Math.cos(a) * 6.5) - 0.1, z + Math.cos(a) * 6.5), tint, 0.9); }
 }
 
@@ -413,7 +422,8 @@ export function fallsPools(g: G): Site {
     const gy = g(x, z), R = r * 2.6;
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + x, k = 0.8 + ((i * 7) % 5) * 0.16; s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(x + Math.sin(a) * R, gy + 0.1, z + Math.cos(a) * R, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }); }
     s.b.cyl(R * 0.96, R * 0.96, 0.1, 10, glowc(0x7fe8ff, 0.55), T(x, gy + 0.32, z));
-    s.light(x, gy + 2, z, 0x7fe8ff, 20, true);
+    // a basin lights its own rim, not the whole plateau (r 20 washed path, pavilion and wall into one blue)
+    s.light(x, gy + 2, z, 0x7fe8ff, LOOK_NEW ? 9 : 20, true);
   }
   return s;
 }

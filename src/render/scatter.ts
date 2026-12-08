@@ -9,6 +9,7 @@ import * as F from './models/flora';
 import * as VG from './veg';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
+import type { LightPoint } from './models/kit';
 import { tagPlantTiles } from './tiles';
 
 type LayerKey = 'upper' | 'lower' | 'root';
@@ -325,7 +326,15 @@ function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
   };
 }
 
+/** §2.8: a plant of the Deep that glows is a lamp: [pool radius, height of the light over its foot] per unit of scale.
+ *  The pools are small (a disc about 2 m across a mushroom) so the ground between them stays the sea's blue. */
+const GLOW_POOL: Record<string, [number, number]> = {
+  glowShroom: [2.7, 0.5], lanternFlower: [2.5, 0.8], crystal: [3.0, 0.6], shroomTall: [5.5, 0.75], tubeWorm: [2.0, 0.5],
+};
+
 export class Scatter {
+  /** every glowing plant of the lower world, for the lamp map (gfx.ts bakes them with the sites' lamps) */
+  readonly lights: LightPoint[] = [];
   readonly upper = new THREE.Group();
   readonly lower = new THREE.Group();
   readonly roots = new THREE.Group();
@@ -427,6 +436,8 @@ export class Scatter {
           if (rule.colors && !(LOOK_NEW && rule.type === 'bushFlower')) col.set(rule.colors[Math.floor(rc * rule.colors.length) % rule.colors.length]); else col.set(0xffffff);
           const j = 0.9 + 0.2 * r();
           L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
+          const gp = LOOK_NEW && rule.layer === 'lower' ? GLOW_POOL[rule.type] : undefined;
+          if (gp) this.lights.push({ x, y: y + Math.min(gp[1] * s, 4), z, color: col.getHex(), r: gp[0] * (0.75 + 0.25 * Math.min(s, 3)), flicker: false });
           if (td.collide && s * td.collide[0] > 0.18) this.colliders.push({ x, y, z, r: td.collide[0] * s, h: td.collide[1] * s * sy });
         }
       }

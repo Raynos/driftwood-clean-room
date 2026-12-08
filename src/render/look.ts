@@ -23,6 +23,8 @@ export const MARK_GLOW = (glow: string): string => lk(/* glsl */ `
 export const LAMP_PARS = (ceilY: number, span: number, n: number, y0Upper: number, y0Lower: number, ySpan: number): string => lk(/* glsl */ `
 uniform sampler2D uLampMap;
 uniform float uLampK;
+/** how lit by lamps this point of the Deep is, 0..1 (0 on the surface): the ground between pools falls back by it */
+float lampLit = 1.0;
 /** baked lamp irradiance at a world point with a world normal's y */
 vec3 lampPool(vec3 wp, float ny) {
   float deep = step(wp.y, ${(ceilY - 0.5).toFixed(1)});
@@ -41,11 +43,18 @@ vec3 lampPool(vec3 wp, float ny) {
   // edge, brighter inside than the glow round it)
   float pk = max(e.r, max(e.g, e.b));
   e *= mix(1.0, 0.75 + 0.85 * smoothstep(0.3, 0.36, pk), deep);
+  lampLit = mix(1.0, smoothstep(0.06, 0.34, pk * near), deep);
   return e * (near * facing * mix(uLampK, 1.7, deep));
 }`);
 /** in the lit sum, after the carried lamp */
 export const LAMP_READ = lk(/* glsl */ `
-  tCol += diffuseColor.rgb * lampPool(vWPos, tNw.y);`);
+  vec3 tLamp = lampPool(vWPos, tNw.y);
+  #ifndef TOON_LIFT
+  // a value drop between pools (critic r4 F2): what no lamp reaches in the Deep keeps the sea's blue a step down
+  tCol *= mix(0.62, 1.0, lampLit);
+  #endif
+  tCol += diffuseColor.rgb * tLamp;`);
+
 /** §4.10: an emitter is a lamp, not neon: its own light is bounded at a peak of 3 (a lantern reads about 3 : 2 : 1) */
 export const GLOW_BOUND = lk(/* glsl */ `
   tGlow *= min(1.0, 3.0 / max(max(tGlow.r, max(tGlow.g, tGlow.b)), 1e-3));`);
