@@ -4,6 +4,7 @@ import './panels.css';
 import type { Game } from '../game/game';
 import type { Progress } from '../sim/progress';
 import { itemById, type ItemId } from '../data/items';
+import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { PLACES as PLACE_LIST, CEIL, type PlaceDef } from '../world/layout';
 
 type PlaceId = (typeof PLACE_LIST)[number]['id'];
@@ -15,7 +16,8 @@ import { worldPaused } from '../game/pause-logic';
 import { escTop, hapRecord, type EscTop } from './frames';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
-import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, drawBoat, heard, legendFor, whereLine, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import type { Box } from './layout';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
 import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
@@ -162,7 +164,8 @@ export class Panels {
 
   private tile(id: ItemId | null, count: number, sel: boolean, equipped: boolean, parent: HTMLElement, onPick: (() => void) | null): HTMLElement {
     const it = id ? itemById(id) : null;
-    const t = h(`tile ${it ? it.kind : 'empty'}${sel ? ' sel' : ''}`, it ? icon(it.icon) + (count > 1 ? `<div class="n">${count}</div>` : '') + (equipped ? `<div class="e">${icon('ui-check')}</div>` : '') : '', parent);
+    const t = h(`tile ${it ? it.kind + ' rar' : 'empty'}${sel ? ' sel' : ''}`, it ? icon(it.icon) + (count > 1 ? `<div class="n">${count}</div>` : '') + (equipped ? `<div class="e">${icon('ui-check')}</div>` : '') : '', parent);
+    if (it) t.style.setProperty('--rar', RARITY_CSS[rarityOf(it.id)]);
     if (onPick) onTap(t, onPick);
     return t;
   }
@@ -563,20 +566,36 @@ export class Panels {
     x.strokeStyle = 'rgba(255,224,122,0.85)'; x.lineWidth = 1.5; x.strokeRect(ax, ay, side, side);
     const P = (wx: number, wz: number) => toScreen(v, CW, CH, wx, wz);
     const lvl = g.progress.sheet.level;
-    // places: names and level bands in con colours where found, rumours where not
+    // places: names and level bands in con colours where found, rumours where not; when they crowd
+    // (zoomed out), the more important keep their room: what is found, havens and big isles first,
+    // and nothing writes over the hero, the tracked pin or the boat
     x.textAlign = 'center'; x.lineJoin = 'round';
+    const keep: Box[] = [];
+    const pinBox = (wx: number, wz: number, w: number, h: number, dy = 0): Box => { const [px, py] = P(wx, wz); return { left: px - w / 2, top: py - h / 2 + dy, right: px + w / 2, bottom: py + h / 2 + dy }; };
+    { const pp = g.player.pos; if (this.inRealm(pp.y, realm)) keep.push(pinBox(pp.x, pp.z, 24, 24)); }
+    { const qm0 = questMarker(g, g.quests.tracked()), t0 = g.quests.tracked(); if (qm0 && t0 && this.inRealm(qm0.y, realm)) { x.font = font(10.5); keep.push(pinBox(qm0.x, qm0.z, 22, 26), pinBox(qm0.x, qm0.z, x.measureText(t0.name).width + 6, 14, -18)); } }
+    { const bt = g.systems.boat; if (bt && !deep) { x.font = font(10.5); keep.push(pinBox(bt.pos.x, bt.pos.z, 20, 20), pinBox(bt.pos.x, bt.pos.z, x.measureText('Your boat').width + 6, 14, 16)); } }
+    const cands: MapLabel[] = [];
     for (const pl of this.placesIn(realm)) {
       if (pl.r < 14 && !(realm === 'sea' && pl.layer === 'sea')) continue;
       const found = g.quests.discovered(pl.id), L = placeLabel({ ...pl, discovered: found }, lvl, conColor);
       if ((realm === 'sea' && pl.layer === 'surface' && !found) || (!found && !heard(pl, lvl))) continue;
       const [px, py] = P(pl.x, pl.z), big = pl.r > 45 ? 1 : 0, dim = realm === 'sea' && pl.layer === 'surface';
-      x.globalAlpha = dim ? 0.55 : 1;
-      x.font = L.rumour ? `italic ${font(11 + big)}` : font(12 + big * 1.5);
-      x.lineWidth = 3.5; x.strokeStyle = 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? '#c8d0f0' : pl.safe ? '#ffe07a' : '#ffffff';
-      x.strokeText(L.name, px, py - 4); x.fillText(L.name, px, py - 4);
-      if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, px, py + 8); x.fillText(L.sub, px, py + 8); }
-      x.globalAlpha = 1;
+      const nf = L.rumour ? `italic ${font(11 + big)}` : font(12 + big * 1.5);
+      x.font = nf; let w = x.measureText(L.name).width;
+      if (L.sub) { x.font = font(9.5); w = Math.max(w, x.measureText(L.sub).width); }
+      const pri = (found ? 4 : 0) + (pl.safe ? 2 : 0) + big + (dim ? -3 : 0) + pl.r / 100;
+      const tall = L.sub ? 29 : 18;
+      cands.push({ box: { left: px - w / 2 - 2, top: py - 17, right: px + w / 2 + 2, bottom: py - 17 + tall }, pri, alts: [-tall, tall], draw: (dy) => {
+        x.globalAlpha = dim ? 0.55 : 1;
+        x.font = nf;
+        x.lineWidth = 3.5; x.strokeStyle = 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? '#c8d0f0' : pl.safe ? '#ffe07a' : '#ffffff';
+        x.strokeText(L.name, px, py - 4 + dy); x.fillText(L.name, px, py - 4 + dy);
+        if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, px, py + 8 + dy); x.fillText(L.sub, px, py + 8 + dy); }
+        x.globalAlpha = 1;
+      } });
     }
+    declutter(cands, keep).forEach((c) => c.label.draw(c.dy));
     const diamond = (wx: number, wz: number, col: string, r: number) => { const [px, py] = P(wx, wz); x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py - r * 1.3); x.lineTo(px + r, py); x.lineTo(px, py + r * 1.3); x.lineTo(px - r, py); x.closePath(); x.stroke(); x.fill(); };
     const badge = (wx: number, wz: number, col: string, glyph: string) => {
       const [px, py] = P(wx, wz);

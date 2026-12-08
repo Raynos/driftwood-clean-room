@@ -267,3 +267,18 @@ export function seatInMiddle(seat: Seat, far: boolean, w: number, h: number, s: 
 export function touchScale(w: number, h: number): number {
   return Math.max(0.78, Math.min(1.5, Math.min(w, h) / 400));
 }
+
+// ---------------------------------------------------------------- the waypoint keeps off the thumbs
+export interface Box { left: number; top: number; right: number; bottom: number }
+/**
+ * Where an edge-pinned marker may sit: if it lands on a thumb button (with room for its own size),
+ * it climbs above that button's cluster, again until it is clear (a few passes; the buttons are few).
+ */
+export function offThumbs(x: number, y: number, boxes: readonly Box[], half = 26, minY = 40): [number, number] {
+  for (let pass = 0; pass < 6; pass++) {
+    const hit = boxes.find((b) => x > b.left - half && x < b.right + half && y > b.top - half && y < b.bottom + half);
+    if (!hit) break;
+    y = hit.top - half - 4;
+  }
+  return [x, Math.max(minY, y)];
+}

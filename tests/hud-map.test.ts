@@ -71,3 +71,15 @@ describe('where a quest is', async () => {
     expect(whereLine('The Dock', 2, 2)).toBe('The Dock · here');
   });
 });
+
+describe('map labels', async () => {
+  const { declutter } = await import('../src/ui/mapLogic');
+  it('crowded labels give way to the more important, and none covers a pin', () => {
+    const L = (id: string, left: number, top: number, pri: number) => ({ id, box: { left, top, right: left + 60, bottom: top + 20 }, pri, draw: () => {} });
+    const out = declutter([L('rumour', 10, 10, 0.5), L('found', 30, 15, 4.2), L('far', 200, 10, 0.1), L('onpin', 300, 300, 9)], [{ left: 320, top: 310, right: 330, bottom: 320 }]);
+    expect(out.map((l) => l.label.id)).toEqual(['found', 'far']);
+    // with room to nudge, the crowded one moves down instead of going
+    const nudged = declutter([L('a', 10, 10, 1), { ...L('b', 30, 15, 0.5), alts: [-20, 20] }]);
+    expect(nudged.map((l) => [l.label.id, l.dy])).toEqual([['a', 0], ['b', 20]]);
+  });
+});

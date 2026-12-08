@@ -117,3 +117,13 @@ describe('the slot tables: one system, three forms', () => {
     expect(874 - (L.x! + L.w!) * touchScale(874, 402)).toBeGreaterThanOrEqual(874 * 0.7);
   });
 });
+
+describe('the waypoint and the thumbs', () => {
+  it('climbs above the buttons it would sit on, and leaves it be elsewhere', async () => {
+    const { offThumbs } = await import('../src/ui/layout');
+    const jump = { left: 790, top: 220, right: 846, bottom: 276 }, primary = { left: 770, top: 300, right: 844, bottom: 374 };
+    expect(offThumbs(820, 250, [jump, primary])).toEqual([820, 190]);
+    expect(offThumbs(820, 330, [jump, primary])).toEqual([820, 190]);
+    expect(offThumbs(400, 250, [jump, primary])).toEqual([400, 250]);
+  });
+});

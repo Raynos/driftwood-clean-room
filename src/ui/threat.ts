@@ -25,7 +25,8 @@ export class ThreatMarks {
     this.root.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < MAX; i++) {
       const m = document.createElement('i');
-      m.innerHTML = '<svg viewBox="0 0 60 120"><path d="M14 6C40 30 48 52 48 60s-8 30-34 54c14-22 20-38 20-54S28 28 14 6z"/></svg>';
+      // the arc, and an arrow inside it pointing out to the blow (playtest p1: louder, so a hit from off the screen is never a surprise)
+      m.innerHTML = '<b></b><svg viewBox="0 0 60 120"><path d="M14 6C40 30 48 52 48 60s-8 30-34 54c14-22 20-38 20-54S28 28 14 6z"/><path class="ch" d="M16 44 L33 60 L16 76 L20 60 Z"/></svg>';
       m.style.display = 'none';
       this.root.appendChild(m);
       this.marks.push(m);
@@ -68,12 +69,13 @@ export class ThreatMarks {
   /** `angle` round the screen (0 right, pi/2 up), `urgency` 0..1. */
   private show(i: number, angle: number, urgency: number, big: boolean): void {
     const m = this.marks[i];
-    const x = 50 + Math.cos(angle) * 45, y = 50 - Math.sin(angle) * 40;
-    const s = (big ? 1.3 : 1) * (0.8 + urgency * 0.5);
+    const x = 50 + Math.cos(angle) * 46, y = 50 - Math.sin(angle) * 42;
+    const s = (big ? 1.4 : 1.1) * (0.9 + urgency * 0.6);
     m.style.display = '';
     m.style.left = `${x.toFixed(1)}%`;
     m.style.top = `${y.toFixed(1)}%`;
-    m.style.opacity = (0.45 + urgency * 0.55).toFixed(2);
+    m.style.opacity = (0.75 + urgency * 0.25).toFixed(2);
+    m.classList.toggle('late', urgency > 0.6);
     m.style.transform = `translate(-50%,-50%) rotate(${((-angle * 180) / Math.PI).toFixed(1)}deg) scale(${s.toFixed(2)})`;
   }
 }

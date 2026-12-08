@@ -329,3 +329,14 @@
 .hurtdir { position: absolute; left: 0; top: 0; width: calc(var(--s) * 34px); height: calc(var(--s) * 34px); pointer-events: none; z-index: 7; }
 .hurtdir svg { width: 100%; height: 100%; overflow: visible; }
 .hurtdir path { fill: #ff3b2f; stroke: #3a0d08; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 6px rgba(255, 59, 47, 0.7)); }
+
+/* ---- lane F2's moments: a perfect dodge, an elite's affix, a boss's name card */
+.dn.perfect { color: #9fe8ff; font-size: calc(var(--s) * 24px); letter-spacing: 0.04em; }
+.tg .nm .afx { font-style: normal; margin-left: calc(var(--s) * 6px); padding: 0 calc(var(--s) * 6px); border-radius: 99px; font-size: calc(var(--s) * 10px); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: calc(var(--s) * 1.5px); color: var(--ink); background: var(--cream); }
+.tg .nm .afx.swift { background: #9fe8ff; } .tg .nm .afx.molten { background: #ff8a3a; } .tg .nm .afx.warded { background: #c8b8ff; } .tg .nm .afx.frenzied { background: #ff4b3e; color: #fff; }
+.bosscard { flex: none; max-width: 100%; animation: bin 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.bosscard .k { font-size: calc(var(--s) * 11px); font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; color: #ffd0c4; -webkit-text-stroke: calc(var(--s) * 3px) #3a0d08; paint-order: stroke fill; }
+.bosscard .t { font-size: calc(var(--s) * 34px); font-weight: 900; line-height: 1.05; color: #fff; -webkit-text-stroke: calc(var(--s) * 4px) #3a0d08; paint-order: stroke fill; }
+.bosscard .t::after { content: ""; display: block; height: calc(var(--s) * 3px); margin-top: calc(var(--s) * 4px); background: linear-gradient(90deg, transparent, #ff4b3e, transparent); }
+.touch .bosscard .t { font-size: calc(var(--s) * 24px); }
+#ui.talk .bosscard, #ui.menu .bosscard { display: none; }

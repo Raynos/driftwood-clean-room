@@ -61,3 +61,27 @@ describe('the journal counts happenings', () => {
     expect(r.rows).toEqual([{ id: 'ghost_tide', name: 'Ghost Tide', won: true, lost: false }, { id: 'storm_front', name: 'Storm Front', won: false, lost: true }]);
   });
 });
+
+describe('the crew frame', () => {
+  it('shows the sailors a happening called, from afar, and sailors fighting near', async () => {
+    const { crewOf } = await import('../src/ui/frames');
+    const s = (id: string, x: number, called: boolean, foe: boolean) => ({ def: { id, name: id, cls: 'cutlass' }, level: 5, x, z: 0, called: called ? { name: 'the Ghost Tide' } : null, foe: foe ? { name: 'Lost Sailor' } : null });
+    const c = crewOf([s('far', 300, true, false), s('near', 10, true, true), s('idle', 5, false, false), s('brawl', 20, false, true), s('away', 90, false, true)], 0, 0);
+    expect(c.map((m) => m.id)).toEqual(['near', 'brawl', 'far']);
+    expect(c[0].doing).toBe('fighting Lost Sailor');
+    expect(c[2].doing).toBe('on the way to the Ghost Tide');
+    expect(crewOf([{ ...s('caught', 5, true, false), held: true }], 0, 0)[0].doing).toBe('caught: free them!');
+  });
+});
+
+describe('combat text', () => {
+  it('a damage number grows with the blow, within bounds', async () => {
+    const { dmgScale, AFFIX_NAME } = await import('../src/ui/frames');
+    expect(dmgScale(10, 10)).toBeCloseTo(1);
+    expect(dmgScale(2, 10)).toBeLessThan(1);
+    expect(dmgScale(40, 10)).toBeGreaterThan(1.4);
+    expect(dmgScale(1e6, 10)).toBe(1.7);
+    expect(dmgScale(0, 10)).toBe(0.8);
+    expect(AFFIX_NAME.frenzied).toBe('Frenzied');
+  });
+});

@@ -166,3 +166,25 @@ export function whereLine(place: string | null, dx: number, dz: number): string 
   const far = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`;
   return `${place ? place + ' · ' : ''}${far} ${compass(dx, dz)}`;
 }
+
+/** A map label waiting for room: its box on the screen, how much it matters, the nudges it may take (px, up or down), and how to draw it. */
+export interface MapLabel { box: { left: number; top: number; right: number; bottom: number }; pri: number; alts?: readonly number[]; draw: (dy: number) => void }
+type B = MapLabel['box'];
+const crosses = (a: B, b: B) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const shift = (b: B, dy: number): B => ({ left: b.left, right: b.right, top: b.top + dy, bottom: b.bottom + dy });
+/**
+ * The labels that get room, most important first: each tries its own place, then its nudges; none crosses
+ * another or a kept box (the hero, the pins). Returns each placed label with the nudge it took.
+ */
+export function declutter<T extends MapLabel>(labels: readonly T[], keep: readonly B[] = []): { label: T; dy: number }[] {
+  const taken: B[] = [...keep], out: { label: T; dy: number }[] = [];
+  for (const l of [...labels].sort((a, b) => b.pri - a.pri)) {
+    for (const dy of [0, ...(l.alts ?? [])]) {
+      const bx = shift(l.box, dy);
+      if (taken.some((t) => crosses(t, bx))) continue;
+      taken.push(bx); out.push({ label: l, dy });
+      break;
+    }
+  }
+  return out;
+}

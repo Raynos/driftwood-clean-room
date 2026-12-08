@@ -166,3 +166,6 @@
 .row.fit .tile.boat { width: calc(var(--s) * 54px) !important; height: calc(var(--s) * 54px) !important; padding: calc(var(--s) * 3px) !important; flex: none; }
 .qd .where { display: flex; gap: calc(var(--s) * 6px); align-items: flex-start; } .qd .where svg { width: calc(var(--s) * 16px); height: calc(var(--s) * 16px); flex: none; color: #9fe8ff; margin-top: 2px; }
 .qd .where b { color: #9fe8ff; }
+/* rarity (src/sim/progress/rarity.ts): the tile's rim in its colour; the chosen one keeps gold */
+.tile.rar { border-color: var(--rar); box-shadow: inset 0 calc(var(--s) * -3px) 0 var(--rar); }
+.tile.rar.sel { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 200, 58, 0.35), inset 0 calc(var(--s) * -3px) 0 var(--rar); }

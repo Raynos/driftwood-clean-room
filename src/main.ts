@@ -11,6 +11,7 @@ import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
+import { crewOf } from './ui/frames';
 import { attachLife } from './game/life/life';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -33,6 +34,8 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   attachEnding(game, hud);
   attachThreats(game); // the edge arcs (lane F)
   const life = attachLife(game, hud); // chat, sailors, folk rounds, happenings that call (lane L)
+  // the crew frame: sailors a happening called, and sailors fighting near you
+  hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
   game.start();

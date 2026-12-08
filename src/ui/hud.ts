@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Game } from '../game/game';
 import type { DialogView, EnemyState, QuestView } from '../sim/api';
 import { itemById } from '../data/items';
+import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
 import { PLACES, CEIL } from '../world/layout';
 import { SKILLS } from '../game/actions';
@@ -14,10 +15,11 @@ import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
-import { buffRow, castOf, partyRows, xpLine, type PartyMember } from './frames';
+import { AFFIX_NAME, buffRow, castOf, dmgScale, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
 import { drawBoat } from './mapLogic';
 import { inView } from './threat';
+import { offThumbs, type Box } from './layout';
 import { DESK_BAR, SLOTS, barPick, formFor, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
@@ -48,7 +50,7 @@ export function onTap(el: HTMLElement, fn: (e: PointerEvent) => void): void {
 const FORCE_TOUCH = new URLSearchParams(location.search).has('touch');
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
 
-interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; on: boolean }
+interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; on: boolean; k: number }
 interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
 
 export class Hud {
@@ -147,7 +149,7 @@ export class Hud {
     this.layer = h('h', '', ui); this.layer.style.inset = '0';
     this.hurt = h('h hurtdir hide', '<svg viewBox="0 0 40 40"><path d="M6 3 L36 20 L6 37 L15 20 Z"/></svg>', this.layer);
     this.wm = h('h wm hide', `${icon('ui-quest')}<div class="arr"></div><span class="sh"></span>`, this.layer); this.wmD = this.wm.querySelector('span') as HTMLElement;
-    for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, on: false });
+    for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, on: false, k: 1 });
     // ---- crosshair
     this.xh = h('h xh', '<i></i><i></i><i></i><i></i><i></i><div class="hm"></div>', ui); this.hm = this.xh.querySelector('.hm') as HTMLElement;
     this.ammo = h('h ammo', '', ui);
@@ -272,15 +274,18 @@ export class Hud {
     bus.on('hit', (e) => {
       if (e.kind === 'fire' || e.kind === 'poison') { if (e.amount >= 1) this.num(e.pos.x, e.pos.y + 0.3, e.pos.z, String(Math.round(e.amount)), 'weak', 0.6); return; }
       if (e.blocked) return this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, 'Blocked', 'block', 0.7);
-      this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(e.amount) + (e.crit ? '!' : ''), e.crit ? 'crit' : e.weak ? 'weak' : '', e.crit ? 1 : 0.8);
+      this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(e.amount) + (e.crit ? '!' : ''), e.crit ? 'crit' : e.weak ? 'weak' : '', e.crit ? 1 : 0.8, dmgScale(e.amount, g.progress.sheet.attack));
     });
+    // lane F2's moments: a perfect dodge says so over the hero; a boss's entrance gets its name card
+    bus.on('player:perfect', () => { const p = g.player.pos; this.num(p.x, p.y + 2.4, p.z, 'Perfect!', 'perfect', 1.1, 1.15); });
+    bus.on('boss:intro', (b) => this.bossCard(b.name, b.title, b.secs));
     bus.on('player:damaged', (e) => { if (e.dir) { const q = g.player.pos; this.hurtAt.set(q.x - e.dir.x * 3, q.y + 1, q.z - e.dir.z * 3); this.hurtT = 1; } });
     bus.on('player:damaged', (e) => { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '-' + Math.round(e.amount), 'hurt', 0.9); this.vgK = Math.min(1, this.vgK + 0.45 + e.amount / g.progress.sheet.maxHp); });
     bus.on('player:heal', (e) => { if (e.amount >= 4) { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '+' + Math.round(e.amount), 'heal', 0.9); } });
     bus.on('player:xp', () => { this.tXp = 0; });
     bus.on('player:xp', (e) => this.feed(`<span class="xp">+${e.amount} XP</span>`, 'ui-star'));
     bus.on('dollars', (e) => { if (e.amount > 0) this.feed(`<span class="gold">+${e.amount}</span>`, 'ui-dollar'); });
-    bus.on('item:gain', (e) => { if (e.silent) return; const it = itemById(e.id); if (it) this.feed(`${esc(it.name)}${e.count > 1 ? ' ×' + e.count : ''}`, it.icon); });
+    bus.on('item:gain', (e) => { if (e.silent) return; const it = itemById(e.id); if (it) this.feed(`<span style="color:${RARITY_CSS[rarityOf(e.id)]}">${esc(it.name)}</span>${e.count > 1 ? ' ×' + e.count : ''}`, it.icon); });
     bus.on('toast', (e) => {
       // quest step changes are already shown by the tracker; keep the centre of the screen clear
       const q = g.quests.tracked();
@@ -310,10 +315,11 @@ export class Hud {
   }
 
   // ---- feedback primitives ---------------------------------------------------------------
-  num(x: number, y: number, z: number, text: string, cls: string, life: number): void {
+  /** Combat text over a spot; `k` sizes it (a big blow reads big). */
+  num(x: number, y: number, z: number, text: string, cls: string, life: number, k = 1): void {
     let n = this.nums.find((q) => !q.on);
     if (!n) n = this.nums.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
-    n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.jx = (Math.random() - 0.5) * 36;
+    n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.k = k; n.jx = (Math.random() - 0.5) * 36;
     n.el.className = 'h dn sh ' + cls; n.el.textContent = text;
   }
   /** A line in the one notice lane (2.5 s, repeats folded with a count). */
@@ -325,6 +331,13 @@ export class Hud {
     const d = h('sh', icon(ic) + html, this.loot);
     setTimeout(() => d.remove(), 3800);
     while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
+  }
+  /** A boss's name card, at the head of the notice lane (where the countdown sits), for its entrance. */
+  private bossCard(name: string, title: string, secs: number): void {
+    this.root.querySelector('.bosscard')?.remove();
+    const c = h('bosscard', `<div class="k">${esc(title)}</div><div class="t">${esc(name)}</div>`);
+    this.toasts.prepend(c);
+    setTimeout(() => c.remove(), Math.max(2.2, secs + 0.8) * 1000);
   }
   /** A headline in the one notice lane: small caps, a big line, a line under it. Small on repeat. */
   banner(cls: string, k: string, t: string, d: string, life = 2.6): void {
@@ -659,7 +672,7 @@ export class Hud {
     const te = boss ? null : g.actors.focus;
     this.tg.classList.toggle('hide', !te);
     if (te) {
-      if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
+      if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}${te.affix ? `<i class="afx ${te.affix}">${AFFIX_NAME[te.affix]}</i>` : ''}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
       this.tgB.style.transform = this.tgU.style.transform = `scaleX(${Math.max(0, te.hp / te.maxHp)})`;
       const pct = Math.ceil((Math.max(0, te.hp) / te.maxHp) * 100) + '%';
       if (this.tgP.textContent !== pct) this.tgP.textContent = pct;
@@ -756,7 +769,7 @@ export class Hud {
       this.buffSig = bs;
       this.buffs.innerHTML = chips.map((c) => `<div class="bf ${c.kind}" title="${esc(c.name)}" style="--k:${c.k.toFixed(2)}">${icon(c.icon)}${c.time ? `<span class="sh">${c.time}</span>` : ''}</div>`).join('');
     }
-    const crew = partyRows(this.partyOf?.() ?? []);
+    const crew = partyRows(this.partyOf?.() ?? [], Infinity); // the source chooses who (crewOf: the called come from afar)
     const ps = crew.map((m) => m.id + m.level + Math.round(m.hp * 20) + (m.doing ?? '')).join();
     if (ps !== this.partySig) {
       this.partySig = ps;
@@ -782,6 +795,15 @@ export class Hud {
     this.hurt.style.transform = `translate(${(W / 2 + Math.cos(a) * k).toFixed(1)}px, ${(H / 2 + Math.sin(a) * k).toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(3)}rad)`;
     this.hurt.style.opacity = Math.min(1, this.hurtT * 1.6).toFixed(2);
   }
+
+  private thumbs: Box[] = []; private thumbsAt = -1;
+  /** the seated thumb buttons' boxes, read at most twice a second */
+  private thumbBoxes(): Box[] {
+    const now = performance.now();
+    if (now - this.thumbsAt > 500) { this.thumbsAt = now; this.thumbs = [...this.pad.querySelectorAll<HTMLElement>('.ab:not(.unseat)')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0); }
+    return this.thumbs;
+  }
+  private sNow(): number { return Number(this.root.style.getPropertyValue('--s')) || 1; }
 
   /** Keep the route to the tracked quest (built once, a moment after the world is up). */
   private route(q: QuestView | null, dt: number): void {
@@ -813,7 +835,10 @@ export class Hud {
     if (behind || Math.abs(sx) > lx || Math.abs(sy) > ly) { const k = Math.min(lx / Math.max(1e-3, Math.abs(sx)), ly / Math.max(1e-3, Math.abs(sy))); sx *= k; sy *= k; edge = true; }
     this.wm.classList.remove('hide');
     this.wm.classList.toggle('edge', edge);
-    this.wm.style.transform = `translate(${((sx + 1) / 2) * innerWidth}px, ${((1 - sy) / 2) * innerHeight}px)`;
+    let px = ((sx + 1) / 2) * innerWidth, py = ((1 - sy) / 2) * innerHeight;
+    // pinned or not, it never sits under a thumb button (landscape: the jump and the skill by the right edge)
+    if (this.form !== 'desktop') [px, py] = offThumbs(px, py, this.thumbBoxes(), 26 * this.sNow());
+    this.wm.style.transform = `translate(${px}px, ${py}px)`;
     const txt = dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m';
     if (this.wmD.textContent !== txt) this.wmD.textContent = txt;
   }
@@ -829,7 +854,7 @@ export class Hud {
       v.applyMatrix4(cam.projectionMatrix);
       const k = n.t / n.life, pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.75 : 1.35 - Math.min(1, (k - 0.12) / 0.15) * 0.35;
       const x = ((v.x + 1) / 2) * w + n.jx * (0.3 + k), y = ((1 - v.y) / 2) * hh - 58 * (1 - (1 - k) * (1 - k));
-      n.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${pop.toFixed(2)})`;
+      n.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(pop * n.k).toFixed(2)})`;
       n.el.style.opacity = String(k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
     }
   }

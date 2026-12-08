@@ -59,6 +59,15 @@ export function partyRows(all: readonly PartyMember[], reach = 40, max = 4): Par
   return all.filter((m) => m.dist <= reach).sort((a, b) => a.dist - b.dist).slice(0, max);
 }
 
+/** The affix an elite wears, as the target frame names it (src/sim/combat/affix.ts). */
+export const AFFIX_NAME = { swift: 'Swift', molten: 'Molten', warded: 'Warded', frenzied: 'Frenzied' } as const;
+
+/** How big a damage number reads: a blow the size of the hero's attack at 1, twice it bigger, a scratch smaller (0.8..1.7). */
+export function dmgScale(amount: number, attack: number): number {
+  const r = amount / Math.max(1, attack);
+  return Math.max(0.8, Math.min(1.7, 0.65 + 0.35 * Math.sqrt(r) + (r > 1 ? 0.15 * Math.log2(r) : 0)));
+}
+
 // ---------------------------------------------------------------- experience
 export function xpLine(level: number, xp: number, next: number): { k: number; text: string } {
   if (!Number.isFinite(next)) return { k: 1, text: `Level ${level} · the most there is` };
@@ -103,4 +112,28 @@ export function hapRecord(defs: readonly { id: string; name: string }[], flag: (
   while (flag(`hap_won_${wins + 1}`)) wins++;
   const rows = defs.map((d) => ({ id: d.id, name: d.name, won: flag(`hap_won:${d.id}`), lost: flag(`hap_lost:${d.id}`) }));
   return { wins, any: wins > 0 || flag('hap_lost') || rows.some((r) => r.won || r.lost), rows };
+}
+
+// ---------------------------------------------------------------- the crew: lane L's sailors who come to your side
+/** What the crew frame needs of a sailor (src/game/life/sailors.ts SailorState, read only). */
+export interface CrewSailor {
+  readonly def: { id: string; name: string; cls: string };
+  level: number; x: number; z: number;
+  called: { name: string } | null;
+  foe: { name: string } | null;
+  /** caught by a happening (the Ghost Tide holds one in the surf) */
+  held?: boolean;
+}
+/**
+ * Who stands with the hero: the sailors a happening called (at most two, from wherever they are,
+ * so you see them coming), then any sailor in a fight within reach. Sailors take no harm: full health.
+ */
+export function crewOf(list: readonly CrewSailor[], hx: number, hz: number, reach = 40): PartyMember[] {
+  const out: PartyMember[] = [];
+  for (const s of list) {
+    const dist = Math.hypot(s.x - hx, s.z - hz);
+    if (s.called) out.push({ id: s.def.id, name: s.def.name, level: s.level, cls: s.def.cls, hp: 1, dist, doing: s.held ? 'caught: free them!' : dist > 25 ? `on the way to ${s.called.name}` : s.foe ? `fighting ${s.foe.name}` : 'beside you' });
+    else if (s.foe && dist <= reach) out.push({ id: s.def.id, name: s.def.name, level: s.level, cls: s.def.cls, hp: 1, dist, doing: `fighting ${s.foe.name}` });
+  }
+  return out.sort((a, b) => a.dist - b.dist);
 }
