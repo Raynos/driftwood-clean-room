@@ -129,14 +129,14 @@ export const NPCS: NpcDef[] = [
     ],
   }),
   npc({
-    id: 'teo', name: 'Teo', title: 'Young Diver', look: 'villager_d', at: [-229, -10, 'land'], faces: [-240, -20],
+    id: 'teo', name: 'Teo', title: 'Young Diver', look: 'villager_f', at: [-229, -10, 'land'], faces: [-240, -20],
     idle: [
       ["I can hold my breath for a whole minute! Watch! ...Okay, you weren't watching. I'll do it again later."],
       ["Granny says the sea has a floor, and under the floor there's sky. I'm going to touch the sky. From underneath."],
     ],
   }),
   npc({
-    id: 'hollis', name: 'Hollis', title: 'Net-Mender', look: 'villager_a', at: [-219, -8, 'land'], faces: [-205, -20],
+    id: 'hollis', name: 'Hollis', title: 'Net-Mender', look: 'villager_e', at: [-219, -8, 'land'], faces: [-205, -20],
     idle: [
       ["Ghost nets, cut loose, drifting about, catching things for nobody. Makes me sad. And busy."],
       ["A good net is mostly holes. Like a good story. Or my roof."],

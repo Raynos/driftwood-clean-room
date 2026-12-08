@@ -75,7 +75,7 @@ describe('positions', () => {
     near('wren', -224, -4, 9);
     const looks = new Set(NPCS.map((n) => n.look));
     for (const l of ['nana', 'pip', 'fitch', 'odessa', 'tully', 'wren', 'gus', 'lumen', 'mote', 'brakka']) expect(looks.has(l), l).toBe(true);
-    for (const l of looks) expect(/^(nana|pip|fitch|odessa|tully|wren|gus|lumen|mote|brakka|villager_[a-d]|pirate_[a-c]|glimmer_[a-c])$/.test(l), l).toBe(true);
+    for (const l of looks) expect(/^(nana|pip|fitch|odessa|tully|wren|gus|lumen|mote|brakka|villager_[a-f]|pirate_[a-c]|glimmer_[a-c])$/.test(l), l).toBe(true);
     expect(NPCS.length).toBeGreaterThanOrEqual(10 + 12);
   });
 
