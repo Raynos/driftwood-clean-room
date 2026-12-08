@@ -65,6 +65,14 @@ const K = PLAYER_TUNING;
 const JUMP_V = Math.sqrt(2 * K.gravityUp * K.jumpApex);
 const DJUMP_V = Math.sqrt(2 * K.gravityUp * K.doubleJumpApex);
 /** dodge speed profile v(t) = vmax (1 - 0.6 (t/T)^2), distance = 0.8 vmax T */
+/**
+ * A roll down a slope (playtest 2, fair-fight bot): it keeps its full speed only while the ground ahead
+ * falls less than `slope` m per metre; steeper, it slows so the drop per step stays at that, and where
+ * the ground falls away more than `edge` m past a step's own length (a bank, a cliff) the roll stops at
+ * the edge, i-frames and all, as a player rolls to their feet. So a roll on a hillside no longer
+ * carries the hero away from the follow-up.
+ */
+export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -183,6 +191,8 @@ export class PlayerController implements PlayerApi {
   private dodgeCd = 0;
   private dodgeKind: 'roll' | 'air' | 'swim' = 'roll';
   private readonly dodgeDir = new Vector3();
+  /** the roll met a steep edge: it stays where it is for the rest of the roll (ROLL_SLOPE) */
+  private rollHalt = false;
   private airDashUsed = false;
   private rootT = 0;
   /** feet planted by the hero's own swing: no walking, but a roll or a jump still gets out of it */
@@ -494,7 +504,14 @@ export class PlayerController implements PlayerApi {
 
     // horizontal velocity
     if (this.dodgeT >= 0) {
-      const sp = dodgeV(K.dodgeDist, Math.min(this.dodgeT, K.dodgeTime));
+      let sp = this.rollHalt ? 0 : dodgeV(K.dodgeDist, Math.min(this.dodgeT, K.dodgeTime));
+      if (sp > 0 && this.dodgeKind === 'roll' && this.grounded) {
+        // the ground a step and a body's radius on: how far it falls
+        const d = sp * dt + K.radius, g = this.physics.groundAt(this.pos.x + this.dodgeDir.x * d, this.pos.z + this.dodgeDir.z * d, this.pos.y + 0.5);
+        const drop = g === null ? Infinity : this.pos.y - g;
+        if (drop > ROLL_SLOPE.edge + d) { this.rollHalt = true; sp = 0; }
+        else if (drop > ROLL_SLOPE.slope * d) sp *= Math.max(ROLL_SLOPE.minK, (ROLL_SLOPE.slope * d) / drop);
+      }
       v.x = this.dodgeDir.x * sp; v.z = this.dodgeDir.z * sp;
       this.dodgeT += dt;
       if (this.dodgeT >= K.dodgeTime) this.dodgeT = -1;
@@ -638,7 +655,7 @@ export class PlayerController implements PlayerApi {
     if (mag > 0.2 || Math.abs(my) > 0.2) this.dodgeDir.set(mx, my, mz).normalize();
     else this.dodgeDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     this.dodgeKind = kind;
-    this.dodgeT = 0; this.dodgeBufT = 0; this.plantT = 0;
+    this.dodgeT = 0; this.dodgeBufT = 0; this.plantT = 0; this.rollHalt = false;
     this.dodgeCd = K.dodgeCooldown;
     this.lng.t = 0;
     if (kind === 'air') { this.airDashUsed = true; this.vel.y = Math.max(this.vel.y, 0) * 0.3; }

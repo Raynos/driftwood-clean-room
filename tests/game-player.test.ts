@@ -277,6 +277,30 @@ describe('air', () => {
     expect(r.has('dodge')).toBe(true);
   });
 
+  it('a roll down a steep hillside slows to keep the drop small, and stops at a ledge (ROLL_SLOPE)', () => {
+    // the meadow's west face above camp falls 0.5 to 0.9 m per metre: a flat-ground roll would go 5.5 m and ~4 m down
+    const r = rig();
+    standAt(r, -98, 84, 0);
+    let x0 = r.p.pos.x, z0 = r.p.pos.z, y0 = r.p.pos.y;
+    r.run(DT, { moveZ: 1, dodgePressed: true });
+    expect(r.has('dodge')).toBe(true);
+    r.run(0.45, {});
+    const run = Math.hypot(r.p.pos.x - x0, r.p.pos.z - z0);
+    expect(run).toBeGreaterThan(1.5);
+    expect(run).toBeLessThan(4);
+    expect(y0 - r.p.pos.y).toBeLessThan(2.6);
+    // Lighthouse Rock's rim: level for a metre, then 3 m down; the roll stops at the edge
+    const q = rig();
+    standAt(q, -130, -142, -Math.PI / 2);
+    x0 = q.p.pos.x; z0 = q.p.pos.z; y0 = q.p.pos.y;
+    q.run(DT, { moveX: -1, dodgePressed: true });
+    expect(q.has('dodge')).toBe(true);
+    q.run(0.45, {});
+    expect(Math.hypot(q.p.pos.x - x0, q.p.pos.z - z0)).toBeLessThan(1.8);
+    expect(y0 - q.p.pos.y).toBeLessThan(0.6);
+    expect(q.p.grounded).toBe(true);
+  });
+
   it('a swing plants the feet, but a roll or a jump still gets out of it; a web root holds', () => {
     const r = rig();
     standAt(r, -75, 103, Math.PI / 2);
