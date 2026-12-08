@@ -1,0 +1,32 @@
+{
+ "sandCrab": {
+  "tris": 8638,
+  "draws": 2,
+  "bones": 24,
+  "verts": 5848
+ },
+ "barnacleBruiser": {
+  "tris": 9068,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6162
+ },
+ "glowCrawler": {
+  "tris": 8904,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6642
+ },
+ "cinderCrab": {
+  "tris": 9052,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6136
+ },
+ "hollowStalker": {
+  "tris": 9068,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6164
+ }
+}

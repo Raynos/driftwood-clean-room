@@ -22,6 +22,8 @@ export interface FaceUniforms {
   uFaceBrow: { value: THREE.Vector3 };
   /** the costume's paint (costume.ts): four tiles */
   uCostMap: { value: THREE.Texture | null };
+  /** a rim of coloured light over the body: rgb and strength (a ward, a frenzy); none if left out */
+  uGlow?: { value: THREE.Vector4 };
 }
 
 const PARS_V = /* glsl */ `
@@ -49,6 +51,7 @@ varying vec3 vFaceN;
 uniform sampler2D uFaceMap;
 uniform sampler2D uCostMap;
 uniform vec3 uFaceBrow;
+uniform vec4 uGlow;
 // the face does not take the body's light step: its own flat normal, leaning to the lit side, and near the step
 // the change is spread over the whole face (a soft cheek shadow, never a line across the nose)
 float cFace = 0.0;
@@ -130,6 +133,14 @@ if (vChar.w > 0.5) {
   diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(1.0), diffuseColor.rgb * 1.3 + 0.2), hb * 0.8);
 }`;
 
+// A hit flash and a tint are light on the body's edge, not paint over all of it (the rig drives both
+// through `emissive`); `uGlow` is a second rim of its own colour.
+const RIM_F = /* glsl */ `
+{
+  float cRim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.0);
+  totalEmissiveRadiance = totalEmissiveRadiance * (0.22 + 2.0 * cRim) + uGlow.rgb * uGlow.a * (0.1 + 1.7 * cRim);
+}`;
+
 export function faceUniforms(map: THREE.Texture | null): FaceUniforms {
   return {
     uFaceMap: { value: map },
@@ -150,6 +161,7 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
   m.onBeforeCompile = (sh, r) => {
     baseCompile.call(m, sh, r);
     Object.assign(sh.uniforms, face);
+    sh.uniforms.uGlow = face.uGlow ?? { value: new THREE.Vector4(0, 0, 0, 0) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${PARS_V}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar; vTex = aTex; vBake = aBake;`)
@@ -157,7 +169,8 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${PARS_F}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FACE_F}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_F}`);
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_F}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`);
   };
   return m;
 }

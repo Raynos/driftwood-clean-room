@@ -5,7 +5,7 @@
 // docs/look/assets/<stage>/<set>/<name>-<view>.jpg.
 //
 //   node tools/look/lineup.mjs --set npcs [--stage now] [--only nana,pip] [--views front,tq,back,face]
-//                              [--url http://localhost:5397/] [--tier phone] [--sun x,y,z] [--expr smile] [--size 720x900] [--turntable] [--stats out.json]
+//                              [--url http://localhost:5397/] [--tier phone] [--sun x,y,z] [--expr smile] [--cin '{"flip":true}'] [--size 720x900] [--turntable] [--stats out.json]
 //                              [--pose talk --t 0.6] [--look old]
 //
 // Serve the game first (`DW_PORT=5397 npx vite`). `--turntable` adds the left and right sides
@@ -56,11 +56,11 @@ const shoot = (name) => {
   if (ok !== true) { console.error('no model', name); return; }
   if (opt('pose')) run(`JSON.stringify(__lineup.pose(${JSON.stringify(opt('pose'))}, ${Number(opt('t', 0.4))}, ${Number(opt('speed', 0))}))`);
   if (opt('expr')) run(`JSON.stringify(__lineup.expr(${JSON.stringify(opt('expr'))}))`);
+  if (opt('cin')) run(`JSON.stringify(__lineup.cin(${opt('cin')}, ${Number(opt('t', 0.6))}))`);
   stats[name] = run('JSON.stringify(__lineup.stats())');
   const human = run('JSON.stringify(!!__lineup.stand().human)') === true;
   for (const v of views) {
     const face = v.startsWith('face');
-    if (face && !human) continue;
     const at = run(`__lineup.view(${face ? '"face"' : '"full"'}); __lineup.yaw(${YAW[v] ?? Number(v)}); JSON.stringify(__lineup.shown)`);
     if (at !== name) throw new Error('the page reloaded');
     const png = `${out}/${name}-${v}.png`, jpg = `${out}/${name}-${v}.jpg`;

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { Builder, T, mixc } from '../geo';
 import { Rig, RigBuilder } from '../rig';
 import { glowc } from './flora';
+import { LOOK_NEW } from '../look';
+import { crab } from './crab';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -28,6 +30,12 @@ export interface CreatureInput {
   special: boolean;
   /** stagger */
   stagger: boolean;
+  /** the sim's special state by name ('dazed', 'tuck', 'flop', 'grounded', 'hopback', 'rout' ...) and seconds in it */
+  sp?: string; spT?: number;
+  /** on its back (a crab knocked over) */
+  flip?: boolean;
+  /** an elite's ward is up; a frenzied elite has turned */
+  ward?: boolean; frenzy?: boolean;
   time: number;
 }
 
@@ -74,7 +82,8 @@ const CRABS: Record<string, CrabLook> = {
 };
 const RARE_SHELL = { shell: 0xffd24a, shell2: 0xe0a020, claw: 0xffe07a, leg: 0xd9a03a, belly: 0xfff4c8 };
 
-function crab(lookKey: string, rare: boolean): Creature {
+/** the crab as it was before the remaster (`?look=old`) */
+function crabOld(lookKey: string, rare: boolean): Creature {
   const L0 = CRABS[lookKey] ?? CRABS.sand;
   const L: CrabLook = rare ? { ...L0, ...RARE_SHELL, glow: L0.glow ?? 0xffe07a } : L0;
   const legLen = L.legLen ?? 1, flat = L.flat ?? 1;
@@ -547,7 +556,7 @@ function beast(lookKey: string, rare: boolean): Creature {
 
 export function makeCreature(archetype: string, look: string, rare: boolean): Creature | null {
   switch (archetype) {
-    case 'crab': return crab(look, rare);
+    case 'crab': return LOOK_NEW ? crab(look, rare) : crabOld(look, rare);
     case 'blob': return blob(look, rare);
     case 'flyer': return flyer(look, rare);
     case 'fish': return fish(look, rare);

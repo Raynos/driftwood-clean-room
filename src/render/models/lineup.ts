@@ -19,7 +19,7 @@ export const NPC_LOOKS = ['nana', 'pip', 'fitch', 'odessa', 'tully', 'wren', 'gu
 const FOE_LOOKS = ['deckhand', 'ghost', 'cutthroat', 'gunner', 'corsair', 'golem', 'marine', 'sentinel'];
 const BOSS_HUMANS = ['captain', 'admiral'];
 
-interface Stand { root: THREE.Object3D; height: number; human: Humanoid | null; creature: Creature | null; tick(dt: number): void }
+interface Stand { root: THREE.Object3D; height: number; /** a creature's span across, and its input (to hold a state) */ width?: number; input?: CreatureInput; human: Humanoid | null; creature: Creature | null; tick(dt: number): void }
 
 const CIN: CreatureInput = { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: 0 };
 
@@ -42,7 +42,8 @@ function creature(arch: string, look: string, scale = 1): Stand | null {
   if (!c) return null;
   c.root.scale.setScalar(scale);
   const input = { ...CIN };
-  return { root: c.root, height: c.height * scale, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
+  const bs = c.rig.geometry.boundingSphere;
+  return { root: c.root, height: c.height * scale, width: (bs ? (bs.radius + Math.hypot(bs.center.x, bs.center.z) * 0.6) * 2 : c.height) * scale, input, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
 }
 
 function names(set: string): string[] {
@@ -101,7 +102,8 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
     fit();
     const H = stand?.height ?? 1.8;
     (scene.background as THREE.Color).set(bg);
-    disc.scale.set(Math.max(0.7, H * 0.42), 1, Math.max(0.7, H * 0.42)); disc.position.y = -0.03;
+    const dr = Math.max(0.7, H * 0.42, (stand?.width ?? 0) * 0.5);
+    disc.scale.set(dr, 1, dr); disc.position.y = -0.03;
     turn.rotation.y = (yaw * Math.PI) / 180;
     const half = Math.tan((cam.fov * Math.PI) / 360);
     if (view === 'face' && stand?.human) {
@@ -109,6 +111,10 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       const s = stand.root.scale.x, hy = 1.46 * s, span = 0.95 * s;
       const d = span / (2 * half * Math.min(1, cam.aspect));
       cam.position.set(0, hy + 0.06 * s, d); cam.lookAt(0, hy - 0.02 * s, 0);
+    } else if (stand?.creature) {
+      // a creature is as often wide as tall: fit its span, from a little above (the game's lens looks down on it)
+      const W = stand.width ?? H, span = Math.max(H * 1.3, W * 1.02) * (view === 'face' ? 0.62 : 1), d = span / (2 * half * Math.min(1, cam.aspect * 1.05));
+      cam.position.set(0, H * 0.5 + span * (view === 'face' ? 0.1 : 0.2), d); cam.lookAt(0, H * 0.45, 0);
     } else {
       const span = H * 1.22, d = span / (2 * half * Math.min(1, cam.aspect * 1.05));
       cam.position.set(0, H * 0.56, d); cam.lookAt(0, H * 0.47, 0);
@@ -145,6 +151,14 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       const n = Math.max(1, Math.round(secs * 60));
       for (let i = 0; i < n; i++) { h.update(1 / 60); if (i % 6 === 0) draw(); }
       draw(); return true;
+    },
+    /** hold a creature's state: fields of its input (`{ flip: true }`, `{ sp: 'dazed' }`, `{ dead: 0.4 }`, an attack), then `secs` of it */
+    cin(o: Partial<CreatureInput>, secs = 0.6) {
+      if (!stand?.input) return false;
+      Object.assign(stand.input, o);
+      for (let i = 0; i < Math.round(secs * 60); i++) stand.tick(1 / 60);
+      draw();
+      return true;
     },
     /** hold a face (idle, talk, smile, surprise, blink), for expression strips */
     expr(e: string) {

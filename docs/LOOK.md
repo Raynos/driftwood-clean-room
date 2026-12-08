@@ -359,6 +359,27 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | `make(q, fine, ink, shell)` | phone hull drops flap, sole, |
 | LOD   | the ink hull leaves out     | second sash turn, ear locks; |
 |       | what carries no line        | hero 5950, NPC max 5856      |
+| 4c    | `creatureKit.sculptRig()`:  | near q 1 (phone .6), far .4  |
+| kit   | near, far and hull bodies,  | at 18 m, hull .6 (phone .4), |
+|       | bake, ink line, a material  | ink to 16 m; `frame(pos, n)` |
+|       | per body with `uGlow`       | stands a part on a surface   |
+| 6.x   | hit flash and tints are rim | emissive x (.22 + 2 rim^2);  |
+|       | light: `RIM_F` after        | `uGlow` rgb x a x (.1 + 1.7  |
+|       | emissivemap_fragment        | rim^2); ward (.4, .85, 1) at |
+|       |                             | .55 +- .2, 3 rad/s; frenzy   |
+|       |                             | (1, .22, .08) .65 +- .35, 14 |
+| 4c    | `hot(hex, k)`: glow that    | colour x (1 + k): lava .45,  |
+|       | keeps its hue (the strong   | crystal 1.1; glowc() (1 + c) |
+|       | channels pass 1)            | washes to white              |
+| 4c    | `crab.ts`: shell ball with  | shell .5 x .3 x .42, rim 7   |
+| crab  | a scalloped rim over a body | scallops 4 cm down; eye r    |
+|       | ball; eyes of 5 forms; arm, | .115, stalk .3; claw k .8 to |
+|       | palm, 2 fingers; legs of 3  | 2.2; legs .25 out, 3 parts;  |
+|       | parts on `knee*` bones      | near 6-8k tris, phone 4.2k   |
+| 8.x   | crab states from the input: | flip pi in .22 s, rock .15   |
+|       | `flip`, `sp` dazed / tuck,  | at 6 rad/s, legs 13 rad/s;   |
+|       | `ward`, `frenzy`, dead      | daze sway .17 at 4.2; tuck   |
+|       |                             | drops .8 of the leg height   |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

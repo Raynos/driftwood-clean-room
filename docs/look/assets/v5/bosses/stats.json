@@ -1,0 +1,26 @@
+{
+ "oldPincer": {
+  "tris": 9236,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6508
+ },
+ "rustjaw": {
+  "tris": 10794,
+  "draws": 2,
+  "bones": 24,
+  "verts": 8579
+ },
+ "emberTyrant": {
+  "tris": 9332,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6696
+ },
+ "hollowMother": {
+  "tris": 10190,
+  "draws": 2,
+  "bones": 24,
+  "verts": 6965
+ }
+}
