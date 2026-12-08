@@ -528,6 +528,19 @@ cleft read as filled (§5.6 trap). The walls are painted instead.
 |      |                              | to the level shelf (54, 23)  |
 | 11.9 | `rock/r3/bonefields.jpg`     | 4.2 to 5.1 in both runs; the |
 |      |                              | lens bearing held as it was  |
+| 5.6  | the islands' stone breaks in | lattice sheared on all axes, |
+|      | oblique fracture planes, lit | cells some 3 m, split on the |
+|      | or shaded hard (the ground   | diagonal; tone .62 or 1.18   |
+|      | paint, `GROUND_PAINT`)       | by tilt 1.3 against the face |
+| 5.7  | under a brow, the stone just | a band of the stone share .5 |
+|      | below the turf is shaded     | to .9, x .55, where the turf |
+|      | (the turf hangs over it)     | lies above (screen slopes)   |
+| 5.6  | the bank behind Castaway     | stone from 38 deg, 0xd48a76  |
+|      | Camp: all stone under its    | at .6; no scarp plates (K3's |
+|      | brow, a rosy terracotta      | `plain` disc, r 15)          |
+| 11.9 | `rock/r3/camp-bank.jpg`      | camp 4.8 to 5.3, 4.7 to 5.1; |
+|      |                              | driftwood, lighthouse, port  |
+|      |                              | +.1 to +.3; none fell        |
 
 Lane I (Claude Fable 5.2), 2026-12-07, the final image
 (`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read

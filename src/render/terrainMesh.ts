@@ -277,6 +277,12 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   // touches it, so the paint runs a cell past the face, and the camp's hill wore orange shoulders on slopes a
   // hero walks. Now the stone ends about where lane K3's cliff modules do, and the shoulders are turf.
   const STEEP_DRIFT: [number, number] = [0.56, 0.64];
+  // the bank behind Castaway Camp is the frame's one rock face (gap lists r3: "cut the orange bank into oblique
+  // planes beneath an overhanging turf edge"): there stone starts at about 38 degrees, so the whole bank under the
+  // brow is stone in fracture planes (the shader), where elsewhere on the isle that slope is a turfed shoulder
+  const CAMP_BANK: [number, number] = [0.74, 0.8];
+  const CAMP_STONE = new THREE.Color(0xd48a76);
+  const campBank = (x: number, y: number, z: number): boolean => y > 2.6 && y < 16 && Math.hypot((x + 74) / 1.4, z - 93) < 11;
   // where lane K3's modules stand (faces over 50 degrees on these isles) the terrain lays no shelf of its own
   const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse;
   const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, lo = 0.6, hi = 0.7): number => {
@@ -292,7 +298,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
       const w = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
       const H = (k: number) => Math.max(grid[k], floor);
       const face = (a: number, b: number, c2: number) => {
-        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0), ...(kind === 0 && T.isle[a] === IS.port && Math.max(H(a), H(b), H(c2)) > 1.2 ? [STEEP_PORT, STEEP_PORT + 0.1] : kind === 0 && T.isle[a] === IS.driftwood ? STEEP_DRIFT : [0.6, 0.7]));
+        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0), ...(kind === 0 && T.isle[a] === IS.port && Math.max(H(a), H(b), H(c2)) > 1.2 ? [STEEP_PORT, STEEP_PORT + 0.1] : kind === 0 && T.isle[a] === IS.driftwood ? (campBank(X(a % n), H(a), X((a / n) | 0)) ? CAMP_BANK : STEEP_DRIFT) : [0.6, 0.7]));
         if (st > w[a]) w[a] = st;
         if (st > w[b]) w[b] = st;
         if (st > w[c2]) w[c2] = st;
@@ -305,6 +311,8 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         if (w[k] <= 0) continue;
         const x = X(k % n), z = X((k / n) | 0);
         if (kind === 0) upperRock(x, z, H(k), T.isle[k], stone, true); else lowerRock(x, z, H(k), stone, true);
+        // (the camp's bank is a rosy terracotta, as the painting has it, warmer than the isle's tan)
+        if (kind === 0 && T.isle[k] === IS.driftwood && campBank(x, H(k), z)) stone.lerp(CAMP_STONE, 0.6);
         if (kind === 2 && LOOK_NEW) stone.multiplyScalar(deepFacet(x, z, H(k), H(Math.min(n * n - 1, k + 1)) - H(Math.max(0, k - 1)), H(Math.min(n * n - 1, k + n)) - H(Math.max(0, k - n))));
         out[k * 4] = Math.min(255, stone.r * 255); out[k * 4 + 1] = Math.min(255, stone.g * 255); out[k * 4 + 2] = Math.min(255, stone.b * 255); out[k * 4 + 3] = w[k] * 255;
       }
@@ -536,8 +544,18 @@ const GROUND_PAINT = /* glsl */ `
   {
     vec2 gpN = texture2D(uNoiseTex, vWPos.xz * 0.021 + vWPos.y * 0.013).rg;
     float gpF = texture2D(uNoiseTex, vWPos.xz * 0.11 + vWPos.y * 0.07).r;
-    float gpRock = smoothstep(0.47, 0.53, vRock.a + (gpN.r - 0.5) * 0.5 + (gpF - 0.5) * 0.3);
+    float gpRockA = vRock.a + (gpN.r - 0.5) * 0.5 + (gpF - 0.5) * 0.3;
+    float gpRock = smoothstep(0.47, 0.53, gpRockA);
     gpRockW = gpRock;
+    // under an island's brow the turf hangs over the stone (gap lists r3, the camp's bank: "beneath an overhanging
+    // turf edge"): a dark band of the stone just below where the turf meets it, only where the turf lies above
+    // (the stone's share falls as the world rises, read across the pixel), never along a face's foot or its sides
+    float gpLip = 0.0;
+    if (vWPos.y > -60.0) {
+      vec2 gpDa = vec2(dFdx(gpRockA), dFdy(gpRockA)), gpDy = vec2(dFdx(vWPos.y), dFdy(vWPos.y));
+      float gpUp = -dot(gpDa, gpDy) / (length(gpDa) * length(gpDy) + 1e-6);
+      gpLip = smoothstep(0.3, 0.7, gpUp) * smoothstep(0.5, 0.54, gpRockA) * (1.0 - smoothstep(0.8, 0.9, gpRockA));
+    }
     // stone in blocks and beds (bible §4.2): cells of the world, wider than tall and bent by the noise, each
     // with its own tilt to the sun, so a face reads as chiselled planes in three values with dark joints
     vec3 gpNw = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
@@ -547,7 +565,21 @@ const GROUND_PAINT = /* glsl */ `
     vec3 gpJ = abs(fract(gpQ) - 0.5);
     float gpTone = 0.76 + 0.2 * smoothstep(0.3, 0.36, gpL) + 0.1 * smoothstep(0.62, 0.68, gpL) + 0.06 * step(0.55, gpH);
     gpTone *= 1.0 - 0.2 * smoothstep(0.455, 0.485, max(gpJ.x, max(gpJ.y, gpJ.z)));
-    vec3 gpStone = vRock.rgb * gpTone;
+    // the islands' stone breaks in oblique fracture planes (gap lists r3, the camp's bank: "cut the orange bank into
+    // oblique planes"): a lattice sheared on every axis, each cell split on its diagonal, so a face meets the cells
+    // in slanting triangles some 3 m across; each plane takes its own tilt and is lit or in shade by whether it turns toward the sun more than the face does,
+    // hard: about half of them catch the light whichever way the face looks
+    if (vWPos.y > -60.0) {
+      vec3 gpO = vec3(vWPos.x * 0.3 + vWPos.y * 0.2, vWPos.y * 0.33 + vWPos.z * 0.12 - vWPos.x * 0.1, vWPos.z * 0.3 - vWPos.y * 0.18) + vec3(gpN.r, gpF, gpN.g) * 0.8;
+      vec3 gpOf = fract(gpO);
+      float gpOs = gpOf.x + gpOf.y + gpOf.z - 1.5;
+      float gpOh = fract(sin(dot(floor(gpO) + step(0.0, gpOs) * vec3(0.31, 0.53, 0.17), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      float gpOl = dot(normalize(gpNw + (vec3(gpOh, fract(gpOh * 7.13), fract(gpOh * 13.7)) - 0.5) * 1.3), uSunDir);
+      vec3 gpOj = abs(gpOf - 0.5);
+      gpTone = 0.62 + 0.56 * smoothstep(-0.03, 0.03, gpOl - dot(gpNw, uSunDir)) + 0.08 * step(0.6, gpOh);
+      gpTone *= 1.0 - 0.22 * max(smoothstep(0.46, 0.49, max(gpOj.x, max(gpOj.y, gpOj.z))), smoothstep(0.05, 0.02, abs(gpOs)));
+    }
+    vec3 gpStone = vRock.rgb * gpTone * (1.0 - 0.45 * gpLip);
     // turf and sand in broad soft patches, light and dark
     vec3 gpGround = diffuseColor.rgb * (0.94 + 0.12 * smoothstep(0.38, 0.62, gpN.g));
     // turf is painted as grass (§6.1, the painted room: three values, combed): short strokes of lit blade and of

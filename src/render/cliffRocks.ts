@@ -55,6 +55,8 @@ interface IsleCliffs {
   crown?: number;
   /** discs no run comes near, [x, z, r]: a ledge to land on, a marked way up */
   avoid?: [number, number, number][];
+  /** discs, [x, z, r], whose scarps take no plates: the land there is painted in fracture planes of its own */
+  plain?: [number, number, number][];
   /** a brow that carries no turf (paving, bare rock) */
   bare?: (x: number, z: number, y: number) => boolean;
 }
@@ -68,7 +70,7 @@ const EMBER_WAY: [number, number, number][] = [[150, 22, 14], [169, 24, 9], [180
 
 const CLIFFS: IsleCliffs[] = [
   // Driftwood Isle: warm sandstone under the camp's hill and the lookout
-  { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6 },
+  { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6, plain: [[-74, 93, 15]] },
   // Lighthouse Rock: pale limestone in tall columns
   { id: 'lighthouse', reach: 48, rock: [0xf6f0e2, 0xece4d4, 0xe2dac8, 0xf2ecdc], columns: true, scarps: 0.65 },
   // Port Barnacle: tan sandstone on the headland and under the town; the quay's own dressed wall is left alone,
@@ -222,6 +224,7 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
       const ux = -dx / sl, uz = -dz / sl;
       // (the scarp runs on a stride up, down and to each side: a plate has a plane to lie on)
       if ([[ux * 1.5, uz * 1.5], [-ux * 1.5, -uz * 1.5], [-uz * 1.9, ux * 1.9], [uz * 1.9, -ux * 1.9]].some(([ox, oz]) => { const q = grad(x + ox, z + oz)[0]; return !(q > 0.5 && q < 2.2); })) continue;
+      if (isle.plain?.some(([px, pz, r]) => Math.hypot(px - x, pz - z) < r)) continue;
       if ((isle.keep && !isle.keep(x, z)) || nearTrail(x, z, 4.4) || avoided(x, z) || out.some((p) => Math.hypot(p.x - x, p.z - z) < 5)) continue;
       spots.push({ x, z, s: sl, ux, uz });
     }
