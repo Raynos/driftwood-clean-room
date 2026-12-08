@@ -226,6 +226,27 @@ Still short: crown-stones' open water from a height wants long ridges
 with torn crests; the storm's transverse breaker is not built; Halo
 Atoll's rim and the reef shelves are untouched.
 
+## Round 8: rock heads on the shelves, bold rings of wash (lane W3)
+
+- **Rock heads.** Under 1.5 to 9 m of clear water the shelves carry
+  dark knots of rock and reef a few metres across, in clusters, each
+  its own size, a second smaller field leaning on the first to make
+  clumps. They are deep teal with a lighter top, softer and bluer the
+  deeper they lie, and cover the bed under them.
+- **Wash from a height.** Each sheet's solid line keeps 3, 2.2 and 1.6
+  pixels' width, so the rings of surf round Halo Atoll and the sand
+  bars read as strokes from the lenses that look down on them.
+
+Two runs against the frames before round 7 (r8/score.md): halo-atoll
++0.2 and +0.1, driftwood-isle +0.1 and +0.1, stepping-sands-low +0.2
+and +0.1, castaway-camp +0.1 and +0.1, the-whole-zone +0.1 and +0.2:
+every run up, none worse. The graders' gaps there are now the reef's
+coral and the islands' rocks and bluffs, not the water.
+
+The straight white slash across the sand at stepping-sands-low comes
+and goes with the order frames are shot in, and HEAD before the swell
+shows it too: it is not the sea's.
+
 ## Shader cost on the phone tier
 
 `tools/look/seabench.mjs`: the sea mesh alone, 12 draws into a
@@ -233,11 +254,11 @@ Atoll's rim and the reef shelves are untouched.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens         | Before     | R1         |  R2 |  R3 |  R4 |  R5 |  R6 |  R7 |
-|--------------|-----------:|-----------:|----:|----:|----:|----:|----:|----:|
-| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 | 3.2 | 3.0 | 3.4 | 3.6 | 3.3 | 3.6 |
-| Open water   | 3.2 to 3.7 | 2.6 to 4.1 | 3.1 | 2.9 | 3.1 | 3.4 | 3.1 | 3.2 |
-| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 | 1.6 | 1.5 | 2.0 | 2.2 | 2.0 | 2.4 |
+| Lens  |  Before |      R1 |  R2 |  R3 |  R4 |  R5 |  R6 |  R7 |  R8 |
+|-------|--------:|--------:|----:|----:|----:|----:|----:|----:|----:|
+| Shoal | 3.0-3.6 | 3.9-4.4 | 3.2 | 3.0 | 3.4 | 3.6 | 3.3 | 3.6 | 3.7 |
+| Open  | 3.2-3.7 | 2.6-4.1 | 3.1 | 2.9 | 3.1 | 3.4 | 3.1 | 3.2 | 3.2 |
+| Helm  | 1.5-2.0 | 1.7-1.9 | 1.6 | 1.5 | 2.0 | 2.2 | 2.0 | 2.4 | 2.6 |
 
 Round 4 was measured against round 3 in turn, twice each, at a load
 average of 12: round 3 gave 3.0, 2.8 and 1.45. The swell's three
@@ -271,3 +292,8 @@ average of 17 to 23: the least were 3.62, 3.23 and 2.44 against 3.63,
 3.43 and 2.16. At the helm the swell's crests and facets cost about
 0.3 ms; over a shoal and on open water it costs nothing measurable.
 No new draw; one new 281 x 281 R8 texture (the swell's map).
+
+Round 8, at a load average of 15 to 36 (one quiet pair counted): 3.66,
+3.24 and 2.62 against round 7's 3.44, 3.13 and 2.30 in the same pair.
+The rock heads cost about 0.2 ms over a shoal; the shoal is not yet back
+under 3.5.

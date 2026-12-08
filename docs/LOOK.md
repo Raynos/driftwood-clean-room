@@ -173,6 +173,13 @@ with what stands in it, the wash and the Maelstrom's bowl
 |      | of wash round shoal things   | to 4-8 m in under 1.2-2.6 m  |
 | 11.9 | pairs in `docs/look/sea/r7`  | maelstrom 4.4 to 4.7; the    |
 |      |                              | rest within .2 either way    |
+| 6.6  | rock heads on the shelves:   | 1.5-9 m deep; G of the 12-   |
+|      | dark teal knots in clumps,   | cell field at P x .0095, two |
+|      | a lighter top, bluer deeper  | fields; cut .17-.22; a .9    |
+| 6.6  | wash lines hold their width  | 3, 2.2, 1.6 px at least      |
+|      | from a height                | (was .11, .055, .04 m)       |
+| 11.9 | pairs in `docs/look/sea/r8`  | 5 frames; every run up, +.1  |
+|      |                              | to +.2 in each of two runs   |
 
 Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, their
 turf rims and the shore boulders (`tools/blender/sets/cliffs.py`,

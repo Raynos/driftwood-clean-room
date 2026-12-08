@@ -843,6 +843,19 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // (clear water is thin paint: what it lacks in cover it has in light, so a shoal is aqua over its sand and the
     // bed's own colours show through the first two metres)
     base *= 1.0 + 0.5 * hasBed * smoothstep(0.03, 0.5, depth) * (1.0 - smoothstep(0.9, 4.6, depth));
+    // heads of rock and reef on the shelves, dark through the water from 1.5 m down and gone by 9 m: round knots a
+    // few metres across, in clusters, their edges broken, softer and bluer the deeper they lie
+    float rockK = hasBed * smoothstep(1.2, 2.4, depth) * (1.0 - smoothstep(5.5, 9.0, depth)) * (1.0 - armK);
+    float rock = 0.0, rockTop = 0.0;
+    if (rockK > 0.01) {
+      vec2 rq = P * 0.0095 + (n1 - 0.5) * 0.006;
+      // (each knot is its own size and shape: a second, smaller field of them leans on the first to make clumps, and
+      // the broad field's walls swell some and shrink others)
+      vec4 r0 = texture2D(uSeaTex, rq), r1 = texture2D(uSeaTex, rq * 1.43 + vec2(0.31, 0.67));
+      float rc = min(r0.g + 0.08 * (r1.b - 0.5), r1.g * 1.3 + 0.035) + (texture2D(uSeaTex, rq * 3.7 + 0.5).b - 0.5) * 0.2 + (n2 - 0.5) * 0.03;
+      rock = (1.0 - smoothstep(0.17, 0.22, rc)) * smoothstep(0.36, 0.5, big.b + 0.3 * (r0.b - 0.3)) * rockK;
+      rockTop = smoothstep(0.12, 0.02, rc) * rock;
+    }
     base = mix(base, uColMid, d2);
     base = mix(base, deepC, d3);
     // storm and maelstrom darken the water
@@ -998,7 +1011,8 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       // (a sheet sliding back is thinner than one running in)
       float in1 = 0.5 + 0.5 * cos(tau);
       // (each sheet is a crisp line with a narrow fringe of lace behind it, not a broad band)
-      shore = max(max(swashSheet(sdm - f1, 0.5 + 0.45 * in1, 0.11, px, laceV), swashSheet(sdm - f2, 0.6, 0.055, px, laceV + 0.06) * 0.92), swashSheet(sdm - f3, 0.5, 0.04, px, laceV + 0.12) * 0.85);
+      // (each line keeps some pixels' width from a height, where the painting's rings of surf read as bold strokes)
+      shore = max(max(swashSheet(sdm - f1, 0.5 + 0.45 * in1, max(0.11, px * 3.0), px, laceV), swashSheet(sdm - f2, 0.6, max(0.055, px * 2.2), px, laceV + 0.06) * 0.92), swashSheet(sdm - f3, 0.5, max(0.04, px * 1.6), px, laceV + 0.12) * 0.85);
       float q = sdm * 0.42 + uSeaTime * 0.2 + n1 * 1.4;
       float wash = (1.0 - smoothstep(0.02, 0.035 + px * 0.2, abs(fract(q) - 0.5))) * smoothstep(f3 + 0.8, f3 + 1.2, sdm) * (1.0 - smoothstep(5.0, 9.5, sdm)) * step(0.25, lzg) * smoothstep(0.3, 0.42, n2);
       shore = max(shore, wash * 0.8) * (1.0 - smoothstep(0.76, 0.94, run / shoreLim));
@@ -1050,6 +1064,10 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     float alpha = 0.12 + 0.2 * smoothstep(0.03, 0.8, depth) + 0.54 * smoothstep(0.9, 4.6, depth);
     alpha = mix(alpha, 0.97, d3);
     alpha = max(alpha, fres * 0.8);
+    // (a head of rock shows as a dark knot of deep teal, the water's own light over it; it covers the bed under it)
+    float rockA = rock * mix(0.9, 0.5, smoothstep(2.0, 8.0, depth)) * (1.0 - foam);
+    col = mix(col, mix(vec3(0.004, 0.055, 0.07), vec3(0.004, 0.05, 0.14), smoothstep(2.0, 8.0, depth)) * (1.0 - uNight * 0.6) * (1.0 + 1.6 * rockTop) + col * 0.12, rockA);
+    alpha = mix(alpha, 0.92, rockA);
     // wet sand above the wash: the sheet there is a dark glaze, fading out where it meets dry sand
     wet *= 1.0 - foam;
     col = mix(col, vec3(0.2, 0.17, 0.16) * (0.3 + 0.7 * (1.0 - uNight * 0.5)), wet);
