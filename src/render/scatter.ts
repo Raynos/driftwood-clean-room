@@ -8,7 +8,7 @@ import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
 import * as VG from './veg';
 import { kitGeometry } from './kit/pieces';
-import { reefTops } from './deepRocks';
+import { reefTops, lipPlan, rimTops } from './deepRocks';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
@@ -757,6 +757,18 @@ export class Scatter {
       // The open slope between the shelves (critic r7): colonies of a middle size, each a rock with two sponges against it,
       // a fan or two and often a branching coral, a few strides across with open sand between them: one cell in two of a
       // 6 m grid, where the floor is reef slope and no shelf is near.
+      // The Trench's lip (lane K3, deepRocks.ts rimTops): three in four of its flat tops carry a fan, a branching coral or
+      // a sponge, and the wider ones a small piece beside it, so the edge reads as living reef above the drop. The
+      // slope's colonies below keep off the lip's rock.
+      const lipAt = lipPlan(land).map((p) => [p.m.elements[12], p.m.elements[14]] as [number, number]);
+      const RIM = ['coralFan', 'coralBranch', 'coralTube'], RIM2 = ['anemone', 'coralTube', 'coralFan'];
+      rimTops(land).forEach((t, ti) => {
+        if (ti % 4 === 3) return;
+        const r = rng(7331 + ti * 29), hue = CORAL[Math.floor(r() * CORAL.length) % CORAL.length];
+        const a = r() * 6.283, off = t.r * 0.25 * r();
+        put(RIM[ti % 3], t.x + Math.cos(a) * off, t.y - 0.05, t.z + Math.sin(a) * off, 0.8 + r() * 0.5, hue, r);
+        if (t.r >= 1.1) put(RIM2[ti % 3], t.x - Math.cos(a) * t.r * 0.55, t.y - 0.05, t.z - Math.sin(a) * t.r * 0.55, 0.65 + r() * 0.35, r() > 0.5 ? hue : CORAL[Math.floor(r() * CORAL.length) % CORAL.length], r);
+      });
       const STEP = 6, SEED = 13, AX = 70, AZ = 105;
       const ROCKS = [0x3fc8c0, 0xe8c84a, 0x9a94a8], WARM = [0xff9a4a, 0xff7fa0, 0xb080ff, 0xffd84a];
       for (let gj = -14; gj <= 14; gj++) for (let gi = -14; gi <= 14; gi++) {
@@ -766,6 +778,7 @@ export class Scatter {
         if (d < 24 || d > 76 || !(y <= -5.5 && y >= -22)) continue;
         if (Math.hypot(land(x + 1.5, z) - land(x - 1.5, z), land(x, z + 1.5) - land(x, z - 1.5)) / 3 > 0.8) continue;
         if (tops.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 2.5)) continue;
+        if (lipAt.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 3.5)) continue;
         const r = rng(4409 + gi * 37 + gj * 91), a0 = r() * 6.283, warm = WARM[Math.floor(r() * WARM.length) % WARM.length];
         const at = (a: number, dist: number): [number, number, number] => { const px = x + Math.cos(a0 + a) * dist, pz = z + Math.sin(a0 + a) * dist; return [px, land(px, pz), pz]; };
         const set = (type: string, a: number, dist: number, sc: number, hex: number, sink = 0.05): void => { const [px, py, pz] = at(a, dist); if (py !== -Infinity) put(type, px, py - sink, pz, sc, hex, r); };
