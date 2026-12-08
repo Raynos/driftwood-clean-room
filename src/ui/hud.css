@@ -302,3 +302,30 @@
 #ui .toasts > .hapclk.on { animation: tin 0.3s ease-out; }
 #ui.touch .toasts > .hapclk { padding: calc(var(--s) * 4px) calc(var(--s) * 10px); font-size: calc(var(--s) * 12px); }
 #ui.talk .toasts > .hapclk, #ui.menu .toasts > .hapclk, #ui.cine .toasts > .hapclk { display: none; }
+
+/* ---- a quest on offer: a card with what it pays, beside the words on a wide screen, above the choices upright */
+.dlg .offer { margin-top: calc(var(--s) * 8px); padding: calc(var(--s) * 10px) calc(var(--s) * 12px); border-radius: calc(var(--s) * 12px); background: rgba(255, 244, 214, 0.08); border: calc(var(--s) * 1.5px) solid var(--gold); pointer-events: auto; }
+.offer .oh { display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--s) * 10.5px); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.offer .ok { color: #9fe8ff; } .offer .ok.main { color: var(--gold); }
+.offer .on { display: block; font-size: calc(var(--s) * 17px); font-weight: 900; color: var(--cream); margin: calc(var(--s) * 2px) 0; }
+.offer p { margin: 0; font-size: calc(var(--s) * 12px); font-weight: 600; color: var(--text-2); line-height: 1.35; }
+.offer .rw { display: flex; flex-wrap: wrap; gap: calc(var(--s) * 6px); margin-top: calc(var(--s) * 8px); }
+.offer .r { display: inline-flex; align-items: center; gap: calc(var(--s) * 5px); padding: calc(var(--s) * 3px) calc(var(--s) * 9px) calc(var(--s) * 3px) calc(var(--s) * 4px); border-radius: 99px; background: rgba(14, 18, 42, 0.7); font-size: calc(var(--s) * 12.5px); font-weight: 800; color: var(--cream); }
+.offer .r svg { width: calc(var(--s) * 22px); height: calc(var(--s) * 22px); }
+.offer .r.gold { color: var(--gold); } .offer .r.gold svg { color: var(--gold); }
+.offer .r.xp i { font-style: normal; font-size: calc(var(--s) * 9.5px); font-weight: 900; padding: calc(var(--s) * 3px) calc(var(--s) * 5px); border-radius: 99px; background: var(--xp); color: var(--ink); }
+/* wide screens: the words and the choices on the left, the card on the right, so the panel stays low under the speaker's face */
+.touch.land .dlg .in.of, .desk .dlg .in.of { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s) * 260px); column-gap: calc(var(--s) * 14px); max-width: calc(var(--s) * 820px); }
+.touch.land .dlg .in.of > *, .desk .dlg .in.of > * { grid-column: 1; }
+.touch.land .dlg .in.of > .offer, .desk .dlg .in.of > .offer { grid-column: 2; grid-row: 1 / 6; margin-top: 0; align-self: end; }
+.touch.land .dlg .in.of .who, .desk .dlg .in.of .who { justify-self: start; }
+.touch.land .dlg .in.of .ops { flex-direction: row; flex-wrap: wrap; }
+.touch.land .dlg .in.of .tx { min-height: 0; }
+.dlg .in.of .op.accept { flex: 1.4; justify-content: center; font-weight: 900; }
+/* the route's next leg (src/world/ways.ts), under the objective: "Climb the meadow stair" */
+.tr .qw { display: flex; align-items: center; gap: calc(var(--s) * 5px); margin: calc(var(--s) * 2px) 0 0 calc(var(--s) * 17px); font-size: calc(var(--s) * 11.5px); font-weight: 800; color: #9fe8ff; }
+.tr .qw svg { width: calc(var(--s) * 13px); height: calc(var(--s) * 13px); flex: none; }
+/* a blow from off the screen: a red arrow at the edge, pointing out to where it came from */
+.hurtdir { position: absolute; left: 0; top: 0; width: calc(var(--s) * 34px); height: calc(var(--s) * 34px); pointer-events: none; z-index: 7; }
+.hurtdir svg { width: 100%; height: 100%; overflow: visible; }
+.hurtdir path { fill: #ff3b2f; stroke: #3a0d08; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 6px rgba(255, 59, 47, 0.7)); }

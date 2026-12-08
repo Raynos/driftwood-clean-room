@@ -15,12 +15,12 @@ import { worldPaused } from '../game/pause-logic';
 import { escTop, hapRecord, type EscTop } from './frames';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
-import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, heard, legendFor, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, drawBoat, heard, legendFor, whereLine, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
 import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
 import type { Fx } from '../sim/progress/tables';
-import type { PlayerSheet } from '../sim/api';
+import type { PlayerSheet, QuestView } from '../sim/api';
 import { fittingDelta } from '../sim/progress/economy';
 import { BOAT_TUNING } from '../game/boat';
 
@@ -324,9 +324,21 @@ export class Panels {
     if (done.length) { h('sub', 'Finished', list); done.forEach(row); }
     const q = all.find((x) => x.id === this.selQuest);
     if (q) {
-      const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + q.objectives.map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
+      const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + this.questWhere(q) + q.objectives.map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
       if (q.state !== 'done' && q.id !== tracked) { const b = h('sbtn', 'Track this quest', d); b.style.marginTop = '10px'; b.style.display = 'inline-block'; onTap(b, () => { g.quests.track(q.id); this.render(); }); }
     }
+  }
+
+  /** Where a quest under way points, from the hero: the place, how far, which way, and the route's next leg if it is the tracked one. */
+  private questWhere(q: QuestView): string {
+    const g = this.g, tracked = q.id === g.quests.tracked()?.id, m = tracked ? questMarker(g, q) : q.marker;
+    if (!m) return '';
+    const p = g.player.pos, at = g.world.placeAt(m.x, m.y, m.z);
+    let near: (typeof PLACES)[number] | null = null, nd = Infinity;
+    for (const x of PLACES) { const d = Math.hypot(x.x - m.x, x.z - m.z); if (d < nd && (x.layer === 'deep') === (m.y < CEIL - 2)) { nd = d; near = x; } }
+    const name = at ? at.name : near && nd < near.r * 1.6 ? `near ${near.name}` : null;
+    const way = tracked ? this.hud.ways?.label : null;
+    return `<div class="sub">Where</div><p class="where">${icon('ui-compass')}<span>${esc(whereLine(name, m.x - p.x, m.z - p.z))}${way ? `<br><b>${esc(way)}</b>` : ''}</span></p>`;
   }
 
   /** The journal's happenings: wins counted, and each kind met, won or lost (flags from src/game/life/calls.ts). */
@@ -585,14 +597,23 @@ export class Panels {
       if (q.id === tr?.id || !(q.state === 'active' || q.state === 'ready') || !q.marker || !this.inRealm(q.marker.y, realm)) continue;
       diamond(q.marker.x, q.marker.z, '#9fe8ff', 5);
     }
-    const boat = g.systems.boat; if (boat && !deep) diamond(boat.pos.x, boat.pos.z, '#ffffff', 5.5);
+    const tag = (wx: number, wz: number, text: string, col: string, dy: number) => { const [px, py] = P(wx, wz); x.font = font(10.5); x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(14,18,42,0.9)'; x.fillStyle = col; x.strokeText(text, px, py + dy); x.fillText(text, px, py + dy); };
     const qm = questMarker(g, tr);
     if (qm && this.inRealm(qm.y, realm)) {
+      // the route to the tracked quest: the legs lane C's tracker keeps (stairs, lifts, the sail), else a straight line
+      const pp = g.player.pos, legs = this.hud.ways?.legs;
+      if (this.inRealm(pp.y, realm)) {
+        x.setLineDash([4, 5]); x.strokeStyle = 'rgba(255,200,58,0.9)'; x.lineWidth = 2.5; x.beginPath();
+        const [a, b] = P(pp.x, pp.z); x.moveTo(a, b);
+        if (legs?.length) for (const l of legs) for (const q of l.path) { const [c2, d] = P(q.x, q.z); x.lineTo(c2, d); }
+        const [c2, d] = P(qm.x, qm.z); x.lineTo(c2, d);
+        x.stroke(); x.setLineDash([]);
+      }
       diamond(qm.x, qm.z, '#ffc83a', 8);
-      // a dotted line from the hero to the tracked quest, when both are on this sheet
-      const pp = g.player.pos;
-      if (this.inRealm(pp.y, realm)) { const [a, b] = P(pp.x, pp.z), [c2, d] = P(qm.x, qm.z); x.setLineDash([4, 5]); x.strokeStyle = 'rgba(255,200,58,0.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); x.setLineDash([]); }
+      if (tr) tag(qm.x, qm.z, tr.name, '#ffc83a', -14);
     }
+    const boat = g.systems.boat;
+    if (boat && !deep) { const [bx, by] = P(boat.pos.x, boat.pos.z); drawBoat(x, bx, by, 7); tag(boat.pos.x, boat.pos.z, 'Your boat', '#ffffff', 20); }
     const pp = g.player.pos;
     if (this.inRealm(pp.y, realm)) {
       const [px, py] = P(pp.x, pp.z);

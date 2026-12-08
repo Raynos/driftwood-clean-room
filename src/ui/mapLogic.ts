@@ -142,3 +142,27 @@ export function heard(p: { band: readonly [number, number] | null; safe?: boolea
   if (!p.band || p.safe) return true;
   return p.band[0] <= level + 3;
 }
+
+/** The Sandpiper as a map glyph (a hull and a sail), on the minimap and the map alike, so the boat is never a guess. */
+export function drawBoat(x: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  x.lineJoin = 'round'; x.strokeStyle = '#141a36'; x.lineWidth = Math.max(2, r * 0.32);
+  x.beginPath(); x.moveTo(cx - r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 0.7, cy + r * 0.95); x.lineTo(cx - r * 0.7, cy + r * 0.95); x.closePath();
+  x.moveTo(cx - r * 0.05, cy - r * 1.25); x.lineTo(cx + r * 0.85, cy + r * 0.1); x.lineTo(cx - r * 0.05, cy + r * 0.1); x.closePath();
+  x.stroke();
+  x.fillStyle = '#d8aa7a'; x.beginPath(); x.moveTo(cx - r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 0.7, cy + r * 0.95); x.lineTo(cx - r * 0.7, cy + r * 0.95); x.closePath(); x.fill();
+  x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(cx - r * 0.05, cy - r * 1.25); x.lineTo(cx + r * 0.85, cy + r * 0.1); x.lineTo(cx - r * 0.05, cy + r * 0.1); x.closePath(); x.fill();
+}
+
+const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
+/** Which way a spot lies, as a sailor says it (the map's up is north, -z; east is +x). */
+export function compass(dx: number, dz: number): (typeof POINTS)[number] {
+  const a = Math.atan2(dx, -dz), i = Math.round(a / (Math.PI / 4));
+  return POINTS[(i + 8) % 8];
+}
+/** "Castaway Camp · 120 m north-west": where a quest's marker is, from the hero. */
+export function whereLine(place: string | null, dx: number, dz: number): string {
+  const d = Math.hypot(dx, dz);
+  if (d < 8) return place ? `${place} · here` : 'Right here';
+  const far = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`;
+  return `${place ? place + ' · ' : ''}${far} ${compass(dx, dz)}`;
+}

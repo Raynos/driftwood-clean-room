@@ -58,3 +58,16 @@ describe('the map', () => {
     expect(legendFor('sea').map((r) => r.mark)).toContain('fog');
   });
 });
+
+describe('where a quest is', async () => {
+  const { compass, whereLine } = await import('../src/ui/mapLogic');
+  it('reads as a place, a distance and a compass point', () => {
+    expect(compass(0, -10)).toBe('north');
+    expect(compass(10, 0)).toBe('east');
+    expect(compass(-10, -10)).toBe('north-west');
+    expect(compass(0, 10)).toBe('south');
+    expect(whereLine('Castaway Camp', -85, -85)).toBe('Castaway Camp · 120 m north-west');
+    expect(whereLine(null, 1500, 0)).toBe('1.5 km east');
+    expect(whereLine('The Dock', 2, 2)).toBe('The Dock · here');
+  });
+});

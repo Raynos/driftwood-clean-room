@@ -4,7 +4,7 @@
 import { Vector3 } from 'three';
 import type {
   BountyView, CollectKind, DialogOption, DialogView, HappeningView, Interactable, InteractKind, NpcMarker, NpcState,
-  ObjectiveView, QuestApi, QuestView, SfxName, SimContext, World,
+  ObjectiveView, QuestApi, QuestOffer, QuestView, SfxName, SimContext, World,
 } from '../api';
 import { questXp } from '../../data/balance';
 import { itemById, type ItemId } from '../../data/items';
@@ -36,7 +36,7 @@ interface QState { s: Status; step: number; c: number[]; t: number; low: boolean
 interface IaRec { def: InteractDef; view: Interactable; oneShot: boolean }
 interface NpcRec { def: NpcDef; view: NpcState; idle: number }
 type Act = () => DialogView | null;
-interface Beat { npcId: string; pages: readonly string[]; i: number; options: DialogOption[]; actions: Act[]; onLast?: () => void; fired: boolean; shopId?: string }
+interface Beat { npcId: string; pages: readonly string[]; i: number; options: DialogOption[]; actions: Act[]; onLast?: () => void; fired: boolean; shopId?: string; offer?: QuestOffer }
 
 const ONE_SHOT: Partial<Record<InteractKind, boolean>> = {
   chest: true, cache: true, bottle: true, shell: true, vista: true, pickup: true, questItem: true,
@@ -703,6 +703,13 @@ export class QuestSystem implements QuestApi {
     return next;
   }
 
+  skipDialog(): DialogView | null {
+    const b = this.beat;
+    if (!b) return null;
+    b.i = b.pages.length - 1;
+    return this.render();
+  }
+
   private close(): void {
     const was = this.dialog !== null || this.beat !== null;
     this.dialog = null;
@@ -720,10 +727,17 @@ export class QuestSystem implements QuestApi {
     const last = b.i >= b.pages.length - 1;
     if (last && !b.fired) { b.fired = true; b.onLast?.(); }
     const npc = this.npcMap.get(b.npcId)!;
-    const view: DialogView = { npcId: b.npcId, speaker: npc.def.name, text: b.pages[b.i], options: last ? b.options : [{ text: 'Next' }] };
+    const view: DialogView = { npcId: b.npcId, speaker: npc.def.name, text: b.pages[b.i], options: last ? b.options : [{ text: 'Next' }], page: { i: b.i, n: b.pages.length } };
     if (b.shopId && last) view.shopId = b.shopId;
+    if (b.offer) { view.offer = b.offer; view.final = b.options; if (b.shopId) view.shopId = b.shopId; }
     this.dialog = view;
     return view;
+  }
+
+  /** what a quest on offer is and pays: the same sums complete() grants */
+  private offerOf(def: QuestDef): QuestOffer {
+    const xp = def.rewards.xp ?? Math.round(questXp(def.level) * (def.kind === 'main' ? 1 : 0.5));
+    return { id: def.id, name: def.name, kind: def.kind, level: def.level, summary: def.summary, xp, dollars: def.rewards.dollars ?? 0, items: (def.rewards.items ?? []).map((g) => ({ item: g.item, count: g.count ?? 1 })) };
   }
 
   private shopOpt(npc: NpcDef): [DialogOption[], Act[]] {
@@ -781,11 +795,13 @@ export class QuestSystem implements QuestApi {
     const [so, sa] = this.shopOpt(npc);
     for (const def of ordered) {
       if (def.giver !== npcId || !this.available(def)) continue;
-      return this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, ...so, { text: 'Not now', kind: 'bye' }], [() => {
+      this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, ...so, { text: 'Not now', kind: 'bye' }], [() => {
         this.start(def);
         this.evaluate();
         return def.text.accept ? this.show(npcId, def.text.accept, [{ text: 'On my way' }], [cont]) : cont();
       }, ...sa, () => null], undefined, so.length ? npc.shop : undefined);
+      this.beat!.offer = this.offerOf(def);
+      return this.render();
     }
     if (chained) return null;
     // 5. reminders

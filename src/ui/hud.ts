@@ -15,6 +15,9 @@ import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
 import { buffRow, castOf, partyRows, xpLine, type PartyMember } from './frames';
+import { buildWays, WayTracker } from '../world/ways';
+import { drawBoat } from './mapLogic';
+import { inView } from './threat';
 import { DESK_BAR, SLOTS, barPick, formFor, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
@@ -23,6 +26,8 @@ export interface SystemsLike {
   dead: boolean; deathT: number; respawn(): void;
   potionId: string | null; potionCount: number;
   boat: { pos: { x: number; z: number } } | null;
+  /** aboard the boat now */
+  readonly sailing?: boolean;
 }
 
 export function h(cls: string, html = '', parent?: HTMLElement, tag = 'div'): HTMLElement {
@@ -53,6 +58,8 @@ export class Hud {
   private buffs: HTMLElement; private party: HTMLElement; private xpb: HTMLElement;
   // ---- the slot tables (src/ui/layout.ts)
   private slotEl: Partial<Record<SlotId, HTMLElement>>;
+  /** lane C's route to the tracked quest (src/world/ways.ts): the leg's words under the objective, the arrow at its end; the map draws its legs */
+  ways: WayTracker | null = null; private wayWait = 0; private readonly wayTo = new THREE.Vector3();
   private form: Form = 'portrait'; private slotSig = ''; private seatSig = '';
   /** the left-handed mirror (Settings) */
   lefty = false;
@@ -138,6 +145,7 @@ export class Hud {
     this.bossN = this.boss.querySelector('.nm') as HTMLElement; this.bossB = this.boss.querySelector('b') as HTMLElement; this.bossU = this.boss.querySelector('u') as HTMLElement;
     // ---- world layer: markers and numbers
     this.layer = h('h', '', ui); this.layer.style.inset = '0';
+    this.hurt = h('h hurtdir hide', '<svg viewBox="0 0 40 40"><path d="M6 3 L36 20 L6 37 L15 20 Z"/></svg>', this.layer);
     this.wm = h('h wm hide', `${icon('ui-quest')}<div class="arr"></div><span class="sh"></span>`, this.layer); this.wmD = this.wm.querySelector('span') as HTMLElement;
     for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, on: false });
     // ---- crosshair
@@ -266,6 +274,7 @@ export class Hud {
       if (e.blocked) return this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, 'Blocked', 'block', 0.7);
       this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(e.amount) + (e.crit ? '!' : ''), e.crit ? 'crit' : e.weak ? 'weak' : '', e.crit ? 1 : 0.8);
     });
+    bus.on('player:damaged', (e) => { if (e.dir) { const q = g.player.pos; this.hurtAt.set(q.x - e.dir.x * 3, q.y + 1, q.z - e.dir.z * 3); this.hurtT = 1; } });
     bus.on('player:damaged', (e) => { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '-' + Math.round(e.amount), 'hurt', 0.9); this.vgK = Math.min(1, this.vgK + 0.45 + e.amount / g.progress.sheet.maxHp); });
     bus.on('player:heal', (e) => { if (e.amount >= 4) { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '+' + Math.round(e.amount), 'heal', 0.9); } });
     bus.on('player:xp', () => { this.tXp = 0; });
@@ -293,9 +302,10 @@ export class Hud {
 
   private key(e: KeyboardEvent): void {
     if (this.dlgView) {
-      if (e.code.startsWith('Digit')) { const i = Number(e.code.slice(5)) - 1; if (i >= 0 && i < this.dlgView.options.length) this.choose(i); }
-      else if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { if (this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else this.choose(0); e.preventDefault(); }
-      else if (e.code === 'Escape') { const i = this.dlgView.options.findIndex((o) => o.kind === 'bye'); if (i >= 0) this.choose(i); }
+      const ops = this.dlgView.final ?? this.dlgView.options;
+      if (e.code.startsWith('Digit')) { const i = Number(e.code.slice(5)) - 1; if (i >= 0 && i < ops.length) this.choose(i); }
+      else if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { if (this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else if (this.midOffer()) this.g.quests.choose(0); else this.choose(0); e.preventDefault(); }
+      else if (e.code === 'Escape') { const i = ops.findIndex((o) => o.kind === 'bye'); if (i >= 0) this.choose(i); }
     } else if (this.dead && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && this.sys.deathT > 1.2) this.sys.respawn();
   }
 
@@ -378,12 +388,16 @@ export class Hud {
   }
 
   // ---- dialog ----------------------------------------------------------------------------
+  /** an offer still has pages to read: its choices are up already, and a tap on the words turns the page */
+  private midOffer(): boolean { const v = this.dlgView; return !!v?.final && !!v.page && v.page.i < v.page.n - 1; }
+  /** Pick a shown choice. An offer's choices answer from any page (the rest of its words are skipped). */
   private choose(i: number): void {
     const g = this.g, v = this.dlgView;
     if (!v) return;
-    const o = v.options[i];
+    const o = (v.final ?? v.options)[i];
     g.bus.emit('sfx', { name: o?.kind === 'accept' || o?.kind === 'turnin' ? 'ui_confirm' : 'ui_tap' });
     const shop = o?.kind === 'shop' ? v.shopId : undefined;
+    if (this.midOffer()) g.quests.skipDialog();
     g.quests.choose(i);
     if (shop) this.onShop?.(shop);
   }
@@ -398,22 +412,25 @@ export class Hud {
       if (!this.dlg) {
         this.dlg = h('h dlg', '<div class="in"><div class="who"></div><div class="tx"></div><div class="more">tap ▸</div><div class="ops"></div></div>', this.root); this.dlg.dataset.ui = '';
         this.dlgTx = this.dlg.querySelector('.tx'); this.dlgOps = this.dlg.querySelector('.ops'); this.dlgMore = this.dlg.querySelector('.more');
-        onTap(this.dlgTx!.parentElement!, (e) => { if ((e.target as HTMLElement).closest('.op')) return; if (this.dlgView && this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else if (this.dlgView && this.dlgView.options.length <= 1) this.choose(0); });
+        onTap(this.dlgTx!.parentElement!, (e) => { if ((e.target as HTMLElement).closest('.op, .offer')) return; if (this.dlgView && this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else if (this.midOffer()) g.quests.choose(0); else if (this.dlgView && this.dlgView.options.length <= 1) this.choose(0); });
         g.input.releasePointer();
       }
       const npc = g.quests.npcs.find((n) => n.id === v.npcId);
       (this.dlg.querySelector('.who') as HTMLElement).innerHTML = esc(v.speaker) + (npc && npc.title && npc.name === v.speaker ? `<small>${esc(npc.title)}</small>` : '');
       this.dlgChars = 0;
       this.dlgOps!.innerHTML = '';
-      v.options.forEach((o, i) => {
+      this.offerCard(v);
+      (v.final ?? v.options).forEach((o, i) => {
         const ic = o.kind === 'accept' ? 'ui-quest' : o.kind === 'turnin' ? 'ui-check' : o.kind === 'shop' ? 'ui-dollar' : o.kind === 'bye' ? 'ui-close' : o.kind === 'ask' ? 'ui-talk' : 'ui-chevron';
         const b = h('op ' + (o.kind ?? ''), icon(ic) + `<span>${esc(o.text)}</span>`, this.dlgOps!);
         onTap(b, () => this.choose(i));
       });
-      // frame the speaker
+      // frame the speaker: the face high in the frame (upright, a quarter down; wide, a fifth), clear of the panel under it
       if (npc) {
-        // a lens that sees the speaker: round a tent or stall in the way (camera.ts speakerShot)
-        g.cam.shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
+        const p = g.player.pos, dx = p.x - npc.pos.x, dz = p.z - npc.pos.z, d = Math.hypot(dx, dz) || 1;
+        const a = Math.atan2(dx, dz) + 0.55, port = innerHeight > innerWidth;
+        const r = port ? 4.7 : 3.3;
+        g.cam.shot = { pos: new THREE.Vector3(npc.pos.x + Math.sin(a) * r, npc.pos.y + 1.55, npc.pos.z + Math.cos(a) * r), look: new THREE.Vector3(npc.pos.x + (dx / d) * 0.3, npc.pos.y + (port ? 0.75 : 0.45), npc.pos.z + (dz / d) * 0.3), fov: port ? 52 : 36 };
         g.heroHidden = true;
       }
     }
@@ -428,9 +445,26 @@ export class Hud {
         }
       }
       const done = n >= v.text.length;
-      this.dlgOps!.style.visibility = done ? 'visible' : 'hidden';
-      this.dlgMore!.style.display = done && v.options.length ? 'none' : '';
+      // an offer's choices are up from the first word: Talk, then Accept, is two taps
+      this.dlgOps!.style.visibility = done || v.final ? 'visible' : 'hidden';
+      this.dlgMore!.style.display = (done && !this.midOffer()) || (!done && v.final) ? 'none' : '';
+      if (v.final) this.dlgMore!.textContent = 'tap the words to read on ▸';
     }
+  }
+
+  /** A quest on offer as a card: its name, kind and level in con colour, what it is, and what it pays. */
+  private offerCard(v: DialogView): void {
+    const inner = this.dlg!.querySelector('.in') as HTMLElement;
+    inner.querySelector('.offer')?.remove();
+    inner.classList.toggle('of', !!v.offer);
+    const o = v.offer;
+    if (!o) { this.dlgMore!.textContent = 'tap ▸'; return; }
+    const con = CON_HEX[conColor(o.level, this.g.progress.sheet.level)];
+    const items = o.items.map((r) => { const it = itemById(r.item); return it ? `<span class="r it">${icon(it.icon)}${esc(it.name)}${r.count > 1 ? ` ×${r.count}` : ''}</span>` : ''; }).join('');
+    const card = h('offer', `<div class="oh"><span class="ok ${o.kind}">${o.kind === 'main' ? 'Main quest' : 'Side quest'}</span><span class="ol" style="color:${con}">Lv ${o.level}</span></div>`
+      + `<b class="on">${esc(o.name)}</b><p>${esc(o.summary)}</p>`
+      + `<div class="rw"><span class="r xp"><i>XP</i>${o.xp}</span>${o.dollars ? `<span class="r gold">${icon('ui-dollar')}${o.dollars}</span>` : ''}${items}</div>`, inner);
+    inner.insertBefore(card, this.dlgOps);
   }
 
   // ---- minimap -----------------------------------------------------------------------------
@@ -482,6 +516,7 @@ export class Hud {
       let dx = (wx - p.x) * k, dz = (wz - p.z) * k;
       const d = Math.hypot(dx, dz), lim = W / 2 - 9;
       if (d > lim) { if (!clamp) return; dx *= lim / d; dz *= lim / d; }
+      if (shape === 2) { drawBoat(x, W / 2 + dx, W / 2 + dz, rad); return; }
       x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2.5;
       x.beginPath();
       if (shape === 1) { x.moveTo(W / 2 + dx, W / 2 + dz - rad * 1.3); x.lineTo(W / 2 + dx + rad, W / 2 + dz); x.lineTo(W / 2 + dx, W / 2 + dz + rad * 1.3); x.lineTo(W / 2 + dx - rad, W / 2 + dz); x.closePath(); }
@@ -504,7 +539,7 @@ export class Hud {
       else x.fillText(m === 'turnin' || m === 'main_turnin' ? '?' : '!', cx, cy + 1);
       x.textBaseline = 'alphabetic';
     }
-    if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 6, true, 1);
+    if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 7, true, 2);
     const q = g.quests.tracked();
     const qm = questMarker(g, q);
     if (qm) dot(qm.x, qm.z, '#ffc83a', 7.5, true, 1);
@@ -584,17 +619,20 @@ export class Hud {
     // a phone upright has room for the chip only; on any phone the target frame takes the chip's place in a fight
     const trMode = this.form === 'portrait' ? 'line' : rs.tracker;
     this.tr.classList.toggle('qz-tg', this.form !== 'desktop' && (!!g.combat.activeBoss || !!g.actors.focus));
-    const sig = qsig + '|' + trMode;
+    this.route(q, dt);
+    const way = this.ways?.label ?? '';
+    const sig = qsig + '|' + trMode + '|' + way;
     if (sig !== this.trSig) {
       this.trSig = sig;
       this.trMode = trMode;
       this.tr.classList.toggle('side', !!q && q.kind !== 'main');
       if (q && trMode === 'line') {
         const line = chipLine(q);
-        this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '');
-      } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : '';
+        this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '') + (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '');
+      } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') + (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '') : '';
     }
     this.marker(q);
+    this.hurtDir(dt);
 
     // ---- minimap
     this.mmT -= dt;
@@ -728,8 +766,38 @@ export class Hud {
     if (xs !== this.xpSig) { this.xpSig = xs; (this.xpb.firstElementChild as HTMLElement).style.transform = `scaleX(${x.k.toFixed(3)})`; (this.xpb.lastElementChild as HTMLElement).textContent = x.text; }
   }
 
-  private marker(q: QuestView | null): void {
+  /** A blow from off the screen: a red arrow at the edge on its side, fading over a second (lane F's arc warns before; this says where it came from). */
+  private hurt!: HTMLElement; private hurtT = 0; private readonly hurtAt = new THREE.Vector3();
+  private hurtDir(dt: number): void {
+    if (this.hurtT <= 0) return;
+    this.hurtT -= dt * 1.1;
+    const cam = this.g.gfx.camera, v = this.v.copy(this.hurtAt).applyMatrix4(cam.matrixWorldInverse), behind = v.z > -0.1;
+    v.applyMatrix4(cam.projectionMatrix);
+    let sx = v.x, sy = v.y;
+    if (behind) { sx = -sx; sy = -sy; if (Math.abs(sx) + Math.abs(sy) < 1e-3) sy = -1; }
+    if (this.hurtT <= 0 || (!behind && inView(v.x, v.y, false))) { this.hurt.classList.add('hide'); return; }
+    const W = innerWidth, H = innerHeight, a = Math.atan2(-sy * H, sx * W);
+    const rx = W / 2 - 34, ry = H / 2 - 34, k = 1 / Math.max(Math.abs(Math.cos(a)) / rx, Math.abs(Math.sin(a)) / ry);
+    this.hurt.classList.remove('hide');
+    this.hurt.style.transform = `translate(${(W / 2 + Math.cos(a) * k).toFixed(1)}px, ${(H / 2 + Math.sin(a) * k).toFixed(1)}px) translate(-50%, -50%) rotate(${a.toFixed(3)}rad)`;
+    this.hurt.style.opacity = Math.min(1, this.hurtT * 1.6).toFixed(2);
+  }
+
+  /** Keep the route to the tracked quest (built once, a moment after the world is up). */
+  private route(q: QuestView | null, dt: number): void {
     const g = this.g, m = questMarker(g, q);
+    if (!this.ways) {
+      if ((this.wayWait += dt) < 1.5) return;
+      this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights)));
+    }
+    const sys = this.sys;
+    this.ways.update(g.player.pos, m ? this.wayTo.set(m.x, m.y, m.z) : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt);
+  }
+
+  private marker(q: QuestView | null): void {
+    const g = this.g, qm = questMarker(g, q);
+    // the arrow heads for the end of the route's leg (a stair foot, a lift, the dock), the marker itself on the last stretch
+    const m = qm && this.ways?.label ? this.ways.aim : qm;
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
     const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
