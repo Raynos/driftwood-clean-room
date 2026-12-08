@@ -153,8 +153,11 @@ L src/game/life; V src/render; A src/render/models.
   climb; a bone hound stands on the rim. Together with finding 1 the Deep
   floor's collision is rougher than `terrain.lowerAt` says. Owner C.
 
-### 10. Browsers are closed under every lane (tooling)
+### 10. Browsers go blank about once a minute (tooling, not the game)
 
-- Every few minutes all agent-browser sessions on the machine go to
-  about:blank at the same moment. The run now keeps its own daemon
-  namespace and carries its save across; each reopen is in the log.
+- Every agent-browser session on the machine goes to about:blank at the
+  same moment, sometimes once a minute. It is not the lead's audio
+  watchdog (one kill all night); most likely another lane closing every
+  session, or machine load (load average about 50). The run keeps its own
+  daemon namespace and puts its own autosave back on each reopen, so a
+  loss costs at most 30 s of play; each reopen is in the log.

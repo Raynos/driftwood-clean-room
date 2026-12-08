@@ -27,18 +27,22 @@ while [ $# -gt 0 ]; do
     --cap) CAP=$2; shift 2;;
     --stuck) STUCK=$2; shift 2;;
     --keep) KEEP=1; shift;;
-    --resume) RESUME=1; shift;;  # pick up this layout's run from its own last save (after the driver itself was stopped)
+    --resume) RESUME=1; shift;;
+    --lab) LAB=$2; shift 2;;     # a trial, not the proof: its own scratch dir, shots and log stay out of docs/
+    --save) FROM=$2; shift 2;;   # with --lab: start from this save file (a forged save is fine for a trial)  # pick up this layout's run from its own last save (after the driver itself was stopped)
     *) echo "unknown arg $1" >&2; exit 64;;
   esac
 done
 [ "$LAYOUT" = phone ] || [ "$LAYOUT" = desktop ] || { echo "--layout phone|desktop" >&2; exit 64; }
 
 SCR="${STORYRUN_SCRATCH:-/private/tmp/claude-501/s/041042624194/scratchpad/storyrun}"
-TREE="$SCR/$LAYOUT/tree"
-OUT="$REPO/docs/look/storyrun/$LAYOUT"
+RUN=$LAYOUT; [ -n "${LAB:-}" ] && RUN="lab-$LAB"
+TREE="$SCR/$RUN/tree"
+OUT="$REPO/docs/look/storyrun/$LAYOUT"; [ -n "${LAB:-}" ] && OUT="$SCR/$RUN/out"
 LOG="$OUT/run.log"
-SAVE="$SCR/$LAYOUT/save.json"; CARRY="$SCR/$LAYOUT/carry.json"; [ "${RESUME:-0}" = 1 ] || rm -f "$SAVE" "$CARRY"
-mkdir -p "$OUT" "$SCR/$LAYOUT"
+SAVE="$SCR/$RUN/save.json"; CARRY="$SCR/$RUN/carry.json"; [ "${RESUME:-0}" = 1 ] || rm -f "$SAVE" "$CARRY"
+mkdir -p "$OUT" "$SCR/$RUN"
+if [ -n "${FROM:-}" ]; then [ -n "${LAB:-}" ] || { echo "--save only with --lab" >&2; exit 64; }; cp "$FROM" "$SAVE"; RESUME=1; date +%s > "$SCR/$RUN/t0"; fi
 if [ "${RESUME:-0}" != 1 ]; then rm -f "$OUT"/*.jpg "$OUT"/*.png; : > "$LOG"; fi
 say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$LOG"; }
 
@@ -49,17 +53,17 @@ ln -s "$REPO/node_modules" "$TREE/node_modules"
 HEAD_SHA=$(cd "$REPO" && git rev-parse --short HEAD)
 PORT="${STORYRUN_PORT:-5417}"
 while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do PORT=$((PORT + 1)); done
-( cd "$TREE" && DW_PORT=$PORT nohup npx vite --port "$PORT" --strictPort > "$SCR/$LAYOUT/vite.log" 2>&1 & echo $! > "$SCR/$LAYOUT/vite.pid" )
+( cd "$TREE" && DW_PORT=$PORT nohup npx vite --port "$PORT" --strictPort > "$SCR/$RUN/vite.log" 2>&1 & echo $! > "$SCR/$RUN/vite.pid" )
 for _ in $(seq 1 40); do curl -sf "http://localhost:$PORT/" >/dev/null && break; sleep 0.5; done
 say "storyrun $LAYOUT: HEAD $HEAD_SHA served from $TREE on port $PORT"
 
 # ---- the browser: headless and muted, always
-export AGENT_BROWSER_SESSION="storyrun-$LAYOUT"
+export AGENT_BROWSER_SESSION="storyrun-$RUN"
 # its own daemon namespace: another tool's "agent-browser close --all" does not reach this run
 export AGENT_BROWSER_NAMESPACE="storyrun"
 # its own profile on disk: if something closes the browser mid-run, the relaunch still holds the
 # run's own autosave in localStorage, and the title's Continue picks the run up where it was
-export AGENT_BROWSER_PROFILE="$SCR/$LAYOUT/profile"
+export AGENT_BROWSER_PROFILE="$SCR/$RUN/profile"
 agent-browser close >/dev/null 2>&1; rm -rf "$AGENT_BROWSER_PROFILE"; mkdir -p "$AGENT_BROWSER_PROFILE"
 export AGENT_BROWSER_ARGS="--disable-background-timer-throttling,--disable-backgrounding-occluded-windows,--disable-renderer-backgrounding,--use-mock-keychain,--password-store=basic,--mute-audio"
 # every browser call is bounded: a browser killed mid-call must not hang the run
@@ -67,7 +71,7 @@ ab() { gtimeout 40 agent-browser "$@"; }
 abv() { gtimeout 25 agent-browser eval "$1" 2>/dev/null | tail -1; }
 if [ "$LAYOUT" = phone ]; then URL="http://localhost:$PORT/?touch"; else URL="http://localhost:$PORT/"; fi
 cleanup() {
-  kill "$(cat "$SCR/$LAYOUT/vite.pid" 2>/dev/null)" 2>/dev/null
+  kill "$(cat "$SCR/$RUN/vite.pid" 2>/dev/null)" 2>/dev/null
   pkill -f "vite --port $PORT --strictPort" 2>/dev/null
   [ "$KEEP" = 1 ] || ab close >/dev/null 2>&1
 }
@@ -110,11 +114,11 @@ if [ "${RESUME:-0}" = 1 ] && [ -s "$SAVE" ]; then HOW=continue; SHOTN=$(find "$O
 for _try in 1 2 3; do
   if open_game $HOW; then _ok=1; break; fi
   say "start attempt $_try failed; closing the browser and trying again"
-  ab close >/dev/null 2>&1; pkill -f "storyrun/$LAYOUT/profile" 2>/dev/null; sleep 5
+  ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep 5
 done
 [ $_ok = 1 ] || exit 1
-if [ $HOW = fresh ]; then say "playing from a fresh save ($LAYOUT)"; date +%s > "$SCR/$LAYOUT/t0"; else say "driver restarted: playing on from the run's own save ($LAYOUT)"; fi
-T0=$(cat "$SCR/$LAYOUT/t0" 2>/dev/null || date +%s); SEEN=0; RESUMES=0; RC=2; SAVED=0
+if [ $HOW = fresh ]; then say "playing from a fresh save ($LAYOUT)"; date +%s > "$SCR/$RUN/t0"; else say "driver restarted: playing on from the run's own save ($LAYOUT)"; fi
+T0=$(cat "$SCR/$RUN/t0" 2>/dev/null || date +%s); SEEN=0; RESUMES=0; RC=2; SAVED=0
 while :; do
   sleep 1
   NOW=$(date +%s)
@@ -140,7 +144,7 @@ open(sys.argv[2],"w").write(v[1])' "$SAVE" "$CARRY" 2>/dev/null && SAVED=$NOW
     for _try in 1 2 3; do
       if open_game continue; then ok=1; break; fi
       say "resume attempt $_try failed; closing the browser and trying again"
-      ab close >/dev/null 2>&1; pkill -f "storyrun/$LAYOUT/profile" 2>/dev/null; sleep 5
+      ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep 5
     done
     [ $ok = 1 ] || { RC=1; break; }
     continue
