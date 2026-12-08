@@ -111,10 +111,10 @@ open_game() { # $1 = fresh | continue
 
 _ok=0; HOW=fresh
 if [ "${RESUME:-0}" = 1 ] && [ -s "$SAVE" ]; then HOW=continue; SHOTN=$(find "$OUT" -name '*.jpg' | wc -l | tr -d ' '); fi
-for _try in 1 2 3; do
+for _try in 1 2 3 4 5 6 7 8 9 10; do
   if open_game $HOW; then _ok=1; break; fi
   say "start attempt $_try failed; closing the browser and trying again"
-  ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep 5
+  ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep $((5 + _try * 10))
 done
 [ $_ok = 1 ] || exit 1
 if [ $HOW = fresh ]; then say "playing from a fresh save ($LAYOUT)"; date +%s > "$SCR/$RUN/t0"; else say "driver restarted: playing on from the run's own save ($LAYOUT)"; fi
@@ -141,10 +141,10 @@ open(sys.argv[2],"w").write(v[1])' "$SAVE" "$CARRY" 2>/dev/null && SAVED=$NOW
     [ $RESUMES -gt 80 ] && { say "FAIL: too many browser losses"; RC=1; break; }
     SEEN=0
     ok=0
-    for _try in 1 2 3; do
+    for _try in 1 2 3 4 5 6 7 8 9 10; do
       if open_game continue; then ok=1; break; fi
       say "resume attempt $_try failed; closing the browser and trying again"
-      ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep 5
+      ab close >/dev/null 2>&1; pkill -f "storyrun/$RUN/profile" 2>/dev/null; sleep $((5 + _try * 10))
     done
     [ $ok = 1 ] || { RC=1; break; }
     continue

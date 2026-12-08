@@ -168,6 +168,17 @@ L src/game/life; V src/render; A src/render/models.
   Scuttle (0.6) and Maw went down in 1-3 tries at their levels.
 - Owner F2 (balance), or a stronger weapon on the way to the palace.
 
+### 12. Old Hunger outlasts a fair player at L20 (F2)
+
+- Step: mq13_crown, trial from a forged save at "Set the three shards"
+  (L20, the anchor, phone, skill 0.6). The shards set, the fight starts.
+- 0 wins in 3: lost after 189 s (64 warnings, 36 rolls), 186 s (58, 32)
+  and 127 s (36, 25). After each death the hero comes back on the
+  Throne's rim and walks back in. The bot buys no better weapon on the
+  way (none is given by the story; the anchor is from mq09).
+- Owner F2 (balance). mq13's walk to Lumen, the descent to the Throne and
+  setting the shards all went by input.
+
 ### 10. Browsers go blank about once a minute (tooling, not the game)
 
 - Every agent-browser session on the machine goes to about:blank at the
