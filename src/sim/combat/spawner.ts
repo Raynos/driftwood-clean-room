@@ -45,6 +45,15 @@ export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: '
   { defId: 'captainScuttle', x: 91, z: -66, layer: 'upper', kind: 'boss', echoOnly: true, place: 'skull' },
 ];
 
+/** Camps set by hand, laid after the generated camps and the lairs (so none of those move): a spot the
+ *  generator can't be trusted to find. Each member stands where it is written; a spot must be valid ground
+ *  for the habitat in the place, and a player must walk to it (tests/combat-camps.test.ts walks it). */
+export const PINNED_CAMPS: { defId: EnemyId; place: string; at: readonly (readonly [number, number])[]; why: string }[] = [
+  // Snapvines flank the head of the jungle steps on the Mossback terrace and spit at climbers: the only
+  // other vines grow on the summit, where few go
+  { defId: 'snapvine', place: 'mossback', at: [[12, 192], [14.5, 195]], why: 'the jungle steps' },
+];
+
 type Cand = { x: number; y: number; z: number };
 
 function slope(T: Terrain, lower: boolean, x: number, z: number): number {
@@ -253,6 +262,15 @@ export function generateSlots(w: World): SlotDef[] {
     if (l.layer === 'water') y = T.lowerAt(l.x, l.z) + 6;
     const b = bossById(l.defId)!;
     slots.push({ index: slots.length, defId: l.defId, x: l.x, y, z: l.z, place: l.place ?? b.place, band: [b.level, b.level], camp: camp++, kind: l.kind, habitat: b.habitat, nocturnal: false, respawn: [300, 300], echoOnly: l.echoOnly });
+  }
+  for (const pc of PINNED_CAMPS) {
+    const place = PLACES.find((p) => p.id === pc.place)!, r: RosterEntry = ROSTER.find((q) => q.id === pc.defId)!;
+    for (const [x, z] of pc.at) {
+      const p = validPoint(w, place, r.habitat, x, z);
+      if (!p) throw new Error(`pinned ${pc.defId} at ${x},${z} is not ${r.habitat} ground in ${pc.place}`);
+      slots.push({ index: slots.length, defId: pc.defId, x: p.x, y: p.y, z: p.z, place: place.id, band: place.band!, camp, kind: 'normal', habitat: r.habitat, nocturnal: !!r.nocturnal, respawn: [60, 90] });
+    }
+    camp++;
   }
   cache.set(w.terrain, slots);
   return slots;

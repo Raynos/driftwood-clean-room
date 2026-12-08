@@ -158,6 +158,20 @@ export function fight(o: FightOpts): FightResult | null {
     s.bus.on('player:evade', () => console.log(`  t${s.t.toFixed(2)} evade`));
   }
   s.bus.on('enemy:telegraph', (ev) => { tells[ev.attackId] = (tells[ev.attackId] ?? 0) + 1; atkOf.set(ev.id, ev.attackId); });
+  // each hit is put down to the move its dealer swings, or to a shot or a hazard it left
+  const hitBy: string[] = [];
+  const hurt = s.combat.hurtPlayer.bind(s.combat);
+  s.combat.hurtPlayer = (amount, kind, srcId, srcPos, knock, evadable = true) => {
+    const dealt = hurt(amount, kind, srcId, srcPos, knock, evadable);
+    if (dealt > 0) {
+      const f = s.combat.get(srcId) as Enemy | undefined;
+      const what = !evadable ? `hazard:${kind}` : f && srcPos !== f.pos ? `shot:${atkOf.get(srcId) ?? kind}` : f?.cur?.id ?? kind;
+      const k = what + (f && f !== foes[0] && o.lair ? '(add)' : '');
+      hitBy.push(k);
+      if (o.trace) console.log(`  t${s.t.toFixed(2)} hit ${k} ${(dealt / max * 100).toFixed(0)}% -> ${(P.hp / max * 100).toFixed(0)}%`);
+    }
+    return dealt;
+  };
   const foes: Enemy[] = [];
   if (L) {
     foes.push(s.combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
@@ -344,9 +358,10 @@ export function fight(o: FightOpts): FightResult | null {
   }
   P.invulnerable = false;
   let taken = 0, maxHit = 0;
-  for (const h of P.taken) {
+  for (let i = 0; i < P.taken.length; i++) {
+    const h = P.taken[i];
     taken += h.amount; maxHit = Math.max(maxHit, h.amount);
-    const k = h.id !== undefined && h.id < 0 ? 'shot' : h.kind === 'fire' || h.kind === 'poison' ? h.kind : atkOf.get(h.id ?? -1) ?? h.kind;
+    const k = hitBy[i] ?? h.kind;
     by[k] = (by[k] ?? 0) + h.amount / max;
   }
   return { won: !foes.some((e) => e.alive), t: s.t - t0, deaths, low, taken: taken / max, maxHit: maxHit / max, foes: foes.length, rolls, tells, by };

@@ -8,6 +8,7 @@ import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit
 import type { Enemy } from '../src/sim/combat/enemy';
 import { BOSS_INTRO, DEFEAT_FADE, type BossBase } from '../src/sim/combat/bosses';
 import { ROUT_T } from '../src/sim/combat/ai';
+import { fight } from '../src/sim/combat/fairbot';
 
 interface Lair { id: EnemyId; level: number; x: number; y: (s: Sim) => number; z: number; swim?: boolean; tide?: boolean; opts?: object }
 const LAIRS: Lair[] = [
@@ -87,4 +88,42 @@ describe('boss rubric', () => {
       expect(s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 0).length).toBe(0);
     });
   }
+});
+
+// Beatable on a phone, by the fair-fight bot (rolls on a tell with probability `skill`, walks out of fire it reads,
+// eats a coconut under 35%, three to a fight), in the boss's own lair, seeds 1-6:
+//   a 0.6 player at the boss's level dies at most once; a 0.4 player at most three times, and does die;
+//   a 0.6 player one level under pays a death or two (at most three in one fight).
+describe('the bosses are beatable by a fair player', () => {
+  for (const l of LAIRS) {
+    it(`${l.id} at L${l.level}`, () => {
+      const y = l.y(makeSim());
+      const lair = { x: l.x, y, z: l.z, swim: l.swim, lowTide: l.tide, opts: l.opts };
+      const run = (level: number, skill: number) => [1, 2, 3, 4, 5, 6].map((seed) => {
+        const r = fight({ defId: l.id, level, skill, seed, lair: lair as never, heals: 3, maxT: 400 });
+        expect(r?.won, `${l.id} L${level} skill ${skill} seed ${seed} wins`).toBe(true);
+        return r!.deaths;
+      });
+      const at6 = run(l.level, 0.6), at4 = run(l.level, 0.4), under = run(l.level - 1, 0.6);
+      expect(Math.max(...at6), `0.6 at level: ${at6}`).toBeLessThanOrEqual(1);
+      expect(Math.max(...at4), `0.4 at level: ${at4}`).toBeLessThanOrEqual(3);
+      expect(at4.reduce((a, b) => a + b), `0.4 at level is not a walkover: ${at4}`).toBeGreaterThan(0);
+      expect(under.reduce((a, b) => a + b) / under.length, `0.6 one under: ${under}`).toBeLessThanOrEqual(2);
+      expect(Math.max(...under), `0.6 one under: ${under}`).toBeLessThanOrEqual(3);
+    }, 60_000);
+  }
+});
+
+describe('waterspouts', () => {
+  it("one foe's spouts don't stack on the hero", () => {
+    const s = makeSim({ level: 15, seed: 3 });
+    calmWorld(s.world);
+    s.combat.naturalSpawns = false;
+    const P = s.player, e = s.combat.spawn('admiralMaw', P.pos.x + 30, P.pos.y, P.pos.z) as Enemy;
+    const spout = { hk: 'spout', kind: 'water', r: 2.2, life: 9, dmg: 0.45, tick: 0.5 } as const;
+    for (let i = 0; i < 3; i++) s.combat.proj.addHazard(spout as never, P.pos.x, P.pos.y, P.pos.z, 5, e.id);
+    const hp = P.hp;
+    s.step(0.1);
+    expect(hp - P.hp).toBeCloseTo(5, 5);
+  });
 });

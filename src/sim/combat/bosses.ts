@@ -13,7 +13,7 @@
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
 //                vars.tuck      1 during the 4 s bell tuck at 50%, and while the hero perches out of reach (takes 80% less damage)
 // captainScuttle vars.whistle   1 once he has whistled up his corsairs
-// admiralMaw:    vars.enrage    1 in phase 2 (faster windups, 1.3x speed)
+// admiralMaw:    vars.enrage    1 in phase 2 (faster windups, MAW_ENRAGE speed)
 //                vars.muster    1 once he has called his two marines (phase 1)
 // pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
 //                vars.orbit     angle (rad) of its lap around the chamber centre
@@ -48,6 +48,8 @@ export const BOSS_INTRO = 2.0;
 /** Rustjaw cracked out of his tuck by a heavy: seconds dazed and the damage he takes meanwhile */
 export const RUSTJAW_DAZE = 2.4;
 export const RUSTJAW_DAZED_TAKEN = 1.5;
+/** Maw's pace in his last phase (balance: a 0.6 player at his level wins with a death at most) */
+export const MAW_ENRAGE = 1.15;
 /** seconds the arena's hazards take to die down after the boss falls */
 export const DEFEAT_FADE = 2.5;
 // the arena hazards each phase leaves (long-lived; cleared on a wipe or the kill)
@@ -443,7 +445,8 @@ class Scuttle extends BossBase {
     super(c, x, y, z, 16, 12);
     const fl = A(e, 'sabreFlurry'), pi = A(e, 'pistolShot'), keg = A(e, 'powderKeg'), lu = A(e, 'lunge');
     const pi2 = { ...hasten(pi, 0.85), pulses: 2, active: 0.45 }, gr = A(e, 'grapeshot');
-    this.lists = [[fl, pi, lu], [fl, pi, lu, keg], [hasten(fl, 0.85), pi2, hasten(lu, 0.85), hasten(keg, 0.85), gr]];
+    // (phase 2 brings the guns, not a faster sabre: a 0.6 player at his level wins with a death at most)
+    this.lists = [[fl, pi, lu], [fl, pi, lu, keg], [fl, pi2, hasten(lu, 0.9), hasten(keg, 0.9), gr]];
   }
 
   special(e: Enemy, _dt: number): boolean {
@@ -476,12 +479,12 @@ class Admiral extends BossBase {
     super(c, x, y, z, 26, 13);
     const th = A(e, 'tridentThrust'), sw = A(e, 'tridentSweep'), ri = A(e, 'tidalRing'), sp = A(e, 'waterspouts'), li = A(e, 'lightning');
     const p1 = [th, sw, ri, sp, li];
-    this.lists = [[th, sw, ri, sp], p1, [...p1.map((a) => hasten(a, 0.8, 0.6)), A(e, 'maelstrom')]];
+    this.lists = [[th, sw, ri, sp], p1, [...p1.map((a) => hasten(a, 0.95, 0.9)), A(e, "maelstrom")]];
   }
 
   onPhase(e: Enemy, phase: number): void {
     if (phase === 1) { cancelAttack(this.c, e); beginAttack(this.c, e, A(e, 'muster')); }
-    if (phase === 2) { e.speedMul = 1.3; e.vars.enrage = 1; }
+    if (phase === 2) { e.speedMul = MAW_ENRAGE; e.vars.enrage = 1; }
   }
 
   /** two Maelstrom Marines from the gate behind him, a level under his */
