@@ -225,7 +225,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
         if (kind === 'shark') blade(M(at.x, at.y, at.z, -0.25, 0, -sd * (Math.PI / 2 + 0.25)).multiply(M(0, 0, 0, 0, -sd * 0.3, 0)), pec * 0.85, pec * 0.4, th, 0.9, finCol(L.fin2, L.fin), F);
         else if (kind === 'leafy') leaf(at, V(sd, -0.2, -0.1), pec * 1.9, pec * 0.27, sd, F, V(0, 0.3, 0.95), 0.25);
         else if (kind === 'eel') fan(basis(at, V(sd * 0.4, -0.5, -0.78), V(sd * 0.3, 0.25, 1)), pec * 0.85, 0.7, th, L.fin, L.fin2, F, { scallop: ragged }); // (swept back and down: stood out sideways they read as ears head-on)
-        else if (warden) fan(basis(at, V(sd * 0.62, -0.42, -0.66), V(sd * 0.35, 0.3, 1)), pec * 1.15, 0.36, th, L.fin, L.fin2, F, { scallop: ragged, seg: 24, rows: 9, col: banner });
+        else if (warden) fan(basis(at, V(sd * 0.62, -0.42, -0.66), V(sd * 0.35, 0.3, 1)), pec * 1.15, 0.36, th, L.fin, L.fin2, F, { scallop: ragged, seg: 18, rows: 7, col: banner });
         else fan(basis(at, V(sd * 0.9, -0.15, -0.42), V(sd * 0.3, 0.25, 1)), pec, puffer ? 0.6 : 0.8, th, L.fin, L.fin2, F, { scallop: ragged });
         // the small pair under the belly (the Warden's long, banners)
         if (warden) fan(basis(V(HW(0.5) * 0.5 * sd, -DN0(0.5) * 0.85, zAt(0.5)), V(sd * 0.25, -0.7, -0.68), V(sd * 0.7, 0.2, 0.7)), L.tall * 0.62, 0.4, th * 0.8, L.fin, L.fin2, spine, { scallop: ragged, seg: 16, col: banner });
@@ -238,7 +238,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
       else if (kind === 'leafy') { if (!hull || q > 0.5) for (const [ry, len, dy] of [[0, 1.0, 0.1], [0.3, 0.8, -0.06], [-0.28, 0.7, 0.02]] as const) { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(V(Math.sin(ry) * k * 0.1 * L.len * len * 0.5, dy * L.tall + Math.sin(k * 1.3 + ry * 9) * 0.07 * L.tall * k * 0.4, tailAt.z - k * L.len * 0.085 * len)); S.tube(pts, (t) => [0.012, L.tall * 0.3 * Math.sin(Math.PI * (0.12 + t * 0.86))], 8, S.n(10, 6), { col: (_p, u, v) => mix(mix(L.fin, L.fin2, v), mix(L.fin, 0x2a3410, 0.45), (1 - Math.abs(Math.cos(u * TAU))) * 0.6), skin: TAIL, side: V(1, 0, 0) }); } }
       // (Old Hunger's tail is a whale's flukes, flat across; the Warden's a coelacanth's, a small lobe standing out of its middle)
       else if (lev) fan(basis(tailAt, V(0, 0, -1), V(0, 1, 0)), tailLen, 0.95, th * 2.2, L.fin, L.fin2, TAIL, { fork: 0.5, scallop: ragged, root: 0.3, seg: 24 });
-      else if (warden) fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, 0.95, th, L.fin, L.fin2, TAIL, { fork: -0.12, scallop: ragged, root: 0.06, seg: 24, rows: 9, col: banner });
+      else if (warden) fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, 0.95, th, L.fin, L.fin2, TAIL, { fork: -0.12, scallop: ragged, root: 0.06, seg: 18, rows: 7, col: banner });
       else fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, kind === 'eel' ? 0.42 : puffer ? 0.6 : 0.85, th, L.fin, L.fin2, TAIL, { fork: kind === 'eel' || puffer ? 0 : kind === 'angler' ? 0.2 : 0.32, scallop: ragged, root: kind === 'angler' ? 0.34 : 0.2 });
 
       // ---- what each kind is known by
@@ -314,6 +314,26 @@ export function fish(lookKey: string, rare: boolean): Creature {
         for (let i = 0; i < 5; i++) {
           const at = surf(0.33 + i * 0.085, 0, -L.tall * 0.01), r = L.tall * (0.13 - i * 0.015);
           S.ball([at.p.x, at.p.y, at.p.z], [r * 0.7, r * 0.45, r * 1.1], S.n(10, 6), S.n(6, 4), { skin: spine, col: (p) => mix(pearl(i), gold, sstep(r * 0.85, r * 1.05, Math.abs(p.z - at.p.z))) });
+        }
+        // the knight's helm: a pointed visor of pearl over the root of the snout, rimmed in gold
+        {
+          const v0 = surf(0.06, 0, L.tall * 0.01), vr = L.tall * 0.1;
+          S.ball([0, 0, 0], [L.wide * 0.21, vr * 0.55, L.tall * 0.34], S.n(12, 8), S.n(8, 5), {
+            skin: BODY, m: M(0, v0.p.y - vr * 0.25, v0.p.z + L.tall * 0.12, -0.2, 0, 0),
+            shape: (d, p) => { const f = sstep(-0.2, 1, d.z); p.x *= 1 - 0.85 * f; p.y *= 1 - 0.5 * f; if (d.y < 0) p.y *= 0.35; },
+            col: (p) => mix(pearl(p.x * 4), gold, sstep(0.78, 0.92, Math.hypot(p.x / (L.wide * 0.21), p.z / (L.tall * 0.34)))),
+          });
+        }
+        // a shell plate over the chest, gold at its rim, and two clawed arms hanging under it
+        patch(0.13, 0.36, Math.PI - 0.95, Math.PI + 0.95, gold, 10, 0.012);
+        patch(0.145, 0.345, Math.PI - 0.85, Math.PI + 0.85, (p) => mix(pearl(p.x * 3 + p.z), 0xfff4fa, 0.3), 10, 0.022);
+        for (const sd of [1, -1]) {
+          const sh = surf(0.24, sd * (Math.PI - 0.95), -L.tall * 0.04).p, el = sh.clone().add(V(sd * L.tall * 0.1, -L.tall * 0.3, L.tall * 0.05)), wr = el.clone().add(V(-sd * L.tall * 0.04, -L.tall * 0.12, L.tall * 0.26));
+          S.tube([sh, el, wr], (t) => lerp(L.tall * 0.09, L.tall * 0.06, t), S.n(8, 5), S.n(8, 5), { col: (_p, _u, v) => mix(L.a, L.b, 0.3 + 0.3 * v), skin: BODY });
+          if (!hull) for (let k = 0; k < 3; k++) {
+            const dir = V(sd * (k - 1) * 0.35, -0.55, 0.8).normalize();
+            S.loft([{ y: -L.tall * 0.01, rx: L.tall * 0.035 }, { y: L.tall * 0.06, rx: L.tall * 0.025 }, { y: L.tall * 0.12, rx: L.tall * 0.004 }], 5, { exact: true, col: (_p, _u, v) => (v > 0.5 ? 0xfff0f8 : mix(L.a, L.b, 0.4)), skin: BODY, m: frame(wr.clone().addScaledVector(dir, L.tall * 0.04), dir) });
+          }
         }
         // a long banner of a dorsal fin behind the plates, and a small one by the tail
         fan(basis(V(0, UP(0.62) - 0.04 * L.tall, zAt(0.62)), V(0, 0.55, -0.83), V(1, 0, 0)), L.tall * 0.62, 0.45, th, L.fin, L.fin2, spine, { scallop: ragged, seg: 16, col: banner });

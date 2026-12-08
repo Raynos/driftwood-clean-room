@@ -1089,6 +1089,11 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | the Snapjaw's scowl: a      | lip a tube r .055 tall, up   |
 |       | thick yellow lip under fat  | 2.6 r into the cheeks; teeth |
 |       | cream teeth, in dark gums   | .66 fat, at .9 of the jaw    |
+| boss  | the Pearl Warden dressed as | visor .21 wide x .34 tall,   |
+|       | the knight (it swims): a    | gold past .78 of its rim;    |
+|       | gold-rimmed visor, a shell  | chest plate s .13-.36 round  |
+|       | chest plate, two clawed     | the belly +-.95; arms .09 to |
+|       | arms hanging under it       | .06 tall thick, 3 claws      |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

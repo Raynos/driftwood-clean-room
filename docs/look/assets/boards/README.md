@@ -90,11 +90,14 @@ sheets in the working tree.
 |             |                     | flowers at its middle             |
 | Gale-Rider  | 1.6, 3.9            | wings folded at rest: the sheet's |
 |             |                     | bird stands, ours flies           |
-| Pearl       | 1.4, 3.2            | the sheet is an upright knight    |
-| Warden      |                     | on two feet; ours swims           |
+| Pearl       | 1.4, 3.2; dressed:  | the sheet is an upright knight;   |
+| Warden      | 2.1, 2.5            | ours swims (its fight is in the   |
+|             |                     | water), so it wears the visor,    |
+|             |                     | chest plate and clawed arms       |
 | Old Hunger  | 2.1, 4.6            | a deeper, arched mouth            |
 
-Score pairs and `score.md`: `docs/look/assets/boards/bosses-score/`.
+Score pairs and `score.md`: `docs/look/assets/boards/bosses-score/` (the
+Warden's second round in `warden-score/`).
 
 ## Blind critic rounds
 
