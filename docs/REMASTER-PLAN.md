@@ -594,3 +594,24 @@ missing".
   F2 (incoming-hit tells, elite signatures, timing), V (tufts).
   Progress board 2: https://claude.ai/artifact/UMbNq3gHmX4radVPGiabtp
   Open for later: the four-crab errand bores; quest variety.
+- 8 Dec, 04:15: big swings, all graphics lanes on Fable, judged
+  now-beside-target (Jake: "tiny baby steps", then "do the
+  biggest wins"). Gap lists r1 (6089802) set the order. In:
+  G plants and baked ground shade (13a2672, 8cfa82d, 65ed226);
+  W sea, three rounds (07a96da, 47c12d3, 935d3f3); S painted
+  cumulus (611fdd1, 261k to 11k triangles); V roots, caustic
+  net, braided falls (2a4158e); I ink veil under the sea
+  (3e0e17e); KF Port, Lanternroot, Stiltwick, the Sandpiper hull,
+  shadow proxies (8cd1db2, f85f1c4, 87482f9, d038cf1, 1adbdc3);
+  K2 Throne, Bonefields, pavilions, rock library, proxies, far
+  LOD (12566b7, f18142a, f52e8bc; then stopped, out of context);
+  A fish and flyers (767c452, 9bfca1d, 37fff06); C story-run
+  blockers (9b897eb, 389d6be, cdebc6c); P story run reaches mq11
+  on desktop. Desktop Deep triangles 1.75M to 1.35M (the overrun
+  came from the kit sets, measured at four commits).
+  Gap lists r2 (f4a61ee): mean 4.18 to 4.90 of 10 against the
+  targets; 18 of 20 frames up, Port and Lanternroot +2.0; Coral
+  Gardens and Shell Dunes went back. Largest gap left: the sea's
+  swell and breaking crests (653 points): new lane W2. New lane
+  K3: island cliffs, then the Deep's ravines.
+  Progress board 3: https://claude.ai/artifact/DohLtkoNcqYsKJQ5Bj2qna
