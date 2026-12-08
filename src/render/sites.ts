@@ -6,6 +6,7 @@ import { T, mixc } from './geo';
 import { Site, WOOD, STONE, type Flight, type LightPoint } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
+import { LOOK_NEW } from './look';
 import { tagSiteTiles } from './tiles';
 import { KIT_ATLAS_MAT } from './kit/atlas';
 import type { Terrain } from '../world/terrain';
@@ -43,6 +44,16 @@ function camp(g: G): Site {
   K('tent-amber', T(-63.6, y, 96.6, 0, face(-63.6, 96.6, -69, 104), 0), (m) => s.tent(2.4, 3.0, 1.6, m, 0xf0e4c8, 0xe8a84a));
   // lanterns, rack, clutter
   for (const [x, z, r] of [[-74.2, 108.6, 0.6], [-63.9, 106.4, 2.6], [-67.6, 96.4, 4.4]] as const) K('lantern-post', T(x, y, z, 0, r, 0), (m) => s.lanternPost(m));
+  if (LOOK_NEW) {
+    // (gaps r1, the camp at night: lanterns beneath the shelter and beside the flag, each with its pool on the sand)
+    const hung = (x: number, yt: number, z: number): void => {
+      s.b.cyl(0.012, 0.012, 0.3, 3, 0x3a3a48, T(x, yt - 0.3, z)).cone(0.16, 0.12, 5, 0x3a3a48, T(x, yt - 0.42, z)).cyl(0.11, 0.09, 0.26, 5, glowc(0xffc878, 1.3), T(x, yt - 0.68, z), { jitter: 0.03 });
+      s.light(x, yt - 0.55, z, 0xffc878, 7);
+    };
+    K('lantern-post', T(-69.9, y, 111.3, 0, 2.0, 0), (m) => s.lanternPost(m)); // beside the flag
+    hung(-71.35, y + 1.95, 100.1); // under the kettle awning's front edge
+    hung(-65.1, y + 2.25, 103.95); // on the bounty board's eave
+  }
   K('fish-rack', T(-62.8, y, 109.6, 0, 0.9, 0), (m) => s.rack(m));
   K('barrel', T(-78.2, y, 100.4, 0, 2.1, 0), () => s.barrel(T(-78.2, y, 100.4)));
   K('barrel', T(-78.9, y, 101.1, 0, 4.0, 0), () => s.barrel(T(-78.9, y, 101.1), WOOD.a));

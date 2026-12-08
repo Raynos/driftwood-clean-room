@@ -14,6 +14,8 @@ export type G = (x: number, z: number) => number;
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 const BONE = 0xe6e2d6, BONE2 = 0xb8c0d8;
 const WARM = [0xffc878, 0xff9a6a, 0x9fffe0, 0xffe07a, 0xff9ad8, 0x9fe8ff];
+/** the pendants over Lanternroot are cut jewels in rose, amber and sea-blue (gaps r1) */
+const JEWEL = [0xff4fb8, 0xffa030, 0x38d8ff, 0xffd040, 0xff7040, 0x50ffd0];
 /** a Blender kit piece (tools/blender/sets/deep.py, rocks.py) in place of what `code` draws; `code` still lays the colliders and lights */
 const kit = (s: Site) => (name: string, m: THREE.Matrix4, code: () => void, tint?: number) => s.piece(name, m, code, tint, true); // (true: casts from what the code drew, not from itself)
 /** the rock library on the steep faces round a place (render/deepRocks.ts): crags, fins, spires and shelves, merged into this site's mesh */
@@ -26,7 +28,9 @@ function cliffRocks(s: Site, g: G, cx: number, cz: number, r0: number, r1: numbe
 function hangLantern(s: Site, x: number, yTop: number, z: number, yLamp: number, color: number, k = 1): void {
   s.rope(V(x, yTop, z), V(x, yLamp + 0.5 * k, z), 0, 0.035, 0x4a6a5a);
   s.b.cyl(0.2 * k, 0.26 * k, 0.12 * k, 6, 0x2a2a4a, T(x, yLamp + 0.5 * k, z));
-  s.b.octa(0.34 * k, glowc(color, 1.3), T(x, yLamp, z, 0, x * 0.7, 0, 1, 1.35, 1));
+  // a faceted pendant: a tall cut jewel under the cel look, big enough to read as one from across the square
+  if (LOOK_NEW) s.b.octa(0.46 * k, glowc(color, 0.95), T(x, yLamp - 0.1 * k, z, 0, x * 0.7, 0, 1, 1.6, 1));
+  else s.b.octa(0.34 * k, glowc(color, 1.3), T(x, yLamp, z, 0, x * 0.7, 0, 1, 1.35, 1));
   s.b.cone(0.1 * k, 0.3 * k, 4, 0x2a2a4a, T(x, yLamp - 0.42 * k, z, Math.PI, 0, 0));
   s.light(x, yLamp, z, color, 9 * k, true);
 }
@@ -104,11 +108,20 @@ export function lanternroot(g: G, root: G): Site {
   for (let i = 0; i < 22; i++) {
     const a = R(i) * 6.283, d = 5 + R(i + 40) * 27, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d;
     const yl = g(x, z) + 5.5 + R(i + 80) * 13;
-    hangLantern(s, x, root(x, z) + 1, z, yl, WARM[i % 6], 0.9 + R(i + 9) * 0.7);
+    hangLantern(s, x, root(x, z) + 1, z, yl, (LOOK_NEW ? JEWEL : WARM)[i % 6], 0.9 + R(i + 9) * 0.7);
   }
   // strings of little lights between the caps
   const tops = huts.map(([x, z, r]) => V(x, g(x, z) + r * 2.2, z));
-  for (let i = 0; i < tops.length - 1; i++) {
+  if (LOOK_NEW) {
+    // round the whole ring of houses, a bulb every metre and a half, each big enough to read from across the square
+    for (let i = 0; i < tops.length; i++) {
+      const a = tops[i], c = tops[(i + 1) % tops.length], d = a.distanceTo(c);
+      if (d > 24) continue;
+      s.rope(a, c, 1.2, 0.02, 0x4a6a5a);
+      const nb = Math.max(5, Math.round(d / 1.5));
+      for (let k = 1; k < nb; k++) { const t = k / nb, p = a.clone().lerp(c, t); p.y -= Math.sin(t * Math.PI) * 1.3; s.b.octa(0.19, glowc(WARM[(i + k) % 6], 1.25), T(p.x, p.y - 0.18, p.z, 0, k, 0, 1, 1.25, 1)); }
+    }
+  } else for (let i = 0; i < tops.length - 1; i++) {
     const a = tops[i], c = tops[i + 1];
     if (a.distanceTo(c) > 17) continue;
     s.rope(a, c, 1.2, 0.02, 0x4a6a5a);

@@ -582,6 +582,14 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | faces, turf on level tops   | .7); shelves to ny .81 there |
 | 5.2   | Port cliff stone is tan     | `cliffWarm` dcb48e, c89c78   |
 |       |                             | (was d8a274, c48c62)         |
+| 2.8   | camp: a lantern by the flag | post at (-69.9, 111.3); hung |
+|       | under the awning, on the    | at (-71.4, 100.1), (-65.1,   |
+|       | board, each with its pool   | 104); reach 7 m              |
+| 4.10  | Lanternroot pendants are    | octa .46 k, 1.6 tall, glow   |
+|       | cut jewels in six hues      | .95 (was .34, 1.35, 1.3)     |
+| 4.10  | bulbs strung round the      | every 1.5 m, octa .19 (was   |
+|       | whole ring of houses        | 5 a string, .12); to 24 m    |
+| 6.6   | no net on Lanternroot hill  | x0 inside r 34, back by 51 m |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

@@ -140,13 +140,15 @@ vec2 lightNet(vec2 p, float t) {
  *  thin, brightest where the two cross and at the caustic's own knots, strong in places and nearly gone in
  *  others. Only on what faces up (gone past about 35 degrees of slope), not in cast shade (so a pillar's
  *  shadow is a shape on the floor, a step darker), and it gives way where lamps flood the ground. No draw. */
-const netAt = (id: string): string => { const q = PLACES.find((v) => v.id === id)!; return `smoothstep(${(q.r * 0.75).toFixed(1)}, ${(q.r * 1.25).toFixed(1)}, length(vWPos.xz - vec2(${q.x.toFixed(1)}, ${q.z.toFixed(1)})))`; };
+const netAt = (id: string, k0 = 0.75, k1 = 1.25): string => { const q = PLACES.find((v) => v.id === id)!; return `smoothstep(${(q.r * k0).toFixed(1)}, ${(q.r * k1).toFixed(1)}, length(vWPos.xz - vec2(${q.x.toFixed(1)}, ${q.z.toFixed(1)})))`; };
 /** how much of the net a place takes (critic r6 F3; the targets): all of it on the Throne's arena, where the
  *  boss is fought under the open vault; none on the Shell Dunes, whose pale sand is read by its wind ridges
- *  (lane T2's tiles); a faint sparkle at Glasswater; a little over half elsewhere */
+ *  (lane T2's tiles), nor on Lanternroot's hill, which is lit by its lanterns; a faint sparkle at Glasswater;
+ *  a little over half elsewhere */
 const NET_PLACE = `float cPl = 0.6;
     cPl = mix(0.36, cPl, ${netAt('falls')});
     cPl = mix(0.0, cPl, ${netAt('dunes')});
+    cPl = mix(0.0, cPl, ${netAt('lanternroot', 1.0, 1.5)});
     cPl = mix(1.0, cPl, ${netAt('throne')});`;
 export const DEEP_CAUSTIC = lk(/* glsl */ `
   #ifndef TOON_NO_WATER
