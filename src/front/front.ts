@@ -12,6 +12,8 @@ import { playIntro } from '../ui/intro';
 import { MAIN_QUESTS } from '../sim/quests/content/main';
 import { CEIL } from '../world/layout';
 import { bootDone } from './boot';
+import { TIPS_KEY } from '../ui/tips';
+import { FOG_KEY } from '../ui/mapLogic';
 import { dropParam, FRONT_KEY, frontNext, isFresh, playTime, readFront, saveCard, type FrontEvent, type FrontQuery, type FrontState } from './front-logic';
 
 const frames = (n: number): Promise<void> => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
@@ -26,6 +28,8 @@ export class Front {
   constructor(private g: Game, private hud: Hud, panels: Panels, private q: FrontQuery) {
     try {
       if (q.fresh || q.sail) localStorage.removeItem(FRONT_KEY);
+      // a fresh start forgets the charted map too (the sail-in after New game has already)
+      if (q.fresh) localStorage.removeItem(FOG_KEY);
       this.play = readFront(localStorage.getItem(FRONT_KEY)).play;
     } catch { /* storage blocked */ }
     this.playSaved = this.play;
@@ -108,7 +112,8 @@ export class Front {
     } else if (next === 'loading') {
       // erase and reload into the sail-in
       this.g.systems.reset();
-      try { localStorage.removeItem(FRONT_KEY); } catch { /* storage blocked */ }
+      // a new game: the first-time tips show again, and the map is fog once more
+      try { for (const k of [FRONT_KEY, TIPS_KEY, FOG_KEY]) localStorage.removeItem(k); } catch { /* storage blocked */ }
       const s = dropParam(dropParam(location.search, 'new'), 'sail');
       location.replace(location.pathname + (s ? s + '&sail' : '?sail'));
     }
