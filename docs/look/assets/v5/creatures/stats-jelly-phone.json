@@ -1,15 +1,15 @@
 {
  "puddleJelly": {
-  "tris": 2214,
+  "tris": 2322,
   "draws": 2,
   "bones": 6,
-  "verts": 1581
+  "verts": 1655
  },
  "lanternJelly": {
-  "tris": 3274,
+  "tris": 3382,
   "draws": 2,
   "bones": 22,
-  "verts": 2329
+  "verts": 2403
  },
  "abyssJelly": {
   "tris": 4006,
@@ -18,9 +18,9 @@
   "verts": 2876
  },
  "stormWisp": {
-  "tris": 2498,
+  "tris": 2606,
   "draws": 2,
   "bones": 17,
-  "verts": 1931
+  "verts": 2005
  }
 }

@@ -6,16 +6,16 @@
   "verts": 1806
  },
  "pufferpop": {
-  "tris": 2608,
+  "tris": 2716,
   "draws": 2,
   "bones": 7,
-  "verts": 1999
+  "verts": 2073
  },
  "reefEel": {
-  "tris": 2724,
+  "tris": 2604,
   "draws": 2,
   "bones": 11,
-  "verts": 1986
+  "verts": 1878
  },
  "tigerfin": {
   "tris": 2732,
@@ -30,9 +30,9 @@
   "verts": 2561
  },
  "trenchAngler": {
-  "tris": 3020,
+  "tris": 2780,
   "draws": 2,
   "bones": 9,
-  "verts": 2196
+  "verts": 1980
  }
 }

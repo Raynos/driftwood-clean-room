@@ -32,16 +32,15 @@
   - See `docs/SAVES.md`. **Any world change moves the stamp, so players
     restart at the quest's respawn.**
 
-### Left uncommitted, on purpose
+### Housekeeping at hand-off
 
-- **105 board images under `docs/look/assets/`** (boards/creatures, v5,
-  now). They are stale output from an abandoned lineup run at 01:05 on
-  8 Dec. Restore them to HEAD. Don't commit them.
-- **`docs/look/v/r8/`** (4.3 MB): superseded critic frames. Delete it.
-- **`docs/LOOK.md`**: four added blank lines. Drop them.
-- **`tmp/stuck-rca/`** (12 MB): the saves session's working files for its
-  stuck-hero root-cause hunt. Keep them out of git: delete them, or add
-  `tmp/` to `.gitignore`.
+- The 105 creature and boss board shots under `docs/look/assets/` were
+  rendered at 01:50 on 8 Dec, after the boss rebuilds, and are committed.
+  Bosses changed again after that (258a718, f7e78f5), so re-shoot the
+  boards before judging the creatures from them.
+- Critic round 8's frames are kept in `docs/look/v/r8/`.
+- `tmp/` is git-ignored. `tmp/stuck-rca/` holds the saves session's
+  working files.
 
 ### Picking this up again
 
