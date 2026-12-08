@@ -449,3 +449,13 @@ missing".
   ending card, phone and desktop) and music by place (M10), verified
   offline only. Browsers are now silent as well as headless
   (d487c4c, a watchdog); the 21 targets are in the new look (35ca770).
+- 21:00: Blind phone playtest 1 (docs/playtest/p1/): would keep
+  playing; W9 gap max 1:13; combat impact 8, readability 4, answers 7,
+  variety 6, kit 6, elites 8, death 8. Ten worst routed: camera and
+  talk sightlines to C, foes hidden in grass, off-screen hits, lunge
+  into surf, finisher discoverability and four quest bugs to F2, map
+  boat symbol to U2, grass near foes to V. Lane C done (333f482 ..
+  f5ba0c4: meadow stair, keeper's path, hand-made step-up, wreck and
+  boat fixes, snags 34->7 and 26->9, route graph and tracker, camera
+  by numbers and screen-door cut); resumed for the playtest's camera
+  items. Tracker wiring to U2.
