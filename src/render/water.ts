@@ -61,6 +61,14 @@ float crestLine(float ph, float g, float lace) {
   float trail = (1.0 - smoothstep(0.085, 0.1, b)) * smoothstep(-0.04, 0.04, (1.0 - b / 0.1) * 0.9 - lace);
   return (1.0 - smoothstep(0.0, e, c)) * max(core, trail * 0.92) * step(0.02, g);
 }
+/** an arm of the Maelstrom: a bold stroke on a spiral, crisp ahead, its trailing edge torn and a few islands of lace after it */
+float armStroke(float ph, float g, float lace) {
+  float c = fract(ph * 0.15915494 + 0.25) - 0.5;
+  float e = clamp(fwidth(ph) * 0.2, 0.002, 0.03);
+  float solid = 1.0 - smoothstep(0.1 * g - e, 0.1 * g + e, -c + (lace - 0.5) * 0.07);
+  float torn = (1.0 - smoothstep(0.2 * g, 0.23 * g, -c)) * (1.0 - smoothstep(0.36, 0.4, lace));
+  return (1.0 - smoothstep(0.0, e, c)) * max(solid, torn * 0.9) * step(0.02, g);
+}
 float crestFoam(vec2 p, float t, float g, float wob, float lace) {
   float f = 0.0;
   ${[1, 2, 0].map((i, j) => { const w = WAVES[i]; return `f = max(f, crestLine(${waveK(i).toFixed(6)} * (${w[0].toFixed(4)} * p.x + ${w[1].toFixed(4)} * p.y) - ${waveW(i).toFixed(6)} * t + wob * ${(1 - j * 0.3).toFixed(2)}, ${j === 2 ? 'max(g * 1.6 - 1.0, 0.0)' : j === 1 ? 'g * 0.9' : 'g'}, lace));`; }).join('\n  ')}
@@ -274,7 +282,10 @@ export class Water {
           // storm and maelstrom darken the water
           float stormK = uStorm.w * (1.0 - smoothstep(uStorm.z * 0.6, uStorm.z * 1.1, length(vWPos.xz - uStorm.xy)));
           float maelK = 1.0 - smoothstep(${MAELSTROM.rWall.toFixed(1)}, ${(MAELSTROM.rOuter * 1.2).toFixed(1)}, mr);
-          base = mix(base, vec3(0.03, 0.15, 0.25), max(stormK * 0.6, maelK * 0.7));
+          ${lk(/* glsl */ `// the Maelstrom's bowl is one gradient that follows it down: deep blue at the rim, lit turquoise at the throat
+          base = mix(base, vec3(0.03, 0.15, 0.25), stormK * 0.6);
+          base = mix(base, mix(vec3(0.02, 0.17, 0.46), vec3(0.1, 0.74, 0.8), pow(maelK, 2.6)), smoothstep(0.0, 0.3, maelK));`,
+          /* glsl */ `base = mix(base, vec3(0.03, 0.15, 0.25), max(stormK * 0.6, maelK * 0.7));`)}
 
           // facet shading: each face catches the sun a little differently
           float f = dot(N, uSunDir) - uSunDir.y;
@@ -337,7 +348,11 @@ export class Water {
           // maelstrom spiral arms
           float th = atan(mp.y, mp.x);
           float arms = sin(th * 3.0 - log(max(mr, 1.0)) * 9.0 + uSeaTime * 1.4);
-          float mael = maelK * smoothstep(0.35, 0.8, arms + (n1 - 0.5) * 1.2) * (0.5 + 0.5 * maelK);
+          ${lk(/* glsl */ `// its arms are strokes of breaking water on three spirals: crisp on the leading side, lace behind, each of its
+          // own width, pointed where it starts out in the open sea and where the throat takes it
+          float maelG = smoothstep(0.02, 0.4, maelK) * smoothstep(1.0, 0.82, maelK) * (1.0 + 0.45 * sin(th * 2.0 + 1.3 + uSeaTime * 0.2));
+          float mael = armStroke(-(th * 3.0 - log(max(mr, 1.0)) * 5.0 + uSeaTime * 1.4) + (n1 - 0.5) * 1.3, maelG, clamp((texture2D(uNoiseTex, vWPos.xz * 0.05 + vec2(uSeaTime * 0.02, 0.0)).g - 0.5) * 2.4 + 0.5, 0.0, 1.0));`,
+          /* glsl */ `float mael = maelK * smoothstep(0.35, 0.8, arms + (n1 - 0.5) * 1.2) * (0.5 + 0.5 * maelK);`)}
           float foam = clamp(max(max(shore, lap * 0.85), max(crest, mael)), 0.0, 1.0);
           vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.75));
           col = mix(col, foamCol, foam);

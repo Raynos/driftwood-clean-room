@@ -200,6 +200,24 @@ Session 2, the cel core and after (the look is anime cel now):
 | 6.5   | leaf materials: wrap, and   | wrap -.25 leaves, -.6        |
 |       | the light step broken into  | blades; dab +-.45 of N.L at  |
 |       | dabs by the shared noise    | .37/m; rim .3 and .2         |
+| 6.7   | `columnMat()` cel: tongues  | lanes cols/7 x 8 round; a    |
+|       | of the shared noise drawn   | cell 22 rows long; cut .40   |
+|       | out along the fall; whole   | at the source to .57 at the  |
+|       | at the source, torn after,  | end, white +.075; foot from  |
+|       | a foot of spray (falls)     | .9; three flat values        |
+| 3.7   | rain (cols over 200): a     | two widths (x.5 and x.19 of  |
+|       | slanted veil, never cut     | the lanes), slant .5, alpha  |
+|       | hard                        | .12 + veil, thinner low down |
+| 6.7   | waterspout: body in three   | 6 ribbons: pitch 1.8-4.3     |
+|       | values by facing; ribbons   | turns, width .026-.12 turn,  |
+|       | of unequal pitch, width and | speed .3-.75; near side only |
+|       | speed, pointed as they die  | (both sides make chevrons)   |
+| 6.7   | Maelstrom: bowl one         | 02..46 blue to 10..80 teal   |
+|       | gradient by radius; arms    | by maelK^2.6; 3 arms, pitch  |
+|       | `armStroke()` on a spiral   | 5 ln r, body .1, lace to .23 |
+| 3.6   | storm palette: bands of one | zenith 0c1a5a, mid 1b3c92,   |
+|       | deep blue; air the horizon  | horizon 3d6cc0; haze x1.9    |
+|       | colour, a little thicker    | (was x3.4, slate)            |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

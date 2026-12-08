@@ -14,6 +14,8 @@ import { toonMaterial } from './toon';
 import { PT } from './vfx';
 import { Wake } from './wake';
 import { columnMat } from './worldFx';
+import { LOOK_NEW } from './look';
+import { noiseTex } from './noiseTex';
 
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const SPOUT_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -28,6 +30,41 @@ const SPOUT_FRAG = /* glsl */ `varying vec2 vUv; uniform float uT; uniform float
     c *= 0.72 + 0.28 * vUv.y;
     float edge = smoothstep(0.0, 0.03, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
     gl_FragColor = vec4(c, (0.86 + foam * 0.14) * edge * uAlpha);
+    #include <colorspace_fragment>
+  }`;
+/**
+ * The cel look's waterspout (docs/LOOK.md, storms): a body of blue water in three flat values by how it
+ * faces the lens, wound with ribbons of white water. The ribbons are unequal: each has its own pitch,
+ * width and speed, is thrown up from the foot, tapers to a point as it climbs and is torn along its
+ * edges by the shared noise. No steps, no lattice. The foot is a torn skirt of spray.
+ */
+const SPOUT_VERT_CEL = /* glsl */ `varying vec2 vUv; varying float vFace;
+  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFace = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * mv; }`;
+const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; uniform float uT; uniform float uAlpha; uniform sampler2D uNoiseTex;
+  float ribbon(float pitch, float w, float speed, float ph, float n) {
+    // across the ribbon (in turns), and along its own life: born at the foot, pointed where it dies
+    float x = fract(vUv.x + vUv.y * pitch - uT * speed + ph) - 0.5;
+    float l = fract(vUv.y * 0.9 - uT * speed * 0.6 + ph * 3.7);
+    float taper = smoothstep(0.0, 0.1, l) * pow(1.0 - l, 0.8);
+    float e = clamp(fwidth(vUv.x) * 1.5 + fwidth(vUv.y) * pitch, 0.002, 0.03);
+    return 1.0 - smoothstep(-e, e, abs(x) - w * taper * (0.55 + 0.9 * n));
+  }
+  void main(){
+    float n = texture2D(uNoiseTex, vec2(vUv.x * 3.0 + vUv.y * 2.0, vUv.y * 5.0 - uT * 0.5)).r;
+    float n2 = texture2D(uNoiseTex, vec2(vUv.x * 2.0 - vUv.y, vUv.y * 2.3 - uT * 0.3)).g;
+    float foam = max(max(ribbon(2.6, 0.085, 0.42, 0.0, n), ribbon(3.4, 0.045, 0.6, 0.31, n2)), max(ribbon(1.8, 0.12, 0.3, 0.63, n), ribbon(4.3, 0.026, 0.75, 0.84, n2)));
+    foam = max(foam, max(ribbon(2.2, 0.06, 0.5, 0.47, n2), ribbon(3.0, 0.03, 0.66, 0.16, n)));
+    // the light water that follows each ribbon, a wider band of the same winding
+    float band = max(ribbon(2.6, 0.15, 0.42, 0.04, n2), ribbon(1.8, 0.19, 0.3, 0.68, n2));
+    float face = vFace + (n - 0.5) * 0.25;
+    vec3 c = mix(vec3(0.05, 0.17, 0.56), vec3(0.11, 0.33, 0.8), smoothstep(0.3, 0.36, face));
+    c = mix(c, vec3(0.3, 0.58, 0.95), max(smoothstep(0.8, 0.86, face) * 0.6, band * 0.8));
+    c *= 0.8 + 0.2 * vUv.y;
+    float skirt = smoothstep(0.075, 0.03, vUv.y - (n2 - 0.5) * 0.09);
+    foam = max(foam, skirt);
+    c = mix(c, vec3(0.95, 0.98, 1.0), foam);
+    float edge = smoothstep(0.0, 0.015, vUv.y) * smoothstep(1.0, 0.93, vUv.y);
+    gl_FragColor = vec4(c, (0.9 + foam * 0.1) * edge * uAlpha);
     #include <colorspace_fragment>
   }`;
 const CLOUD_Y = 104;
@@ -100,9 +137,10 @@ export class SetpieceFx {
     this.rain.renderOrder = 12; this.rain.visible = false; this.rain.frustumCulled = false;
     scene.add(this.rain);
     for (let i = 0; i < 4; i++) {
-      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uAlpha: { value: 1 } }, vertexShader: SPOUT_VERT, fragmentShader: SPOUT_FRAG });
-      // a funnel with a lazy S in it, so it reads as a twister, not a pipe
-      const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 18, true);
+      // the cel look draws the near side only: the far side's ribbons wind the other way, and the two together are chevrons
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: LOOK_NEW ? THREE.FrontSide : THREE.DoubleSide, uniforms: { uT: { value: 0 }, uAlpha: { value: 1 }, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } }, vertexShader: LOOK_NEW ? SPOUT_VERT_CEL : SPOUT_VERT, fragmentShader: LOOK_NEW ? SPOUT_FRAG_CEL : SPOUT_FRAG });
+      // a funnel with a lazy S in it, so it reads as a twister, not a pipe (round under the cel look, ten-sided before)
+      const geo = new THREE.CylinderGeometry(1, 1, 1, LOOK_NEW ? 24 : 10, LOOK_NEW ? 24 : 18, true);
       const p = geo.getAttribute('position') as THREE.BufferAttribute;
       for (let k = 0; k < p.count; k++) { const y = p.getY(k) + 0.5, r = 0.5 + 1.6 * Math.pow(y, 2.2); p.setXYZ(k, p.getX(k) * r + Math.sin(y * 4.2) * 0.9 * y * (1 - y * 0.5), y, p.getZ(k) * r + Math.cos(y * 3.1 + 1) * 0.6 * y * (1 - y * 0.5)); }
       const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 13; mesh.visible = false; mesh.frustumCulled = false;

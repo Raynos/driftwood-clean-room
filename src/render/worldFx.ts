@@ -5,6 +5,8 @@ import { CEIL, MAELSTROM } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import { DEEP_FALLS } from './sitesDeep';
 import { PT, type Vfx } from './vfx';
+import { LOOK_NEW } from './look';
+import { noiseTex } from './noiseTex';
 
 const COLUMN_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vW;
   void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -25,10 +27,49 @@ const COLUMN_FRAG = /* glsl */ `varying vec2 vUv; varying vec3 vW;
     #include <colorspace_fragment>
   }`;
 
+/**
+ * The cel look's moving water on a tube (docs/LOOK.md, falls and risers): no lattice. Tongues of light
+ * water and white, long and tapered, cut from the shared noise drawn out along the fall, in three flat
+ * values. They have a cause and a decay: the sheet is whole where it starts (a fall's lip, a riser's
+ * foot), tears into tongues as it travels, and a fall ends in a ragged white foot of spray. Many columns
+ * (uCols over 200) is rain: a soft slanted veil of streaks of two widths, never cut hard.
+ */
+const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW;
+  uniform float uT; uniform float uDir; uniform float uLen; uniform vec3 uA; uniform vec3 uB; uniform float uAlpha; uniform float uCols;
+  uniform sampler2D uNoiseTex;
+  void main(){
+    float p = uDir < 0.0 ? 1.0 - vUv.y : vUv.y;
+    float k = max(1.0, floor(uCols / 7.0 + 0.5));
+    float run = uDir * uT;
+    float edge = smoothstep(0.0, 0.05, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
+    if (uCols > 200.0) {
+      float slant = vUv.y * 0.5;
+      float r1 = texture2D(uNoiseTex, vec2((vUv.x * k + slant) * 0.5, vUv.y * uLen * 0.11 - run * 0.03)).r;
+      float r2 = texture2D(uNoiseTex, vec2(vUv.x * k * 0.19 + slant * 0.4 + 0.3, vUv.y * uLen * 0.05 - run * 0.017)).g;
+      float veil = smoothstep(0.5, 0.72, r1) * 0.7 + smoothstep(0.46, 0.7, r2) * 0.55;
+      gl_FragColor = vec4(mix(uA, uB, veil), (0.12 + veil) * edge * uAlpha * (0.45 + 0.55 * vUv.y));
+      #include <colorspace_fragment>
+      return;
+    }
+    float n1 = texture2D(uNoiseTex, vec2(vUv.x * k, vUv.y * uLen / 22.0 - run * 0.045)).r;
+    float n2 = texture2D(uNoiseTex, vec2(vUv.x * k * 2.0 + 0.37, vUv.y * uLen / 13.0 - run * 0.077)).g;
+    float e = clamp(fwidth(n1) * 1.3, 0.004, 0.05);
+    float th = mix(0.4, 0.57, p);
+    float light = smoothstep(th - e, th + e, n1);
+    float white = max(smoothstep(th + 0.075 - e, th + 0.075 + e, n1), smoothstep(0.6 - e, 0.6 + e, n2) * (1.0 - 0.6 * p));
+    // a fall's foot: spray, its top edge torn
+    float foot = uDir < 0.0 ? smoothstep(0.9, 0.94, p + (n2 - 0.5) * 0.22) : 0.0;
+    white = max(white, foot);
+    vec3 c = mix(mix(uA, mix(uA, uB, 0.55), light), uB, white);
+    float a = (0.36 * (1.0 - 0.45 * p) + light * 0.22 + white * 0.42) * edge * uAlpha;
+    gl_FragColor = vec4(c, a);
+    #include <colorspace_fragment>
+  }`;
+
 export function columnMat(a: number, b: number, len: number, dir: number, cols: number, alpha: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COLUMN_VERT, fragmentShader: COLUMN_FRAG,
-    uniforms: { uT: { value: 0 }, uDir: { value: dir }, uLen: { value: len }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uAlpha: { value: alpha }, uCols: { value: cols } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COLUMN_VERT, fragmentShader: LOOK_NEW ? COLUMN_CEL : COLUMN_FRAG,
+    uniforms: { uT: { value: 0 }, uDir: { value: dir }, uLen: { value: len }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uAlpha: { value: alpha }, uCols: { value: cols }, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } },
   });
 }
 

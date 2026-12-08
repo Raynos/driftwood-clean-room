@@ -433,6 +433,20 @@ export class Sky {
       U.uFogSun.value.lerp(U.uFogColor.value, st * 0.8);
       U.uFogDensity.value *= 1 + st * 2.4;
       U.uShadowK.value *= 1 - st * 0.5;
+      if (LOOK_NEW) {
+        // §3.6: a storm is depth in bands of one deep blue, not a grey wash: the sky dark overhead and brighter at
+        // the horizon, the air the horizon's own colour and only a little thicker, so the near sea stays dark and
+        // saturated and the far sea lifts to the sky
+        const dl = 0.5 + 0.5 * dayAmt;
+        SKY_U.uZenith.value.lerp(ca.set(0x0c1a5a).multiplyScalar(dl), st * 0.85);
+        SKY_U.uMid.value.lerp(ca.set(0x1b3c92).multiplyScalar(dl), st * 0.85);
+        SKY_U.uHorizon.value.lerp(ca.set(0x3d6cc0).multiplyScalar(dl), st * 0.8);
+        SKY_U.uCloudLit.value.lerp(ca.set(0x9ab0ea).multiplyScalar(dl), st * 0.6);
+        SKY_U.uCloudShade.value.lerp(ca.set(0x2a3c8c).multiplyScalar(dl), st * 0.6);
+        U.uFogColor.value.copy(SKY_U.uHorizon.value).lerp(SKY_U.uMid.value, 0.3);
+        U.uFogSun.value.copy(U.uFogColor.value);
+        U.uFogDensity.value *= (1 + st * 0.9) / (1 + st * 2.4);
+      }
     }
 
     // sky objects follow the camera
