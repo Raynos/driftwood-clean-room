@@ -648,9 +648,6 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | 50 degrees: turf shoulders  | (was .6 to .7)               |
 | 5.13  | no terrain shelf where lane | `K3_ISLE`: driftwood, port,  |
 |       | K3's cliff modules stand    | lighthouse, faces ny < .64   |
-| 10.1  | no black specks under MSAA: | `CEL_SUM`: pow(max(albedo,   |
-|       | a colour run past its edge  | 0), 1.18); isolated dark px  |
-|       | is clamped before pow()     | 87 to 6 at Port (desktop)    |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
@@ -818,8 +815,8 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | lineup view `top` (60 deg   | `--views top`; cin `lift`    |
 | tool  | up, yaw -30); cin `lift`    | .33 for a grounded flyer     |
 | 4c    | `beast.ts` `beast()`: skink | two looks in `BEASTS`; near  |
-| beast | (moss mound, ferns, a       | 7.2k / 9.3k tris, phone      |
-|       | mushroom, cream jaw, blue   | 4.7k / 5.6k drawn; old       |
+| beast | (moss mound, ferns, a       | 7.8k / 9.5k tris, phone      |
+|       | mushroom, cream jaw, blue   | 5.1k / 5.8k drawn; old       |
 |       | tongue) and hound (skull    | bones (the hound's head      |
 |       | mask, 5 ribs a side,        | bone is .2 higher, on its    |
 |       | vertebrae, tall ears)       | neck); leg x .32 / .17       |
@@ -827,8 +824,24 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | beast | body swaying, head hanging  | 2.6 rad/s, head roll .4 at   |
 |       | and rolling; the howl       | 4.4; howl head -1.0 rad;     |
 |       | (`cast`); the charge        | charge head +.4              |
+| 4c    | beast legs bent in the rest | hound: stifle +.13, hock     |
+| beast | shape (one bone each)       | -.13 at y .3; skink: elbow   |
+|       |                             | and knee .25 out, foot .3    |
 | 4c    | lineup: `Creature.faceY`;   | the face view looks at that  |
-| tool  | `--rare`                    | height; the rare of each     |
+| tool  | `--rare`                    | height; `--rare` shoots the  |
+|       |                             | rare of each creature        |
+| 4c    | `plant.ts` `plant()`: the   | one look in `PLANTS` (vine;  |
+| plant | Snapvine (dome and bowl of  | the Greatmaw keeps the old   |
+|       | a head, 17 teeth, eyes on   | body); near 8.3k tris, phone |
+|       | its lip, thorned stalk,     | 5.4k drawn; old bones plus   |
+|       | bulb, 8 leaves, 8 roots,    | wL1-2, wR1-2, `cup`, `ring`  |
+|       | two whips)                  |                              |
+| 4c    | the tangle (`cast`): roots  | ring up .5, wide 1.15, shut  |
+| plant | rear open, then the ring    | to .4 in .4 of the strike;   |
+|       | shuts and the whips slam    | whips lift .75 then -1.0     |
+| 4c    | `sp` 'duck': the stalk      | stalk y .28, head .62, leaf  |
+| plant | drawn into the bulb, leaves | tips in to .5 and up .5; in  |
+|       | closed round the head       | or out in .29 s              |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

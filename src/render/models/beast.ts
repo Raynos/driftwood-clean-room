@@ -85,18 +85,27 @@ export function beast(lookKey: string, rare: boolean): Creature {
       // ---- four legs, a bone each
       for (const [n, sx, sz] of [['FL', 1, 1], ['FR', -1, 1], ['BL', 1, -1], ['BR', -1, -1]] as const) {
         const LB = rb.boneIndex('l' + n), x = L.legX * sx, z = legZ * sz, top = BY - 0.04;
+        const hip: Skin = (p, o) => { o.a = LB; o.b = BODY; o.w = sstep(top + 0.07, top - 0.07, p.y); };
         if (hound) {
-          const fx = x + sx * 0.01, fz = z + 0.03;
-          S.ball([x, top - 0.12, z - sz * 0.02], [0.075, 0.22, 0.115], S.n(9, 6), S.n(7, 4), { col: L.a, skin: (p, o) => { o.a = LB; o.b = BODY; o.w = sstep(top + 0.06, top - 0.06, p.y); } });
-          S.tube([V(x, top - 0.26, z - sz * 0.02), V(x, top - legLen * 0.62, z - 0.05), V(fx, 0.07, fz - 0.03)], (t) => lerp(0.05, 0.034, t), 7, S.n(8, 4), { col: mix(L.a, L.b, 0.5), skin: LB });
+          // one bone swings a bent limb: behind, a haunch down to the stifle, back to a sprung hock, a long cannon
+          // forward to the paw; in front, the elbow back under the shoulder, a straight forearm, a pastern
+          const fx = x + sx * 0.012, hind = sz < 0, fz = hind ? z - 0.02 : z + 0.04;
+          const pts = hind ? [V(x, top + 0.02, z + 0.02), V(x, top - 0.25, z + 0.13), V(x, 0.3, z - 0.13), V(fx, 0.075, fz - 0.02)] : [V(x, top + 0.02, z - 0.01), V(x, top - 0.24, z - 0.075), V(fx, 0.2, z + 0.03), V(fx, 0.075, fz - 0.035)];
+          S.ball([x, top - 0.1, z + (hind ? 0.06 : -0.03)], hind ? [0.08, 0.2, 0.15] : [0.075, 0.2, 0.11], S.n(9, 6), S.n(7, 4), { col: L.a, skin: hip });
+          S.tube(pts, (t) => [lerp(0.062, 0.032, sstep(0.1, 0.7, t)), lerp(hind ? 0.09 : 0.07, 0.036, sstep(0.1, 0.6, t))], q > 0.7 ? 7 : 5, S.n(12, 6), { col: (_p, _u, v) => mix(L.a, L.b, sstep(0.2, 0.8, v)), skin: hip });
+          if (!hull) S.ball([pts[2].x, pts[2].y, pts[2].z - (hind ? 0.015 : 0)], hind ? [0.04, 0.05, 0.05] : [0.038, 0.04, 0.04], 6, 4, { col: hind ? L.bone : mix(L.a, L.b, 0.6), skin: LB });
           S.ball([fx, 0.045, fz + 0.03], [0.062, 0.045, 0.095], 8, 5, { col: L.b, skin: LB });
           if (small) for (const k of [-1, 0, 1]) cone(V(fx + k * 0.04, 0.03, fz + 0.1 - Math.abs(k) * 0.015), V(k * 0.25, -0.25, 1), 0.07, 0.02, L.bone, LB);
         } else {
-          const fx = x + sx * 0.2, fz = z + 0.07;
-          S.ball([x + sx * 0.03, top - 0.03, z], [0.12, 0.14, 0.14], S.n(9, 6), S.n(7, 4), { col: L.a, skin: (p, o) => { o.a = LB; o.b = BODY; o.w = sstep(top + 0.08, top - 0.08, p.y); } });
-          S.tube([V(x + sx * 0.05, top - 0.08, z), V(fx - sx * 0.02, 0.14, fz - 0.03), V(fx, 0.05, fz)], (t) => lerp(0.085, 0.07, t), 7, S.n(6, 4), { col: mix(L.a, L.b, 0.4), skin: LB });
-          S.ball([fx, 0.04, fz + 0.04], [0.095, 0.04, 0.12], 8, 5, { col: L.a, skin: LB });
-          if (small) for (const k of [-1.5, -0.5, 0.5, 1.5]) cone(V(fx + k * 0.045, 0.03, fz + 0.13 - Math.abs(k) * 0.012), V(k * 0.22 + sx * 0.15, -0.2, 1), 0.06, 0.02, L.bone, LB);
+          // a lizard's sprawl: the upper limb out from the body to an elbow (turned back) or a knee (turned forward)
+          // as high as the shoulder, then down to a broad foot turned out
+          const hind = sz < 0, ex = x + sx * 0.25, ez = z + (hind ? 0.12 : -0.09), fx = x + sx * 0.3, fz = z + (hind ? -0.03 : 0.1), out = sx * (hind ? 0.75 : 0.45);
+          S.ball([x + sx * 0.04, top - 0.01, z], [0.14, 0.13, 0.15], S.n(9, 6), S.n(7, 4), { col: L.a, skin: hip });
+          S.tube([V(x + sx * 0.02, top - 0.02, z), V(ex, top + 0.01, ez), V(fx - sx * 0.01, 0.16, fz - 0.01), V(fx, 0.05, fz)], (t) => lerp(0.1, 0.066, sstep(0.2, 0.9, t)), 7, S.n(10, 5), { col: (_p, _u, v) => mix(L.a, L.b, sstep(0.3, 0.9, v) * 0.5), skin: (p, o) => { o.a = LB; o.b = BODY; o.w = sstep(x * sx + 0.02, x * sx + 0.14, p.x * sx); } });
+          if (!hull) S.ball([ex, top + 0.015, ez], 0.085, 7, 4, { col: mix(L.a, L.b, 0.25), skin: LB });
+          const fm = M(fx, 0.04, fz, 0, out, 0);
+          S.ball([0, 0, 0.05], [0.1, 0.04, 0.13], 8, 5, { col: L.a, skin: LB, m: fm });
+          if (small) for (const k of [-1.5, -0.5, 0.5, 1.5]) { const c = V(k * 0.048, -0.01, 0.15 - Math.abs(k) * 0.012).applyMatrix4(fm), dir = V(k * 0.25, -0.2, 1).transformDirection(fm); cone(c, dir, 0.065, 0.021, L.bone, LB); }
         }
       }
 

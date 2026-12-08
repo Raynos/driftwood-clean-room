@@ -12,6 +12,7 @@ import { blob, jelly } from './jelly';
 import { FISH as SCULPTED_FISH, fish } from './fish';
 import { FLYERS as SCULPTED_FLYERS, flyer } from './flyer';
 import { BEASTS as SCULPTED_BEASTS, beast } from './beast';
+import { PLANTS as SCULPTED_PLANTS, plant } from './plant';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -451,7 +452,7 @@ function jellyOld(lookKey: string, rare: boolean): Creature {
 // =====================================================================================
 // plant
 // =====================================================================================
-function plant(lookKey: string, rare: boolean): Creature {
+function plantOld(lookKey: string, rare: boolean): Creature {
   const big = lookKey === 'greatmaw';
   const K = big ? 1.75 : 1;
   const P = rare ? { stalk: 0x3a9a8a, head: 0x9a5aff, in: 0xffd24a, leaf: 0x5fd8b0 } : big ? { stalk: 0x3a7a3a, head: 0x8a2a5a, in: 0xffb23a, leaf: 0x2f8a4a } : { stalk: 0x4a9a3a, head: 0xd9483a, in: 0xffe08a, leaf: 0x5fc84a };
@@ -576,7 +577,7 @@ export function makeCreature(archetype: string, look: string, rare: boolean): Cr
     // (the two fish bosses keep their old bodies until the boss pass)
     case 'fish': return LOOK_NEW && SCULPTED_FISH[look] ? fish(look, rare) : fishOld(look, rare);
     case 'jelly': return LOOK_NEW ? jelly(look, rare) : jellyOld(look, rare);
-    case 'plant': return plant(look, rare);
+    case 'plant': return LOOK_NEW && SCULPTED_PLANTS[look] ? plant(look, rare) : plantOld(look, rare);
     case 'beast': return LOOK_NEW && SCULPTED_BEASTS[look] ? beast(look, rare) : beastOld(look, rare);
     default: return null;
   }

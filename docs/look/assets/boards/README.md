@@ -30,3 +30,10 @@ the checks in the game itself, and what is still open.
 | Lantern Moth    | none                       | all: needs a Dry Deep      |
 |                 |                            | spawn (a camp spawn did    |
 |                 |                            | not show)                  |
+| Mossback Skink  | none                       | dazed pose on real ground, |
+|                 |                            | the sprawl while walking   |
+| Bone Hound      | none                       | dazed pose, the charge at  |
+|                 |                            | speed, the howl            |
+| Snapvine        | none                       | all: the tangle beside the |
+|                 |                            | ring drawn at the hero,    |
+|                 |                            | the duck, the wilt         |
