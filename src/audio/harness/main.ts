@@ -4,7 +4,10 @@
 
 import type { AmbienceParams, MusicState } from '../../sim/api';
 import { BED_NAMES, LOOP_IDS } from '../ambience';
-import { Engine } from '../engine';
+import { Res } from '../dsp';
+import { Engine, MASTER_LEVEL, MUSIC_LEVEL } from '../engine';
+import { Music } from '../music';
+import { MUSIC_CEILING, REGION_BEDS, REGION_IDS, REGION_MODES, type RegionBed, type RegionId, type RegionMode } from '../regions';
 import { ALL_SOUNDS, type SoundName } from '../sfx';
 import { createAudio } from '../index';
 
@@ -183,6 +186,112 @@ export async function sceneStats(dur = 8): Promise<Stats[]> {
   return [analyse(a.buf, 'scene:bg', 'check', a.ms), analyse(b.buf, 'scene:bg+combat', 'check', b.ms)];
 }
 
+// ---- music by place
+
+const MODE_STATE: Record<RegionMode, MusicState> = { day: 'explore_day', night: 'explore_night', under: 'underwater', combat: 'combat', boss: 'boss' };
+
+/** one region's arrangement in one mode, music only (no beds), for loudness balancing */
+export async function regionStats(region: RegionId, mode: RegionMode, dur = 12): Promise<Stats> {
+  const { buf, ms } = await render(dur, (e) => {
+    e.music.setRegion(region);
+    e.setMusic(MODE_STATE[mode], true);
+    e.pump(PRE + dur);
+  });
+  return analyse(buf, `${region}/${mode}`, 'music', ms);
+}
+
+export async function regionBedStats(bed: RegionBed, dur = 8): Promise<Stats> {
+  const { buf, ms } = await render(dur, (e) => {
+    e.amb.setRegion({ [bed]: 1 }, true);
+    e.pump(PRE + dur);
+  });
+  return analyse(buf, `bed:${bed}`, 'bed', ms);
+}
+
+type Driver = { region(r: RegionId): void; music(s: MusicState): void };
+type Act = (m: Driver) => void;
+export interface FadeRow { id: string; peakDb: number; rawPeakDb: number; clip: boolean }
+
+/**
+ * Render a script of region / state changes twice, offline: through the whole engine (music,
+ * region beds and a light game bed, then compressor, limiter and soft clip), and as the raw
+ * music sum arriving at the compressor (music bus x master, no dynamics), and report the
+ * peak in each window.
+ */
+async function script(acts: [number, Act][], windows: [string, number, number][], dur: number): Promise<FadeRow[]> {
+  const run = async (raw: boolean) => {
+    const ctx = new OfflineAudioContext(2, Math.floor(SR * dur), SR);
+    let drive: Driver & { tick(): void };
+    if (raw) {
+      const out = ctx.createGain();
+      out.gain.value = MUSIC_LEVEL * MASTER_LEVEL;
+      out.connect(ctx.destination);
+      const m = new Music(ctx, new Res(ctx), out, ctx.createGain());
+      drive = { region: (r) => m.setRegion(r), music: (s) => m.set(s), tick: () => m.pump(ctx.currentTime + 0.35) };
+    } else {
+      const e = new Engine(ctx);
+      e.setAmbience({ wind: 0.4, surf: 0.3 }, true);
+      drive = { region: (r) => e.setRegion(r), music: (s) => e.setMusic(s), tick: () => e.step(0.25) };
+    }
+    // one suspend per render quantum: merge the script with the scheduler ticks
+    const q = (t: number) => (Math.round((t * SR) / 128) * 128) / SR;
+    const at = new Map<number, (() => void)[]>();
+    const add = (t: number, f: () => void) => {
+      const k = q(t);
+      at.set(k, [...(at.get(k) ?? []), f]);
+    };
+    for (const [t, a] of acts) add(t, () => a(drive));
+    for (let t = 0.25; t < dur - 0.3; t += 0.25) add(t, () => drive.tick());
+    for (const [t, fs] of at) {
+      ctx.suspend(t).then(() => {
+        for (const f of fs) f();
+        ctx.resume();
+      });
+    }
+    const buf = await ctx.startRendering();
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    return windows.map(([id, a, b]) => {
+      let peak = 0;
+      for (let i = Math.floor(a * SR); i < Math.min(L.length, Math.floor(b * SR)); i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+      return { id, peak };
+    });
+  };
+  const full = await run(false);
+  const raw = await run(true);
+  return full.map((f, i) => ({ id: f.id, peakDb: db(f.peak), rawPeakDb: db(raw[i].peak), clip: f.peak >= 1 || raw[i].peak >= 1 }));
+}
+
+/** every region into the next (crossfade), a fight and a boss on top, calm again; then a burst of rapid changes */
+export async function crossfadeChecks(): Promise<FadeRow[]> {
+  const rows: FadeRow[] = [];
+  for (let i = 0; i < REGION_IDS.length; i++) {
+    const a = REGION_IDS[i], b = REGION_IDS[(i + 1) % REGION_IDS.length];
+    const acts: [number, Act][] = [
+      [0.05, (m) => { m.region(a); m.music('explore_day'); }],
+      [4, (m) => m.region(b)],
+      [9, (m) => m.music('combat')],
+      [13, (m) => m.music('boss')],
+      [17, (m) => m.music('explore_day')],
+    ];
+    rows.push(...(await script(acts, [[`${a} to ${b}`, 4, 9], [`${b} +combat`, 9, 13], [`${b} +boss`, 13, 17], [`${b} calm`, 17, 21]], 21)));
+  }
+  // the worst case: changes faster than any fade completes
+  const burst: [number, Act][] = [
+    [0.05, (m) => { m.region('ember'); m.music('explore_day'); }],
+    [3, (m) => m.music('combat')], [3.6, (m) => m.region('storm')], [4.1, (m) => m.music('boss')],
+    [4.5, (m) => m.region('throne')], [5, (m) => m.music('combat')], [5.4, (m) => m.region('port')],
+    [5.8, (m) => m.music('explore_night')], [6.2, (m) => m.music('finale')], [7, (m) => m.music('victory')],
+  ];
+  rows.push(...(await script(burst, [['rapid burst', 3, 14]], 14)));
+  return rows;
+}
+
+export function fadeTable(rows: FadeRow[]): string {
+  const lines = ['window                  out dBFS  raw dBFS'];
+  for (const r of rows) lines.push(`${r.id.padEnd(23)} ${r.peakDb.toFixed(1).padStart(8)}  ${r.rawPeakDb.toFixed(1).padStart(8)}${r.clip ? '  CLIP' : ''}`);
+  return lines.join('\n');
+}
+
 const MUSIC_STATES: MusicState[] = ['title', 'explore_day', 'explore_night', 'sail', 'underwater', 'deep', 'town', 'combat', 'boss', 'finale', 'victory'];
 
 export function table(rows: Stats[]): string {
@@ -262,7 +371,10 @@ export async function timeline(changes: [number, MusicState][], dur: number) {
   return { perSec, states, osc };
 }
 
-(window as unknown as { __h: unknown }).__h = { sfxStats, bedStats, loopStats, musicStats, sceneStats, timeline, table, Engine };
+(window as unknown as { __h: unknown }).__h = {
+  sfxStats, bedStats, loopStats, musicStats, sceneStats, timeline, table, Engine,
+  regionStats, regionBedStats, crossfadeChecks, fadeTable, REGION_IDS, REGION_MODES, REGION_BEDS, MUSIC_CEILING,
+};
 
 // ---- live listening, for a human with headphones
 const live = createAudio();

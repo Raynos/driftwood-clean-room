@@ -166,7 +166,11 @@ export function bindAudio(audio: AudioApi, bus: Bus, opts: BindOpts = {}): () =>
   on('collect', () => auto('collect'));
   on('dialog:open', () => auto('ui_open'));
   on('dialog:close', () => auto('ui_close'));
+  // ---- music by place: the audio module follows the player from region to region
+  const where = audio as Partial<{ setPlace(id: string): void; setLayer(l: string): void }>;
+  on('place:enter', (e) => where.setPlace?.(e.id));
   on('layer:change', (e) => {
+    where.setLayer?.(e.to);
     if (e.from === 'sea' && e.to === 'deep') auto('surface');
     else if (e.from === 'deep' && e.to === 'sea') auto('dive');
   });

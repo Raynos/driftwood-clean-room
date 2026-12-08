@@ -10,7 +10,9 @@
 // volume calls made before unlock are remembered and applied when it happens.
 
 import type { AmbienceParams, AudioApi, MusicState } from '../sim/api';
+import type { Layer } from '../world/layout';
 import { Engine, type SfxOpts } from './engine';
+import { type RegionId, regionOf } from './regions';
 import type { SoundName } from './sfx';
 
 export type { SoundName } from './sfx';
@@ -27,6 +29,12 @@ export interface DriftwoodAudio extends AudioApi {
   readonly engine: Engine | null;
   /** the current music state (as last requested) */
   readonly musicState: MusicState;
+  /** the region whose theme and bed are playing (tracked from place and layer events) */
+  readonly region: RegionId | null;
+  /** the sim entered a place ('place:enter'; bindAudio calls this) */
+  setPlace(id: string): void;
+  /** the player changed layer ('layer:change'; bindAudio calls this) */
+  setLayer(layer: Layer): void;
 }
 
 type AC = typeof AudioContext;
@@ -56,6 +64,20 @@ export function createAudio(): DriftwoodAudio {
   let listener: [number, number, number, number] = [0, 0, 0, 0];
   let fallback: ReturnType<typeof setInterval> | null = null;
   let lastStep = 0;
+  let place: string | null = null;
+  let layer: Layer | null = null;
+  let region: RegionId | null = null;
+  let heard = false;
+
+  /** work out the region from everything known; tell the engine when it changes */
+  const refresh = () => {
+    // nothing known yet (title screen, loading): no region
+    if (!place && !heard) return;
+    const r = regionOf({ place, layer, state: musicState, storm: amb.storm ?? 0, pos: heard ? { x: listener[0], z: listener[2] } : null });
+    if (r === region) return;
+    region = r;
+    eng?.setRegion(r);
+  };
 
   const resume = () => {
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
@@ -83,6 +105,19 @@ export function createAudio(): DriftwoodAudio {
     },
     get musicState() {
       return musicState;
+    },
+    get region() {
+      return region;
+    },
+
+    setPlace(id) {
+      place = id;
+      refresh();
+    },
+
+    setLayer(l) {
+      layer = l;
+      refresh();
     },
 
     unlock(): Promise<void> {
@@ -113,6 +148,7 @@ export function createAudio(): DriftwoodAudio {
       eng.setListener(...listener);
       if (verb) eng.setReverb(verb);
       if (Object.keys(amb).length) eng.setAmbience(amb, true);
+      if (region) eng.setRegion(region, true);
       if (musicState !== 'silence') eng.setMusic(musicState);
       for (const [id, i] of loops) eng.loop(id, true, i ?? undefined);
       attachLifecycle();
@@ -127,6 +163,7 @@ export function createAudio(): DriftwoodAudio {
 
     setListener(x, y, z, yaw) {
       listener = [x, y, z, yaw];
+      heard = true;
       eng?.setListener(x, y, z, yaw);
     },
 
@@ -137,12 +174,15 @@ export function createAudio(): DriftwoodAudio {
 
     music(state) {
       musicState = state;
+      // the region first, so the new state starts in the right voicing
+      refresh();
       eng?.setMusic(state);
     },
 
     ambience(p) {
       Object.assign(amb, p);
       eng?.setAmbience(p);
+      refresh();
     },
 
     loop(id, on, intensity) {
@@ -178,3 +218,4 @@ export function createAudio(): DriftwoodAudio {
 
 export { Engine } from './engine';
 export { bindAudio } from './bindings';
+export { regionOf, REGIONS, type RegionId } from './regions';

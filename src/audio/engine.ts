@@ -10,6 +10,7 @@ import type { AmbienceParams, MusicState } from '../sim/api';
 import { Ambience, Loops } from './ambience';
 import { type Ctx, Res, type Voice } from './dsp';
 import { Music } from './music';
+import { type RegionId, regionBedLevels } from './regions';
 import { ALL_SOUNDS, type SoundName } from './sfx';
 
 export const MAX_VOICES = 24;
@@ -23,8 +24,8 @@ export interface SfxOpts { x?: number; y?: number; z?: number; vol?: number; pit
 interface ActiveVoice { name: SoundName; t0: number; end: number; out: GainNode; tail: AudioNode[]; level: number }
 
 /** mix levels of the three buses before the user volume */
-const MASTER_LEVEL = 0.75;
-const MUSIC_LEVEL = 0.5;
+export const MASTER_LEVEL = 0.75;
+export const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 1.0;
 const AMB_LEVEL = 0.55;
 
@@ -246,8 +247,22 @@ export class Engine {
     this.updateVerb();
   }
 
+  /** the region the listener is in: its theme (crossfading if it changes) and its ambience bed */
+  region: RegionId | null = null;
+  setRegion(region: RegionId | null, instant = false) {
+    this.region = region;
+    this.music.setRegion(region, this.amb.target.night >= 0.5);
+    this.amb.setRegion(regionBedLevels(region, this.amb.target), instant);
+  }
+
   setAmbience(p: Partial<AmbienceParams>, instant = false) {
     this.amb.set(p, instant);
+    // night and diving change how a region sounds
+    if (this.region) {
+      this.amb.setRegion(regionBedLevels(this.region, this.amb.target), instant);
+      const night = this.amb.target.night >= 0.5;
+      if (night !== this.music.night) this.music.setRegion(this.region, night);
+    }
     const u = Math.max(0, Math.min(1, this.amb.target.underwater));
     if (instant || Math.abs(u - this.underwater) > 0.004 || this.amb.target.deep !== this.lastDeep) {
       this.lastDeep = this.amb.target.deep;

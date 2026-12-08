@@ -183,19 +183,19 @@ export interface StateDef {
   thenCalmAfter?: number;
 }
 
-const shift = (evs: NoteEv[], semis: number, stepMul = 1): NoteEv[] =>
+export const shift = (evs: NoteEv[], semis: number, stepMul = 1): NoteEv[] =>
   evs.map((e) => ({ ...e, step: e.step * stepMul, len: e.len * stepMul, midi: e.midi.map((m) => m + semis) }));
 
-const loopBars = (bars: NoteEv[][], semis = 0, stepMul = 1): BarGen => (i) => shift(bars[i % bars.length] ?? [], semis, stepMul);
+export const loopBars = (bars: NoteEv[][], semis = 0, stepMul = 1): BarGen => (i) => shift(bars[i % bars.length] ?? [], semis, stepMul);
 
-const vel = (evs: NoteEv[], k: number): NoteEv[] => evs.map((e) => ({ ...e, vel: Math.min(1, e.vel * k) }));
+export const vel = (evs: NoteEv[], k: number): NoteEv[] => evs.map((e) => ({ ...e, vel: Math.min(1, e.vel * k) }));
 
 /** harmonise a melody a diatonic interval away */
-const harmony = (bars: NoteEv[][], deg: number): NoteEv[][] =>
+export const harmony = (bars: NoteEv[][], deg: number): NoteEv[][] =>
   bars.map((b) => b.map((e) => ({ ...e, midi: e.midi.map((m) => diatonic(m, deg)) })));
 
 /** a strum part: pattern chars per step: 'D' down, 'U' up (softer), 'd' muted down, '.' rest */
-function strum(prog: string[], pattern: string, low: number, n: number, barsPerChord = 1, ring = 2): BarGen {
+export function strum(prog: string[], pattern: string, low: number, n: number, barsPerChord = 1, ring = 2): BarGen {
   const pat = pattern.replace(/ /g, '');
   return (i) => {
     const ch = prog[Math.floor(i / barsPerChord) % prog.length];
@@ -212,7 +212,7 @@ function strum(prog: string[], pattern: string, low: number, n: number, barsPerC
 }
 
 /** arpeggio over chord tones; pattern = space-separated indices or '.', one per step */
-function arpeggio(prog: string[], pattern: string, low: number, len = 2, barsPerChord = 1, v = 0.7): BarGen {
+export function arpeggio(prog: string[], pattern: string, low: number, len = 2, barsPerChord = 1, v = 0.7): BarGen {
   const toks = pattern.trim().split(/\s+/);
   return (i) => {
     const ch = prog[Math.floor(i / barsPerChord) % prog.length];
@@ -227,7 +227,7 @@ function arpeggio(prog: string[], pattern: string, low: number, len = 2, barsPer
 }
 
 /** bass from a pattern of 'R' root, '5' fifth, '3' third, '8' octave, '.' rest, '-' tie */
-function bassline(prog: string[], pattern: string, low: number, barsPerChord = 1, v = 0.8): BarGen {
+export function bassline(prog: string[], pattern: string, low: number, barsPerChord = 1, v = 0.8): BarGen {
   const toks = pattern.trim().split(/\s+/);
   return (i) => {
     const ch = prog[Math.floor(i / barsPerChord) % prog.length];
@@ -247,7 +247,7 @@ function bassline(prog: string[], pattern: string, low: number, barsPerChord = 1
 }
 
 /** sustained chord, one per `barsPerChord`, lasting that long */
-function padChords(prog: string[], low: number, n: number, steps: number, barsPerChord = 1, v = 0.6): BarGen {
+export function padChords(prog: string[], low: number, n: number, steps: number, barsPerChord = 1, v = 0.6): BarGen {
   return (i) => {
     if (i % barsPerChord !== 0) return [];
     const ch = prog[Math.floor(i / barsPerChord) % prog.length];
@@ -255,16 +255,16 @@ function padChords(prog: string[], low: number, n: number, steps: number, barsPe
   };
 }
 
-const drumLoop = (lines: Partial<Record<DrumKey, string>>, steps: number): BarGen => loopBars(parseDrums(lines, steps));
+export const drumLoop = (lines: Partial<Record<DrumKey, string>>, steps: number): BarGen => loopBars(parseDrums(lines, steps));
 
 /** keep only events passing a probability (per bar), deterministic per rnd */
-const sometimes = (p: number, g: BarGen): BarGen => (i, rnd) => (rnd() < p ? g(i, rnd) : []);
-const onlyBars = (pred: (i: number) => boolean, g: BarGen): BarGen => (i, rnd) => (pred(i) ? g(i, rnd) : []);
-const thin = (p: number, g: BarGen): BarGen => (i, rnd) => g(i, rnd).filter(() => rnd() < p);
-const either = (pred: (i: number) => boolean, a: BarGen, b: BarGen): BarGen => (i, rnd) => (pred(i) ? a(i, rnd) : b(i, rnd));
+export const sometimes = (p: number, g: BarGen): BarGen => (i, rnd) => (rnd() < p ? g(i, rnd) : []);
+export const onlyBars = (pred: (i: number) => boolean, g: BarGen): BarGen => (i, rnd) => (pred(i) ? g(i, rnd) : []);
+export const thin = (p: number, g: BarGen): BarGen => (i, rnd) => g(i, rnd).filter(() => rnd() < p);
+export const either = (pred: (i: number) => boolean, a: BarGen, b: BarGen): BarGen => (i, rnd) => (pred(i) ? a(i, rnd) : b(i, rnd));
 
 /** random notes from a pitch set at random steps (bells, drips) */
-function scatter(set: number[], steps: number, maxN: number, len: number, v: number): BarGen {
+export function scatter(set: number[], steps: number, maxN: number, len: number, v: number): BarGen {
   return (_i, rnd) => {
     const n = Math.floor(rnd() * (maxN + 1));
     const evs: NoteEv[] = [];
@@ -279,15 +279,15 @@ function scatter(set: number[], steps: number, maxN: number, len: number, v: num
 
 const NIGHT_PROG = ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#m'];
 const DEEP_SET = ['B4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'F#6'].map(nm);
-const COMBAT_PROG = ['Bm', 'Bm', 'G', 'A', 'Bm', 'Bm', 'Em', 'F#m'];
-const BOSS_PROG = ['Bm', 'Bm', 'G', 'G', 'Em', 'Em', 'F#m', 'F#m'];
+export const COMBAT_PROG = ['Bm', 'Bm', 'G', 'A', 'Bm', 'Bm', 'Em', 'F#m'];
+export const BOSS_PROG = ['Bm', 'Bm', 'G', 'G', 'Em', 'Em', 'F#m', 'F#m'];
 const FINALE_PROG = ['Bm', 'A', 'Bm', 'A', 'G', 'D', 'A', 'D'];
 
 // 16-step bars: the theme's eighths become pairs of sixteenths
 const THEME_16 = THEME.map((b) => shift(b, 0, 2));
 
-const BOSS_OSTINATO = parseLine('B1! . . B1 . . D2 . C#2 . . B1 . A1 B1 . ', 16)[0];
-const ostFollow = (prog: string[]): BarGen => (i) => {
+export const BOSS_OSTINATO = parseLine('B1! . . B1 . . D2 . C#2 . . B1 . A1 B1 . ', 16)[0];
+export const ostFollow = (prog: string[]): BarGen => (i) => {
   const r = rootOf(prog[i % prog.length], nm('F#1'));
   const d = r - nm('B1');
   return BOSS_OSTINATO.map((e) => ({ ...e, midi: e.midi.map((m) => {
@@ -297,7 +297,7 @@ const ostFollow = (prog: string[]): BarGen => (i) => {
   }) }));
 };
 
-const urgent = (prog: string[]): BarGen => arpeggio(prog, '0 2 4 2 3 2 4 2 0 2 4 2 3 2 5 4', nm('F#4'), 1, 1, 0.6);
+export const urgent = (prog: string[]): BarGen => arpeggio(prog, '0 2 4 2 3 2 4 2 0 2 4 2 3 2 5 4', nm('F#4'), 1, 1, 0.6);
 
 const bossDrums = drumLoop({
   B: 'x.....x.x....... | x.....x.x.....x. | x.....x.x....... | x.....x.x...x.x.',
