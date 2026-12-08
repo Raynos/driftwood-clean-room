@@ -9,7 +9,7 @@ import * as F from './models/flora';
 import * as VG from './veg';
 import { kitGeometry } from './kit/pieces';
 import { reefTops, lipPlan, rimTops } from './deepRocks';
-import { cliffTops } from './cliffRocks';
+import { cliffPlans, cliffTops } from './cliffRocks';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
@@ -321,6 +321,15 @@ function celRules(): Rule[] {
     { type: 'fernBig', layer: U, isles: ['ember'], density: 5, h: [3, 34], slope: 1.2, scale: [0.8, 1.5], turf: true, cluster: [9, -0.05, 74] },
     { type: 'spear', layer: U, isles: ['ember'], density: 8, h: [3, 40], slope: 1.2, scale: [0.7, 1.2], turf: true, cluster: [7, 0.0, 75], clump: [3, 0.9] },
     { type: 'flowerBed', layer: U, isles: ['ember'], density: 6, h: [3, 24], slope: 0.9, scale: [0.8, 1.4], turf: true, cluster: [8, 0.05, 76] },
+    // ---- gap list r3: at a bluff's foot, broadleaf clumps and drifts of flowers (the grass over the lips is laid along
+    // the cliffs' own rim, below)
+    { type: 'flowerBed', layer: U, isles: ['driftwood'], density: 60, h: [2.6, 5.4], slope: 0.7, scale: [0.9, 1.6], steep: [3.5, 2.2], cluster: [5, -0.05, 81] },
+    { type: 'leafy', layer: U, isles: ['driftwood'], density: 22, h: [2.6, 5.6], slope: 0.8, scale: [1.0, 1.9], steep: [3.5, 2.2], cluster: [6, -0.1, 82] },
+    { type: 'bushFlower', layer: U, isles: ['driftwood'], density: 6, h: [2.6, 5.6], slope: 0.8, scale: [0.8, 1.3], colors: FLOWERS, steep: [4, 2.2], cluster: [7, 0.0, 83] },
+    { type: 'flowerBed', layer: U, isles: ['lighthouse'], density: 18, h: [3, 60], slope: 0.8, scale: [0.9, 1.5], turf: true, cluster: [6, 0.0, 84] },
+    // the bank thins out onto the sand as lone tufts and a few flowers
+    { type: 'spear', layer: U, isles: ['driftwood'], density: 9, h: [2.0, 3.1], slope: 0.5, scale: [0.5, 1.0], cluster: [5, 0.0, 85], clump: [2, 0.7] },
+    { type: 'flowerBed', layer: U, isles: ['driftwood'], density: 10, h: [2.3, 3.2], slope: 0.5, scale: [0.7, 1.1], cluster: [5, 0.08, 85] },
   ];
 }
 
@@ -342,6 +351,8 @@ function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boole
     bushBig: { geos: [VG.bush(75, -1, true), VG.bush(76, 2, true)], mat: 'leafMid', cast: true, cull: 300, foot: [0.9, 0.5], span: 2 },
     // the same shrub on a cliff's ledge: seen from across the water, so it is drawn as far as a tree is
     ledgeBush: { geos: [VG.bush(75, -1, true), VG.bush(76, 2, true)], mat: 'leafMid', cast: false, cull: 420, span: 2 },
+    // grass that hangs over a cliff's lip (laid along the cliffs' rim, not by a rule)
+    lipGrass: { geos: many(3, (i) => VG.lipGrass(151 + i)), mat: 'leafLow', cast: false, cull: 110, thin: [50, 0.45], span: 2 },
     // broad leaves: two greens, and one with ginger's red spikes
     leafy: { geos: [VG.leafy(121, 0), VG.leafy(122, 1), VG.leafy(123, 2, true)], mat: 'leafLow', cast: false, cull: 190, foot: [0.6, 0.3], span: 2 },
     fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110, thin: [60, 0.6] },
@@ -737,13 +748,13 @@ export class Scatter {
 
     // a plant set down by hand, outside the rules: on a shelf, a ledge, a rock's top
     const land = (x: number, z: number): number => T.upperAt(x, z);
-    const put = (type: string, x: number, y: number, z: number, s: number, hex: number, r: () => number): void => {
+    const put = (type: string, x: number, y: number, z: number, s: number, hex: number, r: () => number, yaw?: number): void => {
       const td = types[type], span = td.span ?? 1, variant = Math.floor(r() * td.geos.length) % td.geos.length;
       const ki = Math.floor(Math.floor((x + HALF + 20) / CH) / span), kj = Math.floor(Math.floor((z + HALF + 20) / CH) / span);
       const key = `${type}|${variant}|upper|${ki}|${kj}`;
       let L = lists.get(key);
       if (!L) lists.set(key, (L = { m: [], c: [], type, variant, layer: 'upper', cx: -HALF - 20 + (ki + 0.5) * CH * span, cz: -HALF - 20 + (kj + 0.5) * CH * span, span }));
-      pos.set(x, y, z); eul.set(0, r() * Math.PI * 2, 0); quat.setFromEuler(eul); scl.set(s, s, s);
+      pos.set(x, y, z); eul.set(0, yaw ?? r() * Math.PI * 2, 0); quat.setFromEuler(eul); scl.set(s, s, s);
       L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
       const j = 0.9 + 0.2 * r();
       col.set(hex);
@@ -836,6 +847,32 @@ export class Scatter {
         if (ti % 4 === 1) { const [x, z] = at(3.1, t.r * 0.4); put('bushFlower', x, t.y - 0.1, z, 0.7 + r() * 0.4, FLOWERS[Math.floor(r() * FLOWERS.length) % FLOWERS.length], r); }
         const n = t.r >= 1.4 ? 3 : 2;
         for (let i = 0; i < n; i++) { const [x, z] = at(1.2 + i * 2.1, t.r * (0.3 + 0.2 * r())); put(i === 0 ? 'fernBig' : 'spear', x, t.y - 0.1, z, 0.6 + r() * 0.4, 0xffffff, r); }
+      });
+    }
+
+    // Grass over the cliffs' lips (gap list r3): along the turf rim lane K3 hangs from every brow (cliffRocks.ts rimPlan:
+    // twelve corners a stretch, the rim's top then its skirt), a tuft of long blades at the rim's outer edge that arch
+    // out and hang over the face, in the turf's own colour a step lighter. Up to two tufts to a stretch of about 0.6 m, the big ones gathered.
+    if (LOOK_NEW) {
+      cliffPlans(T).forEach((plan, pi) => {
+        const P = plan.rim.pos, C = plan.rim.col, r = rng(8101 + pi * 13);
+        for (let k = 0; k + 36 <= P.length; k += 36) {
+          // p.c (where the rim leaves the turf), q.o and p.o (its outer edge)
+          const ux = P[k + 18] - P[k], uz = P[k + 20] - P[k + 2], ul = Math.hypot(ux, uz);
+          if (!(ul > 1e-3)) continue;
+          const t = 0.2 + 0.6 * r(), x = P[k + 18] + (P[k + 6] - P[k + 18]) * t - (ux / ul) * 0.1, z = P[k + 20] + (P[k + 8] - P[k + 20]) * t - (uz / ul) * 0.1;
+          const y = P[k + 19] + (P[k + 7] - P[k + 19]) * t + 0.03;
+          const m = Math.max(C[k], C[k + 1], C[k + 2], 1e-3), lift = Math.min(1.14, 0.86 / m);
+          col.setRGB(C[k] * lift, C[k + 1] * lift, C[k + 2] * lift);
+          const hex = col.getHex(), yaw = Math.atan2(ux, uz);
+          // in tufts, not a fringe: big ones every few strides along the lip (a slow noise picks where), small between
+          const tuft = smoothstep(0.42, 0.62, fbm(x / 2.2, z / 2.2, 2, 97));
+          put('lipGrass', x, y, z, 0.8 + 1.1 * tuft + r() * 0.4, hex, r, yaw + (r() - 0.5) * 0.6);
+          if (tuft < 0.15 && r() < 0.5) continue;
+          // and a shorter one half a stride along, so the fringe has no gaps
+          const t2 = t > 0.5 ? t - 0.4 : t + 0.4;
+          put('lipGrass', P[k + 18] + (P[k + 6] - P[k + 18]) * t2 - (ux / ul) * 0.18, y + 0.02, P[k + 20] + (P[k + 8] - P[k + 20]) * t2 - (uz / ul) * 0.18, 0.7 + r() * 0.4, hex, r, yaw + (r() - 0.5) * 0.7);
+        }
       });
     }
 

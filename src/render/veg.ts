@@ -424,6 +424,30 @@ export function spear(seed: number): THREE.BufferGeometry {
   return s.build();
 }
 
+/**
+ * Grass that grows at a cliff's lip, facing +z (out over the drop): long blades that rise a little, arch out and
+ * hang over the face, with a few short ones standing behind them. Near white: it is tinted by the turf it hangs from.
+ */
+export function lipGrass(seed: number): THREE.BufferGeometry {
+  const r = rng(seed);
+  const s = new Soup();
+  const heart = V(0, -0.4, -0.5);
+  const rib = new THREE.Color(0.9, 0.9, 0.9), edge = new THREE.Color(0.72, 0.72, 0.72), tipC = new THREE.Color(1.12, 1.12, 1.0);
+  for (let i = 0; i < 9; i++) {
+    const a = ((i + r() * 0.8) / 9 - 0.5) * 2.3;
+    const d = V(Math.sin(a), 0, Math.cos(a));
+    const L = 0.75 + r() * 0.45, sh = 0.86 + r() * 0.2;
+    blade(s, V(d.x * 0.08, 0, -0.06 + r() * 0.1), d, L, L * (0.06 + r() * 0.03), 0.5 + r() * 0.4, 1.25 + r() * 0.45,
+      rib.clone().multiplyScalar(sh), edge.clone().multiplyScalar(sh), tipC.clone().multiplyScalar(sh), heart, 0.45, 2);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = r() * 6.283, d = V(Math.sin(a), 0, Math.cos(a)), L = 0.4 + r() * 0.25, sh = 0.9 + r() * 0.16;
+    blade(s, V(d.x * 0.05, 0, -0.12 + d.z * 0.05), d, L, L * 0.08, 1.5 + r() * 0.4, 0.6 + r() * 0.3,
+      rib.clone().multiplyScalar(sh), edge.clone().multiplyScalar(sh), tipC.clone().multiplyScalar(sh), heart, 0.45, 2);
+  }
+  return s.build();
+}
+
 /** the greens of a broad-leaved plant: [rib, blade, tip] */
 const LEAFY: [number, number, number][] = [[0x8ed860, 0x2e9a46, 0x5cc050], [0x74c85a, 0x1c8050, 0x3ea85a], [0xa4dc5c, 0x449e3c, 0x7cc44c]];
 

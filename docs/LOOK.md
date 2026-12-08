@@ -278,6 +278,8 @@ grade number is this lane's (§11.9 rule 2).
 |      | grid, one cell in two        | fans; clear of shelves 2.5 m |
 |      | cliff ledges (`cliffTops`):  | shrub x .8 r, drawn to 420 m;|
 |      | a shrub or young tree, fern  | tree on half of r 1.5 and up |
+| 6.2  | `lipGrass` on the cliffs' rim| up to 2 tufts a .6 m stretch;|
+|      | (`cliffPlans`), turf-tinted  | scale .8-2.3 by a 2.2 m noise|
 | 6.5  | bush, fern, flower bed: solid| bush 300-520 triangles, bed  |
 |      | faceted crowns, bloom caps   | 170, fern 100-180            |
 | 6.11 | `thin`: instance count falls | grass from 45 m to 35 % at   |
