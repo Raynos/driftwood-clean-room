@@ -9,6 +9,7 @@ import { MAELSTROM } from '../world/layout';
 import { Builder, T, mixc } from './geo';
 import { glowc } from './models/flora';
 import { Site } from './models/kit';
+import { hasKit } from './kit/pieces';
 import { ship } from './models/ship';
 import { toonMaterial } from './toon';
 import { PT } from './vfx';
@@ -215,7 +216,10 @@ export class SetpieceFx {
 
     // ---- the Grinning Gull
     const site = new Site('gull', 77);
-    ship(site, T(), GULL_SHIP_OPTS);
+    // (kit, lane KF: with the rig piece loaded the ship is built bare-poled and the piece brings her sails in
+    // cloths, yards, shrouds and ratlines, stays, a gunwale rail and the stern lantern; tools/blender/sets/port.py)
+    ship(site, T(), hasKit('gull-rig') ? { ...GULL_SHIP_OPTS, sail: null } : GULL_SHIP_OPTS);
+    site.piece('gull-rig', T(), () => {});
     this.gull = new THREE.Mesh(site.build().geometry, mat);
     this.gull.castShadow = true; this.gull.receiveShadow = true; this.gull.frustumCulled = false;
     scene.add(this.gull);

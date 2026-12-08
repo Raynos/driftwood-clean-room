@@ -1028,7 +1028,7 @@ def sandpiper_hull(P):
     # the gunwale: a cap on each side, a rubbing strake under it, the bulwark's inner face, ribs up it
     zc = [z for z in zs if z <= 2.62]
     for side in (1, -1):
-        P.timber([Gm(side * (sp_at(z)[0] - 0.045), sp_at(z)[2] + 0.03, z) for z in zc], 0.14, 0.05, lambda i: V(0, 0, 1), mat='timber')
+        P.timber([Gm(side * (sp_at(z)[0] - 0.04), sp_at(z)[2] + 0.04, z) for z in zc], 0.2, 0.075, lambda i: V(0, 0, 1), mat='timber')
         P.timber([sp_pt(z, 0.05, side, 0.012) for z in zc], 0.045, 0.03, lambda i, side=side: V(side, 0, 0), mat='timber_dark', chamfer=0.008)
 
         def inner(u, v, side=side):
@@ -1376,6 +1376,98 @@ def crown_obelisk(P):
             P.ico(0.2, at=tuple(q + dirs[f][0] * 0.05 + dirs[f][1] * (0.2 if i % 2 else -0.2)), sub=1, mat='leaf', scale=(1, 0.5, 1.3))
             if i % 4 == 1:
                 P.ico(0.11, at=tuple(q + dirs[f][0] * 0.14 + up * 0.25), sub=1, mat='flower_a', glow=0.1)
+
+
+# ---------------------------------------------------------------- the Grinning Gull's rig
+
+def gull_rig(P):
+    """what the Grinning Gull carries over the hull src/render/models/ship.ts builds (len 24, beam 7; the origin
+    amidships at the waterline, her bow toward game +Z, which is -Y here): five slate sails in cloths, bellied
+    forward under stout yards with their lifts, the mark on her main course, shrouds with ratlines to both
+    rails, stays between the masts and down to the bowsprit and the stern, a gold rail along the gunwale so
+    the hull's edge is drawn, and a lit lantern at the stern. The game's ship keeps her masts, decks and guns."""
+    P.ao_dist = 0.6
+    P.floor = False
+    P.grime = None
+    lod = P.lod
+    L, B, DECK, QUARTER, FORE = 24.0, 7.0, 2.1, 3.7, 3.1
+    h2, hb = L / 2, B / 2
+
+    def G(x, y, z):   # ship space (the game's) to this piece's
+        return V(x, -z, y)
+    st = []
+    for i in range(11):
+        t = i / 10
+        wide = math.sin(min(1.0, t * 1.25 + 0.2) * PI / 2) ** 0.8 * (max(0.0, (1 - t) / 0.28) ** 0.62 if t > 0.72 else 1.0)
+        gun = QUARTER + 0.9 if t < 0.32 else (FORE + 0.9 + (t - 0.76) * 3.2 if t > 0.76 else DECK + 0.95)
+        st.append((-h2 + t * L + (0.9 if i == 10 else 0.0), max(0.05, hb * wide * (0.78 + t * 2.2 if t < 0.1 else 1.0)), gun))
+
+    def rail(z):   # (half beam, gunwale height) at z
+        t = min(0.9999, max(0.0, (z + h2) / L)) * 10
+        i = int(t)
+        f = t - i
+        return st[i][1] + (st[i + 1][1] - st[i][1]) * f, st[i][2]
+    # the gunwale's rail, a run to each level of the ship (it steps at the quarterdeck and the forecastle)
+    for sx in (-1, 1):
+        for i0, i1 in ((0, 3), (4, 7), (8, 10)):
+            pts = [G(sx * st[i][1] * 1.01, st[i][2] + 0.07, st[i][0]) for i in range(i0, i1 + 1)]
+            if i1 < 10:   # (run on to where the next level starts)
+                z = st[i1 + 1][0] - 0.05
+                pts.append(G(sx * st[i1 + 1][1] * 1.01, st[i1][2] + 0.07, z))
+            if len(pts) > 1:
+                P.timber(pts, 0.26, 0.14, lambda i: V(0, 0, 1), mat='amber', chamfer=0 if lod else 0.03)
+    P.box(st[0][1] * 2.05, 0.26, 0.14, at=tuple(G(0, st[0][2] + 0.07, st[0][0])), mat='amber', bevel=0)
+    # masts as the game steps them: (z, height, foot), then her yards as fractions of the height
+    masts = ((-0.6, 17.0, DECK, 5.6), (h2 * 0.42, 13.5, DECK, 4.4), (-h2 * 0.62, 10.5, QUARTER, 4.4))
+    nx, ny = (4, 2) if lod else (8, 5)
+    for k, (z, H, base, hw0) in enumerate(masts):
+        for j, f in enumerate((0.7,) if k == 2 else (0.47, 0.72)):
+            y = base + H * f
+            hw = hw0 * (0.72 if j else 1.0)
+            drop = H * (0.24 if j else 0.27)
+            # the yard, stouter in the slings, and its lifts
+            for sx in (-1, 1):
+                P.post(G(0, y, z + 0.02), G(sx * hw * 1.04, y, z + 0.02), 0.17, mat='wood', n=5 if lod else 6, taper=0.6, bevel=0, wobble=0)
+                if not lod:
+                    P.post(G(0, y + H * 0.13, z), G(sx * hw * 0.98, y + 0.1, z), 0.035, mat='rope', n=3, taper=1, bevel=0, wobble=0)
+
+            def cloth(u, v, y=y, z=z, hw=hw, drop=drop):
+                x = (u * 2 - 1) * hw * 0.95
+                e = 1 - (x / hw) ** 2
+                belly = 1.25 * e ** 0.8 * (math.sin(PI * v ** 0.85) * 0.9 + 0.35 * v)
+                roach = 0.14 * drop * e * v       # the foot arches up between the clews
+                return G(x, y - 0.14 - (drop - roach) * v, z + 0.16 + belly)
+            P.sheet(nx, ny, cloth, lambda i, jj: 'sail_gull' if i % 2 else 'sail_gull_b', thick=0.0)
+            if not lod:   # a reef band across the cloths, and the bolt rope along the foot
+                for vv, r in ((0.36, 0.035), (1.0, 0.045)):
+                    P.tube([cloth(u / 8, vv) + V(0, -0.03, 0) for u in range(9)], r, mat='sail_gull_seam', n=3, twist=False)
+            if k == 0 and j == 0:   # her mark on the main course
+                c = cloth(0.5, 0.5)
+                P.cyl(1.15, 1.15, 0.06, 8 if lod else 12, m=M(at=tuple(c + V(0, -0.1, 0)), rot=(PI / 2, 0, 0)), mat='paper', bevel=0)
+        # shrouds to both rails, ratlines between the outer two
+        top = G(0, base + H * 0.88, z)
+        for sx in (-1, 1):
+            feet = []
+            for dz in ((-1.7, 0.1) if lod else (-1.7, -0.8, 0.1)):
+                bz, gy = rail(z + dz)
+                feet.append(G(sx * bz, gy + 0.1, z + dz))
+                P.post(feet[-1], top, 0.045, mat='rope', n=3, taper=1, bevel=0, wobble=0)
+            if not lod:
+                n = int(H * 0.62 / 0.85)
+                for i in range(1, n + 1):
+                    t = i * 0.85 / (H * 0.88)
+                    P.post(feet[0].lerp(top, t), feet[-1].lerp(top, t), 0.028, mat='rope', n=3, taper=1, bevel=0, wobble=0)
+    # stays: mast to mast, to the bowsprit, to the stern
+    tops = [G(0, base + H, z) for (z, H, base, _) in masts]
+    bow = G(0, FORE + 2.5, h2 + 4.2)
+    for a, b in ((tops[1], bow), (tops[0], G(0, DECK + 13.5 * 0.5, h2 * 0.42)), (tops[2], G(0, DECK + 17 * 0.45, -0.6)),
+                 (tops[2], G(0, QUARTER + 1.0, -h2 + 0.2)), (tops[0], tops[1])):
+        P.post(a, b, 0.045, mat='rope', n=3, taper=1, bevel=0, wobble=0)
+    # the stern lantern on its iron
+    lz = -h2 - 0.25
+    P.post(G(0.9, QUARTER + 0.9, lz + 0.3), G(0.9, QUARTER + 2.3, lz), 0.04, mat='iron', n=4, taper=1, bevel=0, wobble=0)
+    P.cyl(0.2, 0.24, 0.42, 6, at=tuple(G(0.9, QUARTER + 2.3, lz)), mat='glass_w', glow=1.0, bevel=0)
+    P.cyl(0.27, 0.05, 0.2, 6, at=tuple(G(0.9, QUARTER + 2.72, lz)), mat='iron', bevel=0)
 
 
 # ---------------------------------------------------------------- the Marigold (the wreck on Wrecker's Teeth)
@@ -1754,6 +1846,7 @@ SET = {
     'storm-stage': storm_stage,
     'lighthouse-lantern': lighthouse_lantern,
     'crown-obelisk': crown_obelisk,
+    'gull-rig': gull_rig,
 }
 
 if __name__ == '__main__':

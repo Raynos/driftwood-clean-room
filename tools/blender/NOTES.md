@@ -107,6 +107,14 @@ Lane KF's additions (2026-12-07):
   lamp's beam stays the game's. `climb-ladder` is 3 m of ladder that traversalFx.ts stacks up a mast.
 - Lanternroot's gills are a fluted roll under the cap's rim (ridges and grooves glow a little, the inner
   rows do not); doors are shut plank leaves in deep arches. The cottage's phone LOD is 5874 of 6000.
+- The Shell Dunes' shells (`shell-scallop`, `shell-fan`, `pearl-clam`) all come from `valve()` in
+  lanternroot.py: a fluted fan with a rim, or a round clam bowl. In the Deep an unlit cream goes grey-blue
+  and baked AO turns the grooves teal, so a shell's outside carries a small `glow` (glowing faces skip AO).
+- `crown-obelisk` (port.py) has its origin at the code shaft's shoulder, 32 m of shaft below it. The rune
+  is a recess with a lit floor, on the face toward the ring and the one away from it.
+- `gull-rig` (port.py) is everything the Grinning Gull carries above the hull that ship.ts builds: sails,
+  yards, shrouds, stays, the gunwale rail and the stern lantern. setpieceFx.ts builds her bare-poled when
+  the piece is loaded. Its stations are a copy of ship.ts's, like the Marigold's.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 

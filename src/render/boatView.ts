@@ -61,8 +61,8 @@ function hullGeo(): THREE.BufferGeometry {
   b.lathe([[0.2, 0], [0.26, 0.05], [0.2, 0.1]], 7, 0xe8dcc0, T(0.45, 0.46, 1.1));
   b.cyl(0.025, 0.025, 1.9, 4, 0xb07a4c, T(-0.82, 0.62, -1.6, Math.PI / 2 - 0.05, 0.08, 0)).box(0.04, 0.5, 0.16, 0xb07a4c, T(-0.75, 0.66, 0.5, Math.PI / 2 - 0.05, 0.08, 0));
   // stays
-  for (const sx of [1, -1]) b.tube([V(0, 5.5, 0.55), V(sx * 0.95, 0.6, -0.1)], 0.012, 0.012, 3, 0xe8dcc0);
-  b.tube([V(0, 5.5, 0.55), V(0, 1.05, 3.1)], 0.012, 0.012, 3, 0xe8dcc0);
+  for (const sx of [1, -1]) b.tube([V(0, 5.5, 0.55), V(sx * 0.95, 0.6, -0.1)], 0.02, 0.02, 3, 0xe8dcc0);
+  b.tube([V(0, 5.5, 0.55), V(0, 1.05, 3.1)], 0.02, 0.02, 3, 0xe8dcc0);
   return b.build();
 }
 
@@ -134,7 +134,11 @@ export class BoatView {
     this.rig.position.set(0, 1.05, 0.55);
     this.rig.add(this.sail);
     const fb = new Builder(304);
-    for (let i = 0; i < 4; i++) fb.quad(V(0, 0.16 - i * 0.02, -i * 0.22), V(0, -0.16 + i * 0.02, -i * 0.22), V(0, -0.16 + (i + 1) * 0.02 + (i === 3 ? 0.1 : 0), -(i + 1) * 0.22), V(0, 0.16 - (i + 1) * 0.02 - (i === 3 ? 0.1 : 0), -(i + 1) * 0.22), i % 2 ? 0xe8483a : 0xff6a4a, true);
+    // a long masthead pennant, tapering to a forked tail (six lengths, so the flap in the shader runs down it)
+    { const n = 6, l = 0.28, h = (i: number) => 0.2 - i * 0.026;
+      for (let i = 0; i < n - 1; i++) fb.quad(V(0, h(i), -i * l), V(0, -h(i), -i * l), V(0, -h(i + 1), -(i + 1) * l), V(0, h(i + 1), -(i + 1) * l), i % 2 ? 0xe8483a : 0xff6a4a, true);
+      const z0 = -(n - 1) * l, z1 = -n * l - 0.12, hh = h(n - 1);
+      for (const sy of [1, -1]) fb.quad(V(0, sy * hh, z0), V(0, 0, z0), V(0, sy * 0.02, z0 - l * 0.45), V(0, sy * (hh + 0.05), z1), 0xe8483a, true); }
     this.flag = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.3, side: THREE.DoubleSide, vertexPars: 'uniform float uFlap;', vertexExtra: 'transformed.x += sin(uTime * 9.0 + position.z * 5.0) * position.z * -0.35;' }));
     this.flag.position.set(0, 5.82, 0.55);
     const lb = new Builder(305).cyl(0.03, 0.03, 0.7, 4, 0x3a3a48, T(0, 0.9, 2.55)).box(0.2, 0.26, 0.2, glowc(0xffd88a, 1.5), T(0, 1.55, 2.55)).cone(0.18, 0.14, 4, 0x3a3a48, T(0, 1.68, 2.55, 0, Math.PI / 4, 0));

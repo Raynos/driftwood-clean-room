@@ -14,7 +14,7 @@ function nodes(path: string): Map<string, { tris: number }> {
 }
 
 // where each set's pieces are placed: `K('name'` in a site, or a quoted name beside hasKit in other builders
-const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts', 'src/render/boatView.ts'], lanternroot: ['src/render/sitesDeep.ts'] };
+const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts', 'src/render/boatView.ts', 'src/render/setpieceFx.ts'], lanternroot: ['src/render/sitesDeep.ts'] };
 // sitesDeep.ts also places lane K2's pieces (tests/kit-deep.test.ts holds those): here only the names this file's sets build
 const OWN: Record<string, RegExp | undefined> = { lanternroot: /^(cap-cottage|market-stall|crate|barrel|shell-scallop|shell-fan|pearl-clam)$/ };
 
