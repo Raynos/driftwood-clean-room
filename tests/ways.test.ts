@@ -60,8 +60,12 @@ describe('routes', () => {
     const gorge = deep(-116, -12);
     const up = labels(gorge, CAMP, { boat: true, flag: () => false })!;
     expect(up[0]).toBe('Ride the Glasswater Riser up');
-    // with no boat: across the floor to the riser that comes up by Driftwood Isle
-    expect(labels(gorge, CAMP, { boat: false, flag: () => false })).toContain('Ride the Lanternroot Riser up');
+    // with no boat: up a riser, and on by water and on foot (the Lanternroot Riser comes up under the
+    // meadow's south bluff, round the isle from the camp; the Glasswater one swims to the lookout's foot)
+    const noBoat = labels(gorge, CAMP, { boat: false, flag: () => false })!;
+    expect(noBoat.some((l) => /^Ride the .* Riser up$/.test(l))).toBe(true);
+    expect(noBoat.some((l) => l.startsWith('Sail'))).toBe(false);
+    expect(noBoat[noBoat.length - 1]).toBe('Walk to Castaway Camp');
     // a riser that comes up by a reef no walk leaves swims on to a shore that walks on
     const reef = W.ways.find((v) => v.id === 'swim:riser_falls:out');
     expect(reef?.kind).toBe('swim');

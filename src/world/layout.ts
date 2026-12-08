@@ -122,9 +122,10 @@ export const CAMP_CHANNEL: readonly (readonly [number, number])[] = [[-49, 121],
 export const CHANNEL_DEPTH = 1.2;
 
 export const TRAILS: readonly TrailDef[] = [
-  // Castaway Camp to the crab meadow: straight up the bank behind Nana's kettle, on the line the
-  // first waypoint points along
-  { id: 'meadow_stair', verb: 'Climb', name: 'the meadow stair', w: 1.7, blend: 2.4, treads: true, pts: [[-71, 96], [-78.5, 82]] },
+  // Castaway Camp to the crab meadow: from the gentle east end of the bank behind Nana's kettle, a narrow
+  // flight slants west across the face (the bank stays on its uphill side) to the meadow's lip: from the
+  // camp it reads as a thin line across the bank, not a cut through it (castaway-camp lens, lane KF2)
+  { id: 'meadow_stair', verb: 'Climb', name: 'the meadow stair', w: 1.1, blend: 2.4, treads: true, pts: [[-63.5, 86], [-77.5, 81]] },
   // Lighthouse Rock: the spine rises gently from the south beach; the lamp's plinth is a 7 m scarp.
   // Two legs zig-zag up it to Keeper Fitch's door
   // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee

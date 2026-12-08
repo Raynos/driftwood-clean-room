@@ -249,6 +249,9 @@ export class Ways {
         const b = this.spots[j];
         if (a.layer !== b.layer || flat(a.pos, b.pos) > WALK_REACH) continue;
         if (!this.joins(a, b)) continue;
+        // two ends of a trail or a stair: the way between them is that (a walk alongside a graded flight
+        // would read as a plain walk up the bank it climbs)
+        if (this.ways.some((w) => w.kind !== 'walk' && ((w.from === a && w.to === b) || (w.from === b && w.to === a)))) continue;
         this.addWay({ id: `walk:${a.id}>${b.id}`, kind: 'walk', from: a, to: b, path: [a.pos, b.pos] });
       }
     }
@@ -791,8 +794,13 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obsta
   for (const r of W.ways.filter((w) => w.kind === 'riser')) {
     const out = r.to;
     if (walked.has(out)) continue;
-    let best: Spot | null = null, bd = SWIM_REACH;
-    for (const s of W.spots) if (s.layer === 'surface' && s !== out && !s.built && s.landing && walked.has(s) && flat(s.pos, out.pos) < bd) { bd = flat(s.pos, out.pos); best = s; }
+    let best: Spot | null = null, bd = Infinity;
+    for (const s of W.spots) {
+      if (s.layer !== 'surface' || s === out || s.built || !s.landing || !walked.has(s) || flat(s.pos, out.pos) >= SWIM_REACH) continue;
+      // the shortest way by water and up the shore, not the nearest spot (whose landing may lie round a headland)
+      const d = flat(out.pos, s.landing) + flat(s.landing, s.pos);
+      if (d < bd) { bd = d; best = s; }
+    }
     if (best) W.addWay({ id: `swim:${out.id}`, kind: 'swim', from: out, to: best, oneWay: true, path: [out.pos, best.landing!, best.pos] });
   }
   return W;

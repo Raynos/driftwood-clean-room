@@ -5,8 +5,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSnagWorld, fmt, gridAudit, standAt, walkLine, type SnagWorld, type XZ } from '../tools/bots/snagwalk';
 import { buildSites } from '../src/render/sites';
-import { trailAt } from '../src/world/terrain';
 import { TRAILS } from '../src/world/layout';
+import { buildWays, WayTracker } from '../src/world/ways';
+import { Vector3 } from 'three';
 import { NPCS } from '../src/sim/quests/content/npcs';
 
 /** Ceilings: lower them when the count drops, never raise them. */
@@ -44,7 +45,7 @@ describe('the feet', () => {
 describe('the ways the quests send you', () => {
   const routes: [string, XZ[]][] = [
     // mq01: from Nana's fire up the meadow stair to the Sand Scuttlers
-    ['camp to the crab meadow', [[-70, 103], [-71, 96], [-78.5, 82], [-84, 88]]],
+    ['camp to the crab meadow', [[-70, 103], [-64.5, 92], [-63.5, 86], [-77.5, 81], [-84, 88]]],
     // mq02: the gull's nest on the lookout
     ['up the lookout stair to the nest', [[-93, 94], [-93, 81]]],
     // mq03: from the south beach of Lighthouse Rock up the keeper's path to Keeper Fitch
@@ -64,13 +65,18 @@ describe('the ways the quests send you', () => {
     });
   }
 
-  it('the first waypoint, from the camp, points up the meadow stair and not into the bank', () => {
+  it('the first waypoint, from the camp, points to the foot of the meadow stair, and the way there is no bank', () => {
     const stair = w.T.trailLine(TRAILS.find((t) => t.id === 'meadow_stair')!);
-    // the straight line from Nana to the crab meadow's mark stays within 3.5 m of the stair
-    const a = [-71, 101], b = [-80, 83];
-    for (let k = 0.25; k <= 0.85; k += 0.05) {
-      const x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k;
-      expect(trailAt(stair, x, z).d, `${x.toFixed(1)},${z.toFixed(1)}`).toBeLessThan(3.5);
+    const W = buildWays(w.T, buildSites(w.T).flatMap((s) => s.flights));
+    const tr = new WayTracker(W), nana = new Vector3(-71, w.T.upperAt(-71, 101), 101);
+    tr.update(nana, new Vector3(-80, w.T.upperAt(-80, 83), 83), { boat: false }, 0.1);
+    expect(tr.label).toBe('Walk to the foot of the meadow stair');
+    expect(Math.hypot(tr.aim.x - stair[0][0], tr.aim.z - stair[0][1])).toBeLessThan(2);
+    // from Nana to the foot the land rises no steeper than a walk (38 degrees over 2 m)
+    const L = Math.hypot(tr.aim.x - nana.x, tr.aim.z - nana.z), tan = Math.tan((38 * Math.PI) / 180) * 2;
+    for (let d = 2; d <= L; d += 0.5) {
+      const h = (k: number) => w.T.upperAt(nana.x + ((tr.aim.x - nana.x) * k) / L, nana.z + ((tr.aim.z - nana.z) * k) / L);
+      expect(h(d) - h(d - 2), d.toFixed(1)).toBeLessThan(tan);
     }
   });
 
