@@ -15,11 +15,11 @@ const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x
 const BONE = 0xe6e2d6, BONE2 = 0xb8c0d8;
 const WARM = [0xffc878, 0xff9a6a, 0x9fffe0, 0xffe07a, 0xff9ad8, 0x9fe8ff];
 /** a Blender kit piece (tools/blender/sets/deep.py, rocks.py) in place of what `code` draws; `code` still lays the colliders and lights */
-const kit = (s: Site) => (name: string, m: THREE.Matrix4, code: () => void, tint?: number) => s.piece(name, m, code, tint);
+const kit = (s: Site) => (name: string, m: THREE.Matrix4, code: () => void, tint?: number) => s.piece(name, m, code, tint, true); // (true: casts from what the code drew, not from itself)
 /** the rock library on the steep faces round a place (render/deepRocks.ts): crags, fins, spires and shelves, merged into this site's mesh */
 function cliffRocks(s: Site, g: G, cx: number, cz: number, r0: number, r1: number, max: number, keep?: (x: number, z: number) => boolean): void {
   if (!hasKit('crag-a')) return;
-  for (const p of cliffPlan(g, cx, cz, r0, r1, max, 7, keep)) s.piece(p.name, p.m, () => {}, p.tint);
+  for (const p of cliffPlan(g, cx, cz, r0, r1, max, 7, keep)) s.piece(p.name, p.m, () => {}, p.tint, true); // (no shadow of its own: it stands in the face's)
 }
 
 /** A lantern on a long vine hanging from the island above. */
@@ -154,7 +154,7 @@ export function throne(g: G): Site {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.sin(a) * 24, z = Math.cos(a) * 24, gy = g(x, z); K('deep-brazier', T(x, gy, z, 0, a, 0), () => s.b.cyl(0.5, 0.3, 1.1, 6, 0x4a4a82, T(x, gy, z), { jitter: 0.06 }).cyl(0.9, 0.5, 0.4, 7, 0x5a5a9a, T(x, gy + 1.1, z), { jitter: 0.06 })); s.b.cone(0.6, 1.3, 5, glowc(0x5ff0ff, 1.3), T(x, gy + 1.5, z)); s.solidCyl(0.7, 1.5, T(x, gy, z), 6); s.light(x, gy + 2, z, 0x5ff0ff, 12, true); }
   // rock on the broken rim: wherever a ring is not walled, and on the steep land outside the rings
   const laid = throneTiers(s, g, y0);
-  cliffRocks(s, g, 0, 0, 46, 100, 16, (x, z) => { const r = Math.hypot(x, z), k = Math.floor((r - 41.7) / 6), i = ((Math.round((Math.atan2(x, z) - k * 0.11) / (6.2832 / 18)) % 18) + 18) % 18; return !laid.has(k * 100 + i); });
+  cliffRocks(s, g, 0, 0, 46, 86, 10, (x, z) => { const r = Math.hypot(x, z), k = Math.floor((r - 41.7) / 6), i = ((Math.round((Math.atan2(x, z) - k * 0.11) / (6.2832 / 18)) % 18) + 18) % 18; return !laid.has(k * 100 + i); });
   return s;
 }
 
@@ -184,21 +184,23 @@ function throneTiers(s: Site, g: G, y0: number): Set<number> {
         // a stretch where the land has slumped out of true but the step is still there: the wall lies fallen, as
         // boulders and a slab on the slope (small, and no collider: the slope is walked like the scatter's rocks)
         const mid = (r: number) => g(Math.sin(a) * r, Math.cos(a) * r);
-        if (Math.abs(mid(rk - 3) - lo) < 1.2 && Math.abs(mid(rk + 3.4) - hi) < 1.2) for (let j = 0; j < 2; j++) {
+        if (Math.abs(mid(rk - 3) - lo) < 1.2 && Math.abs(mid(rk + 3.4) - hi) < 1.2) for (let j = 0; j < 1 + ((i + k) & 1); j++) {
           const h = Math.sin(i * 12.9898 + k * 78.233 + j * 37.719) * 43758.5453, u = h - Math.floor(h), aa = a + (j - 0.5) * half * 1.1 + (u - 0.5) * 0.05, r = rk - 1.6 + u * 2.2, x = Math.sin(aa) * r, z = Math.cos(aa) * r;
-          s.piece(['boulder-c', 'slab-a', 'boulder-a', 'boulder-c'][(i + j * 3 + k) % 4], T(x, g(x, z) - 0.3, z, 0, aa + u * 5, 0, 0.9 + u * 0.6), () => {}, [0x6c6cb4, 0x7a74bc, 0x5e5c9c][(i + j) % 3]);
+          s.piece(['boulder-c', 'slab-a', 'boulder-a', 'boulder-c'][(i + j * 3 + k) % 4], T(x, g(x, z) - 0.3, z, 0, aa + u * 5, 0, 0.9 + u * 0.6), () => {}, [0x6c6cb4, 0x7a74bc, 0x5e5c9c][(i + j) % 3], true);
         }
         continue;
       }
       laid.add(k * 100 + i);
       s.piece(`throne-tier-${k}${'abc'[(i * 7 + k * 3 + ((i * i) >> 1)) % 3]}`, T(0, lo, 0, 0, a, 0), () => {
         // the floor and the face it draws: the tread from this wall to the next, and the riser under its lip
+        // (what it draws here is its shadow proxy: the step as two plain faces)
+        s.b.quad(P(rf, a - half, lo), P(rf, a + half, lo), P(rf, a + half, top), P(rf, a - half, top), 0x6c6cb0, true).quad(P(rf, a - half, top), P(rf, a + half, top), P(rf + 6.4, a + half, top), P(rf + 6.4, a - half, top), 0x6c6cb0, true);
         for (let j = 0; j < 2; j++) {
           const a0 = a - half + j * half, a1 = a0 + half;
           s.col.quad(P(rf - 0.13, a0, top), P(rf - 0.13, a1, top), P(rf + 6.4, a1, top), P(rf + 6.4, a0, top), 0xffffff, true);
           s.col.quad(P(rf, a0, lo - 0.4), P(rf, a1, lo - 0.4), P(rf, a1, top), P(rf, a0, top), 0xffffff, true);
         }
-      });
+      }, undefined, true);
     }
   }
   return laid;
@@ -303,7 +305,7 @@ export function bonefields(g: G): Site {
     else s.crystalLamp(T(p.x, p.y - 0.1, p.z), i % 2 ? 0x9fffe0 : 0x9fe8ff, 0.9);
   }
   // rock on the steep faces round the shelf (outside the Throne's own rim)
-  cliffRocks(s, g, O.x, O.z, 0, 55, 20, (x, z) => Math.hypot(x, z) > 101);
+  cliffRocks(s, g, O.x, O.z, 0, 55, 14, (x, z) => Math.hypot(x, z) > 101);
   return s;
 }
 
@@ -340,7 +342,7 @@ export function forge(g: G, root: G): Site {
   for (let i = 0; i < 3; i++) { s.rope(V(fx - 2 + i * 2, y0 + 3.6, fz + 4.4), V(fx - 2 + i * 2, y0 + 2.3 - (i % 2) * 0.3, fz + 4.4), 0, 0.03, 0x3a3a48); s.b.box(0.1, 1.1, 0.24, i === 1 ? glowc(0xff9a4a, 0.9) : 0xb8c8e0, T(fx - 2 + i * 2, y0 + 1.7 - (i % 2) * 0.3, fz + 4.4)); }
   s.barrel(T(fx - 3.6, y0, fz + 3.2), 0x4a3a40).crate(0.8, T(fx + 4.6, y0, fz + 0.4, 0, 0.3, 0), 0x5a4034);
   // the mountain's flanks: jointed crags and fins on the steep faces round the forge
-  cliffRocks(s, g, 165, 22, 0, 70, 36);
+  cliffRocks(s, g, 165, 22, 0, 70, 18);
   return s;
 }
 
@@ -406,7 +408,7 @@ function beacon(s: Site, x: number, z: number, g: G, tint: number): void {
   // under the cel look the floor is pale sandstone and the posts timber: surfaces a warm lamp can show itself on
   // (kit: a sandstone plinth, bound timber posts braced to crossed beams, a swept roof of tile courses)
   const pav = hasKit('falls-pavilion');
-  s.piece('falls-pavilion', T(x, y0, z), () => {
+  kit(s)('falls-pavilion', T(x, y0, z), () => {
   s.b.cyl(4.2, 4.8, 0.5, 8, LOOK_NEW ? 0xcdbb9c : 0x5a5a9a, T(x, y0 - 0.3, z), { jitter: 0.06 }); s.solidCyl(4.2, 0.5, T(x, y0 - 0.32, z), 8);
   for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; s.column(7, 0.5, T(x + Math.sin(a) * 3.3, y0 + 0.15, z + Math.cos(a) * 3.3), LOOK_NEW ? 0x9a7252 : 0x6c6cb0, false); }
   s.b.cyl(4.6, 4.8, 0.5, 8, 0x5a5a9a, T(x, y0 + 7.5, z), { jitter: 0.06 });
@@ -540,14 +542,14 @@ export function fallsPools(g: G): Site {
     const gy = g(x, z), R = r * 2.6;
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + x, k = 0.8 + ((i * 7) % 5) * 0.16, px = x + Math.sin(a) * R, pz = z + Math.cos(a) * R;
       // (kit: bedded, split boulders from the rock library, tinted the Deep's stone)
-      s.piece(['boulder-a', 'boulder-b', 'boulder-c'][i % 3], T(px, g(px, pz) - 0.25 * k, pz, 0, a * 2, 0, [1.15, 0.92, 1.85][i % 3] * k), () => s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(px, gy + 0.1, pz, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }), i % 2 ? 0x56569a : 0x6a6ab0);
+      s.piece(['boulder-a', 'boulder-b', 'boulder-c'][i % 3], T(px, g(px, pz) - 0.25 * k, pz, 0, a * 2, 0, [1.15, 0.92, 1.85][i % 3] * k), () => s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(px, gy + 0.1, pz, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }), i % 2 ? 0x56569a : 0x6a6ab0, true);
     }
     s.b.cyl(R * 0.96, R * 0.96, 0.1, 10, glowc(0x7fe8ff, 0.55), T(x, gy + 0.32, z));
     // a basin lights its own rim, not the whole plateau (r 20 washed path, pavilion and wall into one blue)
     s.light(x, gy + 2, z, 0x7fe8ff, LOOK_NEW ? 9 : 20, true);
   }
   // the ravine and the banks round the falls: jointed crags, fins and spires on every steep face
-  cliffRocks(s, g, -150, -20, 0, 75, 48);
+  cliffRocks(s, g, -150, -20, 0, 75, 24);
   return s;
 }
 void WOOD; void STONE;

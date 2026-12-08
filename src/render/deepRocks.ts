@@ -37,7 +37,7 @@ export function cliffPlan(g: G, cx: number, cz: number, r0: number, r1: number, 
     const tx = -uz, tz = ux, wide = grad(x + tx * 5, z + tz * 5)[0] > 0.9 && grad(x - tx * 5, z - tz * 5)[0] > 0.9;
     const yaw = Math.atan2(ux, uz), h = hash(ix, iz, 3), k = 0.9 + hash(ix, iz, 4) * 0.4, tint = TINT[Math.floor(hash(ix, iz, 5) * TINT.length)];
     let name: string, back: number, sink: number, sc = k;
-    if (rise >= 5.2 && wide) { name = h < 0.74 ? 'crag-a' : 'crag-b'; back = 2.7 * k; sink = 0.5; }
+    if (rise >= 5.2 && wide) { name = 'crag-a'; /* (crag-b, the long run, is twice the triangles: kept for hand placement) */ back = 2.7 * k; sink = 0.5; }
     else if (rise >= 5.2) { name = h < 0.3 ? 'fin-a' : h < 0.55 ? 'fin-c' : h < 0.8 ? 'spire-b' : 'fin-b'; back = name === 'spire-b' ? 1.6 * k : 0.6 * k; sink = 0.5; }
     else { name = wide ? (h < 0.5 ? 'shelf-b' : 'shelf-a') : h < 0.5 ? 'slab-a' : 'boulder-b'; back = 1.4 * k; sink = 0.35; sc = k * (rise < 3.6 ? 0.9 : 1.2); }
     found.push({ rise: rise + hash(ix, iz, 6), p: { name, m: T(fx - ux * back, fy - sink, fz - uz * back, 0, yaw + (hash(ix, iz, 7) - 0.5) * 0.3, 0, sc), tint } });
@@ -45,3 +45,35 @@ export function cliffPlan(g: G, cx: number, cz: number, r0: number, r1: number, 
   found.sort((a, b) => b.rise - a.rise);
   return found.slice(0, max).map((f) => f.p);
 }
+
+// ---------------------------------------------------------------- the Coral Gardens' reef shelves
+// The seaward slope of Halo Atoll's shelf under the Coral Gardens lens (lens at (130, 68) looking toward
+// (104, 92)) was one smooth pale slope (critic r6 F2). Three rows of broad stone shelves step it: each row
+// follows a contour (-14.5, -9.5 and -5 m), each shelf faces downhill with its back in the slope and its top
+// about 1.2 m over the sand, so from the swimmer's camera the slope reads as terraces. No collider (the hero
+// swims here); a shelf keeps 8 m clear of the quest's clam and net.
+const REEF_KEEP: [number, number][] = [[112, 74], [122, 105], [119, 79], [124, 74]];   // the clam, the net, and where the lens' swimmer and the lens itself are
+const REEF_ROWS: [number, number, number[]][] = [[-14.5, 12, [-12, 2, 16, 30]], [-9.5, 19, [-5, 9, 23]], [-5, 26, [-12, 2, 16, 30]]];
+const REEF_KIND: [string, number, number, number][] = [['shelf-b', 1.7, 8.0, 2.16], ['shelf-a', 2.3, 5.7, 1.56], ['shelf-b', 1.85, 8.0, 2.16], ['slab-a', 2.5, 4.5, 1.9]];
+/** stone in sand: the slope's own warm sand, a third darker, so a shelf reads as rock and not as glass under the water's blue */
+const REEF_TINT = [0xb4a482, 0xa89a7c, 0xbcae8c];
+
+function reef(g: G): { p: RockPlace; top: { x: number; y: number; z: number; r: number } }[] {
+  const ux = -0.734, uz = 0.678, vx = -0.678, vz = -0.734, out: ReturnType<typeof reef> = [];
+  REEF_ROWS.forEach(([h, d0, ss], r) => ss.forEach((s0, i) => {
+    let x = 130 + ux * d0 + vx * s0, z = 68 + uz * d0 + vz * s0, gx = 0, gz = 0, sl = 1;
+    // to the row's own contour, along the fall line
+    for (let k = 0; k < 10; k++) { gx = (g(x + 2, z) - g(x - 2, z)) / 4; gz = (g(x, z + 2) - g(x, z - 2)) / 4; sl = Math.hypot(gx, gz) || 1e-3; const st = Math.max(-3, Math.min(3, (h - g(x, z)) / sl)); x += (gx / sl) * st; z += (gz / sl) * st; }
+    if (Math.abs(g(x, z) - h) > 1.2 || sl < 0.25 || REEF_KEEP.some(([kx, kz]) => Math.hypot(x - kx, z - kz) < 8)) return;
+    const [name, k0, w, hh] = REEF_KIND[(r + i) % 4], sc = k0 * (0.92 + hash(r, i, 12) * 0.16), H = hh * sc, top = h + 1.2;
+    out.push({
+      p: { name, m: T(x + (gx / sl) * 1.5, top - H, z + (gz / sl) * 1.5, 0, Math.atan2(-gx / sl, -gz / sl) + (hash(r, i, 13) - 0.5) * 0.24, 0, sc), tint: REEF_TINT[(r * 2 + i) % 3] },
+      top: { x, y: top, z, r: w * sc * 0.36 },
+    });
+  }));
+  return out;
+}
+/** the Coral Gardens' reef shelves as kit placements (rock library), for the Halo Atoll site's mesh; `g` is the upper land */
+export function reefPlan(g: G): RockPlace[] { return reef(g).map((r) => r.p); }
+/** one disc per shelf top (centre, height of the top, radius), for the scatter to cluster coral on the tops and at each step's foot */
+export function reefTops(g: G): { x: number; y: number; z: number; r: number }[] { return reef(g).map((r) => r.top); }

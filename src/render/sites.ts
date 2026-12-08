@@ -149,10 +149,18 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   return list.map(([s, layer]) => {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
     const { geometry, collision } = s.build();
-    tagSiteTiles(geometry, layer === 'lower', codeVerts);
+    tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    // kit pieces placed with a shadow proxy (models/kit.ts Site.piece): the geometry is [proxy | code | kit that casts |
+    // kit that does not]; the main pass draws from the code on, the shadow pass from the proxy up to the kit that casts
+    if (geometry.userData.castTo !== undefined) {
+      const from = geometry.userData.shadowOnly as number, castTo = geometry.userData.castTo as number;
+      geometry.setDrawRange(from, Infinity);
+      mesh.onBeforeShadow = () => { geometry.setDrawRange(0, castTo); };
+      mesh.onAfterShadow = () => { geometry.setDrawRange(from, Infinity); };
+    }
     const bs = geometry.boundingSphere!;
     return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });

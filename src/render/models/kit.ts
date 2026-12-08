@@ -26,6 +26,8 @@ export class Site {
   private hasCol = false;
   /** Blender kit pieces placed here (render/kit/pieces.ts), merged into the mesh at build */
   private readonly kit: KitPlace[] = [];
+  /** what the code drew for pieces placed with a shadow proxy: it casts in their place (see `piece`) */
+  private readonly shadowB = new Builder(1);
 
   constructor(readonly name: string, seed = 1) { this.b = new Builder(seed); }
 
@@ -55,12 +57,16 @@ export class Site {
    * the colliders, lights, anchors and flights, its drawing goes to a builder that is thrown away. Without
    * the kit (`?look=old`, the tests, a failed load) `code` draws as before.
    */
-  piece(name: string, m: THREE.Matrix4, code: (s: this) => void, tint?: number): this {
+  piece(name: string, m: THREE.Matrix4, code: (s: this) => void, tint?: number, proxy = false): this {
     if (!hasKit(name)) { code(this); return this; }
     const self = this as unknown as { b: Builder }, keep = self.b;
     self.b = new Builder(1);
+    const drawn = self.b;
     try { code(this); } finally { self.b = keep; }
-    this.kit.push({ name, m: m.clone(), tint });
+    // `proxy`: the kit piece does not cast; what the code drew (a few hundred triangles for a pillar or a wall)
+    // casts for it. The site stays one mesh: render/sites.ts swaps its draw range for the shadow pass.
+    if (proxy && drawn.pos.length) this.shadowB.merge(drawn);
+    this.kit.push({ name, m: m.clone(), tint, proxy: proxy || undefined });
     return this;
   }
 
@@ -322,6 +328,29 @@ export class Site {
 
   /** Finished meshes. */
   build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null } {
-    return { geometry: placeKit(this.b.build(), this.kit), collision: this.hasCol ? this.col.build() : null };
+    const proxied = this.kit.some((k) => k.proxy && hasKit(k.name));
+    let base = this.b.build();
+    const codeVerts = base.getAttribute('position').count;
+    let shadowOnly = 0;
+    if (proxied && this.shadowB.pos.length) {
+      // [proxy | code]: the proxy in front, so the main pass starts after it and the shadow pass starts with it
+      const sh = this.shadowB.build(), both = new THREE.BufferGeometry();
+      shadowOnly = sh.getAttribute('position').count;
+      for (const name of ['position', 'normal', 'color']) {
+        const a = sh.getAttribute(name), c = base.getAttribute(name);
+        if (!a || !c) continue;
+        const arr = new Float32Array(a.array.length + c.array.length);
+        arr.set(a.array as Float32Array); arr.set(c.array as Float32Array, a.array.length);
+        both.setAttribute(name, new THREE.BufferAttribute(arr, 3));
+      }
+      base = both;
+    }
+    const geometry = placeKit(base, this.kit);
+    if (proxied) {
+      geometry.userData.shadowOnly = shadowOnly;
+      geometry.userData.codeVerts = shadowOnly + codeVerts;
+      geometry.userData.castTo ??= geometry.getAttribute('position').count;
+    }
+    return { geometry, collision: this.hasCol ? this.col.build() : null };
   }
 }

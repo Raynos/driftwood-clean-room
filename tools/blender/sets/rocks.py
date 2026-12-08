@@ -37,6 +37,9 @@ PI = math.pi
 PAL.update({
     # crystal on a tinted rock: brighter than the stone, a cool white the tint turns to the rock's own hue
     'rockx': 0xffffff, 'rockx_alt': 0xe8e8f4, 'rockx_tip': 0xffffff,
+    # cliff blocks: the faces a fifth darker than the tops, so a crag in shade still shows its lit top and arrises
+    # (the 'rockw' prefix gives it the rock tile and the placement's tint)
+    'rockwc': 0xb2b2c6, 'rockwc_alt': 0xa4a4ba, 'rockwc_chip': 0xf8f8fc, 'rockwc_dark': 0x6a6a7e,
 })
 for pre, tile in (('rockx', None),):
     pass
@@ -269,7 +272,10 @@ def joint_block(P, w, d, h, at, yaw=0.0, cracks=0, chips=2):
                 cuts.append((wedge(a_, b_, d * 0.22, 0.045 * w, (0, -1, 0)), CRACK))
     bm = carve(bm, cuts)
     drop_faces(bm, lambda c, nn: not (nn.z < -0.8 and c.z < 0.05) and not (nn.y > 0.75 and c.y > d * 0.28))
-    add_carved(P, bm, 'rockw', M(at, (0, 0, yaw)))
+    for f in bm.faces:
+        if f.material_index == FLAT and f.normal.z > 0.5:
+            f.material_index = CHIP          # (the top: pale, as light from above would leave it)
+    add_carved(P, bm, 'rockwc', M(at, (0, 0, yaw)))
 
 
 def crag(seed, run, courses=2):

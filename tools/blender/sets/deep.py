@@ -87,6 +87,8 @@ def tier(k, variant):
         cap = 0.38
         gap = 0.045
         g = lambda r: gap / r / 2
+        far = (not lod) and k >= 3      # the outer rings are seen from 60 m and more: all but their capstones at the phone's detail
+        P.lod = 1 if far else lod
         # --- the lower course: big blocks, a batter of a few centimetres, chipped and cracked
         js = split(rng, a0, a1, rf, 3.4 if lod else 2.4, 5.6 if lod else 4.4, sh[0])
         for b0, b1 in zip(js, js[1:]):
@@ -97,6 +99,7 @@ def tier(k, variant):
         # --- the upper course, set back a hand
         js = split(rng, a0, a1, rf, 3.0 if lod else 1.8, 4.6 if lod else 3.4, sh[1])
         gone = rng.randrange(len(js) - 1) if variant == 1 else -1     # one stone has fallen out of this stretch
+        P.lod = 1 if far else lod
         for i, (b0, b1) in enumerate(zip(js, js[1:])):
             if i == gone:
                 am = (b0 + b1) / 2
@@ -110,6 +113,7 @@ def tier(k, variant):
             sector_block(P, rf + 0.06 + rng.uniform(0, 0.17), rf + 1.2, b0 + g(rf), b1 - g(rf), zc + 0.02, top - cap - 0.02,
                          mat=rng.choice(TIER_MATS), chamfer_w=0.085, jitter=0.07, chips=rng.choice((1, 1, 2, 3)), chip=0.28,
                          cracks=1 if rng.random() < 0.28 else 0, hide=('back', 'bottom', 'top'), inset=0.18, lean=0.03)
+        P.lod = lod
         # --- capstones: the tread's first row, proud of the wall, its lip lit and worn
         js = split(rng, a0, a1, rf, 3.6 if lod else 2.2, 5.2 if lod else 3.8, sh[2])
         rc = rf + 2.05
@@ -120,6 +124,7 @@ def tier(k, variant):
                          cracks=1 if rng.random() < 0.2 else 0, hide=('bottom',), inset=0.2)
         # --- the tread behind: two rows of flagstones to the foot of the next riser
         rows = ((rc + gap, rf + 4.15, sh[3]), (rf + 4.15 + gap, rn + 0.4, sh[4]))
+        P.lod = 1 if far else lod
         for i_row, (r_in, r_out, s_) in enumerate(rows):
             js = split(rng, a0, a1, r_in, 4.0 if lod else 2.6, 6.0 if lod else 4.4, s_)
             for b0, b1 in zip(js, js[1:]):
@@ -127,6 +132,7 @@ def tier(k, variant):
                 sector_block(P, r_in, r_out, b0 + g(r_in), b1 - g(r_in), top - 0.26, top + dz,
                              mat=rng.choice(TIER_MATS), chamfer_w=0.07 if i_row == 0 and rng.random() < 0.5 else 0.0, jitter=0.03, chips=1 if rng.random() < 0.3 else 0, chip=0.18,
                              hide=('bottom', 'back'), inset=0.0, lod_keep=False)
+        P.lod = lod
         # --- moss in the joints and on the lip, a little rubble at the foot
         for _ in range(4 if lod else 11):
             a = rng.uniform(a0 * 0.92, a1 * 0.92)
@@ -268,7 +274,7 @@ def tendril(P, r, a, z, size, hand, w, t, mat='trim', up=1):
 
 def spiral(P, r, z0, z1, turns, w, t, phase, mat='trim', curls=True):
     """the carved spiral: a raised ribbon wound up the shaft, curls springing from it and rolling up at each end"""
-    n = max(6, int((9 if P.lod else 22) * turns))
+    n = max(6, int((9 if P.lod else 15) * turns))
     pts, nrm = [], []
     for i in range(n + 1):
         u = i / n

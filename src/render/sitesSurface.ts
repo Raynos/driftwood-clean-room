@@ -5,6 +5,7 @@ import { T, mixc } from './geo';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
 import { ship } from './models/ship';
+import { reefPlan } from './deepRocks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type G = (x: number, z: number) => number;
@@ -311,6 +312,8 @@ export function atoll(g: G): Site {
   s.b.tube([V(hx - 1.7, hy + 1.5, hz - 0.3), V(hx - 0.8, hy + 0.75, hz), V(hx + 0.8, hy + 0.75, hz + 0.2), V(hx + 1.7, hy + 1.5, hz + 0.5)], 0.32, 0.32, 5, 0xe8483a, { jitter: 0.06 });
   s.post(2.2, 0.09, T(hx - 1.8, hy - 0.2, hz - 0.3, 0, 0, 0.12), WOOD.drift, true).post(2.2, 0.09, T(hx + 1.8, hy - 0.2, hz + 0.5, 0, 0, -0.12), WOOD.drift, true);
   s.crate(0.6, T(hx + 0.4, hy, hz + 2.0, 0, 0.5, 0)).lanternPost(T(hx - 2.6, hy, hz + 1.4, 0, 1, 0), 1.9);
+  // the Coral Gardens' seaward slope steps down in broad stone shelves (lane K2's rock library; render/deepRocks.ts)
+  for (const p of reefPlan(g)) s.piece(p.name, p.m, () => {}, p.tint);
   return s;
 }
 

@@ -103,14 +103,15 @@ export function hasKit(name: string): boolean { return pieces.has(name); }
 
 /** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
  *  a stall's stripes), so one house serves every roof colour. */
-export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number }
+export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** casts from a shadow proxy the site keeps, not from itself (models/kit.ts Site.piece) */ proxy?: boolean }
 
 /**
  * The site's built geometry (non-indexed position, normal, color: geo.ts Builder.build) with every placed
  * piece appended, transformed into place. Returns `g` itself when nothing is placed.
  */
 export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): THREE.BufferGeometry {
-  const list = placed.map((p) => ({ p, k: pieces.get(p.name)! })).filter((e) => e.k);
+  // (places that cast from a proxy go last, so the shadow pass can stop before them: userData.castTo)
+  const list = placed.map((p) => ({ p, k: pieces.get(p.name)! })).filter((e) => e.k).sort((a, b) => Number(!!a.p.proxy) - Number(!!b.p.proxy));
   if (!list.length) return g;
   const P0 = g.getAttribute('position').array as Float32Array, N0 = g.getAttribute('normal')?.array as Float32Array | undefined, C0 = g.getAttribute('color').array as Float32Array;
   let n = P0.length;
@@ -150,6 +151,9 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   out.setAttribute('aTile', new THREE.BufferAttribute(tile, 1));
   if (kit) out.setAttribute('aKit', new THREE.BufferAttribute(kit, 3));
   if (!N0) out.computeVertexNormals();
+  let proxied = 0;
+  for (const { p, k } of list) if (p.proxy) proxied += k.pos.length / 3;
+  if (proxied) out.userData.castTo = n / 3 - proxied;
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();
   return out;
