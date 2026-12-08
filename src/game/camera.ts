@@ -167,6 +167,8 @@ export class CameraRig {
   clearView = true;
   /** the near-wall swing: what it has added to yaw and pitch, where it is headed, the next look */
   private heldY = 0; private heldP = 0; private goY = 0; private goP = 0; private going = false; private viewT = 0;
+  /** where the boom's length and the tilt are headed this frame: a look at the frame waits until the lens is there */
+  private distGoal = 0; private tiltGoal = 0;
   /** a swing to check once it lands: the frame it left and how near that one was; a pause before the next search */
   private from: { y: number; p: number; share: number } | null = null; private lockT = 0;
   /** the share of the frame within VIEW_NEAR.depth at the last look (0..1) */
@@ -259,6 +261,7 @@ export class CameraRig {
     // a hillside or wall close behind: rather than jam the lens into the hero's hair, swing the boom up and look down over them
     {
       const wantTilt = f < 0.5 ? this.tiltAt(this.yaw, this.pitch, boom0 * this.zoom * this.boomK) : 0;
+      this.tiltGoal = wantTilt;
       this.tilt = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
     }
     const lookPitch = Math.max(-1.25, this.pitch - this.tilt * (1 - f));
@@ -272,6 +275,7 @@ export class CameraRig {
     const want = boom0 * this.zoom * this.boomK * fightBoom * (1 + Math.max(0, -this.pitch) * 0.25) * (1 + 0.25 * beat) * (1 - this.pushAmt * push);
     this.dir.copy(this.forward).multiplyScalar(-1);
     const d = Math.max(0.6, Math.min(want, this.boomReach(want)));
+    this.distGoal = d;
     this.curDist = d < this.curDist ? damp(this.curDist, d, 30, dt) : damp(this.curDist, d, 4, dt);
     this.dist = this.curDist;
     const side = shoulder;
@@ -390,7 +394,12 @@ export class CameraRig {
   private steerClear(dt: number, lookIdle: number, tg: CamTarget, k: PoseK): void {
     const limit = lookIdle > 0.6 ? VIEW_NEAR.idle : VIEW_NEAR.steer;
     this.viewT -= dt; this.lockT -= dt;
-    if (this.viewT <= 0 && !this.going) {
+    // A hero standing still: look only once the lens has come to rest (the boom's length and tilt at what they
+    // head for). A look at a lens still easing out after a swing or a teleport read a frame that depended on
+    // how many frames had passed, and the swing it chose (or not) with it: at the camp fire the view came to
+    // rest at -2.41 or -2.22 for one asked at -2.51, by frame rate (lane G, the budget tool).
+    const settled = tg.speed > 0.5 || (Math.abs(this.curDist - this.distGoal) < 0.04 * Math.max(1, this.distGoal) && Math.abs(this.tilt - this.tiltGoal) < 0.02);
+    if (this.viewT <= 0 && !this.going && settled) {
       this.viewT = 0.2;
       // the frame as it stands (last frame's lens and look); the tries below are predictions, and the next
       // look measures where they landed
@@ -415,7 +424,9 @@ export class CameraRig {
           for (const dy of YAW_TRIES) {
             const sh = this.shareFor(this.yaw + dy, p, tg, k);
             const ok = !over(sh, 0.75) && sh.boom >= 0.75;
-            const cost = (ok ? 0 : 10 + score(sh) * 10) + Math.abs(dy) * 0.5 + Math.abs(p - this.pitch) * 1.5 - 0.6 * open(this.yaw + dy);
+            // hysteresis: swung one way already, the other side costs more (no flip from side to side)
+            const flip = Math.abs(this.heldY) > 0.05 && (this.heldY + dy) * this.heldY < 0 ? 0.6 : 0;
+            const cost = (ok ? 0 : 10 + score(sh) * 10) + Math.abs(dy) * 0.5 + Math.abs(p - this.pitch) * 1.5 - 0.6 * open(this.yaw + dy) + flip;
             if (!best || cost < best.cost) best = { dy, dp: p - this.pitch, cost, share: score(sh) };
           }
           if (best && best.cost < 10) break;
@@ -426,7 +437,10 @@ export class CameraRig {
         } else this.lockT = 1;
       } else if (!this.going && lookIdle > 0.6 && (Math.abs(this.heldY) > 0.02 || Math.abs(this.heldP) > 0.02)) {
         // the wall is behind us: go back to the frame the player had, if that one is clear now
-        if (!over(this.shareFor(this.yaw - this.heldY, this.pitch - this.heldP, tg, k), 0.5)) {
+        // (with the boom long there too, by more than a swing asks: a wall that crushed the boom onto the hero's
+        // back is not behind us, and going back to it swung the view off and back again every 0.7 s)
+        const back = this.shareFor(this.yaw - this.heldY, this.pitch - this.heldP, tg, k);
+        if (!over(back, 0.5) && back.boom >= 0.9) {
           this.goY = this.yaw - this.heldY; this.goP = this.pitch - this.heldP; this.going = true;
         }
       }
@@ -435,7 +449,8 @@ export class CameraRig {
       const dy = angDiff(this.yaw, this.goY), dp = this.goP - this.pitch;
       const sy = Math.sign(dy) * Math.min(Math.abs(dy), 1.6 * dt * (0.35 + Math.min(1, Math.abs(dy) * 2))), sp = Math.sign(dp) * Math.min(Math.abs(dp), 1.0 * dt);
       this.yaw += sy; this.pitch += sp; this.heldY += sy; this.heldP += sp;
-      if (Math.abs(dy) < 0.01 && Math.abs(dp) < 0.01) this.going = false;
+      // arrived: exactly where it was headed, whatever the frame's length
+      if (Math.abs(dy - sy) < 0.01 && Math.abs(dp - sp) < 0.01) { this.yaw += dy - sy; this.pitch += dp - sp; this.heldY += dy - sy; this.heldP += dp - sp; this.going = false; }
     }
   }
 

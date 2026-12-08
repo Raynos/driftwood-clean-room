@@ -119,4 +119,36 @@ describe('near walls in the frame', () => {
     const worse = pick.filter((_, i) => res.before[i].near <= VIEW_NEAR.idle && res.idle[i].wall > res.before[i].wall + 0.05).map((s) => `${s.where} ${s.x},${s.z}`);
     expect(worse).toEqual([]);
   }, 600_000);
+
+  // Lane G at the camp fire: the view asked at -2.51 came to rest at -2.41 or -2.22 by frame timing. A wall
+  // or post round the hero, at 24, 30, 45, 60 and 144 frames a second and from a lens left long or short by
+  // the view before: one rest yaw for each, and once there it stays (no swing off and back)
+  it('comes to rest at one yaw whatever the frame rate, and stays there', () => {
+    const x = -62, z = 112, yaw0 = Math.atan2(-70 - x, 101 - z), gy = w.physics.groundAt(x, z, 50)!;
+    let swung = 0;
+    for (const [back, side, wid, h, rot] of [[1, 1.2, 3, 2.6, 0.5], [1.5, 0.6, 1.2, 4, -0.4], [1.5, 0, 2, 3, 0], [1, -0.6, 2, 3, 0], [2.5, 0.6, 3, 2.6, 0.5], [2, -1.2, 2, 3, 0]] as const) {
+      const bx = x - Math.sin(yaw0) * back + Math.cos(yaw0) * side, bz = z - Math.cos(yaw0) * back - Math.sin(yaw0) * side;
+      const geo = new THREE.BoxGeometry(wid, h, 0.3).toNonIndexed();
+      geo.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw0 + rot)).translate(bx, gy + h / 2, bz);
+      const hd = w.physics.addMesh(geo.getAttribute('position').array as Float32Array, null);
+      w.physics.sync();
+      const rest: number[] = [];
+      for (const [fps, d0] of [[60, 5], [30, 5], [60, 2], [30, 2], [45, 5], [24, 3], [144, 5]] as const) {
+        const cam = new THREE.PerspectiveCamera(54, 1440 / 900, 0.1, 1000);
+        const r = new CameraRig(cam, w.world);
+        (r as unknown as { curDist: number }).curDist = d0;
+        const tg: CamTarget = { pos: new THREE.Vector3(x, gy, z), eye: 1.6, speed: 0, moveYaw: yaw0, lift: 0 };
+        r.snapBehind(yaw0);
+        let at7 = 0;
+        for (let i = 0; i < fps * 10; i++) { r.update(1 / fps, tg, 10 + i / fps, false); cam.updateMatrixWorld(); if (i === fps * 7) at7 = r.yaw; }
+        expect(r.yaw, `wall ${back},${side}: still swinging at ${fps} fps`).toBeCloseTo(at7, 4);
+        rest.push(r.yaw);
+      }
+      w.physics.remove(hd);
+      w.physics.sync();
+      for (const v of rest) expect(v, `wall ${back},${side}: ${rest.map((q) => q.toFixed(3)).join(' ')}`).toBeCloseTo(rest[0], 3);
+      if (Math.abs(rest[0] - yaw0) > 0.1) swung++;
+    }
+    expect(swung).toBeGreaterThanOrEqual(2); // some of these walls do turn the view
+  }, 120_000);
 });
