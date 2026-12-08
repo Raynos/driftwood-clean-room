@@ -353,11 +353,10 @@
     "main": {
       "file": "driftwood-main-45s",
       "beats": 78,
-      "fadeIn": 1.5,
       "shots": [
         {
           "shot": "dawn-beach",
-          "in": 12,
+          "in": 18,
           "beats": 4
         },
         {
@@ -704,7 +703,6 @@
     "world": {
       "file": "driftwood-world-30s",
       "beats": 52,
-      "fadeIn": 1,
       "shots": [
         {
           "shot": "zone-orbit",
