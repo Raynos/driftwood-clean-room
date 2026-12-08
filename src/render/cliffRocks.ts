@@ -17,10 +17,11 @@ import { upperColor } from './terrainMesh';
 import { pageTier } from './tier';
 import { ISLES, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
+import type { Site } from './models/kit';
 
 type G = (x: number, z: number) => number;
 /** a kit piece laid on a cliff: `far` is the piece drawn in its place past the near range */
-export interface CliffPlace { name: string; far: string; m: THREE.Matrix4; tint: number; x: number; z: number }
+export interface CliffPlace { name: string; far: string; m: THREE.Matrix4; tint: number; x: number; z: number; /** its tops are grown over in this colour */ cap?: number }
 
 const hash = (a: number, b: number, c: number): number => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -40,6 +41,8 @@ interface IsleCliffs {
   keep?: (x: number, z: number) => boolean;
   /** its scarps of 40 to 50 degrees are laid with fracture plates where the land is painted stone: where a face's normal.y is under this (the isle's line in render/terrainMesh.ts) */
   scarps?: number;
+  /** moss or grass on the tops of some runs: [the colour, how many of them (0 to 1)] */
+  caps?: [number, number];
   /** how many times the kit's size the runs are laid at (a mountain's flank: 3) */
   scale?: number;
   /** how far the top course may stand over its brow, m: a crown of fins */
@@ -71,9 +74,9 @@ const CLIFFS: IsleCliffs[] = [
   // the pilgrims' way up the west flank (its lanterns, the vents' ledges, the molten seam) and the shrine are left bare
   { id: 'ember', reach: 84, rock: [0xa07c78, 0x906e74, 0xac8872, 0x96747c], columns: true, scale: 3, crown: 4, avoid: EMBER_WAY },
   // Wrecker's Teeth: the reef's teeth are dark slate blades; the Marigold's berth is left bare
-  { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, avoid: [[-172, 52, 16]], mesh: 'driftwood' },
+  { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, caps: [0x8cc24e, 0.6], avoid: [[-172, 52, 16]], mesh: 'driftwood' },
   // Mossback Isle: its two peaks are grey blades, twice the kit's size; the ruins' terrace and the landing are left bare
-  { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, avoid: [[4, 205, 17], [-3, 172, 12]] },
+  { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, caps: [0x7cb648, 0.45], avoid: [[4, 205, 17], [-3, 172, 12]] },
 ];
 
 /** the slope under which a face is walked (tan 50 degrees) and the least a face rises to be dressed */
@@ -161,7 +164,7 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
       const k = S * Math.min(1.25, Math.max(0.82, Math.sqrt(sy / S))) * (0.94 + hash(id, i, 4) * 0.12);
       // (its wall is a hand in front of the face where the face comes nearest; each course stands a little behind the one under it)
       const back = 0.25 * i * S, flip = hash(id, i, 5) < 0.5 ? -1 : 1;
-      const name = sheer ? (short ? 'pillars-c' : hash(id, i, 6) < 0.5 ? 'pillars-a' : 'pillars-b') : short ? (hash(id, i, 6) < 0.5 ? 'cliff-d' : 'cliff-e') : ['cliff-a', 'cliff-b', 'cliff-c'][Math.floor(hash(id, i, 6) * 3)];
+      const name = isle.blades ? (hash(id, i, 6) < 0.5 ? 'blades-a' : 'blades-b') : sheer ? (short ? 'pillars-c' : hash(id, i, 6) < 0.5 ? 'pillars-a' : 'pillars-b') : short ? (hash(id, i, 6) < 0.5 ? 'cliff-d' : 'cliff-e') : ['cliff-a', 'cliff-b', 'cliff-c'][Math.floor(hash(id, i, 6) * 3)];
       const yaw = Math.atan2(c.ux, c.uz) + (hash(id, i, 7) - 0.5) * 0.2;
       // where the face bulges out of the line from the course's foot to its top (a rounded brow, a headland's
       // nose), the run is moved out to stand in front of the bulge
@@ -179,7 +182,7 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
       const foot = FOOT.set(0, -1.4, 1.3).applyMatrix4(m), over = foot.y - g(foot.x, foot.z);
       // (a course above stands on the one under it, not on the land: it is let down a little at most)
       if (over > -0.2 && over < 2.4 * S) m = lay(Math.min(over + 0.2, i ? 0.7 * S : 9 * S));
-      out.push({ name, far: name + '_far', m, tint: isle.rock[Math.floor(hash(id, i, 8) * isle.rock.length)], x: ox, z: oz });
+      out.push({ name, far: name + '_far', m, tint: isle.rock[Math.floor(hash(id, i, 8) * isle.rock.length)], x: ox, z: oz, cap: isle.caps && i === courses - 1 && hash(id, i, 9) < isle.caps[1] ? isle.caps[0] : undefined });
     }
   }
   // Fracture plates on the scarps a hero can still climb (40 to 52 degrees), where the land is painted stone: broad
@@ -327,14 +330,14 @@ const PAINT = [-0.8, 0.6];
 const TILED = false;
 
 /** pieces merged into one non-indexed geometry: position, normal, colour (the piece's bake times its tint), aTile */
-function merge(list: { name: string; m: THREE.Matrix4; tint: number }[], pos: number[], nor: number[], col: number[], tile: number[], cache: Map<string, THREE.BufferGeometry | null>): void {
-  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), tc = new THREE.Color();
+function merge(list: { name: string; m: THREE.Matrix4; tint: number; cap?: number }[], pos: number[], nor: number[], col: number[], tile: number[], cache: Map<string, THREE.BufferGeometry | null>): void {
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), tc = new THREE.Color(), cc = new THREE.Color();
   for (const p of list) {
     if (!cache.has(p.name)) cache.set(p.name, kitGeometry(p.name));
     const kg = cache.get(p.name);
     if (!kg) continue;
     const P = kg.getAttribute('position').array as Float32Array, N = kg.getAttribute('normal').array as Float32Array, C = kg.getAttribute('color').array as Float32Array, Tl = kg.getAttribute('aTile').array as Uint8Array;
-    nm.getNormalMatrix(p.m); tc.set(p.tint);
+    nm.getNormalMatrix(p.m); tc.set(p.tint); if (p.cap !== undefined) cc.set(p.cap);
     const flip = p.m.determinant() < 0;
     for (let i = 0; i < P.length; i += 9) for (let c = 0; c < 3; c++) {
       const s = i + (flip ? [0, 2, 1][c] : c) * 3;
@@ -345,7 +348,9 @@ function merge(list: { name: string; m: THREE.Matrix4; tint: number }[], pos: nu
       // round the compass, so two planes that meet at an arris never share a tone whatever the hour
       const side = Math.abs(v.y) > 0.75 ? 1 : (v.x * PAINT[0] + v.z * PAINT[1]) / Math.max(1e-4, Math.hypot(v.x, v.z));
       const tone = side < -0.25 ? 0.76 : side < 0.4 ? 0.89 : 1;
-      col.push(C[s] * tc.r * tone, C[s + 1] * tc.g * tone, C[s + 2] * tc.b * tone);
+      // (a grown top: the planes that look up are moss, in the piece's own light and dark)
+      if (p.cap !== undefined && v.y > 0.5) col.push(Math.min(1, C[s] * cc.r * 1.1), Math.min(1, C[s] * cc.g * 1.1), Math.min(1, C[s] * cc.b * 1.1));
+      else col.push(C[s] * tc.r * tone, C[s + 1] * tc.g * tone, C[s + 2] * tc.b * tone);
       tile.push(TILED ? Tl[s / 3] : 0);
     }
   }
@@ -374,7 +379,7 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
     const nRim = pos.length / 3 - nRock;
     for (let i = 0; i < nRim; i++) tile.push(0);
     const nNear = nRock + nRim;
-    merge(list.map((p) => ({ name: p.far, m: p.m, tint: p.tint })), pos, nor, col, tile, cache);
+    merge(list.map((p) => ({ name: p.far, m: p.m, tint: p.tint, cap: p.cap })), pos, nor, col, tile, cache);
     const nFar = pos.length / 3 - nRock;
     if (!nRock) continue;
     const geo = new THREE.BufferGeometry();
@@ -402,8 +407,17 @@ const BOULDER: Record<string, [number, number]> = { 'shore-boulder-a': [1.25, 2.
 /** where the big boulders stand: [x, z, piece (a, b, c), scale, yaw], by island; each is set on the land there */
 const SHORE: Partial<Record<IsleId, { tint: number[]; at: [number, number, string, number, number][] }>> = {
   // the camp's beach: the big grey boulder in the shallows west of the jetty, its two mates, and a pair by the east rocks
-  driftwood: { tint: [0x9a94a8, 0x8c8698, 0xa8a0ae], at: [[-67.4, 115.0, 'a', 1.0, 0.6], [-70.6, 116.4, 'b', 0.8, 2.1], [-88, 113, 'c', 1.0, 1.2], [-90.5, 111.2, 'b', 0.8, 0.3], [-48.5, 106.5, 'c', 0.9, 2.6]] },
+  // (and angular stones in loose groups along the sand, one beside the jetty's approach)
+  driftwood: { tint: [0x9a94a8, 0x8c8698, 0xa8a0ae], at: [[-67.4, 115.0, 'a', 1.0, 0.6], [-70.6, 116.4, 'b', 0.8, 2.1], [-88, 113, 'c', 1.0, 1.2], [-90.5, 111.2, 'b', 0.8, 0.3], [-48.5, 106.5, 'c', 0.9, 2.6],
+    [-87, 125, 'b', 0.55, 1.0], [-85.3, 126.3, 'c', 0.42, 2.2], [-76.7, 122.8, 'c', 0.5, 0.4], [-55.5, 99.5, 'b', 0.55, 1.9], [-53.8, 97.7, 'c', 0.42, 0.7], [-62.2, 115.6, 'b', 0.5, 2.8]] },
+  // Port Barnacle: loose blocks where the east headland's wall meets the sand, and a pair on the west beach
+  port: { tint: [0xc4ac92, 0xb49c86, 0xaa9684], at: [[31, -194.6, 'b', 0.95, 0.5], [33.6, -192.4, 'c', 0.7, 2.0], [28.6, -197.6, 'b', 0.6, 1.3], [35.2, -190.2, 'b', 0.5, 2.9], [-43, -206, 'a', 0.8, 1.1], [-34.5, -199.5, 'b', 0.8, 0.2]] },
 };
+
+/** an island site's boulders, laid into it: kit rock with a collider each, casting from a plain cylinder */
+export function layShoreRocks(s: Site, g: G, isle: IsleId): void {
+  for (const p of shoreRocks(g, isle)) s.piece(p.name, p.m, () => { s.b.cyl(p.r * 0.8, p.r, p.h, 6, 0x808080, T(p.x, p.y, p.z)); s.solidCyl(p.r, p.h, T(p.x, p.y, p.z)); }, p.tint, true);
+}
 
 export function shoreRocks(g: G, isle: IsleId): ShoreRock[] {
   const S = SHORE[isle];

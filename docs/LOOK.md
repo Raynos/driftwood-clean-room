@@ -157,12 +157,18 @@ this lane's (§11.9 rule 2): rock form, its bake and where it stands.
 | 5.7  | two broad buttresses and a   | 110-260 tris a run, 50-110   |
 |      | folded wall behind a run;    | phone; plates 6 by 4.5 m on  |
 |      | plates on 40-50° scarps      | painted stone, under .5 m    |
+|      | a reef's teeth: columns that | blades 3.6 and 5.2 m wide,   |
+|      | close to narrow tilted tops; | top .3-.5 of the foot; moss  |
+|      | up-facing planes grown over  | on .6 of teeth, .45 Mossback |
+|      | `layShoreRocks()`: boulders  | 11 on Driftwood's sand, 6 at |
+|      | with a collider each         | Port; .4-1 of kit size       |
 | 5.13 | real cliff meshes over 60°:  | far level 30-90 tris past    |
 |      | `[near, rim, far]` ranges in | 80 m (60 m phone); one draw  |
 |      | one mesh an island; scale 3  | an island, no shadow; rim a  |
 |      | on Emberpeak, 2 on Mossback  | strip on the 45° contour     |
 | 11.9 | `tools/media/shoot.mjs`,     | both tiers beside the target |
 |      | golden lenses and close-ups  | in `docs/look/cliffs/r2/`    |
+|      | round 3: teeth and boulders  | in `docs/look/cliffs/r3/`    |
 
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,

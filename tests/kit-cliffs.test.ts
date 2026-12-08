@@ -36,7 +36,7 @@ describe('the island cliffs', () => {
   it('every piece the plan lays is built for both tiers, and each run has a far level', () => {
     const asked = new Set<string>();
     for (const { places } of plans) for (const p of places) { asked.add(p.name); asked.add(p.far); }
-    for (const r of shoreRocks(g, 'driftwood')) asked.add(r.name);
+    for (const isle of ['driftwood', 'port'] as const) for (const r of shoreRocks(g, isle)) asked.add(r.name);
     expect(asked.size).toBeGreaterThan(8);
     for (const name of asked) { expect(desk.has(name), name + ' on a desktop').toBe(true); expect(phone.has(name), name + ' on a phone').toBe(true); }
   });
@@ -102,8 +102,8 @@ describe('the island cliffs', () => {
     }
   });
   it('the shore boulders stand on the land, each with a collider', () => {
-    const rocks = shoreRocks(g, 'driftwood');
+    const rocks = [...shoreRocks(g, 'driftwood'), ...shoreRocks(g, 'port')];
     expect(rocks.length).toBeGreaterThan(3);
-    for (const r of rocks) { expect(Math.abs(r.y - g(r.x, r.z))).toBeLessThan(0.8); expect(r.r).toBeGreaterThan(0.5); expect(r.h).toBeGreaterThan(0.8); }
+    for (const r of rocks) { expect(Math.abs(r.y - g(r.x, r.z))).toBeLessThan(0.8); expect(r.r).toBeGreaterThan(0.3); expect(r.h).toBeGreaterThan(0.5); }
   });
 });
