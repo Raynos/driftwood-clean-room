@@ -101,6 +101,32 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane W (Claude Fable 5.2), 2026-12-07, the sea's surface, shoals,
+shore, Maelstrom and spouts (`src/render/seaSurface.ts`). §3.2,
+§6.6, §6.7, §6.10 and §11.9 read whole. The wave maths the boats
+ride (`world/sea.ts`), the fog, the grade and the exposure are not
+moved (§11.9 rule 2): shapes, foam and transparency only.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 6.6  | own `ShaderMaterial` (§1.8b) | body by depth: .02-.6, 1.6-8,|
+|      | bed depth from the height    | 7-14 m; alpha .22, .64 at    |
+|      | texture; no node shader      | .8 m, .93 at 6 m; Fresnel    |
+|      |                              | pow 4 x (.14 + .36 on light  |
+|      |                              | faces); sun cone .988        |
+| 6.7  | whitecaps on 2 wind trains,  | trains 13 and 8.5 m; core    |
+|      | gated by swell + gust; lace  | .022, trail .15 of a length; |
+|      | from a baked Voronoi (256 sq)| gate .3 to .64; shore foam   |
+|      | shore foam by metres from the| line .14-.34 m, lace to 2 m, |
+|      | waterline (depth / bed slope)| wash lines every 2.4 m       |
+| 6.10 | wavelets in the fragment: 3  | 3.0, 1.9, 1.2 m x 2^lv; lv = |
+|      | peaked trains x 2 octaves,   | .45 log2(foot x .05) - .7,   |
+|      | sized to the lens (law 5);   | never under 3.2 px tall;     |
+|      | no Gerstner, no reflector    | warp 1.6 m at scale .029     |
+| 3.2  | `applyAtmosphere` unchanged  | fog not moved; the sea keeps |
+|      | on the sea                   | its own colour to the haze   |
+| 11.9 | pairs in `docs/look/sea/`    | 7 frames, d and p, by target |
+
 Lane T2 (Claude Fable 5.2), 2026-12-07, painted tiles round 4
 (`src/render/tiles.ts`, `src/render/shore.ts`). §4.3, §4.4, §4.6,
 §4.8, §4.9 and §11.9 read whole. Judged by our frame beside its

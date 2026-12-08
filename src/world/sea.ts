@@ -1,5 +1,5 @@
 // The sea: tide level, waves, and the shape of the water volume. Pure math.
-// The GLSL in render/water.ts mirrors WAVES and waveHeight exactly.
+// The GLSL in render/seaSurface.ts mirrors WAVES and waveHeight exactly.
 
 import { CEIL, MAELSTROM, THRONE } from './layout';
 import { smoothstep } from './noise';
