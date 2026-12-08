@@ -1,15 +1,55 @@
 {
   "about": "Every kit set a Blender script builds (docs/REMASTER-PLAN.md Phase 4c, lane K). The script is the source, the GLB it exports is committed, a .blend never is. Run `bash tools/blender/build.sh <set>`; `--check <set>` rebuilds into the cache and compares a geometry digest with tools/blender/digest/<set>.json. Fields: script, build (files Blender leaves in the cache), meshopt ([build file, repo file] pairs), feeds (the code that loads them).",
-  "blender": { "version": "5.2.2", "path": "/opt/homebrew/bin/blender" },
+  "blender": {
+    "version": "5.2.2",
+    "path": "/opt/homebrew/bin/blender"
+  },
   "lock": "~/projects/localai/.model.lock",
   "cache": "~/.cache/driftwood-blender",
   "targets": {
     "camp": {
       "about": "Castaway Camp: Nana's hut, the kettle awning, tents, crates, barrels, sacks, the fire, the bounty board, lantern posts, the rack, the easel, the flag, the dock and its steps",
       "script": "tools/blender/sets/camp.py",
-      "build": ["camp.glb", "camp.phone.glb", "camp.json"],
-      "meshopt": [["camp.glb", "public/models/kit/camp.glb"], ["camp.phone.glb", "public/models/kit/camp.phone.glb"]],
-      "feeds": ["src/render/kit/pieces.ts"]
+      "build": [
+        "camp.glb",
+        "camp.phone.glb",
+        "camp.json"
+      ],
+      "meshopt": [
+        [
+          "camp.glb",
+          "public/models/kit/camp.glb"
+        ],
+        [
+          "camp.phone.glb",
+          "public/models/kit/camp.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ]
+    },
+    "port": {
+      "about": "Port Barnacle: the town houses and the tavern (roofs, shutters and flower boxes tinted per house), market stalls, the gate towers, the clock tower and the north gate's arch",
+      "script": "tools/blender/sets/port.py",
+      "build": [
+        "port.glb",
+        "port.phone.glb",
+        "port.json"
+      ],
+      "meshopt": [
+        [
+          "port.glb",
+          "public/models/kit/port.glb"
+        ],
+        [
+          "port.phone.glb",
+          "public/models/kit/port.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ]
     }
   }
 }

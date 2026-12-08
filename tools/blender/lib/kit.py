@@ -23,6 +23,9 @@ PAL = {
     'thatch': 0xdcb062, 'thatch_alt': 0xe6c47c, 'thatch_dark': 0xb88a44, 'canvas': 0xf3e6c8, 'red': 0xd9483a, 'teal': 0x3f9a9a,
     'navy': 0x34508a, 'amber': 0xe8a84a, 'stone': 0xb8b0a8, 'stone_dark': 0x6a6460, 'ember': 0xff9a3a,
     'char': 0x3a2a22, 'paper': 0xfff4d8, 'paper_b': 0xf0e0c0, 'pot': 0x3a3a48, 'glass': 0xffd88a,
+    'stone_pale': 0xe0d6c4, 'stone_warm': 0xd2b894, 'soil': 0x4a3428, 'leaf': 0x4a9a3a, 'leaf_dark': 0x2f6a2a,
+    'flower_a': 0xff6a8a, 'flower_b': 0xffd24a, 'flower_c': 0xb07aff,
+    'roof': 0xf4f4f4, 'paint': 0xf0f0f0, 'stripe': 0xf6f6f6, 'paving': 0xc8bca8, 'lime': 0xf2e8d2,
     'plaster': 0xe8d8b0, 'door': 0x5a3a28, 'sack': 0xd9c9a0, 'fish_a': 0xff9a7a, 'fish_b': 0xb8c8e0,
 }
 
@@ -99,6 +102,7 @@ class Piece:
         W = self.T @ (m if m is not None else Matrix.Identity(4))
         flip = W.determinant() < 0
         bm.verts.ensure_lookup_table()
+        bm.verts.index_update()
         base = len(self.verts)
         for v in bm.verts:
             self.verts.append(tuple(W @ v.co))
@@ -129,12 +133,19 @@ class Piece:
         return sum(len(f) - 2 for f in self.faces)
 
     # -------------------------------------------------------------- primitives
-    def box(self, w, d, h, at=(0, 0, 0), rot=(0, 0, 0), mat='wood', bevel=0.02, seg=None, m=None, glow=0.0, ends='x', base=False):
+    def box(self, w, d, h, at=(0, 0, 0), rot=(0, 0, 0), mat='wood', bevel=0.02, seg=None, m=None, glow=0.0, ends='x', base=False, grid=None):
         """bevelled box w (x) by d (y) by h (z), centred at `at` (base=True: at is the bottom centre);
-        `ends` names the long axis whose two faces are end grain ('x', 'y', 'z' or '')"""
+        `ends` names the long axis whose two faces are end grain ('x', 'y', 'z' or ''); `grid` cuts the faces
+        into cells about that size, so a broad wall carries its baked occlusion across it, not only at corners"""
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+        if grid and not self.lod:
+            for ax, ln in enumerate((w, d, h)):
+                cuts = int(ln / grid)
+                if cuts > 0:
+                    es = [e for e in bm.edges if abs((e.verts[0].co - e.verts[1].co)[ax]) > ln * 0.5]
+                    bmesh.ops.subdivide_edges(bm, edges=es, cuts=cuts, use_grid_fill=True)
         if base:
             bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
         if ends:
@@ -582,7 +593,14 @@ def build_object(P):
     me.validate(clean_customdata=False)
     nf = len(me.polygons)
     if nf != len(P.faces):
-        raise RuntimeError(f'{P.name}: {len(P.faces)} faces in, {nf} kept by validate')
+        # name the culprits: faces that repeat a vertex, or repeat another face
+        seen, bad = {}, []
+        for i, f in enumerate(P.faces):
+            key = tuple(sorted(f))
+            if len(set(f)) < len(f) or key in seen:
+                bad.append(f'{P.mats[P.fmat[i]]}#isl{P.fisl[i]}')
+            seen[key] = i
+        raise RuntimeError(f'{P.name}: {len(P.faces)} faces in, {nf} kept by validate; suspects: {bad[:8]}')
     for name, vals, typ in (('k_mat', P.fmat, 'INT'), ('k_isl', P.fisl, 'INT'), ('k_bev', P.fbev, 'INT'), ('k_end', P.fend, 'INT'), ('k_glow', P.fglow, 'FLOAT')):
         a = me.attributes.new(name, typ, 'FACE')
         a.data.foreach_set('value', vals)

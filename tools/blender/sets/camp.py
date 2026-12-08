@@ -524,4 +524,5 @@ SET = {
     'root-leg': root_leg,
 }
 
-run('camp', SET)
+if __name__ == '__main__':  # (sets/port.py borrows pieces from here)
+    run('camp', SET)

@@ -19,7 +19,7 @@ import { pageTier } from '../tier';
 interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; tris: number; used: number }
 
 const pieces = new Map<string, KitPiece>();
-const SETS = ['camp'];
+const SETS = ['camp', 'port'];
 
 /**
  * The bake's look, tuned here rather than in Blender: occlusion darkens toward a cool shade (never grey),
@@ -54,7 +54,8 @@ function unpack(mesh: THREE.Mesh): KitPiece {
     v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
     if (C) finish(C, B, i, col, k * 3); else col.fill(1, k * 3, k * 3 + 3);
     // the painted tile (render/tiles.ts TILE + 1, 0 = none) the bake named for this vertex's material
-    if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 32);
+    // (+ 32: a material the placement tints, see KitPlace.tint)
+    if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 64);
   }
   return { pos, nor, col, tile, tris: n / 3, used: 0 };
 }
@@ -85,9 +86,13 @@ export function loadKit(): Promise<void> {
   })());
 }
 
+const WHITE = new THREE.Color(1, 1, 1);
+
 export function hasKit(name: string): boolean { return pieces.has(name); }
 
-export interface KitPlace { name: string; m: THREE.Matrix4 }
+/** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
+ *  a stall's stripes), so one house serves every roof colour. */
+export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number }
 
 /**
  * The site's built geometry (non-indexed position, normal, color: geo.ts Builder.build) with every placed
@@ -105,17 +110,19 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   if (T0) tile.set(T0);
   if (N0) nor.set(N0);
   let o = P0.length;
-  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), tc = new THREE.Color();
   for (const { p, k } of list) {
     nm.getNormalMatrix(p.m);
+    if (p.tint !== undefined) tc.set(p.tint); else tc.setRGB(1, 1, 1);
     const flip = p.m.determinant() < 0;
     for (let i = 0; i < k.pos.length; i += 9) {
       for (let c = 0; c < 3; c++) {
         const s = i + (flip ? [0, 2, 1][c] : c) * 3, d = o + c * 3;
         v.set(k.pos[s], k.pos[s + 1], k.pos[s + 2]).applyMatrix4(p.m); pos[d] = v.x; pos[d + 1] = v.y; pos[d + 2] = v.z;
         v.set(k.nor[s], k.nor[s + 1], k.nor[s + 2]).applyMatrix3(nm).normalize(); nor[d] = v.x; nor[d + 1] = v.y; nor[d + 2] = v.z;
-        col[d] = k.col[s]; col[d + 1] = k.col[s + 1]; col[d + 2] = k.col[s + 2];
-        tile[d / 3] = k.tile[s / 3];
+        const t = k.tile[s / 3], tint = t & 32 ? tc : WHITE;
+        col[d] = k.col[s] * tint.r; col[d + 1] = k.col[s + 1] * tint.g; col[d + 2] = k.col[s + 2] * tint.b;
+        tile[d / 3] = t & 31;
       }
       o += 9;
     }

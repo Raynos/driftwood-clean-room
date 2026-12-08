@@ -55,12 +55,12 @@ export class Site {
    * the colliders, lights, anchors and flights, its drawing goes to a builder that is thrown away. Without
    * the kit (`?look=old`, the tests, a failed load) `code` draws as before.
    */
-  piece(name: string, m: THREE.Matrix4, code: (s: this) => void): this {
+  piece(name: string, m: THREE.Matrix4, code: (s: this) => void, tint?: number): this {
     if (!hasKit(name)) { code(this); return this; }
     const self = this as unknown as { b: Builder }, keep = self.b;
     self.b = new Builder(1);
     try { code(this); } finally { self.b = keep; }
-    this.kit.push({ name, m: m.clone() });
+    this.kit.push({ name, m: m.clone(), tint });
     return this;
   }
 

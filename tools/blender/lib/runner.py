@@ -40,6 +40,12 @@ def run(set_name, builders):
             t0 = time.time()
             P = Piece(name, lod=lod)
             fn(P)
+            if opts.get('stats'):
+                # --stats=1: where a piece's triangles go, by material
+                by = {}
+                for f, mi in zip(P.faces, P.fmat):
+                    by[P.mats[mi]] = by.get(P.mats[mi], 0) + len(f) - 2
+                print(f'[{set_name}] {name} lod{lod} tris by material:', sorted(by.items(), key=lambda kv: -kv[1])[:12], flush=True)
             a = bake.piece_arrays(P)
             a['extras'] = {'tris': a['tris'], 'size': a['size']}
             rows.append((name, a))

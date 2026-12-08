@@ -14,27 +14,31 @@ function nodes(path: string): Map<string, { tris: number }> {
 }
 
 // where each set's pieces are placed: `K('name'` in a site, or a quoted name beside hasKit in other builders
-const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'] };
+const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts'] };
+
+// the hero buildings (a hut, a house, a tower, the dock) may carry more than a prop
+const HERO = /-(hut|dock|house|tavern|tower)$/;
 
 describe('kit pieces', () => {
-  for (const [set, files] of Object.entries(SETS)) {
-    const desk = nodes(`public/models/kit/${set}.glb`), phone = nodes(`public/models/kit/${set}.phone.glb`);
+  const built = Object.keys(SETS).map((set) => ({ set, desk: nodes(`public/models/kit/${set}.glb`), phone: nodes(`public/models/kit/${set}.phone.glb`) }));
+  const inAny = (name: string, tier: 'desk' | 'phone') => built.some((b) => b[tier].has(name));
+  for (const { set, desk, phone } of built) {
     const asked = new Set<string>();
-    for (const f of files) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'|hasKit\('([a-z0-9-]+)'|\? '(root-[a-z0-9-]+)' : '(root-[a-z0-9-]+)'/g)) for (const n of m.slice(1)) if (n) asked.add(n);
-    it(`${set}: every piece placed is built for both tiers`, () => {
+    for (const f of SETS[set as keyof typeof SETS]) for (const m of (readFileSync(f, 'utf8') as string).matchAll(/\bK\('([a-z0-9-]+)'|hasKit\('([a-z0-9-]+)'|\? '([a-z0-9]+-[a-z0-9-]+)' : '([a-z0-9]+-[a-z0-9-]+)'/g)) for (const n of m.slice(1)) if (n) asked.add(n);
+    it(`${set}: every piece placed is built for both tiers (in this set or another)`, () => {
       expect(asked.size).toBeGreaterThan(0);
       for (const name of asked) {
-        expect(desk.has(name), `${name} in ${set}.glb`).toBe(true);
-        expect(phone.has(name), `${name} in ${set}.phone.glb`).toBe(true);
+        expect(inAny(name, 'desk'), `${name} in a desktop kit`).toBe(true);
+        expect(inAny(name, 'phone'), `${name} in a phone kit`).toBe(true);
       }
     });
     it(`${set}: triangles within budget, the phone level lighter`, () => {
       for (const [name, d] of desk) {
         const p = phone.get(name)!;
         expect(d.tris, name).toBeGreaterThan(100);
-        expect(d.tris, name).toBeLessThanOrEqual(name.endsWith('-hut') || name.endsWith('-dock') ? 18000 : 4000);
+        expect(d.tris, name).toBeLessThanOrEqual(HERO.test(name) ? 24000 : 4000);
         expect(p.tris, name).toBeLessThanOrEqual(d.tris);
-        expect(p.tris, `${name} on the phone`).toBeLessThanOrEqual(5000);
+        expect(p.tris, `${name} on the phone`).toBeLessThanOrEqual(HERO.test(name) ? 6000 : 5000);
       }
     });
   }

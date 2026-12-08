@@ -24,6 +24,12 @@ function bunting(s: Site, a: THREE.Vector3, c: THREE.Vector3, sag = 0.7): void {
 /** A two-storey town house with a coloured roof; door on +z. */
 function house(s: Site, x: number, y: number, z: number, yaw: number, w: number, d: number, roof: number, tall = true): void {
   const m = T(x, y, z, 0, yaw, 0);
+  // the Blender kit's half-timbered house (render/kit, tools/blender/sets/port.py), its roof tinted `roof`
+  const kit = !tall ? '' : w > 5.5 ? 'port-tavern' : 'port-house', kw = w > 5.5 ? 6.4 : 4.4, kd = w > 5.5 ? 4.6 : 3.8;
+  if (kit) { s.piece(kit, m.clone().multiply(new THREE.Matrix4().makeScale(w / kw, 1, d / kd)), () => houseCode(s, m, w, d, roof, tall), roof); return; }
+  houseCode(s, m, w, d, roof, tall);
+}
+function houseCode(s: Site, m: THREE.Matrix4, w: number, d: number, roof: number, tall: boolean): void {
   s.box(w + 0.3, 0.5, d + 0.3, STONE.a, m.clone().multiply(T(0, 0.05, 0)), 0.07);
   if (tall) {
     s.box(w, 2.6, d, 0xf0e4cc, m.clone().multiply(T(0, 1.6, 0)), 0.05);
@@ -148,30 +154,35 @@ export function stiltwick(g: G): Site {
 // ---------------------------------------------------------------- Port Barnacle
 export function port(g: G): Site {
   const s = new Site('port', 151);
+  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number) => s.piece(name, m, () => code(m), tint);
   const qy = 3.2, uy = 9;
   // ---- the quay: stone edge, bollards, two piers
   for (let x = -22; x <= 22; x += 4) { const gy = g(x, -183.6); if (gy < 0.4 || Math.abs(x + 8) < 2.8 || Math.abs(x - 9) < 2.8) continue; // (open where a pier meets its stair)
     s.box(4.02, 1.2, 1.6, STONE.a, T(x, Math.max(gy - 0.3, 1.2), -183.6), 0.07); if (x % 8 === 2) s.b.cyl(0.2, 0.26, 0.6, 6, 0x3a3a48, T(x, Math.max(gy + 0.3, 1.8), -183.4)); }
   s.dock(15, 2.6, T(-8, 1.9, -184.5, 0, 0, 0), 6); s.dock(15, 2.6, T(9, 1.9, -184.5, 0, 0, 0), 6);
   s.stairs(2.6, qy - 1.9, 3.0, T(-8, 1.9, -184.4, 0, Math.PI, 0), STONE.b).stairs(2.6, qy - 1.9, 3.0, T(9, 1.9, -184.4, 0, Math.PI, 0), STONE.b);
-  s.lanternPost(T(-9.6, 1.9, -170.2), 2.2).lanternPost(T(10.6, 1.9, -170.2), 2.2);
+  for (const x of [-9.6, 10.6]) K('lantern-post-dock', T(x, 1.9, -170.2), (m) => s.lanternPost(m, 2.2));
   s.anchor('dockEnd', 9, 1.9, -170.5);
   // a harbour crane and stacked cargo
   s.post(6, 0.2, T(14.5, qy, -187.5), WOOD.dark, true); s.beam(V(14.5, qy + 6, -187.5), V(14.5, qy + 7.2, -181.5), 0.14).beam(V(14.5, qy + 3.6, -187.5), V(14.5, qy + 6.7, -183.7), 0.09);
-  s.rope(V(14.5, qy + 7.2, -181.5), V(14.5, qy + 2.2, -181.5), 0, 0.03); s.crate(1.1, T(14.5, qy + 1.1, -181.5, 0, 0.5, 0), WOOD.b);
-  for (const [x, z, r, k] of [[12, -190, 0.2, 1], [13.2, -191, 0.7, 0.8], [12.4, -190.4, 1.1, 0.7], [-13, -188, 0.4, 1], [-14.1, -189.2, 0.1, 0.9], [-16, -194, 0.9, 1], [17, -195, 0.3, 0.9]] as const) s.crate(k, T(x, qy + (k === 0.7 ? 1 : 0), z, 0, r, 0), k < 0.9 ? WOOD.pale : WOOD.a);
-  for (const [x, z] of [[-12, -190.4], [-11.2, -189.6], [16, -189], [18.4, -192.6], [-17.4, -196.2]] as const) s.barrel(T(x, qy, z), x > 0 ? WOOD.a : WOOD.b);
+  s.rope(V(14.5, qy + 7.2, -181.5), V(14.5, qy + 2.2, -181.5), 0, 0.03); K('crate', T(14.5, qy + 1.1, -181.5, 0, 0.5, 0, 1.1, 1.1, 1.1), () => s.crate(1.1, T(14.5, qy + 1.1, -181.5, 0, 0.5, 0), WOOD.b));
+  for (const [x, z, r, k] of [[12, -190, 0.2, 1], [13.2, -191, 0.7, 0.8], [12.4, -190.4, 1.1, 0.7], [-13, -188, 0.4, 1], [-14.1, -189.2, 0.1, 0.9], [-16, -194, 0.9, 1], [17, -195, 0.3, 0.9]] as const) K('crate', T(x, qy + (k === 0.7 ? 1 : 0), z, 0, r, 0, k, k, k), () => s.crate(k, T(x, qy + (k === 0.7 ? 1 : 0), z, 0, r, 0), k < 0.9 ? WOOD.pale : WOOD.a));
+  for (const [x, z] of [[-12, -190.4], [-11.2, -189.6], [16, -189], [18.4, -192.6], [-17.4, -196.2]] as const) K('barrel', T(x, qy, z), (m) => s.barrel(m, x > 0 ? WOOD.a : WOOD.b));
   // ---- market: stalls with striped awnings where the traders stand
-  s.awning(3.4, 2.4, 2.4, T(-7, qy, -199.6, 0, 0, 0), 0xfff0d0, 0x3f9a9a); s.crate(0.9, T(-7.8, qy, -199.9, 0, 0.1, 0)).crate(0.9, T(-6.2, qy, -199.9, 0, -0.1, 0), WOOD.pale);
+  // market stalls: the kit's stall (render/kit) with its stripes tinted
+  K('market-stall', T(-7, qy, -199.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0x3f9a9a), 0x3f9a9a);
+  K('crate', T(-7.8, qy, -199.9, 0, 0.1, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(-7.8, qy, -199.9, 0, 0.1, 0))); K('crate', T(-6.2, qy, -199.9, 0, -0.1, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(-6.2, qy, -199.9, 0, -0.1, 0), WOOD.pale));
   for (let i = 0; i < 5; i++) s.b.box(0.5, 0.16, 0.22, [0x7fd0e8, 0xe88a6a, 0xcfd8e8, 0x7fd0e8, 0xffb86a][i], T(-8.1 + i * 0.5, qy + 0.98, -199.8, 0, i * 0.7, 0));
-  s.awning(3.4, 2.4, 2.4, T(8, qy, -201.6, 0, 0, 0), 0xfff0d0, 0xe8483a); s.crate(0.9, T(7.2, qy, -201.9)).barrel(T(9.2, qy, -202.0));
-  s.awning(3.0, 2.2, 2.3, T(-11.2, qy, -191.6, 0, 0.5, 0), 0xfff0d0, 0xe8a84a); s.sack(T(-11.8, qy, -192)).sack(T(-10.9, qy, -192.4), 0xc9b890);
+  K('market-stall', T(8, qy, -201.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0xe8483a), 0xe8483a);
+  K('crate', T(7.2, qy, -201.9, 0, 0, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(7.2, qy, -201.9))); K('barrel', T(9.2, qy, -202.0), (m) => s.barrel(m));
+  K('market-stall', T(-11.2, qy, -191.6, 0, 0.5, 0, 3.0 / 3.4, 2.3 / 2.4, 2.2 / 2.4), () => s.awning(3.0, 2.2, 2.3, T(-11.2, qy, -191.6, 0, 0.5, 0), 0xfff0d0, 0xe8a84a), 0xe8a84a);
+  K('sack', T(-11.8, qy, -192), (m) => s.sack(m)); K('sack', T(-10.9, qy, -192.4, 0, 1.2, 0), () => s.sack(T(-10.9, qy, -192.4), 0xc9b890));
   // boatwright's shed: a hull on a slip
   s.hut(5.2, 4.2, 2.8, T(15.5, qy, -198.4, 0, face(15.5, -198.4, 7, -190), 0), { roof: 0x4a7ad8, wall: WOOD.pale });
   s.b.box(1.5, 0.8, 4.2, WOOD.red, T(9.6, qy + 0.6, -186.6, 0, 0.5, 0.1), { jitter: 0.08 }); s.beam(V(8.6, qy, -187.6), V(9.3, qy + 0.6, -187.2), 0.07).beam(V(10.6, qy, -185.6), V(10.0, qy + 0.6, -186.0), 0.07);
   // harbour row houses along the back of the quay
   [[-19, -202, 0.25, 0], [-13.5, -206.5, 0.1, 1], [19.5, -204.5, -0.3, 2]].forEach(([x, z, yaw, c]) => house(s, x, g(x, z) - 0.1, z, yaw, 4.4, 3.8, ROOFS[c], true));
-  s.lanternPost(T(-3.6, qy, -187, 0, 1, 0)).lanternPost(T(4.2, qy, -187, 0, 2, 0)).lanternPost(T(-15.5, qy, -197.5, 0, 0, 0)).lanternPost(T(12, qy, -205, 0, 4, 0));
+  for (const [x, z, r] of [[-3.6, -187, 1], [4.2, -187, 2], [-15.5, -197.5, 0], [12, -205, 4]] as const) K('lantern-post', T(x, qy, z, 0, r, 0), (m) => s.lanternPost(m));
   bunting(s, V(-3.6, qy + 2.6, -187), V(4.2, qy + 2.6, -187), 0.5); bunting(s, V(-15.5, qy + 2.6, -197.5), V(-7, qy + 2.5, -200.6), 0.6); bunting(s, V(12, qy + 2.6, -205), V(8, qy + 2.5, -202.6), 0.4);
   // ---- grand stair up to the town
   const z0 = -205.5, z1 = -214.5;
@@ -187,18 +198,20 @@ export function port(g: G): Site {
   // the tavern: wide, with a sign and a deck
   house(s, 7, uy, -233.4, -0.35, 6.4, 4.6, 0xe8483a, true);
   s.post(3.0, 0.08, T(3.4, uy, -229.6)); s.b.box(1.4, 0.8, 0.08, WOOD.pale, T(4.1, uy + 2.5, -229.6, 0, -0.35, 0)).cyl(0.26, 0.26, 0.06, 8, 0xe8c070, T(4.1, uy + 2.5, -229.54, Math.PI / 2, 0, 0));
-  s.barrel(T(9.8, uy, -229.6)).barrel(T(10.6, uy, -230.4), WOOD.a).crate(0.7, T(2.6, uy, -231, 0, 0.6, 0));
-  for (const [x, z, r] of [[-5, -218, 0], [5, -218.5, 2], [-8.5, -224, 1], [8.5, -225.5, 3], [-2.5, -229.5, 5], [6, -226.5, 4]] as const) s.lanternPost(T(x, uy, z, 0, r, 0));
+  K('barrel', T(9.8, uy, -229.6), (m) => s.barrel(m)); K('barrel', T(10.6, uy, -230.4), (m) => s.barrel(m, WOOD.a)); K('crate', T(2.6, uy, -231, 0, 0.6, 0, 0.7, 0.7, 0.7), () => s.crate(0.7, T(2.6, uy, -231, 0, 0.6, 0)));
+  for (const [x, z, r] of [[-5, -218, 0], [5, -218.5, 2], [-8.5, -224, 1], [8.5, -225.5, 3], [-2.5, -229.5, 5], [6, -226.5, 4]] as const) K('lantern-post', T(x, uy, z, 0, r, 0), (m) => s.lanternPost(m));
   bunting(s, V(-5, uy + 2.6, -218), V(5, uy + 2.6, -218.5), 0.7); bunting(s, V(-8.5, uy + 2.6, -224), V(-2.5, uy + 2.6, -229.5), 0.6); bunting(s, V(8.5, uy + 2.6, -225.5), V(5, uy + 2.6, -218.5), 0.6);
   // clock tower
-  s.box(3.2, 11, 3.2, STONE.warm, T(-16.5, uy + 5.5, -236), 0.06); s.b.box(3.6, 0.3, 3.6, STONE.dark, T(-16.5, uy + 11.1, -236));
-  s.roofCone(2.9, 3.6, T(-16.5, uy + 11.2, -236, 0, Math.PI / 4, 0), 0x3f9a9a, 4);
-  s.b.cyl(1.05, 1.05, 0.12, 10, 0xfff8e8, T(-16.5, uy + 8.6, -234.36, Math.PI / 2, 0, 0)).box(0.08, 0.8, 0.06, 0x2a2440, T(-16.5, uy + 8.95, -234.26, 0, 0, 0.5)).box(0.08, 0.55, 0.06, 0x2a2440, T(-16.3, uy + 8.6, -234.26, 0, 0, -1.3));
+  K('clock-tower', T(-16.5, uy, -236), () => {
+    s.box(3.2, 11, 3.2, STONE.warm, T(-16.5, uy + 5.5, -236), 0.06); s.b.box(3.6, 0.3, 3.6, STONE.dark, T(-16.5, uy + 11.1, -236));
+    s.roofCone(2.9, 3.6, T(-16.5, uy + 11.2, -236, 0, Math.PI / 4, 0), 0x3f9a9a, 4);
+    s.b.cyl(1.05, 1.05, 0.12, 10, 0xfff8e8, T(-16.5, uy + 8.6, -234.36, Math.PI / 2, 0, 0)).box(0.08, 0.8, 0.06, 0x2a2440, T(-16.5, uy + 8.95, -234.26, 0, 0, 0.5)).box(0.08, 0.55, 0.06, 0x2a2440, T(-16.3, uy + 8.6, -234.26, 0, 0, -1.3));
+  }, 0x3f9a9a);
   // ---- north gate and the road off the edge of the world
   const gy = 14;
-  s.arch(4.4, 4.6, 1.4, T(0, gy - 0.2, -247), STONE.warm);
+  K('gate-arch', T(0, gy - 0.2, -247), (m) => s.arch(4.4, 4.6, 1.4, m, STONE.warm));
   for (const sx of [1, -1]) {
-    s.tower(2.4, 8.5, T(sx * 5.6, g(sx * 5.6, -247) - 0.5, -247), STONE.warm, null, 8); s.roofCone(2.5, 2.8, T(sx * 5.6, g(sx * 5.6, -247) + 8, -247), 0xe8483a, 8);
+    K('gate-tower', T(sx * 5.6, g(sx * 5.6, -247) - 0.5, -247), (m) => { s.tower(2.4, 8.5, m, STONE.warm, null, 8); s.roofCone(2.5, 2.8, T(sx * 5.6, g(sx * 5.6, -247) + 8, -247), 0xe8483a, 8); }, 0xe8483a);
     s.wall(V(sx * 7.6, g(sx * 12, -246) - 1.5, -246.8), V(sx * 17, g(sx * 17, -244) - 1.5, -244), 6, 1.0, STONE.warm, true);
     s.b.quad(V(sx * 3.1, gy + 7.8, -246.2), V(sx * 3.1, gy + 5.0, -246.2), V(sx * 3.9, gy + 4.6, -246.2), V(sx * 3.9, gy + 7.8, -246.2), 0xe8483a, true);
   }
