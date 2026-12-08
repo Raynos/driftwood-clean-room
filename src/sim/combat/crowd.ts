@@ -36,16 +36,20 @@ export class Crowd {
   readonly near: Enemy[] = [];
   count = 0;
   n = 0;
+  /** largest radius among the bodies hashed this step: a neighbour can reach no further */
+  maxR = 0;
 
   build(list: readonly Enemy[]): void {
     this.heads.fill(-1);
     this.n = 0;
+    this.maxR = 0;
     for (let k = 0; k < list.length; k++) {
       const e = list[k];
       if (!e.alive || e.removed || e.flyer) continue;
       if (this.n >= this.next.length) this.grow();
       const i = this.n++;
       this.items[i] = e;
+      if (e.radius > this.maxR) this.maxR = e.radius;
       const h = hash(cellOf(e.pos.x), cellOf(e.pos.z));
       this.next[i] = this.heads[h];
       this.heads[h] = i;
@@ -123,7 +127,7 @@ export function placeAt(c: Combat, e: Enemy, x: number, z: number): boolean {
  */
 export function steerApart(c: Combat, e: Enemy, gap: number, weight: number): void {
   const cr = c.crowd;
-  const n = cr.query(e.pos.x, e.pos.z, e.radius + MAX_R + gap);
+  const n = cr.query(e.pos.x, e.pos.z, e.radius + Math.min(MAX_R, cr.maxR) + gap);
   let sx = 0, sz = 0;
   for (let i = 0; i < n; i++) {
     const o = cr.near[i];
@@ -147,7 +151,7 @@ export function steerApart(c: Combat, e: Enemy, gap: number, weight: number): vo
 export function spread(c: Combat, e: Enemy, dt: number): void {
   if (immovable(e)) return;
   const cr = c.crowd;
-  const n = cr.query(e.pos.x, e.pos.z, e.radius + MAX_R);
+  const n = cr.query(e.pos.x, e.pos.z, e.radius + Math.min(MAX_R, cr.maxR));
   let px = 0, pz = 0;
   for (let i = 0; i < n; i++) {
     const o = cr.near[i];

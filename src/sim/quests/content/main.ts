@@ -39,7 +39,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq01_ashore'] },
     summary: 'Nana can rig a boat if you bring the bits: three driftwood planks from the beaches, and the sailcloth a gull has nested in up on the lookout.',
     steps: [{
-      text: 'Gather 3 Driftwood Planks and the Sailcloth',
+      text: 'Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle',
       objectives: [
         // any plank in the bag counts (playtest p1: three in the bag and zero on the quest read as a bug);
         // the marker still walks the hero round the beaches to the three washed-up planks
@@ -114,14 +114,14 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands', 'bell_atoll', 'bell_stiltwick', 'bell_lastlight'], text: 'Ring a tide bell' }] },
       {
-        text: 'Wait for the sea to drain off the reef',
+        text: "Wait at Wrecker's Teeth for the sea to drain off the reef",
         objectives: [{ kind: 'trigger', id: 'tide:low', text: 'Low tide', at: { ia: 'chest_marigold' }, alt: { lowTide: true } }],
       },
       {
         text: 'Walk into the Marigold while the sea is out',
         objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Enter the wreck', at: { ia: 'chest_marigold' }, alt: { near: { x: -172, z: 52, r: 11, maxY: 2 } } }],
       },
-      { text: 'Beat Bosun Rustjaw', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
+      { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
       { text: "Loot the captain's chest", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Captain's chest" }] },
       {
         text: 'The sea is coming back. Get out!',
@@ -177,7 +177,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Reach the Coral Gardens' }] },
       {
-        text: 'Cut the 4 ghost-net anchors',
+        text: 'Cut the 4 ghost-net anchors in the Coral Gardens',
         objectives: [{ kind: 'use', ids: ['net_1', 'net_2', 'net_3', 'net_4'], need: 4, text: 'Net anchors cut' }],
         done: { emit: 'skimmer:freed', flags: ['skimmer_freed'] },
       },
@@ -224,7 +224,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq07_below'] },
     summary: 'Three great lanterns hold back the dark of the Dry Deep: at Glasswater Falls, in the Standing Kelp and on the Shell Dunes. Light them all.',
     steps: [{
-      text: 'Light the 3 great lanterns',
+      text: 'Light the 3 great lanterns around Lanternroot',
       objectives: [{ kind: 'use', ids: ['beacon_falls', 'beacon_kelp', 'beacon_dunes'], need: 3, text: 'Great lanterns lit' }],
     }],
     rewards: { items: [{ item: 'trident' }], flags: ['beacons_lit'] },
@@ -247,9 +247,9 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq08_beacons'] },
     summary: "Captain Scuttle is the only sailor who ever came back up from the Maelstrom, and he keeps a chart of the way down. His ship, the Grinning Gull, never stops moving.",
     steps: [
-      { text: 'Board the Grinning Gull', objectives: [{ kind: 'trigger', id: 'ship:boarded', text: 'Board the pirate ship', at: { place: 'crown' } }] },
+      { text: 'Board the Grinning Gull as she circles the Crown Stones', objectives: [{ kind: 'trigger', id: 'ship:boarded', text: 'Board the pirate ship', at: { place: 'crown' } }] },
       {
-        text: 'Beat Captain Scuttle',
+        text: 'Beat Captain Scuttle on the deck of the Grinning Gull',
         objectives: [{ kind: 'kill', enemies: ['captainScuttle'], text: 'Captain Scuttle' }],
         marker: { place: 'crown' },
         done: { give: [{ item: 'maelstromChart' }], toast: 'You took the Maelstrom Chart!' },

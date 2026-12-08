@@ -63,6 +63,7 @@ export function swimBand(w: World, e: Enemy, x: number, z: number, out: Float64A
 
 const band = new Float64Array(2);
 const TRY = [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2];
+const TRY_C = TRY.map(Math.cos), TRY_S = TRY.map(Math.sin);
 
 /**
  * Integrate e.vel toward e.dv and move, respecting the habitat.
@@ -85,8 +86,7 @@ export function moveEnemy(w: World, e: Enemy, dt: number, free = false): boolean
       const look = Math.max(0.6, sp * dt);
       let moved = false;
       for (let i = 0; i < TRY.length; i++) {
-        const a = TRY[i];
-        const c = Math.cos(a), s = Math.sin(a);
+        const c = TRY_C[i], s = TRY_S[i];
         const dx = ux * c + uz * s, dz = -ux * s + uz * c;
         if (!walkProbe(w, e, dx, dz, look)) continue;
         const scale = i === 0 ? 1 : 0.75;

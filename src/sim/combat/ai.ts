@@ -5,7 +5,7 @@ import { resetAffix } from './affix';
 import { Vector3 } from 'three';
 import { STAGGER_IMMUNE, type Combat } from './index';
 import type { Enemy } from './enemy';
-import type { ProjDef } from './types';
+import type { EAtk, EnemyDef, ProjDef } from './types';
 import { atkById } from './defs';
 import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { airBase, airCeil, moveEnemy, orient, swimBand, walkHeight } from './move';
@@ -30,10 +30,23 @@ function reachable(c: Combat, e: Enemy): boolean {
 }
 
 /** Preferred fighting distance (melee styles): a little inside the shortest attack, never inside the player. */
+const frees = new Map<object, readonly EAtk[]>();
+function freeAttacks(d: EnemyDef): readonly EAtk[] {
+  let l = frees.get(d);
+  if (!l) frees.set(d, l = d.attacks.filter((a) => a.free));
+  return l;
+}
+
+/** shortest plain attack range per def (defs are frozen tables: computed once) */
+const shortest = new Map<object, number>();
 function engageDist(c: Combat, e: Enemy): number {
-  let r = Infinity;
-  for (const a of e.def.attacks) if (!a.auto && !a.minRange && a.range < r) r = a.range;
-  if (!Number.isFinite(r)) r = 2;
+  let r = shortest.get(e.def);
+  if (r === undefined) {
+    r = Infinity;
+    for (const a of e.def.attacks) if (!a.auto && !a.minRange && a.range < r) r = a.range;
+    if (!Number.isFinite(r)) r = 2;
+    shortest.set(e.def, r);
+  }
   return Math.max(e.radius + c.ctx.player.radius + 0.35, r * 0.8);
 }
 
@@ -170,7 +183,8 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     for (const o of c.enemies) if (o !== e && o.alive && o.defId === e.defId && o.pos.distanceTo(e.pos) < 18) { kin = true; break; }
     if (h && kin) { e.howled = true; beginAttack(c, e, h); return true; }
   }
-  const a = pickAttack(c, e, dist);
+  // without a slot only token-free attacks can start: do not weigh the rest every frame
+  const a = pickAttack(c, e, dist, waiting ? freeAttacks(d) : d.attacks);
   if (a && (a.free || c.tryToken(e, a))) { beginAttack(c, e, a); return true; }
 
   // ---- movement by style

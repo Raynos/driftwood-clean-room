@@ -159,17 +159,22 @@ interface Decal {
   mesh: THREE.Mesh; t: number; dur: number; follow: THREE.Vector3 | null; base: THREE.Vector3; ring: boolean; hold: number;
   /** shape-local (x, z) of every vertex, so the shape can be laid on the ground again as its owner turns and steps */
   local: Float32Array; yaw: number; aim: (() => number) | null; cx: number; cz: number;
+  /** per vertex: 1 on the ground, 0 where the walk out could not follow it (a sheet hanging off a ledge) */
+  on: Float32Array;
 }
 const DECAL_FS = /* glsl */ `
   uniform float uK; uniform vec3 uColor; uniform float uRing; uniform float uOut;
   varying vec2 vP; // x: radial 0..1 (or along), y: 0..1 across (unused for circle)
+  varying float vOn;
   void main() {
     float r = vP.x;
     float rim = step(0.93, r);
     float fill = step(r, uK);
-    float a = 0.16 + fill * 0.3 + rim * 0.6 + step(abs(r - uK), 0.03) * 0.5;
+    // §9.3: the outline and the sweeping front carry the warning; the fill stays a tint, so the hero and the
+    // foe's body read through it (it was 0.16 + 0.3: a close cone painted a third of a phone frame red)
+    float a = 0.06 + fill * 0.12 + rim * 0.55 + step(abs(r - uK), 0.03) * 0.5;
     if (uRing > 0.5) a = 0.75 * step(abs(vP.y - 0.5), 0.5);
-    a *= 1.0 - uOut;
+    a *= (1.0 - uOut) * smoothstep(0.5, 1.0, vOn);
     vec3 c = uColor * (1.0 + rim * 0.6 + uOut * 2.0);
     gl_FragColor = vec4(c, a);
   }`;
@@ -300,18 +305,21 @@ export class Vfx {
    * out from the centre along the ground, so the shape climbs a hillside with it but never jumps onto a deck overhead
    * or drops through a hole to a floor far below.
    */
-  private drape(P: Float32Array, L: Float32Array, cx: number, cy: number, cz: number, yaw: number): void {
+  private drape(P: Float32Array, L: Float32Array, cx: number, cy: number, cz: number, yaw: number, on: Float32Array): void {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     for (let i = 0, n = L.length / 2; i < n; i++) {
       const lx = L[i * 2], lz = L[i * 2 + 1], reach = Math.hypot(lx, lz);
       const ox = s * lz + c * lx, oz = c * lz - s * lx;
       const steps = Math.min(12, Math.max(1, Math.ceil(reach / 1.2))), rise = 0.25 + (reach / steps) * 1.1;
-      let y = cy;
+      let y = cy, held = false;
       for (let k = 1; k <= steps; k++) {
         const gy = this.groundAt(cx + (ox * k) / steps, cz + (oz * k) / steps, y + rise);
-        if (gy > y - rise - 1.5) y = gy;
+        if (gy > y - rise - 1.5) { y = gy; held = false; } else held = true;
       }
       P[i * 3] = ox; P[i * 3 + 1] = y - cy + 0.09; P[i * 3 + 2] = oz;
+      // a vertex left hanging in the air (the ground fell away under it) is not drawn: a floating sheet in front
+      // of the hero painted red over the body (§9.3)
+      on[i] = held ? 0 : 1;
     }
   }
 
@@ -334,19 +342,19 @@ export class Vfx {
       for (let j = 0; j <= nz; j++) for (const sx of [-1, 1]) vtx(sx * shape.width / 2, (j / nz) * shape.len, j / nz, 0.5);
       for (let j = 0; j < nz; j++) { const a = j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
-    const local = new Float32Array(Lc), P = new Float32Array((local.length / 2) * 3);
-    this.drape(P, local, pos.x, pos.y, pos.z, yaw);
+    const local = new Float32Array(Lc), P = new Float32Array((local.length / 2) * 3), on = new Float32Array(local.length / 2);
+    this.drape(P, local, pos.x, pos.y, pos.z, yaw, on);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(K, 2)); g.setAttribute('aOn', new THREE.BufferAttribute(on, 1)); g.setIndex(I);
     const mat = new THREE.ShaderMaterial({
       uniforms: { uK: { value: 0 }, uColor: { value: new THREE.Color(color) }, uRing: { value: ring ? 1 : 0 }, uOut: { value: 0 } },
-      vertexShader: `attribute vec2 aP; varying vec2 vP; uniform float uK; uniform float uRing; void main(){ vP = aP; vec3 p = position; if (uRing > 0.5) p.xz *= uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      vertexShader: `attribute vec2 aP; attribute float aOn; varying vec2 vP; varying float vOn; uniform float uK; uniform float uRing; void main(){ vP = aP; vOn = aOn; vec3 p = position; if (uRing > 0.5) p.xz *= uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
       fragmentShader: DECAL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const mesh = new THREE.Mesh(g, mat);
     mesh.position.copy(pos); mesh.frustumCulled = false; mesh.renderOrder = 5;
     this.group.add(mesh);
-    this.decals.push({ mesh, t: 0, dur: Math.max(duration, 0.05), follow, base: pos.clone(), ring, hold: 0.12, local, yaw, aim: shape.kind === 'circle' || ring ? null : aim, cx: pos.x, cz: pos.z });
+    this.decals.push({ mesh, t: 0, dur: Math.max(duration, 0.05), follow, base: pos.clone(), ring, hold: 0.12, local, on, yaw, aim: shape.kind === 'circle' || ring ? null : aim, cx: pos.x, cz: pos.z });
   }
 
   bolt(a: THREE.Vector3, b: THREE.Vector3, color = 0xbfe8ff, width = 0.12, dur = 0.18): void {
@@ -373,8 +381,9 @@ export class Vfx {
           if (d.follow) { const gy = this.groundAt(cx, cz, d.follow.y + 1.2); if (gy > d.follow.y - 30) cy = gy; }
           d.cx = cx; d.cz = cz; d.yaw = yaw; d.base.y = cy;
           const at = d.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-          this.drape(at.array as Float32Array, d.local, cx, cy, cz, yaw);
+          this.drape(at.array as Float32Array, d.local, cx, cy, cz, yaw, d.on);
           at.needsUpdate = true;
+          d.mesh.geometry.getAttribute('aOn').needsUpdate = true;
           d.mesh.position.set(cx, cy, cz);
         }
       }

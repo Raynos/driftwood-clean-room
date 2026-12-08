@@ -14,6 +14,7 @@ import { generateSlots } from '../src/sim/combat';
 import { beginAttack } from '../src/sim/combat/attacks';
 import { atkById } from '../src/sim/combat/defs';
 import { dryReach } from '../src/game/actions';
+import { CON_RING, markLook } from '../src/render/fx/combatMarks';
 import { PERFECT_COOLDOWN, PERFECT_WINDOW, STOP, blowShake, hitStop, isPerfect } from '../src/game/combat/feel';
 
 const world = new GameWorld();
@@ -324,5 +325,18 @@ describe('boss entrance', () => {
     s.step(RUSTJAW_DAZE + 0.2);
     expect(e.sp).not.toBe('dazed');
     expect(e.dmgIn).toBe(1);
+  });
+});
+
+describe('combat marks stay out of the way (bible §9.3)', () => {
+  it('a ring is dim at rest and only a wind-up turns it bright and red', () => {
+    const rest = markLook(true, 0, 0), wind = markLook(true, 1, 0.3);
+    expect(rest.k).toBeLessThanOrEqual(0.45);
+    expect(rest.heat).toBe(0);
+    expect(wind.heat).toBe(1);
+    expect(wind.k).toBeGreaterThan(0.5);
+    // the deadliest con is not drawn red: red means a blow is coming
+    const red = CON_RING.red;
+    expect(((red >> 8) & 0xff) > 0x40 || (red & 0xff) > 0x40).toBe(true);
   });
 });

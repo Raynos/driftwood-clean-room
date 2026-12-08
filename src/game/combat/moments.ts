@@ -182,7 +182,7 @@ export class CombatMoments {
       }
     }
     this.auras(raw);
-    this.marks.update(raw, g.combat.enemies, pl.pos, (f: MarkFoe) => !!(f as { atkSlot?: boolean }).atkSlot, (x, z, y) => g.world.groundAt(x, z, y));
+    this.marks.update(raw, g.combat.enemies, pl.pos, g.progress.sheet.level, (f: MarkFoe) => !!(f as { atkSlot?: boolean }).atkSlot, (x, z, y) => g.world.groundAt(x, z, y));
     // an armed riposte glints on the blade
     if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
       const t = g.hero.tipWorld;

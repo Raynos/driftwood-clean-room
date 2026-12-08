@@ -34,21 +34,20 @@ export function stepsIn(e: Enemy, a: EAtk): boolean {
 
 /** Weighted random pick among attacks that are off cooldown and in range. */
 export function pickAttack(c: Combat, e: Enemy, d: number, list: readonly EAtk[] = e.def.attacks): EAtk | null {
-  scratch.length = 0;
-  let total = 0;
+  let n = 0, total = 0;
   const slack = e.grounded ? 0.25 : e.radius * 0.5;
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
     if (a.auto || e.cds[a.idx] > 0) continue;
     if (d > a.range + slack + (stepsIn(e, a) ? REACH_IN : 0) || d < (a.minRange ?? 0)) continue;
     if (a.when === 'behind' && !playerBehind(c, e)) continue;
-    scratch.push(a);
+    scratch[n++] = a;
     total += a.weight ?? 1;
   }
-  if (!scratch.length) return null;
+  if (!n) return null;
   let r = c.rand() * total;
-  for (const a of scratch) { r -= a.weight ?? 1; if (r <= 0) return a; }
-  return scratch[scratch.length - 1];
+  for (let i = 0; i < n; i++) { const a = scratch[i]; r -= a.weight ?? 1; if (r <= 0) return a; }
+  return scratch[n - 1];
 }
 
 function sfxFor(a: EAtk): SfxName {
