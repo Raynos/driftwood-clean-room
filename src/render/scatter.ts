@@ -109,8 +109,8 @@ const SHELVES = ISLE_LIST.map((i) => i.id).filter((i) => i !== 'atoll');
 const RULES: Rule[] = [
   // ================= Driftwood Isle =================
   { type: 'palm', layer: 'upper', isles: ['driftwood'], density: 4.2, h: [1.6, 11], slope: 0.45, scale: [0.8, 1.3], cluster: [14, -0.3, 1] },
-  { type: 'tree0', layer: 'upper', isles: ['driftwood'], density: 1.3, h: [6, 40], slope: 0.5, scale: [0.8, 1.4] },
-  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 3.6, cluster: [9, 0.02, 41] as [number, number, number] }) },
+  { type: 'tree0', layer: 'upper', isles: ['driftwood'], density: 1.3, h: [6, 40], slope: 0.5, scale: [0.8, 1.4], ...v2({ density: 1.0 }) },
+  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 2.2, cluster: [9, 0.02, 41] as [number, number, number] }) },
   { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 3.4, scale: [0.8, 1.5] as [number, number], cluster: [9, 0.12, 41] as [number, number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ density: 160, turf: true, patch: [6.5, 3] as [number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight'], density: 9, h: [1.9, 3.2], slope: 0.4, scale: [0.9, 1.6], colors: [0xf0e8a0, 0xd8d890], cluster: [9, 0.0, 2] },
@@ -244,11 +244,11 @@ function celRules(): Rule[] {
     // ---- Driftwood Isle
     { type: 'leafy', layer: U, isles: ['driftwood'], density: 30, h: [2.8, 6.2], slope: 0.75, scale: [0.9, 1.9], cluster: [7, -0.25, 51] },
     { type: 'leafy', layer: U, isles: ['driftwood'], density: 5, h: [6.2, 40], slope: 0.7, scale: [0.8, 1.4], cluster: [10, 0.05, 52] },
-    { type: 'bushBig', layer: U, isles: ['driftwood'], density: 4, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
+    { type: 'bushBig', layer: U, isles: ['driftwood'], density: 2.5, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
     { type: 'fern', layer: U, isles: ['driftwood'], density: 26, h: [2.9, 40], slope: 0.95, scale: [0.9, 1.6], steep: [3.5, 2.2] },
-    { type: 'fernBig', layer: U, isles: ['driftwood'], density: 4, h: [3, 40], slope: 0.7, scale: [0.8, 1.5], cluster: [9, 0.0, 54] },
+    { type: 'fernBig', layer: U, isles: ['driftwood'], density: 7, h: [3, 40], slope: 0.7, scale: [0.8, 1.5], cluster: [9, 0.0, 54] },
     { type: 'flowerBed', layer: U, isles: ['driftwood'], density: 14, h: [2.9, 40], slope: 0.6, scale: [0.8, 1.5], cluster: [8, 0.05, 3] },
-    { type: 'treeYoung', layer: U, isles: ['driftwood'], density: 1.5, h: [3.6, 40], slope: 0.65, scale: [0.6, 1.0], cluster: [12, -0.05, 53] },
+    { type: 'treeYoung', layer: U, isles: ['driftwood'], density: 0.9, h: [3.6, 40], slope: 0.65, scale: [0.6, 1.0], cluster: [12, -0.05, 53] },
     { type: 'banana', layer: U, isles: ['driftwood'], density: 3.2, h: [3.0, 7], slope: 0.7, scale: [0.6, 1.0], cluster: [7, -0.05, 51] },
     { type: 'grassTall', layer: U, isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight', 'mossback', 'ember'], density: 45, h: [2.5, 4.6], slope: 0.8, scale: [0.8, 1.4], colors: [0xf0e8a0, 0xd8d890], turf: true, cluster: [5, -0.05, 62] },
     { type: 'grassTall', layer: U, isles: ['driftwood', 'lighthouse', 'mossback', 'port', 'ember', ...SMALL], density: 34, h: [2.9, 90], slope: 0.95, scale: [0.8, 1.4], colors: GREEN, turf: true, steep: [3, 2.0] },

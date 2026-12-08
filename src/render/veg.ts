@@ -174,20 +174,22 @@ function shell(s: Soup, r: () => number, L: Lobe[], heart: THREE.Vector3, per: n
 }
 
 /** A crown (§6.3, the lobed crown): big lobes round a heart, small lit ones heaped over the top, leaves at its edge. */
-function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: number, small: number, squash: number, g: Greens, seed: number, drift = 0, fineHeart = false): void {
+function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: number, small: number, squash: number, g: Greens, seed: number, drift = 0, fineHeart = false, flat = 0): void {
+  // `flat` (0 to 1) lays the heaps out level round the heart and keeps the small ones off its top: a broad crown with
+  // a level top, the island broadleaf of the paintings
   // the small lobes are twenty faces each: their leaves cover them near, and far off they are a few pixels
   const y0 = heart.y - R * 0.8, y1 = heart.y + R * 1.0;
   const L: Lobe[] = [];
   for (let i = 0; i < big; i++) {
     const a = (i / Math.max(1, big - 1)) * Math.PI * 2 + r() * 0.9;
     // heaps that stand apart round a smaller heart: the crown's edge is notched between them, not one ball
-    const d = i === 0 ? 0 : R * (0.6 + r() * 0.3);
+    const d = i === 0 ? 0 : R * (0.6 + r() * 0.3) * (1 + flat * 0.18);
     const rad = R * (i === 0 ? 0.62 : 0.4 + r() * 0.16);
-    const c = V(heart.x + Math.cos(a) * d + drift * i, heart.y + (i === 0 ? R * 0.2 : (r() - 0.6) * R * 0.5), heart.z + Math.sin(a) * d);
+    const c = V(heart.x + Math.cos(a) * d + drift * i, heart.y + (i === 0 ? R * 0.2 * (1 - flat * 0.6) : (r() - 0.6) * R * 0.5 * (1 - flat * 0.65)), heart.z + Math.sin(a) * d);
     L.push({ c, r: rad, squash, detail: i === 0 && fineHeart ? 2 : 1, bend: 0.4, tone: 1, seed: seed + i * 3.7 });
   }
   for (let i = 0; i < small; i++) {
-    const a = (i / small) * Math.PI * 2 + r() * 1.2, e = 0.35 + r() * 0.9;
+    const a = (i / small) * Math.PI * 2 + r() * 1.2, e = (0.35 + r() * 0.9) * (1 - flat * 0.55);
     const d = R * (0.7 + r() * 0.28);
     const c = V(heart.x + Math.cos(a) * Math.cos(e) * d + drift * (big - 1) * r(), heart.y + Math.sin(e) * d * squash, heart.z + Math.sin(a) * Math.cos(e) * d);
     L.push({ c, r: R * (0.26 + r() * 0.14), squash: squash + 0.1, detail: 0, bend: 0.28, tone: 1.05, seed: seed + 40 + i * 2.3 });
@@ -321,7 +323,7 @@ export function tree(seed: number, kind = 0, young = false): THREE.BufferGeometr
   const s = new Soup().kit(b);
   // deep green under the crown, yellow-green where the sun lands on its heaps
   const g: Greens = kind === 1 ? [0x146a48, 0x2a9c52, 0x86d45a] : kind === 2 ? [0x1f6248, 0x38905a, 0x86cc66] : [0x1f7a40, 0x4cb24a, 0xbce45e];
-  crown(s, r, V(bend, h + R * 0.2, 0), R, young ? 4 : kind === 1 ? 7 : kind === 2 ? 4 : 6, young ? 4 : kind === 1 ? 9 : kind === 2 ? 5 : 7, kind === 2 ? 0.6 : 0.72, g, seed, kind === 2 ? 0.6 : 0, false);
+  crown(s, r, V(bend, h + R * 0.2, 0), R, young ? 4 : kind === 1 ? 7 : kind === 2 ? 4 : 6, young ? 4 : kind === 1 ? 9 : kind === 2 ? 5 : 7, kind === 2 ? 0.6 : kind === 0 ? 0.68 : 0.72, g, seed, kind === 2 ? 0.6 : 0, false, kind === 0 ? 0.5 : 0);
   return s.build();
 }
 
