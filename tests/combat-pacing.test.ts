@@ -52,9 +52,10 @@ function walkable(x: number, y: number, z: number, tx: number, tz: number): bool
   return true;
 }
 
-/** A valid standing point for the enemy's habitat about `r` m from (x, z). */
+/** A valid standing point for the enemy's habitat about `r` m from (x, z), within 2 m of it: a camp on a sea rock
+ *  too small for the run-in is passed over for the kind's next camp, not fought from 5 m. */
 function spotNear(x: number, y: number, z: number, r0: number, water: boolean): Vector3 | null {
-  for (const r of [r0, r0 - 1, r0 + 1, r0 - 2, r0 + 2, r0 - 3, r0 - 4, r0 - 5]) {
+  for (const r of [r0, r0 - 1, r0 + 1, r0 - 2, r0 + 2]) {
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
       const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;

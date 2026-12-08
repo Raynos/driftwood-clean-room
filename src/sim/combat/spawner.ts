@@ -20,6 +20,16 @@ import type { SlotDef } from './types';
 const COVER = 34;
 /** Natural slots in the whole zone (lairs included). 200: about 3/4 of walk/swim ground within 35 m of a camp. */
 export const SLOT_BUDGET = 200;
+/** Each banded place's share of SLOT_BUDGET (the lairs take the rest), before QUEST_MIN's top-ups and the
+ *  PINNED_CAMPS. Fixed here, so the ground of one place never takes slots from another: the shares are what the
+ *  one zone-wide farthest-point pass gave each place when it last ran (2026-12-08). A place not listed gets one
+ *  camp of each of its types. */
+export const PLACE_SLOTS: Readonly<Record<string, number>> = {
+  driftwood: 9, sands: 9, wreck: 11, stiltreef: 5, lighthouse: 6, shoals: 7, cutthroat: 4, turtle: 4, crown: 4,
+  skull: 4, maelstrom: 2, ember: 16, twinpalms: 4, mossback: 6, stormwatch: 4, teeth: 2, lastlight: 2, hermit: 2,
+  coral: 12, kelpshelf: 10, trench: 4, dunes: 6, falls: 6, kelpwood: 14, fleet: 6, keep: 3, forge: 5,
+  bonefields: 5, hollow: 10, quarry: 4, palace: 6,
+};
 const GRID = 6;
 export const ACTIVATE_R = 75;
 export const DESPAWN_R = 110;
@@ -172,84 +182,98 @@ export function coveragePoints(w: World): { x: number; y: number; z: number; pla
   return candidates(w).all.filter((c) => c.hab !== 'air' && c.hab !== 'deepair').map((c) => ({ x: c.x, y: c.y, z: c.z, place: c.place.id, hab: c.hab }));
 }
 
+/** A place's own seed: FNV-1a of its id, so one place's draws never depend on another's. */
+function placeSeed(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  return (h ^ 0x5eed) >>> 0;
+}
+
 /**
- * The zone's spawn slots (deterministic for a terrain), within SLOT_BUDGET:
- *  A. one camp per (roster type, place), each at the valid point farthest from the camps placed so far;
- *  B. coverage camps by farthest-point sampling (3D) over the ground and water points until every point
- *     is within COVER of a camp or the budget runs out (flyers share the airspace over everyone's camps);
- *  C. leftover budget grows camps toward their pack size.
+ * The zone's spawn slots (deterministic for a terrain). Each place is laid out on its own, from its own seed,
+ * its own ground and its own share of SLOT_BUDGET (PLACE_SLOTS), so a change to the ground in one place moves
+ * only that place's camps:
+ *  A. one camp per roster type of the place, each at the valid point farthest from the place's camps so far;
+ *  B. coverage camps by farthest-point sampling (3D) over the place's ground and water points until every point
+ *     is within COVER of a camp or the share runs out (flyers share the airspace over the place's camps);
+ *  C. leftover share grows camps toward their pack size;
+ *  D. early main-quest steps' minimums (QUEST_MIN), on top of the share.
  */
 export function generateSlots(w: World): SlotDef[] {
   const hit = cache.get(w.terrain);
   if (hit) return hit;
-  const R = rng(0x5eed);
-  const { all, byKey, entriesOf } = candidates(w);
-  const minD = new Float64Array(all.length).fill(Infinity);
-  const used = new Map<string, number>();
-  const camps: { c: Cand; place: PlaceDef; entry: RosterEntry; n: number }[] = [];
-  let count = LAIRS.length;
-  const nearest = (list: GCand[] | undefined, c: Cand, lim: number): GCand | null => {
-    let best: GCand | null = null, bd = lim;
-    if (list) for (const q of list) { const d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < bd) { bd = d; best = q; } }
-    return best;
-  };
-  const addCamp = (c: Cand, place: PlaceDef, entry: RosterEntry, n: number) => {
-    camps.push({ c, place, entry, n });
-    count += n;
-    const k = entry.id + '@' + place.id;
-    used.set(k, (used.get(k) ?? 0) + 1);
-    for (let i = 0; i < all.length; i++) {
-      const d = Math.hypot(all[i].x - c.x, all[i].y - c.y, all[i].z - c.z);
-      if (d < minD[i]) minD[i] = d;
-    }
-  };
-  // A: every type in every one of its places
+  const { byKey, entriesOf } = candidates(w);
+  const camps: { c: Cand; place: PlaceDef; entry: RosterEntry; n: number; R: () => number }[] = [];
   for (const [pid, entries] of entriesOf) {
+    const R = rng(placeSeed(pid));
+    const place = PLACES.find((p) => p.id === pid)! as PlaceDef;
+    const share = PLACE_SLOTS[pid] ?? 0;
+    const all: GCand[] = [];
+    for (const hab of new Set(entries.map((r) => r.habitat))) if (hab !== 'air' && hab !== 'deepair') all.push(...(byKey.get(pid + '/' + hab) ?? []));
+    const minD = new Float64Array(all.length).fill(Infinity);
+    const used = new Map<string, number>();
+    const mine: typeof camps = [];
+    let count = 0;
+    const nearest = (list: GCand[] | undefined, c: Cand, lim: number): GCand | null => {
+      let best: GCand | null = null, bd = lim;
+      if (list) for (const q of list) { const d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < bd) { bd = d; best = q; } }
+      return best;
+    };
+    const addCamp = (c: Cand, entry: RosterEntry, n: number) => {
+      mine.push({ c, place, entry, n, R });
+      count += n;
+      used.set(entry.id, (used.get(entry.id) ?? 0) + 1);
+      for (let i = 0; i < all.length; i++) {
+        const d = Math.hypot(all[i].x - c.x, all[i].y - c.y, all[i].z - c.z);
+        if (d < minD[i]) minD[i] = d;
+      }
+    };
+    // A: every type of the place
     for (const e of entries) {
       const list = byKey.get(pid + '/' + e.habitat);
       if (!list?.length) continue;
-      const place = list[0].place;
       let best = list[0], bs = -Infinity;
       for (const q of list) {
         let d = 60;
-        for (const cp of camps) d = Math.min(d, Math.hypot(q.x - cp.c.x, q.y - cp.c.y, q.z - cp.c.z));
+        for (const cp of mine) d = Math.min(d, Math.hypot(q.x - cp.c.x, q.y - cp.c.y, q.z - cp.c.z));
         const s = d - 0.08 * Math.hypot(q.x - place.x, q.z - place.z) + R() * 0.5;
         if (s > bs) { bs = s; best = q; }
       }
-      addCamp(best, place, e, DEFS[e.id as EnemyId].pack[0]);
+      addCamp(best, e, DEFS[e.id as EnemyId].pack[0]);
     }
-  }
-  // B: fill the biggest gaps
-  while (count + 2 <= SLOT_BUDGET && all.length) {
-    let far = -1, fd = -1;
-    for (let i = 0; i < all.length; i++) if (minD[i] > fd) { fd = minD[i]; far = i; }
-    if (fd < COVER) break;
-    const g = all[far];
-    let pick: { e: RosterEntry; c: GCand } | null = null, pu = Infinity;
-    for (const e of entriesOf.get(g.place.id)!) {
-      const c = e.habitat === g.hab ? g : nearest(byKey.get(g.place.id + '/' + e.habitat), g, 12);
-      if (!c) continue;
-      const u = (used.get(e.id + '@' + g.place.id) ?? 0) + R() * 0.5;
-      if (u < pu) { pu = u; pick = { e, c }; }
+    // B: fill the biggest gaps
+    while (count + 2 <= share && all.length) {
+      let far = -1, fd = -1;
+      for (let i = 0; i < all.length; i++) if (minD[i] > fd) { fd = minD[i]; far = i; }
+      if (fd < COVER) break;
+      const g = all[far];
+      let pick: { e: RosterEntry; c: GCand } | null = null, pu = Infinity;
+      for (const e of entries) {
+        const c = e.habitat === g.hab ? g : nearest(byKey.get(pid + '/' + e.habitat), g, 12);
+        if (!c) continue;
+        const u = (used.get(e.id) ?? 0) + R() * 0.5;
+        if (u < pu) { pu = u; pick = { e, c }; }
+      }
+      if (!pick) { minD[far] = 0; continue; }
+      addCamp(pick.c, pick.e, 2);
     }
-    if (!pick) { minD[far] = 0; continue; }
-    addCamp(pick.c, g.place, pick.e, 2);
-  }
-  // C: grow camps toward their pack size
-  for (let guard = 0; count < SLOT_BUDGET && guard < 2000; guard++) {
-    const cp = camps[Math.floor(R() * camps.length)];
-    if (!cp || cp.n >= DEFS[cp.entry.id as EnemyId].pack[1]) continue;
-    cp.n++; count++;
-  }
-  // D: early main-quest steps ask for these by name; the place must supply them without a wait for respawns
-  for (const [pl, id, min] of QUEST_MIN) {
-    const mine = camps.filter((cp) => cp.place.id === pl && cp.entry.id === id);
-    let have = 0;
-    for (const cp of mine) have += cp.n;
-    for (let i = 0; have < min && mine.length; i++) { mine[i % mine.length].n++; have++; count++; }
+    // C: grow camps toward their pack size
+    for (let guard = 0; count < share && mine.length && guard < 2000; guard++) {
+      const cp = mine[Math.floor(R() * mine.length)];
+      if (cp.n >= DEFS[cp.entry.id as EnemyId].pack[1]) continue;
+      cp.n++; count++;
+    }
+    // D: early main-quest steps ask for these by name; the place must supply them without a wait for respawns
+    for (const [, id, min] of QUEST_MIN.filter(([pl]) => pl === pid)) {
+      const q = mine.filter((cp) => cp.entry.id === id);
+      let have = 0;
+      for (const cp of q) have += cp.n;
+      for (let i = 0; have < min && q.length; i++) { q[i % q.length].n++; have++; }
+    }
+    camps.push(...mine);
   }
   const slots: SlotDef[] = [];
-  camps.forEach(({ c, place, entry: r, n }, camp) => {
+  camps.forEach(({ c, place, entry: r, n, R }, camp) => {
     for (let k = 0; k < n; k++) {
       let p: Cand | null = c;
       if (k > 0) {
