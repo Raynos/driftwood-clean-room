@@ -459,3 +459,16 @@ missing".
   boat fixes, snags 34->7 and 26->9, route graph and tracker, camera
   by numbers and screen-door cut); resumed for the playtest's camera
   items. Tracker wiring to U2.
+- 21:40: Lane F2's first round (a952c6f, 33bc6f7, 51775d6, f015b25):
+  hit-stop by damage, perfect dodge into a sure crit, a counter after
+  a roll, elite affixes, crabs flip and jellies split, boss entrances
+  and arenas that change by phase, a heavy that cracks Rustjaw's tuck,
+  rarity colours with a beam; playtest p1 combat and quest items
+  fixed. Maw 58 s, Pearl Warden 49 s, no deaths. Lane C's playtest
+  round (dae82f0, b02846e): screen-door cone, the talk camera finds a
+  clear view of the speaker, Mossback's jungle steps (snags 6 + 9).
+  Lead's read of the proof shots: a tent edge still in Pip's talk
+  frame, the Mossback fight camera against a trunk, danger decals
+  that bury the hero: back to C and F2 with a combat-perf test at
+  0.261 ms against 0.25 at HEAD. F2's UI asks to U2, creature states
+  to A. Lane P landed music by place (9617bdf).
