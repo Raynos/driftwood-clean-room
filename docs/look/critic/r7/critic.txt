@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Coordinates are measured from the top left of each tile.
+
+1. Tile 3, x45–90%, y20–90%. Thick white ripple loops cover most of the cyan ceiling. The two hanging huts are smaller than a single loop and disappear against it. Read 6 fails on focal point. Hunt list: competing highlights. Severity 3.
+2. Tile 1, x23–61%, y59–100%. A solid teal shadow with a square shoulder and a long straight edge cuts across the foreground sand. Nothing visible explains that outline. Read 1 fails on what blocks the light. Hunt list: flat, single-colour shade. Severity 3.
+3. Tile 4, x32–47%, y0–55%. The main light shaft has ruler-straight sides and bright vertical stripes. It reads as a sheet of glass standing in front of the rib cage. Read 3 fails on depth. Hunt list: no exact match. Severity 2.
+4. Tile 1, x12–83%, y2–21%. Rows of pale rectangular dashes repeat across the water overhead. The rows are visible before the individual ripples are. Read 5 fails on visible patterning. Hunt list: lattice pattern. Severity 2.
+5. Tile 1, x65–96%, y53–85%. Across the broad sandy slope, the caustic lines carry nearly all the detail. A few isolated tube corals give it scale only at their bases. Read 2 fails at the middle scale. Hunt list: bare ground between set pieces. Severity 2.
+
+B. Two strongest tiles
+
+- Tile 2. The mushroom caps frame the open plaza, making the village layout legible at a glance.
+- Tile 4. The long rib cage gives the cavern a recognizable landmark and a measure of its size.
+
+C. Two weakest tiles
+
+- Tile 3. Break the ceiling-wide white ripple network into a few localized highlights so the hanging huts have a quiet cyan backdrop.
+- Tile 1. Reshape the foreground shadow to follow the contour of the rock casting it.
+tokens used
+17,088
+A. Five worst faults, worst first. Coordinates are measured from the top left of each tile.
+
+1. Tile 3, x45–90%, y20–90%. Thick white ripple loops cover most of the cyan ceiling. The two hanging huts are smaller than a single loop and disappear against it. Read 6 fails on focal point. Hunt list: competing highlights. Severity 3.
+2. Tile 1, x23–61%, y59–100%. A solid teal shadow with a square shoulder and a long straight edge cuts across the foreground sand. Nothing visible explains that outline. Read 1 fails on what blocks the light. Hunt list: flat, single-colour shade. Severity 3.
+3. Tile 4, x32–47%, y0–55%. The main light shaft has ruler-straight sides and bright vertical stripes. It reads as a sheet of glass standing in front of the rib cage. Read 3 fails on depth. Hunt list: no exact match. Severity 2.
+4. Tile 1, x12–83%, y2–21%. Rows of pale rectangular dashes repeat across the water overhead. The rows are visible before the individual ripples are. Read 5 fails on visible patterning. Hunt list: lattice pattern. Severity 2.
+5. Tile 1, x65–96%, y53–85%. Across the broad sandy slope, the caustic lines carry nearly all the detail. A few isolated tube corals give it scale only at their bases. Read 2 fails at the middle scale. Hunt list: bare ground between set pieces. Severity 2.
+
+B. Two strongest tiles
+
+- Tile 2. The mushroom caps frame the open plaza, making the village layout legible at a glance.
+- Tile 4. The long rib cage gives the cavern a recognizable landmark and a measure of its size.
+
+C. Two weakest tiles
+
+- Tile 3. Break the ceiling-wide white ripple network into a few localized highlights so the hanging huts have a quiet cyan backdrop.
+- Tile 1. Reshape the foreground shadow to follow the contour of the rock casting it.

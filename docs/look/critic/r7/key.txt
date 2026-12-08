@@ -1,0 +1,4 @@
+1	docs/look/v/ceiling/after/golden/coral-gardens-d.jpg
+2	docs/look/v/ceiling/after/golden/lanternroot-d.jpg
+3	docs/look/v/ceiling/after/golden/dry-deep-ceiling-d.jpg
+4	docs/look/v/ceiling/after/golden/bonefields-d.jpg
