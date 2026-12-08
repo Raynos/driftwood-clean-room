@@ -123,7 +123,10 @@ cost points, all owned by a phase below:
 
 ## Lanes and file ownership
 
-At most three Opus lanes at once, one Fable lane, one Codex worker.
+Since Jake's "everything" (2026-12-07): up to four Opus lanes, two
+Fable lanes (V the world, A the asset remaster; Fable is spent where
+it buys the result), and the Codex worker for targets, critics,
+blind play and perf batches.
 Shared checkout on `main`; `git commit -- <paths>` only; `npx tsc
 --noEmit` and `npx vitest run` before each commit; push each commit;
 commit subjects name the lane and, for look work, the entry
@@ -137,7 +140,9 @@ commit subjects name the lane and, for look work, the entry
 | L    | Opus   | new src/game/life, chat content, economy data   |
 | C    | Opus   | camera.ts, physics.ts, traversal, site geometry |
 | V    | Fable  | src/render (toon, sky, water, post, lamps, fx)  |
-| A    | Codex  | targets, references, critic, blind play, batches|
+| F2   | Opus   | combat feel, kit, foes, bosses, loot (Phase 5b) |
+| A    | Fable  | src/render/models, rig.ts, lineup, assets       |
+| X    | Codex  | targets, references, critic, blind play, batches|
 
 H runs first and short, then its slot goes to L. U, F and C run
 together; L replaces whichever finishes first. V starts once LOOK.md
