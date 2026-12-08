@@ -101,6 +101,50 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane T2 (Claude Fable 5.2), 2026-12-07, painted tiles round 4
+(`src/render/tiles.ts`, `src/render/shore.ts`). §4.3, §4.4, §4.6,
+§4.8, §4.9 and §11.9 read whole. Judged by our frame beside its
+target; no light, fog or grade number is this lane's (§11.9 rule 2).
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 4.3  | `tileCourse()`: block        | joint 5 cm, x.58, thins to a |
+|      | courses from arithmetic, lit | 30% line far off; 4 tones    |
+|      | upper edge, shaded lower     | .9-1.1; gone under 2-4 px    |
+| 4.4  | zone masks in world xz pick  | Throne r 76: rings 2.6 m of  |
+|      | the laid stone: `tileRings()`| 3.6 m blocks, risers .8 m;   |
+|      | round the Throne, flags at   | Lanternroot r 48, n.y > .8,  |
+|      | Lanternroot, paving only on  | paving span 8.5 m turned 34  |
+|      | Port Barnacle                | deg, k 1.1; port r 66        |
+| 4.4  | laid stone keeps its true    | paving and Throne: no far    |
+|      | size as far as a site's      | layer, out 220-340 m         |
+| 4.2  | `tileStone()`: rock and      | 30% of the tile's hue shift  |
+|      | cliff paint by its luma      | kept; far layer k x.6        |
+| 4.6  | `tileSand()` wet margin by   | wet under .34-.5 m, x(.78,   |
+|      | height over the sea, edge    | .73, .66); line -12%; damp   |
+|      | bent by noise; a dark line,  | -10% to 1.3 m; wrack specks  |
+|      | damp above, a wrack line     | at 1.1 m; turf never shines  |
+| 4.4  | `tileSand()` brushed patches | warp 14 m; 20 by 8 m shapes; |
+|      | and dune ridges (no fetch)   | +8.5% / -9.5%; ridges 6.2 m  |
+|      |                              | (Deep 8 m), ramp +-5%, crest |
+|      |                              | +13%, lee -24%; x.3 off the  |
+|      |                              | Stepping Sands; bend .22 /m  |
+|      |                              | of height                    |
+| 4.4  | lighthouse shaft: bands by   | 3 to a turn, 4.6 m apart;    |
+|      | angle and height in the site | r 2.5-4.5 m of (-125, -142), |
+|      | tile shader                  | y 32.75-53.55, red .7+ only  |
+| 4.8  | `shore.ts` decals: ovals     | print 19 by 38 cm, x(.74,    |
+|      | that multiply the ground     | .68, .6); step .5 m, feet    |
+|      | (dst * src), 3 cm up, each   | .13 m off the line; contact  |
+|      | corner on the ground         | shade x(.74, .72, .76); gone |
+|      |                              | 60-110 m                     |
+| 4.9  | `shore.ts` solids from a     | pebbles r .1-.23 m in twos   |
+|      | seed of their own: pebbles,  | and threes, scallops r .2-   |
+|      | scallops, starfish, one      | .34, starfish r .24-.38; in  |
+|      | merged toon mesh             | drifts, .55 m to turf line   |
+| 11.9 | `tools/media/shoot.mjs       | both tiers at the desktop    |
+|      | --view d --q tier=...`       | lens, beside the target      |
+
 Lane K2 (Claude Fable 5.2), 2026-12-07, the Dry Deep's set pieces
 and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,
 `lib/stone.py`, `src/render/sitesDeep.ts`). §4.3, §5.4-5.7, §5.9 and

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { LOOK_NEW } from './look';
 import { pickTier } from './tier';
-import { CEIL, THRONE } from '../world/layout';
+import { CEIL, ISLES, THRONE } from '../world/layout';
 
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 /** tiles are drawn: the new look and not `?tiles=0` */
@@ -34,7 +34,7 @@ export type TileName = keyof typeof TILE;
 export const TILE_COUNT = 17;
 /** metres of world one tile repeat covers, and how strongly its paint shows (1 = as painted) */
 const SPAN: Record<TileName, [number, number]> = {
-  sand: [5, 0.9], sandwet: [5, 0.8], grass: [4.2, 1.1], meadow: [4.2, 1.1], path: [3.5, 0.85], rock: [4.5, 1.3], cliff: [6, 1.35],
+  sand: [5, 0.65], sandwet: [5, 0.6], grass: [4.2, 1.1], meadow: [4.2, 1.1], path: [3.5, 0.85], rock: [4.5, 1.3], cliff: [6, 1.35],
   planks: [2.2, 0.8], thatch: [1.8, 0.9], shingles: [2.2, 0.85], paving: [4.5, 0.85], mushcap: [3, 0.5], bark: [1.6, 0.8],
   sailcloth: [2, 0.6], rope: [0.7, 0.7], deepstone: [6, 1.15], coral: [3, 0.85],
 };
@@ -84,6 +84,81 @@ const float TILE_K[${TILE_COUNT}] = float[](${names.map((n) => f(SPAN[n][1])).jo
 export const TILES_VERT_PARS = `attribute float aTile;\nvarying float vTile;\n`;
 export const TILES_VERT = `vTile = aTile;\n`;
 
+// ---- round 4 (lane T2): what the painted targets show at golden-frame distance and a repeating tile cannot:
+// shore sand (a wet margin with a dark line, brushed patches, dune ridges that bend round the ground's form),
+// and stone laid in courses that follow the built form (rings round the Throne). All arithmetic: no fetch.
+const LANTERNROOT = { x: -80, z: 95, r: 48 };
+/** Lighthouse Rock's shaft (sitesSurface.ts lighthouse(): the lathe from y 32.6 to 53.6) */
+const LIGHTHOUSE = { x: -125, z: -142, y0: 32.75, y1: 53.55 };
+const TERRAIN_PARS = /* glsl */ `
+/** Block courses. uv in blocks (x along the course, y across), wrapN the blocks round a ring (0: a straight
+ *  course), sz one block in metres, px a pixel in metres. Four flat tones a block, a dark joint that thins to a
+ *  faint line far off, a lit upper edge and a shaded lower one; gone before a block is two pixels. */
+vec3 tileCourse(vec2 uv, float wrapN, vec2 sz, float px) {
+  float row = floor(uv.y);
+  float u = uv.x + (wrapN > 0.5 ? 0.0 : tileHash(vec2(row, 3.7)));
+  vec2 id = vec2(wrapN > 0.5 ? mod(floor(u), wrapN) : floor(u), row);
+  vec2 f = vec2(fract(u), fract(uv.y));
+  vec2 e = min(f, 1.0 - f) * sz;
+  float m = min(e.x, e.y);
+  const float jw = 0.05;
+  float j = (1.0 - smoothstep(jw, jw + px, m)) * clamp(3.0 * jw / px, 0.3, 1.0);
+  float h = tileHash(id + 17.0);
+  float tone = 0.9 + 0.2 * floor(h * 4.0) / 3.0;
+  float bev = smoothstep(0.2, 0.06, (1.0 - f.y) * sz.y) - smoothstep(0.2, 0.06, f.y * sz.y);
+  float fade = 1.0 - smoothstep(0.22, 0.5, px / min(sz.x, sz.y));
+  vec3 c = vec3(tone * (1.0 + 0.08 * bev * clamp(0.12 / px, 0.0, 1.0))) * mix(vec3(1.0), vec3(1.04, 1.0, 0.95), step(0.72, fract(h * 7.31)));
+  return mix(vec3(1.0), c * (1.0 - 0.42 * j), fade);
+}
+/** Courses round a centre: rings of blocks on what looks up (each ring a whole number of blocks, so the turn
+ *  closes), coursed ashlar on what faces out (risers of terraces and steps). */
+vec3 tileRings(vec3 P, vec3 N, vec2 c, float px) {
+  vec2 d = P.xz - c;
+  float r = length(d), th = atan(d.y, d.x) / 6.2832 + 0.5;
+  if (N.y > 0.7) {
+    const float cw = 2.6;
+    float i = floor(r / cw);
+    float n = max(5.0, floor(6.2832 * (i + 0.5) * cw / 3.6 + 0.5));
+    return tileCourse(vec2(th * n + tileHash(vec2(i, 1.3)), r / cw), n, vec2(6.2832 * r / n, cw), px);
+  }
+  float rq = max(floor(r / 3.0 + 0.5) * 3.0, 3.0);
+  float n = max(8.0, floor(6.2832 * rq / 2.4 + 0.5));
+  float row = floor(P.y / 0.8);
+  return tileCourse(vec2(th * n + 0.5 * mod(row, 2.0), P.y / 0.8), n, vec2(6.2832 * r / n, 0.8), px);
+}
+/** Shore and dune sand, as a factor on the sand's own colour. sea: metres above the sea (a large number in the
+ *  Dry Deep, which has no tide line). Ridges lie across the wind and bend with slow noise and with the ground's
+ *  height, so they sweep round a mound; a windward ramp of light, a lit crest, a shaded lee. */
+vec3 tileSand(vec3 P, vec3 N, float sea, float px, bool deep) {
+  vec2 q = P.xz;
+  float w1 = tileVN(q * 0.035), w2 = tileVN(q * 0.11 + 3.1), w3 = tileVN(q * 0.55 + 1.7);
+  // brushed patches: long soft shapes along the shore, pale and ochre
+  vec2 qb = q + (vec2(w1, w2) - 0.5) * 14.0;
+  float b = tileVN(vec2(dot(qb, vec2(0.8, 0.6)) * 0.05, dot(qb, vec2(-0.6, 0.8)) * 0.12) + 5.3) + (w3 - 0.5) * 0.1;
+  vec3 c = vec3(1.0) + vec3(0.085, 0.085, 0.08) * smoothstep(0.52, 0.62, b) - vec3(0.085, 0.095, 0.11) * smoothstep(0.46, 0.36, b);
+  // the wet margin: darker to a crisp, wandering edge with a dark line along it, damp sand drying above it, and
+  // the last tide's line of weed specks higher up
+  float hh = sea + (w2 - 0.5) * 0.55 + (w3 - 0.5) * 0.2;
+  float wet = (1.0 - smoothstep(0.34, 0.5, hh)) * smoothstep(-0.45, -0.1, sea);
+  float damp = (1.0 - smoothstep(0.44, 1.3, hh)) * (1.0 - wet) * step(-0.1, sea);
+  float line = smoothstep(0.31, 0.4, hh) * (1.0 - smoothstep(0.44, 0.49, hh));
+  float wrack = (1.0 - smoothstep(0.0, 0.06, abs(hh - 1.1))) * step(0.42, tileVN(q * 2.3));
+  c *= mix(vec3(1.0), vec3(0.78, 0.73, 0.66), wet) * (1.0 - 0.1 * damp) * (1.0 - 0.12 * line) * (1.0 - 0.16 * wrack);
+  // dune ridges
+  float L = deep ? 8.0 : 6.2;
+  float ph = dot(q, vec2(0.1, -0.995)) / L + (w1 - 0.5) * 2.2 + (w2 - 0.5) * 0.45 + P.y * (deep ? 0.34 : 0.22);
+  // open flats the wind works (the Stepping Sands out to Wrecker's Teeth, the Deep's dunes) carry strong ridges;
+  // a trodden camp beach only a trace of them
+  float field = deep ? 1.0 : max(0.3, 1.0 - smoothstep(${f(ISLES.sands.r + 14)}, ${f(ISLES.sands.r + 40)}, min(length(q - vec2(${f(ISLES.sands.x)}, ${f(ISLES.sands.z)})), length(q - vec2(${f(ISLES.wreck.x)}, ${f(ISLES.wreck.z)})))));
+  float s = fract(ph);
+  float ramp = smoothstep(0.0, 0.7, s), crest = smoothstep(0.5, 0.7, s) * (1.0 - smoothstep(0.7, 0.74, s));
+  float lee = smoothstep(0.7, 0.74, s) * (1.0 - smoothstep(0.84, 1.0, s));
+  float amp = field * (0.45 + 0.55 * smoothstep(0.3, 0.55, w2)) * smoothstep(0.72, 0.9, N.y) * (1.0 - 0.6 * wet * (1.0 - field)) * (1.0 - smoothstep(0.1, 0.28, px / L));
+  c *= 1.0 + amp * (0.1 * (ramp - 0.5) + 0.13 * crest - 0.24 * lee);
+  return c;
+}`;
+const SITE_PARS = /* glsl */ ``;
+
 /** fragment head: the array, the per-tile scales, and the sampler (biplanar-free: one face on a phone) */
 export const TILES_PARS = (mode: 'terrain' | 'site'): string => /* glsl */ `
 uniform highp sampler2DArray uTiles;
@@ -132,6 +207,10 @@ float tileVN(vec2 p) {
 }
 /** paint strengths over 1 push the painting's own contrast (stone and turf at chase distance) */
 vec3 tileMix(vec3 p, float k) { return max(mix(vec3(1.0), p, k), vec3(0.0)); }
+/** a stone's paint keeps its light and dark and most of its hue shift is dropped: the cliff tile's red and
+ *  yellow beds turned pale chalk pink and green */
+vec3 tileStone(vec3 p) { return mix(vec3(dot(p, vec3(0.3, 0.55, 0.15))), p, 0.3); }
+${mode === 'terrain' ? TERRAIN_PARS : SITE_PARS}
 `;
 
 /**
@@ -142,17 +221,22 @@ vec3 tileMix(vec3 p, float k) { return max(mix(vec3(1.0), p, k), vec3(0.0)); }
  */
 export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrain' ? /* glsl */ `
   {
-    float tlD = length(cameraPosition - vWPos), tlF = tileFade(tlD), tlM = tileMacro(tlD);
-    if (tlF + tlM > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
+    float tlD = length(cameraPosition - vWPos), tlF = tileFade(tlD), tlM = tileMacro(tlD), tlS = tileSiteFade(tlD);
+    if (tlS + tlM > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       vec3 tlC = vColor.rgb;
       float tlNs = tileVN(vWPos.xz * 0.03);
+      float tlPx = length(fwidth(vWPos));
       bool tlDeep = vWPos.y < ${f(CEIL - 0.5)};
+      float tlSea = tlDeep ? 99.0 : vWPos.y - uSeaLevel;
       int tl;
-      // the Throne's cut terraces and arena floor are dressed stone; the Deep's other rock is rock, as above
+      // the Throne's cut terraces and arena floor are dressed stone laid in rings; the Deep's other rock is rock
       bool tlThrone = tlDeep && length(vWPos.xz - vec2(${f(THRONE.x)}, ${f(THRONE.z)})) < 76.0;
-      if (tlThrone) tl = ${TILE.deepstone};
+      // Lanternroot stands on fitted flagstones, out to the edge of its shelf
+      bool tlFlags = tlDeep && tlN.y > 0.8 && length(vWPos.xz - vec2(${f(LANTERNROOT.x)}, ${f(LANTERNROOT.z)})) < ${f(LANTERNROOT.r)};
+      if (tlThrone) tl = ${TILE.rock};
       else if (gpRockW > 0.5) tl = tlN.y < 0.55 ? ${TILE.cliff} : ${TILE.rock};
+      else if (tlFlags) tl = ${TILE.paving};
       else {
         float tlTurf = tlC.g - max(tlC.r, tlC.b);
         float tlLum = dot(tlC, vec3(0.3, 0.55, 0.15));
@@ -162,17 +246,31 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
         if (!tlDeep && vWPos.y < uSeaLevel - 1.5 && tlChroma > 0.42 * max(tlC.r, max(tlC.g, tlC.b))) tl = ${TILE.coral};
         else if (tlTurf > 0.08 + tlEdge) tl = tlNs > 0.6 ? ${TILE.meadow} : ${TILE.grass};
         else if (tlDeep) tl = tlLum < 0.22 ? ${TILE.rock} : ${TILE.sand};
+        // dark ground the tide reaches is wet sand, not earth (the flats round the Marigold's wreck)
+        else if (tlSea < 1.6 && tlLum < 0.6) tl = ${TILE.sandwet};
         // earth: dark ground, and olive ground that is no beach (green nearly as strong as red; the atoll's white sand is paler)
         else if (tlLum < 0.36 || (tlC.g > 0.86 * tlC.r && tlLum < 0.6)) tl = ${TILE.path};
-        else if (tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r) tl = ${TILE.paving}; // Port Barnacle's paved levels
-        else tl = vWPos.y < uSeaLevel + 0.9 + (tlNs - 0.5) * 1.6 ? ${TILE.sandwet} : ${TILE.sand};
+        else if (tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r && length(vWPos.xz - vec2(${f(ISLES.port.x)}, ${f(ISLES.port.z)})) < ${f(ISLES.port.r + 18)}) tl = ${TILE.paving}; // Port Barnacle's paved levels
+        else tl = tlSea < 0.9 + (tlNs - 0.5) * 1.6 ? ${TILE.sandwet} : ${TILE.sand};
       }
-      if (tlF > 0.004) diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]), TILE_K[tl] * tlF);
-      // far off the ground keeps the painting's large shapes (dune bands, strata, flagstones, turf strokes), with
-      // a slow mottle of light and dark so a wide shot's ground is never one flat colour
-      if (tlM > 0.004) {
+      bool tlStone = tl == ${TILE.rock} || tl == ${TILE.cliff};
+      bool tlSand = tl == ${TILE.sand} || tl == ${TILE.sandwet};
+      // laid stone keeps its true size as far as a site's does (its blocks are the read; mips soften them)
+      bool tlBuilt = tl == ${TILE.paving} || tlThrone;
+      float tlNear = tlBuilt ? tlS : tlF;
+      if (tlNear > 0.004) {
+        // (Lanternroot's flags are turned off the world's axes: the village is round)
+        vec3 tlP = tlFlags ? tileAt(mat2(0.83, 0.56, -0.56, 0.83) * vWPos.xz * ${f(1 / 8.5)}, ${f(TILE.paving)}) : tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]);
+        diffuseColor.rgb *= tileMix(tlStone ? tileStone(tlP) : tlP, (tlThrone ? 0.6 : tlFlags ? 1.1 : TILE_K[tl]) * tlNear);
+      }
+      if (tlThrone) diffuseColor.rgb *= mix(vec3(1.0), tileRings(vWPos, tlN, vec2(${f(THRONE.x)}, ${f(THRONE.z)}), tlPx), tlS);
+      else if (tlSand) diffuseColor.rgb *= mix(vec3(1.0), tileSand(vWPos, tlN, tlSea, tlPx, tlDeep), uTilesK * (1.0 - smoothstep(280.0, 440.0, tlD)));
+      // far off the ground keeps the painting's large shapes (strata, turf strokes), with a slow mottle of light and
+      // dark so a wide shot's ground is never one flat colour; sand has its ridges and patches, laid stone its blocks
+      else if (!tlBuilt && tlM > 0.004) {
         bool tlTurfT = tl == ${TILE.grass} || tl == ${TILE.meadow};
-        diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN), TILE_K[tl] * TILE_MACRO_K * (tlTurfT ? 0.75 : 1.0) * tlM);
+        vec3 tlP = tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN);
+        diffuseColor.rgb *= tileMix(tlStone ? tileStone(tlP) : tlP, TILE_K[tl] * TILE_MACRO_K * (tlTurfT ? 0.75 : tlStone ? 0.6 : 1.0) * tlM);
         diffuseColor.rgb *= 1.0 + (tileVN(vWPos.xz * 0.045) + 0.5 * tileVN(vWPos.xz * 0.13) - 0.75) * 0.22 * tlM;
       }
     }
@@ -184,6 +282,16 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       int tl = int(vTile - (tlTurn ? 128.0 : 0.0) + 0.5) - 1;
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       diffuseColor.rgb *= tileMix(tilePaintT(vWPos, tlN, tl, tl == ${TILE.planks}, tlTurn, TILE_SPAN[tl]), TILE_K[tl] * tlF);
+    }
+  } else {
+    // Lighthouse Rock's shaft wears broad barber-pole bands, three to a turn (its own vertex bands made diamonds)
+    vec2 lhD = vWPos.xz - vec2(${f(LIGHTHOUSE.x)}, ${f(LIGHTHOUSE.z)});
+    float lhR = dot(lhD, lhD);
+    if (lhR < ${f(4.5 * 4.5)} && lhR > ${f(2.5 * 2.5)} && vWPos.y > ${f(LIGHTHOUSE.y0)} && vWPos.y < ${f(LIGHTHOUSE.y1)} && diffuseColor.r > 0.7 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
+      float lhB = fract(atan(lhD.y, lhD.x) * ${f(3 / (2 * Math.PI))} + (vWPos.y - ${f(LIGHTHOUSE.y0)}) / 4.6);
+      float lhA = clamp(length(fwidth(vWPos)) / 4.6 * 1.2, 0.002, 0.2);
+      float lhM = smoothstep(0.25 - lhA, 0.25 + lhA, abs(lhB - 0.5));
+      diffuseColor.rgb = mix(vec3(0.932, 0.875, 0.772), vec3(0.807, 0.065, 0.042), lhM);
     }
   }`;
 

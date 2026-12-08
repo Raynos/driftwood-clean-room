@@ -9,6 +9,7 @@ import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { loadTiles } from './tiles';
+import { buildShore } from './shore';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
@@ -82,6 +83,7 @@ export class Gfx {
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);
     this.terrain.roots.add(this.scatter.roots);
+    this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
