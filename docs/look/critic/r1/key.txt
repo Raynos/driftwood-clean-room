@@ -1,0 +1,16 @@
+1	docs/media/golden/sunset-sea-d.jpg
+2	docs/look/v/image/after/golden/dry-deep-ceiling-d.jpg
+3	docs/media/golden/lanternroot-d.jpg
+4	docs/look/v/contact/after/golden/lanternroot-d.jpg
+5	docs/media/golden/port-barnacle-d.jpg
+6	docs/media/golden/throne-of-tides-d.jpg
+7	docs/look/v/contact/after/golden/castaway-camp-night-d.jpg
+8	docs/look/v/contact/after/golden/castaway-camp-d.jpg
+9	docs/media/golden/castaway-camp-night-d.jpg
+10	docs/media/golden/glasswater-falls-d.jpg
+11	docs/look/v/image/after/golden/sunset-sea-d.jpg
+12	docs/look/v/lamps/after/golden/glasswater-falls-d.jpg
+13	docs/media/golden/castaway-camp-d.jpg
+14	docs/look/v/contact/after/golden/port-barnacle-d.jpg
+15	docs/media/golden/dry-deep-ceiling-d.jpg
+16	docs/look/v/lamps/after/golden/throne-of-tides-d.jpg

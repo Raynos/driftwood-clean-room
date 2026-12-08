@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 15 — Across the centre and right (x45–92%, y15–90%), white ripple bands merge into broad sheets. The thin cyan gaps are all that describe the water overhead. Read 6 fails (brightest point). Hunt list, bloom whites out a surface. Severity 3.
+2. Tile 1 — Below the boat (x20–80%, y72–100%), the sunset reflection breaks into hard peach rectangles. Their straight ends stand out against the rolling foam behind them. Read 5 fails (nothing breaks the picture). Hunt list, square water glints. Severity 3.
+3. Tile 11 — A dark, straight-sided slab fills the right edge (x94–100%, y0–66%) and ends abruptly over the water. It has no readable connection to the shore or boat. Read 5 fails (nothing breaks the picture). Hunt list, camera obstruction. Severity 2.
+4. Tile 16 — In the arena (x12–84%, y32–76%), the floor, pillars, terraces and central crystal share nearly the same cool blue. The outer pillar lamps draw the eye past the crystal. Read 6 fails (chosen focal point). Hunt list, one colour over the frame. Severity 2.
+5. Tile 2 — The lower-left island underside has a row of evenly sized triangular teeth along its upper edge (x6–34%, y34–53%). At this distance the teeth are easier to see than the shape of the overhang. Read 2 fails (silhouette at distance). Hunt list, stair-stepped silhouette. Severity 2.
+
+B. Two that hold up best
+
+- Tile 8 — The long shadows from the flagpole and canopy put both structures firmly on the sand and make the sun’s direction clear.
+- Tile 14 — The central stair draws the eye from the docks through the square to the twin-towered gate. The whole town reads as one walkable place.
+
+C. Two weakest tiles
+
+- Tile 15 — Narrow the bright ripple crests until a continuous field of cyan water shows between them.
+- Tile 1 — Shape the sunset glints into tapered streaks that follow the wave crests.
+tokens used
+15,282
+A. Five worst faults, worst first. Positions are measured from the top left of each tile.
+
+1. Tile 15 — Across the centre and right (x45–92%, y15–90%), white ripple bands merge into broad sheets. The thin cyan gaps are all that describe the water overhead. Read 6 fails (brightest point). Hunt list, bloom whites out a surface. Severity 3.
+2. Tile 1 — Below the boat (x20–80%, y72–100%), the sunset reflection breaks into hard peach rectangles. Their straight ends stand out against the rolling foam behind them. Read 5 fails (nothing breaks the picture). Hunt list, square water glints. Severity 3.
+3. Tile 11 — A dark, straight-sided slab fills the right edge (x94–100%, y0–66%) and ends abruptly over the water. It has no readable connection to the shore or boat. Read 5 fails (nothing breaks the picture). Hunt list, camera obstruction. Severity 2.
+4. Tile 16 — In the arena (x12–84%, y32–76%), the floor, pillars, terraces and central crystal share nearly the same cool blue. The outer pillar lamps draw the eye past the crystal. Read 6 fails (chosen focal point). Hunt list, one colour over the frame. Severity 2.
+5. Tile 2 — The lower-left island underside has a row of evenly sized triangular teeth along its upper edge (x6–34%, y34–53%). At this distance the teeth are easier to see than the shape of the overhang. Read 2 fails (silhouette at distance). Hunt list, stair-stepped silhouette. Severity 2.
+
+B. Two that hold up best
+
+- Tile 8 — The long shadows from the flagpole and canopy put both structures firmly on the sand and make the sun’s direction clear.
+- Tile 14 — The central stair draws the eye from the docks through the square to the twin-towered gate. The whole town reads as one walkable place.
+
+C. Two weakest tiles
+
+- Tile 15 — Narrow the bright ripple crests until a continuous field of cyan water shows between them.
+- Tile 1 — Shape the sunset glints into tapered streaks that follow the wave crests.
