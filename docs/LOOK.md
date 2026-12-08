@@ -101,6 +101,29 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
+(`src/render/clouds.ts`, `src/render/cloudField.ts`,
+`tools/sky/`). §3 and §11.9 read whole. The sky's gradient, the
+fog, the grade and the cloud colours are not moved (§11.9 rule 2):
+cloud form, ranks, wisps and their shading only.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 3.4  | heaps of lobes painted once  | 10 clouds in 1024 sq; lobes  |
+|      | into an atlas of fields (R, G| in 4 sizes, x .4 to .6 each; |
+|      | turn, B outline), one mesh of| ranks at 0, 1.4-4, 4-8, 9-19,|
+|      | quads on the dome, far first | 22-40 deg; 3.4 to 16 deg tall|
+| 3.3  | light in the cloud's frame;  | steps at .2 and .46 (night   |
+|      | rim and thin edge lit when   | .4 and .86); rim x .6, glow  |
+|      | the sun is behind            | x .3, by back-light squared  |
+| 3.1  | dome untouched (lane V)      | no gradient or colour moved  |
+| 3.2  | `hazeAmount` per rank        | far x 620 m, crown 300 m up  |
+| 3.6  | no noise field, no outline   | base pressed to .5, not cut  |
+| 3.7  | wisps: 64 flights of ribbons | 6 to 21 deg long, .3 to .8   |
+|      | with 1 to 3 hairs, 1 in 3    | deg wide, alpha .85 by day   |
+|      | curled; one wind turn        | drift .0012 + .0009 rad/s    |
+| 11.9 | pairs in `docs/look/sky/`    | 7 frames, both tiers, target |
+
 Lane G (Claude Fable 5.2), 2026-12-07, plants, the scatter and the
 ground's baked shade (`src/render/veg.ts`, `src/render/scatter.ts`,
 `src/render/groundShade.ts`). §6.1 to §6.5, §6.11, §2.4 and §11.9
