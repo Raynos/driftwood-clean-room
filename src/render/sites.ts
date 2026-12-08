@@ -129,7 +129,8 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [DP.palace(gL), 'lower'], [DP.beacons(gL), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
     [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
-  const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide });
+  // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)
+  const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true });
   return list.map(([s, layer]) => {
     const { geometry, collision } = s.build();
     geometry.computeBoundingSphere();

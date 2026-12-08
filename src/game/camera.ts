@@ -4,10 +4,51 @@
 
 import * as THREE from 'three';
 import type { World } from '../sim/api';
+import { setScreenDoor } from '../render/screenDoor';
 
+/** the composed tilt eases at most this fast (rad/s, §9.5b) */
+const TILT_RATE = 2.5;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 export function angDiff(a: number, b: number): number { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+
+/**
+ * Travel framing (bible §9.5b), per layout: the boom from the chest (m), how far up the screen the feet
+ * sit (0 bottom .. 1 top), and the shoulder offset to the right (m).
+ */
+export const FRAMING = {
+  portrait: { boom: 6.6, feet: 0.15, shoulder: 0.5 },
+  landscape: { boom: 5.7, feet: 0.10, shoulder: 0.6 },
+  desktop: { boom: 6.1, feet: 0.20, shoulder: 0.7 },
+} as const;
+export type Layout = keyof typeof FRAMING;
+export function layoutFor(aspect: number, touch: boolean): Layout { return aspect < 1 ? 'portrait' : touch ? 'landscape' : 'desktop'; }
+
+/** Look pitch (rad, > 0 up) that sets a point `anchor` m below the lens and `depth` m ahead at `ndcY` on screen. */
+export function tiltFor(anchor: number, depth: number, ndcY: number, vfovDeg: number): number {
+  return -Math.atan2(anchor, Math.max(0.1, depth)) - Math.atan(ndcY * Math.tan((vfovDeg * Math.PI) / 360));
+}
+/** The travel tilt: the feet `feet` of the way up the screen (§9.5b: tilt = atan(-(feetNdc tan(vfov/2) + anchor/depth))). */
+export function travelTilt(anchor: number, depth: number, feet: number, vfovDeg: number): number {
+  return tiltFor(anchor, depth, feet * 2 - 1, vfovDeg);
+}
+/** Screen band (NDC y) a fight keeps hero, foe and warning inside. */
+export const FIGHT_BAND = { lo: -0.86, hi: 0.72, x: 0.78 } as const;
+/**
+ * The pitch nearest `want` that keeps every point (anchor below the lens, depth ahead) inside the band;
+ * when no pitch holds them all, the one that splits the miss evenly.
+ */
+export function fitTilt(want: number, pts: readonly { anchor: number; depth: number }[], vfovDeg: number, lo: number = FIGHT_BAND.lo, hi: number = FIGHT_BAND.hi): number {
+  let min = -Infinity, max = Infinity;
+  for (const p of pts) {
+    if (p.depth < 0.5) continue;
+    // a point sits lower on screen as the lens tilts up: tilt for it at the band's top is the least
+    min = Math.max(min, tiltFor(p.anchor, p.depth, hi, vfovDeg));
+    max = Math.min(max, tiltFor(p.anchor, p.depth, lo, vfovDeg));
+  }
+  if (min > max) return (min + max) / 2;
+  return Math.max(min, Math.min(max, want));
+}
 
 export interface CamTarget {
   /** feet */
@@ -54,6 +95,14 @@ export class CameraRig {
   /** world-space point the first-person crosshair looks from */
   readonly eyePos = new THREE.Vector3();
   autoFollow = true;
+  /** a touch screen: a wide screen frames as a phone held sideways, not a desktop */
+  touch = false;
+  /** set by the game in a fight: the foe to keep in frame and the warning on the ground (null when none) */
+  readonly fight: { foe: THREE.Vector3 | null; warn: THREE.Vector3 | null } = { foe: null, warn: null };
+  /** the look pitch the frame is composed with (third person), eased at most TILT_RATE */
+  private aim = NaN;
+  private fightK = 0;
+  private lookDir = new THREE.Vector3();
 
   constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
 
@@ -64,12 +113,18 @@ export class CameraRig {
   shake(k: number): void { this.trauma = Math.min(1, this.trauma + k); }
   kick(fov: number): void { this.fovKick += fov; }
   recoil(pitch: number, yaw = 0): void { this.recoilP += pitch; this.recoilY += yaw; }
-  snapBehind(yaw: number): void { this.yaw = yaw; this.pitch = -0.2; this.first = true; }
+  snapBehind(yaw: number): void { this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN; }
 
   update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
     const cam = this.camera;
     this.t += dt;
     const aspect = cam.aspect, portrait = smooth((1.25 - aspect) / 0.7);
+    const wide = FRAMING[this.touch ? 'landscape' : 'desktop'], tall = FRAMING.portrait;
+    const boom0 = wide.boom + (tall.boom - wide.boom) * portrait, feet0 = wide.feet + (tall.feet - wide.feet) * portrait;
+    const shoulder = wide.shoulder + (tall.shoulder - wide.shoulder) * portrait;
+    // a fight: the foe within reach of the frame
+    const foe = this.fight.foe && this.fight.foe.distanceTo(tg.pos) < 18 ? this.fight.foe : null;
+    this.fightK = damp(this.fightK, foe ? 1 : 0, foe ? 3 : 1.2, dt);
     // recoil settles back
     const rp = this.recoilP * Math.min(1, dt * 14), ry = this.recoilY * Math.min(1, dt * 14);
     this.pitch = Math.min(1.25, this.pitch + rp); this.yaw += ry; this.recoilP -= rp; this.recoilY -= ry;
@@ -81,6 +136,14 @@ export class CameraRig {
       const d = angDiff(this.yaw, tg.moveYaw);
       if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
       this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
+    }
+    // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side
+    if (foe && !this.wantFp && lookIdle > 0.4) {
+      const w = this.fight.warn;
+      const fx = w ? (foe.x + w.x) / 2 : foe.x, fz = w ? (foe.z + w.z) / 2 : foe.z;
+      const d = angDiff(this.yaw, Math.atan2(fx - tg.pos.x, fz - tg.pos.z));
+      const half = Math.atan(Math.tan(((54 + portrait * 22) * Math.PI) / 360) * aspect) * FIGHT_BAND.x;
+      if (Math.abs(d) > half * 0.7 && Math.abs(d) < 2.9) this.yaw += (d - Math.sign(d) * half * 0.5) * Math.min(1, dt * 2.5);
     }
 
     // pivot follows the player with a little lag on y so jumps read
@@ -94,7 +157,7 @@ export class CameraRig {
     {
       let wantTilt = 0;
       if (f < 0.5) {
-        const reach0 = (4.7 + (1 - portrait) * 0.6) * this.zoom * this.boomK;
+        const reach0 = boom0 * this.zoom * this.boomK;
         const reach = (tilt: number): number => {
           const p = this.pitch - tilt, c = Math.cos(p);
           const h = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, -Math.sin(this.yaw) * c, -Math.sin(p), -Math.cos(this.yaw) * c, reach0 + 0.5);
@@ -114,14 +177,16 @@ export class CameraRig {
 
     // third-person boom with collision
     this.boomK = damp(this.boomK, this.boom, 2.2, dt);
-    const want = (4.7 + (1 - portrait) * 0.6) * this.zoom * this.boomK * (1 + Math.max(0, -this.pitch) * 0.25);
+    // the boom: the layout's travel length, out a little more for a fight with the foe some way off
+    const fightBoom = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
+    const want = boom0 * this.zoom * this.boomK * fightBoom * (1 + Math.max(0, -this.pitch) * 0.25);
     this.dir.copy(this.forward).multiplyScalar(-1);
     const hit = this.world.raycast(this.pivot.x, this.pivot.y, this.pivot.z, this.dir.x, this.dir.y, this.dir.z, want + 0.5);
     let d = want;
     if (hit) d = Math.max(0.6, Math.min(want, hit.dist - 0.45));
     this.curDist = d < this.curDist ? damp(this.curDist, d, 30, dt) : damp(this.curDist, d, 4, dt);
     this.dist = this.curDist;
-    const side = (1 - portrait) * 0.45;
+    const side = shoulder;
     this.tpP.copy(this.pivot).addScaledVector(this.dir, this.curDist);
     this.tpP.x += -Math.cos(this.yaw) * side; this.tpP.z += Math.sin(this.yaw) * side;
 
@@ -147,12 +212,31 @@ export class CameraRig {
     this.eyePos.copy(this.eyeP);
 
     cam.position.copy(this.tpP).lerp(this.eyeP, f);
-    this.tmp.copy(cam.position).add(this.forward);
-    // look slightly above the pivot line in third person so the horizon sits high
+    const fovTP = 54 + portrait * 22, fovFP = 68 + portrait * 16;
+    // compose the third-person frame (§9.5b): the boom sits where the orbit puts it, the lens tilts so the
+    // feet sit low on the screen and the way ahead fills it; in a fight, so hero, foe and warning all show
+    {
+      const yx = Math.sin(this.yaw), yz = Math.cos(this.yaw), P = this.tpP;
+      const depth = (x: number, z: number) => (x - P.x) * yx + (z - P.z) * yz;
+      let want = travelTilt(P.y - tg.pos.y, depth(tg.pos.x, tg.pos.z), feet0, fovTP);
+      if (this.fightK > 0.01) {
+        const pts = [{ anchor: P.y - tg.pos.y, depth: depth(tg.pos.x, tg.pos.z) }, { anchor: P.y - tg.pos.y - 1.8, depth: depth(tg.pos.x, tg.pos.z) }];
+        if (foe) pts.push({ anchor: P.y - foe.y, depth: depth(foe.x, foe.z) }, { anchor: P.y - foe.y - 1.6, depth: depth(foe.x, foe.z) });
+        const w = this.fight.warn;
+        if (w) pts.push({ anchor: P.y - w.y, depth: depth(w.x, w.z) });
+        want += (fitTilt(want, pts, fovTP) - want) * this.fightK;
+      }
+      if (this.aim !== this.aim) this.aim = want;
+      this.aim += Math.max(-TILT_RATE * dt, Math.min(TILT_RATE * dt, want - this.aim));
+      const a = this.aim + (lookPitch - this.aim) * f, ca = Math.cos(a);
+      this.lookDir.set(yx * ca, Math.sin(a), yz * ca);
+    }
+    // the screen-door cut keys on the hero's chest; none in first person
+    setScreenDoor(tg.pos.x, tg.pos.y + 1.2 + tg.lift, tg.pos.z, 1 - f);
+    this.tmp.copy(cam.position).add(this.lookDir);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.tmp);
 
-    const fovTP = 54 + portrait * 22, fovFP = 68 + portrait * 16;
     let fov = fovTP + (fovFP - fovTP) * f + this.fovKick;
     this.fovKick = damp(this.fovKick, 0, 7, dt);
 

@@ -3,6 +3,7 @@
 // with the length of water you look through; caustics dance on what the sun reaches).
 
 import * as THREE from 'three';
+import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
 import { LOOK_NEW, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM } from './look';
 import { noiseTex } from './noiseTex';
@@ -202,6 +203,8 @@ export interface ToonOpts {
   vertexExtra?: string;
   vertexPars?: string;
   uniforms?: Record<string, THREE.IUniform>;
+  /** cut a dithered window where it stands between the lens and the hero (render/screenDoor.ts, bible §9.4) */
+  screenDoor?: boolean;
 }
 
 let matCount = 0;
@@ -222,9 +225,9 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   const sway = o.sway ?? 0;
   const wrap = (o.wrap ?? 0.03).toFixed(3);
   const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra || o.fragColor ? ++matCount : 0}${LOOK_NEW ? ':' + wrap : ''}`;
-  m.customProgramCacheKey = () => (LOOK_NEW && !m.transparent ? key + ':mark' : key);
+  m.customProgramCacheKey = () => (LOOK_NEW && !m.transparent ? key + ':mark' : key) + (o.screenDoor ? ':door' : '');
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U, o.uniforms ?? {});
+    Object.assign(sh.uniforms, U, o.screenDoor ? SCREEN_DOOR : {}, o.uniforms ?? {});
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\n${o.vertexPars ?? ''}`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
@@ -250,7 +253,8 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\n' : ''}${o.fragPars ?? ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\n' : ''}${o.fragPars ?? ''}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
+      .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <opaque_fragment>', (o.fragColor ?? '') + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL))
       .replace('#include <fog_fragment>', '');

@@ -86,6 +86,8 @@ export class Game {
   private prev = new THREE.Vector3(); private cur = new THREE.Vector3(); private rpos = new THREE.Vector3();
   private prevYaw = 0; private turn = 0;
   private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
+  private readonly camWarn = new THREE.Vector3();
+  private camWarnT = -1;
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
   private heroLamp = false;
@@ -140,6 +142,9 @@ export class Game {
 
     this.input = new Input(canvas, ui);
     this.cam = new CameraRig(this.gfx.camera, world);
+    this.cam.touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+    // fight framing: the last warning laid on the ground, kept in frame while it stands
+    this.bus.on('enemy:telegraph', (e) => { this.camWarn.copy(e.pos); this.camWarnT = this.vfx.now + e.duration; });
     this.gfx.scene.add(this.vfx.group);
     this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
     this.hero = new HeroView(this.gfx.scene, this.vfx);
@@ -288,6 +293,12 @@ export class Game {
     cam.keepUnder = player.mode === 'ride' && !this.traversal.manta.airborne;
     cam.keepAbove = player.mode === 'sail' && this.traversal.bell.phase === 'idle' && this.setPieces.maelstrom.phase === 'idle' && this.rpos.y > -6;
     cam.boom = player.mode === 'sail' ? 2.3 : player.mode === 'ride' ? 1.6 : player.gliding ? 1.35 : player.mode === 'grapple' || player.mode === 'zip' ? 1.25 : 1;
+    { // fight framing (camera.ts): the nearest foe that is after the hero, and its warning while it stands
+      let foe: THREE.Vector3 | null = null, bd = 14;
+      for (const e of this.combat.enemies) if (e.alive && e.aggro) { const d = e.pos.distanceTo(this.rpos); if (d < bd) { bd = d; foe = e.pos; } }
+      cam.fight.foe = foe;
+      cam.fight.warn = foe && this.camWarnT > this.vfx.now ? this.camWarn : null;
+    }
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
