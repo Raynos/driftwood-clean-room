@@ -1,12 +1,14 @@
 // The live enemy record. Public fields implement EnemyState; the rest is internal AI scratch.
 
 import { Vector3 } from 'three';
-import type { AiState, AttackDef, EnemyPart, EnemyState } from '../api';
+import type { Affix, AiState, AttackDef, EnemyPart, EnemyState } from '../api';
 import type { BossEntry, EnemyId, Habitat, RosterEntry } from '../../data/roster';
 import { bossById, rosterById } from '../../data/roster';
 import { bossHp, enemyHp } from '../../data/balance';
 import { DEFS } from './defs';
-import type { EAtk, EnemyDef, SlotDef } from './types';
+import type { EAtk, EnemyDef, HazardDef, SlotDef } from './types';
+import { SPLIT_HP, SPLIT_SCALE } from './tricks';
+import { AFFIX_NAME, MOLTEN_TRAIL, applyAffix, pickAffix } from './affix';
 
 /** Boss behaviour plug-in (bosses.ts). */
 export interface BossScript {
@@ -55,6 +57,7 @@ export class Enemy implements EnemyState {
   readonly rare: boolean;
   readonly elite: boolean;
   readonly boss: boolean;
+  affix: Affix | null = null;
   readonly scale: number;
   readonly radius: number;
   readonly height: number;
@@ -130,6 +133,12 @@ export class Enemy implements EnemyState {
   invuln = false;
   targetable = true;
   speedMul = 1;
+  /** what speedMul returns to when a howl wears off (swift and frenzied elites run hotter) */
+  baseSpeed = 1;
+  /** cooldown multiplier on every attack (affixes) */
+  cdMul = 1;
+  /** a burning trail of its own (molten elites); the def's trail wins */
+  trail: (HazardDef & { every: number }) | null = null;
   /** a walker never steps onto ground above this (a boss that keeps to its arena floor) */
   yMax = Infinity;
   buffT = 0;
@@ -159,7 +168,7 @@ export class Enemy implements EnemyState {
   /** a level-20 rematch version of a beaten boss or named elite (vars.echo = 1) */
   readonly echo: boolean;
 
-  constructor(defId: EnemyId, level: number, rare: boolean, elite: boolean, echo = false) {
+  constructor(defId: EnemyId, level: number, rare: boolean, elite: boolean, echo = false, small = false) {
     const r = rosterById(defId);
     const b = bossById(defId);
     this.defId = defId;
@@ -170,15 +179,23 @@ export class Enemy implements EnemyState {
     this.rare = !this.boss && rare;
     this.echo = echo && !!b && !r;
     this.level = b && !r && !this.echo ? b.level : level;
-    this.name = r ? (this.rare ? r.rareName : r.name) : this.echo ? echoName(b!.name) : b!.name;
-    this.scale = this.boss ? 1 : this.elite ? (b ? 1 : 1.35) : this.rare ? 1.15 : 1;
+    let name = r ? (this.rare ? r.rareName : r.name) : this.echo ? echoName(b!.name) : b!.name;
+    // a generic elite carries an affix, worn on its name
+    if (this.elite && !b) {
+      applyAffix(this, pickAffix(this.id, this.roster.habitat));
+      if (this.affix === 'molten') this.trail = MOLTEN_TRAIL;
+      name = AFFIX_NAME[this.affix!] + ' ' + name;
+    }
+    this.name = name;
+    this.scale = (this.boss ? 1 : this.elite ? (b ? 1 : 1.35) : this.rare ? 1.15 : 1) * (small ? SPLIT_SCALE : 1);
     this.radius = this.roster.radius * this.scale;
     this.height = this.roster.height * this.scale;
     this.habitat = this.roster.habitat;
     this.light = !!r && r.light && !this.elite && !this.boss;
     this.nocturnal = !!r && !!(r as RosterEntry).nocturnal;
     const hp = this.boss ? bossHp(this.level) * this.def.hpMul : enemyHp(this.level) * this.def.hpMul * (this.rare ? 2 : 1) * (this.elite ? (b ? NAMED_ELITE_HP : ELITE_HP) : 1);
-    this.maxHp = this.hp = Math.round(hp * (this.echo ? ECHO_HP : 1));
+    this.maxHp = this.hp = Math.max(1, Math.round(hp * (this.echo ? ECHO_HP : 1) * (small ? SPLIT_HP : 1)));
+    if (small) this.vars.small = 1;
     if (this.echo) this.vars.echo = 1;
     this.cds = this.def.attacks.map(() => 0);
     this.leash = this.def.leash;

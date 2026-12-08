@@ -10,6 +10,8 @@ import { Builder, T } from '../render/geo';
 import { toonMaterial } from '../render/toon';
 import { PT } from '../render/vfx';
 import type { Game } from './game';
+import { blowShake, hitStop } from './combat/feel';
+import { CombatMoments } from './combat/moments';
 
 interface Move {
   anim: AttackName; windup: number; active: number; recover: number;
@@ -72,6 +74,8 @@ export class Actions {
   lookScale = 1;
   locked = false;
   hurtT = 0;
+  /** perfect dodges, crits, tricks and boss beats */
+  readonly moments: CombatMoments;
 
   private move: Move | null = null;
   private t = 0; private struck = false;
@@ -105,6 +109,7 @@ export class Actions {
     g.gfx.scene.add(this.rope);
 
     g.bus.on('hit', (h) => this.onHit(h));
+    this.moments = new CombatMoments(g);
     g.bus.on('player:damaged', (d) => {
       g.cam.shake(Math.min(0.7, 0.25 + (d.amount / g.progress.sheet.maxHp) * 1.6));
       g.hero.body.rig.flash(1);
@@ -121,16 +126,19 @@ export class Actions {
     g.bus.on('item:equip', () => { g.bus.emit('sfx', { name: 'equip' }); });
   }
 
-  private onHit(h: { amount: number; crit: boolean; kind: DamageKind; pos: THREE.Vector3; dir: THREE.Vector3; killed: boolean; blocked: boolean; weak: boolean }): void {
+  private onHit(h: { targetId: number; amount: number; crit: boolean; kind: DamageKind; pos: THREE.Vector3; dir: THREE.Vector3; killed: boolean; blocked: boolean; weak: boolean }): void {
     const g = this.g, melee = h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce';
     const m = this.move;
-    const big = h.crit || h.killed || (!!m && m.stop > 0.07);
+    const heavy = !!m && m.stop > 0.07;
+    const big = h.crit || h.killed || heavy;
     if (h.blocked) { g.vfx.spark(h.pos, 0xcfd8e8, 6, 5); g.hitStop = Math.max(g.hitStop, 0.03); return; }
     g.vfx.hit(h.pos as THREE.Vector3, h.dir as THREE.Vector3, HIT_COLOR[h.kind] ?? 0xfff0c0, big);
     if (h.kind === 'fire' || h.kind === 'poison') return; // dots tick quietly
-    const stop = melee ? (m ? m.stop : 0.04) + (h.crit ? 0.03 : 0) + (h.killed ? 0.035 : 0) : h.killed ? 0.04 : 0.012;
-    g.hitStop = Math.max(g.hitStop, Math.min(0.16, stop));
-    g.cam.shake(melee ? (m ? m.shake : 0.12) + (h.crit ? 0.12 : 0) + (h.killed ? 0.1 : 0) : 0.06);
+    // the hold and the shake follow what the blow did to its target, not only which swing it was
+    const tg = g.combat.get(h.targetId);
+    const blow = { amount: h.amount, maxHp: tg?.maxHp ?? h.amount * 6, crit: h.crit, killed: h.killed, boss: !!tg?.boss, melee, heavy };
+    g.hitStop = Math.max(g.hitStop, hitStop(blow));
+    g.cam.shake(blowShake(blow, m ? m.shake : 0.12));
     if (h.kind === 'shot' || h.kind === 'bolt') { this.hitMarkT = 0; if (h.killed) this.killMarkT = 0; }
     if (h.killed) g.vfx.p(PT.ring, h.pos.x, h.pos.y, h.pos.z, 0, 0, 0, 0.35, 0xffffff, 0.3, 2.4);
     if (melee && m && g.progress.melee === 'trident' && this.charge < 6) {
@@ -372,6 +380,7 @@ export class Actions {
   /** dt is sim time (0 during hit-stop). raw is real time. */
   update(dt: number, raw: number): void {
     const g = this.g, I = g.input, pl = g.player, cam = g.cam;
+    this.moments.update(dt, raw);
     this.skillCd = Math.max(0, this.skillCd - dt);
     this.rangedCd = Math.max(0, this.rangedCd - dt);
     this.hitMarkT += raw; this.killMarkT += raw; this.hurtT -= dt;

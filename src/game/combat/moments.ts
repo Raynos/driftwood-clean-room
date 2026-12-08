@@ -1,0 +1,109 @@
+// The fight's big little moments, drawn and timed: a perfect dodge (slow world, a riposte armed), a crit
+// that looks and sounds unlike a hit, a ward cracking, a frenzy, a crab going over, a jelly splitting, a
+// boss showing itself. Listens to the sim's bus; actions.ts calls update() each frame.
+
+import * as THREE from 'three';
+import { PT } from '../../render/vfx';
+import type { Game } from '../game';
+import { PERFECT_SLOW, isPerfect } from './feel';
+
+export class CombatMoments {
+  /** seconds since the hero's current roll began (-1 when not rolling) */
+  rollAge = -1;
+  /** real seconds of slow world still owed to a perfect dodge */
+  slowT = 0;
+  /** real seconds since the last perfect dodge */
+  sincePerfect = 99;
+  /** for tests and bots: perfect dodges so far */
+  perfects = 0;
+  private wasRolling = false;
+  private v = new THREE.Vector3();
+
+  constructor(private g: Game) {
+    const bus = g.bus;
+    bus.on('player:evade', (e) => {
+      const pl = g.player;
+      // a roll begun in this very frame has not been aged yet: that is the most perfect dodge of all
+      if (!pl.dodging || !isPerfect(Math.max(0, this.rollAge), this.sincePerfect)) return;
+      this.perfect(e.fromId, e.pos as THREE.Vector3);
+    });
+    bus.on('hit', (h) => {
+      if (!h.crit || h.blocked) return;
+      // a crit is gold and loud: a star that blooms, a gold ring, sparks thrown wide
+      const p = h.pos as THREE.Vector3;
+      g.vfx.p(PT.star, p.x, p.y, p.z, 0, 0, 0, 0.2, 0xffd84a, 2.6, 0.6);
+      g.vfx.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.3, 0xffc23a, 0.3, 2.4);
+      g.vfx.burst(p, { type: PT.diamond, n: 10, color: 0xffd84a, color2: 0xffffff, speed: [5, 11], up: 3, life: [0.35, 0.6], size: [0.1, 0.2], sizeEnd: 0, gravity: 14 });
+      g.cam.kick(-1.6);
+    });
+    bus.on('enemy:trick', (t) => {
+      const p = this.v.set(t.pos.x, t.pos.y, t.pos.z);
+      if (t.what === 'ward_break') {
+        // the ward's shell flies apart in pale blue shards
+        g.vfx.p(PT.ring, p.x, p.y + 0.8, p.z, 0, 0, 0, 0.4, 0x9fe8ff, 0.4, 3.2);
+        g.vfx.burst({ x: p.x, y: p.y + 0.8, z: p.z }, { type: PT.diamond, n: 22, color: 0x9fe8ff, color2: 0xffffff, speed: [5, 12], up: 4, life: [0.4, 0.8], size: [0.12, 0.26], sizeEnd: 0, gravity: 16 });
+        g.hitStop = Math.max(g.hitStop, 0.11);
+        g.cam.shake(0.4); g.cam.kick(-2.5);
+      } else if (t.what === 'frenzy') {
+        const e = g.combat.get(t.id);
+        const y = e ? e.pos.y + e.height * 0.6 : p.y + 1;
+        g.vfx.burst({ x: p.x, y, z: p.z }, { type: PT.streak, n: 16, color: 0xff4a3a, color2: 0xffa040, speed: [3, 8], up: 6, life: [0.3, 0.6], size: [0.1, 0.2], sizeEnd: 0.02, gravity: -2 });
+        g.vfx.p(PT.ring, p.x, p.y + 0.2, p.z, 0, 0, 0, 0.45, 0xff4a3a, 0.4, 3.6);
+        g.bus.emit('sfx', { name: 'enemy_screech', pos: p.clone(), pitch: 0.8 });
+      } else if (t.what === 'flip') {
+        g.vfx.dust(p.x, p.y, p.z, 10, 0.4);
+        g.vfx.burst({ x: p.x, y: p.y + 0.5, z: p.z }, { type: PT.star, n: 6, color: 0xfff0a0, speed: [2, 4], up: 4, life: [0.4, 0.7], size: [0.12, 0.22], sizeEnd: 0, gravity: 8 });
+      } else if (t.what === 'split') {
+        g.vfx.splash(p.x, p.y + 0.3, p.z, 1.3);
+        g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.35, 0xa8f0ff, 0.3, 2.4);
+        g.bus.emit('sfx', { name: 'splash_small', pos: p.clone() });
+      }
+    });
+    bus.on('boss:intro', (b) => {
+      const e = g.combat.get(b.id);
+      if (!e) return;
+      // the ground answers the roar
+      g.cam.shake(0.55);
+      g.vfx.p(PT.ring, e.pos.x, e.pos.y + 0.2, e.pos.z, 0, 0, 0, 0.9, 0xffffff, 0.5, 9);
+      g.vfx.dust(e.pos.x, e.pos.y, e.pos.z, 16, 0.6);
+    });
+    bus.on('enemy:death', (d) => {
+      // the boss's last blow holds the world for a long beat before the slow fall
+      if (d.boss) { g.hitStop = Math.max(g.hitStop, 0.26); g.cam.kick(-6); }
+    });
+  }
+
+  private perfect(fromId: number, src: THREE.Vector3): void {
+    const g = this.g, P = g.player.pos;
+    this.perfects++;
+    this.sincePerfect = 0;
+    this.slowT = PERFECT_SLOW.secs;
+    g.combat.armRiposte();
+    g.bus.emit('player:perfect', { fromId, pos: src.clone() });
+    g.bus.emit('sfx', { name: 'perfect_dodge' });
+    // a cold ring where the blow fell, an afterimage of light where the hero was
+    g.vfx.p(PT.ring, P.x, P.y + 0.15, P.z, 0, 0, 0, 0.5, 0x9ff6ff, 0.4, 3.4);
+    g.vfx.burst({ x: P.x, y: P.y + 1, z: P.z }, { type: PT.streak, n: 12, color: 0x9ff6ff, color2: 0xffffff, speed: [4, 9], up: 1, life: [0.25, 0.45], size: [0.08, 0.16], sizeEnd: 0.01, drag: 3 });
+    g.cam.kick(2.5);
+  }
+
+  /** dt: sim seconds this frame (0 in hit-stop); raw: real seconds. */
+  update(dt: number, raw: number): void {
+    const g = this.g, pl = g.player;
+    const rolling = pl.dodging;
+    if (rolling && !this.wasRolling) this.rollAge = 0;
+    else if (rolling) this.rollAge += dt;
+    else this.rollAge = -1;
+    this.wasRolling = rolling;
+    this.sincePerfect += raw;
+    if (this.slowT > 0) {
+      this.slowT -= raw;
+      g.timeScale = Math.min(g.timeScale, PERFECT_SLOW.scale);
+    }
+    // an armed riposte glints on the blade
+    if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
+      const t = g.hero.tipWorld;
+      g.vfx.p(PT.star, t.x, t.y, t.z, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 0.22, 0xffe07a, 0.22, 0.02);
+    }
+  }
+}

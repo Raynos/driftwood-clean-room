@@ -38,6 +38,10 @@ import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { moveEnemy, orient } from './move';
 import { clamp, turnTo, yawOf } from './geom';
 import { crowd } from './crowd';
+import { bossById } from '../../data/roster';
+
+/** seconds of a boss's entrance (it holds still and takes no damage while it shows itself) */
+export const BOSS_INTRO = 2.0;
 
 const chest = new Vector3();
 const tmp = new Vector3();
@@ -60,6 +64,9 @@ export abstract class BossBase implements BossScript {
   vert = 14;
   adds: Enemy[] = [];
   gap = 0;
+  /** seconds the boss holds still on engage to show itself (roar, name card); 0 = no entrance */
+  intro = BOSS_INTRO;
+  introLeft = 0;
 
   constructor(protected c: Combat, public ax: number, public ay: number, public az: number, readonly ar: number, readonly engageR: number) {}
 
@@ -69,8 +76,11 @@ export abstract class BossBase implements BossScript {
     if (!this.gate(e, dt)) return;
     if (!this.engaged) { this.dormant(e, dt); return; }
     if (!this.keep(e)) return;
-    this.phaseCheck(e);
-    if (!this.special(e, dt)) this.fight(e, dt);
+    if (this.introLeft > 0) this.entrance(e, dt);
+    else {
+      this.phaseCheck(e);
+      if (!this.special(e, dt)) this.fight(e, dt);
+    }
     crowd(this.c, e, dt);
     this.confine(e);
   }
@@ -131,7 +141,28 @@ export abstract class BossBase implements BossScript {
     this.c.emit('boss:start', { id: e.id, defId: e.defId });
     this.c.emit('enemy:aggro', { id: e.id });
     this.c.emit('sfx', { name: 'boss_roar', pos: e.pos.clone() });
+    if (this.intro > 0) {
+      this.introLeft = this.intro;
+      e.invuln = true; e.vars.intro = 1;
+      cancelAttack(this.c, e);
+      const b = bossById(e.defId);
+      this.c.emit('boss:intro', { id: e.id, defId: e.defId, name: e.name, title: b?.title ?? '', secs: this.intro });
+    }
     this.onEngage(e);
+  }
+
+  /** The entrance: it turns to face the hero and roars, untouchable, then the fight starts. */
+  entrance(e: Enemy, dt: number): void {
+    this.introLeft -= dt;
+    e.ai = 'alert';
+    e.dv.set(0, 0, 0);
+    this.body(e, dt, false);
+    e.vars.intro = Math.max(0, this.introLeft / this.intro);
+    if (this.introLeft <= 0) {
+      this.introLeft = 0; e.vars.intro = 0; e.invuln = false;
+      e.ai = 'chase'; e.aiT = 0;
+      this.gap = 0.4;
+    }
   }
 
   /** Leash / wipe / hold. false = do nothing else this frame. */
@@ -164,6 +195,7 @@ export abstract class BossBase implements BossScript {
     for (const k of Object.keys(e.vars)) e.vars[k] = 0;
     if (e.echo) e.vars.echo = 1;
     for (const p of e.parts) { p.hp = p.maxHp; p.alive = true; }
+    this.introLeft = 0;
     this.c.douse(e);
     this.clearAdds();
     this.c.proj.clearOwner(e.id);
@@ -487,6 +519,8 @@ class OldHunger extends BossBase {
   whirlHurt = 0;
   /** the furthest phase reached in any attempt (a checkpoint for the next one) */
   reached = 0;
+  /** the finale has its own directed opening (the sea opens) */
+  intro = 0;
   /** the flood is a short, frantic middle; the long halves are fought on your feet (tentacles, then the stranded eye) */
   thresholds = [0.66, 0.5];
   /** tentacles severed in an earlier attempt stay severed */

@@ -6,6 +6,7 @@ import type { EnemyState, PlayerMode } from '../src/sim/api';
 import type { EnemyId } from '../src/data/roster';
 import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
 import type { Enemy } from '../src/sim/combat/enemy';
+import { BOSS_INTRO } from '../src/sim/combat/bosses';
 
 interface BotOpts { power?: number; maxT?: number; mode?: (s: Sim, e: Enemy) => PlayerMode; every?: () => void }
 
@@ -97,7 +98,7 @@ describe('bosses', () => {
     lowTide(s.world);
     s.player.pos.set(-172, -2.6, 52 + 6);
     const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
-    s.step(0.5);
+    s.step(0.5 + BOSS_INTRO); // he shows himself first
     expect(s.combat.activeBoss).toBe(e);
     expect(e.yMax).toBeCloseTo(-1.4);
     // up on the deck: after a moment the shell shuts and blows mostly bounce off
@@ -122,7 +123,7 @@ describe('bosses', () => {
     lowTide(s.world);
     s.player.pos.set(-172, -2.6, 52 + 6);
     const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
-    s.step(0.5);
+    s.step(0.5 + BOSS_INTRO); // he shows himself first
     for (let i = 0; i < 5; i++) s.combat.strike(e.id, 'driftSword', 5, 'slash');
     expect(e.hp).toBeLessThan(e.maxHp);
     s.player.alive = false;

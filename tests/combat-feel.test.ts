@@ -1,0 +1,232 @@
+// Phase 5b: how blows feel (hit-stop by damage, perfect dodge), the kinds' tricks (crabs flip, blobs split),
+// elite affixes, ripostes and boss entrances.
+
+import { describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { GameWorld } from '../src/world/world';
+import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
+import type { Enemy } from '../src/sim/combat/enemy';
+import type { SimEvents } from '../src/sim/api';
+import { AFFIXES, AFFIX_NAME, FRENZY_AT, WARD_PASS, WARD_STAGGER, pickAffix } from '../src/sim/combat/affix';
+import { FLIP_TAKEN, FLIP_T, SPLIT_HP } from '../src/sim/combat/tricks';
+import { BOSS_INTRO } from '../src/sim/combat/bosses';
+import { generateSlots } from '../src/sim/combat';
+import { PERFECT_COOLDOWN, PERFECT_WINDOW, STOP, blowShake, hitStop, isPerfect } from '../src/game/combat/feel';
+
+const world = new GameWorld();
+const slots = generateSlots(world);
+
+function flatLand(w: GameWorld, x: number, z: number): Vector3 {
+  for (let r = 0; r < 40; r += 1) {
+    for (let k = 0; k < 12; k++) {
+      const px = x + Math.sin(k * 0.52) * r, pz = z + Math.cos(k * 0.52) * r;
+      const u = w.terrain.upperAt(px, pz);
+      if (!(u > 1.8)) continue;
+      const s = Math.hypot(w.terrain.upperAt(px + 2, pz) - w.terrain.upperAt(px - 2, pz), w.terrain.upperAt(px, pz + 2) - w.terrain.upperAt(px, pz - 2)) / 4;
+      if (s < 0.25) return new Vector3(px, u, pz);
+    }
+  }
+  throw new Error('no flat land');
+}
+
+function field(level = 5): { s: Sim; at: Vector3 } {
+  const s = makeSim({ level, world });
+  calmWorld(s.world);
+  s.combat.naturalSpawns = false;
+  // a wild camp's spot, out of town (settlements are safe: foes there drop the fight)
+  const slot = slots.find((q) => q.defId === 'sandCrab' && q.habitat === 'land')!;
+  const at = flatLand(s.world, slot.x, slot.z);
+  s.player.pos.set(at.x + 8, at.y, at.z);
+  return { s, at };
+}
+
+function listen<K extends keyof SimEvents>(s: Sim, name: K): SimEvents[K][] {
+  const out: SimEvents[K][] = [];
+  s.bus.on(name, (e) => out.push(e));
+  return out;
+}
+
+const hitFrom = (s: Sim, e: Enemy, knock: number) => s.combat.playerHit(e, 'driftSword', 0.5, 'slash', e.pos.clone(), new Vector3(0, 0, -1), knock, null);
+
+describe('feel: hit-stop and shake follow the blow', () => {
+  const blow = { amount: 5, maxHp: 500, crit: false, killed: false, boss: false, melee: true, heavy: false };
+  it('a scratch holds 50 ms, a light blow at most 70, a heavy 90, a crit 30 more, a boss kill 260', () => {
+    expect(hitStop(blow)).toBeCloseTo(STOP.light, 2);
+    expect(hitStop({ ...blow, amount: 250, heavy: true })).toBeCloseTo(STOP.heavy, 2);
+    // the light string never holds long, however hard it lands
+    expect(hitStop({ ...blow, amount: 400 })).toBeCloseTo(STOP.lightCap, 2);
+    expect(hitStop({ ...blow, crit: true })).toBeCloseTo(STOP.light + STOP.crit, 2);
+    expect(hitStop({ ...blow, killed: true })).toBeGreaterThanOrEqual(STOP.kill);
+    expect(hitStop({ ...blow, killed: true, boss: true })).toBe(STOP.bossKill);
+    expect(hitStop({ ...blow, amount: 1e6, crit: true, killed: true })).toBeLessThanOrEqual(STOP.cap);
+    // a heavy never feels like a scratch, even on a big body
+    expect(hitStop({ ...blow, heavy: true })).toBeGreaterThan(0.075);
+    // shots keep their rhythm
+    expect(hitStop({ ...blow, melee: false })).toBeLessThan(0.02);
+  });
+  it('shake grows with the share of the bar a blow takes', () => {
+    expect(blowShake({ ...blow, amount: 200 }, 0.12)).toBeGreaterThan(blowShake(blow, 0.12));
+    expect(blowShake({ ...blow, crit: true }, 0.12)).toBeGreaterThan(blowShake(blow, 0.12));
+  });
+  it('a perfect dodge is a roll begun just before the blow, not one long finished', () => {
+    expect(isPerfect(0, 99)).toBe(true);
+    expect(isPerfect(PERFECT_WINDOW - 0.01, 99)).toBe(true);
+    expect(isPerfect(PERFECT_WINDOW + 0.05, 99)).toBe(false);
+    expect(isPerfect(-1, 99)).toBe(false);
+    expect(isPerfect(0.05, PERFECT_COOLDOWN - 0.1)).toBe(false);
+  });
+});
+
+describe('perfect dodge: the sim reports blows met by i-frames, and a riposte follows', () => {
+  it('a strike that meets a rolling hero is an evade, not damage', () => {
+    const { s, at } = field(3);
+    const evades = listen(s, 'player:evade');
+    const e = s.combat.spawn('sandCrab', at.x, at.y, at.z, { level: 3, aggro: true }) as Enemy;
+    s.player.pos.set(at.x + 1.2, at.y, at.z);
+    s.player.invulnerable = true;
+    s.step(6);
+    expect(s.player.taken.length).toBe(0);
+    expect(evades.length).toBeGreaterThan(0);
+    expect(evades.every((v) => v.fromId === e.id)).toBe(true);
+  });
+  it('an armed riposte makes the next blow a sure, harder crit, once', () => {
+    const { s, at } = field(5);
+    const e = s.combat.spawn('barnacleBruiser', at.x, at.y, at.z, { level: 5 }) as Enemy;
+    const plain = hitFrom(s, e, 0)!;
+    expect(plain.crit).toBe(false);
+    s.combat.armRiposte();
+    const r = hitFrom(s, e, 0)!;
+    expect(r.crit).toBe(true);
+    expect(r.amount).toBeGreaterThan(plain.amount * 1.6);
+    expect(hitFrom(s, e, 0)!.crit).toBe(false);
+    // and it wears off
+    s.combat.armRiposte(0.5);
+    s.step(0.6);
+    expect(hitFrom(s, e, 0)!.crit).toBe(false);
+  });
+});
+
+describe('kinds have a trick', () => {
+  it('a crab hit by a heavy goes over on its back and takes more', () => {
+    const { s, at } = field(3);
+    const tricks = listen(s, 'enemy:trick');
+    const e = s.combat.spawn('sandCrab', at.x, at.y, at.z, { level: 3 }) as Enemy;
+    e.maxHp = e.hp = 10000;
+    const light = hitFrom(s, e, 3)!;
+    expect(e.vars.flip ?? 0).toBe(0);
+    s.step(1.5);
+    hitFrom(s, e, 8);
+    expect(e.ai).toBe('stagger');
+    expect(e.vars.flip).toBe(1);
+    expect(e.stagT).toBeCloseTo(FLIP_T, 1);
+    expect(tricks.some((t) => t.what === 'flip' && t.id === e.id)).toBe(true);
+    const belly = hitFrom(s, e, 0)!;
+    expect(belly.amount / light.amount).toBeGreaterThan(FLIP_TAKEN - 0.2);
+    s.step(FLIP_T + 0.2);
+    expect(e.vars.flip).toBe(0);
+  });
+  it('a puddle jelly splits into two droplets that do not split again', () => {
+    const { s, at } = field(2);
+    const e = s.combat.spawn('puddleJelly', at.x, at.y, at.z, { level: 2 }) as Enemy;
+    s.combat.playerHit(e, 'driftSword', 100, 'slash', e.pos.clone(), new Vector3(0, 0, -1), 0, null);
+    expect(e.alive).toBe(false);
+    const drops = s.combat.enemies.filter((o) => o.alive && o.defId === 'puddleJelly') as Enemy[];
+    expect(drops.length).toBe(2);
+    for (const d of drops) {
+      expect(d.vars.small).toBe(1);
+      expect(d.scale).toBeLessThan(e.scale);
+      expect(d.maxHp).toBeLessThanOrEqual(Math.ceil(e.maxHp * SPLIT_HP));
+      expect(d.aggro).toBe(true);
+      s.combat.playerHit(d, 'driftSword', 100, 'slash', d.pos.clone(), new Vector3(0, 0, -1), 0, null);
+    }
+    expect(s.combat.enemies.filter((o) => o.alive && o.defId === 'puddleJelly').length).toBe(0);
+  });
+});
+
+describe('elite affixes', () => {
+  it('every generic elite wears one, on its name; flyers never burn the ground', () => {
+    const { s, at } = field(5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const e = s.combat.spawn('barnacleBruiser', at.x, at.y, at.z, { level: 5, elite: true }) as Enemy;
+      expect(e.affix).not.toBeNull();
+      expect(e.name.startsWith(AFFIX_NAME[e.affix!] + ' ')).toBe(true);
+      seen.add(e.affix!);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+    for (let id = 0; id < 50; id++) expect(pickAffix(id, 'air')).not.toBe('molten');
+    expect(AFFIXES.length).toBe(4);
+    // named elites and plain foes carry none
+    expect((s.combat.spawn('oldPincer', at.x, at.y, at.z) as Enemy).affix).toBeNull();
+    expect((s.combat.spawn('sandCrab', at.x, at.y, at.z) as Enemy).affix).toBeNull();
+  });
+
+  function elite(s: Sim, at: Vector3, want: string): Enemy {
+    for (let i = 0; i < 40; i++) {
+      const e = s.combat.spawn('bilgeDeckhand', at.x, at.y, at.z, { level: 5, elite: true }) as Enemy;
+      if (e.affix === want) return e;
+      s.combat.despawn(e, 0);
+    }
+    throw new Error('no ' + want);
+  }
+
+  it('a warded elite shrugs off the light string until a heavy cracks the ward', () => {
+    const { s, at } = field(5);
+    const tricks = listen(s, 'enemy:trick');
+    const e = elite(s, at, 'warded');
+    const hits = listen(s, 'hit');
+    const warded = hitFrom(s, e, 3)!;
+    expect(hits.at(-1)!.blocked).toBe(true);
+    s.step(1);
+    const broke = hitFrom(s, e, 8)!;
+    expect(broke.amount / warded.amount).toBeGreaterThan(1 / WARD_PASS - 0.6);
+    expect(e.vars.ward).toBe(0);
+    expect(e.ai).toBe('stagger');
+    expect(e.stagT).toBeCloseTo(WARD_STAGGER, 1);
+    expect(tricks.some((t) => t.what === 'ward_break')).toBe(true);
+  });
+
+  it('a frenzied elite turns hot below 40%; a swift one runs and swings sooner', () => {
+    const { s, at } = field(5);
+    const f = elite(s, at, 'frenzied');
+    expect(f.speedMul).toBe(1);
+    f.hp = Math.floor(f.maxHp * FRENZY_AT) + 5;
+    hitFrom(s, f, 0);
+    expect(f.vars.frenzy).toBe(1);
+    expect(f.speedMul).toBeGreaterThan(1.2);
+    expect(f.cdMul).toBeLessThan(1);
+    const w = elite(s, at, 'swift');
+    expect(w.speedMul).toBeGreaterThan(1.2);
+    expect(w.cdMul).toBeLessThan(1);
+  });
+
+  it('a molten elite leaves burning ground behind it', () => {
+    const { s, at } = field(5);
+    const m = elite(s, at, 'molten');
+    s.player.invulnerable = true;
+    s.player.pos.set(at.x + 14, at.y, at.z);
+    s.combat.aggroOn(m, false);
+    s.step(5);
+    expect(s.combat.hazards.some((h) => h.owner === m.id)).toBe(true);
+  });
+});
+
+describe('boss entrance', () => {
+  it('a boss shows itself for a beat, untouchable, then fights', () => {
+    const s = makeSim({ level: 6, world: new GameWorld() });
+    lowTide(s.world);
+    s.combat.naturalSpawns = false;
+    const intros = listen(s, 'boss:intro');
+    s.player.pos.set(-172, -2.6, 52 + 6);
+    const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
+    s.step(0.3);
+    expect(intros.length).toBe(1);
+    expect(intros[0].title.length).toBeGreaterThan(0);
+    expect(e.invuln).toBe(true);
+    expect(s.combat.strike(e.id, 'driftSword', 5, 'slash')).toBeNull();
+    expect(s.events('enemy:telegraph').filter((t) => t.id === e.id).length).toBe(0);
+    s.step(BOSS_INTRO);
+    expect(e.invuln).toBe(false);
+    expect(s.combat.strike(e.id, 'driftSword', 5, 'slash')).not.toBeNull();
+  });
+});

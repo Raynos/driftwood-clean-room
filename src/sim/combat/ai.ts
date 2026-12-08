@@ -1,6 +1,7 @@
 // Enemy AI: idle/wander near home, notice, chase with steering and separation, attack through tokens,
 // stagger, flee, leash home, plus the per-type specials (burrow, blink, duck, dodge, backoff, flop...).
 
+import { resetAffix } from './affix';
 import { Vector3 } from 'three';
 import { STAGGER_IMMUNE, type Combat } from './index';
 import type { Enemy } from './enemy';
@@ -255,6 +256,7 @@ function stagger(c: Combat, e: Enemy, dt: number): void {
   if (e.stagT <= 0) {
     e.stagImmune = STAGGER_IMMUNE;
     if (e.sp === 'grounded') { e.sp = ''; e.vars.grounded = 0; }
+    if (e.vars.flip) e.vars.flip = 0;
     e.ai = e.aggro ? 'chase' : 'idle'; e.aiT = 0;
   }
 }
@@ -279,6 +281,7 @@ function ret(c: Combat, e: Enemy, dt: number): void {
     if (!arrived) e.pos.copy(e.home);
     e.ai = 'idle'; e.invuln = false; e.hp = e.maxHp; e.thinkT = 1; e.howled = false;
     e.vel.set(0, 0, 0);
+    resetAffix(e);
   }
 }
 
@@ -429,11 +432,12 @@ function passives(c: Combat, e: Enemy, dt: number): void {
     }
   }
   // no trail from the telegraphed step-in of a windup (it would land at the player's feet unannounced)
-  if (d.trail && e.grounded && e.ai !== 'windup' && Math.hypot(e.vel.x, e.vel.z) > 0.6) {
+  const trail = d.trail ?? e.trail;
+  if (trail && e.grounded && e.ai !== 'windup' && Math.hypot(e.vel.x, e.vel.z) > 0.6) {
     e.trailT -= dt;
     if (e.trailT <= 0) {
-      e.trailT = d.trail.every;
-      c.proj.addHazard(d.trail, e.pos.x, e.pos.y, e.pos.z, c.baseDamage(e) * d.trail.dmg, e.id);
+      e.trailT = trail.every;
+      c.proj.addHazard(trail, e.pos.x, e.pos.y, e.pos.z, c.baseDamage(e) * trail.dmg, e.id);
     }
   }
 }
@@ -444,7 +448,7 @@ export function stepEnemy(c: Combat, e: Enemy, dt: number): void {
   e.aiT += dt; e.hitT += dt;
   const cds = e.cds;
   for (let i = 0; i < cds.length; i++) if (cds[i] > 0) cds[i] -= dt;
-  if (e.buffT > 0) { e.buffT -= dt; if (e.buffT <= 0) e.speedMul = 1; }
+  if (e.buffT > 0) { e.buffT -= dt; if (e.buffT <= 0) e.speedMul = e.baseSpeed; }
   if (e.blinkCd > 0) e.blinkCd -= dt;
   if (e.skitCd > 0) e.skitCd -= dt;
   if (e.stagImmune > 0) e.stagImmune -= dt;

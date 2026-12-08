@@ -314,6 +314,26 @@ export const SFX: Record<SfxName, Recipe> = {
       thump(v, { f0: 160, f1: 70, d: 0.1, g: 0.5 }),
     ),
   },
+  perfect_dodge: {
+    // a blade-thin whoosh that freezes into a glassy bell: time just slowed
+    vol: 0.62, cat: 'combat', verb: 0.5, jitter: 0,
+    play: (v) => Math.max(
+      noise(v, { type: 'bandpass', f: 4200, f1: 900, glide: 0.22, q: 3, a: 0.004, d: 0.26, g: 0.35 }),
+      fm(v, { f: N.E6, ratio: 2.01, index: 1.2, index1: 0.1, a: 0.003, d: 1.1, g: 0.2, at: 0.05 }),
+      fm(v, { f: N.B6, ratio: 3.0, index: 0.6, a: 0.003, d: 0.8, g: 0.1, at: 0.08 }),
+      thump(v, { f0: 70, f1: 40, d: 0.3, g: 0.35, at: 0.04 }),
+    ),
+  },
+  ward_break: {
+    // a shell of ward-light cracks open
+    vol: 0.75, cat: 'impact', verb: 0.35, jitter: 0.03,
+    play: (v) => Math.max(
+      noise(v, { type: 'highpass', f: 2600, a: 0.0005, d: 0.18, g: 0.5 }),
+      fm(v, { f: 880, ratio: 1.41, index: 4, index1: 0.2, a: 0.001, d: 0.6, g: 0.25 }),
+      fm(v, { f: 1320, ratio: 2.76, index: 2, a: 0.001, d: 0.4, g: 0.12, at: 0.03 }),
+      thump(v, { f0: 140, f1: 45, d: 0.25, g: 0.7 }),
+    ),
+  },
   hurt: {
     vol: 0.6, cat: 'combat',
     play: (v) => {

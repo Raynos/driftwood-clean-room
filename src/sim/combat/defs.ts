@@ -84,7 +84,8 @@ const list: EnemyDef[] = [
     A('bite', 'quick', 0.5, 0.2, 0.5, 1.9, cone(2.1, 1.3), 'pierce', 'strike', 0.85, 1.6, { follow: true, track: 4 }),
   ]),
   D('snapvine', { hpMul: 1.3, walk: 0, run: 0, turn: 3, aggro: 17, leash: 99, style: 'rooted', poise: 6, duck: 3, wander: 0, pack: [2, 3] }, [
-    A('spit', 'ranged', 0.7, 0.1, 0.6, 16, circle(1.4), 'poison', 'proj', 1.0, 1.4, { minRange: 2.8, atTarget: true, proj: SPIT }),
+    // a direct hit of sap roots the hero for a moment (plants root): roll the lob, don't tank it
+    A('spit', 'ranged', 0.7, 0.1, 0.6, 16, circle(1.4), 'poison', 'proj', 1.0, 1.4, { minRange: 2.8, atTarget: true, proj: { ...SPIT, root: 0.7 } }),
     A('bite', 'lunge', 0.55, 0.2, 0.7, 2.8, cone(3.0, 1.6), 'pierce', 'strike', 1.2, 1.8, { follow: true, track: 3, weight: 3 }),
   ]),
   D('lanternJelly', { hpMul: 0.9, dmgMul: 0.9, walk: 1.0, run: 1.6, turn: 2, aggro: 11, style: 'drift', poise: 3 }, [

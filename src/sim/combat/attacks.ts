@@ -89,7 +89,7 @@ export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | nul
     e.atkT = -lead;
   }
   e.arcA = e.arcB = -1;
-  e.cds[a.idx] = a.cd;
+  e.cds[a.idx] = a.cd * e.cdMul;
   c.playerChest(chest);
   const rx = origin ? origin.x : e.pos.x, rz = origin ? origin.z : e.pos.z;
   e.aimYaw = a.back ? wrap(e.yaw + Math.PI) : yawOf(P.pos.x - rx, P.pos.z - rz);
@@ -170,13 +170,20 @@ export function cancelAttack(c: Combat, e: Enemy): void {
   e.vars.wind = 0;
 }
 
+/** metres a roll may carry the hero clear of a blow and still be a perfect dodge */
+export const NEAR_MISS = 1.6;
+
 /** Shape test at (x, y, z) facing yaw/pitch; damages the player once. */
 function strikeAt(c: Combat, e: Enemy, a: EAtk, x: number, y: number, z: number, yaw: number, pitch: number, mult: number, shape = a.shape): boolean {
   if (!shape || !c.playerValid()) return false;
   const P = c.ctx.player;
   const threeD = e.swimmer && !a.atTarget;
   const ylo = -1.2, yhi = e.grounded ? Math.max(2.2, e.height + 0.8) : 3.2;
-  if (!shapeHits(shape, x, y, z, yaw, pitch, threeD, ylo, yhi, P.pos.x, P.pos.y, P.pos.z, P.radius, P.height)) return false;
+  if (!shapeHits(shape, x, y, z, yaw, pitch, threeD, ylo, yhi, P.pos.x, P.pos.y, P.pos.z, P.radius, P.height)) {
+    // a roll that carried the hero out of the blow by a hair still counts as reading it (perfect dodge)
+    if (P.invulnerable && shapeHits(shape, x, y, z, yaw, pitch, threeD, ylo, yhi, P.pos.x, P.pos.y, P.pos.z, P.radius + NEAR_MISS, P.height)) c.nearMiss(e.id, e.pos);
+    return false;
+  }
   c.hurtPlayer(c.baseDamage(e) * mult, a.kind, e.id, e.pos, a.knock ?? 0);
   if (a.root) P.root(a.root);
   return true;

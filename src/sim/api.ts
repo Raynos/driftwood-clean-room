@@ -22,7 +22,7 @@ export type SfxName =
   | 'step_sand' | 'step_grass' | 'step_wood' | 'step_stone' | 'step_water' | 'jump' | 'land' | 'roll'
   | 'swing_light' | 'swing_heavy' | 'swing_anchor' | 'thrust' | 'wave_cast' | 'lightning'
   | 'hit_flesh' | 'hit_shell' | 'hit_wood' | 'hit_ghost' | 'hit_crit' | 'kill' | 'block'
-  | 'hurt' | 'death' | 'heal' | 'levelup' | 'equip' | 'holster'
+  | 'hurt' | 'death' | 'heal' | 'levelup' | 'equip' | 'holster' | 'perfect_dodge' | 'ward_break'
   | 'harpoon_fire' | 'harpoon_hit' | 'harpoon_reel' | 'gun_fire' | 'bolt_fire' | 'blunderbuss_fire' | 'gun_dry' | 'bullet_hit'
   // water and travel
   | 'splash_small' | 'splash_big' | 'dive' | 'surface' | 'bubbles' | 'gasp' | 'swim_stroke'
@@ -52,6 +52,8 @@ export interface SimEvents {
   'enemy:death': { id: number; defId: EnemyId; pos: Vector3; level: number; rare: boolean; elite: boolean; boss: boolean };
   'enemy:remove': { id: number };
   'boss:start': { id: number; defId: EnemyId };
+  /** a boss's entrance: it holds still (and takes no damage) for `secs` while it shows itself */
+  'boss:intro': { id: number; defId: EnemyId; name: string; title: string; secs: number };
   'boss:phase': { id: number; defId: EnemyId; phase: number };
   'boss:end': { defId: EnemyId; won: boolean };
   'projectile:spawn': { id: number };
@@ -59,6 +61,12 @@ export interface SimEvents {
   /** area effect resolved at a point (explosion, slam, shockwave start) */
   'aoe': { pos: Vector3; r: number; kind: DamageKind; source: 'player' | 'enemy' };
   // ---- player
+  /** an enemy blow met the hero's i-frames (`near`: it missed by a hair during a roll) */
+  'player:evade': { fromId: number; pos: Vector3; near: boolean };
+  /** a roll timed into a blow: the world slows and the next swing is a sure crit (a riposte) */
+  'player:perfect': { fromId: number; pos: Vector3 };
+  /** a foe did its trick, for the views to sell: an elite's ward broke or its frenzy began, a crab flipped, a jelly split */
+  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split'; pos: Vector3 };
   'player:damaged': { amount: number; kind: DamageKind; fromId: number | null; dir: Vector3 | null; hp: number };
   'player:death': { kind: DamageKind };
   'player:respawn': { pos: Vector3 };
@@ -246,6 +254,9 @@ export interface AttackDef {
 
 export interface EnemyPart { id: string; pos: Vector3; radius: number; hp: number; maxHp: number; alive: boolean; weak: boolean }
 
+/** what an elite carries on top of its kind (combat/affix.ts) */
+export type Affix = 'swift' | 'molten' | 'warded' | 'frenzied';
+
 export interface EnemyState {
   readonly id: number;
   readonly defId: EnemyId;
@@ -255,6 +266,8 @@ export interface EnemyState {
   readonly rare: boolean;
   readonly elite: boolean;
   readonly boss: boolean;
+  /** an elite's affix (named elites and bosses have none) */
+  readonly affix: Affix | null;
   /** visual and collision scale (rares and elites are bigger) */
   readonly scale: number;
   readonly radius: number;

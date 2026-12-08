@@ -291,8 +291,9 @@ export class ProjectileSystem {
       // player
       if (c.playerValid() && capsuleDist(p.pos.x, p.pos.y, p.pos.z, P.pos.x, P.pos.y, P.pos.z, P.radius, P.height) <= p.radius) {
         if (p.blast > 0) { this.enemyBurst(p, false, false); return; }
-        c.hurtPlayer(p.dmg, p.dkind, p.owner, p.pos, p.kind === 'bullet' ? 2 : 3);
-        if (p.root > 0) P.root(p.root);
+        // a web or a sap that met a roll's i-frames does not stick
+        const dealt = c.hurtPlayer(p.dmg, p.dkind, p.owner, p.pos, p.kind === 'bullet' ? 2 : 3);
+        if (p.root > 0 && dealt > 0) P.root(p.root);
         this.impact(p, false, false);
         p.alive = false;
         return;
@@ -328,7 +329,8 @@ export class ProjectileSystem {
     if (p.blast > 0) {
       c.emit('aoe', { pos: p.pos.clone(), r: p.blast, kind: p.dkind, source: 'enemy' });
       if (c.playerValid() && capsuleDist(p.pos.x, p.pos.y, p.pos.z, P.pos.x, P.pos.y, P.pos.z, P.radius, P.height) <= p.blast) {
-        c.hurtPlayer(p.dmg, p.dkind, p.owner, p.pos, p.kind === 'bomb' ? 7 : 3);
+        const dealt = c.hurtPlayer(p.dmg, p.dkind, p.owner, p.pos, p.kind === 'bomb' ? 7 : 3);
+        if (p.root > 0 && dealt > 0) P.root(p.root);
       }
     }
     if (p.hazard && !inSea) {
@@ -363,7 +365,7 @@ export class ProjectileSystem {
       }
       if (inside) {
         h.tickT = h.tick;
-        c.hurtPlayer(h.dmg, h.dkind, h.owner, h.pos, h.kind === 'spout' ? 4 : 0);
+        c.hurtPlayer(h.dmg, h.dkind, h.owner, h.pos, h.kind === 'spout' ? 4 : 0, false);
       }
     }
     let n = 0;

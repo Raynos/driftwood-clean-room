@@ -25,6 +25,8 @@
 // Telegraph `pos` is the shape origin: feet for walkers, the ground under flyers, the body centre
 // for swimmers (draw those as volumes), the target point for `atTarget` circles.
 
+import { checkFrenzy, throughWard, WARD_STAGGER } from './affix';
+import { FLIP_T, FLIP_TAKEN, RIPOSTE_MULT, RIPOSTE_T, flips, splits } from './tricks';
 import { Vector3 } from 'three';
 import type {
   CombatApi, DamageKind, EnemyPart, EnemyState, EventName, HitResult, MeleeSpec, PlayerProjectileSpec, ProjectileState,
@@ -80,7 +82,7 @@ export const ECHO_FLAG = 'ending_seen';
 export const ECHO_LEVEL = 20;
 
 /** spawn options plus the echo switch (internal; `spawn` derives it from an 'echo' tag) */
-export type SpawnOptsX = SpawnOpts & { echo?: boolean };
+export type SpawnOptsX = SpawnOpts & { echo?: boolean; small?: boolean };
 
 export interface CombatExtras {
   /** set by the view: is a point off the screen? (a quick blow from there waits out a lead) */
@@ -103,6 +105,9 @@ export interface CombatExtras {
   spawnEcho(defId: EnemyId, x: number, y: number, z: number, opts?: SpawnOpts): EnemyState;
   /** true when the lair of this boss / elite now spawns its echo (ending seen, beaten before) */
   echoAwake(defId: EnemyId): boolean;
+  /** seconds a riposte stays armed: the hero's next blow is a sure, harder crit (perfect dodge) */
+  readonly riposteT: number;
+  armRiposte(seconds?: number): void;
 }
 
 /** A blow on its way to the hero (Combat.threats): where it comes from and when it lands. */
@@ -155,6 +160,8 @@ export class Combat implements CombatApi, CombatExtras {
   lodR = LOD_R;
   time = 0;
   peace = 0;
+  /** a riposte is armed (perfect dodge): the hero's next blow within this many seconds is a sure crit */
+  riposteT = 0;
   /** the hero stands in a safe settlement (refreshed every step): wild foes leave them be */
   playerInTown = false;
   /**
@@ -305,10 +312,20 @@ export class Combat implements CombatApi, CombatExtras {
   }
 
   /** Every enemy hit on the player goes through here. */
-  hurtPlayer(amount: number, kind: DamageKind, srcId: number, srcPos: Vector3, knock: number): number {
+  hurtPlayer(amount: number, kind: DamageKind, srcId: number, srcPos: Vector3, knock: number, evadable = true): number {
     if (!this.playerValid() || amount <= 0) return 0;
-    return this.ctx.player.takeDamage(amount, kind, { id: srcId, pos: srcPos.clone(), knockback: knock });
+    const P = this.ctx.player;
+    if (evadable && P.invulnerable && P.alive) this.emit('player:evade', { fromId: srcId, pos: srcPos.clone(), near: false });
+    return P.takeDamage(amount, kind, { id: srcId, pos: srcPos.clone(), knockback: knock });
   }
+
+  /** A blow that missed the hero by a hair while the roll's i-frames ran: still a perfect dodge. */
+  nearMiss(srcId: number, srcPos: Vector3): void {
+    if (this.playerValid() && this.ctx.player.invulnerable && this.ctx.player.alive) this.emit('player:evade', { fromId: srcId, pos: srcPos.clone(), near: true });
+  }
+
+  /** Arm a riposte (the game calls this on a perfect dodge). */
+  armRiposte(seconds = RIPOSTE_T): void { this.riposteT = Math.max(this.riposteT, seconds); }
 
   aggroOn(e: Enemy, alert: boolean): void {
     if (e.aggro || !e.alive || e.script) return;
@@ -382,6 +399,7 @@ export class Combat implements CombatApi, CombatExtras {
     dt = Math.min(dt, 0.1);
     if (!this.started) this.start();
     this.time += dt;
+    if (this.riposteT > 0) this.riposteT = Math.max(0, this.riposteT - dt);
     if (this.peace > 0) this.peace = Math.max(0, this.peace - dt);
     { const P = this.ctx.player.pos; this.playerInTown = safeZoneAt(P.x, P.y, P.z) !== null; }
     if (this.naturalSpawns) this.spawner.step(dt);
@@ -450,7 +468,7 @@ export class Combat implements CombatApi, CombatExtras {
         level = band[0] + Math.floor(this.rand() * (band[1] - band[0] + 1));
       }
     }
-    const e = new Enemy(defId, level, !!opts.rare, !!opts.elite, echo);
+    const e = new Enemy(defId, level, !!opts.rare, !!opts.elite, echo, !!opts.small);
     if (e.grounded) {
       const g = this.ctx.world.groundAt(x, z, y + 0.5);
       if (Number.isFinite(g) && Math.abs(g - y) < 3) y = g;
@@ -504,6 +522,18 @@ export class Combat implements CombatApi, CombatExtras {
     }
     this.spawner.onGone(e, true);
     e.script?.onDeath?.(e);
+    if (splits(e)) this.split(e);
+  }
+
+  /** A blob bursts into two droplets that keep fighting (they do not split again). */
+  private split(e: Enemy): void {
+    this.emit('enemy:trick', { id: e.id, what: 'split', pos: e.pos.clone() });
+    for (const s of [-1, 1]) {
+      const a = e.yaw + s * 1.6;
+      const d = this.spawnInternal(e.defId, e.pos.x + Math.sin(a) * 1.1, e.pos.y + 0.3, e.pos.z + Math.cos(a) * 1.1, { level: e.level, small: true, tag: e.tag ?? undefined, aggro: true });
+      d.vel.set(Math.sin(a) * 4, 3, Math.cos(a) * 4);
+      d.noticeT = 0.6;
+    }
   }
 
   // ---------------------------------------------------------------- damage to enemies
@@ -516,8 +546,11 @@ export class Combat implements CombatApi, CombatExtras {
     const prog = this.ctx.progress, s = prog.sheet, m = this.mods();
     let amt = s.attack * prog.weaponPower(weapon) * power * dealtMod(e.level - s.level);
     if (kind === 'shock' && m.shockPower) amt *= m.shockPower;
-    const crit = this.rand() < s.critChance;
-    if (crit) amt *= s.critMult;
+    // a riposte (perfect dodge) makes the next blow a sure crit, and a harder one
+    const riposte = this.riposteT > 0 && kind !== 'fire' && kind !== 'poison';
+    const crit = riposte || this.rand() < s.critChance;
+    if (crit) amt *= s.critMult * (riposte ? RIPOSTE_MULT : 1);
+    if (riposte) this.riposteT = 0;
     const res = this.damageEnemy(e, amt, crit, kind, pos, dir, knock, part);
     if (res && procs && !res.killed && m.burnOnHit && m.burnOnHit > 0) this.ignite(e, res.amount * m.burnOnHit, m.burnSeconds ?? 3);
     return res;
@@ -561,12 +594,15 @@ export class Combat implements CombatApi, CombatExtras {
     if (e.invuln) { blockedHit(); return null; }
     let amt = raw * e.dmgIn;
     let blocked = false, weak = false;
-    if (e.def.guard && !part && !dot && e.ai !== 'stagger') {
+    const ward = throughWard(e, amt, knock, dot);
+    if (ward.held) { amt = ward.amount; blocked = true; }
+    else if (e.def.guard && !part && !dot && e.ai !== 'stagger') {
       const f = Math.sin(e.yaw) * -dir.x + Math.cos(e.yaw) * -dir.z;
       const l = Math.hypot(dir.x, dir.z) || 1;
       if (f / l > 0.5 && knock < e.def.poise) { amt *= e.def.guard; blocked = true; }
     }
     if (part?.weak) { amt *= 2; weak = true; }
+    else if (e.vars.flip) { amt *= FLIP_TAKEN; weak = true; }
     if (e.script?.onDamage) amt = e.script.onDamage(e, amt, part);
     if (!(amt > 0)) { blockedHit(); return null; }
     amt = Math.max(1, Math.round(amt));
@@ -579,8 +615,16 @@ export class Combat implements CombatApi, CombatExtras {
     const at = pos.clone();
     this.emit('hit', { targetId: e.id, amount: amt, crit, kind, pos: at, dir: dir.clone(), killed, weak, blocked });
     if (killed) this.kill(e);
+    else if (ward.broke) {
+      this.emit('enemy:trick', { id: e.id, what: 'ward_break', pos: at.clone() });
+      this.emit('sfx', { name: 'ward_break', pos: at.clone() });
+      cancelAttack(this, e);
+      e.ai = 'stagger'; e.aiT = 0; e.stagT = WARD_STAGGER; e.stagImmune = 0;
+      e.vel.set(dir.x * 3, 0, dir.z * 3);
+    }
     else if (dot) { if (!e.script && !e.aggro && e.ai !== 'return' && e.ai !== 'hidden') this.aggroOn(e, false); }
     else this.onHurt(e, knock, dir);
+    if (!killed && checkFrenzy(e, e.hp, e.maxHp)) this.emit('enemy:trick', { id: e.id, what: 'frenzy', pos: at.clone() });
     return { enemy: e, amount: amt, crit, killed, pos: at };
   }
 
@@ -605,9 +649,15 @@ export class Combat implements CombatApi, CombatExtras {
     }
     const committed = e.ai === 'windup' || e.ai === 'attack';
     const poise = committed ? d.poise * COMMIT_POISE : d.poise;
-    if (knock >= poise && e.stagImmune <= 0 && e.ai !== 'stagger' && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
+    // (a heavy that flips a crab ignores the stagger immunity: light, light, heavy is the answer to a crab)
+    if (knock >= poise && (e.stagImmune <= 0 || (flips(e, knock) && !e.vars.flip)) && (e.ai !== 'stagger' || (flips(e, knock) && !e.vars.flip)) && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
       cancelAttack(this, e);
       e.ai = 'stagger'; e.aiT = 0; e.stagT = d.staggerT;
+      // a crab hit hard enough goes over on its back: a long beat with its soft belly up
+      if (flips(e, knock)) {
+        e.stagT = FLIP_T; e.vars.flip = 1;
+        this.emit('enemy:trick', { id: e.id, what: 'flip', pos: e.pos.clone() });
+      }
       const k = Math.min(knock, 10) * 0.6;
       e.vel.set(dir.x * k, e.grounded ? 0 : dir.y * k, dir.z * k);
     } else if (knock > 0) {
