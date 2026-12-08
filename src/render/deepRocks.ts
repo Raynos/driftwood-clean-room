@@ -73,7 +73,54 @@ function reef(g: G): { p: RockPlace; top: { x: number; y: number; z: number; r: 
   }));
   return out;
 }
-/** the Coral Gardens' reef shelves as kit placements (rock library), for the Halo Atoll site's mesh; `g` is the upper land */
-export function reefPlan(g: G): RockPlace[] { return reef(g).map((r) => r.p); }
+// ---------------------------------------------------------------- the Trench's lip under the Coral Gardens
+// East of the reef the bed steepens to 45-53 degrees for some 8 m (x 122-130 at z 72-90) and then plunges into
+// the Trench, -22 m to -70 m within 8 m. The land paints that bank as stone, and under water the paint alone read
+// as a flat dark patch with a stepped outline across the foreground of the Coral Gardens lens (critic r7). Broken
+// rock stands on it in four ragged rows that follow the contours, the first along the paint's upper edge: shelves
+// and slabs at the brow, boulders and slabs down the bank, shelves and boulders on the lip over the drop. Each piece is seated by its downhill foot, so its
+// back is in the bed and its front stands as a step, drawn taller where the bank is steep so its top clears the bed. Only where the bed is steeper than 31 degrees; no collider
+// (the hero swims here, and the bank is at or over the walk limit).
+const LIP_KEEP: [number, number, number][] = [[112, 74, 6], [122, 105, 8], [119, 79, 2]];   // the clam, the net, the lens' swimmer
+/** [contour, metres between seeds, the first seed's z, the kinds] */
+const LIP_ROWS: [number, number, number, number[]][] = [[-13.3, 6.4, 62, [1, 0, 1, 5, 0]], [-16.4, 5.8, 65, [0, 3, 5, 4, 1]], [-19.6, 6.2, 62.5, [3, 4, 2, 5, 3]], [-22.6, 6.8, 61, [1, 3, 0, 4]]];
+/** [piece, least scale, most scale, width, height, depth, has a flat top] (rocks.py's sizes) */
+const LIP_KIND: [string, number, number, number, number, number, boolean][] = [
+  ['slab-a', 1.25, 1.6, 4.5, 1.9, 2.8, true], ['shelf-a', 1.15, 1.5, 5.7, 1.6, 3.7, true], ['boulder-c', 1.5, 2.2, 1.6, 1.2, 1.6, false],
+  ['boulder-b', 1.2, 1.7, 3.4, 2.1, 2.8, false], ['boulder-a', 1.3, 1.8, 2.7, 1.6, 2.2, false], ['slab-a', 1.0, 1.3, 4.5, 1.9, 2.8, true]];
+/** the bank's own stone, paler than the land's paint of it so a lit top reads against the bed */
+const LIP_TINT = [0x9fb4b0, 0x8fa6a8, 0xaebdb4, 0x98aeae];
+
+function lip(g: G): { p: RockPlace; top: { x: number; y: number; z: number; r: number } | null }[] {
+  const out: ReturnType<typeof lip> = [];
+  LIP_ROWS.forEach(([h, step, z0, kinds], r) => {
+    for (let i = 0; z0 + i * step < 100; i++) {
+      let x = 125, z = z0 + i * step + (hash(r, i, 21) - 0.5) * 2.4, gx = 0, gz = 0, sl = 1;
+      // to the row's own contour, along the fall line
+      for (let k = 0; k < 12; k++) { gx = (g(x + 1.5, z) - g(x - 1.5, z)) / 3; gz = (g(x, z + 1.5) - g(x, z - 1.5)) / 3; sl = Math.hypot(gx, gz) || 1e-3; const st = Math.max(-2.5, Math.min(2.5, (h - g(x, z)) / sl)); x += (gx / sl) * st; z += (gz / sl) * st; }
+      if (!(Math.abs(g(x, z) - h) < 1.0) || sl < 0.6 || sl > 3 || LIP_KEEP.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr)) continue;
+      const [name, s0, s1, w, hh, d, flat] = LIP_KIND[kinds[i % kinds.length]], sc = s0 + (s1 - s0) * hash(r, i, 22);
+      const ux = -gx / sl, uz = -gz / sl, half = d * sc * 0.5;                    // downhill
+      // seated by its downhill foot: the lowest of the bed under its front edge, a little in
+      const fy = Math.min(g(x + ux * half, z + uz * half), g(x + ux * half - uz * w * sc * 0.3, z + uz * half + ux * w * sc * 0.3), g(x + ux * half + uz * w * sc * 0.3, z + uz * half - ux * w * sc * 0.3));
+      if (!(fy > -60)) continue;                                                   // (the Trench's own hole is under its front)
+      // (on the lip the front overhangs the drop: it is sunk no deeper than its own height and a quarter)
+      const y = Math.max(fy - 0.25, h - hh * sc * 1.1), sy = Math.max(1, Math.min(1.5, (h + 1.1 - y) / (hh * sc))), top = y + hh * sc * sy;
+      const yaw = Math.atan2(ux, uz) + (hash(r, i, 23) - 0.5) * 0.7;
+      out.push({
+        p: { name, m: T(x, y, z, (hash(r, i, 24) - 0.5) * 0.14, yaw, (hash(r, i, 25) - 0.5) * 0.18, sc, sc * sy, sc), tint: LIP_TINT[Math.floor(hash(r, i, 26) * LIP_TINT.length)] },
+        top: flat ? { x: x + ux * half * 0.45, y: top, z: z + uz * half * 0.45, r: Math.min(w * 0.3, d * 0.26) * sc } : null,
+      });
+    }
+  });
+  return out;
+}
+/** the Trench lip's rock as kit placements, drawn with the reef's in the Halo Atoll site's mesh */
+export function lipPlan(g: G): RockPlace[] { return lip(g).map((r) => r.p); }
+/** one disc per flat top on the Trench's lip (centre of the part that stands out of the bed, height, radius), as `reefTops` gives the reef's: for the scatter's coral */
+export function rimTops(g: G): { x: number; y: number; z: number; r: number }[] { return lip(g).flatMap((r) => (r.top ? [r.top] : [])); }
+
+/** the Coral Gardens' reef shelves and the Trench lip's rock as kit placements (rock library), for the Halo Atoll site's mesh; `g` is the upper land */
+export function reefPlan(g: G): RockPlace[] { return [...reef(g).map((r) => r.p), ...lipPlan(g)]; }
 /** one disc per shelf top (centre, height of the top, radius), for the scatter to cluster coral on the tops and at each step's foot */
 export function reefTops(g: G): { x: number; y: number; z: number; r: number }[] { return reef(g).map((r) => r.top); }

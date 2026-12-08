@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Terrain } from '../src/world/terrain';
 import { TRAILS } from '../src/world/layout';
 import { cliffPlans, shoreRocks } from '../src/render/cliffRocks';
+import { lipPlan, reefPlan, rimTops } from '../src/render/deepRocks';
 import * as THREE from 'three';
 
 const fsName = 'node:fs';
@@ -105,5 +106,23 @@ describe('the island cliffs', () => {
     const rocks = [...shoreRocks(g, 'driftwood'), ...shoreRocks(g, 'port')];
     expect(rocks.length).toBeGreaterThan(3);
     for (const r of rocks) { expect(Math.abs(r.y - g(r.x, r.z))).toBeLessThan(0.8); expect(r.r).toBeGreaterThan(0.3); expect(r.h).toBeGreaterThan(0.5); }
+  });
+  it("the Trench's lip under the Coral Gardens carries broken rock on its steep bank, with tops for the coral", () => {
+    const lip = lipPlan(g), tops = rimTops(g), v = new THREE.Vector3();
+    expect(lip.length).toBeGreaterThan(12);
+    expect(lip.length).toBeLessThan(30);
+    expect(reefPlan(g).length).toBeGreaterThan(lip.length);            // (the reef's shelves are drawn with it)
+    for (const p of lip) {
+      v.setFromMatrixPosition(p.m);
+      const h = g(v.x, v.z), slope = Math.hypot(g(v.x + 1.5, v.z) - g(v.x - 1.5, v.z), g(v.x, v.z + 1.5) - g(v.x, v.z - 1.5)) / 3;
+      expect(h, p.name).toBeLessThan(-11);                             // under water, below the gardens' sand
+      expect(h, p.name).toBeGreaterThan(-25);                          // and not down in the Trench
+      expect(slope, p.name).toBeGreaterThan(0.6);                      // only on the steep bank
+      expect(v.y, p.name).toBeLessThan(h);                             // its foot is in the bed
+      expect(Math.hypot(v.x - 112, v.z - 74), 'the clam').toBeGreaterThan(6);
+      expect(Math.hypot(v.x - 122, v.z - 105), 'the net').toBeGreaterThan(8);
+    }
+    expect(tops.length).toBeGreaterThan(5);
+    for (const t of tops) { const over = t.y - g(t.x, t.z); expect(over).toBeGreaterThan(0.2); expect(over).toBeLessThan(9); expect(t.r).toBeGreaterThan(0.7); }   // (a top on the lip stands out over the drop)
   });
 });
