@@ -23,6 +23,11 @@ export interface FormOpts {
   /** one colour per quad (weave, checks) instead of per vertex; normals stay smooth */
   facet?: boolean;
   flip?: boolean;
+  /**
+   * costume paint: fills out.x, out.y (the tile's own coordinates) and out.z (the tile, -1 for none) for a
+   * point; `q` is the quad's centre in a faceted form (so a tile starts and stops on quad edges)
+   */
+  tex?: (p: THREE.Vector3, u: number, v: number, out: THREE.Vector3, q: THREE.Vector3) => void;
   /** multiply the colour by lerp(lo, hi) from v = 1 to v = 0 (a soft gradient inside the colour) */
   grad?: [number, number];
 }
@@ -39,7 +44,7 @@ export interface Ring {
 }
 
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _c = new THREE.Color(), _ch = new THREE.Vector4();
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3();
 const _so: SkinOut = { a: 0, b: 0, w: 1 };
 
 export const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -53,7 +58,7 @@ export function cr(v: number[], t: number): number {
 }
 
 export class Sculpt {
-  pos: number[] = []; col: number[] = []; chr: number[] = []; si: number[] = []; sw: number[] = []; grp: number[] = []; idx: number[] = [];
+  pos: number[] = []; col: number[] = []; chr: number[] = []; tex: number[] = []; si: number[] = []; sw: number[] = []; grp: number[] = []; idx: number[] = [];
   private g = 0;
   /** q: detail, 1 near, about 0.5 for the far body */
   constructor(readonly q = 1) {}
@@ -72,6 +77,9 @@ export class Sculpt {
       const c0 = typeof o.col === 'function' ? (o.facet ? o.col(_q, cu, cv) : o.col(_p, u, v)) : o.col;
       if (typeof c0 === 'number') _c.set(c0); else _c.copy(c0);
       if (o.grad) _c.multiplyScalar(lerp(o.grad[1], o.grad[0], v));
+      _t.set(0, 0, -1);
+      if (o.tex) o.tex(_p, u, v, _t, o.facet ? _q : _p);
+      this.tex.push(_t.x, _t.y, _t.z);
       if (m) _p.applyMatrix4(m);
       this.pos.push(_p.x, _p.y, _p.z);
       this.col.push(_c.r, _c.g, _c.b);
@@ -168,7 +176,7 @@ export class Sculpt {
   /** Append another sculpt (same bone numbering). */
   merge(s: Sculpt): this {
     const base = this.pos.length / 3, g0 = this.g;
-    this.pos.push(...s.pos); this.col.push(...s.col); this.chr.push(...s.chr); this.si.push(...s.si); this.sw.push(...s.sw);
+    this.pos.push(...s.pos); this.col.push(...s.col); this.chr.push(...s.chr); this.tex.push(...s.tex); this.si.push(...s.si); this.sw.push(...s.sw);
     for (const g of s.grp) this.grp.push(g + g0);
     for (const i of s.idx) this.idx.push(i + base);
     this.g += s.g;
@@ -206,6 +214,7 @@ export class Sculpt {
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aChar', new THREE.Float32BufferAttribute(this.chr, 4));
+    g.setAttribute('aTex', new THREE.Float32BufferAttribute(this.tex, 3));
     const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { si[i * 4] = this.si[i * 2]; si[i * 4 + 1] = this.si[i * 2 + 1]; sw[i * 4] = this.sw[i * 2]; sw[i * 4 + 1] = this.sw[i * 2 + 1]; }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));

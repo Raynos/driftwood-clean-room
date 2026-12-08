@@ -272,6 +272,22 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | geometry                    | .11 .13; none on the nose    |
 | (new) | hair shine band, spliced    | ring at .5 head radii, rides |
 |       | after normal_fragment_maps  | .22 with the view normal     |
+| 7.1   | atlas now 4x8 cells: brow   | brow rest = lid top x1.3 +   |
+|       | its own cell, `uFaceBrow`   | .42; lift to .24, tilt +-.34 |
+|       | (rest, lift, tilt); a grin  | rad; eyes x .4, y -.15, r    |
+|       | cell with teeth             | .37; mouth r .3              |
+| 7.9   | face light: `vFaceN` after  | normal 84% to (0, .28, .96); |
+| 2.10  | skinnormal_vertex, fed to   | N.L +.34, slope x.09 within  |
+|       | the ramp by `TOON_DAB`      | .1 of the step; cast shadow  |
+|       |                             | on the face at 38%           |
+| (new) | `costumeAtlas()` canvas,    | 512 (phone 256), 2x2 tiles:  |
+|       | one per look, laid by       | print, band, weave, emblem;  |
+|       | `aTex` (uv, tile) with      | print .16 m a repeat; band   |
+|       | `textureGrad`               | 10 cm at a hem, 4 cm a cuff  |
+| 8.2   | `plantLegs()`: two-bone IK  | step = reach at a hip drop   |
+|       | (law of cosines) in the     | of .05-.12 leg; duty .1-.62; |
+|       | hips' frame, run and sprint | skirts x.72 step, x.5 lift;  |
+|       |                             | G8 slide 0 to .005 H         |
 
 
 ## Faults named three times (law 2)

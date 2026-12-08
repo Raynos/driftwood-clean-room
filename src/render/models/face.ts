@@ -39,10 +39,12 @@ export interface FaceLook {
   eyeScale: number; eyeGap: number; eyeY: number;
 }
 
-export const CELL = { open: 0, half: 1, closed: 2, happy: 3, wide: 4, wOpen: 5, wHalf: 6, wWide: 7, iris: 8, blank: 9, mIdle: 10, mSmile: 11, mTalkA: 12, mTalkB: 13, mO: 14, stern: 15 } as const;
+export const CELL = { open: 0, half: 1, closed: 2, happy: 3, wide: 4, wOpen: 5, wHalf: 6, wWide: 7, iris: 8, blank: 9, mIdle: 10, mSmile: 11, mTalkA: 12, mTalkB: 13, mO: 14, stern: 15, brow: 16, mGrin: 17 } as const;
 
 /** where the features sit on the face plane, in head radii from the head's centre */
-export const FACE = { eyeX: 0.37, eyeY: -0.13, eyeR: 0.3, mouthY: -0.6, mouthR: 0.25, baseY: -0.15, baseW: 0.8, baseH: 0.5 };
+export const FACE = { eyeX: 0.4, eyeY: -0.15, eyeR: 0.37, mouthY: -0.63, mouthR: 0.3, baseY: -0.15, baseW: 0.8, baseH: 0.5 };
+/** atlas rows of cells (4 across); the base strip is the last two */
+export const FACE_ROWS = 8;
 
 type Ctx = CanvasRenderingContext2D;
 const css = (c: THREE.Color, a = 1): string => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
@@ -52,12 +54,14 @@ const mixs = (a: number | THREE.Color, b: number | THREE.Color, t: number): THRE
 
 interface EyeShape { top: number; bot: number; tilt: number; iris: number }
 const EYES: Record<EyeStyle, EyeShape> = {
-  round: { top: 0.54, bot: 0.44, tilt: 0.03, iris: 0.44 },
-  soft: { top: 0.46, bot: 0.36, tilt: 0.08, iris: 0.42 },
-  sharp: { top: 0.38, bot: 0.28, tilt: 0.16, iris: 0.37 },
-  narrow: { top: 0.3, bot: 0.24, tilt: 0.05, iris: 0.33 },
-  droop: { top: 0.36, bot: 0.3, tilt: -0.1, iris: 0.36 },
+  round: { top: 0.56, bot: 0.5, tilt: 0.03, iris: 0.5 },
+  soft: { top: 0.5, bot: 0.42, tilt: 0.08, iris: 0.46 },
+  sharp: { top: 0.42, bot: 0.32, tilt: 0.16, iris: 0.4 },
+  narrow: { top: 0.33, bot: 0.27, tilt: 0.05, iris: 0.35 },
+  droop: { top: 0.4, bot: 0.34, tilt: -0.1, iris: 0.4 },
 };
+/** where a face's brow rests above its eye's middle, in the eye cell's units */
+export const browRest = (f: FaceLook): number => EYES[f.eye].top * 1.3 + 0.42 + (f.brow === 'bushy' || f.brow === 'thick' ? 0.05 : 0);
 
 /** a glow's own colour at full strength (the looks give pale ones) */
 const deep = (h: number): number => { const o = { h: 0, s: 0, l: 0 }; new THREE.Color(h).getHSL(o); return new THREE.Color().setHSL(o.h, 1, Math.min(o.l, 0.6)).getHex(); };
@@ -105,14 +109,15 @@ function lids(c: Ctx, f: FaceLook, state: 'open' | 'half' | 'closed' | 'happy' |
       c.beginPath(); c.moveTo(-0.4, -b - 0.16); c.quadraticCurveTo(0.05, -b - 0.3, 0.45, -b - 0.12); c.stroke();
     }
   }
-  // the brow
-  const lift = state === 'wide' ? 0.12 : state === 'happy' ? 0.05 : state === 'stern' ? -0.1 : 0;
-  const by = 0.72 + lift + (f.eye === 'narrow' ? -0.1 : 0), bc = css(mixs(f.browCol, 0x1c1016, 0.25));
+}
+
+/** the brow alone, about the cell's middle: the material moves and tilts it */
+function brow(c: Ctx, f: FaceLook): void {
+  const bc = css(mixs(f.browCol, 0x1c1016, 0.25));
   const B: Record<BrowStyle, [number, number, number, number]> = { // inner y, arch, outer y, thickness
-    soft: [0, 0.1, -0.04, 0.085], thick: [-0.02, 0.1, 0.0, 0.2], arched: [-0.04, 0.2, 0.02, 0.07], stern: [-0.14, 0.04, 0.1, 0.13], bushy: [0, 0.08, -0.02, 0.19], thin: [0.02, 0.1, -0.02, 0.05],
+    soft: [0, 0.1, -0.04, 0.1], thick: [-0.02, 0.1, 0.0, 0.2], arched: [-0.04, 0.2, 0.02, 0.085], stern: [-0.14, 0.04, 0.1, 0.14], bushy: [0, 0.08, -0.02, 0.2], thin: [0.02, 0.1, -0.02, 0.06],
   };
-  let [bi, ba, bo, bt] = B[f.brow];
-  if (state === 'stern') { bi -= 0.12; bo += 0.06; }
+  const [bi, ba, bo, bt] = B[f.brow], by = -0.1;
   c.fillStyle = bc;
   c.beginPath();
   c.moveTo(-0.62, by + bi - bt * 0.5);
@@ -149,11 +154,11 @@ function iris(c: Ctx, f: FaceLook): void {
   c.save(); ell(0, cy, rx * 0.86, ry * 0.88); c.clip();
   ell(0, cy - ry * 0.74, rx * 0.74, ry * 0.42); c.fillStyle = css(mixs(base, 0xfff6e0, 0.62), 0.85); c.fill();
   c.restore();
-  ell(rx * 0.36, cy + ry * 0.44, rx * 0.3, ry * 0.25); c.fillStyle = 'rgb(255,255,255)'; c.fill();
+  ell(rx * 0.36, cy + ry * 0.42, rx * 0.34, ry * 0.29); c.fillStyle = 'rgb(255,255,255)'; c.fill();
   ell(-rx * 0.36, cy - ry * 0.3, rx * 0.13, ry * 0.11); c.fillStyle = 'rgba(255,255,255,0.92)'; c.fill();
 }
 
-function mouth(c: Ctx, f: FaceLook, k: 'idle' | 'smile' | 'a' | 'b' | 'o'): void {
+function mouth(c: Ctx, f: FaceLook, k: 'idle' | 'smile' | 'a' | 'b' | 'o' | 'grin'): void {
   const w = f.mouthW, line = css(mixs(f.skin, 0x3a1418, 0.78)), inner = 'rgb(122,36,44)', tongue = 'rgb(232,112,112)';
   c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = line; c.lineWidth = 0.075;
   if (k === 'idle') {
@@ -161,6 +166,17 @@ function mouth(c: Ctx, f: FaceLook, k: 'idle' | 'smile' | 'a' | 'b' | 'o'): void
   } else if (k === 'smile') {
     c.beginPath(); c.moveTo(-0.5 * w, 0.12); c.quadraticCurveTo(0, -0.34, 0.5 * w, 0.12); c.stroke();
     c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.56 * w, 0.2); c.lineTo(-0.48 * w, 0.08); c.moveTo(0.56 * w, 0.2); c.lineTo(0.48 * w, 0.08); c.stroke();
+  } else if (k === 'grin') {
+    // an open smile: a flat top, a round bowl, the upper teeth in one band and the tongue below
+    const hw = 0.62 * w, top = 0.2;
+    const shape = (): void => { c.beginPath(); c.moveTo(-hw, top); c.quadraticCurveTo(0, top - 0.07, hw, top); c.bezierCurveTo(hw * 0.92, -0.66, -hw * 0.92, -0.66, -hw, top); c.closePath(); };
+    shape(); c.fillStyle = inner; c.fill();
+    c.save(); shape(); c.clip();
+    c.fillStyle = tongue; c.beginPath(); c.ellipse(0, -0.52, hw * 0.6, 0.24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(252,250,244)'; c.beginPath(); c.moveTo(-hw, top + 0.05); c.lineTo(hw, top + 0.05); c.lineTo(hw, top - 0.2); c.quadraticCurveTo(0, top - 0.27, -hw, top - 0.2); c.closePath(); c.fill();
+    c.restore();
+    shape(); c.stroke();
+    c.lineWidth = 0.05; c.beginPath(); c.moveTo(-hw - 0.07, top + 0.1); c.lineTo(-hw, top); c.moveTo(hw + 0.07, top + 0.1); c.lineTo(hw, top); c.stroke();
   } else if (k === 'o') {
     c.beginPath(); c.ellipse(0, -0.04, 0.17 * w, 0.22, 0, 0, Math.PI * 2); c.fillStyle = inner; c.fill(); c.stroke();
   } else {
@@ -217,7 +233,7 @@ function base(c: Ctx, f: FaceLook): void {
 }
 
 /** spread colour under clear texels so a filtered edge has no dark fringe */
-function bleed(d: Uint8ClampedArray, w: number, h: number, passes: number): void {
+export function bleed(d: Uint8ClampedArray, w: number, h: number, passes: number): void {
   for (let n = 0; n < passes; n++) {
     const src = new Uint8ClampedArray(d);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -246,7 +262,7 @@ export function faceAtlas(f: FaceLook, size = 512): THREE.Texture {
   const hit = cache.get(key);
   if (hit) return hit;
   const S = size / 4, cv = document.createElement('canvas');
-  cv.width = size; cv.height = S * 6;
+  cv.width = size; cv.height = S * FACE_ROWS;
   const c = cv.getContext('2d', { willReadFrequently: true })!;
   const cell = (i: number, draw: () => void): void => {
     c.save();
@@ -258,11 +274,12 @@ export function faceAtlas(f: FaceLook, size = 512): THREE.Texture {
   cell(CELL.wide, () => lids(c, f, 'wide')); cell(CELL.stern, () => lids(c, f, 'stern'));
   cell(CELL.wOpen, () => white(c, f, 1)); cell(CELL.wHalf, () => white(c, f, 0.5)); cell(CELL.wWide, () => white(c, f, 1.16));
   cell(CELL.iris, () => iris(c, f));
-  cell(CELL.mIdle, () => mouth(c, f, 'idle')); cell(CELL.mSmile, () => mouth(c, f, 'smile')); cell(CELL.mTalkA, () => mouth(c, f, 'a')); cell(CELL.mTalkB, () => mouth(c, f, 'b')); cell(CELL.mO, () => mouth(c, f, 'o'));
+  cell(CELL.mIdle, () => mouth(c, f, 'idle')); cell(CELL.mSmile, () => mouth(c, f, 'smile')); cell(CELL.mTalkA, () => mouth(c, f, 'a')); cell(CELL.mTalkB, () => mouth(c, f, 'b')); cell(CELL.mO, () => mouth(c, f, 'o')); cell(CELL.mGrin, () => mouth(c, f, 'grin'));
+  cell(CELL.brow, () => brow(c, f));
   // the base: 4 cells wide, 2 tall, in head radii
   c.save();
-  c.beginPath(); c.rect(1, S * 4 + 1, size - 2, S * 2 - 2); c.clip();
-  c.translate(size / 2, S * 5); c.scale(size / 2 / FACE.baseW, -S / FACE.baseH); c.translate(0, -FACE.baseY);
+  c.beginPath(); c.rect(1, S * (FACE_ROWS - 2) + 1, size - 2, S * 2 - 2); c.clip();
+  c.translate(size / 2, S * (FACE_ROWS - 1)); c.scale(size / 2 / FACE.baseW, -S / FACE.baseH); c.translate(0, -FACE.baseY);
   base(c, f); c.restore();
   const img = c.getImageData(0, 0, cv.width, cv.height);
   bleed(img.data, cv.width, cv.height, 3);

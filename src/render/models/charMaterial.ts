@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { toonMaterial } from '../toon';
-import { CELL, FACE } from './face';
+import { CELL, FACE, FACE_ROWS } from './face';
 
 export interface FaceUniforms {
   uFaceMap: { value: THREE.Texture | null };
@@ -18,31 +18,70 @@ export interface FaceUniforms {
   uFaceSt: { value: THREE.Vector4 };
   /** iris shift x, y (cell units), eye glow */
   uFaceGaze: { value: THREE.Vector3 };
+  /** the brow: its rest height over the eye's middle, its lift (cell units), its tilt (radians, + = the inner end up) */
+  uFaceBrow: { value: THREE.Vector3 };
+  /** the costume's paint (costume.ts): four tiles */
+  uCostMap: { value: THREE.Texture | null };
 }
 
 const PARS_V = /* glsl */ `
 attribute vec4 aChar;
-varying vec4 vChar;`;
+attribute vec3 aTex;
+varying vec4 vChar;
+varying vec3 vTex;
+varying vec3 vFaceN;`;
+
+/** after <skinnormal_vertex>: the face's own normal for light, nearly one direction (forward and a little up) with a trace of the head's round */
+const FACE_N_V = /* glsl */ `
+#ifdef USE_SKINNING
+  vFaceN = normalize(mat3(modelMatrix) * (skinMatrix * vec4(normalize(mix(normal, vec3(0.0, 0.28, 0.96), 0.84)), 0.0)).xyz);
+#else
+  vFaceN = normalize(mat3(modelMatrix) * normal);
+#endif`;
 
 const PARS_F = /* glsl */ `
 varying vec4 vChar;
+varying vec3 vTex;
+varying vec3 vFaceN;
 uniform sampler2D uFaceMap;
+uniform sampler2D uCostMap;
+uniform vec3 uFaceBrow;
+// the face does not take the body's light step: its own flat normal, leaning to the lit side, and near the step
+// the change is spread over the whole face (a soft cheek shadow, never a line across the nose)
+float cFace = 0.0;
+float cFaceNdl = 0.0;
+float charFaceNdl(float raw, float wrap) { float d = raw + 0.34 - wrap; return wrap + d * mix(0.09, 1.0, smoothstep(0.1, 0.5, abs(d))); }
+#ifndef TOON_DAB
+  // (a cast shadow, a hat's brim, only shades the face softly: the comma keeps this inside the one hook the ramp offers)
+  #define TOON_DAB (tShadow = mix(tShadow, 1.0, cFace * 0.62), cFace * (charFaceNdl(cFaceNdl, TOON_WRAP) - tNdl))
+#endif
 uniform vec4 uFaceEye;
 uniform vec4 uFaceMouth;
 uniform vec4 uFaceSt;
 uniform vec3 uFaceGaze;
 vec4 faceCell(float i, vec2 uv) {
   uv = clamp(uv, 0.03, 0.97);
-  return texture2D(uFaceMap, vec2((mod(i, 4.0) + uv.x) * 0.25, 1.0 - (floor(i / 4.0) + 1.0 - uv.y) / 6.0));
+  return texture2D(uFaceMap, vec2((mod(i, 4.0) + uv.x) * 0.25, 1.0 - (floor(i / 4.0) + 1.0 - uv.y) / ${FACE_ROWS.toFixed(1)}));
 }`;
 
 /** after <color_fragment>: the face, layer by layer, into the albedo */
 const FACE_F = /* glsl */ `
+if (vTex.z > -0.5) {
+  // costume paint: tiles 0 print and 2 weave repeat both ways, 1 band along its run, 3 emblem lies once
+  float ct = floor(vTex.z + 0.5);
+  vec2 cw = vTex.xy;
+  vec2 cu = ct > 2.5 ? clamp(cw, 0.0, 1.0) : vec2(fract(cw.x), abs(ct - 1.0) < 0.5 ? clamp(cw.y, 0.0, 1.0) : fract(cw.y));
+  cu = (cu * 0.94 + 0.03 + vec2(mod(ct, 2.0), floor(ct * 0.5))) * 0.5;
+  vec4 cc = textureGrad(uCostMap, cu, dFdx(cw) * 0.47, dFdy(cw) * 0.47);
+  float cin = ct > 2.5 ? step(0.0, cw.x) * step(cw.x, 1.0) * step(0.0, cw.y) * step(cw.y, 1.0) : 1.0;
+  diffuseColor.rgb = mix(diffuseColor.rgb, cc.rgb, cc.a * cin);
+}
 {
   float fm = min(vChar.z, 1.0);
+  cFace = fm; cFaceNdl = dot(normalize(vFaceN), uSunDir);
   vec2 fp = vChar.xy;
   vec2 bu = (fp - vec2(0.0, ${FACE.baseY.toFixed(3)})) / vec2(${FACE.baseW.toFixed(3)}, ${FACE.baseH.toFixed(3)}) * 0.5 + 0.5;
-  vec4 fb = texture2D(uFaceMap, vec2(clamp(bu.x, 0.01, 0.99), clamp(bu.y, 0.02, 0.98) / 3.0));
+  vec4 fb = texture2D(uFaceMap, vec2(clamp(bu.x, 0.01, 0.99), clamp(bu.y, 0.02, 0.98) * ${(2 / FACE_ROWS).toFixed(4)}));
   diffuseColor.rgb = mix(diffuseColor.rgb, fb.rgb, fb.a * fm * step(abs(bu.x - 0.5), 0.5) * step(abs(bu.y - 0.5), 0.5));
   float fsx = fp.x < 0.0 ? -1.0 : 1.0;
   vec2 fe = (vec2(abs(fp.x), fp.y) - uFaceEye.xy) / uFaceEye.zw;
@@ -55,6 +94,12 @@ const FACE_F = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(fwh.rgb, fir.rgb, fir.a), fwh.a * inE);
   diffuseColor.rgb += fir.rgb * (fir.a * fwh.a * inE * uFaceGaze.z);
   diffuseColor.rgb = mix(diffuseColor.rgb, fld.rgb, fld.a * inE);
+  // the brow, its own layer: lifted and tilted by the expression
+  vec2 fbp = vec2(fe.x, fe.y - uFaceBrow.x - uFaceBrow.y);
+  float fbs = sin(uFaceBrow.z), fbc = cos(uFaceBrow.z);
+  fbp = vec2(fbc * fbp.x - fbs * fbp.y, fbs * fbp.x + fbc * fbp.y);
+  vec4 fbr = faceCell(${CELL.brow.toFixed(1)}, fbp * 0.5 + 0.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb, fbr.rgb, fbr.a * fm * step(abs(fbp.x), 1.0) * step(abs(fbp.y), 1.0));
   vec2 fmu = (fp - uFaceMouth.xy) / uFaceMouth.zw;
   vec4 fmo = faceCell(uFaceSt.z, fmu * 0.5 + 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, fmo.rgb, fmo.a * fm * step(abs(fmu.x), 1.0) * step(abs(fmu.y), 1.0));
@@ -78,6 +123,8 @@ export function faceUniforms(map: THREE.Texture | null): FaceUniforms {
     uFaceMouth: { value: new THREE.Vector4(0, FACE.mouthY, FACE.mouthR, FACE.mouthR) },
     uFaceSt: { value: new THREE.Vector4(CELL.open, CELL.wOpen, CELL.mIdle, 0) },
     uFaceGaze: { value: new THREE.Vector3(0, 0, 0) },
+    uFaceBrow: { value: new THREE.Vector3(1.1, 0, 0) },
+    uCostMap: { value: null },
   };
 }
 
@@ -91,7 +138,8 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
     Object.assign(sh.uniforms, face);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${PARS_V}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar;`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar; vTex = aTex;`)
+      .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>\n${FACE_N_V}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${PARS_F}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FACE_F}`)

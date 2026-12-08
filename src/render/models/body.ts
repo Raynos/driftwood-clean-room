@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
 import { pageTier } from '../tier';
 import { charMaterial, faceUniforms, outlineMaterial, type FaceUniforms } from './charMaterial';
-import { FACE, faceAtlas, type FaceLook } from './face';
+import { costumeAtlas, TILE, type CostumeSpec } from './costume';
+import { FACE, browRest, faceAtlas, type FaceLook } from './face';
 import type { FullLook } from './humanoid';
 import { M, Sculpt, cr, lerp, mix, sstep, type Col, type Ring, type Skin } from './sculpt';
 
@@ -86,6 +87,16 @@ export function buildBody(L: FullLook): Body {
 
   const face: FaceLook = L.face;
   const atlas = faceAtlas(face, pageTier().name === 'phone' ? 256 : 512);
+  // the costume's paint: a print for the cloth, a band for hems, the hat's weave, an emblem for the chest
+  const hx = (c: THREE.Color): number => c.getHex();
+  const cloth = L.skirt ?? L.robe ?? L.shirt;
+  const paint: CostumeSpec = {
+    print: L.print ?? null, printA: hx(mix(L.trim, 0xffffff, 0.12)), printB: hx(mix(L.trim, 0xe8402a, 0.6)),
+    band: L.band ?? 'blossom', bandBg: hx(L.skirt != null || L.robe != null ? mix(cloth, 0x1a1030, 0.32) : mix(cloth, L.trim, 0.1)), bandA: L.trim, bandB: L.skirt != null || L.robe != null ? 0x5a9a4a : hx(mix(L.trim, 0xe8402a, 0.5)),
+    weaveA: L.hatColor, weaveB: hx(mix(L.hatColor, 0x7a4a14, 0.5)),
+    emblem: L.emblem ?? null, emblemCol: L.trim,
+  };
+  const cost = costumeAtlas(paint, pageTier().name === 'phone' ? 256 : 512);
 
   const make = (q: number, fine: boolean): THREE.BufferGeometry => {
     const S = new Sculpt(q);
@@ -130,7 +141,14 @@ export function buildBody(L: FullLook): Body {
     ]);
     const beltY = yHip + 0.055;
     const topCol = L.top === 'bare' ? skin : shirt;
-    S.loft(torso.rings, S.n(16, 8), { rows: S.n(13, 7), facet: true, skin: torsoSkin, col: (p) => (p.y > ySh + 0.055 ? skin : p.y > beltY - 0.01 ? (p.y < ySp + 0.06 ? mix(topCol, shirtD, L.top === 'bare' ? 0 : 0.5) : topCol) : pants) });
+    const printOn = L.print != null && L.top !== 'bare', emblemOn = L.emblem != null && L.top !== 'bare';
+    S.loft(torso.rings, S.n(16, 8), { rows: S.n(13, 7), facet: true, skin: torsoSkin,
+      tex: (p, u, _v, out, q) => {
+        if (q.y > ySh + 0.045 || q.y < beltY + 0.01) return;
+        if (emblemOn) { if (q.z > 0) out.set(0.5 + ((u < 0.5 ? u : u - 1) * TAU) / 1.3, (p.y - (ySh - 0.2)) / 0.22, TILE.emblem); }
+        else if (printOn) out.set(u * 6, (ySh - p.y) / 0.16, TILE.print);
+      },
+      col: (p) => (p.y > ySh + 0.055 ? skin : p.y > beltY - 0.01 ? (p.y < ySp + 0.06 ? mix(topCol, shirtD, L.top === 'bare' ? 0 : 0.5) : topCol) : pants) });
     // neck
     S.loft([{ y: yNk + 0.06, rx: b.neckR * 0.96 }, { y: yNk - 0.02, rx: b.neckR }, { y: ySh + 0.05, rx: b.neckR * 1.12 }], S.n(10, 6), { rows: 3, skin: neckSkin, col: (p) => (p.y < yNk - 0.01 ? skinD : skin) });
     // collar and neckline: skin shows inside a trimmed opening
@@ -145,15 +163,6 @@ export function buildBody(L: FullLook): Body {
       // a band round the back of the neck
       S.torus([b.neckR * 1.22, b.neckR * 1.2], [0.012, 0.012], S.n(10, 6), 4, { col: sq ? trim : shirt, skin: SPINE, m: M(0, ySh + 0.062, -0.004, 0.12) });
     }
-    if (L.top === 'blouse' && fine) {
-      // embroidered flowers on the chest: five petals and a heart, a hair above the cloth
-      const fl = (y: number, th: number, r: number): void => {
-        const c = torso.pt(y, th, 0.006), n = V(Math.sin(th), 0.1, Math.cos(th)).normalize(), ax = V(Math.cos(th), 0, -Math.sin(th)), up = V(0, 1, 0);
-        for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3, d = ax.clone().multiplyScalar(Math.cos(a) * r * 0.62).addScaledVector(up, Math.sin(a) * r * 0.62); S.ball([c.x + d.x, c.y + d.y, c.z + d.z], [r * 0.52, r * 0.52, r * 0.2], 4, 2, { col: mix(trim, 0xffffff, 0.15), skin: SPINE, v0: 0, v1: 1, m: new THREE.Matrix4() }); }
-        S.ball([c.x + n.x * 0.003, c.y, c.z + n.z * 0.003], r * 0.26, 4, 2, { col: mix(trim, 0xff6a2a, 0.6), skin: SPINE });
-      };
-      fl(ySh - 0.1, 0.42, 0.034); fl(ySh - 0.13, -0.5, 0.03); fl(ySh - 0.185, -0.05, 0.026);
-    }
 
     // ---- arms: one loft each from the shoulder cap to the wrist
     const [a0, a1, a2] = b.arm;
@@ -162,31 +171,38 @@ export function buildBody(L: FullLook): Body {
       const cx = s * b.shW, sk = armSkin(s);
       const sleeveEnd = sleeves === 'none' ? 9 : longSl ? yWr + 0.03 : sleeves === 'rolled' ? yEl + 0.045 : ySh - b.armU * 0.5;
       const slCol = coat ? L.coat! : robe ? L.robe! : shirt;
+      // shoulder cap, upper arm, the point of the elbow, a forearm that swells and tapers to the wrist
+      const big = L.build === 'broad';
       S.loft([
         { y: ySh + a0 * 0.95, rx: 0.006, cx: cx - s * 0.012 }, { y: ySh + a0 * 0.5, rx: a0 * 0.92, cx }, { y: ySh - 0.03, rx: a0 * 1.06, cx },
-        { y: ySh - b.armU * 0.5, rx: lerp(a0, a1, 0.45) * (L.build === 'broad' ? 1.12 : 1.02), cx }, { y: yEl, rx: a1, cx }, { y: yEl - b.armL * 0.33, rx: a1 * (L.build === 'broad' ? 1.14 : 1.05), cx },
-        { y: yWr + 0.025, rx: a2, cx }, { y: yWr - 0.012, rx: a2 * 0.9, cx },
-      ], S.n(10, 6), { rows: S.n(11, 7), facet: true, skin: sk, col: (p) => (p.y > sleeveEnd ? (p.y < sleeveEnd + 0.03 && longSl ? mix(slCol, 0x000000, 0.15) : slCol) : skin) });
+        { y: ySh - b.armU * 0.5, rx: lerp(a0, a1, 0.4) * (big ? 1.14 : 1.04), cx, cz: 0.004 },
+        { y: yEl + 0.032, rx: a1 * 0.97, cx }, { y: yEl, rx: a1 * 1.05, cx, cz: -0.007 }, { y: yEl - 0.032, rx: a1 * 1.02, cx },
+        { y: yEl - b.armL * 0.4, rx: a1 * (big ? 1.17 : 1.08), cx, cz: 0.003 }, { y: yWr + 0.03, rx: a2 * 0.94, cx }, { y: yWr - 0.004, rx: a2 * 0.78, cx },
+      ], S.n(10, 6), { rows: S.n(13, 8), facet: true, skin: sk, col: (p) => (p.y > sleeveEnd ? (p.y < sleeveEnd + 0.03 && longSl ? mix(slCol, 0x000000, 0.15) : slCol) : skin) });
+      const slTex = printOn && !coat && !robe ? (p: THREE.Vector3, u: number, _v: number, out: THREE.Vector3): void => { out.set(u * 3, (ySh - p.y) / 0.16, TILE.print); } : undefined;
       if (sleeves === 'short' || sleeves === 'rolled') {
         // the sleeve stands a little off the arm and ends in a hem (a trim band, or the roll of a rolled sleeve)
         const y1 = sleeveEnd, roll = sleeves === 'rolled', r1 = lerp(a0, a1, roll ? 0.9 : 0.5) * (roll ? 1.14 : 1.3);
-        S.loft([{ y: ySh + a0 * 1.06, rx: 0.006, cx: cx - s * 0.012 }, { y: ySh + a0 * 0.62, rx: a0 * 1.0, cx: cx - s * 0.006 }, { y: ySh - 0.01, rx: a0 * (roll ? 1.16 : 1.26), cx }, { y: y1 + 0.02, rx: r1, cx }, { y: y1, rx: r1 * 1.02, cx }, { y: y1 + 0.006, rx: r1 * 0.8, cx }], S.n(10, 6), { rows: S.n(6, 4), skin: sk, col: slCol });
+        S.loft([{ y: ySh + a0 * 1.06, rx: 0.006, cx: cx - s * 0.012 }, { y: ySh + a0 * 0.62, rx: a0 * 1.0, cx: cx - s * 0.006 }, { y: ySh - 0.01, rx: a0 * (roll ? 1.16 : 1.26), cx }, { y: y1 + 0.02, rx: r1, cx }, { y: y1, rx: r1 * 1.02, cx }, { y: y1 + 0.006, rx: r1 * 0.8, cx }], S.n(10, 6), { rows: S.n(6, 4), skin: sk, col: slCol, tex: slTex });
+        if (!roll && L.band != null && !coat && !robe) S.loft([{ y: y1 + 0.052, rx: r1 * 1.035 + 0.004, cx }, { y: y1 + 0.012, rx: r1 * 1.02 + 0.004, cx }], S.n(10, 6), { rows: 1, exact: true, skin: sk, col: slCol, tex: (_p, u, v, out) => { out.set(u * 5, 1 - v, TILE.band); } });
         S.torus(r1, roll ? [0.015, 0.022] : [0.008, 0.015], S.n(10, 6), 4, { col: roll ? mix(slCol, 0x000000, 0.14) : trim, skin: sk, m: M(cx, y1 + (roll ? 0.02 : 0.014), 0) });
       } else if (sleeves === 'puff') {
         const y1 = ySh - b.armU * 0.62;
-        S.loft([{ y: ySh + a0 * 1.3, rx: 0.006, cx: cx - s * 0.015 }, { y: ySh + a0 * 1.0, rx: a0 * 1.1, cx: cx - s * 0.008 }, { y: ySh + 0.005, rx: a0 * 1.85, cx: cx + s * 0.012 }, { y: y1 + 0.05, rx: a0 * 1.8, cx: cx + s * 0.01 }, { y: y1 + 0.012, rx: a0 * 1.2, cx }], S.n(10, 6), { rows: S.n(6, 4), skin: sk, col: shirt, wave: (u, v) => 1 + 0.035 * Math.sin(u * TAU * 5) * Math.sin(v * Math.PI) });
+        S.loft([{ y: ySh + a0 * 1.3, rx: 0.006, cx: cx - s * 0.015 }, { y: ySh + a0 * 1.0, rx: a0 * 1.1, cx: cx - s * 0.008 }, { y: ySh + 0.005, rx: a0 * 1.85, cx: cx + s * 0.012 }, { y: y1 + 0.05, rx: a0 * 1.8, cx: cx + s * 0.01 }, { y: y1 + 0.012, rx: a0 * 1.2, cx }], S.n(10, 6), { rows: S.n(6, 4), skin: sk, col: shirt, tex: slTex, wave: (u, v) => 1 + 0.035 * Math.sin(u * TAU * 5) * Math.sin(v * Math.PI) });
         S.torus(a0 * 1.2, [0.014, 0.02], S.n(10, 6), 4, { col: trim, skin: sk, m: M(cx, y1 + 0.005, 0) });
       } else if (longSl && fine) {
         S.torus(a2 * 1.25, [0.012, 0.022], S.n(8, 6), 4, { col: trim, skin: B(s > 0 ? 'foreL' : 'foreR'), m: M(cx, yWr + 0.035, 0) });
       }
       if (L.bracelets != null) S.torus(a2 * 1.22, [0.013, 0.02], S.n(9, 6), 4, { col: (_p, _u, v) => (Math.abs(v - 0.25) < 0.14 ? mix(L.bracelets!, 0xffffff, 0.35) : L.bracelets!), skin: B(s > 0 ? 'foreL' : 'foreR'), m: M(cx, yWr + 0.04, 0) });
-      // ---- the hand: palm, curled fingers, thumb (hand space: the grip runs along +Z through the palm)
+      // ---- the hand, a mitten: the back of the hand runs down from the wrist, turns at the knuckles and curls in
+      // under the grip (which runs along +Z through the palm); the thumb stands apart in front
       const hb = B(s > 0 ? 'handL' : 'handR'), hs = b.hand, hm = M(cx, yWr, 0);
-      S.ball([0, -0.043 * hs, 0.002], [0.027 * hs, 0.047 * hs, 0.04 * hs], S.n(8, 5), S.n(6, 4), { col: (p) => (p.y < -0.06 * hs ? skinD : skin), skin: hb, m: hm });
-      if (fine) {
-        S.tube([V(-s * 0.004, -0.082 * hs, -0.034 * hs), V(-s * 0.012, -0.09 * hs, -0.012 * hs), V(-s * 0.014, -0.09 * hs, 0.012 * hs), V(-s * 0.006, -0.08 * hs, 0.036 * hs)], (t) => 0.0185 * hs * (0.72 + 0.28 * Math.abs(Math.sin(t * Math.PI * 4))) * (t < 0.06 || t > 0.94 ? 0.6 : 1), 6, 12, { col: skin, skin: hb, m: hm, side: V(1, 0, 0) });
-        S.tube([V(-s * 0.008, -0.028 * hs, 0.03 * hs), V(-s * 0.016, -0.052 * hs, 0.048 * hs), V(-s * 0.02, -0.075 * hs, 0.05 * hs)], (t) => 0.0145 * hs * (1 - t * 0.35), 5, 3, { col: skin, skin: hb, m: hm });
-      } else S.ball([-s * 0.01, -0.085 * hs, 0], [0.022 * hs, 0.02 * hs, 0.036 * hs], 5, 3, { col: skin, skin: hb, m: hm });
+      const tip = (t: number, n: number): number => (t > 1 - 0.5 / n ? 0.08 : t > 1 - 1.5 / n ? 0.82 : 1);
+      const hr = S.n(8, 5);
+      S.tube([V(s * 0.003, 0.006, 0), V(s * 0.017 * hs, -0.034 * hs, 0), V(s * 0.021 * hs, -0.07 * hs, 0), V(s * 0.006 * hs, -0.099 * hs, 0), V(-s * 0.015 * hs, -0.088 * hs, 0)],
+        (t) => { const w = hs * (t < 0.15 ? lerp(0.021, 0.034, t / 0.15) : t < 0.62 ? lerp(0.034, 0.041, (t - 0.15) / 0.47) : lerp(0.041, 0.03, (t - 0.62) / 0.38)) * tip(t, hr); return [w, hs * (t < 0.62 ? 0.0175 : lerp(0.0175, 0.014, (t - 0.62) / 0.38)) * tip(t, hr)]; },
+        S.n(8, 5), hr, { col: (_p, _u, v) => (v > 0.7 ? skinD : skin), skin: hb, m: hm, side: V(0, 0, 1) });
+      S.tube([V(s * 0.006, -0.02 * hs, 0.024 * hs), V(-s * 0.001, -0.046 * hs, 0.045 * hs), V(-s * 0.012 * hs, -0.066 * hs, 0.047 * hs), V(-s * 0.02 * hs, -0.078 * hs, 0.036 * hs)], (t) => hs * 0.0145 * (1 - t * 0.25) * tip(t, S.n(5, 4)), S.n(6, 4), S.n(5, 4), { col: skin, skin: hb, m: hm });
     }
 
     // ---- legs
@@ -196,9 +212,10 @@ export function buildBody(L: FullLook): Body {
     for (const s of [1, -1]) {
       const cx = s * b.hipW, sk = legSkin(s), shin = B(s > 0 ? 'shinL' : 'shinR'), foot = B(s > 0 ? 'footL' : 'footR');
       S.loft([
-        { y: yHj + 0.05, rx: l0 * 0.82, cx }, { y: yHj - 0.04, rx: l0, cx }, { y: yKn + b.legU * 0.42, rx: lerp(l0, l1, 0.52), cx }, { y: yKn, rx: l1, cx },
-        { y: yKn - b.legL * 0.32, rx: l1 * 1.06, cx, cz: -0.006 }, { y: yAn + 0.04, rx: l2, cx }, { y: yAn - 0.01, rx: l2 * 0.95, cx },
-      ], S.n(10, 6), { rows: S.n(10, 6), facet: true, skin: sk, col: (p) => (p.y > hemY ? pants : skin) });
+        { y: yHj + 0.05, rx: l0 * 0.84, cx }, { y: yHj - 0.04, rx: l0 * 1.04, cx }, { y: yKn + b.legU * 0.45, rx: lerp(l0, l1, 0.45), cx, cz: 0.004 },
+        { y: yKn + 0.036, rx: l1 * 0.99, cx }, { y: yKn, rx: l1 * 1.06, cx, cz: 0.008 }, { y: yKn - 0.036, rx: l1 * 0.97, cx },
+        { y: yKn - b.legL * 0.38, rx: l1 * 1.1, cx, cz: -0.01 }, { y: yAn + 0.05, rx: l2 * 0.92, cx }, { y: yAn - 0.01, rx: l2 * 0.86, cx },
+      ], S.n(10, 6), { rows: S.n(12, 7), facet: true, skin: sk, col: (p) => (p.y > hemY ? pants : skin) });
       if (legsKind === 'shorts') {
         // the leg of the shorts hangs off the thigh, to a stitched hem
         const r1 = l1 * 1.5;
@@ -227,7 +244,7 @@ export function buildBody(L: FullLook): Body {
       }
     } else if (!robe) {
       S.loft([torso.ring(beltY + 0.032, 0.002), torso.ring(beltY + 0.03, 0.011), torso.ring(beltY - 0.012, 0.011), torso.ring(beltY - 0.014, 0.002)], S.n(16, 8), { exact: true, skin: HIPS, col: L.belt ?? trim });
-      if (fine) { const bp = waistAt(beltY + 0.008, 0, 0.013); S.rbox([bp.x, bp.y, bp.z], [0.03, 0.026, 0.008], 4, 6, 4, { col: mix(L.buckle ?? 0xd9a03a, 0xffffff, 0.2), skin: HIPS }); }
+      if (fine) { const bp = waistAt(beltY + 0.008, 0, 0.013); S.rbox([bp.x, bp.y, bp.z], [0.036, 0.031, 0.009], 4, 6, 4, { col: mix(L.buckle ?? 0xd9a03a, 0xffffff, 0.2), skin: HIPS }); if (q > 0.7) S.rbox([bp.x, bp.y, bp.z + 0.006], [0.02, 0.016, 0.006], 4, 5, 3, { col: mix(L.belt ?? trim, 0x000000, 0.25), skin: HIPS }); }
     }
     if (L.pouch) {
       const pp = waistAt(beltY - 0.05, -0.75, L.skirt != null ? 0.07 : 0.032), pc = L.pouchCol ?? 0x8a5a36;
@@ -243,12 +260,10 @@ export function buildBody(L: FullLook): Body {
       // pleats: every other point of the round stands in, more toward the hem
       const pleat = (u: number, v: number): number => 1 + 0.065 * v * Math.cos(u * TAU * 12);
       S.loft(rings, S.n(12, 8) * 2, { rows: S.n(6, 4), skin: hs, wave: pleat, col: (_p, u, v) => mix(sk, skD, 0.85 * sstep(0.05, 0.6, v) * (0.5 - 0.5 * Math.cos(u * TAU * 12))) });
-      // the hem band: an embroidered run of blossoms between two fine lines
-      if (fine) {
-        const nb = S.n(12, 8) * 2;
-        const bandCol: Col = (_p, u, v) => { const n = Math.floor(u * nb); return v < 0.2 || v > 0.8 ? mix(trim, 0xffffff, 0.2) : n % 2 === 0 ? trim : n % 4 === 1 ? 0x5a8a3a : mix(sk, 0xffffff, 0.12); };
-        S.loft([{ y: hem + 0.1, rx: hw * lerp(1.2, flare, 0.87) + 0.005, rz: hd * lerp(1.3, flare * 1.08, 0.87) + 0.005 }, { y: hem + 0.014, rx: hw * flare + 0.006, rz: hd * flare * 1.08 + 0.006 }], nb, { rows: 2, exact: false, skin: hs, wave: (u) => pleat(u, 0.95), col: bandCol, facet: true });
-      }
+      // the hem band, embroidered (the costume's band tile), and a ruffle standing out under it
+      const nb = S.n(12, 8) * 2, reps = Math.max(6, Math.round(hw * flare * 44));
+      S.loft([{ y: hem + 0.115, rx: hw * lerp(1.2, flare, 0.85) + 0.005, rz: hd * lerp(1.3, flare * 1.08, 0.85) + 0.005 }, { y: hem + 0.012, rx: hw * flare + 0.007, rz: hd * flare * 1.08 + 0.007 }], nb, { rows: 2, exact: false, skin: hs, wave: (u) => pleat(u, 0.95), col: mix(sk, 0x1a1030, 0.32), tex: (_p, u, v, out) => { out.set(u * reps, 1 - v, TILE.band); } });
+      S.loft([{ y: hem + 0.016, rx: hw * flare + 0.004, rz: hd * flare * 1.08 + 0.004 }, { y: hem - 0.012, rx: hw * flare * 1.05, rz: hd * flare * 1.13 }, { y: hem - 0.04, rx: hw * flare * 1.1, rz: hd * flare * 1.19 }], nb, { rows: 2, exact: true, skin: hs, wave: (u, v) => 1 + (0.05 + 0.07 * v) * Math.cos(u * TAU * 12), col: (_p, u, v) => mix(mix(sk, 0xffffff, 0.16), skD, 0.6 * v * (0.5 - 0.5 * Math.cos(u * TAU * 12))) });
       // the inside of the hem, so a low lens does not look through
       S.loft([{ y: hem, rx: hw * flare, rz: hd * flare * 1.08 }, { y: hem + 0.06, rx: hw * 0.5, rz: hd * 0.5 }], S.n(24, 12), { rows: 1, exact: true, skin: hs, wave: (u, v) => pleat(u, 1 - v), col: skD, flip: true });
     }
@@ -264,6 +279,7 @@ export function buildBody(L: FullLook): Body {
       // the lining, seen through the opening and under the hem
       S.loft(rings.map((r) => ({ ...r, rx: r.rx - 0.008, rz: (r.rz ?? r.rx) - 0.008, rb: (r.rb ?? r.rz ?? r.rx) - 0.008 })), S.n(18, 9), { rows: S.n(6, 4), skin: hs, arc: [open, 1 - open], col: ccD, flip: true });
       if (robe) {
+        S.loft([{ y: hem + 0.13, rx: hw * 1.36 + 0.004, rz: hd * 1.43 + 0.004, rb: hd * 1.54 + 0.004 }, { y: hem + 0.02, rx: hw * 1.42 + 0.005, rz: hd * 1.5 + 0.005, rb: hd * 1.6 + 0.005 }], S.n(18, 9), { rows: 1, exact: true, skin: hs, col: ccD, tex: (_p, u, v, out) => { out.set(u * 8, 1 - v, TILE.band); } });
         // a sash of cord and a line of stars down the front
         S.torus([torso.w(beltY) + 0.024, hd + 0.03], [0.011, 0.013], S.n(14, 8), 4, { col: trim, skin: HIPS, m: M(0, beltY + 0.01, 0) });
       } else if (fine) {
@@ -292,15 +308,22 @@ export function buildBody(L: FullLook): Body {
     }
     // ---- pack: a satchel with a flap and a bedroll, straps over the shoulders
     if (L.pack) {
-      const pk = 0x8a5a36, pkD = 0x6a4028, z0 = -(cb + 0.07);
-      S.rbox([0, ySh - 0.14, z0], [0.115, 0.125, 0.07], 3.4, S.n(10, 6), S.n(8, 5), { col: (p) => (p.y > 0.035 ? pkD : pk), skin: SPINE });
-      S.rbox([0, ySh - 0.2, z0 - 0.062], [0.07, 0.045, 0.018], 3, 6, 4, { col: pkD, skin: SPINE });
-      // the bedroll across the top
-      S.loft([{ y: -0.16, rx: 0.01 }, { y: -0.155, rx: 0.056 }, { y: 0.155, rx: 0.056 }, { y: 0.16, rx: 0.01 }], S.n(10, 6), { exact: true, skin: SPINE, col: (p) => (Math.abs(p.y) > 0.15 ? 0xcdb88a : Math.abs(Math.abs(p.y) - 0.09) < 0.02 ? pkD : 0xe8dcc0), m: M(0, ySh + 0.03, z0 + 0.005, 0, 0, Math.PI / 2) });
+      const pk = 0x9a6238, pkD = 0x6e4226, pkL = 0xbe8450, gold = 0xe8c060, z0 = -(cb + 0.078);
+      // the satchel, and its flap over the top and down the back with a paler stitched edge
+      S.rbox([0, ySh - 0.155, z0], [0.118, 0.122, 0.072], 3.4, S.n(10, 6), S.n(8, 5), { col: pk, skin: SPINE });
+      S.rbox([0, ySh - 0.09, z0 - 0.01], [0.125, 0.072, 0.073], 3.2, S.n(10, 6), S.n(6, 4), { facet: true, col: (p) => (p.y < -0.04 ? pkL : pkD), skin: SPINE });
+      // two straps down the flap, each with a buckle (the phone's body keeps the flap and the roll)
+      if (q > 0.7) for (const sx of [1, -1]) {
+        S.rbox([sx * 0.058, ySh - 0.115, z0 - 0.086], [0.014, 0.085, 0.006], 3, 5, 4, { col: pkL, skin: SPINE });
+        S.rbox([sx * 0.058, ySh - 0.175, z0 - 0.09], [0.022, 0.019, 0.008], 4, 5, 3, { col: gold, skin: SPINE });
+      }
+      // the bedroll across the top, tied with two straps, its ends wound
+      S.loft([{ y: -0.226, rx: 0.001 }, { y: -0.22, rx: 0.064 }, { y: 0.22, rx: 0.064 }, { y: 0.226, rx: 0.001 }], S.n(10, 6), { exact: true, facet: true, skin: SPINE, col: (p) => (Math.abs(p.y) > 0.215 ? 0xc8ae7e : 0xeee2c6), m: M(0, ySh + 0.04, z0 + 0.008, 0, 0, Math.PI / 2) });
+      if (q > 0.7) for (const sx of [1, -1]) S.torus(0.066, [0.006, 0.014], S.n(10, 6), 4, { col: pkD, skin: SPINE, m: M(sx * 0.1, ySh + 0.04, z0 + 0.008, 0, 0, Math.PI / 2) });
       if (fine) {
         for (const s of [1, -1]) {
           S.tube([torso.pt(ySh - 0.2, Math.PI - s * 0.55, 0.012), torso.pt(ySh + 0.03, Math.PI - s * 0.75, 0.014), torso.pt(ySh + 0.045, s * 0.75, 0.014), torso.pt(ySh - 0.08, s * 0.72, 0.012), torso.pt(ySh - 0.21, s * 0.95, 0.012)], () => [0.019, 0.007], 4, 8, { col: pkD, skin: SPINE, side: V(1, 0, 0) });
-          const bp = torso.pt(ySh - 0.09, s * 0.72, 0.02); S.rbox([bp.x, bp.y, bp.z], [0.018, 0.016, 0.006], 4, 5, 3, { col: 0xe8c060, skin: SPINE });
+          if (q > 0.7) { const bp = torso.pt(ySh - 0.09, s * 0.72, 0.02); S.rbox([bp.x, bp.y, bp.z], [0.018, 0.016, 0.006], 4, 5, 3, { col: gold, skin: SPINE }); }
         }
       }
     }
@@ -381,7 +404,9 @@ export function buildBody(L: FullLook): Body {
         for (const [az, len, sw, w] of [[-0.5, 0.5, -0.5, 0.3], [-0.12, 0.44, -0.62, 0.3], [0.28, 0.5, 0.55, 0.3], [0.66, 0.5, 0.42, 0.26]] as const) lock(sk(az, 0.95, 1.03), sk(az + sw * 0.55, 0.62, 1.15), sk(az + sw * 1.5, 0.62 - len, 1.1), R * w, R * 0.1, sd(az), hairL);
         for (const s of [1, -1]) lock(sk(s * 1.05, 0.55, 1.05), sk(s * 1.22, 0.0, 1.16), sk(s * 1.08, style === 'long' ? -0.95 : -0.5, 1.1), R * 0.22, R * 0.1, sd(s * 1.1), hair);
         if (style === 'bun') {
-          const by = L.bunY ?? -0.1, bz = by > 0.3 ? -0.62 : -0.98, br = R * 0.44;
+          const by = L.bunY ?? -0.1, bz = by > 0.3 ? -0.66 : -1.02, br = R * 0.52;
+          // hair drawn back over the skull gives the head its depth
+          S.ball([0, yHd + R * 0.1, -R * 0.4], [R * 0.99, R * 0.86, R * 0.74], S.n(12, 7), S.n(7, 4), { col: hairCol, skin: HEAD, hair: true, face: hairPlane });
           S.ball([0, yHd + R * by, R * bz], [br, br * 0.9, br * 0.86], S.n(12, 7), S.n(8, 5), { col: (p) => mix(hair, hairD, 0.5 + 0.5 * Math.sin((p.y - yHd) / br * 9 + p.x / br * 4)), skin: HEAD });
           S.torus(br * 0.62, [br * 0.16, br * 0.14], S.n(10, 6), 4, { col: L.hairband ?? trim, skin: HEAD, m: M(0, yHd + R * by + br * 0.1, R * bz + br * 0.62, Math.PI / 2 - 0.2) });
         } else {
@@ -414,9 +439,9 @@ export function buildBody(L: FullLook): Body {
         ? [{ y: y0 + R * 0.62, rx: 0.01 }, { y: y0 + R * 0.6, rx: R * 0.66 }, { y: y0 + R * 0.12, rx: R * 0.8 }, { y: y0 + R * 0.06, rx: R * 0.86 }, { y: y0, rx: rr }]
         : [{ y: y0 + R * 0.86, rx: 0.01 }, { y: y0 + R * 0.6, rx: R * 0.52 }, { y: y0 + R * 0.3, rx: R * 1.14 }, { y: y0, rx: rr }];
       const nr = flat ? rings.length - 1 : fine ? S.n(6, 4) : 3, ns = S.n(22, 16);
-      S.loft(rings, ns, { exact: flat, rows: nr, facet: fine, skin: HEAD, m: hm, col: (_p, u, v) => { const i = Math.floor(u * ns), j = Math.floor(v * nr); return (i + j) % 2 ? hc : (i * 3 + j) % 5 === 0 ? straw3 : straw2; } });
+      S.loft(rings, ns, { exact: flat, rows: nr, skin: HEAD, m: hm, col: mix(hc, straw3, 0.3), tex: (_p, u, v, out) => { out.set(u * 9, v * (flat ? 3 : 3.5), TILE.weave); } });
       S.loft([{ y: y0, rx: rr }, { y: y0 + R * 0.02, rx: rr * 0.985 }, { y: y0 + (flat ? R * 0.05 : R * 0.27), rx: R * (flat ? 0.86 : 1.1) }, { y: y0 + R * (flat ? 0.3 : 0.5), rx: R * 0.5 }], S.n(22, 16), { exact: true, skin: HEAD, m: hm, col: (_p, _u, v) => (v < 0.3 ? mix(hc, 0x6a4a1a, 0.35) : mix(hc, 0x5a3a1a, 0.55)), flip: true });
-      S.torus(rr, [0.011, 0.011], S.n(22, 16), 4, { col: straw2, skin: HEAD, m: tilt(-0.06).multiply(M(0, y0, 0)) });
+      S.torus(rr, [0.02, 0.016], S.n(22, 16), S.n(5, 4), { col: mix(hc, straw2, 0.35), tex: (_p, u, v, out) => { out.set(u * 30, v * 2, TILE.weave); }, skin: HEAD, m: tilt(-0.06).multiply(M(0, y0, 0)) });
       if (flat) S.loft([{ y: y0 + R * 0.24, rx: R * 0.79 }, { y: y0 + R * 0.1, rx: R * 0.83 }], S.n(14, 8), { exact: true, skin: HEAD, m: hm, col: L.hatBand ?? trim });
     } else if (hat === 'bandana') {
       // tied round the brow: a band with a knot and two tails at the back
@@ -472,8 +497,10 @@ export function buildBody(L: FullLook): Body {
   fu.uFaceMouth.value.set(0, FACE.mouthY, FACE.mouthR, FACE.mouthR);
   fu.uFaceSt.value.w = L.eyepatch ? 1 : 0;
   fu.uFaceGaze.value.z = face.glow != null ? 0.45 : 0;
+  fu.uFaceBrow.value.x = browRest(face);
+  fu.uCostMap.value = cost;
   // each body owns its face state; the atlas and the program are shared
-  const cloneFace = (): FaceUniforms => ({ uFaceMap: fu.uFaceMap, uFaceEye: { value: fu.uFaceEye.value.clone() }, uFaceMouth: { value: fu.uFaceMouth.value.clone() }, uFaceSt: { value: fu.uFaceSt.value.clone() }, uFaceGaze: { value: fu.uFaceGaze.value.clone() } });
+  const cloneFace = (): FaceUniforms => ({ uFaceMap: fu.uFaceMap, uFaceEye: { value: fu.uFaceEye.value.clone() }, uFaceMouth: { value: fu.uFaceMouth.value.clone() }, uFaceSt: { value: fu.uFaceSt.value.clone() }, uFaceGaze: { value: fu.uFaceGaze.value.clone() }, uFaceBrow: { value: fu.uFaceBrow.value.clone() }, uCostMap: fu.uCostMap });
   const rig = rb.skinned(near, {
     material: () => { const f = cloneFace(); const m = charMaterial(f); m.userData.face = f; return m; },
     far, farAt: 25, outline: outlineMaterial(), outlineTo: 16, hull,

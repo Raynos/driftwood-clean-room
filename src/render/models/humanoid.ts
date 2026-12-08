@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import type { Rig } from '../rig';
 import { LOOK_NEW } from '../look';
-import { buildBody, type Body, type BuildName } from './body';
+import { buildBody, type Body, type Build, type BuildName } from './body';
+import type { BandName, EmblemName, PrintName } from './costume';
 import type { FaceUniforms } from './charMaterial';
 import { CELL, type FaceLook } from './face';
 import { buildRigV1 } from './humanoidV1';
@@ -52,6 +53,8 @@ export interface HumanLook {
   hairline?: number; hairSpike?: number; hairLen?: number; bunY?: number; beardLen?: number;
   hatShape?: 'cone' | 'flat'; hatBand?: number; feather?: number;
   headSkin?: number;
+  /** costume paint (costume.ts): a print over the top's cloth, the band round a hem, an emblem on the chest */
+  print?: PrintName | null; band?: BandName; emblem?: EmblemName | null;
   /** the painted face; what is left out follows the build, the hair and the seed */
   face?: Partial<FaceLook>;
   /** how the face rests and whether it warms to the player */
@@ -60,7 +63,7 @@ export interface HumanLook {
   gaze?: boolean;
 }
 
-type Opt = 'scarf' | 'beard' | 'coat' | 'skirt' | 'glowEyes' | 'robe' | 'apron' | 'sash' | 'bracelets' | 'earrings' | 'hairband' | 'belt' | 'buckle' | 'bootH' | 'skirtLen' | 'skirtFlare'
+type Opt = 'print' | 'band' | 'emblem' | 'scarf' | 'beard' | 'coat' | 'skirt' | 'glowEyes' | 'robe' | 'apron' | 'sash' | 'bracelets' | 'earrings' | 'hairband' | 'belt' | 'buckle' | 'bootH' | 'skirtLen' | 'skirtFlare'
   | 'hairline' | 'hairSpike' | 'hairLen' | 'bunY' | 'beardLen' | 'hatShape' | 'hatBand' | 'feather' | 'headSkin' | 'pouchCol' | 'belly' | 'face';
 /** a look with its defaults settled */
 export type FullLook = Required<Omit<HumanLook, Opt>> & Pick<HumanLook, Exclude<Opt, 'face'>> & { face: FaceLook };
@@ -347,6 +350,10 @@ export function fullLook(look: HumanLook): FullLook {
 const rigCache = new Map<string, Rig>();
 const bodyCache = new Map<string, Body>();
 const _v = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const TAU2 = Math.PI * 2;
+const frac = (x: number): number => x - Math.floor(x);
+const _fl = { z: 0, y: 0, toe: 0, down: false }, _fr = { z: 0, y: 0, toe: 0, down: false };
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
 const OPEN_LID = CELL.open, STERN_LID = CELL.stern;
 
@@ -377,6 +384,8 @@ export class Humanoid {
   private tailV = 0; private tailA = 0; private lastX = 0; private lastZ = 0; private first = true;
   /** the hips' height (0.74 on the first body; each build has its own) and its share of that */
   private hipH = 0.74; private hk = 1;
+  private build: Build | null = null; private plantW = 0; private skirted = false;
+  private browL = 0; private browT = 0;
   // the painted face and the gaze (the remastered body only)
   private face: FaceUniforms | null = null;
   private mood: FullLook['mood'] = 'plain'; private gazeOn = false;
@@ -394,6 +403,7 @@ export class Humanoid {
       this.face = this.rig.material.userData.face as FaceUniforms;
       this.mood = L.mood; this.gazeOn = L.gaze;
       const b = body.build;
+      this.build = b; this.skirted = L.skirt != null || L.robe != null;
       this.hipH = b.hipH; this.hk = b.hipH / 0.74; this.neck = b.neck; this.headY = b.headY;
       this.back.position.set(0, b.shY - 0.08, -(b.chest[2] + 0.05)); this.hip.position.set(b.hips[0] + 0.03, 0.02, 0);
       // where the lens is, for the gaze: told by the body's own draw
@@ -476,6 +486,10 @@ export class Humanoid {
     B.legL.rotation.set(-p[C.lLf], 0, p[C.lLs], 'ZXY'); B.legR.rotation.set(-p[C.lRf], 0, -p[C.lRs], 'ZXY');
     B.shinL.rotation.x = p[C.kL]; B.shinR.rotation.x = p[C.kR];
     B.footL.rotation.x = p[C.fL] - p[C.kL] * 0.25; B.footR.rotation.x = p[C.fR] - p[C.kR] * 0.25;
+    // planted feet, in a run on the remastered body
+    const plant = this.build != null && (this.move === 'run' || this.move === 'sprint') && !(this.atkName && this.atkLegs && a.speed <= 1.5);
+    this.plantW += ((plant ? 1 : 0) - this.plantW) * Math.min(1, dt * (plant ? 12 : 16));
+    if (this.plantW > 0.01 && this.build) this.plantLegs(p, this.plantW, sq);
 
     // blink
     this.nextBlink -= dt;
@@ -495,6 +509,55 @@ export class Humanoid {
     this.stride = a.phase;
 
     this.rig.update(dt);
+  }
+
+  /**
+   * Planted feet (bible 8.2): in a run each foot holds its place on the ground while the body passes over it, then
+   * swings through to the next. The step is as long as this build's legs reach, so the share of the stride a foot is
+   * down (the duty) falls as the speed rises: a walk has both feet down at times, a run flies between steps. The legs
+   * are solved in closed form (two bones, the law of cosines) in the hips' own frame, so the lean, the twist and the
+   * bob of the hips move the knees and never the planted foot.
+   */
+  private plantLegs(p: Pose, w: number, sq: number): void {
+    const a = this.params, B = this.rig.bones, b = this.build!, hk = this.hk;
+    const sprint = this.move === 'sprint';
+    const strideLen = (sprint ? 3.4 : 2.5) * hk;
+    const D = (strideLen * a.speed) / Math.max(a.speed, 3) / (this.root.scale.x || 1); // the ground covered in one cycle, in the body's own units
+    const L = b.legU + b.legL, fast = sat((a.speed - 1.5) / 2.5);
+    const drop = (sprint ? 0.12 : 0.05 + 0.05 * fast) * hk;
+    // (under a skirt or a robe the steps are shorter and lower, so no knee comes through the cloth)
+    const zmax = Math.sqrt(Math.max(0, (0.965 * L) ** 2 - (L - drop) ** 2)) * (this.skirted ? 0.72 : 1), liftK = this.skirted ? 0.5 : 1;
+    const duty = D > 0.05 ? clamp((2 * zmax) / D, 0.1, 0.62) : 0.62, S = D * duty;
+    const uL = frac(a.phase / TAU2 - 0.25 + duty * 0.3), uR = frac(uL + 0.5);
+    // each foot, where the root sees it: z along the run, y over the ground, the toe's droop
+    const foot = (u: number, o: { z: number; y: number; toe: number; down: boolean }): void => {
+      if (u < duty) { o.z = S * 0.5 - D * u; o.y = 0; o.toe = 0; o.down = true; return; }
+      const t = (u - duty) / (1 - duty), ws = t * t * (3 - 2 * t);
+      o.z = S * 0.5 - D * u + D * ws;
+      o.y = hk * liftK * (0.07 + 0.17 * fast + (sprint ? 0.05 : 0)) * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.9);
+      o.toe = 0.75 * fast * Math.sin(Math.PI * Math.min(1, t * 1.7)) - 0.22 * sat((t - 0.72) / 0.28);
+      o.down = false;
+    };
+    foot(uL, _fl); foot(uR, _fr);
+    // the hips: low through each step, up in the flight between; never higher than the planted leg can reach
+    let hy = -drop - 0.02 * hk + 0.05 * hk * fast * (0.5 - 0.5 * Math.cos(2 * TAU2 * (uL - duty * 0.5)));
+    for (const f of [_fl, _fr]) if (f.down) hy = Math.min(hy, Math.sqrt(Math.max(0.01, (0.965 * L) ** 2 - f.z * f.z)) - L);
+    B.hips.position.y += (hy - sq * 0.25 * hk - B.hips.position.y) * w;
+    B.body.updateMatrix(); B.hips.updateMatrix();
+    _m.multiplyMatrices(B.body.matrix, B.hips.matrix).invert();
+    const pitch = p[C.bodyP] + p[C.hipP];
+    const leg = (side: number, f: typeof _fl, legB: THREE.Bone, shinB: THREE.Bone, footB: THREE.Bone): void => {
+      _v.set(side * b.hipW * 0.82, 0.07 + f.y, f.z + 0.015).applyMatrix4(_m);
+      _v.x -= side * b.hipW; _v.y += 0.04;
+      const spread = Math.atan2(_v.x, -_v.y), down = Math.hypot(_v.x, _v.y), fwd = _v.z;
+      const d = clamp(Math.hypot(down, fwd), Math.abs(b.legU - b.legL) + 0.02, L * 0.998);
+      const knee = Math.PI - Math.acos(clamp((b.legU * b.legU + b.legL * b.legL - d * d) / (2 * b.legU * b.legL), -1, 1));
+      const thigh = Math.atan2(fwd, down) + Math.acos(clamp((b.legU * b.legU + d * d - b.legL * b.legL) / (2 * b.legU * d), -1, 1));
+      legB.rotation.x += (-thigh - legB.rotation.x) * w; legB.rotation.z += (spread - legB.rotation.z) * w;
+      shinB.rotation.x += (knee - shinB.rotation.x) * w;
+      footB.rotation.x += (thigh - knee - pitch + f.toe - footB.rotation.x) * w;
+    };
+    leg(1, _fl, B.legL, B.shinL, B.footL); leg(-1, _fr, B.legR, B.shinR, B.footR);
   }
 
   /** The face for this frame (lids, whites, mouth) and the gaze: the head takes most of a look, the eyes the rest (bible 8.1). */
@@ -526,28 +589,36 @@ export class Humanoid {
 
     // the expression: asked for, or read from what the body is doing
     const hostile = this.mood === 'hostile', rest = hostile || this.mood === 'stern' ? STERN_LID : OPEN_LID;
-    let lid: number = rest, wh: number = CELL.wOpen, mo: number = CELL.mIdle;
+    const warm = this.mood === 'warm';
+    let lid: number = rest, wh: number = CELL.wOpen, mo: number = warm ? CELL.mSmile : CELL.mIdle;
+    // the brow: lift (cell units) and tilt (+ = the inner end up, a worried brow; - = a frown)
+    let bl = 0, bt = hostile ? -0.2 : this.mood === 'stern' ? -0.1 : 0;
     const e = this.expression ?? (m === 'dead' ? 'blink' : m === 'talk' ? 'talk' : null);
-    if (e === 'blink') { lid = CELL.closed; wh = CELL.blank; }
+    if (e === 'blink') { lid = CELL.closed; wh = CELL.blank; bl = -0.05; }
     else if (e === 'talk') {
       // syllables: a mouth shape every ninth of a second, by a fixed shuffle
       const s = Math.floor(a.time * 9), h = ((s * 2654435761) >>> 0) % 7;
-      mo = h < 2 ? CELL.mTalkB : h < 5 ? CELL.mTalkA : CELL.mIdle;
-    } else if (e === 'smile') mo = CELL.mSmile;
-    else if (e === 'surprise') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; }
+      mo = h < 2 ? CELL.mTalkB : h < 5 ? CELL.mTalkA : warm ? CELL.mSmile : CELL.mIdle;
+      bl = 0.03 + (h < 2 ? 0.07 : h < 5 ? 0.03 : 0) + (warm ? 0.03 : 0);
+    } else if (e === 'smile') { mo = CELL.mGrin; bl = 0.1; bt = Math.max(bt, 0.06); }
+    else if (e === 'surprise') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; bl = 0.24; bt = 0.1; }
     else if (e === null) {
-      if (m === 'hurt' || m === 'stagger') { lid = CELL.closed; wh = CELL.blank; mo = CELL.mO; }
-      else if (m === 'cheer') { lid = CELL.happy; wh = CELL.blank; mo = CELL.mTalkB; }
-      else if (this.atkName) { lid = STERN_LID; mo = this.atkPhase === 1 ? CELL.mTalkA : CELL.mIdle; }
-      else if (this.mood === 'warm' && near && this.attend > 0.5) mo = CELL.mSmile;
-      else if (m === 'jump' || m === 'doubleJump' || m === 'updraft' || m === 'zip') mo = CELL.mTalkA;
-      else if (m === 'fall') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; }
+      if (m === 'hurt' || m === 'stagger') { lid = CELL.closed; wh = CELL.blank; mo = CELL.mO; bl = 0.06; bt = 0.34; }
+      else if (m === 'cheer') { lid = CELL.happy; wh = CELL.blank; mo = CELL.mGrin; bl = 0.14; }
+      else if (this.atkName) { lid = STERN_LID; mo = this.atkPhase === 1 ? CELL.mTalkA : CELL.mIdle; bl = -0.06; bt = -0.26; }
+      else if (warm && near && this.attend > 0.5) { mo = CELL.mGrin; bl = 0.09; }
+      else if (m === 'jump' || m === 'doubleJump' || m === 'updraft' || m === 'zip') { mo = CELL.mTalkA; bl = 0.1; }
+      else if (m === 'fall') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; bl = 0.22; bt = 0.12; }
+      else if (m === 'sprint') { bl = -0.04; bt = -0.14; }
     }
     if (this.nextBlink < 0 && (lid === OPEN_LID || lid === STERN_LID || lid === CELL.wide)) {
       const t = -this.nextBlink, shut = t > 0.04 && t < 0.11;
       lid = shut ? CELL.closed : CELL.half; wh = shut ? CELL.blank : CELL.wHalf;
     }
     f.uFaceSt.value.x = lid; f.uFaceSt.value.y = wh; f.uFaceSt.value.z = mo;
+    const kb = Math.min(1, dt * 16);
+    this.browL += (bl - this.browL) * kb; this.browT += (bt - this.browT) * kb;
+    f.uFaceBrow.value.y = this.browL; f.uFaceBrow.value.z = this.browT;
   }
 
   /** Footfall phase 0..1 (two steps per cycle) for dust and sound. */

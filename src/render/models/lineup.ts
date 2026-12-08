@@ -8,13 +8,13 @@ import * as THREE from 'three';
 import { BOSSES, ROSTER } from '../../data/roster';
 import { U, toonMaterial } from '../toon';
 import { makeCreature, type Creature, type CreatureInput } from './creatures';
-import { Humanoid, type MoveAnim } from './humanoid';
+import { Humanoid, type Expression, type MoveAnim } from './humanoid';
 import { HERO_LOOK, HUMAN_LOOKS, type HumanDef } from './looks';
 import { weaponModel } from './weapons';
 
 /** the named folk of the isles (quests' `look`), Nana Koa first */
 export const NPC_LOOKS = ['nana', 'pip', 'fitch', 'odessa', 'tully', 'wren', 'gus', 'lumen', 'mote', 'brakka', 'glimmer_a', 'glimmer_b', 'glimmer_c',
-  'pirate_a', 'pirate_b', 'pirate_c', 'villager_a', 'villager_b', 'villager_c', 'villager_d'];
+  'pirate_a', 'pirate_b', 'pirate_c', 'villager_a', 'villager_b', 'villager_c', 'villager_d', 'villager_e', 'villager_f'];
 const FOE_LOOKS = ['deckhand', 'ghost', 'cutthroat', 'gunner', 'corsair', 'golem', 'marine', 'sentinel'];
 const BOSS_HUMANS = ['captain', 'admiral'];
 
@@ -78,6 +78,8 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 200);
   // one fixed light: a morning sun from the front left, the sky's fill, a warm bounce
   U.uSunDir.value.set(0.42, 0.72, 0.56).normalize();
+  // ?sun=x,y,z: another sun, to see a model lit from the side or from behind
+  if (q.has('sun')) { const [sx, sy, sz] = q.get('sun')!.split(',').map(Number); U.uSunDir.value.set(sx, sy, sz).normalize(); }
   U.uSunColor.value.setRGB(1.0, 0.95, 0.86);
   U.uAmbSky.value.setRGB(0.42, 0.55, 0.9);
   U.uAmbGround.value.setRGB(0.55, 0.45, 0.4);
@@ -140,6 +142,13 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       h.params.speed = speed; h.setMove(move, 0.001);
       const n = Math.max(1, Math.round(secs * 60));
       for (let i = 0; i < n; i++) { h.update(1 / 60); if (i % 6 === 0) draw(); }
+      draw(); return true;
+    },
+    /** hold a face (idle, talk, smile, surprise, blink), for expression strips */
+    expr(e: string) {
+      const h = stand?.human; if (!h) return false;
+      h.setExpression(e === 'idle' ? null : (e as Expression));
+      for (let i = 0; i < 24; i++) { h.update(1 / 60); if (i % 6 === 0) draw(); }
       draw(); return true;
     },
     step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) stand?.tick(dt); draw(); },

@@ -8,7 +8,7 @@ const GL = 0x7fd8e8; // Glimmerfolk skin: sea-glass blue
 
 export const HERO_LOOK: HumanLook = {
   scarf: 0xe8483a, pack: true, build: 'teen', hairStyle: 'spiky', hair: 0x8a4a26, skin: 0xefb688, pouch: true, bracelets: 0xe0a83a, belt: 0xd9a03a, buckle: 0xf0c860,
-  face: { eye: 'round', iris: 0x7a4420, brow: 'thick', browCol: 0x5a2e18, blush: 0.75, eyeScale: 1.1 }, gaze: false,
+  face: { eye: 'round', iris: 0x7a4420, brow: 'thick', browCol: 0x5a2e18, blush: 0.75, eyeScale: 1.1 }, gaze: false, mood: 'warm', emblem: 'filigree', band: 'zigzag', shirt: 0xf6ead2,
 };
 
 export const HUMAN_LOOKS: Record<string, HumanDef> = {
@@ -27,7 +27,7 @@ export const HUMAN_LOOKS: Record<string, HumanDef> = {
   nana: {
     look: {
       skin: 0xc07f4e, hair: 0xf2f0f4, shirt: 0xf07a2a, pants: 0x8a5a3a, boots: 0x7a4a2c, trim: 0xffd24a, hairStyle: 'bun', hat: 'straw', hatColor: 0xecc878, skirt: 0x8a2850, seed: 20,
-      build: 'elder', belly: 0.2, top: 'blouse', sleeves: 'puff', sash: 0xf5bd32, pouch: true, bracelets: 0xf0b83a, earrings: 0xf0b83a, skirtLen: 0.1, skirtFlare: 1.72, bunY: -0.12, hairline: 0.3,
+      build: 'elder', belly: 0.2, top: 'blouse', sleeves: 'puff', sash: 0xf5bd32, pouch: true, bracelets: 0xf0b83a, earrings: 0xf0b83a, skirtLen: 0.1, skirtFlare: 1.72, bunY: -0.12, hairline: 0.3, print: 'hibiscus', band: 'blossom',
       face: { eye: 'soft', iris: 0x9a561c, lash: 0.7, brow: 'soft', browCol: 0xd8d4dc, age: 2, blush: 0.85, eyeScale: 0.96 }, mood: 'warm',
     },
     scale: 0.92,
@@ -51,4 +51,7 @@ export const HUMAN_LOOKS: Record<string, HumanDef> = {
   villager_b: { look: { skin: 0x8a5a3a, hair: 0x1a1a22, shirt: 0xffe07a, pants: 0x3a7a6a, boots: 0x4a3a2a, trim: 0xff8a5a, hairStyle: 'tousled', hat: 'straw', hatColor: 0xe8d088, pack: true, seed: 37, build: 'slim', legs: 'trousers', hatShape: 'flat', hatBand: 0xff8a5a, belt: 0x4a3a2a, face: { eye: 'round', iris: 0x8a5a1e, brow: 'soft', blush: 0.4 }, mood: 'warm' } },
   villager_c: { look: { skin: 0xf2c49a, hair: 0xb8b8c0, shirt: 0x6a9ac8, pants: 0x4a4a5a, boots: 0x2a2a2a, trim: 0xd9a03a, hairStyle: 'bald', beard: 0xb8b8c0, bulk: 1.2, seed: 38, build: 'broad', sleeves: 'rolled', legs: 'trousers', belt: 0xb8862a, beardLen: 0.2, face: { eye: 'narrow', iris: 0x4a6a8a, brow: 'thick', browCol: 0x8a8a92, age: 1, blush: 0.4 } } },
   villager_d: { look: { skin: 0xd9a878, hair: 0xc23a2a, shirt: 0x8ad88a, pants: 0x6a5a3a, boots: 0x5a3a2a, trim: 0xffffff, hairStyle: 'long', scarf: 0x5fc8e8, seed: 39, build: 'slim', legs: 'trousers', pouch: true, hairLen: 0.24, belt: 0x5a3a2a, face: { eye: 'sharp', iris: 0x3a8a5a, lash: 0.75, brow: 'arched', freckles: true, blush: 0.6 }, mood: 'warm' }, scale: 0.97 },
+  // Hollis the net-mender and Teo the young diver, who shared Marisol's and Quill's looks
+  villager_e: { look: { skin: 0xc98e62, hair: 0xd8d2c8, shirt: 0x5a9aa8, pants: 0x4a5a6a, boots: 0x5a4030, trim: 0xf0e2b0, hairStyle: 'bun', skirt: 0x3a6a82, seed: 41, build: 'elder', belly: 0.12, top: 'blouse', sleeves: 'rolled', apron: 0xe8dcc0, legs: 'trousers', skirtLen: 0.08, skirtFlare: 1.6, bunY: 0.3, hat: 'bandana', hatColor: 0xe8a23a, band: 'waves', print: 'stripes', face: { eye: 'droop', iris: 0x4a6a7a, brow: 'soft', browCol: 0xb8b0a8, age: 2, blush: 0.5 }, mood: 'warm' }, scale: 0.93 },
+  villager_f: { look: { skin: 0xb87a4e, hair: 0x2a1e1a, shirt: 0xf2e6c8, pants: 0x2a8a9a, boots: 0x5a3a2a, trim: 0xff8a3a, hairStyle: 'tuft', seed: 42, build: 'child', top: 'shirt', sleeves: 'none', legs: 'shorts', barefoot: true, bracelets: 0xff8a3a, sash: 0xff8a3a, emblem: 'star', hairband: 0x5fc8e8, face: { eye: 'round', iris: 0x5a3a1e, brow: 'thick', blush: 0.8, freckles: true }, mood: 'warm' }, scale: 0.8 },
 };

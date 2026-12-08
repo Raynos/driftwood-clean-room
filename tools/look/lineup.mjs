@@ -5,7 +5,7 @@
 // docs/look/assets/<stage>/<set>/<name>-<view>.jpg.
 //
 //   node tools/look/lineup.mjs --set npcs [--stage now] [--only nana,pip] [--views front,tq,back,face]
-//                              [--url http://localhost:5397/] [--tier phone] [--size 720x900] [--turntable] [--stats out.json]
+//                              [--url http://localhost:5397/] [--tier phone] [--sun x,y,z] [--expr smile] [--size 720x900] [--turntable] [--stats out.json]
 //                              [--pose talk --t 0.6] [--look old]
 //
 // Serve the game first (`DW_PORT=5397 npx vite`). `--turntable` adds the left and right sides
@@ -45,7 +45,7 @@ const run = (js) => {
 
 mkdirSync(out, { recursive: true });
 ab('set', 'viewport', W, H, '1');
-ab('open', `${base}?lineup=${set}&still${opt('look') ? '&look=' + opt('look') : ''}${opt('tier') ? '&tier=' + opt('tier') : ''}`);
+ab('open', `${base}?lineup=${set}&still${opt('look') ? '&look=' + opt('look') : ''}${opt('tier') ? '&tier=' + opt('tier') : ''}${opt('sun') ? '&sun=' + opt('sun') : ''}`);
 ab('set', 'viewport', W, H, '1');
 ab('wait', '--fn', 'window.__lineup && window.__lineup.ready');
 let names = run('JSON.stringify(__lineup.names)');
@@ -55,6 +55,7 @@ const shoot = (name) => {
   const ok = run(`JSON.stringify(__lineup.show(${JSON.stringify(name)}))`);
   if (ok !== true) { console.error('no model', name); return; }
   if (opt('pose')) run(`JSON.stringify(__lineup.pose(${JSON.stringify(opt('pose'))}, ${Number(opt('t', 0.4))}, ${Number(opt('speed', 0))}))`);
+  if (opt('expr')) run(`JSON.stringify(__lineup.expr(${JSON.stringify(opt('expr'))}))`);
   stats[name] = run('JSON.stringify(__lineup.stats())');
   const human = run('JSON.stringify(!!__lineup.stand().human)') === true;
   for (const v of views) {
