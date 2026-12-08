@@ -93,8 +93,10 @@ export function fish(lookKey: string, rare: boolean): Creature {
   const my = L.mouthY * L.tall, puffer = kind === 'puffer';
   /** the belly line, cut away to the roof of the mouth between the snout and the hinge */
   const DN = (s: number): number => (puffer ? DN0(s) : lerp(DN0(s), Math.max(my, 0.004), sstep(L.snout - 0.03, L.snout + 0.015, s) * (1 - sstep(L.hinge - 0.02, L.hinge + 0.06, s))));
-  const J0 = -headLen * 0.25, sFin = 0.3, zJaw = zAt(L.hinge + 0.03);
+  const J0 = -headLen * 0.25, sFin = 0.3, zJaw = zAt(L.hinge + 0.03), VAULT = 0.42;
   const warden = kind === 'warden', lev = kind === 'leviathan';
+  /** how far Old Hunger's nose and upper lip are drawn up over its maw, at s */
+  const noseUp = (s: number): number => (lev ? L.tall * 0.14 * (1 - sstep(0, 0.08, s)) : 0);
   const pec = L.tall * (kind === 'shark' ? 0.95 : kind === 'leafy' ? 0.7 : kind === 'eel' ? 0.5 : puffer ? 0.36 : warden ? 0.95 : lev ? 0.72 : 0.62);
   const tailLen = kind === 'shark' ? L.tall : kind === 'leafy' ? L.len * 0.5 : kind === 'eel' ? L.tall * 1.5 : puffer ? L.tall * 0.36 : warden ? L.tall * 1.05 : lev ? L.tall * 1.2 : L.tall * 0.8;
   const key = `fish:${lookKey}:${rare}`;
@@ -169,15 +171,40 @@ export function fish(lookKey: string, rare: boolean): Creature {
       const rings = Array.from({ length: rows + 1 }, (_, i) => { const s = Math.pow(i / rows, 1.25); return { y: zAt(s), rx: HW(s), rz: DN(s), rb: UP(s) }; });
       // laid along y and turned to lie along z: a ring's front is the belly, its back the back
       const along = M(0, 0, 0, Math.PI / 2, 0, 0);
-      S.loft(rings, S.n(22, 10), { exact: true, col: (p) => bodyCol(p.x, -p.z, p.y), skin: spine, m: along });
+      if (!lev) S.loft(rings, S.n(22, 10), { exact: true, col: (p) => bodyCol(p.x, -p.z, p.y), skin: spine, m: along });
+      else {
+        // (Old Hunger's maw is a deep arched cavity: the roof of its mouth is vaulted up into its head, an arch from one
+        // corner of its lips to the other, so the upper lip stands high over the jaw and its palate shows, ridged, darkening
+        // back to the throat; the vault comes down to the jaw again at the hinge)
+        const at = (k: 'y' | 'rx' | 'rz' | 'rb', v: number): number => { const x = v * rows, i = Math.min(rows - 1, Math.floor(x)); return lerp(rings[i][k], rings[i + 1][k], x - i); };
+        const roof = (u: number, v: number): number => {
+          const s = Math.pow(v, 1.25), x = Math.sin(u * TAU) * at('rx', v), ax = sat(1 - Math.pow(x / (HW(s) * 0.8), 2));
+          return Math.cos(u * TAU) < 0 ? 0 : (1 - sstep(L.hinge - 0.14, L.hinge + 0.02, s)) * Math.pow(ax, 0.55) * UP(s) * VAULT;
+        };
+        // (its nose is drawn up to the top of the arch, so the upper lip stands over the maw as an arch seen head-on, and
+        // the corners of its lips rise toward the nose: the front of the mouth gapes open from the side too)
+        const yOf = (u: number, v: number): number => {
+          const c = Math.cos(u * TAU), cy = noseUp(Math.pow(v, 1.25));
+          return c < 0 ? cy - c * (Math.max(at('rb', v), cy) - cy) : Math.max(cy - c * at('rz', v), roof(u, v));
+        };
+        S.grid(rows, S.n(22, 10), (u, v, out) => { out.set(Math.sin(u * TAU) * at('rx', v), at('y', v), -yOf(u, v)); }, {
+          skin: spine, m: along,
+          col: (p, u, v) => {
+            const s = Math.pow(v, 1.25);
+            if (Math.cos(u * TAU) < 0 || Math.max(roof(u, v), noseUp(s) * 0.7) < L.tall * 0.02) return bodyCol(p.x, -p.z, p.y);
+            return mix(mix(0xd07890, 0x8a3a5a, 0.6 * sstep(0.55, 0.9, Math.abs(Math.sin(s * 70)))), 0x2a0c1c, sstep(0.06, L.hinge + 0.02, s) * 0.85);
+          },
+        });
+      }
 
       // ---- the lower jaw, hinged, with the floor of the mouth on it
       if (!puffer) {
         const tip = -L.jut / (zN - zT) + L.snout, n = S.n(12, 6), jr = Array.from({ length: n + 1 }, (_, i) => {
-          const t = i / n, s = lerp(L.hinge + 0.05, tip, t), sc = Math.max(L.snout + 0.02, s), round = Math.sqrt(Math.max(0, 1 - Math.pow(t, 3.2)));
+          const t = i / n, s = lerp(L.hinge + 0.05, tip, t), sc = Math.max(L.snout + 0.02, s), round = Math.sqrt(Math.max(0, 1 - Math.pow(t, lev ? 6 : 3.2)));
           return { y: zAt(s), rx: Math.max(1e-3, HW(sc) * (1.02 + L.jut * 2) * round), rz: Math.max(1e-3, (DN0(sc) - my) * lerp(1, 0.75, t) * round), rb: 0.012, cz: my };
         });
-        S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? mouth : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' || lev ? 0.0 : 0.25))), skin: JAW, m: along });
+        // (Old Hunger's is a broad pale bowl, pleated from lip to chin)
+        S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? (lev ? mix(0x9a4a6a, mouth, sstep(0.25, 0.75, Math.abs(p.x) / L.wide)) : mouth) : lev ? mix(L.belly, 0x5a5878, 0.7 * sstep(0.5, 0.95, Math.abs(Math.sin((p.x / L.wide) * 22)))) : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' ? 0.0 : 0.25))), skin: JAW, m: along });
         // the Snapjaw's scowl: a thick roll of lower lip arching under its teeth, folding back up into both cheeks
         if (kind === 'snapper') {
           const pts: THREE.Vector3[] = [], rr = L.tall * 0.055;
@@ -194,9 +221,9 @@ export function fish(lookKey: string, rare: boolean): Creature {
           tooth(V(HW(s0) * 0.5 * sd, -my * 0.5, zAt(s0) - 0.004), V(0.05 * sd, -1, 0.22), h * 1.3, h * 0.24, BODY);
         }
         if (!hull) for (const sd of [1, -1]) for (let k = 0; k < L.teeth; k++) {
-          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : lev ? 0.75 + 0.5 * Math.abs(Math.sin(k * 2.9 + (sd > 0 ? 0 : 1.3))) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.66 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : lev ? 0.36 : 0.29;
+          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, lev ? Math.pow(f, 1.5) : f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : lev ? 0.75 + 0.5 * Math.abs(Math.sin(k * 2.9 + (sd > 0 ? 0 : 1.3))) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.66 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : lev ? 0.36 : 0.29;
           // the upper row hangs from the lip, the lower stands on the jaw's rim
-          tooth(V(HW(s) * 0.86 * sd, -my * 0.5, zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : lev ? big : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
+          tooth(V(HW(s) * 0.86 * sd, -my * 0.5 + noseUp(s), zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : lev ? big : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
           const sl = lerp(tip + 0.02, L.hinge * 0.8, f);
           tooth(V(HW(Math.max(L.snout + 0.02, sl)) * (kind === 'snapper' ? 0.9 : 0.9 + L.jut * 2) * sd * Math.sqrt(Math.max(0.1, 1 - Math.pow(1 - f, 3) * 0.6)), -my - 0.004, zAt(sl)), V(0.1 * sd, 1, 0.12), h * L.lower * big * (0.8 + 0.4 * ((k * 5) % 3) / 2), h * fat * 1.15, JAW);
         }
@@ -409,7 +436,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
       flopK = toward(flopK, s.sp === 'flop' && alive ? 1 : 0, 6, dt);
       hopK = toward(hopK, s.sp === 'hopback' && alive ? 1 : 0, 8, dt);
       let amp = (0.12 + sat(s.speed / 4) * 0.3) * (eel ? 1.5 : 1), wave = eel ? 0.9 : 0.7;
-      let jaw = 0.08 + Math.sin(t * 2.1) * 0.05, pitch = -s.pitch, yaw = 0, zoff = 0, y = 0, bend = 0;
+      let jaw = (lev ? 0.17 : 0.08) + Math.sin(t * 2.1) * 0.05, pitch = -s.pitch, yaw = 0, zoff = 0, y = 0, bend = 0;
       if (s.atk) {
         const w = Math.max(0, -d), st = Math.max(0, d);
         jaw = w * L.jaw * 0.8 + (s.atkPhase === 1 ? (1 - s.atkU) * L.jaw * 0.8 : 0);

@@ -32,7 +32,9 @@ describe('the Snapvine', () => {
     expect(Object.keys(PLANTS)).toEqual(['vine', 'greatmaw']);
   });
 
-  it('the Greatmaw: the Snapvine 1.75 times over on the old joints, two more arms, inside its budget', () => {
+  it('the Greatmaw: the Snapvine 1.75 times over on the old joints, its trunk drawn longer, two more arms, inside its budget', () => {
+    // (its trunk, arms and head are raised by Z(y) = y + 0.4 sstep(0.25, 1.25, y) over the Snapvine's heights)
+    const Z = (y: number): number => { const t = Math.min(1, Math.max(0, (y - 0.25) / 1)); return y + 0.4 * t * t * (3 - 2 * t); };
     for (const rare of [false, true]) {
       const c = plant('greatmaw', rare), g = c.rig.geometry, w = g.getAttribute('skinWeight');
       for (const b of ['root', 's0', 's1', 's2', 'head', 'jaw', 'top', 'leafL', 'leafR', 'wL1', 'wL2', 'wR1', 'wR2', 'cup', 'ring', 'uL1', 'uL2', 'uR1', 'uR2']) expect(c.rig.bones[b], b).toBeDefined();
@@ -40,8 +42,9 @@ describe('the Snapvine', () => {
       for (let i = 0; i < w.count; i++) worst = Math.max(worst, Math.abs(w.getX(i) + w.getY(i) - 1));
       expect(worst).toBeLessThan(1e-5);
       expect(g.index!.count / 3 + c.rig.hull!.geometry.index!.count / 3).toBeLessThan(10000);
-      expect(c.rig.bones.s1.position.y).toBeCloseTo(0.5 * 1.75, 5);
-      expect(c.rig.bones.head.position.y).toBeCloseTo(0.45 * 1.75, 5);
+      expect(c.rig.bones.s1.position.y).toBeCloseTo((Z(0.6) - Z(0.1)) * 1.75, 5);
+      expect(c.rig.bones.s2.position.y).toBeCloseTo((Z(1.1) - Z(0.6)) * 1.75, 5);
+      expect(c.rig.bones.head.position.y).toBeCloseTo((Z(1.55) - Z(1.1)) * 1.75, 5);
       g.computeBoundingBox();
       expect(g.boundingBox!.max.y).toBeGreaterThan(3);
       expect(g.boundingBox!.min.y).toBeGreaterThan(-0.05);

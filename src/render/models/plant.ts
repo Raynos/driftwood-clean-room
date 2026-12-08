@@ -49,25 +49,31 @@ const WHIP: [number, number, number][] = [[0.16, 0.12, 0], [0.4, 0.44, 0.04], [0
 /** the Greatmaw's upper arms, off the trunk at the shoulder (on s1) */
 const ARM: [number, number, number][] = [[0.08, 0.98, 0.04], [0.34, 1.16, 0.08], [0.6, 1.26, 0.1], [0.86, 1.3, 0.08]];
 const LEAVES = 8, ROOTS = 8;
+/** how much longer the Greatmaw's trunk is drawn than the Snapvine's stalk (its trunk, arms and head are raised through stretchY) */
+const GM_DY = 0.4;
+const stretchY = (y: number, dy: number): number => y + dy * sstep(0.25, 1.25, y);
 
 export function plant(lookKey: string, rare: boolean): Creature {
   const L0 = PLANTS[lookKey] ?? PLANTS.vine, L: PlantLook = rare ? { ...L0, ...BLOOM } : L0;
   const K = L0.big ?? 1, gm = K > 1;
+  // (the Greatmaw's trunk is drawn longer than the Snapvine's stalk: every height on it, its arms and its head go through Z;
+  // its whips and roots, rooted at the bulb, are not stretched, so its hibiscus sits at the trunk's middle)
+  const Z = (y: number): number => (gm ? stretchY(y, GM_DY) : y), ZH = Z(YH);
   const key = `plant:${lookKey}:${rare}`;
   let rig = cache.get(key);
   if (rig) rig = rig.clone();
   else {
     const rb = new RigBuilder();
     // (built at the Snapvine's size and scaled by K, bones and body alike)
-    rb.bone('root', null).bone('s0', 'root', 0, Y0 * K, 0).bone('s1', 's0', 0, (Y1 - Y0) * K, 0).bone('s2', 's1', 0, (Y2 - Y1) * K, 0).bone('head', 's2', 0, (YH - Y2) * K, 0).bone('jaw', 'head', 0, -0.02 * K, -0.12 * K).bone('top', 'head', 0, 0.02 * K, -0.12 * K);
+    rb.bone('root', null).bone('s0', 'root', 0, Y0 * K, 0).bone('s1', 's0', 0, (Z(Y1) - Z(Y0)) * K, 0).bone('s2', 's1', 0, (Z(Y2) - Z(Y1)) * K, 0).bone('head', 's2', 0, (ZH - Z(Y2)) * K, 0).bone('jaw', 'head', 0, -0.02 * K, -0.12 * K).bone('top', 'head', 0, 0.02 * K, -0.12 * K);
     rb.bone('leafL', 'root', 0.2 * K, 0.1 * K, 0).bone('leafR', 'root', -0.2 * K, 0.1 * K, 0);
     for (const [n, sd] of [['L', 1], ['R', -1]] as const) rb.bone(`w${n}1`, 'leaf' + n, (WHIP[1][0] - 0.2) * sd * K, (WHIP[1][1] - 0.1) * K, WHIP[1][2] * K).bone(`w${n}2`, `w${n}1`, (WHIP[2][0] - WHIP[1][0]) * sd * K, (WHIP[2][1] - WHIP[1][1]) * K, (WHIP[2][2] - WHIP[1][2]) * K);
     rb.bone('cup', 'root', 0, 0, 0).bone('ring', 'root', 0, 0, 0);
-    if (gm) for (const [n, sd] of [['L', 1], ['R', -1]] as const) rb.bone(`u${n}1`, 's1', ARM[1][0] * sd * K, (ARM[1][1] - Y1) * K, ARM[1][2] * K).bone(`u${n}2`, `u${n}1`, (ARM[2][0] - ARM[1][0]) * sd * K, (ARM[2][1] - ARM[1][1]) * K, (ARM[2][2] - ARM[1][2]) * K);
+    if (gm) for (const [n, sd] of [['L', 1], ['R', -1]] as const) rb.bone(`u${n}1`, 's1', ARM[1][0] * sd * K, (Z(ARM[1][1]) - Z(Y1)) * K, ARM[1][2] * K).bone(`u${n}2`, `u${n}1`, (ARM[2][0] - ARM[1][0]) * sd * K, (Z(ARM[2][1]) - Z(ARM[1][1])) * K, (ARM[2][2] - ARM[1][2]) * K);
     const make = (q: number, lod: Lod): THREE.BufferGeometry => {
       const S = new Sculpt(q), near = lod === 'near', hull = lod === 'hull', fine = near && q > 0.7;
       const ROOT = rb.boneIndex('root'), S0 = rb.boneIndex('s0'), S1 = rb.boneIndex('s1'), S2 = rb.boneIndex('s2'), HEAD = rb.boneIndex('head'), JAW = rb.boneIndex('jaw'), TOP = rb.boneIndex('top'), CUP = rb.boneIndex('cup'), RING = rb.boneIndex('ring');
-      const HM = M(0, YH, 0), hp = (x: number, y: number, z: number): THREE.Vector3 => V(x, YH + y, z);
+      const HM = M(0, ZH, 0), hp = (x: number, y: number, z: number): THREE.Vector3 => V(x, ZH + y, z);
       const cone = (at: THREE.Vector3, dir: THREE.Vector3, h: number, r: number, col: number | THREE.Color, skin: Skin, seg = 5): void => { S.loft([{ y: -h * 0.15, rx: r }, { y: h * 0.45, rx: r * 0.66 }, { y: h, rx: r * 0.05 }], seg, { exact: true, col, skin, m: frame(at, dir) }); };
       /** a leaf: a flat blade from `a` along `dir`, `len` long and `w` wide at its widest, its face toward `up` */
       const blade = (pts: THREE.Vector3[], w: number, side: THREE.Vector3, skin: Skin, rows: number): void => {
@@ -94,26 +100,26 @@ export function plant(lookKey: string, rare: boolean): Creature {
 
       // ---- the stalk, thorned
       const stalkSkin: Skin = (p, o) => {
-        if (p.y < 0.85) { o.a = S1; o.b = S0; o.w = sstep(Y1 - 0.14, Y1 + 0.14, p.y); }
-        else if (p.y < 1.33) { o.a = S2; o.b = S1; o.w = sstep(Y2 - 0.14, Y2 + 0.14, p.y); }
-        else { o.a = HEAD; o.b = S2; o.w = sstep(1.42, 1.56, p.y); }
+        if (p.y < Z(0.85)) { o.a = S1; o.b = S0; o.w = sstep(Z(Y1 - 0.14), Z(Y1 + 0.14), p.y); }
+        else if (p.y < Z(1.33)) { o.a = S2; o.b = S1; o.w = sstep(Z(Y2 - 0.14), Z(Y2 + 0.14), p.y); }
+        else { o.a = HEAD; o.b = S2; o.w = sstep(ZH - 0.13, ZH + 0.01, p.y); }
       };
       if (!gm) S.tube([V(0, 0.12, 0), V(0, 0.55, 0), V(0, 1.0, 0), V(0, YH - 0.17, 0)], (t) => lerp(0.13, 0.1, t) + 0.05 * Math.pow(1 - t, 5), S.n(12, 7), S.n(14, 8), {
         skin: stalkSkin, col: (_p, u) => mix(L.stalkDark, mix(L.stalk, 0xc8f08a, 0.25 * sstep(0.8, 1, -Math.cos(u * TAU))), sstep(-0.7, 0.6, -Math.cos(u * TAU))),
       });
       else {
-        // the Greatmaw's trunk: a dark core with three vines wound round it, a turn and a half from the bulb to the head
-        S.tube([V(0, 0.12, 0), V(0, 0.55, 0), V(0, 1.0, 0), V(0, YH - 0.17, 0)], (t) => lerp(0.1, 0.075, t), S.n(6, 4), S.n(6, 4), { skin: stalkSkin, col: L.stalkDark });
+        // the Greatmaw's trunk: a dark core with three thick vines wound round it, a turn and three quarters from the bulb to the head
+        S.tube([V(0, 0.12, 0), V(0, Z(0.55), 0), V(0, Z(1.0), 0), V(0, ZH - 0.17, 0)], (t) => lerp(0.12, 0.09, t), S.n(6, 4), S.n(6, 4), { skin: stalkSkin, col: L.stalkDark });
         for (let k = 0; k < 3; k++) {
           const a0 = (k / 3) * TAU, n = hull ? 8 : 12, pts: THREE.Vector3[] = [];
-          for (let j = 0; j <= n; j++) { const t = j / n, y = lerp(0.1, YH - 0.15, t), a = a0 + t * TAU * 1.5, r = lerp(0.105, 0.075, t) + 0.03 * Math.pow(1 - t, 4); pts.push(V(Math.sin(a) * r, y, Math.cos(a) * r)); }
+          for (let j = 0; j <= n; j++) { const t = j / n, y = Z(lerp(0.1, YH - 0.15, t)), a = a0 + t * TAU * 1.75, r = lerp(0.125, 0.09, t) + 0.03 * Math.pow(1 - t, 4); pts.push(V(Math.sin(a) * r, y, Math.cos(a) * r)); }
           const lit = [0, 0.12, -0.1][k];
-          S.tube(pts, (t) => lerp(0.075, 0.05, t) + 0.035 * Math.pow(1 - t, 5), S.n(7, 5), S.n(n * 1.5, n), {
+          S.tube(pts, (t) => lerp(0.09, 0.062, t) + 0.035 * Math.pow(1 - t, 5), S.n(7, 5), S.n(n * 1.5, n), {
             skin: stalkSkin, col: (_p, u) => { const c = -Math.cos(u * TAU); return mix(mix(L.stalkDark, 0x183a18, 0.3), mix(mix(L.stalk, 0xc8f08a, lit > 0 ? lit : 0), 0x2a6a28, lit < 0 ? -lit * 2 : 0), sstep(-0.6, 0.7, c)); },
           });
         }
       }
-      if (!hull) [[0.42, 2.2], [0.66, -0.9], [0.88, 1.1], [1.08, -2.3], [1.26, 0.2]].forEach(([y, a]) => cone(V(Math.sin(a) * 0.105, y, Math.cos(a) * 0.105), V(Math.sin(a), 0.7, Math.cos(a)), 0.12, 0.038, mix(L.stalk, 0xd8f08a, 0.3), stalkSkin));
+      if (!hull) [[0.42, 2.2], [0.66, -0.9], [0.88, 1.1], [1.08, -2.3], [1.26, 0.2]].forEach(([y, a]) => cone(V(Math.sin(a) * (gm ? 0.15 : 0.105), Z(y), Math.cos(a) * (gm ? 0.15 : 0.105)), V(Math.sin(a), 0.7, Math.cos(a)), 0.12, 0.038, mix(L.stalk, 0xd8f08a, 0.3), stalkSkin));
 
       // ---- the two whips: thorned, a leaf at the tip
       for (const sd of [1, -1]) {
@@ -129,7 +135,7 @@ export function plant(lookKey: string, rare: boolean): Creature {
       if (gm) for (const sd of [1, -1]) {
         // ---- the Greatmaw's upper arms, thorned, a broad leaf at the end; a hibiscus at each shoulder
         const n = sd > 0 ? 'L' : 'R', U1 = rb.boneIndex(`u${n}1`), U2 = rb.boneIndex(`u${n}2`);
-        const pts = ARM.map(([x, y, z]) => V(x * sd, y, z)), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+        const pts = ARM.map(([x, y, z]) => V(x * sd, Z(y), z)), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
         const at = (v: number, o: { a: number; b: number; w: number }): void => { if (v < 0.5) { o.a = U1; o.b = S1; o.w = sstep(1 / 3 - 0.09, 1 / 3 + 0.09, v); } else { o.a = U2; o.b = U1; o.w = sstep(2 / 3 - 0.09, 2 / 3 + 0.09, v); } };
         S.tube(pts, (t) => lerp(0.05, 0.026, t), S.n(7, 5), S.n(12, 6), { skin: (_p, o, _u, v) => at(v, o), col: (_p, u) => mix(L.stalkDark, L.stalk, sstep(-0.6, 0.6, Math.cos(u * TAU))) });
         if (near) [0.25, 0.45, 0.65, 0.82].forEach((v, i) => { const c = curve.getPoint(v), up = i % 2 === 0; cone(c, V(sd * (up ? -0.4 : 0.6), up ? 1 : -0.8, 0.25), 0.07, 0.022, mix(L.stalk, 0xd8f08a, 0.3), v < 1 / 3 ? S1 : v < 2 / 3 ? U1 : U2, 4); });
@@ -137,7 +143,7 @@ export function plant(lookKey: string, rare: boolean): Creature {
         blade(Array.from({ length: rows + 1 }, (_, j) => tip.clone().addScaledVector(dir, (j / rows) * 0.36 - 0.02)), 0.12, V(sd * 0.5, -0.8, 0.2), U2, rows);
         if (!hull && !L.petal) {
           // the hibiscus (the rare wears its collar of petals instead): five broad petals, coral going gold to the eye, and a stamen standing out of it
-          const c = V(sd * 0.15, 0.9, 0.1), face = V(sd * 0.55, 0.15, 0.82).normalize(), fm = basis(c, face, V(0, 1, 0));
+          const c = V(sd * 0.22, 0.9, 0.07), face = V(sd * 0.8, 0.15, 0.6).normalize(), fm = basis(c, face, V(0, 1, 0));
           for (let k = 0; k < 5; k++) {
             const a = (k / 5) * TAU + 0.3, pd = V(Math.cos(a), 0, Math.sin(a));
             S.ball([0, 0, 0], [0.12, 0.024, 0.085], S.n(7, 5), S.n(4, 3), { col: (p) => mix(0xffd44a, mix(0xf03a64, 0xff5a6e, 0.5 + 0.5 * Math.sin(a * 3)), sstep(-0.06, 0.04, p.x)), skin: S1, m: fm.clone().multiply(M(pd.x * 0.1, 0.01, pd.z * 0.1, 0, -a, 0.25)), shape: (d, p) => { p.z *= 1 - 0.35 * Math.max(0, -d.x); } });
@@ -169,7 +175,7 @@ export function plant(lookKey: string, rare: boolean): Creature {
       });
       // (the Greatmaw's ink line leaves out what its lips hide or what stands inside them: the gum, the sap, the teeth)
       const inner = !(gm && hull);
-      if (inner) S.torus([HX * 0.985, HZ * 0.985], [0.024, 0.024], S.n(26, 12), 5, { col: L.gum, skin: TOP, m: M(0, YH + 0.002, HC) });
+      if (inner) S.torus([HX * 0.985, HZ * 0.985], [0.024, 0.024], S.n(26, 12), 5, { col: L.gum, skin: TOP, m: M(0, ZH + 0.002, HC) });
       // the lower jaw: a bowl, its top the floor of the mouth; the tongue
       const JX = 0.4, JY = 0.25, JZ = 0.42, JC = 0.19;
       S.ball([0, -0.02, JC], [JX, JY, JZ], S.n(26, 12), S.n(13, 7), {
@@ -209,7 +215,7 @@ export function plant(lookKey: string, rare: boolean): Creature {
       if (K !== 1) g.scale(K, K, K);
       return g;
     };
-    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, 0.9 * K, 0.3 * K), 2.2 * K), reach: 0.3 * K, phoneQ: gm ? 0.46 : 0.62, farQ: 0.35, hullQ: gm ? 0.42 : 0.6, farAt: 18 * Math.sqrt(K), outlineTo: 16 * Math.sqrt(K) });
+    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, (0.9 + (ZH - YH) / 2) * K, 0.3 * K), (2.2 + (ZH - YH) / 2) * K), reach: 0.3 * K, phoneQ: gm ? 0.46 : 0.62, farQ: 0.35, hullQ: gm ? 0.42 : 0.6, farAt: 18 * Math.sqrt(K), outlineTo: 16 * Math.sqrt(K) });
     cache.set(key, built);
     rig = built.clone();
   }
@@ -217,7 +223,7 @@ export function plant(lookKey: string, rare: boolean): Creature {
   const B = rig.bones, glow = glowOf(rig);
   let duck = 0;
   return {
-    rig, root: rig.root, height: 1.9 * K, span: 2.7 * K, mid: 0.2 * K, faceSpan: 1.5 * K, faceY: 1.4 * K,
+    rig, root: rig.root, height: (1.9 + ZH - YH) * K, span: 2.7 * K, mid: 0.2 * K, faceSpan: 1.5 * K, faceY: (1.4 + ZH - YH) * K,
     update(dt, s) {
       const d = drive(s), t = s.time, alive = s.dead < 0;
       duck = toward(duck, alive && s.sp === 'duck' ? 1 : 0, 3.5, dt);

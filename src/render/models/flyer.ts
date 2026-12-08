@@ -45,7 +45,7 @@ export const FLYERS: Record<string, FlyLook> = {
 export function flyer(lookKey: string, rare: boolean): Creature {
   const L0 = FLYERS[lookKey] ?? FLYERS.gull;
   const L: FlyLook = rare ? { ...L0, body: 0xffe8a0, back: 0xf0c050, wing: 0xffd24a, wingTip: L0.kind === 'moth' ? 0xfff0a0 : 0xffffff, glow: L0.glow ?? 0xffe07a } : L0;
-  const bird = L.kind === 'bird', gull = lookKey === 'gull', gale = lookKey === 'galerider', K = L0.big ?? 1, Lw = 1.05 * L.span, xe = 0.12 + 0.5 * L.span, hr = L.headR;
+  const bird = L.kind === 'bird', gull = lookKey === 'gull', gale = lookKey === 'galerider', hawk = lookKey === 'hawk', K = L0.big ?? 1, Lw = 1.05 * L.span, xe = 0.12 + 0.5 * L.span, hr = L.headR;
   const key = `fly:${lookKey}:${rare}`;
   let rig = cache.get(key);
   if (rig) rig = rig.clone();
@@ -67,8 +67,8 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         // (the Gale-Rider's eyes are lit white through, a pale blue spark for a pupil)
         S.ball([0, 0, 0], [er * 0.4, er * 0.3, er * 0.4], 6, 2, { col: gale ? hot(0x8ac8ff, 0.4) : 0x140a0c, skin: HEAD, m: frame(c.clone().addScaledVector(d, er * 0.83), d), v1: 0.5 });
         if (near) S.ball([c.x + d.x * er * 0.9 - 0.25 * er, c.y + d.y * er * 0.9 + er * 0.36, c.z + d.z * er * 0.9], er * 0.2, 5, 3, { col: hot(0xffffff, 0.15), skin: HEAD });
-        // a brow that slants down to the beak
-        if (lid !== null) S.ball([0, 0, 0], [er * 1.2, er * (bird && L.glow === undefined ? 0.2 : 0.34), er * 1.25], S.n(8, 5), S.n(5, 3), { col: lid, skin: HEAD, m: M(c.x + d.x * er * 0.45 - sd * er * 0.05, c.y + d.y * er * 0.45 + er * (bird && L.glow === undefined ? 1.0 : 0.9), c.z + d.z * er * 0.45, 0.35, -sd * 0.4, -sd * 0.5) });
+        // a brow that slants down to the beak (the hawk's a hard ridge, its inner end lowest, the eye round under it)
+        if (lid !== null) S.ball([0, 0, 0], [er * (hawk ? 1.4 : 1.2), er * (hawk ? 0.3 : bird && L.glow === undefined ? 0.2 : 0.34), er * 1.25], S.n(8, 5), S.n(5, 3), { col: lid, skin: HEAD, m: M(c.x + d.x * er * (hawk ? 0.62 : 0.45) - sd * er * (hawk ? 0.2 : 0.05), c.y + d.y * er * 0.45 + er * (hawk ? 0.84 : bird && L.glow === undefined ? 1.0 : 0.9), c.z + d.z * er * (hawk ? 0.62 : 0.45), 0.35, -sd * 0.4, sd * (hawk ? 0.42 : -0.5)) });
       };
 
       if (bird) {
@@ -132,7 +132,18 @@ export function flyer(lookKey: string, rare: boolean): Creature {
             S.tube(pts, (t) => [hr * 0.26 * w * Math.sin(Math.PI * (0.15 + 0.85 * Math.pow(t, 0.8))), hr * 0.05], 6, hull ? 4 : S.n(10, 5), { side: V(1, 0, 0.2), skin: HEAD, col: (_p, _u, v) => mix(mix(L.back, 0x8a98d8, sstep(0.2, 0.7, v)), hot(L.wingTip, 0.1), sstep(0.8, 0.97, v)) });
           }
         } else if (!hull) {
-          // the hawk: a ragged nape of ember-edged feathers
+          // the hawk: brows of three flat feathers a side, swept back and up from over each eye like flames, ember at their ends
+          for (const sd of [1, -1]) for (const [dx, dy, len, w] of [[0, 0, 1, 1], [0.25, -0.22, 0.86, 0.8], [0.45, -0.46, 0.7, 0.62]] as const) {
+            const b0 = V(sd * hr * (0.3 + dx * 0.55), hc.y + hr * (0.52 + dy * 0.5), hc.z + hr * (0.72 - dx * 0.7)), l = hr * 1.65 * len;
+            const pts = [b0, b0.clone().add(V(sd * l * 0.22, l * 0.05, -l * 0.42)), b0.clone().add(V(sd * l * 0.38, l * 0.13, -l * 0.8)), b0.clone().add(V(sd * l * 0.48, l * 0.27, -l * 1.0))];
+            S.tube(pts, (t) => [hr * 0.26 * w * Math.sin(Math.PI * (0.18 + 0.82 * Math.pow(t, 0.75))), hr * 0.05], 5, S.n(8, 4), { side: V(sd * 0.5, 1, 0.1).normalize(), skin: HEAD, col: (_p, _u, v) => (v > 0.78 ? ember : mix(L.back, 0x1a1014, 0.25)) });
+          }
+          // and two pointed cheek feathers a side, swept back under each eye
+          for (const sd of [1, -1]) for (const [dy, len] of [[0, 1], [-0.28, 0.8]] as const) {
+            const b0 = V(sd * hr * 0.62, hc.y + hr * (-0.05 + dy), hc.z + hr * 0.38), l = hr * 0.95 * len;
+            S.tube([b0, b0.clone().add(V(sd * l * 0.32, -l * 0.1, -l * 0.5)), b0.clone().add(V(sd * l * 0.42, -l * 0.22, -l * 0.95))], (t) => [hr * 0.17 * Math.sin(Math.PI * (0.2 + 0.8 * Math.pow(t, 0.7))), hr * 0.04], 5, S.n(5, 3), { side: V(0, 1, 0.2).normalize(), skin: HEAD, col: (_p, _u, v) => (v > 0.82 ? ember : mix(L.body, L.back, 0.2)) });
+          }
+          // a ragged nape of ember-edged feathers
           for (const [x, s] of [[0, 1], [0.5, 0.8], [-0.5, 0.8]] as const) fan(S, basis(V(x * hr, hc.y + hr * 0.5, hc.z - hr * 0.6), V(x * 0.4, 0.45, -1), V(0, 1, 0.4)), hr * 1.1 * s, 0.4, 0.012, L.back, L.wingTip, HEAD, { seg: 8, rows: 4, scallop: 0.3, root: 0.3, col: (r) => (r > 0.8 ? ember : L.back) });
         }
 
@@ -144,7 +155,9 @@ export function flyer(lookKey: string, rare: boolean): Creature {
             // (the hawk's hand tapers to splayed primaries, cut deep between them: a broad square end read as a board)
             const chord = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t)) * (gull ? 1 : 1 - (gale ? 0.55 : 0.6) * sstep(0.25, 1, t)) * (gale ? 1.35 : 1);
             // (the hawk's hand: each primary's tip overhangs the root of the next, a stepped trailing edge, not a smooth one)
-            const c = !gull && !gale && !hull && t > 0.45 ? chord * lerp(0.5, 1.22, (i % per) / (per - 1)) * lerp(1, 1.08, sstep(0.45, 0.8, t)) : chord * (hull || i % per ? 1 : lerp(0.88, gull ? 0.6 : gale ? 0.4 : 0.3, t));
+            // (its last four primaries are split apart, a deep notch to the leading edge between each and the next)
+            const split = t > 0.6 ? [0.1, 0.6, 1, 1.1][i % per] ?? 1 : 1;
+            const c = !gull && !gale && !hull && t > 0.45 ? chord * lerp(0.5, 1.22, (i % per) / (per - 1)) * lerp(1, 1.08, sstep(0.45, 0.8, t)) * split : chord * (hull || i % per ? 1 : lerp(0.88, gull ? 0.6 : gale ? 0.4 : 0.3, t));
             half.push(Math.max(0.004, c / 2)); pts.push(V(sd * (0.08 + t * Lw), Y0 + 0.08 + 0.03 * Math.sin(Math.PI * t), lead - c / 2));
           }
           const tip0 = gull ? 0.58 : -1;

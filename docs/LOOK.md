@@ -1189,6 +1189,18 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | its flanks; on aggro it     | x .12; lift .6 s: screech to |
 |       | screeches, wings flung up   | .16-.3, wings base 1.1, then |
 |       | and wide, then climbs       | climbs (no attack in it)     |
+| boss  | the Greatmaw's trunk is     | trunk, arms, head y through  |
+|       | longer and thicker, three   | y + .4 sstep(.25, 1.25, y);  |
+|       | vines wound round it, the   | bones on the same heights;   |
+|       | hibiscus at its middle      | vines r .09-.062, 1.75 turns |
+| boss  | Old Hunger's maw gapes: an  | roof vaulted .42 UP(s) in an |
+|       | arched upper lip, palate    | arch over .8 HW; nose lifted |
+|       | ridged and darkening back,  | .14 tall to s .08; jaw idle  |
+|       | a broad pleated jaw         | .17 rad; teeth front-loaded  |
+| hawk  | a hard brow ridge sloping   | brow rolled inner-down .42;  |
+|       | to the beak, three swept    | 3 brow + 2 cheek feathers a  |
+|       | brow feathers and two cheek | side (flat tubes); primaries |
+|       | ones; split primaries       | split at t > .6 (chord x .1) |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
