@@ -521,6 +521,13 @@ cleft read as filled (§5.6 trap). The walls are painted instead.
 | 11.9 | `rock/r3/deep-walls.jpg`     | dunes 4.8 to 5.0, falls 5.1  |
 |      |                              | to 5.4; an earlier run 5.3   |
 |      |                              | to 5.6, 5.8 to 6.2           |
+| 5.9  | the Bonefields' near bank    | treads 7.5 m deep, risers    |
+|      | cut into treads that step up | 2.2 m over 5.6 m; on bearings|
+|      | from the floor toward the    | .3 to .7 of the lens side,   |
+|      | lens (`lowerRaw`)            | r 24 to 96 m; shell_37 moved |
+|      |                              | to the level shelf (54, 23)  |
+| 11.9 | `rock/r3/bonefields.jpg`     | 4.2 to 5.1 in both runs; the |
+|      |                              | lens bearing held as it was  |
 
 Lane I (Claude Fable 5.2), 2026-12-07, the final image
 (`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read

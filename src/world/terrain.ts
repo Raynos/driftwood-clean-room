@@ -389,6 +389,20 @@ export function lowerRaw(x: number, z: number): number {
     const k = smoothstep(75, 45, Math.hypot(x + 15, z - 170));
     h += k * 5 * Math.sin((x + z * 0.6) / 9 + 2 * vnoise(x / 30, z / 30, 450));
   }
+  // The Bonefields' near bank (gap list r3: "a near ridge hides the rib feet"): on the side toward the lens
+  // over the bowl (north-east, toward (122, 6)) the land is cut down to broad treads that step up from the bowl's
+  // floor, 2.2 m a step over a riser 5.6 m deep, at most some 30 degrees, so the floor runs open from the lens to the ribs
+  {
+    const dx = x - 75, dz = z - 60, r = Math.hypot(dx, dz);
+    if (r > 24 && r < 96) {
+      const w = smoothstep(0.3, 0.7, (dx * 0.65 - dz * 0.76) / r) * (1 - smoothstep(80, 96, r));
+      if (w > 0) {
+        const s = (r - 30 + 1.5 * vnoise(x / 11, z / 11, 455)) / 7.5, k = Math.floor(s), f = s - k;
+        const ty = -214 + 2.2 * (Math.max(0, k) + (s > 0 ? smoothstep(0.25, 1, f) : 0));
+        h = lerp(h, Math.min(h, ty), w);
+      }
+    }
+  }
   // The trench massif: a mountain through the ceiling with a slot canyon full of sea
   {
     const ex = (x - TRENCH.x) / TRENCH.rx, ez = (z - TRENCH.z) / TRENCH.rz;
