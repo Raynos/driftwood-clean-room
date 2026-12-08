@@ -17,7 +17,7 @@ describe('sculpted crabs', () => {
       expect(worst, k).toBeLessThan(1e-5);
       expect(bad, k).toBe(0);
       const tris = g.index!.count / 3, far = c.rig.far!.geometry.index!.count / 3;
-      expect(tris, `${k} near`).toBeLessThan(9000);
+      expect(tris, `${k} near`).toBeLessThan(k === 'rustjaw' ? 12500 : 9000); // the first boss carries a wreck
       expect(far, `${k} far`).toBeLessThan(tris * 0.55);
       // its feet reach the ground and nothing hangs under it
       g.computeBoundingBox();

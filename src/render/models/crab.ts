@@ -11,6 +11,7 @@ import { RigBuilder, type Rig } from '../rig';
 import type { Creature, CreatureInput } from './creatures';
 import { M, Sculpt, lerp, mix, sstep } from './sculpt';
 import { ease, easeOut, frame, glowOf, hot, sat, sculptRig, toward, type Lod } from './creatureKit';
+import { PAINT } from './creaturePaint';
 
 type Deco = 'barnacles' | 'crystals' | 'cracks' | 'crown' | 'hull' | 'lures' | 'spots';
 export interface CrabLook {
@@ -26,6 +27,8 @@ export interface CrabLook {
   thick?: number;
   /** eye stalk length and eyeball size (1 = the sand crab's) */
   stalk?: number; eyeR?: number;
+  /** two tusks at the mouth's corners; a brass bell on a cord under it */
+  tusks?: boolean; bell?: boolean;
   /** claw tips: pale (a soft crab), or the claw's own colour, lighter or darker by this much */
   tips?: number;
 }
@@ -36,7 +39,7 @@ export const CRABS: Record<string, CrabLook> = {
   cinder: { shell: 0x3a2c30, shell2: 0x241a20, belly: 0x5a3a34, claw: 0x4a3034, leg: 0x2c2226, deco: 'cracks', glow: 0xff7a2a, mood: 'grim', clawL: 1.3, clawR: 1.3, stalk: 0.45, eyeR: 0.8, tips: -0.25 },
   stalker: { shell: 0x7a4a9a, shell2: 0x553078, belly: 0x9a7ac8, claw: 0x8a5ab0, leg: 0x64387e, legLen: 1.9, flat: 0.62, deco: 'lures', glow: 0xff5ad0, clawL: 0.8, clawR: 0.8, mood: 'grim', stalk: 0.22, eyeR: 0.6, tips: 0.45, thick: 0.85 },
   kingcrab: { shell: 0xe8483a, shell2: 0xb8322e, belly: 0xffd8a8, claw: 0xff6a4a, leg: 0xc23a30, clawR: 2.2, clawL: 0.9, deco: 'crown', mood: 'grim', stalk: 0.7, eyeR: 0.9 },
-  rustjaw: { shell: 0xc8643a, shell2: 0x8a4228, belly: 0xe8b888, claw: 0x7a88a8, leg: 0xb8542e, clawR: 2.0, clawL: 1.3, deco: 'hull', mood: 'grim', thick: 1.2, stalk: 0.3, eyeR: 0.85, tips: 0.15 },
+  rustjaw: { shell: 0xc8643a, shell2: 0x8a4228, belly: 0xe8b888, claw: 0x7a88a8, leg: 0xb8542e, clawR: 2.0, clawL: 1.3, deco: 'hull', mood: 'grim', thick: 1.2, stalk: 0.3, eyeR: 0.85, tips: 0.2, tusks: true, bell: true },
   cindermaw: { shell: 0x2c2024, shell2: 0x1a1216, belly: 0x6a2a20, claw: 0x3a2428, leg: 0x241a1e, clawR: 1.7, clawL: 1.7, deco: 'cracks', glow: 0xff5a1a, mood: 'grim', spikes: 7, thick: 1.2, stalk: 0.4, eyeR: 0.8, tips: -0.25 },
   mother: { shell: 0x5a2a8a, shell2: 0x3a1866, belly: 0x8a5ac0, claw: 0x7a3ab0, leg: 0x4a2078, legLen: 2.1, flat: 0.7, deco: 'lures', glow: 0xff60c0, clawL: 1.1, clawR: 1.1, mood: 'grim', lures: 7, eggs: true, stalk: 0.25, eyeR: 0.65, tips: 0.45, thick: 0.9 },
 };
@@ -99,6 +102,7 @@ export function crab(lookKey: string, rare: boolean): Creature {
       // ---- the shell: a dome whose rim hangs down in scallops; flat and dark underneath
       S.ball([0, by + CY, CZ], [RX, RY, RZ], S.n(30, 14), S.n(14, 7), {
         skin: BODY, facet: plates,
+        tex: L.deco === 'hull' ? (_p, u, v, o) => { o.set(u * 5, v * 2.5, PAINT.rust); } : undefined,
         shape: (d, p) => {
           const th = Math.atan2(d.x, d.z), rim = Math.exp(-(d.y * d.y) / 0.035), wave = Math.cos(th * 7);
           const k = 1 + rim * 0.03 * wave + 0.05 * Math.max(0, d.z) * (1 - Math.abs(d.y));
@@ -135,6 +139,19 @@ export function crab(lookKey: string, rare: boolean): Creature {
         }
       }
 
+      if (L.tusks && !hull) {
+        const fr = (x: number, y: number): number => BCZ + BZ * Math.sqrt(Math.max(0, 1 - (x / BX) ** 2 - ((y - BCY) / BY) ** 2));
+        for (const s of [1, -1]) S.tube([V(0.16 * s, by - 0.13, fr(0.16, -0.13) - 0.015), V(0.235 * s, by - 0.12, fr(0.16, -0.13) + 0.07), V(0.27 * s, by - 0.03, fr(0.16, -0.13) + 0.13), V(0.25 * s, by + 0.05, fr(0.16, -0.13) + 0.15)], (t) => 0.046 * Math.pow(1 - t, 0.75) + 0.002, S.n(7, 5), S.n(6, 3), { col: (_p, _u, v) => (v < 0.25 ? 0xd8b890 : 0xfff2d8), skin: BODY });
+      }
+      if (L.bell && !hull) {
+        const fr = (x: number, y: number): number => BCZ + BZ * Math.sqrt(Math.max(0, 1 - (x / BX) ** 2 - ((y - BCY) / BY) ** 2));
+        // a bosun's brass bell on a cord
+        S.tube([V(-0.24, by - 0.1, fr(0.24, -0.1) + 0.004), V(-0.12, by - 0.18, fr(0.12, -0.18) + 0.006), V(0, by - 0.205, fr(0, -0.205) + 0.008), V(0.12, by - 0.18, fr(0.12, -0.18) + 0.006), V(0.24, by - 0.1, fr(0.24, -0.1) + 0.004)], () => 0.009, 4, S.n(10, 5), { col: 0xc8a870, skin: BODY });
+        const bm = M(0, by - 0.205, fr(0, -0.205) + 0.03);
+        S.loft([{ y: 0.004, rx: 0.01 }, { y: -0.008, rx: 0.026 }, { y: -0.05, rx: 0.036 }, { y: -0.078, rx: 0.052 }, { y: -0.086, rx: 0.056 }, { y: -0.08, rx: 0.04 }], S.n(10, 6), { exact: true, skin: BODY, col: (_p, _u, v) => (v > 0.9 ? 0x7a5210 : v > 0.72 ? 0xfff0a8 : v < 0.2 ? 0xb07a1c : 0xe2aa38), m: bm });
+        S.ball([0, -0.09, 0], 0.016, 5, 3, { col: 0x8a5a14, skin: BODY, m: bm });
+      }
+
       // ---- eyes: a stalk each, a big ball, iris, pupil and two lights; a heavy lid on a grim one
       const eyeWhite = L.glow !== undefined ? mix(glowHex, 0xffffff, 0.75) : 0xfff6e4, eyeShade = mix(eyeWhite, shell1, 0.3);
       const iris = L.eye ?? (L.glow !== undefined ? g : mix(shell2, 0x5a2a10, 0.6));
@@ -168,24 +185,32 @@ export function crab(lookKey: string, rare: boolean): Creature {
         // the palm: deep at the back, drawn down toward the fixed finger
         const pc = V(E.x, E.y + 0.02 * k, E.z + 0.17 * k);
         S.ball([pc.x, pc.y, pc.z], [(k > 1.4 ? 0.145 : 0.125) * k, 0.15 * k, 0.2 * k], S.n(14, 8), S.n(10, 5), {
-          skin: FB, shape: (d, p) => { p.y *= 1 + 0.18 * d.y * (d.z < 0 ? 1 : 0.4); if (d.z > 0.2) p.y -= 0.03 * k * d.z; },
+          skin: FB, tex: iron ? (_p, u, v, o) => { o.set(u * 4, v * 2, PAINT.rust); } : undefined, shape: (d, p) => { p.y *= 1 + 0.18 * d.y * (d.z < 0 ? 1 : 0.4); if (d.z > 0.2) p.y -= 0.03 * k * d.z; },
           col: (p) => { const y = (p.y - pc.y) / (0.15 * k); return y < -0.45 ? clawD : y > 0.5 ? mix(claw, 0xffffff, 0.24) : claw; },
         });
         if (molten && !hull) for (const sx of [1, -1]) S.tube([V(pc.x + sx * 0.128 * k, pc.y + 0.1 * k, pc.z - 0.08 * k), V(pc.x + sx * 0.15 * k, pc.y + 0.02 * k, pc.z - 0.01 * k), V(pc.x + sx * 0.135 * k, pc.y - 0.02 * k, pc.z + 0.08 * k), V(pc.x + sx * 0.1 * k, pc.y - 0.09 * k, pc.z + 0.14 * k)], (t) => 0.012 * k * Math.sin(t * Math.PI) + 0.002, 4, S.n(8, 4), { col: g, skin: FB });
         const tap = (t: number, p = 0.72): number => Math.pow(Math.max(0, 1 - t), p);
-        S.tube([V(E.x, E.y - 0.07 * k, E.z + 0.3 * k), V(E.x, E.y - 0.085 * k, E.z + 0.44 * k), V(E.x, E.y, E.z + 0.58 * k)], (t) => [0.078 * k * tap(t) + 0.002, 0.066 * k * tap(t) + 0.002], S.n(8, 5), S.n(6, 3), { col: (_p, _u, v) => (v > 0.34 ? clawTip : claw), skin: FB });
+        S.tube([V(E.x, E.y - 0.07 * k, E.z + 0.3 * k), V(E.x, E.y - 0.095 * k, E.z + 0.44 * k), V(E.x, E.y + (iron ? 0.04 : 0) * k, E.z + 0.58 * k)], (t) => [0.078 * k * tap(t) + 0.002, 0.066 * k * tap(t) + 0.002], S.n(8, 5), S.n(6, 3), { col: (_p, _u, v) => (v > 0.34 ? clawTip : claw), skin: FB });
         // the moving finger, hooked down to meet it
         S.ball([Pn.x, Pn.y, Pn.z], 0.062 * k, S.n(7, 5), 4, { col: clawD, skin: PB });
-        S.tube([Pn.clone(), V(Pn.x, Pn.y + 0.075 * k, Pn.z + 0.15 * k), V(Pn.x, Pn.y + 0.05 * k, Pn.z + 0.3 * k), V(Pn.x, Pn.y - 0.06 * k, Pn.z + 0.4 * k)], (t) => { const a = t < 0.15 ? lerp(0.6, 1, t / 0.15) : tap((t - 0.15) / 0.85, 0.75); return [0.082 * k * a + 0.002, 0.07 * k * a + 0.002]; }, S.n(8, 5), S.n(7, 4), { col: (_p, _u, v) => (v > 0.4 ? clawTip : claw), skin: PB });
+        S.tube(iron ? [Pn.clone(), V(Pn.x, Pn.y + 0.1 * k, Pn.z + 0.14 * k), V(Pn.x, Pn.y + 0.09 * k, Pn.z + 0.31 * k), V(Pn.x, Pn.y - 0.03 * k, Pn.z + 0.42 * k), V(Pn.x, Pn.y - 0.1 * k, Pn.z + 0.4 * k)] : [Pn.clone(), V(Pn.x, Pn.y + 0.075 * k, Pn.z + 0.15 * k), V(Pn.x, Pn.y + 0.05 * k, Pn.z + 0.3 * k), V(Pn.x, Pn.y - 0.06 * k, Pn.z + 0.4 * k)], (t) => { const a = t < 0.15 ? lerp(0.6, 1, t / 0.15) : tap((t - 0.15) / 0.85, 0.75); return [0.082 * k * a + 0.002, 0.07 * k * a + 0.002]; }, S.n(8, 5), S.n(7, 4), { col: (_p, _u, v) => (v > 0.4 ? clawTip : claw), skin: PB });
         if (fine) {
           // knuckles along the top of the palm
           for (let i = 0; i < 2; i++) S.ball([pc.x, pc.y + 0.15 * k, pc.z - 0.09 * k + i * 0.1 * k], [0.03 * k, 0.045 * k, 0.034 * k], 6, 3, { col: molten ? g : clawTip, skin: FB, shape: (d, p) => { if (d.y > 0) { p.x *= 1 - d.y * 0.6; p.z *= 1 - d.y * 0.6; } } });
-          if (iron) {
-            // an iron claw: rivets on the palm, a chain wound round the arm
-            for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.5; S.ball([pc.x - 0.118 * k, pc.y + Math.sin(a) * 0.09 * k, pc.z + Math.cos(a) * 0.12 * k - 0.02 * k], 0.02 * k, 5, 3, { col: 0xc8d0dc, skin: FB }); S.ball([pc.x + 0.118 * k, pc.y + Math.sin(a) * 0.09 * k, pc.z + Math.cos(a) * 0.12 * k - 0.02 * k], 0.02 * k, 5, 3, { col: 0xc8d0dc, skin: FB }); }
-            const dir = E.clone().sub(Sh).normalize();
-            for (let i = 0; i < 4; i++) S.torus(0.078 * kk, [0.02, 0.026], S.n(10, 6), 4, { col: i % 2 ? 0x3a4250 : 0x596274, skin: CB, m: frame(Sh.clone().lerp(E, 0.2 + i * 0.2), dir.clone().add(V(0, i % 2 ? 0.5 : -0.5, 0))) });
+        }
+        if (iron && !hull) {
+          // an iron claw: two plate seams round the palm and a cuff at the wrist, each with its row of rivets; a chain round the arm
+          const steel = 0x525c70, rivet = 0xd0d8e4;
+          for (const [dz, r] of [[-0.07, 0.99], [0.075, 0.9]] as const) {
+            const rm = M(pc.x, pc.y + 0.012 * k, pc.z + dz * k, Math.PI / 2, 0, 0), rx = 0.146 * k * r, ry = 0.156 * k * r;
+            S.torus([rx, ry], [0.011 * k, 0.016 * k], S.n(16, 10), 4, { col: steel, skin: FB, m: rm });
+            if (fine) for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; S.ball([Math.sin(a) * (rx + 0.008 * k), 0, Math.cos(a) * (ry + 0.008 * k)], 0.017 * k, 5, 3, { col: rivet, skin: FB, m: rm }); }
           }
+          S.torus(0.092 * kk, [0.02, 0.03], S.n(10, 6), 4, { col: steel, skin: FB, m: M(E.x, E.y, E.z + 0.03 * k, Math.PI / 2, 0, 0) });
+          const dir = E.clone().sub(Sh).normalize();
+          for (let i = 0; i < 6; i++) S.torus([0.08 * kk, 0.086 * kk], [0.017, 0.022], S.n(9, 6), 4, { col: i % 2 ? 0x3a4250 : 0x66707e, skin: CB, tex: (_p, u, v, o) => { o.set(u * 3, v, PAINT.rust); }, m: frame(Sh.clone().lerp(E, 0.14 + i * 0.145), dir.clone().add(V(0, i % 2 ? 0.55 : -0.55, i % 2 ? 0.2 : -0.2))) });
+          // and three links of it hanging
+          if (fine) for (let i = 0; i < 3; i++) S.torus([0.03, 0.04], [0.011, 0.011], 7, 4, { col: i % 2 ? 0x66707e : 0x3a4250, skin: CB, m: M((Sh.x + E.x) / 2, Sh.y - 0.1 * kk - i * 0.055, (Sh.z + E.z) / 2, Math.PI / 2, i % 2 ? Math.PI / 2 : 0, 0) });
         }
 
         // ---- legs: thigh, shin and a pointed foot, a pale joint between each
@@ -207,7 +232,8 @@ export function crab(lookKey: string, rare: boolean): Creature {
       /** a low disc lying on the shell */
       const lens = (x: number, z: number, r: number, col: number | THREE.Color): void => { S.ball([0, 0, 0], [r, 0.016, r * 0.84], S.n(9, 6), 3, { col, skin: BODY, v1: 0.6, m: on(x, z, -0.005) }); };
       /** a barnacle: a ringed cone with a dark mouth */
-      const barnacle = (x: number, z: number, r: number): void => { S.loft([{ y: 0, rx: r }, { y: r * 0.7, rx: r * 0.8 }, { y: r * 1.05, rx: r * 0.5 }, { y: r * 0.8, rx: r * 0.3 }, { y: r * 0.5, rx: 0.004 }], S.n(8, 5), { exact: true, skin: BODY, col: (_p, _u, v) => (v > 0.7 ? 0x4a4450 : v > 0.42 ? 0xf6f8fc : 0xcfd6e2), m: on(x, z, -0.008, x * 9) }); };
+      const barnAt = (m: THREE.Matrix4, r: number): void => { S.loft([{ y: 0, rx: r }, { y: r * 0.7, rx: r * 0.8 }, { y: r * 1.05, rx: r * 0.5 }, { y: r * 0.8, rx: r * 0.3 }, { y: r * 0.5, rx: 0.004 }], S.n(8, 5), { exact: true, skin: BODY, col: (_p, _u, v) => (v > 0.7 ? 0x4a4450 : v > 0.42 ? 0xf6f8fc : 0xcfd6e2), m }); };
+      const barnacle = (x: number, z: number, r: number): void => barnAt(on(x, z, -0.008, x * 9), r);
       /** a line of light (or of ink) drawn on the shell */
       const seam = (pts: [number, number][], r: number, col: number | THREE.Color): void => { S.tube(pts.map(([x, z]) => shellPt(x, z, 0.001).p), (t) => [r * 1.7 * (0.4 + 0.6 * Math.sin(t * Math.PI)), r], 4, S.n(pts.length * 3, pts.length), { col, skin: BODY }); };
       if (L.deco === 'spots') {
@@ -253,27 +279,33 @@ export function crab(lookKey: string, rare: boolean): Creature {
         if (near) { seam([[0.2, 0.16], [0.27, 0.06], [0.3, -0.06]], 0.006, shellD); seam([[-0.3, 0.1], [-0.22, -0.02]], 0.006, shellD); }
       }
       if (L.deco === 'hull') {
-        // a piece of the Marigold's hull: planks over the shell, an iron band nailed across, a stub of mast
-        const woods = [0x7a5a40, 0x8a6a48, 0x6a4c34, 0x84633f, 0x70523a];
-        for (let i = 0; i < 5; i++) {
-          const x = -0.28 + i * 0.14, z0 = 0.24 - (i % 2) * 0.05, z1 = -0.27 + ((i + 1) % 3) * 0.04;
-          S.tube([shellPt(x, z0, 0.03).p, shellPt(x, (z0 + z1) / 2, 0.045).p, shellPt(x, z1, 0.03).p], (t) => (t < 0.04 || t > 0.96 ? [0.04, 0.006] : [0.066, 0.03]), 4, S.n(8, 4), { facet: true, col: (_p, _u, v) => (v < 0.1 || v > 0.9 ? mix(woods[i], 0x2a1a10, 0.4) : woods[i]), skin: BODY });
+        // the wreck he wears: a tub of the Marigold's staves wider than he is, two riveted iron bands round it,
+        // its front broken low so he can see out, a stub of mast with rope, barnacles in clusters
+        const woods = [0x7a5a40, 0x8a6a48, 0x6a4c34, 0x84633f, 0x70523a], N = 18, y0 = by + CY + RY * 0.42, H = 0.46, hz = -0.15;
+        const ring = (a: number, f: number, off = 0): THREE.Vector3 => { const sx = Math.sin(a), cz2 = Math.cos(a), bulge = Math.sin(f * Math.PI) * 0.035 + off; return V(sx * (lerp(0.47, 0.65, f) + bulge), y0 + f * H, hz + cz2 * ((cz2 >= 0 ? lerp(0.25, 0.31, f) : lerp(0.4, 0.53, f)) + bulge)); };
+        const tall = (i: number): number => { const a = (i / N) * TAU, front = Math.cos(a) > 0.55; const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h); return front ? 0.34 + r * 0.12 : i === 11 || i === 12 ? 0.42 + r * 0.1 : 0.84 + r * 0.3; };
+        // the phone's ink line takes the tub as one wall, open at the front
+        const thin = hull && q < 0.5;
+        if (thin) S.loft([{ y: y0, rx: 0.47, rz: 0.25, rb: 0.4, cz: hz }, { y: y0 + H * 0.5, rx: 0.6, rz: 0.31, rb: 0.5, cz: hz }, { y: y0 + H * 0.92, rx: 0.64, rz: 0.31, rb: 0.52, cz: hz }], S.n(22, 10), { exact: true, arc: [0.17, 0.83], col: woods[0], skin: BODY });
+        else for (let i = 0; i < N; i++) {
+          const a = (i / N) * TAU, f1 = tall(i), w = 0.108 + (i % 3) * 0.006;
+          S.tube([ring(a, 0), ring(a, f1 * 0.5), ring(a, f1)], (t) => (t > 0.95 ? [w * 0.55, 0.006] : [w, 0.019]), 4, S.n(7, 4), { facet: true, skin: BODY, side: V(Math.cos(a), 0, -Math.sin(a)), col: (_p, _u, v) => (v > 0.86 ? mix(woods[i % 5], 0xd8c098, 0.45) : v < 0.1 ? mix(woods[i % 5], 0x2a1a10, 0.4) : woods[i % 5]), tex: (_p, u, v, o) => { o.set(v * 1.6 + i * 0.37, u * 2 + i * 0.21, PAINT.wood); } });
         }
-        // the stern still stands: broken boards up from the back of the deck, a rail across them
-        for (let i = 0; i < 6; i++) {
-          const x = -0.3 + i * 0.12, b = shellPt(x, -0.25 - Math.abs(x) * 0.12, 0.0).p, h = 0.2 + ((i * 7) % 5) * 0.035;
-          S.tube([b, b.clone().add(V(x * 0.1, h * 0.5, -0.03)), b.clone().add(V(x * 0.22, h, -0.07))], (t) => (t > 0.94 ? [0.02, 0.005] : [0.052, 0.014]), 4, S.n(5, 3), { facet: true, col: (_p, _u, v) => (v > 0.8 ? 0xa88a5c : woods[(i + 2) % 5]), skin: BODY });
+        // the deck inside, in shadow
+        S.ball([0, y0 + 0.07, hz - 0.04], [0.5, 0.03, 0.37], S.n(12, 8), 3, { col: 0x3a2a20, skin: BODY, v1: 0.5 });
+        if (!thin) for (const [f, a0, a1] of [[0.22, 0, TAU], [0.7, 1.05, TAU - 1.05]] as const) {
+          const pts: THREE.Vector3[] = [], n = 26;
+          for (let i = 0; i <= n; i++) pts.push(ring(lerp(a0, a1, i / n), f, 0.024));
+          S.tube(pts, () => [0.03, 0.009], 4, S.n(40, 20), { col: 0x4a5464, skin: BODY, side: V(0, 1, 0), tex: (_p, u, v, o) => { o.set(v * 9, u * 2, PAINT.rust); } });
+          if (fine) for (let i = 0; i < N; i++) { const a = ((i + 0.5) / N) * TAU; if (a > a0 && a < a1) { const q = ring(a, f, 0.036); S.ball([q.x, q.y, q.z], 0.016, 5, 3, { col: 0xd0d8e4, skin: BODY }); } }
         }
-        const rail: THREE.Vector3[] = []; for (let i = 0; i <= 5; i++) { const x = -0.33 + i * 0.132; rail.push(shellPt(x, -0.25 - Math.abs(x) * 0.12, 0).p.add(V(x * 0.13, 0.13, -0.055))); }
-        S.tube(rail, () => [0.02, 0.024], 4, S.n(10, 5), { col: 0x5a4030, skin: BODY, side: V(0, 0, 1) });
-        const band: THREE.Vector3[] = []; for (let i = 0; i <= 6; i++) band.push(shellPt(-0.39 + i * 0.13, -0.03, 0.062).p);
-        S.tube(band, () => [0.032, 0.008], 4, S.n(12, 6), { col: 0x4a5260, skin: BODY, side: V(0, 0, 1) });
-        if (near) for (let i = 0; i < 5; i++) S.ball([0, 0, 0], 0.014, 5, 3, { col: 0xc8d0dc, skin: BODY, m: on(-0.28 + i * 0.14, -0.03, 0.072) });
-        const mm = on(0.07, -0.13, 0.01, 0, V(0.1, 0, -0.25));
-        S.loft([{ y: 0, rx: 0.062 }, { y: 0.36, rx: 0.05 }, { y: 0.42, rx: 0.042 }, { y: 0.38, rx: 0.012 }], S.n(8, 6), { exact: true, skin: BODY, wave: (u, v) => (v > 0.6 ? 1 + 0.25 * Math.sin(u * TAU * 3) : 1), col: (_p, _u, v) => (v > 0.7 ? 0xb89a6a : 0x6a4a30), m: mm });
-        S.torus(0.064, [0.016, 0.018], S.n(10, 6), 4, { col: 0xd8c090, skin: BODY, m: mm.clone().multiply(M(0, 0.03, 0)) });
-        if (near) S.torus(0.062, [0.014, 0.016], S.n(10, 6), 4, { col: 0xc4aa78, skin: BODY, m: mm.clone().multiply(M(0, 0.062, 0)) });
-        barnacle(-0.24, -0.2, 0.06); barnacle(0.3, 0.12, 0.05); if (near) barnacle(-0.33, 0.06, 0.045);
+        const mm = M(0.03, y0 + 0.04, hz - 0.02, -0.12, 0, 0.06);
+        S.loft([{ y: 0, rx: 0.075 }, { y: 0.5, rx: 0.062 }, { y: 0.58, rx: 0.05 }, { y: 0.53, rx: 0.014 }], S.n(9, 6), { exact: true, skin: BODY, wave: (u, v) => (v > 0.6 ? 1 + 0.28 * Math.sin(u * TAU * 3) : 1), col: (_p, _u, v) => (v > 0.7 ? 0xc0a070 : 0x6a4a30), tex: (_p, u, v, o) => { o.set(v * 2, u * 3, PAINT.wood); }, m: mm });
+        for (let i = 0; i < 3; i++) S.torus(0.078, [0.017, 0.019], S.n(10, 6), 4, { col: i % 2 ? 0xc4aa78 : 0xdcc494, skin: BODY, m: mm.clone().multiply(M(0, 0.3 + i * 0.034, 0, 0.1 * (i - 1), 0, 0)) });
+        if (!hull) for (const [i, f] of [[4, 0.45], [5, 0.3], [14, 0.5], [9, 0.55]] as const) {
+          const a = ((i + 0.3) / N) * TAU, c0 = ring(a, f, 0.012), nrm = V(Math.sin(a), 0.15, Math.cos(a)), tng = V(Math.cos(a), 0, -Math.sin(a));
+          for (const [dt, dy, r] of [[0, 0, 0.05], [0.075, 0.03, 0.04], [-0.06, 0.045, 0.036], [0.01, 0.085, 0.032], [0.07, -0.05, 0.03]] as const) if (fine || r > 0.045) barnAt(frame(c0.clone().addScaledVector(tng, dt).add(V(0, dy, 0)), nrm, i + dt * 40), r);
+        }
       }
       if (L.deco === 'lures') {
         const nl = L.lures ?? 4, LU = B('lure');

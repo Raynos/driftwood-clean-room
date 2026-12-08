@@ -380,6 +380,16 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | `flip`, `sp` dazed / tuck,  | at 6 rad/s, legs 13 rad/s;   |
 |       | `ward`, `frenzy`, dead      | daze sway .17 at 4.2; tuck   |
 |       |                             | drops .8 of the leg height   |
+| 4c    | `creaturePaint.ts`: strokes | 512 (phone 256); tile 0 wood |
+| paint | on a clear ground over the  | grain (54 streaks, 2 knots), |
+|       | vertex colour, by `aTex` on | 2 rust (22 blooms, 9 runs,   |
+|       | the costume path            | 46 pits), 1 pitting; the     |
+|       |                             | tile must not change across  |
+|       |                             | a quad (it is interpolated)  |
+| 4c    | Rustjaw's wreck: 18 staves  | tub 1.3 x the shell wide,    |
+| boss  | as boards, 2 iron bands, a  | .46 tall, front staves .34-  |
+|       | mast, 4 barnacle clusters;  | .46 of it; near 11k tris,    |
+|       | plated claw, tusks, bell    | phone 6.2k drawn             |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

@@ -6,6 +6,7 @@ import { RigBuilder, type Rig } from '../rig';
 import { pageTier } from '../tier';
 import { charMaterial, faceUniforms, outlineMaterial } from './charMaterial';
 import { BakeJob, bakeLater } from './bake';
+import { creatureAtlas } from './creaturePaint';
 
 export type Lod = 'near' | 'far' | 'hull';
 
@@ -33,6 +34,7 @@ export function sculptRig(rb: RigBuilder, make: (q: number, lod: Lod) => THREE.B
     material: () => {
       const f = faceUniforms(null);
       f.uGlow = { value: new THREE.Vector4(0, 0, 0, 0) };
+      f.uCostMap.value = creatureAtlas(phone ? 256 : 512);
       const m = charMaterial(f);
       m.userData.glow = f.uGlow.value;
       return m;
