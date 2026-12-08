@@ -65,6 +65,10 @@ export interface BoatDeps { world: GameWorld; physics: Physics; bus?: Bus }
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 
+/** pinned this long with the stick held, the hull starts to work itself free; it glides at this speed */
+export const UNSTICK_T = 0.6;
+const UNSTICK_V = 4;
+
 /** hull probe points in the boat frame: [forward, right] */
 const PROBES: readonly [number, number][] = [
   [2.5, 0], [-2.4, 0], [1.3, 0.95], [1.3, -0.95], [-1.2, 1.0], [-1.2, -1.0], [0, 1.05], [0, -1.05],
@@ -118,6 +122,9 @@ export class Boat implements Mount {
   private hopCd = 0;
   private bonus = 0;
   private wasGrounded = false;
+  /** seconds pinned (grounded and not moving); past UNSTICK_T the hull glides itself to open water */
+  private pinnedT = 0;
+  private readonly free = new Vector3(NaN, 0, NaN);
   private wasSailing = false;
   private readonly probeDepth = new Float64Array(PROBES.length);
 
@@ -329,6 +336,18 @@ export class Boat implements Mount {
       }
     }
     this.wasGrounded = this.grounded;
+    // pinned while trying to get away (backing or turning; driving on into a beach is beaching, and stays
+    // put): after a moment the hull works itself free, gliding to the nearest pose with water under every
+    // probe and nothing round the hull, all within 2 s
+    const moved = Math.hypot(nx - this.pos.x, nz - this.pos.z), leaving = throttle < -0.02 || Math.abs(steer) > 0.02;
+    if (!leaving || moved > 1.2 * dt) this.pinnedT = 0;
+    else if (moved < 0.6 * dt && (this.grounded || this.pinnedT > 0)) this.pinnedT += dt;
+    if (this.pinnedT > UNSTICK_T && !Number.isFinite(this.free.x)) this.findFree(this.free);
+    if (Number.isFinite(this.free.x)) {
+      const fx0 = this.free.x - this.pos.x, fz0 = this.free.z - this.pos.z, d = Math.hypot(fx0, fz0), st = Math.min(d, UNSTICK_V * dt);
+      if (d < 0.05) { this.free.x = NaN; this.pinnedT = 0; this.grounded = false; }
+      else { nx = this.pos.x + (fx0 / d) * st; nz = this.pos.z + (fz0 / d) * st; ny = this.yaw; this.speed = 0; this.vel.set(0, 0, 0); }
+    }
     this.pos.x = nx; this.pos.z = nz; this.yaw = ny;
 
     // ---- ride the surface: heave, pitch, roll springs (underdamped: a little overshoot)
@@ -404,6 +423,24 @@ export class Boat implements Mount {
   private lastBlockSolid = false;
 
   /** can the hull occupy this pose? probes only block if they get shallower (so you can always back off) */
+  /** The nearest spot (same heading, within 6 m) with water under every probe and no solid round the hull. */
+  private findFree(out: Vector3): void {
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = -fz, rz = fx, y = this.pos.y + 0.75;
+    for (let r = 0.5; r <= 6; r += 0.5) {
+      const n = Math.max(8, Math.round(r * 6));
+      let best = -1, bx = 0, bz = 0;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r;
+        let shallow = Infinity;
+        for (const [f, s] of PROBES) shallow = Math.min(shallow, this.depthAt(x + fx * f + rx * s, z + fz * f + rz * s));
+        if (shallow < B.minDepth + 0.2) continue;
+        if (this.physics.overlapSphere(x + fx * 1.5, y, z + fz * 1.5, 1.0) || this.physics.overlapSphere(x - fx * 1.4, y, z - fz * 1.4, 1.0) || this.physics.overlapSphere(x, y, z, 1.0)) continue;
+        if (shallow > best) { best = shallow; bx = x; bz = z; }
+      }
+      if (best >= 0) { out.set(bx, 0, bz); return; }
+    }
+  }
+
   private poseOk(x: number, z: number, yaw: number): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
     const cfx = Math.sin(this.yaw), cfz = Math.cos(this.yaw), crx = -cfz, crz = cfx;
@@ -429,8 +466,9 @@ export class Boat implements Mount {
       for (const f of [1.5, -1.4, 0]) {
         const ox = this.pos.x + cfx * f, oz = this.pos.z + cfz * f;
         const h = this.physics.sphereCast(ox, y, oz, dx / dl, 0, dz / dl, 0.95, dl + 0.05, false);
-        // walls only: a deck or beam overhead (ny < -0.6) is not something the hull runs into
-        if (h && Math.abs(h.ny) < 0.6) { this.lastBlockSolid = true; return false; }
+        // walls only: a deck or beam overhead (ny < -0.6) is not something the hull runs into; and a hull
+        // already touching a wall may always draw away from it (the way it came in under a jetty)
+        if (h && Math.abs(h.ny) < 0.6 && !(h.dist < 0.03 && h.nx * dx + h.nz * dz > 0)) { this.lastBlockSolid = true; return false; }
       }
     }
     return true;

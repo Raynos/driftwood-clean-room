@@ -113,6 +113,14 @@ export interface TrailDef {
   treads?: boolean;
 }
 
+/**
+ * The camp channel: the Sandpiper's way out of her cove past the bar and up the sound to open sea, deep
+ * enough at the lowest tide. Stakes mark both sides (src/render/sites.ts), and src/world/ways.ts sails it.
+ */
+export const CAMP_CHANNEL: readonly (readonly [number, number])[] = [[-49, 121], [-46.5, 125], [-41.5, 130], [-36, 134], [-34.5, 141], [-38, 149], [-45, 157]];
+/** keep the hull this much water over the bed in the channel, at the lowest tide */
+export const CHANNEL_DEPTH = 1.2;
+
 export const TRAILS: readonly TrailDef[] = [
   // Castaway Camp to the crab meadow: straight up the bank behind Nana's kettle, on the line the
   // first waypoint points along

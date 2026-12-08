@@ -7,7 +7,7 @@ import { Site, WOOD, STONE, type Flight, type LightPoint } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import type { Terrain } from '../world/terrain';
-import { TRAILS } from '../world/layout';
+import { CAMP_CHANNEL, CHANNEL_DEPTH, TIDE_HIGH, TIDE_LOW, TRAILS } from '../world/layout';
 import * as SF from './sitesSurface';
 import * as DP from './sitesDeep';
 
@@ -86,6 +86,36 @@ function trails(terrain: Terrain): Site {
   return s;
 }
 
+/**
+ * Stakes marking the camp channel (world/layout.ts CAMP_CHANNEL): a stake each side of every turn where the
+ * water at the lowest tide runs out (open water on one side is left open) (red to port and green to starboard, heading out), driftwood
+ * poles from the bed to well over the highest tide with a glowing cap. Stakes, not floats: the tide
+ * runs 4.5 m and a site does not move. Each is an anchor (`stake0L`...) a floating buoy may hang off.
+ * They do not collide: the hull reads the bed, and a stake it could snag on would be a trap.
+ */
+function channel(terrain: Terrain): Site {
+  const s = new Site('channel', 181);
+  const P = CAMP_CHANNEL;
+  for (let i = 1; i < P.length - 1; i++) {
+    const [x, z] = P[i];
+    const ax = P[i + 1][0] - P[i - 1][0], az = P[i + 1][1] - P[i - 1][1], l = Math.hypot(ax, az);
+    const lx = -az / l, lz = ax / l; // to port, heading out
+    for (const side of [1, -1]) {
+      let d = 1.5;
+      for (; d < 10; d += 0.25) if (TIDE_LOW - terrain.upperAt(x + lx * d * side, z + lz * d * side) < CHANNEL_DEPTH) break;
+      if (d >= 10) continue; // open water on this side: nothing to mark
+      const sx = x + lx * (d + 0.4) * side, sz = z + lz * (d + 0.4) * side, bed = terrain.upperAt(sx, sz), top = TIDE_HIGH + 2.6;
+      s.post(top - bed, 0.16, T(sx, bed, sz, 0, i, 0), WOOD.drift);
+      const paint = side > 0 ? 0xd9483a : 0x3fae6a;
+      for (const k of [0, 1]) s.b.cyl(0.2, 0.2, 0.45, 6, k ? 0xfff8e8 : paint, T(sx, top - 1.4 + k * 0.45, sz));
+      s.b.cone(0.32, 0.5, 6, paint, T(sx, top - 0.5, sz));
+      s.b.ico(0.13, 0, glowc(side > 0 ? 0xff7a5a : 0x7affa0, 1.3), T(sx, top - 0.05, sz)); // a glowing cap, no light: ten lamps would cost the lamp budget
+      s.anchor(`stake${i}${side > 0 ? 'L' : 'R'}`, sx, top, sz);
+    }
+  }
+  return s;
+}
+
 export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.BufferGeometry | null; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; flights: Flight[]; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
 
 export function buildSites(terrain: Terrain): BuiltSite[] {
@@ -97,7 +127,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
-    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'],
+    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide });
   return list.map(([s, layer]) => {
