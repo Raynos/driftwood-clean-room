@@ -82,7 +82,7 @@ export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
  * round them (normal y at least `flatNy`), room for the body, no lower than `below` under the feet and
  * no more than `climb` over them. Nothing found: back to the last safe spot.
  */
-export const UNSTICK = { wait: 0.5, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
+export const UNSTICK = { wait: 0.5, crease: 2, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -637,7 +637,7 @@ export class PlayerController implements PlayerApi {
       this.grounded = true;
       this.platform = r.platform;
       this._mode = 'ground';
-      if (this.waterDepth <= 0.05 && !r.platform) this.lastSafe.copy(this.pos);
+      if (this.waterDepth <= 0.05 && !r.platform && !r.crease) this.lastSafe.copy(this.pos);
       // footsteps
       const hs = Math.hypot(r.dx, r.dz);
       this.stepDist += hs;
@@ -657,9 +657,11 @@ export class PlayerController implements PlayerApi {
     // (a body that only touches down now and then, in the crease of two faces too steep to climb, counts)
     this.footT = nowGrounded ? this.footT + dt : 0;
     const q = this.pos, at = this.stuckAt;
-    if ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0 && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
+    // (and one stood in a crease that the stick cannot move on: the end of a V too narrow to turn in)
+    const creased = nowGrounded && this.footT >= UNSTICK.foot && r.crease && Math.hypot(mx, mz) > 0.3;
+    if ((creased || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
       if (Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.stuckT = 0; }
-      else if ((this.stuckT += dt) >= UNSTICK.wait) this.unstick();
+      else if ((this.stuckT += dt) >= (creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
     } else { this.stuckT = 0; at.copy(q); }
 
     // ---- environment transitions

@@ -536,29 +536,55 @@ describe('the Dry Deep', () => {
 
 describe('wedged (UNSTICK)', () => {
   // A crevice of the Glasswater gorge narrower than the body (STORYRUN finding 1): the feet hang on two
-  // faces too steep to stand on, and before UNSTICK nothing but a reload got the hero out.
-  it('a body held in the air by a crevice is set on open ground within a second', () => {
+  // faces too steep to stand on. Before UNSTICK nothing but a reload got the hero out; now the crease of
+  // the two holds the feet as a floor (CREASE_FACING), and the hero walks on along it.
+  it('a body dropped into a crevice narrower than itself stands in it and walks out along it', () => {
     const r = rig();
     const x = -117.5, z = -13.5;
     r.p.teleport(x, T.lowerAt(x, z) + 6, z, 0);
-    let held = 0, lastY = r.p.pos.y, wedgedAt = 0;
-    r.run(4, {}, () => {
-      if (!r.p.grounded && Math.abs(r.p.pos.y - lastY) < 0.002) held += DT; else held = 0;
-      if (held > 0.2 && !wedgedAt) wedgedAt = r.p.pos.y;
-      lastY = r.p.pos.y;
-      return r.events.some((e) => e.type === 'fallReset');
-    });
-    expect(wedgedAt).toBeLessThan(-224);   // it does wedge there
-    expect(held).toBeLessThan(UNSTICK.wait + 0.1);
-    const e = r.events.find((v) => v.type === 'fallReset')!;
-    expect(e.strength).toBe(2);
-    expect(e.y).toBeLessThan(-224);         // the event marks where it was held
-    r.run(1);
+    r.run(1.5);
     expect(r.p.grounded).toBe(true);
-    expect(r.p.pos.y).toBeGreaterThan(wedgedAt - UNSTICK.below);
-    expect(Math.hypot(r.p.pos.x - x, r.p.pos.z - z)).toBeLessThan(UNSTICK.reach + 4);
-    const h = physics.raycast(r.p.pos.x, r.p.pos.y + 0.5, r.p.pos.z, 0, -1, 0, 1)!;
-    expect(h.ny).toBeGreaterThan(UNSTICK.flatNy - 0.01);
+    expect(r.p.pos.y).toBeLessThan(-224);
+    const at = r.p.pos.clone();
+    r.run(6, { moveZ: 1 });
+    expect(Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z)).toBeGreaterThan(10);
+    expect(r.has('fallReset')).toBe(false);
+  });
+
+  // A crease that ends in a wall, too narrow to turn round in: the stick held into it moves nothing.
+  it('a body stood in a crease the stick cannot move on is set free after UNSTICK.crease', () => {
+    const r = rig();
+    standAt(r, CAMP.x, CAMP.z);
+    // a V trough at 80 m over the open sea, faces at 60 degrees, closed by a wall at x 206
+    const X0 = 196, X1 = 206, Y = 80, Z = 200, w = 4 / Math.tan(Math.PI / 3);
+    const v = [
+      X0, Y, Z, X1, Y, Z, X1, Y + 4, Z - w, X0, Y, Z, X1, Y + 4, Z - w, X0, Y + 4, Z - w,
+      X0, Y, Z, X0, Y + 4, Z + w, X1, Y + 4, Z + w, X0, Y, Z, X1, Y + 4, Z + w, X1, Y, Z,
+      X1, Y, Z, X1, Y + 4, Z + w, X1, Y + 4, Z - w,
+    ];
+    const h = physics.addMesh(new Float32Array(v));
+    physics.sync();
+    try {
+      r.p.teleport(203, Y + 0.3, Z, 0);
+      r.run(1);
+      expect(r.p.grounded).toBe(true);
+      expect(r.has('fallReset')).toBe(false);
+      r.run(1, { moveX: 1 });   // walks to the end wall
+      expect(r.p.grounded).toBe(true);
+      const t = r.run(UNSTICK.crease + 1.5, { moveX: 1 }, () => r.has('fallReset'));
+      expect(t).toBeGreaterThan(UNSTICK.crease - 1.1);
+      expect(r.has('fallReset')).toBe(true);
+      // nothing open round a trough in the sky: back to the last ground stood on (not the crease)
+      expect(Math.hypot(r.p.pos.x - CAMP.x, r.p.pos.z - CAMP.z)).toBeLessThan(2);
+      // standing in it with the stick let go is no reason to move the body
+      r.p.teleport(203, Y + 0.3, Z, 0);
+      r.events.length = 0;
+      r.run(4);
+      expect(r.has('fallReset')).toBe(false);
+    } finally {
+      physics.world.removeCollider(physics.world.getCollider(h), false);
+      physics.sync();
+    }
   });
 
   // The pit by Brakka's forge (finding 9): walls the height map calls climbable (each 2 m edge under
@@ -762,4 +788,26 @@ describe('damage', () => {
     r.run(0.2);
     expect(r.p.pos.y).toBeGreaterThan(campY() - 0.2);
   });
+});
+
+describe('a crease underfoot', () => {
+  // STORYRUN 13: the Shell Dunes canyon's floor is a V about a body wide, every face of it too steep to
+  // stand on; the capsule rode the two walls in place (UNSTICK set it down on the same floor again and
+  // again). The crease of two such faces holds the feet as a floor does.
+  it('walks the floor of the narrow Shell Dunes canyon to its mouth', () => {
+    const r = rig();
+    const WP: [number, number][] = [[24, 133], [26, 129], [30, 122], [34, 116], [40, 112], [48, 108], [58, 103]];
+    r.p.teleport(22, physics.groundAt(22, 137, -200)! + 0.05, 137, 0);
+    let w = 0, ground = 0, n = 0;
+    const t = r.run(30, () => {
+      const p = r.p.pos;
+      while (w < WP.length - 1 && Math.hypot(WP[w][0] - p.x, WP[w][1] - p.z) < 1.5) w++;
+      const dx = WP[w][0] - p.x, dz = WP[w][1] - p.z, l = Math.hypot(dx, dz) || 1;
+      return { moveX: dx / l, moveZ: dz / l };
+    }, () => { n++; if (r.p.grounded) ground++; return Math.hypot(r.p.pos.x - 58, r.p.pos.z - 103) < 2; });
+    expect(t).toBeLessThan(15);
+    expect(r.has('fallReset')).toBe(false);
+    expect(ground / n).toBeGreaterThan(0.8);
+  });
+
 });

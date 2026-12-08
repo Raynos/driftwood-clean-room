@@ -33,6 +33,8 @@ export type ColliderHandle = number;
 
 /** tallest step the feet climb without a jump: 0.5 m, with a little over for a capsule's offset */
 export const STEP_UP = 0.52;
+/** two steep faces whose outward directions oppose by more than this cosine make a crease the feet stand in (CharacterMover.move) */
+export const CREASE_FACING = 0.3;
 /** the rounding of a scatter collider's rims on the Dry Deep's floor (m; Physics.addScatter) */
 export const SCATTER_ROUND = 0.15;
 
@@ -139,8 +141,10 @@ export interface MoveResult {
   nx: number; ny: number; nz: number;
   /** platform under the feet, if any */
   platform: Platform | null;
+  /** grounded only on the crease of two faces each too steep to stand on (CREASE_FACING) */
+  crease: boolean;
 }
-export const newMoveResult = (): MoveResult => ({ dx: 0, dy: 0, dz: 0, grounded: false, ceiling: false, wall: false, nx: 0, ny: 1, nz: 0, platform: null });
+export const newMoveResult = (): MoveResult => ({ dx: 0, dy: 0, dz: 0, grounded: false, ceiling: false, wall: false, nx: 0, ny: 1, nz: 0, platform: null, crease: false });
 
 /** Capsule character mover wrapping Rapier's KinematicCharacterController. `feet` positions throughout. */
 export class CharacterMover {
@@ -206,6 +210,9 @@ export class CharacterMover {
   private onPlatform = false;
   /** steepest walkable contact of the last sweep (iNy 2: none) */
   private iNx = 0; private iNy = 2; private iNz = 0;
+  /** the faces too steep to stand on that the last move touched from above (nx,ny,nz triples; crease) */
+  private readonly steep = new Float32Array(3 * 6);
+  private nSteep = 0;
 
   /** one controller sweep; accumulates into out and the support fields; returns the controller's grounded flag */
   private sweep(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): boolean {
@@ -225,6 +232,7 @@ export class CharacterMover {
       if (cy < -0.5 && dy > 0) out.ceiling = true;
       else if (cy < walk && cy > -0.5 && (dx !== 0 || dz !== 0)) out.wall = true;
       if (cy >= walk && cy < this.iNy) { this.iNx = c.normal1.x; this.iNy = cy; this.iNz = c.normal1.z; }
+      if (cy < walk && cy > 0.15 && this.nSteep < 6) { const k = 3 * this.nSteep++; this.steep[k] = c.normal1.x; this.steep[k + 1] = cy; this.steep[k + 2] = c.normal1.z; }
       if (cy >= walk && cy > this.sNy) {
         this.supported = true; this.sNx = c.normal1.x; this.sNy = cy; this.sNz = c.normal1.z;
         if (c.collider) out.platform = this.phys.platformOf(c.collider.handle);
@@ -244,10 +252,10 @@ export class CharacterMover {
     const rx = dx - out.dx, rz = dz - out.dz;
     const t = this.tryRes, f = this.tryFeet.copy(feet);
     t.dx = 0; t.dy = 0; t.dz = 0; t.ceiling = false; t.wall = false; t.platform = null;
-    const s0 = this.supported, sx = this.sNx, sy = this.sNy, sz = this.sNz;
+    const s0 = this.supported, sx = this.sNx, sy = this.sNy, sz = this.sNz, n0 = this.nSteep;
     this.sweep(f, 0, this.stepH, 0, t);
     const up = t.dy;
-    if (up < 0.05) { this.restore(feet, s0, sx, sy, sz); return; }
+    if (up < 0.05) { this.nSteep = n0; this.restore(feet, s0, sx, sy, sz); return; }
     this.sweep(f, rx, 0, rz, t);
     // set down with a straight cast, not a sweep: a sweep slides the round of the capsule back off a
     // kerb's edge, where a cast leaves it resting on the edge for the next step to roll it on
@@ -265,7 +273,7 @@ export class CharacterMover {
       this.setFeet(feet);
       return;
     }
-    this.restore(feet, s0, sx, sy, sz);
+    this.nSteep = n0; this.restore(feet, s0, sx, sy, sz);
   }
 
   private restore(feet: Vector3, s0: boolean, sx: number, sy: number, sz: number): void {
@@ -284,7 +292,7 @@ export class CharacterMover {
     this.setFeet(feet);
     out.ceiling = false; out.wall = false; out.platform = null;
     out.dx = 0; out.dy = 0; out.dz = 0;
-    this.sNy = 0; this.sNx = 0; this.sNz = 0; this.supported = false;
+    this.sNy = 0; this.sNx = 0; this.sNz = 0; this.supported = false; this.nSteep = 0;
     const split = (dx !== 0 || dz !== 0) && dy !== 0;
     let kccGrounded: boolean;
     if (split) {
@@ -339,7 +347,23 @@ export class CharacterMover {
         }
       }
     }
-    out.grounded = kccGrounded && supported;
+    // the crease of two faces each too steep to stand on (a V a body's width across, the floor of a
+    // narrow canyon) holds the feet as a floor would: stand on it, with the two faces' mean as the normal
+    let crease = false;
+    if (!supported) {
+      const S = this.steep;
+      for (let i = 0; i < this.nSteep && !crease; i++) for (let j = i + 1; j < this.nSteep; j++) {
+        const a = 3 * i, b = 3 * j;
+        const ha = Math.hypot(S[a], S[a + 2]), hb = Math.hypot(S[b], S[b + 2]);
+        if ((S[a] * S[b] + S[a + 2] * S[b + 2]) > -CREASE_FACING * ha * hb) continue;
+        const sx = S[a] + S[b], sy = S[a + 1] + S[b + 1], sz = S[a + 2] + S[b + 2];
+        if (sy / Math.hypot(sx, sy, sz) < walk) continue;
+        crease = supported = true; nx = sx; ny = sy; nz = sz;
+        break;
+      }
+    }
+    out.grounded = (kccGrounded || crease) && supported;
+    out.crease = crease && out.grounded;
     if (!supported) { nx = 0; ny = 1; nz = 0; out.platform = null; }
     const l = Math.hypot(nx, ny, nz) || 1;
     out.nx = nx / l; out.ny = ny / l; out.nz = nz / l;
