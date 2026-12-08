@@ -55,6 +55,8 @@ export interface Creature {
   /** where its middle lies along z (a fish hangs behind its origin), and how wide a close look at its face is */
   mid?: number;
   faceSpan?: number;
+  /** how high its face is, where that is not near half its height (a hound's head on its neck) */
+  faceY?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);

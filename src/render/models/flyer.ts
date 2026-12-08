@@ -96,9 +96,17 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         }
         if (gull) {
           // a fluffy crest swept back, over a headband knotted behind with two tails
-          for (const [x, y, z, s] of [[0, 1.0, 0.12, 1], [0.34, 0.9, 0.04, 0.8], [-0.34, 0.9, 0.04, 0.8], [0.16, 1.05, -0.26, 0.9], [-0.16, 1.05, -0.26, 0.9], [0, 0.94, -0.56, 0.8]] as const)
+          if (!rare) for (const [x, y, z, s] of [[0, 1.0, 0.12, 1], [0.34, 0.9, 0.04, 0.8], [-0.34, 0.9, 0.04, 0.8], [0.16, 1.05, -0.26, 0.9], [-0.16, 1.05, -0.26, 0.9], [0, 0.94, -0.56, 0.8]] as const)
             S.ball([0, 0, 0], [hr * 0.36 * s, hr * 0.36 * s, hr * 0.6 * s], S.n(8, 5), S.n(6, 4), { col: L.body, skin: HEAD, m: M(hc.x + x * hr, hc.y + y * hr, hc.z + z * hr, -0.5, 0, 0), shape: (dd, p) => { if (dd.z < 0) { p.x *= 1 + dd.z * 0.6; p.y *= 1 + dd.z * 0.6; p.y -= dd.z * hr * 0.12; } } });
-          if (L.band !== undefined && !rare) {
+          if (rare) {
+            // the Admiral's hat: a navy bicorne worn athwart over the headband, gold along its ridge, a gold badge in front
+            const navy = 0x26366e, gold = hot(0xffd24a, 0.12), hatM = M(hc.x, hc.y + hr * 0.86, hc.z - hr * 0.05, -0.1, 0, 0);
+            S.ball([0, 0, 0], [hr * 1.3, hr * 0.62, hr * 0.62], S.n(16, 8), S.n(8, 5), { col: navy, skin: HEAD, m: hatM, shape: (dd, p) => { p.y += dd.x * dd.x * hr * 0.32; if (dd.y > 0) p.z *= 1 - dd.y * 0.65; else p.y *= 0.45; } });
+            const ridge = Array.from({ length: 9 }, (_, i) => { const a = lerp(-1.45, 1.45, i / 8), x = Math.sin(a); return V(x * hr * 1.3, (Math.cos(a) * 0.62 + x * x * 0.32) * hr, 0); });
+            S.tube(ridge, () => hr * 0.05, 5, S.n(14, 7), { col: gold, skin: HEAD, m: hatM });
+            if (!hull) S.ball([0, hr * 0.2, hr * 0.44], [hr * 0.16, hr * 0.16, hr * 0.06], 8, 4, { col: gold, skin: HEAD, m: hatM });
+          }
+          if (L.band !== undefined) {
             const by = hc.y + hr * 0.56, bandM = M(hc.x, by, hc.z, -0.1, 0, 0);
             S.torus([hr * 0.85, hr * 0.9], [hr * 0.07, hr * 0.16], S.n(18, 9), 6, { col: L.band, skin: HEAD, m: bandM });
             if (!hull) {

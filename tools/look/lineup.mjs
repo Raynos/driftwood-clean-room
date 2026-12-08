@@ -6,7 +6,7 @@
 //
 //   node tools/look/lineup.mjs --set npcs [--stage now] [--only nana,pip] [--views front,tq,back,face,left,right,top]
 //                              [--url http://localhost:5397/] [--tier phone] [--sun x,y,z] [--expr smile] [--cin '{"flip":true}'] [--size 720x900] [--turntable] [--stats out.json]
-//                              [--pose talk --t 0.6] [--look old]
+//                              [--pose talk --t 0.6] [--look old] [--rare]
 //
 // Serve the game first (`DW_PORT=5397 npx vite`). `--turntable` adds the left and right sides
 // (the img2threejs turntable gate wants 0, 90, 180 and 270). `--stats` writes triangles, draws
@@ -45,7 +45,7 @@ const run = (js) => {
 
 mkdirSync(out, { recursive: true });
 ab('set', 'viewport', W, H, '1');
-ab('open', `${base}?lineup=${set}&still${opt('look') ? '&look=' + opt('look') : ''}${opt('tier') ? '&tier=' + opt('tier') : ''}${opt('sun') ? '&sun=' + opt('sun') : ''}`);
+ab('open', `${base}?lineup=${set}&still${opt('look') ? '&look=' + opt('look') : ''}${opt('tier') ? '&tier=' + opt('tier') : ''}${opt('sun') ? '&sun=' + opt('sun') : ''}${has('rare') ? '&rare' : ''}`);
 ab('set', 'viewport', W, H, '1');
 ab('wait', '--fn', 'window.__lineup && window.__lineup.ready');
 let names = run('JSON.stringify(__lineup.names)');

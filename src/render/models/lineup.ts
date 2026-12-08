@@ -19,7 +19,7 @@ export const NPC_LOOKS = ['nana', 'pip', 'fitch', 'odessa', 'tully', 'wren', 'gu
 const FOE_LOOKS = ['deckhand', 'ghost', 'cutthroat', 'gunner', 'corsair', 'golem', 'marine', 'sentinel'];
 const BOSS_HUMANS = ['captain', 'admiral'];
 
-interface Stand { root: THREE.Object3D; height: number; /** a creature's span across, and its input (to hold a state) */ width?: number; face?: number; front?: number; input?: CreatureInput; human: Humanoid | null; creature: Creature | null; tick(dt: number): void }
+interface Stand { root: THREE.Object3D; height: number; /** a creature's span across, and its input (to hold a state) */ width?: number; face?: number; front?: number; faceY?: number; input?: CreatureInput; human: Humanoid | null; creature: Creature | null; tick(dt: number): void }
 
 const CIN: CreatureInput = { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: 0 };
 
@@ -38,7 +38,8 @@ function human(def: HumanDef, armed: 'hand' | 'npc' | 'none'): Stand {
 }
 
 function creature(arch: string, look: string, scale = 1): Stand | null {
-  const c = makeCreature(arch, look, false);
+  // (`&rare`: the rare of each creature, a gold one with what marks it)
+  const c = makeCreature(arch, look, typeof location !== 'undefined' && new URLSearchParams(location.search).has('rare'));
   if (!c) return null;
   c.root.scale.setScalar(scale);
   const input = { ...CIN };
@@ -47,7 +48,7 @@ function creature(arch: string, look: string, scale = 1): Stand | null {
   const box = new THREE.Box3().setFromBufferAttribute(c.rig.geometry.attributes.position as THREE.BufferAttribute), lowY = box.min.y, lift = lowY < -0.1 ? (0.1 - lowY) * scale : 0, mid = c.mid ?? 0;
   // (and what lies behind its origin, a fish, stands with its middle over the disc's)
   c.root.position.set(0, lift, -mid * scale);
-  return { root: c.root, height: c.height * scale + lift, width: (c.span ?? (bs ? (bs.radius + Math.hypot(bs.center.x, bs.center.z) * 0.6) * 2 : c.height * 1.5)) * scale, face: c.faceSpan ? c.faceSpan * scale : undefined, front: c.faceSpan ? (box.max.z - mid) * scale : 0, input, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
+  return { root: c.root, height: c.height * scale + lift, width: (c.span ?? (bs ? (bs.radius + Math.hypot(bs.center.x, bs.center.z) * 0.6) * 2 : c.height * 1.5)) * scale, face: c.faceSpan ? c.faceSpan * scale : undefined, front: c.faceSpan ? (box.max.z - mid) * scale : 0, faceY: c.faceY !== undefined ? c.faceY * scale + lift : undefined, input, human: null, creature: c, tick: (dt) => { input.time += dt; c.update(dt, input); } };
 }
 
 function names(set: string): string[] {
@@ -120,6 +121,7 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       const W = stand.width ?? H, face = view === 'face', span = Math.min(face && stand.face ? stand.face : 1e9, Math.max(H * 1.3, W * 1.02) * (face ? 0.62 : 1)), d = span / (2 * half * Math.min(1, cam.aspect * 1.05)), f = face ? stand.front ?? 0 : 0;
       // ('top': from 60 degrees up, the way the game's lens sees a flyer under it or a thing on the ground)
       if (view === 'top') { cam.position.set(0, H * 0.45 + d * 0.87, d * 0.5); cam.lookAt(0, H * 0.45, 0); }
+      else if (face && stand.faceY !== undefined) { cam.position.set(0, stand.faceY + span * 0.12, d + f); cam.lookAt(0, stand.faceY, f); }
       else { cam.position.set(0, H * 0.5 + span * (face ? 0.1 : 0.2), d + f); cam.lookAt(0, H * 0.45, f); }
     } else {
       const span = H * 1.22, d = span / (2 * half * Math.min(1, cam.aspect * 1.05));
