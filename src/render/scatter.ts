@@ -155,10 +155,12 @@ const RULES: Rule[] = [
   { type: 'anemone', layer: 'lower', trench: true, density: 1.8, h: [-250, -120], scale: [1.2, 2.6], colors: GLOW.map((c) => c) },
   // ================= the Dry Deep: everywhere =================
   { type: 'glowGrass', layer: 'lower', density: 20, h: [-250, CEIL - 6], slope: 0.6, scale: [0.9, 1.9], colors: GLOW, cluster: [19, -0.12, 20], notPlace: ['forge', 'dunes'] },
-  { type: 'glowShroom', layer: 'lower', density: 1.3, h: [-250, CEIL - 6], slope: 0.6, scale: [0.8, 2.2], colors: GLOW, cluster: [17, 0.0, 21], notPlace: ['forge'] },
-  { type: 'stalagmite', layer: 'lower', density: 0.45, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2 },
-  { type: 'rock', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], scale: [0.5, 2.6], colors: [0x4a4a82, 0x5a5496, 0x3e3c70], sink: 0.25 },
-  { type: 'lanternFlower', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], slope: 0.5, scale: [0.9, 1.8], colors: GLOW, notPlace: ['forge', 'hollow'] },
+  { type: 'glowShroom', layer: 'lower', density: 1.3, h: [-250, CEIL - 6], slope: 0.6, scale: [0.8, 2.2], colors: GLOW, cluster: [17, 0.0, 21], notPlace: ['forge'], ...v2({ density: 3.0 }) },
+  { type: 'stalagmite', layer: 'lower', density: 0.45, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2, ...v2({ density: 0.8 }) },
+  { type: 'rock', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], scale: [0.5, 2.6], colors: [0x4a4a82, 0x5a5496, 0x3e3c70], sink: 0.25, ...v2({ density: 2.0 }) },
+  { type: 'lanternFlower', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], slope: 0.5, scale: [0.9, 1.8], colors: GLOW, notPlace: ['forge', 'hollow'], ...v2({ density: 1.5 }) },
+  // the cel look (lane V, deep2): crystal clusters across the Deep's floor
+  ...(LOOK_NEW ? [{ type: 'crystal', layer: 'lower' as LayerKey, density: 0.6, h: [-250, CEIL - 6] as [number, number], scale: [0.7, 2.2] as [number, number], colors: [0x6fd8ff, 0xa0f0ff, 0xc0a0ff], cluster: [14, 0.05, 23] as [number, number, number] }] : []),
   // ---- Lanternroot
   { type: 'lanternFlower', layer: 'lower', place: 'lanternroot', density: 5, h: [-250, CEIL - 6], slope: 0.6, scale: [1, 2.2], colors: [0xffc24a, 0xffe08a, 0xff9a5a] },
   { type: 'shroomTall', layer: 'lower', place: 'lanternroot', density: 0.7, h: [-250, CEIL - 6], slope: 0.6, scale: [2.5, 5], colors: [0xffc24a, 0x5ff0ff] },
@@ -170,7 +172,7 @@ const RULES: Rule[] = [
   { type: 'clam', layer: 'lower', place: 'dunes', density: 0.35, h: [-250, CEIL - 6], slope: 0.5, scale: [3, 7] },
   { type: 'shell', layer: 'lower', place: 'dunes', density: 0.6, h: [-250, CEIL - 6], slope: 0.5, scale: [4, 16], colors: [0xffe8f0, 0xf0e0ff, 0xfff0d8] },
   // ---- Glasswater Falls
-  { type: 'crystal', layer: 'lower', place: 'falls', density: 0.9, h: [-250, CEIL - 6], scale: [0.8, 2.6], colors: [0x6fd8ff, 0xa0f0ff] },
+  { type: 'crystal', layer: 'lower', place: 'falls', density: 0.9, h: [-250, CEIL - 6], scale: [0.8, 2.6], colors: [0x6fd8ff, 0xa0f0ff], ...v2({ density: 2.2 }) },
   { type: 'lanternFlower', layer: 'lower', place: 'falls', density: 2.4, h: [-250, CEIL - 6], slope: 0.6, scale: [1, 2], colors: [0x5ff0ff, 0x8fd8ff] },
   // ---- the Bonefields
   { type: 'ribBone', layer: 'lower', place: 'bonefields', density: 0.9, h: [-250, CEIL - 6], slope: 0.5, scale: [3, 9], sink: 0.1 },
