@@ -16,9 +16,12 @@ import { attachLife } from './game/life/life';
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 
+// `?lineup=<set>`: the asset lineup stands in for the game (lane A; src/render/models/lineup.ts, tools/look/lineup.mjs)
+const lineupSet = new URLSearchParams(location.search).get('lineup');
+if (lineupSet) void import('./render/models/lineup').then((m) => m.runLineup(canvas, lineupSet));
 // The boot: the loading screen (index.html #boot, src/front/boot.ts) is up from the first paint;
 // the world is built a stage at a time so its bar moves and the page never locks up for long.
-Game.create(canvas, ui, bootStage).then(async (game) => {
+else Game.create(canvas, ui, bootStage).then(async (game) => {
   // compile every shader before the first visible frame (bible §1.5)
   await bootStage('lamps');
   const warmMs = await game.gfx.warm().catch((e) => { console.warn('warm-up failed', e); return -1; });
