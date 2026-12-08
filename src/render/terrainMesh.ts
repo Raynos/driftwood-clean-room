@@ -22,7 +22,7 @@ const P = {
   coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
   root: c(0x4b4465), root2: c(0x362f4f), rootMoss: c(0x3f8f86), rootTip: c(0x7ad6d0),
   // the Dry Deep
-  dSand: c(0x8d8fca), dSand2: c(0x7477b8), dRock: c(0x3c3a6c), dRock2: c(0x2a2852), dPearl: c(0xdcd6ec), dPearl2: c(0xb9b3d8),
+  dSand: c(0x8d8fca), dSand2: c(0x7477b8), dRock: c(0x8a90cc), dRock2: c(0x666cac), dTrench: c(0x2a2852), dPearl: c(0xdcd6ec), dPearl2: c(0xb9b3d8),
   dKelp: c(0x2c6a67), dKelp2: c(0x1f4f58), dBone: c(0xcfc8da), dAsh: c(0x33293a), dEmber: c(0x8a3524), dHollow: c(0x2b1f4d), dHollow2: c(0x47307a),
   dSlate: c(0x6468a8), dSlate2: c(0x565a9c), dGlass: c(0x8fd8f0), dFalls: c(0x6fa9d6), dKelpShelf: c(0x46643a), dKelpShelf2: c(0x2f4a36), dWood: c(0x6d5a58), dKeep: c(0x4d5373),
 };
@@ -70,6 +70,21 @@ function lowerRock(x: number, z: number, h: number, out: THREE.Color, unbedded =
   if (h > CEIL) return out.copy(P.bedRock);
   if (unbedded) return mix3(out, P.dRock, P.dRock2, 0.4 + n1 * 0.3);
   return mix3(out, P.dRock, P.dRock2, Math.sin(h * 0.4 + n1 * 5) * 0.5 + 0.5);
+}
+
+/**
+ * The Deep's walls as the targets paint them (gap lists r3, Shell Dunes and Glasswater Falls: "fractured ravine
+ * walls"): a mid slate (dRock, was a near-black indigo that read as one flat wedge), in broad fracture planes,
+ * each a tone of its own, with a hard split between the planes that look toward the painted light (the side the
+ * rock kit paints lit, render/cliffRocks.ts PAINT) and those that look away. `ex`, `ez` are the land's rise
+ * across the vertex along x and z.
+ */
+function deepFacet(x: number, z: number, h: number, ex: number, ez: number): number {
+  const l = Math.hypot(ex, ez) || 1, side = (ex * 0.8 - ez * 0.6) / l;
+  const face = side < -0.3 ? 0.45 : side < 0.35 ? 0.78 : 1.35;
+  // a plane is some 9 m across and 4.5 m tall, its edges wandering a little
+  const w = 0.6 * vnoise(x / 13, z / 13, 471), u = Math.floor((x * 0.8 + z * 0.6) / 9 + w), v = Math.floor(h / 4.5 + w * 0.7);
+  return face * (0.78 + 0.4 * hash2(u, v, 472));
 }
 
 /** Ground colour of an upper-world vertex. h = height, ny = normal.y (1 flat). */
@@ -172,7 +187,7 @@ function lowerColor(x: number, z: number, h: number, ny: number, out: THREE.Colo
   if (dM < 60) out.lerp(P.dKeep, 1 - smoothstep(34, 60, dM));
   // trench walls go dark
   const e = Math.hypot((x - TRENCH.x) / TRENCH.rx, (z - TRENCH.z) / TRENCH.rz);
-  if (e < 1.5) out.lerp(P.dRock2, (1 - smoothstep(1.0, 1.5, e)) * 0.7);
+  if (e < 1.5) out.lerp(P.dTrench, (1 - smoothstep(1.0, 1.5, e)) * 0.7);
   out.multiplyScalar(0.92 + 0.14 * saturate((h + 245) / 120) + n2 * 0.04);
   return out;
 }
@@ -290,6 +305,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         if (w[k] <= 0) continue;
         const x = X(k % n), z = X((k / n) | 0);
         if (kind === 0) upperRock(x, z, H(k), T.isle[k], stone, true); else lowerRock(x, z, H(k), stone, true);
+        if (kind === 2 && LOOK_NEW) stone.multiplyScalar(deepFacet(x, z, H(k), H(Math.min(n * n - 1, k + 1)) - H(Math.max(0, k - 1)), H(Math.min(n * n - 1, k + n)) - H(Math.max(0, k - n))));
         out[k * 4] = Math.min(255, stone.r * 255); out[k * 4 + 1] = Math.min(255, stone.g * 255); out[k * 4 + 2] = Math.min(255, stone.b * 255); out[k * 4 + 3] = w[k] * 255;
       }
       rockOf[kind] = out;

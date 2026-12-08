@@ -465,6 +465,25 @@ and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,
 | 11.9 | `tools/media/shoot.mjs`      | views d and p of the golden  |
 |      | beside `docs/look/targets/`  | frame, judged whole          |
 
+Lane K5 (Claude Opus 5.5), 2026-12-08, the rock after lanes K3 and
+K4: the Dry Deep's walls (`src/render/terrainMesh.ts`). §5.6, §5.7,
+§5.13 and §11.9 read whole. Material and form only (§11.9 rule 2).
+Kit rock stood in the Shell Dunes' cleft and the Glasswater ravine
+(K4's runs, and flush plates) scored lower in three blind runs: the
+cleft read as filled (§5.6 trap). The walls are painted instead.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 5.13 | `lowerRock()`: the Deep's    | `dRock` 0x8a90cc, `dRock2`   |
+|      | wall stone, a mid slate (was | 0x666cac; the Trench keeps   |
+|      | a near-black indigo)         | the old dark as `dTrench`    |
+| 5.13 | `deepFacet()`: a tone per    | lit 1.35, side .78, away     |
+|      | fracture plane, split by the | .45; planes 9 x 4.5 m, tone  |
+|      | way the wall looks           | .78 to 1.18                  |
+| 11.9 | `rock/r3/deep-walls.jpg`     | dunes 4.8 to 5.0, falls 5.1  |
+|      |                              | to 5.4; an earlier run 5.3   |
+|      |                              | to 5.6, 5.8 to 6.2           |
+
 Lane I (Claude Fable 5.2), 2026-12-07, the final image
 (`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read
 whole. The grade, exposure, toe and fog are not this lane's to move
