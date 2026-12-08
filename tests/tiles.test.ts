@@ -2,7 +2,7 @@
 // and the layer table matches the order the array is baked in (tools/tex/prompts.py).
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { siteTileOf, tagSiteTiles, TILE, TILE_COUNT } from '../src/render/tiles';
+import { siteTileOf, stairNoses, tagSiteTiles, TILE, TILE_COUNT } from '../src/render/tiles';
 
 // (the project carries no node types: fs comes in through a typed dynamic import)
 const fsName = 'node:fs';
@@ -57,5 +57,16 @@ describe('painted tiles', () => {
     expect(siteTileOf(...lin(0xd9b890), 0.0, false)).toBe(1 + TILE.rock);
     expect(siteTileOf(...lin(0xd9b890), 1.0, false)).toBe(1 + TILE.paving);
     for (const w of [0xc9a06a, 0xa87f52, 0xe0cfa8, 0xd9c9ae]) expect(siteTileOf(...lin(w), 0.0, false)).not.toBe(1 + TILE.rock);
+  });
+  it('lights a stair tread at its front edge and leaves a level deck alone', () => {
+    // two treads 2 m wide and 0.3 m deep, the second one step up behind the first; then two deck boards side by side
+    const strip = (z: number, y: number) => [0, y, z, 2, y, z + 0.3, 2, y, z, 0, y, z, 0, y, z + 0.3, 2, y, z + 0.3];
+    const P = new THREE.Float32BufferAttribute([...strip(0, 0), ...strip(0.3, 0.3), ...strip(5, 0), ...strip(5.3, 0)], 3);
+    const nose = stairNoses(P, new Uint8Array(P.count).fill(1 + TILE.paving), P.count);
+    for (let i = 0; i < 12; i++) {
+      const front = i < 6 ? 0 : 0.3; // each tread's front edge looks down the stair
+      expect(nose[i], `vertex ${i}`).toBe(Math.abs(P.getZ(i) - front) < 1e-6 ? 255 : 64);
+    }
+    expect([...nose.slice(12)]).toEqual(new Array(12).fill(0));
   });
 });

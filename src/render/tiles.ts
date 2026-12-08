@@ -81,8 +81,8 @@ const float TILE_K[${TILE_COUNT}] = float[](${names.map((n) => f(SPAN[n][1])).jo
 };
 
 /** vertex head and body for a material whose geometry carries `aTile` (layer + 1; 0 = none) */
-export const TILES_VERT_PARS = `attribute float aTile;\nvarying float vTile;\n`;
-export const TILES_VERT = `vTile = aTile;\n`;
+export const TILES_VERT_PARS = `attribute float aTile;\nattribute float aNose;\nvarying float vTile;\nvarying float vNose;\n`;
+export const TILES_VERT = `vTile = aTile;\nvNose = aNose;\n`;
 
 // ---- round 4 (lane T2): what the painted targets show at golden-frame distance and a repeating tile cannot:
 // shore sand (a wet margin with a dark line, brushed patches, dune ridges that bend round the ground's form),
@@ -90,7 +90,7 @@ export const TILES_VERT = `vTile = aTile;\n`;
 const LANTERNROOT = { x: -80, z: 95, r: 48 };
 /** Lighthouse Rock's shaft (sitesSurface.ts lighthouse(): the lathe from y 32.6 to 53.6) */
 const LIGHTHOUSE = { x: -125, z: -142, y0: 32.75, y1: 53.55 };
-const TERRAIN_PARS = /* glsl */ `
+const COURSE_PARS = /* glsl */ `
 /** Block courses. uv in blocks (x along the course, y across), wrapN the blocks round a ring (0: a straight
  *  course), sz one block in metres, px a pixel in metres. Four flat tones a block, a dark joint that thins to a
  *  faint line far off, a lit upper edge and a shaded lower one; gone before a block is two pixels. */
@@ -110,21 +110,45 @@ vec3 tileCourse(vec2 uv, float wrapN, vec2 sz, float px) {
   vec3 c = vec3(tone * (1.0 + 0.08 * bev * clamp(0.12 / px, 0.0, 1.0))) * mix(vec3(1.0), vec3(1.04, 1.0, 0.95), step(0.72, fract(h * 7.31)));
   return mix(vec3(1.0), c * (1.0 - 0.42 * j), fade);
 }
-/** Courses round a centre: rings of blocks on what looks up (each ring a whole number of blocks, so the turn
- *  closes), coursed ashlar on what faces out (risers of terraces and steps). */
-vec3 tileRings(vec3 P, vec3 N, vec2 c, float px) {
+/** Courses round a centre: rings of blocks cw wide and about bl long on what looks up (each ring a whole number
+ *  of blocks, so the turn closes), coursed ashlar on what faces out (risers of terraces and steps). */
+vec3 tileRings(vec3 P, vec3 N, vec2 c, float px, float cw, float bl) {
   vec2 d = P.xz - c;
   float r = length(d), th = atan(d.y, d.x) / 6.2832 + 0.5;
   if (N.y > 0.7) {
-    const float cw = 2.6;
     float i = floor(r / cw);
-    float n = max(5.0, floor(6.2832 * (i + 0.5) * cw / 3.6 + 0.5));
+    float n = max(5.0, floor(6.2832 * (i + 0.5) * cw / bl + 0.5));
     return tileCourse(vec2(th * n + tileHash(vec2(i, 1.3)), r / cw), n, vec2(6.2832 * r / n, cw), px);
   }
   float rq = max(floor(r / 3.0 + 0.5) * 3.0, 3.0);
-  float n = max(8.0, floor(6.2832 * rq / 2.4 + 0.5));
+  float n = max(8.0, floor(6.2832 * rq / (bl * 0.67) + 0.5));
   float row = floor(P.y / 0.8);
   return tileCourse(vec2(th * n + 0.5 * mod(row, 2.0), P.y / 0.8), n, vec2(6.2832 * r / n, 0.8), px);
+}
+`;
+const TERRAIN_PARS = /* glsl */ `
+/** Irregular flagstones (crazy paving): cells of a jittered grid, bent off the grid by slow noise. x: metres to
+ *  the nearest joint, y: the stone's own hash. */
+vec2 tileFlags(vec2 p, float size) {
+  vec2 g = (p + (vec2(tileVN(p * 0.21), tileVN(p * 0.21 + 9.7)) - 0.5) * 1.6) / size, i = floor(g), fr = fract(g);
+  float d1 = 9.0, d2 = 9.0, h = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 c = o + 0.5 + (vec2(tileHash(i + o), tileHash(i + o + 31.7)) - 0.5) * 0.82 - fr;
+    float d = dot(c, c);
+    if (d < d1) { d2 = d1; d1 = d; h = tileHash(i + o + 5.3); } else if (d < d2) d2 = d;
+  }
+  return vec2((sqrt(d2) - sqrt(d1)) * 0.5 * size, h);
+}
+/** the flagstones' paint: four flat tones a stone, a dark joint with a lit lip beside it */
+vec3 tileFlagPaint(vec2 p, float size, float px) {
+  vec2 fl = tileFlags(p, size);
+  const float jw = 0.07;
+  float j = (1.0 - smoothstep(jw, jw + px, fl.x)) * clamp(3.0 * jw / px, 0.3, 1.0);
+  float lip = smoothstep(jw + 0.16, jw + 0.03, fl.x) * (1.0 - j) * clamp(0.1 / px, 0.0, 1.0);
+  float tone = 0.88 + 0.22 * floor(fl.y * 4.0) / 3.0;
+  float fade = 1.0 - smoothstep(0.22, 0.5, px / size);
+  return mix(vec3(1.0), vec3(tone) * mix(vec3(1.0), vec3(0.96, 1.0, 1.05), step(0.7, fract(fl.y * 5.7))) * (1.0 + 0.07 * lip) * (1.0 - 0.45 * j), fade);
 }
 /** Shore and dune sand, as a factor on the sand's own colour. sea: metres above the sea (a large number in the
  *  Dry Deep, which has no tide line). Ridges lie across the wind and bend with slow noise and with the ground's
@@ -157,13 +181,12 @@ vec3 tileSand(vec3 P, vec3 N, float sea, float px, bool deep) {
   c *= 1.0 + amp * (0.1 * (ramp - 0.5) + 0.13 * crest - 0.24 * lee);
   return c;
 }`;
-const SITE_PARS = /* glsl */ ``;
 
 /** fragment head: the array, the per-tile scales, and the sampler (biplanar-free: one face on a phone) */
 export const TILES_PARS = (mode: 'terrain' | 'site'): string => /* glsl */ `
 uniform highp sampler2DArray uTiles;
 uniform float uTilesK;
-${mode === 'site' ? 'varying float vTile;' : ''}
+${mode === 'site' ? 'varying float vTile;\nvarying float vNose;' : ''}
 ${spanGlsl()}
 ${PHONE ? '#define TILES_PHONE' : ''}
 #define TILE_BIAS ${PHONE ? '0.6' : '0.0'}
@@ -210,7 +233,7 @@ vec3 tileMix(vec3 p, float k) { return max(mix(vec3(1.0), p, k), vec3(0.0)); }
 /** a stone's paint keeps its light and dark and most of its hue shift is dropped: the cliff tile's red and
  *  yellow beds turned pale chalk pink and green */
 vec3 tileStone(vec3 p) { return mix(vec3(dot(p, vec3(0.3, 0.55, 0.15))), p, 0.3); }
-${mode === 'terrain' ? TERRAIN_PARS : SITE_PARS}
+${COURSE_PARS}${mode === 'terrain' ? TERRAIN_PARS : ''}
 `;
 
 /**
@@ -236,7 +259,7 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       bool tlFlags = tlDeep && tlN.y > 0.8 && length(vWPos.xz - vec2(${f(LANTERNROOT.x)}, ${f(LANTERNROOT.z)})) < ${f(LANTERNROOT.r)};
       if (tlThrone) tl = ${TILE.rock};
       else if (gpRockW > 0.5) tl = tlN.y < 0.55 ? ${TILE.cliff} : ${TILE.rock};
-      else if (tlFlags) tl = ${TILE.paving};
+      else if (tlFlags) tl = ${TILE.rock};
       else {
         float tlTurf = tlC.g - max(tlC.r, tlC.b);
         float tlLum = dot(tlC, vec3(0.3, 0.55, 0.15));
@@ -256,14 +279,15 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       bool tlStone = tl == ${TILE.rock} || tl == ${TILE.cliff};
       bool tlSand = tl == ${TILE.sand} || tl == ${TILE.sandwet};
       // laid stone keeps its true size as far as a site's does (its blocks are the read; mips soften them)
-      bool tlBuilt = tl == ${TILE.paving} || tlThrone;
+      bool tlBuilt = tl == ${TILE.paving} || tlThrone || (tlFlags && gpRockW <= 0.5);
       float tlNear = tlBuilt ? tlS : tlF;
       if (tlNear > 0.004) {
-        // (Lanternroot's flags are turned off the world's axes: the village is round)
-        vec3 tlP = tlFlags ? tileAt(mat2(0.83, 0.56, -0.56, 0.83) * vWPos.xz * ${f(1 / 8.5)}, ${f(TILE.paving)}) : tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]);
-        diffuseColor.rgb *= tileMix(tlStone ? tileStone(tlP) : tlP, (tlThrone ? 0.6 : tlFlags ? 1.1 : TILE_K[tl]) * tlNear);
+        vec3 tlP = tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]);
+        diffuseColor.rgb *= tileMix(tlStone ? tileStone(tlP) : tlP, (tlBuilt && tlStone ? 0.6 : TILE_K[tl]) * tlNear);
       }
-      if (tlThrone) diffuseColor.rgb *= mix(vec3(1.0), tileRings(vWPos, tlN, vec2(${f(THRONE.x)}, ${f(THRONE.z)}), tlPx), tlS);
+      if (tlThrone) diffuseColor.rgb *= mix(vec3(1.0), tileRings(vWPos, tlN, vec2(${f(THRONE.x)}, ${f(THRONE.z)}), tlPx, 2.6, 3.6), tlS);
+      // (Lanternroot's flags are irregular, as the village is round: no course runs on the world's axes)
+      else if (tlBuilt && tlFlags) diffuseColor.rgb *= mix(vec3(1.0), tileFlagPaint(vWPos.xz, 3.1, tlPx), tlS);
       else if (tlSand) diffuseColor.rgb *= mix(vec3(1.0), tileSand(vWPos, tlN, tlSea, tlPx, tlDeep), uTilesK * (1.0 - smoothstep(280.0, 440.0, tlD)));
       // far off the ground keeps the painting's large shapes (strata, turf strokes), with a slow mottle of light and
       // dark so a wide shot's ground is never one flat colour; sand has its ridges and patches, laid stone its blocks
@@ -281,7 +305,30 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       bool tlTurn = vTile > 127.5;
       int tl = int(vTile - (tlTurn ? 128.0 : 0.0) + 0.5) - 1;
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-      diffuseColor.rgb *= tileMix(tilePaintT(vWPos, tlN, tl, tl == ${TILE.planks}, tlTurn, TILE_SPAN[tl]), TILE_K[tl] * tlF);
+      float tlPx = length(fwidth(vWPos));
+      // the Dry Deep's two round floors are laid round their own middles, not on the world's axes: the Throne's
+      // dais in rings of blocks, Lanternroot's plaza in sixteen wedges inside a rim of blocks
+      vec2 tlTd = vWPos.xz - vec2(${f(THRONE.x)}, ${f(THRONE.z)}), tlLd = vWPos.xz - vec2(${f(LANTERNROOT.x)}, ${f(LANTERNROOT.z)});
+      bool tlDais = tl == ${TILE.deepstone} && dot(tlTd, tlTd) < ${f(9.4 * 9.4)} && vWPos.y < ${f(THRONE.floorY + 1.15)};
+      bool tlPlaza = tl == ${TILE.deepstone} && tlN.y > 0.7 && dot(tlLd, tlLd) < ${f(9.75 * 9.75)};
+      if (tlDais || tlPlaza) tl = ${TILE.rock};
+      vec3 tlP = tilePaintT(vWPos, tlN, tl, tl == ${TILE.planks}, tlTurn, TILE_SPAN[tl]);
+      if (tlPlaza) {
+        float plR = length(tlLd), plT = atan(tlLd.y, tlLd.x) * ${f(16 / (2 * Math.PI))};
+        float plRim = smoothstep(7.55, 7.6, plR), plHub = 1.0 - smoothstep(1.3, 1.35, plR);
+        float plTone = mix(mix(mix(0.86, 1.1, mod(floor(plT), 2.0)), 0.8, plRim), 1.16, plHub);
+        float plJ = min(fract(plT), 1.0 - fract(plT)) * plR * ${f((2 * Math.PI) / 16)} + plHub + plRim;
+        float plLine = 1.0 - smoothstep(0.035, 0.035 + tlPx, min(min(plJ, abs(plR - 7.57)), abs(plR - 1.32)));
+        diffuseColor.rgb = vec3(0.196, 0.185, 0.503) * plTone * (1.0 - 0.4 * plLine * clamp(0.11 / tlPx, 0.3, 1.0));
+        if (plRim > 0.5) diffuseColor.rgb *= tileRings(vWPos, tlN, vec2(${f(LANTERNROOT.x)}, ${f(LANTERNROOT.z)}), tlPx, 2.2, 1.7);
+      }
+      diffuseColor.rgb *= tileMix(tlDais || tlPlaza ? tileStone(tlP) : tlP, (tlDais || tlPlaza ? 0.45 : TILE_K[tl]) * tlF);
+      if (tlDais) diffuseColor.rgb *= mix(vec3(1.0), tileRings(vWPos, tlN, vec2(${f(THRONE.x)}, ${f(THRONE.z)}), tlPx, 0.85, 1.5), tlF);
+      // a stair's tread: a lit nosing at its front edge, the next riser's shade at its back (aNose, tagSiteTiles)
+      if (vNose > 0.001) {
+        float nsT = clamp((vNose - 0.251) / 0.749, 0.0, 1.0);
+        diffuseColor.rgb *= 1.0 + tlF * (0.2 * smoothstep(0.66, 0.74, nsT) - 0.16 * (1.0 - smoothstep(0.04, 0.3, nsT)));
+      }
     }
   } else {
     // Lighthouse Rock's shaft wears broad barber-pole bands, three to a turn (its own vertex bands made diamonds)
@@ -379,4 +426,60 @@ export function tagSiteTiles(g: THREE.BufferGeometry, deep: boolean, upTo = Infi
     out[i] = out[i + 1] = out[i + 2] = t;
   }
   g.setAttribute('aTile', new THREE.BufferAttribute(out, 1));
+  g.setAttribute('aNose', new THREE.BufferAttribute(stairNoses(p, out, Math.min(p.count, upTo)), 1, true));
+}
+
+interface Tread { i: number; cx: number; cy: number; cz: number; dx: number; dz: number; d: number }
+/** `aNose` for a site's code-built stairs (0 = not a tread; on a tread 64 at its back edge and 255 at its front,
+ *  normalized). A tread is a narrow level strip of stone or board with another strip one step up or down beside
+ *  it across its narrow way; the front edge is the one toward the lower strip. Deck boards lie level with their
+ *  neighbours, so a dock gets none. */
+export function stairNoses(p: THREE.BufferAttribute, tile: Uint8Array, upTo: number): Uint8Array {
+  const nose = new Uint8Array(p.count);
+  const treads: Tread[] = [];
+  const cells = new Map<number, Tread[]>();
+  const key = (x: number, z: number) => Math.floor(x) * 73856093 + Math.floor(z) * 19349663;
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i + 2 < upTo; i += 3) {
+    const t = tile[i] & 127;
+    if (t !== 1 + TILE.paving && t !== 1 + TILE.planks) continue;
+    for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, i + k);
+    if (Math.max(v[0].y, v[1].y, v[2].y) - Math.min(v[0].y, v[1].y, v[2].y) > 0.12) continue; // level
+    // the right angle's corner is opposite the longest side; its two legs are the strip's width and length
+    const l = [v[1].distanceTo(v[2]), v[0].distanceTo(v[2]), v[0].distanceTo(v[1])];
+    const c = l[0] >= l[1] && l[0] >= l[2] ? 0 : l[1] >= l[2] ? 1 : 2;
+    const a = v[(c + 1) % 3], b = v[(c + 2) % 3];
+    const la = a.distanceTo(v[c]), lb = b.distanceTo(v[c]);
+    const short = la < lb ? a : b, d = Math.min(la, lb);
+    if (d < 0.12 || d > 0.9 || Math.max(la, lb) < 1.2 * d) continue;
+    const tr: Tread = { i, cx: (a.x + b.x) / 2, cy: (v[0].y + v[1].y + v[2].y) / 3, cz: (a.z + b.z) / 2, dx: (short.x - v[c].x) / d, dz: (short.z - v[c].z) / d, d };
+    treads.push(tr);
+    const k = key(tr.cx, tr.cz);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k)!.push(tr);
+  }
+  for (const t of treads) {
+    // look one step across the narrow way, both ways: a strip up there is behind, a strip down there is in front
+    let front = 0;
+    for (const sgn of [1, -1]) {
+      const x = t.cx + t.dx * t.d * sgn, z = t.cz + t.dz * t.d * sgn;
+      for (let gx = -1; gx <= 1 && !front; gx++) for (let gz = -1; gz <= 1 && !front; gz++) {
+        for (const o of cells.get(key(x + gx, z + gz)) ?? []) {
+          if (o === t || Math.hypot(o.cx - x, o.cz - z) > 0.45 * t.d + 0.12) continue;
+          const dy = o.cy - t.cy;
+          if (Math.abs(dy) < 0.07 || Math.abs(dy) > 0.7) continue;
+          front = dy < 0 ? sgn : -sgn;
+          break;
+        }
+      }
+      if (front) break;
+    }
+    if (!front) continue;
+    for (let k = 0; k < 3; k++) {
+      v[0].fromBufferAttribute(p, t.i + k);
+      const along = ((v[0].x - t.cx) * t.dx + (v[0].z - t.cz) * t.dz) * front;
+      nose[t.i + k] = along > 0 ? 255 : 64;
+    }
+  }
+  return nose;
 }
