@@ -142,7 +142,7 @@ export function barPick(slot: BarSlot, stance: Stance): BtnId {
 }
 
 // ---------------------------------------------------------------- slots: the frames
-export type SlotId = 'pf' | 'buffs' | 'party' | 'tr' | 'mm' | 'mb' | 'tg' | 'boss' | 'lane' | 'loot' | 'prompt' | 'xpb' | 'bar';
+export type SlotId = 'pf' | 'buffs' | 'party' | 'tr' | 'mm' | 'mb' | 'tg' | 'boss' | 'lane' | 'loot' | 'prompt' | 'xpb' | 'bar' | 'chat';
 /** Which edge or centre of the safe rect a slot hangs from: t/b then l/c/r. */
 export type Anchor = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br';
 export interface Place {
@@ -154,10 +154,13 @@ export interface Place {
   /** width in px at scale 1 */
   w?: number;
   hide?: boolean;
+  /** the element places itself (the phone's chat sheet, src/ui/chat.css): the slot only clears what another form set */
+  own?: boolean;
   /** classes for the slot's inner arrangement in this form */
   cls?: string;
 }
 const HIDE: Place = { at: 'tl', hide: true };
+const OWN: Place = { at: 'tl', own: true };
 
 /**
  * Portrait: everything read lives in the top band, above the clear middle (22% down). The left
@@ -178,6 +181,7 @@ const PORTRAIT_SLOTS: Record<SlotId, Place> = {
   prompt: { at: 'br', x: 12, y: 330 },
   xpb: HIDE,
   bar: HIDE,
+  chat: OWN,
 };
 /**
  * Landscape: the minimap top on the stick side with the quest chip beside it; the target or boss
@@ -198,11 +202,12 @@ const LAND_SLOTS: Record<SlotId, Place> = {
   prompt: { at: 'br', x: 196, y: 150 },
   xpb: HIDE,
   bar: HIDE,
+  chat: OWN,
 };
 /**
  * Desktop, an MMO's frame: the hero's plate top left with the buff row and the crew under it,
  * the target top centre with its cast bar, the minimap top right and the quest card under it, the
- * notice lane above the middle, the action bar bottom centre with experience under it, chat
+ * notice lane above the middle (a happening's countdown heads it, in every form), the action bar bottom centre with experience under it, chat
  * docked bottom left (src/ui/chat.ts) with loot over it, the menu glyphs bottom right.
  */
 const DESK_SLOTS: Record<SlotId, Place> = {
@@ -219,6 +224,7 @@ const DESK_SLOTS: Record<SlotId, Place> = {
   loot: { at: 'bl', x: 18, y: 266 },
   mb: { at: 'br', x: 16, y: 16 },
   prompt: { at: 'bc', y: 128 },
+  chat: { at: 'bl', x: 16, y: 16, w: 330 },
 };
 export const SLOTS: Record<Form, Record<SlotId, Place>> = { portrait: PORTRAIT_SLOTS, landscape: LAND_SLOTS, desktop: DESK_SLOTS };
 
@@ -232,6 +238,7 @@ export function mirror(p: Place, lefty: boolean): Place {
 export function slotStyle(p: Place): Record<string, string> {
   const S = (n: number) => `calc(var(--s) * ${n}px)`;
   const st: Record<string, string> = { left: 'auto', right: 'auto', top: 'auto', bottom: 'auto', translate: 'none', display: '' };
+  if (p.own) return { left: '', right: '', top: '', bottom: '', translate: '', display: '', width: '' };
   if (p.hide) { st.display = 'none'; return st; }
   const [v, hz] = p.at;
   if (v === 't') st.top = `calc(var(--st) + ${S(p.y ?? 0)})`; else st.bottom = `calc(var(--sb) + ${S(p.y ?? 0)})`;

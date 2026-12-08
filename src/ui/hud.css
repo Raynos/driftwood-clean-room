@@ -294,3 +294,11 @@
 .xpb b { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #8a6aff, var(--xp)); border-radius: inherit; }
 .xpb span { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * 8px); line-height: 1; opacity: 0; transition: opacity 0.2s; }
 .xpb:hover { height: calc(var(--s) * 14px); } .xpb:hover span { opacity: 1; font-size: calc(var(--s) * 10px); }
+
+/* ---- a happening's countdown heads the notice lane (src/ui/chat.ts HapClock, adopted by Hud.adopt):
+   it flows with the lane in every form, so it never meets the tracker, the target or a notice */
+#ui .toasts > .hapclk { position: static; left: auto; top: auto; transform: none; flex: none; max-width: 100%; }
+#ui .toasts > .hapclk:not(.on) { display: none; }
+#ui .toasts > .hapclk.on { animation: tin 0.3s ease-out; }
+#ui.touch .toasts > .hapclk { padding: calc(var(--s) * 4px) calc(var(--s) * 10px); font-size: calc(var(--s) * 12px); }
+#ui.talk .toasts > .hapclk, #ui.menu .toasts > .hapclk, #ui.cine .toasts > .hapclk { display: none; }

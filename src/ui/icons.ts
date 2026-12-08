@@ -201,6 +201,81 @@ const shardBody = (p: Pal, s: Pt[], bandPts: Pts, gems: number[]) =>
 const SHARD_L = toPts('12,40 11,16 18,25 24,5 30,22 33,27 30,31 35,35 33,40');
 const SHARD_L_BAND = toPts('11.7,33 32.5,33 35,35 33,40 12,40');
 
+// ---------------------------------------------------------------- boat fittings (the shop's Fittings tab)
+
+const COPPER = pal('#d27a3e', 0.42, 0.3);
+const TAR: Pal = ['#3a2e2a', '#64504a', '#1d1614'];
+/** the Sandpiper side-on, bow to the right, its waterline band in the temper's colour */
+const hullArt = (low: Pal) =>
+  facet(WOOD, '3,19 45,15 40,35 10,35', 0.55) +
+  P(low[0], '7.4,29 41.8,28 40,35 10,35') + P(low[1], '7.4,29 41.8,28 41.5,29.5 7.9,30.5') +
+  P(WOOD[2], bar(5, 23.2, 43.6, 19.8, 1.1)) +
+  O(WOOD[2], 14, 26, 1.1) + O(WOOD[2], 34, 24.4, 1.1);
+const seaBack = `<path fill="${SEA[0]}" fill-opacity=".32" d="${rr(2, 24, 44, 22, 6)}"/>`;
+/** a sail on a mast at x = 20, half-width w, with reef lines; gold pips on the right count its tier */
+const sailFit = (w: number, reefs: number[], tier: number) =>
+  P(WOOD[0], '18.5,3 21.5,3 21.5,45 18.5,45') +
+  sym(FOAM, 20, `0,10 ${w},10 ${w + 3},22 ${w + 1},35 0,36`) +
+  P(FOAM[2], `${20 + w + 3},22 ${20 + w + 1},35 ${20 + w - 8},35.5`) +
+  sym(CORAL, 20, `0,19 ${w + 2.3},19 ${w + 2.9},24 0,24`) +
+  reefs.map((y) => P(FOAM[2], bar(21 - w, y, 19 + w + 2, y, 1.1)) + O(WOOD[2], 20 - w + 2, y + 1.6, 0.8) + O(WOOD[2], 20 + w - 1, y + 1.6, 0.8)).join('') +
+  P(WOOD[2], bar(17 - w, 9.5, 23 + w, 9.5, 3)) + P(WOOD[2], bar(18 - w, 35.5, 22 + w, 35.5, 3)) +
+  P(CORAL[0], '21.5,2 29,4.5 21.5,7') +
+  Array.from({ length: tier }, (_, i) => facet(GOLD, reg(42.5, 41 - i * 8, 3.4, 4), 0)).join('');
+const lanternArt = () =>
+  ring(GOLD[2], 24, 5.5, 3.2, 1.7) +
+  sym(WARM, 24, '0,15 9,15 9,35 0,35') +
+  sym(FLAME, 24, '0,18 3.5,24 4,29 2.5,32 0,32') +
+  sym(GOLD, 24, '0,8 4,8 13,15 13,17 0,17') +
+  P(GOLD[1], '14,16 16.5,16 16.5,35 14,35') + P(GOLD[2], '31.5,16 34,16 34,35 31.5,35') +
+  sym(GOLD, 24, '0,34 12,34 12,38 8,41 0,41') +
+  glint(19.5, 20, 0.7);
+const featherArt = () =>
+  sym(FOAM, 24, '0,3 6,10 7.5,19 5,21 7.5,24 6,33 0,42') +
+  sym(IRON, 24, '0,3 6,10 6.6,13 0,11') +
+  P(SAND[2], bar(24, 9, 24, 47, 1.8));
+
+const FIT_ART: Record<string, () => string> = {
+  fit_tiller: () => {
+    // a tiller with its rudder, the grip wrapped in old net
+    let s = facet(WOOD, '4,29 15,29 16,45 6,45', 0.5) + limb(WOOD[0], 11, 33, 41, 9, 5) + P(WOOD[1], bar(12, 31.5, 40, 8.6, 1.6));
+    const [dx, dy] = [0.62, 0.785];
+    for (let i = 0; i < 5; i++) {
+      const t = 0.5 + i * 0.09, x = 11 + 30 * t, y = 33 - 24 * t;
+      s += P(i % 2 ? SAND[2] : SAND[0], bar(x - dx * 3.6, y - dy * 3.6, x + dx * 3.6, y + dy * 3.6, 2.3));
+    }
+    return s + P(SAND[0], bar(26, 21, 23, 27, 1.4)) + P(SAND[2], bar(23, 27, 25, 31, 1.2)) + O(WOOD[2], 11, 33, 2);
+  },
+  fit_pennant: () =>
+    P(WOOD[0], '10,5 13,5 13,46 10,46') + P(WOOD[1], '10,5 11.2,5 11.2,46 10,46') + facet(GOLD, reg(11.5, 4.5, 2.8, 6), 0) +
+    D(CORAL[0], 'M13 8 C22 6 30 12 45 10 C37 14 31 15 39 20 C28 22 21 15 13 20 Z') +
+    D(CORAL[1], 'M13 8 C22 6 30 12 45 10 C34 11.5 24 9.5 13 12.5 Z') +
+    G('translate(27 33) rotate(-35) scale(.55) translate(-24 -24)', featherArt()),
+  fit_sail1: () => sailFit(11, [], 1),
+  fit_sail2: () => sailFit(13, [14.5, 28.5], 2),
+  fit_sail3: () => sailFit(15, [14.5, 28.5], 3),
+  fit_lantern: () =>
+    `<circle fill="${WARM[1]}" fill-opacity=".5" cx="33" cy="14" r="12"/>` +
+    G('translate(-1 9)', hullArt(WOOD)) +
+    P(WOOD[2], bar(41.5, 27, 40, 6, 2.6)) + P(WOOD[2], bar(40, 6.5, 33, 6.5, 2.2)) +
+    G('translate(33 17) scale(.46) translate(-24 -24)', lanternArt()),
+  fit_keel: () =>
+    seaBack + facet(IRON, '15,29 33,29 30.5,43 18.5,43', 0.4) + G('translate(0 -6)', hullArt(NUT)) + glint(22, 35, 0.6),
+  fit_ballast: () =>
+    seaBack + facet(IRON, '20.5,28 27.5,28 26.5,40 21.5,40', 0.4) + facet(COAL, ell(24, 41.5, 10, 3.8), 0.5) +
+    G('translate(0 -6)', hullArt(NUT)) + glint(18, 40.5, 0.6),
+  fit_tar: () =>
+    G('translate(0 4)', hullArt(TAR)) + D(TAR[0], 'M19 38 v4.5 a2.2 2.2 0 0 0 4.4 0 V38 Z') + D(TAR[0], 'M30 38 v2.5 a1.6 1.6 0 0 0 3.2 0 V38 Z') +
+    glint(16, 34.5, 0.55),
+  fit_copper: () =>
+    G('translate(0 4)', hullArt(COPPER)) + [12, 18, 24, 30, 36].map((x) => O(COPPER[2], x, 36, 0.9)).join('') +
+    P(COPPER[2], bar(9, 34.6, 41.5, 33.6, 0.6)) + glint(26, 35, 0.7),
+  fit_storm: () =>
+    G('translate(0 6)', hullArt(GLASS)) +
+    P(VIOLET[0], move('27,1 18,12 23.5,12 20,21 31.5,8.5 26,8.5 30.5,1', 1.5, 1.2)) + P(STORM[0], '27,1 18,12 23.5,12 20,21 31.5,8.5 26,8.5 30.5,1') +
+    glint(36, 38, 0.6) + glint(12, 38.5, 0.45),
+};
+
 // ---------------------------------------------------------------- item icons
 
 const ITEM_ART: Record<string, () => string> = {
@@ -521,6 +596,7 @@ const ITEM_ART: Record<string, () => string> = {
     }
     return s;
   },
+  ...FIT_ART,
 };
 
 // ---------------------------------------------------------------- skill icons

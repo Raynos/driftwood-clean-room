@@ -52,7 +52,7 @@ export class Hud {
   private tr: HTMLElement; private trSig = '';
   private buffs: HTMLElement; private party: HTMLElement; private xpb: HTMLElement;
   // ---- the slot tables (src/ui/layout.ts)
-  private slotEl: Record<SlotId, HTMLElement>;
+  private slotEl: Partial<Record<SlotId, HTMLElement>>;
   private form: Form = 'portrait'; private slotSig = ''; private seatSig = '';
   /** the left-handed mirror (Settings) */
   lefty = false;
@@ -210,6 +210,20 @@ export class Hud {
       // the bar is the pad on a desk; on a phone the pad spans the bottom edge and seats its buttons
       if (this.form !== 'desktop') Object.assign(this.pad.style, { left: 'var(--sl)', right: 'var(--sr)', top: 'auto', bottom: 'var(--sb)', translate: 'none', width: '', display: '' });
     }
+  }
+
+  /**
+   * Lane L's pieces join the layout once they exist: the chat dock takes its slot (docked bottom
+   * left on a desk; the phone's sheet places itself), and a happening's countdown heads the notice
+   * lane in every form, so it never meets the tracker, the target or the lane's notices.
+   */
+  private adopt(): void {
+    if (!this.slotEl.chat) {
+      const c = this.root.querySelector<HTMLElement>(':scope > .chat');
+      if (c) { this.slotEl.chat = c; this.slotSig = ''; }
+    }
+    const k = this.root.querySelector<HTMLElement>(':scope > .hapclk');
+    if (k) this.toasts.prepend(k);
   }
 
   /** Seat the thumbs for the stance (touch), or fill the action bar (desktop): src/ui/layout.ts. */
@@ -698,6 +712,7 @@ export class Hud {
   /** The buff row, the crew frame and the experience bar (src/ui/frames.ts), five times a second. */
   private frames(): void {
     const g = this.g, P = g.progress, S = P.sheet, pl = g.player.pos, sys = this.sys;
+    this.adopt();
     const place = g.world.placeAt(pl.x, pl.y, pl.z);
     const chips = buffRow(P.buffs, { safe: !!place?.safe, breath: sys.breath < sys.breathMax - 0.05 ? sys.breath / sys.breathMax : null, low: S.hp < S.maxHp * 0.3 && S.hp > 0, night: g.world.env.isNight });
     const bs = chips.map((c) => c.id + c.time + Math.round(c.k * 20)).join();

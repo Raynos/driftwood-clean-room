@@ -156,3 +156,10 @@
 .lm.rumour { color: #c8d0f0; font-style: italic; } .lm.rumour::after { content: "“?”"; }
 .lm.fog { background: rgba(22, 30, 64, 0.95); border: 1px solid var(--line-2); border-radius: 4px; }
 .desk .pn-back:has(.mapb) .pnl { width: min(96%, calc(var(--s) * 1120px)); height: min(94%, calc(var(--s) * 780px)); }
+
+/* ---- the shop's Fittings tab: what each fitting changes, and what it needs first */
+.row.fit .dl { display: block; color: var(--gold); font-weight: 700; margin-top: calc(var(--s) * 2px); }
+.row.fit .nd { display: block; color: #ff9a7a; margin-top: calc(var(--s) * 2px); }
+.row.fit .tile.boat { background: radial-gradient(circle at 50% 35%, rgba(63, 208, 201, 0.28), rgba(42, 111, 214, 0.18)); }
+.stat.hap.dim { opacity: 0.55; } .stat.hap b.won { color: var(--green); } .stat.hap b.lost { color: #ff9a7a; }
+.row.fit .tile.boat { width: calc(var(--s) * 54px) !important; height: calc(var(--s) * 54px) !important; padding: calc(var(--s) * 3px) !important; flex: none; }

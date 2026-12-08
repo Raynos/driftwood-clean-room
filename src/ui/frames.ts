@@ -90,3 +90,17 @@ export function escTop(f: EscFacts): EscTop {
   if (f.dead || f.cine) return 'none';
   return 'menu';
 }
+
+// ---------------------------------------------------------------- the journal's happenings
+
+export interface HapRow { id: string; name: string; won: boolean; lost: boolean }
+/**
+ * What the hero has made of the happenings, from the flags lane L's calls leave (src/game/life/calls.ts):
+ * hap_won_1, hap_won_2, ... count the wins; hap_won:<id> and hap_lost:<id> mark each kind.
+ */
+export function hapRecord(defs: readonly { id: string; name: string }[], flag: (f: string) => boolean): { wins: number; any: boolean; rows: HapRow[] } {
+  let wins = 0;
+  while (flag(`hap_won_${wins + 1}`)) wins++;
+  const rows = defs.map((d) => ({ id: d.id, name: d.name, won: flag(`hap_won:${d.id}`), lost: flag(`hap_lost:${d.id}`) }));
+  return { wins, any: wins > 0 || flag('hap_lost') || rows.some((r) => r.won || r.lost), rows };
+}

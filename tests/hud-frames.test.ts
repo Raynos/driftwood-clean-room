@@ -48,3 +48,16 @@ describe('the MMO frames', () => {
     expect(escTop(f({ cine: true }))).toBe('none');
   });
 });
+
+describe('the journal counts happenings', () => {
+  it('from the flags a win or a loss leaves', async () => {
+    const { hapRecord } = await import('../src/ui/frames');
+    const defs = [{ id: 'ghost_tide', name: 'Ghost Tide' }, { id: 'storm_front', name: 'Storm Front' }];
+    const none = hapRecord(defs, () => false);
+    expect(none.any).toBe(false); expect(none.wins).toBe(0);
+    const F = new Set(['hap_won', 'hap_won:ghost_tide', 'hap_won_1', 'hap_won_2', 'hap_lost', 'hap_lost:storm_front']);
+    const r = hapRecord(defs, (f) => F.has(f));
+    expect(r.wins).toBe(2); expect(r.any).toBe(true);
+    expect(r.rows).toEqual([{ id: 'ghost_tide', name: 'Ghost Tide', won: true, lost: false }, { id: 'storm_front', name: 'Storm Front', won: false, lost: true }]);
+  });
+});

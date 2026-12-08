@@ -12,7 +12,8 @@ import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
-import { escTop, type EscTop } from './frames';
+import { escTop, hapRecord, type EscTop } from './frames';
+import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, heard, legendFor, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
 import { CON_HEX, conColor } from '../data/balance';
@@ -306,6 +307,7 @@ export class Panels {
       const pl = h('card muted', '', sc);
       const seen = PLACES.filter((p) => g.quests.discovered(p.id));
       pl.innerHTML = `<b style="color:#fff">${seen.length} / ${PLACES.length}</b><br>` + seen.map((p) => esc(p.name)).join(' · ');
+      this.journalHappenings(sc);
       return;
     }
     const all = g.quests.quests().filter((q) => q.kind !== 'bounty' && (q.state === 'active' || q.state === 'ready' || q.state === 'done'));
@@ -324,6 +326,19 @@ export class Panels {
     if (q) {
       const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + q.objectives.map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
       if (q.state !== 'done' && q.id !== tracked) { const b = h('sbtn', 'Track this quest', d); b.style.marginTop = '10px'; b.style.display = 'inline-block'; onTap(b, () => { g.quests.track(q.id); this.render(); }); }
+    }
+  }
+
+  /** The journal's happenings: wins counted, and each kind met, won or lost (flags from src/game/life/calls.ts). */
+  private journalHappenings(sc: HTMLElement): void {
+    const r = hapRecord(HAPPENINGS, (f) => this.g.quests.flag(f));
+    h('sub', 'Happenings', sc);
+    const c = h('card', '', sc);
+    if (!r.any) { h('muted', 'Nothing has happened to you yet. When a pillar of light goes up, go and see.', c); return; }
+    h('stat', `<span>Happenings won</span><b>${r.wins}</b>`, c);
+    for (const x of r.rows) {
+      const met = x.won || x.lost;
+      h(`stat hap${met ? '' : ' dim'}`, `<span>${met ? esc(x.name) : '???'}</span><b class="${x.won ? 'won' : x.lost ? 'lost' : ''}">${x.won && x.lost ? 'Won, and lost once' : x.won ? 'Won' : x.lost ? 'Lost' : 'Not yet met'}</b>`, c);
     }
   }
 

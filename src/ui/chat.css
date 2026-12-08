@@ -47,11 +47,11 @@
 .chatting .pad, .chatting .stick, .chatting .prompt, .chatting .tr { visibility: hidden; }
 
 /* ---- desktop: docked bottom-left, under the loot feed; brighter while it has the keys */
-.desk .chat { left: calc(var(--s) * 16px); bottom: calc(var(--s) * 16px); width: calc(var(--s) * 330px); height: calc(var(--s) * 236px); border-radius: calc(var(--s) * 12px); background: rgba(14, 18, 42, 0.62); }
+/* its place (bottom left, 330 wide) and the loot feed's over it are slots in src/ui/layout.ts */
+.desk .chat { height: calc(var(--s) * 236px); border-radius: calc(var(--s) * 12px); background: rgba(14, 18, 42, 0.62); }
 .desk .chat .ch-b { min-height: calc(var(--s) * 30px); font-size: calc(var(--s) * 10.5px); }
 .desk .chat:not(.focus) .ch-q { opacity: 0.75; }
 .desk .chat.focus { background: rgba(14, 18, 42, 0.9); border-color: var(--gold); }
-.desk .loot { bottom: calc(var(--s) * 262px); }
 .talk .chat, .menu .chat, .cine .chat { display: none !important; }
 .talk .chat-b, .menu .chat-b, .cine .chat-b { display: none; }
 
@@ -78,10 +78,5 @@
 .hapclk[data-k='race'] { --hk: #5fe8c8; }
 .hapclk[data-k='storm'] { --hk: #b8a8ff; }
 .hapclk[data-k='whale'] { --hk: #9ad8ff; }
-/* on a phone in portrait the top holds the tracker and the map: sit below them */
-.touch.port .hapclk { top: calc(var(--s, 1) * 160px + env(safe-area-inset-top, 0px)); }
+/* where it sits: at the head of the notice lane, in every form (src/ui/hud.css, Hud.adopt) */
 .talk .hapclk, .menu .hapclk, .cine .hapclk { opacity: 0; }
-
-/* ---- the shop's Fittings tab (src/ui/panels.ts): what each fitting changes */
-.row.fit .dl { display: block; color: #ffd86a; font-weight: 700; margin-top: calc(var(--s, 1) * 2px); }
-.row.fit .nd { display: block; color: #ff9a7a; margin-top: calc(var(--s, 1) * 2px); }
