@@ -48,7 +48,7 @@ caption says so and starts "Weak:".
 
 In all: 155 stills (zone 56, golden 20, HUD 25, combat 32, features
 22), each shot in portrait, landscape and desktop (465 takes), 19
-clips with their posters and 4 trailers, about 99 MB.
+clips with their posters and 4 trailers, about 120 MB.
 
 ## What is not here yet
 
@@ -67,7 +67,8 @@ clips with their posters and 4 trailers, about 99 MB.
   dropped too: the hero never reached the column in the stepped run;
   features/ has the riser as a still.
 - Several bosses and elites read small or hidden in their stills
-  (Greatmaw, Cindermaw, the Mother of Lures, Bosun Rustjaw); their
+  (Greatmaw, Cindermaw, the Mother of Lures, Bosun Rustjaw, the Hollow
+  Stalker); their
   captions start "Weak:". Lenses framed on each lair
   would do better than the game's follow camera.
 - Stills staged on the Stepping Sands: most weapon and roster stills
@@ -109,10 +110,9 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
 
 ## How it was shot
 
-The trailers were shot from the production build of commit
-`1151cc4` (the V2 remaster), served locally, on 2026-12-08. The stills
-are still from `809b6b8` (2026-12-01) and the clips from `42ac110`
-(2026-11-30), before the remaster; they are being re-shot.
+The whole library (stills, clips and trailers) was shot from the
+production build of commit `1151cc4`, the V2 remaster, served locally,
+on 2026-12-08.
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
@@ -125,7 +125,7 @@ are still from `809b6b8` (2026-12-01) and the clips from `42ac110`
 - **Clips** are frame-stepped: the page runs on a fixed 60 Hz clock
   (`tools/media/init.js`), the shooter freezes the game every two
   simulation frames, takes a screenshot and thaws it, and ffmpeg
-  assembles the frames at 30 fps (libx264, CRF 28, `+faststart`, no
+  assembles the frames at 30 fps (libx264, CRF 32, `+faststart`, no
   audio). CSS animations are paused with the game between frames,
   the game's fixed-step sim takes one step per frame, and the HUD's
   timers run on the same clock.

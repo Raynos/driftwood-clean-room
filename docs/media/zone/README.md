@@ -149,9 +149,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The hero on the Stiltwick landing among the long houses, bunting strung overhead, a message bottle's 'Read' prompt beside her.
-- **Where:** Stiltwick landing (-214, -10).
-- **Why:** A safe village with quests and a collectible at hand (PLACES 'stiltwick', safe; the bottle collectibles in src/sim/quests/content/collectibles.ts).
+- **What:** The hero on the Stiltwick landing before a house under a striped awning, bunting strung overhead, villagers about her and a 'Talk' prompt for Hollis.
+- **Where:** Stiltwick landing (-218, -6).
+- **Why:** A safe village with quests and people to talk to (PLACES 'stiltwick', safe; npcs in src/sim/quests/content/npcs.ts).
 
 ## Lighthouse Rock
 

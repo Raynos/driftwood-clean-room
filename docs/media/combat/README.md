@@ -145,7 +145,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The harpoon aimed under water at a Tigerfin Shark: the shark coming in with its jaws open, the crosshair below it.
+- **What:** The harpoon aimed under water at a Tigerfin Shark: the shark overhead with its health bar and the red warning of its strike reaching down, the crosshair below it, kelp and a reef wall ahead.
 - **Where:** The Coral Gardens (119, -10, 79).
 - **Why:** The harpoon 'works under water' (docs/DESIGN.md, The player).
 
@@ -155,7 +155,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The flintlock under water: the barrel button switched to the water barrel (a waves icon), the Reef Eel swimming off at the top left.
+- **What:** The flintlock under water: the barrel button switched to the water barrel (a waves icon), a Reef Eel above the crosshair with its health bar and the red warning of its strike.
 - **Where:** The Coral Gardens (119, -10, 79).
 - **Why:** Under water the flintlock swaps to its water barrel by itself: a slow spinning bolt that pierces (docs/DESIGN.md; the barrel in src/game/actions.ts).
 
@@ -235,8 +235,8 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Levels 16-18: a Hollow Stalker, a spider-crab with glowing eyes, strikes down a red strip, a Stormglass Wisp beside the hero.
-- **Where:** Stormglass Quarry (180, -176), y -226.
+- **What:** Weak: levels 16-18: a Stormglass Wisp with its health bar over the quarry's glowing crystal terraces, the hero below it; the Hollow Stalker staged beside her does not show in the frame.
+- **Where:** Stormglass Quarry (180, -186), in the Dry Deep.
 - **Why:** The deepest band (src/data/roster.ts).
 
 ## A rare: the Golden Scuttler

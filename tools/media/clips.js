@@ -8,7 +8,7 @@
 
 /** a clip: `setup` stages, `act` runs on camera; cap [what, where, why] */
 const CL = (name, title, secs, o, setup, act, cap) => ({
-  id: 'clips/' + name, title, secs, views: o.views ?? ['p'], poster: o.poster, hour: o.hour, weather: o.weather, tide: o.tide, tideRun: o.tideRun, each: o.each,
+  id: 'clips/' + name, title, secs, views: o.views ?? ['p'], crf: o.crf ?? 32, poster: o.poster, hour: o.hour, weather: o.weather, tide: o.tide, tideRun: o.tideRun, each: o.each,
   async setup(M, A) {
     A.story(o.q ?? 'mq03_lighthouse', o.step ?? 0);
     if (o.gear) A.give(o.gear);

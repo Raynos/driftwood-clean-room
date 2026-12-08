@@ -269,7 +269,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A message in a bottle: a parchment note over the dimmed game, 'tap to close'.
-- **Where:** Stiltwick landing (-214, -10), one of the bottle collectibles.
+- **Where:** Staged on the Stiltwick landing (-218, -6), near one of the bottle collectibles.
 - **Why:** Bottles are a collectible with a joke or a hint each (src/sim/quests/content/collectibles.ts; showNote in src/ui/panels.ts).
 
 ## The title card

@@ -75,7 +75,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aboard the Grinning Gull: the hero at the ship's wheel on the quarterdeck, a pirate at the rail, Captain Scuttle's boss bar across the top, the masts and rigging overhead.
+- **What:** Aboard the Grinning Gull: the hero at the ship's wheel on the quarterdeck, trading blows with Captain Scuttle, his boss bar across the top, the masts and rigging overhead.
 - **Where:** The Grinning Gull's helm, wherever she sails; main quest The Grinning Gull.
 - **Why:** 'One pirate ship roams the ocean. Sail alongside, jump and climb aboard, and fight the pirates on her decks' (ZONE-DESCRIPTION.md; the Gull in src/game/setpieces.ts).
 
