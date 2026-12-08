@@ -60,7 +60,11 @@ export type MarkerRef =
 
 interface ObjBase { text: string; need?: number }
 
-export interface KillObj extends ObjBase { kind: 'kill'; enemies: readonly EnemyId[]; place?: PlaceId; rare?: boolean; night?: boolean }
+export interface KillObj extends ObjBase {
+  kind: 'kill'; enemies: readonly EnemyId[]; place?: PlaceId; rare?: boolean; night?: boolean;
+  /** a kill made before the quest began counts (named elites and bosses: there is only one) */
+  past?: boolean;
+}
 export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /** interactables the marker can point at */ hint?: readonly string[] }
 export interface TalkObj extends ObjBase { kind: 'talk'; npc: string; lines: Pages }
 export interface UseObj extends ObjBase { kind: 'use'; ids: readonly string[]; night?: boolean }

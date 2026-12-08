@@ -198,6 +198,8 @@ export class QuestSystem implements QuestApi {
   private have(o: ObjDef, st: QState, i: number): number {
     if (o.kind === 'collect') return Math.min(this.need(o), this.ctx.progress.count(o.item));
     if (o.kind === 'flag') return this.flagSet.has(o.flag) ? 1 : 0;
+    // a one-of-a-kind foe beaten before the quest was offered still counts (no asking for a second kill)
+    if (o.kind === 'kill' && o.past && o.enemies.some((id) => this.kills.has(id))) return this.need(o);
     return Math.min(this.need(o), st.c[i] ?? 0);
   }
   private stepDone(def: QuestDef, st: QState): boolean {

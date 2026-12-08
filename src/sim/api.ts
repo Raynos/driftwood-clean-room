@@ -450,22 +450,6 @@ export interface DialogView {
   options: DialogOption[];
   /** shop to open if the player picks a 'shop' option */
   shopId?: string;
-  /** which page of this beat is showing (n pages in all) */
-  page?: { i: number; n: number };
-  /** a quest on offer: what it is and pays, so the card shows it from the first page */
-  offer?: QuestOffer;
-  /** an offer's own choices (accept, wares, not now), answerable from any page through skipDialog then choose */
-  final?: DialogOption[];
-}
-export interface QuestOffer {
-  id: string;
-  name: string;
-  kind: 'main' | 'side';
-  level: number;
-  summary: string;
-  xp: number;
-  dollars: number;
-  items: readonly { item: ItemId; count: number }[];
 }
 
 export type InteractKind =
@@ -506,8 +490,6 @@ export interface QuestApi {
   readonly npcs: readonly NpcState[];
   talk(npcId: string): DialogView | null;
   choose(option: number): DialogView | null;
-  /** jump to the last page of what is being said (the offer's choices), so a choice is one tap from any page */
-  skipDialog(): DialogView | null;
   readonly dialog: DialogView | null;
   // interactables
   readonly interactables: readonly Interactable[];

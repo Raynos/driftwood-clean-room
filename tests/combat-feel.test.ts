@@ -13,6 +13,7 @@ import { BOSS_INTRO, RUSTJAW_DAZE, RUSTJAW_DAZED_TAKEN } from '../src/sim/combat
 import { generateSlots } from '../src/sim/combat';
 import { beginAttack } from '../src/sim/combat/attacks';
 import { atkById } from '../src/sim/combat/defs';
+import { dryReach } from '../src/game/actions';
 import { PERFECT_COOLDOWN, PERFECT_WINDOW, STOP, blowShake, hitStop, isPerfect } from '../src/game/combat/feel';
 
 const world = new GameWorld();
@@ -142,6 +143,32 @@ describe('kinds have a trick', () => {
       s.combat.playerHit(d, 'driftSword', 100, 'slash', d.pos.clone(), new Vector3(0, 0, -1), 0, null);
     }
     expect(s.combat.enemies.filter((o) => o.alive && o.defId === 'puddleJelly').length).toBe(0);
+  });
+});
+
+describe('swings keep the hero on dry land', () => {
+  // a beach sloping into the sea along +x: ground at 1 - 0.25 x, sea level 0
+  const beach = { sea: { level: 0 }, groundAt: (x: number) => 1 - 0.25 * x, inWater: (_x: number, y: number) => y < 0 };
+  it('a lunge toward the surf stops where the water passes the knees', () => {
+    expect(dryReach(beach, 0, 1, 0, 1, 0, 3)).toBe(3);
+    const r = dryReach(beach, 4, 0, 0, 1, 0, 3);
+    expect(r).toBe(1.5); // the ground drops below the knees past x = 5.8
+    expect(dryReach(beach, 4, 0, 0, -1, 0, 3)).toBe(3);
+  });
+});
+
+describe('two attackers take turns', () => {
+  it('two deckhands never land their blows on the hero together', () => {
+    const { s, at } = field(6);
+    s.player.pos.set(at.x, at.y, at.z);
+    const a = s.combat.spawn('bilgeDeckhand', at.x + 2, at.y, at.z, { level: 6, aggro: true }) as Enemy;
+    const b = s.combat.spawn('bilgeDeckhand', at.x - 2, at.y, at.z, { level: 6, aggro: true }) as Enemy;
+    s.step(40, 1 / 60, () => { s.player.pos.set(at.x, at.y, at.z); });
+    const hits = s.player.taken.filter((h) => h.id === a.id || h.id === b.id);
+    expect(new Set(hits.map((h) => h.id)).size).toBe(2);
+    let twins = 0;
+    for (let i = 1; i < hits.length; i++) if (hits[i].id !== hits[i - 1].id && hits[i].t - hits[i - 1].t < 0.2) twins++;
+    expect(twins).toBe(0);
   });
 });
 

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { PT } from '../../render/vfx';
 import type { Game } from '../game';
 import { PERFECT_SLOW, isPerfect } from './feel';
+import { CombatMarks, type MarkFoe } from '../../render/fx/combatMarks';
 import { RARITIES, RARITY_COLOR, bestRarity } from '../../sim/progress/rarity';
 
 export class CombatMoments {
@@ -22,9 +23,23 @@ export class CombatMoments {
   private wasRolling = false;
   private beams: { x: number; y: number; z: number; color: number; tier: number; t: number }[] = [];
   private v = new THREE.Vector3();
+  /** rings and markers on every foe in the fight, drawn through foliage */
+  readonly marks: CombatMarks;
 
   constructor(private g: Game) {
     const bus = g.bus;
+    this.marks = new CombatMarks(g.gfx.scene);
+    // the kit teaches itself in play, once ever each (playtest p1 found the held heavy only in Settings)
+    bus.on('hit', (h) => {
+      if (!h.blocked) return;
+      const e = g.combat.get(h.targetId);
+      if (e && (e.elite || e.affix || e.roster.archetype === 'crab')) this.tip('heavy', 'Blocked! Hold Attack to finish with a heavy: it breaks guards and wards, and flips crabs');
+    });
+    bus.on('enemy:aggro', (a) => {
+      const e = g.combat.get(a.id);
+      if (e && e.elite && !e.boss) this.tip('heavy', 'An elite! Hold Attack for a heavy finisher, and roll through its big swings');
+    });
+    bus.on('player:perfect', () => this.tip('riposte', 'Perfect dodge! Strike now: your next blow is a sure critical'));
     bus.on('player:evade', (e) => {
       const pl = g.player;
       // a roll begun in this very frame has not been aged yet: that is the most perfect dodge of all
@@ -95,6 +110,14 @@ export class CombatMoments {
     });
   }
 
+  private tip(key: string, text: string): void {
+    const k = 'dw-tip-' + key;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { if (this.tipped.has(k)) return; }
+    this.tipped.add(k);
+    this.g.bus.emit('toast', { text, kind: 'info' });
+  }
+  private tipped = new Set<string>();
+
   private perfect(fromId: number, src: THREE.Vector3): void {
     const g = this.g, P = g.player.pos;
     this.perfects++;
@@ -159,6 +182,7 @@ export class CombatMoments {
       }
     }
     this.auras(raw);
+    this.marks.update(raw, g.combat.enemies, pl.pos, (f: MarkFoe) => !!(f as { atkSlot?: boolean }).atkSlot, (x, z, y) => g.world.groundAt(x, z, y));
     // an armed riposte glints on the blade
     if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
       const t = g.hero.tipWorld;

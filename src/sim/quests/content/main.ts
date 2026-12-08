@@ -41,8 +41,9 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [{
       text: 'Gather 3 Driftwood Planks and the Sailcloth',
       objectives: [
-        // the three good planks on the beaches, not whatever splinters the crabs dropped: the walk round the island is the point
-        { kind: 'use', ids: ['plank_1', 'plank_2', 'plank_3'], need: 3, text: 'Driftwood Planks' },
+        // any plank in the bag counts (playtest p1: three in the bag and zero on the quest read as a bug);
+        // the marker still walks the hero round the beaches to the three washed-up planks
+        { kind: 'collect', item: 'driftwood', need: 3, text: 'Driftwood Planks', hint: ['plank_1', 'plank_2', 'plank_3'] },
         { kind: 'collect', item: 'sailcloth', need: 1, text: 'Sailcloth from the gull nest', hint: ['sailcloth_nest'] },
       ],
     }],
@@ -68,8 +69,9 @@ export const MAIN_QUESTS: QuestDef[] = [
     summary: "Lighthouse Rock has been dark for a year, and its keeper hasn't been seen since. Sail north and check on Keeper Fitch.",
     steps: [
       {
-        text: 'Launch the Sandpiper',
-        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Launch the Sandpiper', at: { place: 'camp' }, alt: { mode: 'sail' } }],
+        // the marker stands on the hull at the end of the camp dock, not the camp's middle (playtest p1)
+        text: 'Board the Sandpiper at the end of the camp dock',
+        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [-49, 121, 'land'] }, alt: { mode: 'sail' } }],
       },
       { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Reach Lighthouse Rock' }] },
       {

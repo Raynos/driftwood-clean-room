@@ -45,6 +45,19 @@ const HEAVY: Record<MeleeId, Move> = {
   anchor: mv('uppercut', 0.28, 0.14, 0.5, 3.3, 2.4, 2.6, 'blunt', 12, 1.4, 'swing_anchor', 0.45, 0.11),
   trident: mv('spin', 0.18, 0.2, 0.38, 3.8, 6.3, 1.6, 'slash', 7, 0.4, 'swing_heavy', 0.3, 0.08),
 };
+/** share of a swing's step taken when nothing is in reach */
+export const LUNGE_NO_TARGET = 0.3;
+
+/** How far along (dx, dz) the hero can lunge from (x, y, z) before the water would pass the knees. */
+export function dryReach(w: { sea: { level: number }; groundAt(x: number, z: number, y: number): number; inWater(x: number, y: number, z: number): boolean }, x: number, y: number, z: number, dx: number, dz: number, dist: number): number {
+  if (w.inWater(x, y + 0.5, z)) return dist; // already wading or swimming: the water is the fight
+  for (let d = 0.5; d <= dist + 1e-6; d += 0.5) {
+    const px = x + dx * d, pz = z + dz * d, gy = w.groundAt(px, pz, y + 1);
+    if (!Number.isFinite(gy) || w.sea.level - gy > 0.45) return Math.max(0, d - 0.5);
+  }
+  return dist;
+}
+
 /** A light attack pressed out of a roll: a lunging counter that closes the gap and lands like a finisher
  *  (knock enough to flip a crab or crack a ward). After a perfect dodge it is the riposte. */
 const ROLL_STRIKE: Record<MeleeId, Move> = {
@@ -171,13 +184,16 @@ export class Actions {
     if (Math.hypot(ix, iy) > 0.3) { const d = { x: 0, z: 0 }; g.cam.moveDir(ix, iy, d); yaw = Math.atan2(d.x, d.z); }
     this.chest.set(pl.pos.x, pl.pos.y + 1, pl.pos.z);
     this.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
-    let lunge = m.lunge;
+    // with nothing to swing at, a swing barely steps: tapping on after a kill must not walk the hero away
+    let lunge = m.lunge * LUNGE_NO_TARGET;
     const tg = g.combat.bestTarget(this.chest, this.dir, 6.5, 0.35) ?? g.combat.bestTarget(this.chest, this.dir, 3.2, -0.6);
     if (tg && Math.abs(tg.pos.y - pl.pos.y) < 3.5) {
       const dx = tg.pos.x - pl.pos.x, dz = tg.pos.z - pl.pos.z, d = Math.hypot(dx, dz);
       yaw = Math.atan2(dx, dz);
       lunge = Math.max(0, Math.min(m.lunge * 2.4 + 0.8, d - tg.radius - m.range * 0.55));
     }
+    // and never steps into the sea: cut the lunge where the water gets past the knees
+    if (lunge > 0.05) lunge = dryReach(g.world, pl.pos.x, pl.pos.y, pl.pos.z, Math.sin(yaw), Math.cos(yaw), lunge);
     pl.lockYaw = true; pl.yaw = yaw;
     const swim = pl.mode === 'swim';
     if (!swim) pl.plant(m.windup + m.active + 0.08);

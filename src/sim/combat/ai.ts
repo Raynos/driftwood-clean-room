@@ -171,7 +171,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     if (h && kin) { e.howled = true; beginAttack(c, e, h); return true; }
   }
   const a = pickAttack(c, e, dist);
-  if (a && (a.free || c.tryToken(e))) { beginAttack(c, e, a); return true; }
+  if (a && (a.free || c.tryToken(e, a))) { beginAttack(c, e, a); return true; }
 
   // ---- movement by style
   const want = engageDist(c, e);

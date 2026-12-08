@@ -24,7 +24,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     id: 'sq_pincer', name: 'Terror of the Tidepool', kind: 'side', level: 3, giver: 'pip', area: 'driftwood',
     requires: { quests: ['mq01_ashore'] },
     summary: 'Pip swears a crab the size of a wheelbarrow lives in the tidepools and stole his bucket. Pip is nine. Pip is also right.',
-    steps: [{ text: 'Beat Old Pincer, Terror of the Tidepool', objectives: [{ kind: 'kill', enemies: ['oldPincer'], text: 'Old Pincer' }] }],
+    steps: [{ text: 'Beat Old Pincer, Terror of the Tidepool', objectives: [{ kind: 'kill', enemies: ['oldPincer'], text: 'Old Pincer', past: true }] }],
     rewards: { dollars: 40, items: [{ item: 'charmGold' }] },
     text: {
       offer: [
@@ -228,7 +228,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     id: 'sq_greatmaw', name: 'The Vine That Walks', kind: 'side', level: 9, giver: 'quill', area: 'mossback',
     requires: { quests: ['mq03_lighthouse'] },
     summary: "Quill was mapping Mossback's ruins until something with a great many teeth ate his easel. It's a plant. It walks. Sort it out.",
-    steps: [{ text: 'Beat Greatmaw, the Vine That Walks', objectives: [{ kind: 'kill', enemies: ['mossKing'], text: 'Greatmaw' }], marker: { place: 'mossback' } }],
+    steps: [{ text: 'Beat Greatmaw, the Vine That Walks', objectives: [{ kind: 'kill', enemies: ['mossKing'], text: 'Greatmaw', past: true }], marker: { place: 'mossback' } }],
     rewards: { dollars: 150, items: [{ item: 'gingerFizz', count: 2 }] },
     text: {
       offer: [
@@ -382,7 +382,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     id: 'sq_mother', name: 'Mother of Lures', kind: 'side', level: 18, giver: 'lumen', area: 'hollow',
     requires: { quests: ['mq08_beacons'], level: 14 },
     summary: "Anglers' Hollow glitters like a festival. It isn't one. The Mother of Lures hangs out her lights to catch the lost.",
-    steps: [{ text: 'Beat the Mother of Lures in Anglers\' Hollow', objectives: [{ kind: 'kill', enemies: ['hollowMother'], text: 'Mother of Lures' }], marker: { place: 'hollow' } }],
+    steps: [{ text: 'Beat the Mother of Lures in Anglers\' Hollow', objectives: [{ kind: 'kill', enemies: ['hollowMother'], text: 'Mother of Lures', past: true }], marker: { place: 'hollow' } }],
     rewards: { dollars: 400, items: [{ item: 'charmLure' }] },
     text: {
       offer: [
@@ -400,7 +400,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     id: 'sq_galerider', name: 'The Storm That Hunts', kind: 'side', level: 20, giver: 'odessa', area: 'stormwatch',
     requires: { flags: ['ending_seen'] },
     summary: 'Ships in from Stormwatch tell the same story: a rider in the clouds, lightning for a lance. The Gale-Rider only comes out in a storm.',
-    steps: [{ text: 'Find a storm at sea and bring down the Gale-Rider', objectives: [{ kind: 'kill', enemies: ['galeRider'], text: 'The Gale-Rider' }], marker: { place: 'stormwatch' } }],
+    steps: [{ text: 'Find a storm at sea and bring down the Gale-Rider', objectives: [{ kind: 'kill', enemies: ['galeRider'], text: 'The Gale-Rider', past: true }], marker: { place: 'stormwatch' } }],
     rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 5 }, { item: 'pearl', count: 5 }] },
     text: {
       offer: [

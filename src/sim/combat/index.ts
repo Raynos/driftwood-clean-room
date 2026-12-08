@@ -57,6 +57,8 @@ export const MAX_TOKENS = ATTACKERS;
 export const SLOT_EVERY = 0.2;
 /** the least time (s) between two foes' attack starts, so two holders never land as one */
 export const ATTACK_GAP = 0.3;
+/** seconds between the landings of two attackers' blows (fair fights: hits come one at a time) */
+export const LAND_GAP = 0.55;
 /** Beyond this distance (m) from the player, a calm enemy thinks and moves at a reduced rate. */
 export const LOD_R = 48;
 /** step interval (s) of reduced-rate enemies */
@@ -209,15 +211,22 @@ export class Combat implements CombatApi, CombatExtras {
   get maxTokens(): number { return slotCap(this.ctx.progress.sheet.level); }
 
   /** May this foe begin an attack now? Slot holders may, one start every ATTACK_GAP; bosses always. */
-  tryToken(e: Enemy): boolean {
+  tryToken(e: Enemy, a?: { windup: number }): boolean {
     if (e.boss || e.token) return true;
     if (!this.mayAttack(e) || this.tokens >= this.maxTokens || this.time - this.lastToken < ATTACK_GAP) return false;
+    // two attackers take turns: a blow may not land within LAND_GAP of the last one granted (no twin hits)
+    const land = a ? this.time + a.windup : NaN;
+    if (a && Math.abs(land - this.lastLand) < LAND_GAP) return false;
     this.tokens++;
     e.token = true;
     e.slotIdle = 0;
     this.lastToken = this.time;
+    if (a) this.lastLand = land;
     return true;
   }
+
+  /** when the last blow granted a token lands (sim seconds) */
+  private lastLand = -1e9;
 
   canToken(e: Enemy): boolean {
     return e.boss || e.token || (this.mayAttack(e) && this.tokens < this.maxTokens && this.time - this.lastToken >= ATTACK_GAP);
