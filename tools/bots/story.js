@@ -391,15 +391,20 @@
       const col = path[1], top = col.y;
       const inCol = Math.hypot(P.pos.x - col.x, P.pos.z - col.z) < 1.3;
       if (P.mode === 'ground' && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 3 && Math.abs(P.pos.y - end.y) < 3) { nextLeg(); return; }
+      // glided onto the ledge's own vent and it carried us on up: that ledge is passed, ride on to the next
+      if (R.rode && P.mode !== 'ground' && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 3 && P.pos.y > end.y - 1) { const nx = R.legs[R.i + 1]; if (nx && nx.kind === leg.kind) { nextLeg(); R.rode = true; return; } }
       if (P.inUpdraft || (inCol && P.pos.y > path[0].y + 1.5)) {
         if (P.pos.y < top - (leg.kind === 'riser' ? 1 : 9)) {
           SR.state = `riding the ${leg.kind} ${Math.round(P.pos.y)}/${Math.round(top)}`; R.rode = true;
           // hold the middle of the column: a small push back whenever it drifts
           const ox = col.x - P.pos.x, oz = col.z - P.pos.z, off = Math.hypot(ox, oz);
-          if (off > 0.45) { const [sx, sy] = stickFor(ox / off, oz / off); IN.stick(sx * 0.35, sy * 0.35); } else IN.stick(0, 0);
+          if (off > 0.45) { const k = off > 0.9 ? 0.75 : 0.35; const [sx, sy] = stickFor(ox / off, oz / off); IN.stick(sx * k, sy * k); } else IN.stick(0, 0);
           return;
         }
       }
+      // pushed out of the column (a storm's wind) below the height a glide needs: back in, not off toward a ledge out of reach
+      const offC = Math.hypot(col.x - P.pos.x, col.z - P.pos.z);
+      if (R.rode && P.mode === 'air' && P.pos.y < top - 9 && P.pos.y < end.y + 8 && offC < 8) { SR.state = 'back into the vent column'; steer(col.x, col.z, { r: 0.3, sprint: false }); return; }
       if (R.rode || P.pos.y > path[0].y + 3) { SR.state = `gliding for ${nm(leg.to)}`; steer(end.x, end.z, { r: 0.8, sprint: false }); if (P.mode === 'ground' || P.mode === 'swim') R.rode = false; return; }
       SR.state = `into the ${leg.kind} column`; steer(col.x, col.z, { r: 0.35, sprint: false, careful: true });
       return;
