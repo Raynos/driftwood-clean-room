@@ -907,6 +907,12 @@ Session 2, the cel core and after (the look is anime cel now):
 |       |                             | critic r7 (paint-test-d)     |
 | 11.9  | pairs in `docs/look/v3/c2`  | coral d 5.0 tie; p 4.5 to    |
 |       |                             | 4.7                          |
+| 6.7   | a fall's lenses are tall    | worldFx.ts: 4 lenses round,  |
+|       | sheets in its own blue, lit | .95 per len (was 1.56); 86%  |
+|       | at the rim and the middle;  | of strands kept (was 70%);   |
+|       | more strands, whiter        | sheet .56 (.44) (lane V3)    |
+| 11.9  | pairs in `docs/look/v3/c5`  | falls d +.2 in 5 runs, p +.1 |
+|       |                             | to +.3; small-item rule      |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

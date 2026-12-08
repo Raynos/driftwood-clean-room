@@ -97,18 +97,22 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
       // down with it
       // (four lenses round the column, so two face the eye; a riser's are the same, running up)
       float bq = uCols > 12.0 ? 4.0 : 3.0;
-      float bu = vUv.x * bq + (n1 - 0.5) * 1.1, bv = vUv.y * uLen * (uDir < 0.0 ? 1.56 : 1.15) - run * 0.7 + (n2 - 0.5) * (uDir < 0.0 ? 0.7 : 1.5);
+      float bu = vUv.x * bq + (n1 - 0.5) * 1.1, bv = vUv.y * uLen * (uDir < 0.0 ? 0.95 : 1.15) - run * 0.7 + (n2 - 0.5) * (uDir < 0.0 ? 0.7 : 1.5);
       float ba = bu + bv, bb = bu - bv;
       float la = abs(fract(ba) - 0.5), lb = abs(fract(bb) - 0.5);
       float bw = clamp(fwidth(ba) * 1.2, 0.02, 0.2);
-      float strand = max((1.0 - smoothstep(0.03, 0.03 + bw, la)) * step(uDir < 0.0 ? 0.3 : 0.62, fract(floor(ba + 0.5) * 0.37 + floor(bv * 0.5) * 0.61)),
-                         (1.0 - smoothstep(0.03, 0.03 + bw, lb)) * step(uDir < 0.0 ? 0.3 : 0.62, fract(floor(bb + 0.5) * 0.43 + floor(bv * 0.5) * 0.29)));
+      float strand = max((1.0 - smoothstep(0.03, 0.03 + bw, la)) * step(uDir < 0.0 ? 0.14 : 0.62, fract(floor(ba + 0.5) * 0.37 + floor(bv * 0.5) * 0.61)),
+                         (1.0 - smoothstep(0.03, 0.03 + bw, lb)) * step(uDir < 0.0 ? 0.14 : 0.62, fract(floor(bb + 0.5) * 0.43 + floor(bv * 0.5) * 0.29)));
       float cell = fract(sin(dot(vec2(floor(ba + 0.5), floor(bb + 0.5)), vec2(12.99, 78.23))) * 43758.5);
       // whole and glassy at the lip, braided once it has fallen a little
       float torn = uDir < 0.0 ? smoothstep(0.02, 0.12, p) : 1.0;
       light = mix(light * 0.3, floor(cell * 3.0) * 0.5, torn);
-      white = max(foot, strand * torn * (0.55 + 0.45 * smoothstep(0.35, 0.6, n2)));
-      sheet = uDir < 0.0 ? 0.44 : 0.2;
+      // (gap list r3: "braid each pillar into interlacing sheets") each lens of a fall is a tall sheet of its own: it
+      // brightens toward the strands that bound it and again in its middle, so the sheets read as lapping over
+      // one another; and it keeps the fall's own blue rather than going pale
+      if (uDir < 0.0) light = mix(light * 0.35 + 0.3 * smoothstep(0.18, 0.4, min(la, lb)), 0.95, (1.0 - smoothstep(0.03, 0.1, min(la, lb))) * torn);
+      white = max(foot, strand * torn * (uDir < 0.0 ? 0.75 + 0.25 * smoothstep(0.35, 0.6, n2) : 0.55 + 0.45 * smoothstep(0.35, 0.6, n2)));
+      sheet = uDir < 0.0 ? 0.56 : 0.2;
       // a riser's lenses are faint and its white strands few and short (critic r7: bright vertical stripes)
       if (uDir > 0.0) { light *= 0.55; white *= 0.75; }
     }
