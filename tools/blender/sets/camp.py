@@ -119,7 +119,7 @@ def campfire(P):
 
 def hut(P, w=4.6, d=3.8, h=2.5):
     """Nana's hut: weatherboarded walls on corner posts, a plank door with a Z brace, lit windows with
-    shutters, boarded gables and a thatched roof with a bound ridge and crossed barge boards"""
+    shutters, boarded gables and a roof of striped sailcloth over a ridge pole, laced to its eave poles"""
     P.ao_dist = 0.9
     fy = -d / 2  # the front wall plane (game +z)
     rh = min(w, d) * 0.55
@@ -209,33 +209,66 @@ def hut(P, w=4.6, d=3.8, h=2.5):
                 P.box(0.14, 0.035, wh - 0.02, at=(sx + (k - 1) * 0.145, fy - 0.06, cz), mat='teal' if k != 1 else 'teal_alt', bevel=0.008, ends='z')
             P.box(0.44, 0.03, 0.07, at=(sx, fy - 0.085, cz + wh * 0.3), mat='teal_dark', bevel=0.006)
             P.box(0.44, 0.03, 0.07, at=(sx, fy - 0.085, cz - wh * 0.3), mat='teal_dark', bevel=0.006)
-    # gables: vertical boards up to the roof line (their tops hide under the thatch)
+    # gables: vertical boards up to the roof line (their tops hide under the cloth)
     nb = int(d / (0.22 if not P.lod else 0.42))
     for s in (1, -1):
         for i in range(nb):
             y = -d / 2 + d * (i + 0.5) / nb
             top = h + rh * (1 - abs(y) / (d / 2 + ov)) - 0.05
             P.box(0.04, d / nb - 0.02, top - h + 0.05, at=(s * (w / 2 - 0.03), y, (h + top) / 2 - 0.02), mat='wood_pale' if i % 3 else 'wood_pale_alt', bevel=0.008, ends='z')
-    # the roof: a board deck under the thatch, then rows of bundles on both slopes
+    # the roof: sailcloth in broad amber and cream stripes thrown over a ridge pole and laced down to the
+    # eave poles, sagging between its rafters, with a scalloped hem and stitched seams (a board deck under it)
     W = w + 2 * ov
+    stripes = 7
+    nu = stripes * (1 if P.lod else 2)
     for s in (1, -1):
         eave = V(0, s * (d / 2 + ov), h - 0.15)
         ridge = V(0, 0, h + rh)
         L = (ridge - eave).length
         ang = math.atan2(rh + 0.15, d / 2 + ov)
         mid = (eave + ridge) / 2
-        P.box(W, L, 0.06, mat='thatch_dark', bevel=0, m=M(mid, (-s * ang, 0, 0)) @ M((0, 0, -0.04)))
-        thatch_slope(P, ridge + V(0, s * 0.05, 0.02), eave + V(0, s * 0.12, -0.08), W, 6 if not P.lod else 4, thick=0.17)
-        # barge boards on the gable edges, crossed past the ridge
+        P.box(W - 0.1, L - 0.1, 0.06, mat='wood_dark', bevel=0, m=M(mid, (-s * ang, 0, 0)) @ M((0, 0, -0.07)))
+
+        def cloth(u, v, s=s, eave=eave, ridge=ridge):
+            x = -W / 2 - 0.06 + (W + 0.12) * u
+            y = ridge.y + (eave.y + s * 0.1 - ridge.y) * v
+            z = ridge.z + 0.1 + (eave.z - 0.02 - ridge.z - 0.1) * v
+            sag = 0.07 * math.sin(PI * v) * (0.55 + 0.45 * math.cos(2 * PI * u * stripes)) + 0.04 * math.sin(PI * v)
+            return (x, y, z - sag + 0.05)
+        P.sheet(nu, 4 if P.lod else 7, cloth, lambda i, j: 'sail_amber' if (i * stripes // nu) % 2 == 0 else 'canvas', thick=0.025)
+        # the hem: a scallop under each stripe
+        for i in range(stripes):
+            xa = -W / 2 - 0.06 + (W + 0.12) * i / stripes
+            xb = -W / 2 - 0.06 + (W + 0.12) * (i + 1) / stripes
+            ye, ze = eave.y + s * 0.1, eave.z + 0.03
+
+            def flap(u, v, xa=xa, xb=xb, ye=ye, ze=ze, s=s):
+                depth = 0.34 * (1 - 0.5 * (2 * u - 1) ** 2)
+                return (xa + (xb - xa) * u, ye + s * 0.02 * v, ze - depth * v)
+            P.sheet(2 if P.lod else 4, 2, flap, lambda a_, b_, i=i: 'sail_amber' if i % 2 == 0 else 'canvas', thick=0.02)
+            if not P.lod:
+                # a stitched seam down each stripe's edge
+                P.tube([V(xa, *cloth(0, k / 6)[1:]) + V(0, 0, 0.022) for k in range(7)], 0.012, mat='rope', twist=False, n=3)
+        # the eave pole the cloth is laced to, and its lacing
+        P.post(V(-W / 2 - 0.25, eave.y + s * 0.08, eave.z + 0.0), V(W / 2 + 0.25, eave.y + s * 0.08, eave.z + 0.0), 0.05, mat='wood_b', n=6, taper=1.0, wobble=0.03)
+        for i in range(stripes + 1):
+            x = -W / 2 + W * i / stripes
+            P.torus(0.065, 0.014, at=(x, eave.y + s * 0.08, eave.z + 0.0), rot=(0, PI / 2, 0), mat='rope', n=6 if P.lod else 8, tube=3)
+        # barge poles on the gable edges, crossed past the ridge
         for sx in (1, -1):
             a = eave + V(sx * (W / 2 + 0.03), s * 0.05, 0.05)
             b = ridge + V(sx * (W / 2 + 0.03), -s * 0.35, 0.33)
             P.plank(a, b, 0.2, 0.06, up=(sx, 0, 0), mat='wood_dark')
-    # the ridge: a fat bundle bound with rope
-    P.post(V(-W / 2 - 0.1, 0, h + rh + 0.06), V(W / 2 + 0.1, 0, h + rh + 0.06), 0.16, mat='thatch_dark', n=8, taper=1.0, wobble=0.05)
-    for i in range(6):
-        x = -W / 2 + 0.3 + (W - 0.6) * i / 5
-        P.torus(0.17, 0.022, at=(x, 0, h + rh + 0.06), rot=(0, PI / 2, 0), mat='rope', n=10)
+    # the ridge pole, proud of both gables, the cloth bound to it
+    P.post(V(-W / 2 - 0.45, 0, h + rh + 0.04), V(W / 2 + 0.45, 0, h + rh + 0.04), 0.09, mat='wood_dark', n=8, taper=1.0, wobble=0.04, endmat='wood_pale')
+    for i in range(4):
+        x = -W / 2 + 0.25 + (W - 0.5) * i / 3
+        P.torus(0.17, 0.022, at=(x, 0, h + rh + 0.1), rot=(0, PI / 2, 0), mat='rope', n=8, tube=4)
+    # guy ropes from the eave poles' ends to pegs
+    for sx in (1, -1):
+        for s in (1, -1):
+            P.tube([V(sx * (W / 2 + 0.22), s * (d / 2 + ov + 0.08), h - 0.15), V(sx * (W / 2 + 0.75), s * (d / 2 + ov + 0.75), 0.06)], 0.016, mat='rope', n=4)
+            P.box(0.07, 0.07, 0.3, at=(sx * (W / 2 + 0.75), s * (d / 2 + ov + 0.75), 0.1), rot=(0.3 * s, -0.3 * sx, 0), mat='wood_dark', bevel=0.012)
 
 
 # ---------------------------------------------------------------- canvas
@@ -397,12 +430,13 @@ def camp_flag(P):
     nu = 8 if P.lod else 14
 
     def flag(u, v):
+        u = u + 0.3 * (v - 0.5) * math.sin(PI * u)   # (the cloth's columns lean, so its two colours meet on a slant)
         x = 0.1 + 4.0 * u
         top, bot = 6.8 - 0.55 * u, 5.0 + 0.2 * u
         z = bot + (top - bot) * v
-        y = 0.28 * math.sin(u * 5.0 + 0.4) * u - 0.05 * math.sin(v * 3.0) * u
+        y = 0.4 * math.sin(u * 5.6 + 0.4) * (0.25 + 0.75 * u) - 0.07 * math.sin(v * 3.0) * u
         return (x, y, z)
-    P.sheet(nu, 4 if P.lod else 6, flag, lambda i, j: 'red' if i < nu * 0.58 else 'amber', thick=0.015)
+    P.sheet(nu, 4 if P.lod else 6, flag, lambda i, j: 'red' if i < nu * 0.55 else 'amber', thick=0.015)
     P.tube([V(0.06, -0.07, 6.75), V(0.08, -0.12, 3.0), V(0.1, -0.13, 1.25)], 0.008, mat='rope', twist=False, n=4)
     P.box(0.05, 0.12, 0.04, at=(0.1, -0.14, 1.2), mat='wood_dark', bevel=0.008)
 
@@ -468,20 +502,24 @@ def root_arch(P, with_lantern=False):
         pts = [V(R * math.sin((PI / 2) * i / n), side * 0.11, -R * (1 - math.cos((PI / 2) * i / n))) for i in range(n + 1)]
         pts[0] = pts[0] - V(0.12, 0, 0)
         # the rib curves about (0, y, -R): its deep side faces that centre
-        P.timber(pts, 0.09, 0.2, lambda i, pts=pts: (V(0, 0, -R) - pts[i]).normalized(), mat='wood_b' if side > 0 else 'wood_b_alt')
+        P.timber(pts, 0.12, 0.3, lambda i, pts=pts: (V(0, 0, -R) - pts[i]).normalized(), mat='root' if side > 0 else 'root_alt')
     # spacer blocks and the bolts through them
     for k in range(1, 4):
         th = (PI / 2) * k / 4
         c = V(R * math.sin(th), 0, -R * (1 - math.cos(th)))
-        P.box(0.16, 0.14, 0.16, mat='wood_dark', bevel=0.015, m=M(c, (0, -th, 0)))
-        P.nail((c.x, -0.17, c.z), normal=(0, -1, 0), r=0.02)
+        P.box(0.2, 0.12, 0.24, mat='root_dark', bevel=0.015, m=M(c, (0, th, 0)))
+        P.nail((c.x, -0.19, c.z), normal=(0, -1, 0), r=0.024)
+        # a rope binding round both ribs beside each block
+        th2 = th + 0.16
+        c2 = V(R * math.sin(th2), 0, -R * (1 - math.cos(th2)))
+        P.torus(0.235, 0.034, m=M(c2, (0, th2 + PI / 2, 0)), mat='rope', n=6 if P.lod else 8, tube=3 if P.lod else 4, scale=(1.0, 0.92, 1.0))
     # the saddle: a cross timber under the root, the root lashed down to it
     P.box(0.3, 0.9, 0.16, at=(0.05, 0, -0.08), mat='wood_dark', bevel=0.02, ends='y')
     for k in (-0.2, 0.2):
         P.torus(0.58, 0.035, at=(0.0, k, 0.2), rot=(PI / 2, 0, 0), mat='rope', n=10 if P.lod else 14, tube=4)
     # the knee: an iron band where the leg takes over, a rope wrap above it
-    P.cyl(0.2, 0.2, 0.12, 8, at=(R, 0, -R - 0.06), mat='iron', bevel=0, ends=False)
-    P.lash((R - 0.02, 0, -R + 0.45), (0.15, 0, 1), 0.17, r=0.026, turns=2)
+    P.cyl(0.25, 0.25, 0.14, 8, at=(R, 0, -R - 0.07), mat='iron', bevel=0, ends=False)
+    P.lash((R - 0.02, 0, -R + 0.45), (0.15, 0, 1), 0.23, r=0.03, turns=2)
     if with_lantern:
         x = R * 0.55
         z = -R * (1 - math.cos(math.asin(0.55))) - 0.05
@@ -498,7 +536,7 @@ def root_leg(P):
     stretches it to the bed), its corners chamfered"""
     P.floor = False
     P.grime = None
-    P.box(0.22, 0.22, 1.0, at=(0, 0, -0.5), mat='wood_b', bevel=0.03, ends='z')
+    P.box(0.3, 0.3, 1.0, at=(0, 0, -0.5), mat='root', bevel=0.04, ends='z')
 
 
 SET = {

@@ -76,6 +76,30 @@ def on_wall(P, deg, z, sink=0.0):
     P.push(M((math.cos(a) * rho, math.sin(a) * rho, z), (0, 0, a + PI / 2)))
 
 
+def spill(P, deg, z0, a0, b0, a1, b1, glow, zmin=0.96, zmax=2.96):
+    """lamplight lying on the wall: a band between two ellipses (half-axes a along the wall, b up it) about
+    (deg, z0), bent to the wall's curve and painted as light (the cottages stand in the Deep's blue light: what
+    makes their walls warm is the light of their own windows and doorways)"""
+    n = 12 if P.lod else 20
+    bm = bmesh.new()
+
+    def pt(a, b, t):
+        u, z = a * math.cos(t), min(zmax, max(zmin, z0 + b * math.sin(t)))
+        ang = math.radians(deg) + u / wall_r(z0)
+        rho = wall_r(z) + 0.014
+        return bm.verts.new((math.cos(ang) * rho, math.sin(ang) * rho, z))
+    inner = [pt(a0, b0, 2 * PI * i / n) for i in range(n)]
+    outer = [pt(a1, b1, 2 * PI * i / n) for i in range(n)]
+    for i in range(n):
+        j = (i + 1) % n
+        f = bm.faces.new((inner[i], outer[i], outer[j], inner[j]))
+        f.normal_update()
+        c = f.calc_center_median()
+        if f.normal.x * c.x + f.normal.y * c.y < 0:
+            f.normal_flip()
+    P.add_bm(bm, None, 'spill', glow)
+
+
 def cap(P):
     """the cap: a smooth dome with a rolled rim, darker blotches lying on it, and the gills hanging under"""
     prof = DOME_LOD if P.lod else DOME
@@ -288,9 +312,9 @@ def cap_cottage(P):
     P.ao_dist = 1.3
     P.atlas = True
     P.lod_bevel = 0.03
-    # the wall: lime plaster, round, swelling at the waist
+    # the wall: amber daub, round, swelling at the waist
     n = 14 if P.lod else 28
-    P.lathe([(wall_r(z), z) for z in (-0.4, 0.5, 1.6, 3.2, WALL_H)], n=n, mat='plaster')
+    P.lathe([(wall_r(z), z) for z in (-0.4, 0.5, 1.6, 3.2, WALL_H)], n=n, mat='daub')
     # a stone footing in blocks
     if P.lod:
         P.lathe([(wall_r(0) + 0.16, -0.4), (wall_r(0) + 0.16, 0.4), (wall_r(0) + 0.02, 0.48)], n=n, mat='stone')
@@ -310,6 +334,16 @@ def cap_cottage(P):
     # windows either side of each door, the door in front, a plainer one behind
     for deg in (-90 + 52, -90 - 52, 90 + 52, 90 - 52):
         round_window(P, deg, 1.78, r=0.46)
+        spill(P, deg, 1.78, 0.5, 0.5, 0.86, 0.86, 0.36)
+        spill(P, deg, 1.78, 0.86, 0.86, 1.3, 1.25, 0.2)
+    # the light of each doorway on the wall beside and over it
+    for deg, w, h in ((-90, 1.25, 1.6), (90, 1.1, 1.5)):
+        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.2, h * 0.72, w / 2 + 0.55, h * 0.95, 0.34)
+        spill(P, deg, 0.3 + h * 0.5, w / 2 + 0.55, h * 0.95, w / 2 + 0.95, h * 1.2, 0.18)
+    # studs between the rail and the plate where the wall is blind
+    for deg in (20, -20, 160, 200):
+        a = math.radians(deg)
+        P.post(V(math.cos(a) * (wall_r(0.94) + 0.02), math.sin(a) * (wall_r(0.94) + 0.02), 0.94), V(math.cos(a) * (wall_r(3.0) + 0.02), math.sin(a) * (wall_r(3.0) + 0.02), 3.0), 0.085, mat='timber', n=5 if P.lod else 7, bevel=0, wobble=0.02)
     arched_door(P, -90, 0.3, w=1.25, h=1.6, lanterns=(1,), swing=-1)
     arched_door(P, 90, 0.3, w=1.1, h=1.5, lanterns=(-1,), swing=1)
     cap(P)

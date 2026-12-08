@@ -387,7 +387,7 @@ def stall(P):
 def round_tower(P, r=2.4, h=8.5, roof_r=2.5, roof_h=2.8):
     """a round stone gate tower, battered at the foot, in staggered courses of chamfered blocks; arrow slits,
     a ring of corbels under a shingled cone (tinted) with a brass finial. Origin at its foot."""
-    P.ao_dist = 1.4
+    P.ao_dist = 0.5
     P.floor = False
 
     def rad(z):
@@ -403,7 +403,7 @@ def round_tower(P, r=2.4, h=8.5, roof_r=2.5, roof_h=2.8):
         for i in range(n):
             a = 2 * PI * (i + (0.5 if k % 2 else 0)) / n
             wv = 2 * PI * R / n
-            ashlar(P, wv - 0.04, ch - 0.04, 0.3, (math.cos(a) * R, math.sin(a) * R, z + ch / 2), (0, 0, a + PI / 2), mat='ashlar' if (i * 3 + k * 5) % 4 else 'ashlar_warm', chamfer=0.035)
+            ashlar(P, wv - 0.022, ch - 0.022, 0.3, (math.cos(a) * R, math.sin(a) * R, z + ch / 2), (0, 0, a + PI / 2), mat='ashlar' if (i * 3 + k * 5) % 4 else 'ashlar_warm', chamfer=0.022, jitter=0.012)
     # arrow slits
     for a in (-PI / 2, -PI / 2 + 1.2, -PI / 2 - 1.2):
         for z in (h * 0.45, h * 0.75):
@@ -458,7 +458,7 @@ def gate_tower(P):
 def clock_tower(P, w=3.2, h=11.0):
     """the clock tower: a square shaft of stone courses with quoins, a cornice, a clock face on the front
     (cream dial, hour marks, a brass rim and hands) and a shingled pyramid roof (tinted). Origin at its foot."""
-    P.ao_dist = 1.4
+    P.ao_dist = 0.5
     P.floor = False
     P.box(w + 0.03, w + 0.03, h, at=(0, 0, h / 2), mat='ashlar_warm', bevel=0)  # the mortar, just behind the faces
     ch = 1.1 if P.lod else 0.92
@@ -476,7 +476,7 @@ def clock_tower(P, w=3.2, h=11.0):
                 ln = min(ln, w / 2 - x)
                 if w / 2 - x - ln < 0.35:
                     ln = w / 2 - x
-                ashlar(P, ln - 0.04, ch - 0.04, 0.26, (x + ln / 2, -w / 2 + 0.08, z + ch / 2), mat='ashlar' if P.rng.random() > 0.3 else 'ashlar_warm', chamfer=0.035)
+                ashlar(P, ln - 0.022, ch - 0.022, 0.26, (x + ln / 2, -w / 2 + 0.08, z + ch / 2), mat='ashlar' if P.rng.random() > 0.3 else 'ashlar_warm', chamfer=0.022, jitter=0.012)
                 x += ln
                 first = False
             P.pop()
@@ -567,7 +567,7 @@ def voussoir(P, cx, cz, r0, r1, a0, a1, depth, mat):
 def gate_arch(P, w=4.4, h=4.6, t=1.4):
     """the north gate: two piers of big chamfered blocks under impost caps, a round arch of wedge stones with
     a proud keystone, as arch() lays it (piers at x = +-(w/2 + t/2), the arch's centre at height h)"""
-    P.ao_dist = 1.2
+    P.ao_dist = 0.5
     P.floor = False
     ch = 0.77 if not P.lod else 0.92
     rows = int(h / ch)
@@ -596,7 +596,7 @@ def gate_arch(P, w=4.4, h=4.6, t=1.4):
 def block_wall(P, L, h, t, mat='ashlar', crenel=False, cap=False, course=0.86, size=(1.2, 1.9)):
     """a wall of big dressed blocks L long (along Y), h high, t thick, its foot at z = 0: staggered courses on
     both faces and both ends, then a string course and merlons with cap stones (`crenel`) or a coping (`cap`)"""
-    P.ao_dist = 1.2
+    P.ao_dist = 0.3   # (short: a joint must stay a fine pale line, not a dark slot, from across the bay)
     P.floor = False
     P.grime = None
     alt = mat + '_warm' if mat == 'ashlar' else 'ashlar'
@@ -615,7 +615,7 @@ def block_wall(P, L, h, t, mat='ashlar', crenel=False, cap=False, course=0.86, s
             ln = min(ln, x1 - x)
             if x1 - x - ln < 0.5:
                 ln = x1 - x
-            ashlar(P, ln - 0.035, ch - 0.035, 0.3, (x + ln / 2, y, z + ch / 2), mat=mat if P.rng.random() > 0.3 else alt, chamfer=0.035)
+            ashlar(P, ln - 0.02, ch - 0.02, 0.3, (x + ln / 2, y, z + ch / 2), mat=mat if P.rng.random() > 0.3 else alt, chamfer=0.022, jitter=0.012)
             x += ln
             k += 1
     for r in range(rows):
