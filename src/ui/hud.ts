@@ -870,7 +870,11 @@ export class Hud {
     const g = this.g, m = questMarker(g, q);
     if (!this.ways) {
       if ((this.wayWait += dt) < 1.5) return;
-      this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights)));
+      const lower = g.gfx.sites.filter((s) => s.layer === 'lower' && s.collision);
+      this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights), {
+        meshes: lower.map((s) => s.collision!.getAttribute('position').array),
+        posts: g.gfx.scatter.colliders,
+      }));
     }
     const sys = this.sys;
     this.ways.update(g.player.pos, m ? this.wayTo.set(m.x, m.y, m.z) : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);

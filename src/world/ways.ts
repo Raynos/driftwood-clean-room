@@ -79,6 +79,16 @@ export interface RouteOpts {
 /** A stair as the sites build it (render/models/kit.ts Flight). */
 export interface FlightLike { foot: Vector3; top: Vector3; w: number }
 
+/**
+ * What stands on the Dry Deep's floor that the height map does not know (the sites' slabs and shells, the
+ * scatter's rocks): a walk there goes round it. `meshes`: collision triangles (xyz triples, world space);
+ * `posts`: upright cylinders (scatter colliders: base y, height h, radius r).
+ */
+export interface Obstacles {
+  meshes?: readonly ArrayLike<number>[];
+  posts?: readonly { x: number; y: number; z: number; r: number; h: number }[];
+}
+
 /** steepest stretch (over 2 m) a derived walk may cross, degrees */
 export const WALK_MAX = 38;
 /** deepest water (at high tide) a derived walk may wade */
@@ -91,6 +101,19 @@ const SAIL_OVERHEAD = 25;
 /** a shore spot a boat can land at stands at most this far over high water, with water this close */
 const LANDING_RISE = 7;
 const LANDING_REACH = 30;
+/** the grid (m) a walk on the Deep's floor is found on round what stands on it (Ways.deepPath) */
+const DEEP_CELL = 1;
+/** what stands this high over the floor (m) is in the body's way: over a stride, under the head and a hand */
+const BODY_BAND: readonly [number, number] = [0.55, 2.2];
+/** the ends of a walk on the Deep's floor are let off this far (a spot on a deck, a stair's foot) */
+const DEEP_FREE = 2.5;
+/** how far (m) round the two ends a walk on the Deep's floor may stray to go round */
+const DEEP_BOX = 40;
+/** the body's radius (m), round a post; and the steepest face (deg) of the floor the feet walk up (the mover's own) */
+const BODY_R = 0.6, STEEP_DEG = 45;
+/** a step over floor steeper than STEEP_DEG costs this many level ones: the search goes round where it can */
+const STEEP_COST = 12;
+const STEEP_TAN = Math.tan((STEEP_DEG * Math.PI) / 180) * DEEP_CELL;
 /** a surface spot under this height over high tide stands at the water's edge (joins) */
 const SHORE_SPOT = 2.5;
 /**
@@ -117,7 +140,7 @@ export class Ways {
   readonly ways: Way[] = [];
   private readonly byId = new Map<string, Spot>();
 
-  constructor(private readonly T: Terrain) {}
+  constructor(private readonly T: Terrain, private readonly obstacles: Obstacles = {}) {}
 
   spot(id: string): Spot | undefined { return this.byId.get(id); }
 
@@ -326,7 +349,15 @@ export class Ways {
     const layer = here.y < CEIL ? 'deep' : 'surface', tLayer = target.y < CEIL ? 'deep' : 'surface';
     // on a built deck (the lookout, a gallery) the land under it says nothing of the way up: by the spots
     const decked = (p: Vector3, l: 'surface' | 'deep') => p.y - this.landAt(p.x, p.z, l) > 2.5;
-    if (!o.sailing && layer === tLayer && flat(here, target) < WALK_REACH && !decked(here, layer) && !decked(target, tLayer) && !crossesWall(here, target) && this.walkable(here, target, layer)) return [];
+    if (!o.sailing && layer === tLayer && flat(here, target) < WALK_REACH && !decked(here, layer) && !decked(target, tLayer) && !crossesWall(here, target) && this.walkable(here, target, layer)) {
+      if (layer !== 'deep' || this.deepClear(here, target)) return [];
+      // a plain walk on the Deep's floor with a rock in the way: one walk, round it
+      const from: Spot = { id: 'here', name: 'here', pos: here.clone(), layer: 'deep', built: false, landing: null };
+      const to: Spot = { id: 'there', name: 'there', pos: target.clone(), layer: 'deep', built: false, landing: null };
+      const path = this.deepPath(here, target);
+      const way: Way = { id: 'walk:here', kind: 'walk', from, to, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED.walk, width: WIDTH.walk };
+      return [{ way, kind: 'walk', from, to, reversed: false, cost: pathLength(path) / SPEED.walk, path }];
+    }
     const goal = this.spotFor(target, tLayer);
     if (!goal) return null;
     const seeds = new Map<Spot, Leg | null>();
@@ -345,8 +376,162 @@ export class Ways {
       }
     }
     const legs = seeds.size ? this.search(seeds, goal, o) : null;
-    // the sea lanes found go round the shoals (the search costs them straight)
-    return legs && legs.map((l) => l.kind === 'sail' && l.path.length >= 3 ? { ...l, path: this.seaLane(l.path) } : l);
+    // the sea lanes found go round the shoals, and the walks on the Deep's floor round what stands on it
+    // (the search costs both straight); the first walk in the Deep starts where the hero stands
+    return legs && legs.map((l, i) => {
+      if (l.kind === 'sail' && l.path.length >= 3) return { ...l, path: this.seaLane(l.path) };
+      if (l.kind === 'walk' && l.from.layer === 'deep' && l.to.layer === 'deep') return { ...l, path: this.deepPath(i === 0 && layer === 'deep' ? here : l.path[0], l.path[l.path.length - 1]) };
+      return l;
+    });
+  }
+
+  // ---- walks on the Deep's floor round what stands on it --------------------------------
+
+  private block: Uint8Array | null = null;
+  private blockN = 0;
+  private readonly deepCache = new Map<string, Vector3[]>();
+
+  /**
+   * The Deep's floor on a DEEP_CELL grid: bit 1 where something stands at body height (from a stride over
+   * the floor to over the head; a post's round widened by the body's), never crossed; bit 2 where the floor
+   * is steeper than STEEP_DEG, crossed only at STEEP_COST. Built once, when first asked.
+   */
+  private blockGrid(): Uint8Array {
+    if (this.block) return this.block;
+    const n = (this.blockN = Math.floor((2 * HALF) / DEEP_CELL) + 1), raw = new Uint8Array(n * n), T = this.T;
+    const mark = (x: number, y: number, z: number) => {
+      if (y >= CEIL) return;
+      const f = T.lowerAt(x, z), up = y - f;
+      if (!(up > BODY_BAND[0] && up < BODY_BAND[1])) return;
+      const i = Math.round((x + HALF) / DEEP_CELL), j = Math.round((z + HALF) / DEEP_CELL);
+      if (i >= 0 && j >= 0 && i < n && j < n) raw[j * n + i] = 1;
+    };
+    for (const m of this.obstacles.meshes ?? []) {
+      for (let t = 0; t + 8 < m.length; t += 9) {
+        const ax = m[t], ay = m[t + 1], az = m[t + 2], bx = m[t + 3], by = m[t + 4], bz = m[t + 5], cx = m[t + 6], cy = m[t + 7], cz = m[t + 8];
+        if (ay >= CEIL && by >= CEIL && cy >= CEIL) continue;
+        const e = Math.max(Math.hypot(bx - ax, by - ay, bz - az), Math.hypot(cx - ax, cy - ay, cz - az), Math.hypot(cx - bx, cy - by, cz - bz));
+        const s = Math.max(1, Math.ceil(e / (DEEP_CELL * 0.5)));
+        for (let u = 0; u <= s; u++) for (let v = 0; u + v <= s; v++) {
+          const a = u / s, b = v / s;
+          mark(ax + (bx - ax) * a + (cx - ax) * b, ay + (by - ay) * a + (cy - ay) * b, az + (bz - az) * a + (cz - az) * b);
+        }
+      }
+    }
+    for (const p of this.obstacles.posts ?? []) {
+      if (p.y >= CEIL || p.y + p.h - T.lowerAt(p.x, p.z) < BODY_BAND[0]) continue;
+      const i0 = Math.round((p.x + HALF) / DEEP_CELL), j0 = Math.round((p.z + HALF) / DEEP_CELL), r = Math.ceil(p.r / DEEP_CELL);
+      for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++) {
+        if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        if (Math.hypot(-HALF + i * DEEP_CELL - p.x, -HALF + j * DEEP_CELL - p.z) <= p.r + BODY_R) raw[j * n + i] = 1;
+      }
+    }
+    const g = raw;
+    return (this.block = g);
+  }
+
+  /** A cell's bits (blockGrid), with the floor's own steepness found the first time it is asked (bit 4: known). */
+  private cellAt(i: number, j: number): number {
+    const g = this.blockGrid(), n = this.blockN, k = j * n + i;
+    if (!(g[k] & 4)) {
+      // the floor's own faces too steep to walk up (a gully's sides, a fin): the stretch (deepPatch) is
+      // joined over 2 m, these are found over 1 m
+      const x = -HALF + i * DEEP_CELL, z = -HALF + j * DEEP_CELL, h = (dx: number, dz: number) => this.T.lowerAt(x + dx * DEEP_CELL * 0.5, z + dz * DEEP_CELL * 0.5);
+      g[k] |= 4 | (Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) > STEEP_TAN ? 2 : 0);
+    }
+    return g[k];
+  }
+
+  private blockedAt(x: number, z: number): boolean {
+    const n = (this.blockGrid(), this.blockN);
+    const i = Math.round((x + HALF) / DEEP_CELL), j = Math.round((z + HALF) / DEEP_CELL);
+    return i >= 0 && j >= 0 && i < n && j < n && (this.cellAt(i, j) & 3) !== 0;
+  }
+
+  /** The line from a to b on the Deep's floor meets nothing standing on it (ends let off DEEP_FREE m: a spot may stand on a deck). */
+  deepClear(a: Vector3, b: Vector3): boolean {
+    if (!this.obstacles.meshes?.length && !this.obstacles.posts?.length) return true;
+    const L = flat(a, b), n = Math.max(1, Math.ceil(L / (DEEP_CELL * 0.5))), pa = this.deepPatch(a);
+    for (let i = 0; i <= n; i++) {
+      const d = (L * i) / n;
+      if (d < DEEP_FREE || d > L - DEEP_FREE) continue;
+      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n;
+      if (this.blockedAt(x, z) || this.deepPatch(v3(x, 0, z)) !== pa) return false;
+    }
+    return true;
+  }
+
+  /** A walk on the Deep's floor from a to b: a, the turns round what stands in the way, b (straight when nothing does). */
+  deepPath(a: Vector3, b: Vector3): Vector3[] {
+    if (this.deepClear(a, b)) return [a, b];
+    const key = `${a.x.toFixed(1)},${a.z.toFixed(1)}>${b.x.toFixed(1)},${b.z.toFixed(1)}`;
+    const hit = this.deepCache.get(key);
+    if (hit) return hit;
+    const out = this.findDeepPath(a, b);
+    if (this.deepCache.size > 256) this.deepCache.clear();
+    this.deepCache.set(key, out);
+    return out;
+  }
+
+  private findDeepPath(a: Vector3, b: Vector3): Vector3[] {
+    const g = this.blockGrid(), n = this.blockN, pa = this.deepPatch(a);
+    if (pa < 0) return [a, b];
+    // the search keeps to a box round the two, on the floor's own stretch, off the blocked cells (the
+    // cells round either end are let off: a spot may stand on a deck)
+    const x0 = Math.min(a.x, b.x) - DEEP_BOX, x1 = Math.max(a.x, b.x) + DEEP_BOX, z0 = Math.min(a.z, b.z) - DEEP_BOX, z1 = Math.max(a.z, b.z) + DEEP_BOX;
+    const i0 = Math.max(0, Math.floor((x0 + HALF) / DEEP_CELL)), i1 = Math.min(n - 1, Math.ceil((x1 + HALF) / DEEP_CELL));
+    const j0 = Math.max(0, Math.floor((z0 + HALF) / DEEP_CELL)), j1 = Math.min(n - 1, Math.ceil((z1 + HALF) / DEEP_CELL));
+    const w = i1 - i0 + 1, h = j1 - j0 + 1, N = w * h;
+    const open = new Int8Array(N).fill(-1);
+    const px = (k: number) => -HALF + (i0 + (k % w)) * DEEP_CELL, pz = (k: number) => -HALF + (j0 + Math.floor(k / w)) * DEEP_CELL;
+    const isOpen = (k: number): boolean => {
+      if (open[k] < 0) {
+        const x = px(k), z = pz(k), free = Math.hypot(x - a.x, z - a.z) < DEEP_FREE || Math.hypot(x - b.x, z - b.z) < DEEP_FREE;
+        const c = this.cellAt(i0 + (k % w), j0 + Math.floor(k / w));
+        open[k] = (free || !(c & 1)) && this.deepPatch(v3(x, 0, z)) === pa ? (c & 2 && !free ? 2 : 1) : 0;
+      }
+      return open[k] > 0;
+    };
+    const cellOf = (p: Vector3) => {
+      const i = Math.round((p.x + HALF) / DEEP_CELL) - i0, j = Math.round((p.z + HALF) / DEEP_CELL) - j0;
+      return i >= 0 && j >= 0 && i < w && j < h ? j * w + i : -1;
+    };
+    const s0 = cellOf(a), s1 = cellOf(b);
+    if (s0 < 0 || s1 < 0) return [a, b];
+    const cost = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), f = new Float32Array(N);
+    const ti = s1 % w, tj = (s1 - ti) / w, hh = (k: number) => Math.hypot((k % w) - ti, (k - (k % w)) / w - tj);
+    const heap: number[] = [];
+    const push = (k: number) => { heap.push(k); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (f[heap[q]] <= f[heap[i]]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+    const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    cost[s0] = 0; f[s0] = hh(s0); push(s0);
+    while (heap.length) {
+      const k = pop();
+      if (done[k]) continue;
+      done[k] = 1;
+      if (k === s1) break;
+      const i = k % w, j = (k - i) / w;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj;
+        if ((!di && !dj) || ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
+        const q = jj * w + ii;
+        if (done[q] || !isOpen(q) || (di && dj && (!isOpen(j * w + ii) || !isOpen(jj * w + i)))) continue;
+        const c = cost[k] + Math.hypot(di, dj) * (open[q] === 2 ? STEEP_COST : 1);
+        if (c < cost[q]) { cost[q] = c; from[q] = k; f[q] = c + hh(q); push(q); }
+      }
+    }
+    if (!done[s1]) return [a, b];
+    const cells: Vector3[] = [];
+    for (let k = s1; k >= 0; k = from[k]) { const x = px(k), z = pz(k); cells.unshift(v3(x, this.T.lowerAt(x, z), z)); }
+    // pull the string: from each turn, on to the farthest cell the line reaches clear
+    const pts = [a, ...cells.slice(1, -1), b], out = [a];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !this.deepClear(pts[i], pts[j])) j--;
+      out.push(pts[j]);
+      i = j;
+    }
+    return out;
   }
 
   // ---- sea lanes round the shoals --------------------------------------------------------
@@ -519,8 +704,8 @@ function placeName(x: number, z: number, layer: 'surface' | 'deep'): string {
  * Every way in the zone. `flights` are the stairs the sites build (BuiltSite.flights); the land
  * stairs among them join the land above and below.
  */
-export function buildWays(T: Terrain, flights: readonly FlightLike[] = []): Ways {
-  const W = new Ways(T);
+export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obstacles: Obstacles = {}): Ways {
+  const W = new Ways(T, obstacles);
   const at = (x: number, z: number, layer: 'surface' | 'deep' = 'surface') => v3(x, W.landAt(x, z, layer), z);
   // places, at their marks (where there is land to stand on)
   for (const p of PLACES) {
@@ -660,13 +845,18 @@ export class WayTracker {
     }
     leg = this.legs?.[0];
     const last = !!leg && this.legs!.length === 1 && leg.kind === 'walk';
-    this.label = leg ? (last && goal ? `Walk to ${goal}` : this.ways.label(leg)) : null;
-    this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? (leg.kind === 'sail' ? nextTurn(leg.path, hero) : leg.to.pos) : leg.from.pos) : target);
+    this.label = leg ? (last && goal ? `Walk to ${goal}` : leg.from.id === 'here' ? null : this.ways.label(leg)) : null;
+    const turns = !!leg && leg.path.length > 2 && (leg.kind === 'sail' || leg.kind === 'walk');
+    if (leg && last && turns) this.aim.copy(nextTurn(leg.path, hero, WALK_TURN));
+    else this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? (turns ? nextTurn(leg.path, hero, leg.kind === 'walk' ? WALK_TURN : SAIL_TURN) : leg.to.pos) : leg.from.pos) : target);
   }
 }
 
-/** On a sea lane, the turn to make for next: the end of the stretch the hero is on (the one after, once within 12 m of it). */
-function nextTurn(path: readonly Vector3[], p: Vector3): Vector3 {
+/** how near (m) a turn of a sea lane, or of a walk round the Deep's rocks, the hero comes before heading for the next */
+const SAIL_TURN = 12, WALK_TURN = 2;
+
+/** On a sea lane or a walk with turns, the turn to make for next: the end of the stretch the hero is on (the one after, once within `ahead` m of it). */
+function nextTurn(path: readonly Vector3[], p: Vector3, ahead = SAIL_TURN): Vector3 {
   let best = Infinity, at = path.length - 1;
   for (let i = 0; i + 1 < path.length; i++) {
     const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
@@ -674,7 +864,7 @@ function nextTurn(path: readonly Vector3[], p: Vector3): Vector3 {
     const d = Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
     if (d < best) { best = d; at = i + 1; }
   }
-  if (at < path.length - 1 && flat(path[at], p) < 12) at++;
+  if (at < path.length - 1 && flat(path[at], p) < ahead) at++;
   return path[at];
 }
 

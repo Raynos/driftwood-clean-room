@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { getTerrain } from '../src/world/terrain';
 import { buildSites } from '../src/render/sites';
+import { Scatter } from '../src/render/scatter';
 import { buildWays, WayTracker, type Ways } from '../src/world/ways';
 import { PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
 
@@ -189,5 +190,41 @@ describe('the tracker', () => {
     tr.update(CAMP, goal, { boat: true }, 0.1);
     expect(tr.label).toBeNull();
     expect(tr.aim.distanceTo(goal)).toBeLessThan(0.01);
+  });
+});
+
+// STORYRUN 17: the walk from Lanternroot to the Shell Dunes ran straight into a gully between the dunes'
+// slabs, which the height map does not know; a plan on the land alone sent the hero back into it.
+describe("walks on the Deep's floor", () => {
+  let D: Ways;
+  beforeAll(() => {
+    const sites = buildSites(T), lower = sites.filter((s) => s.layer === 'lower' && s.collision);
+    D = buildWays(T, sites.flatMap((s) => s.flights), { meshes: lower.map((s) => s.collision!.getAttribute('position').array), posts: new Scatter(T).colliders });
+  });
+
+  it('go round what stands on the floor, and the tracker steers by their turns', () => {
+    const a = D.spot('lanternroot')!.pos, b = D.spot('dunes')!.pos;
+    expect(D.deepClear(a, b)).toBe(false);
+    const legs = D.route(a.clone(), b.clone(), { boat: false })!;
+    expect(legs.length).toBe(1);
+    const path = legs[0].path;
+    expect(path.length).toBeGreaterThan(2);
+    for (let i = 0; i + 1 < path.length; i++) expect(D.deepClear(path[i], path[i + 1])).toBe(true);
+    // nowhere near the gully at -36,149
+    for (let i = 0; i + 1 < path.length; i++) {
+      const p = path[i], q = path[i + 1], dx = q.x - p.x, dz = q.z - p.z, l2 = dx * dx + dz * dz;
+      const t = Math.max(0, Math.min(1, ((-36 - p.x) * dx + (149 - p.z) * dz) / l2));
+      expect(Math.hypot(p.x + dx * t + 36, p.z + dz * t - 149)).toBeGreaterThan(3);
+    }
+    const tr = new WayTracker(D);
+    tr.update(a, b, { boat: false }, 0.1);
+    expect(tr.aim.distanceTo(path[1])).toBeLessThan(0.01);
+  });
+
+  it('a walk the floor leaves clear stays straight, and the plain graph knows no obstacles', () => {
+    const a = deep(-80, 95), b = deep(-70, 92);
+    expect(D.deepClear(a, b)).toBe(true);
+    expect(D.route(a, b, { boat: false })).toEqual([]);
+    expect(W.deepClear(D.spot('lanternroot')!.pos, D.spot('dunes')!.pos)).toBe(true);
   });
 });
