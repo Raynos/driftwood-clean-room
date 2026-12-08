@@ -561,7 +561,7 @@
   // before the blow lands (or hops a ring), through the stick and the dodge (jump) button
   SR.skill = window.__skill ?? 0.6; SR.tele = 0; SR.dodges = 0; SR.dodgeUntil = 0;
   g.bus.on('enemy:telegraph', (t) => {
-    if (S.dead || S.sailing || SR.skill <= 0 || P.mode === 'swim') return;
+    if (S.dead || S.sailing || SR.skill <= 0) return; // in the water the dodge is a swim dash
     const src = g.combat.enemies.find((x) => x.id === t.id);
     if (!src || d2(src.pos, P.pos) > 26) return;
     SR.tele++;
@@ -579,7 +579,7 @@
   function dodgeNow(dir) {
     if (S.dead || q.dialog) return;
     SR.dodges++; SR.dodgeUntil = performance.now() + 450;
-    if (!dir) { IN.tap('jump'); return; }
+    if (!dir) { IN.tap(P.mode === 'swim' ? 'dodge' : 'jump'); return; }
     const [sx, sy] = stickFor(dir.x, dir.z); IN.stick(sx, sy); IN.tap('dodge');
   }
   // gear: a stronger melee weapon goes on through the bag, as a player does it (open the bag, tap the
