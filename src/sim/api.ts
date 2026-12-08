@@ -298,8 +298,11 @@ export interface EnemyState {
   /** bosses */
   phase: number;
   parts: EnemyPart[];
-  /** free-form numbers the bespoke boss views read (documented per boss) */
-  vars: Record<string, number>;
+  /** the special state by name ('dazed', 'tuck', 'flop', 'grounded' ...; '' when none) and seconds in it */
+  readonly sp: string;
+  readonly spT: number;
+  /** free-form numbers the views read (bosses, documented per boss; any foe's `flip`, `ward`, `frenzy`) */
+  readonly vars: Readonly<Record<string, number>>;
 }
 
 export type ProjectileKind = 'bolt' | 'waterbolt' | 'shell' | 'wave' | 'spit' | 'glob' | 'spine' | 'bomb' | 'bullet' | 'spear' | 'spark' | 'ember' | 'ink' | 'cannonball' | 'dust';

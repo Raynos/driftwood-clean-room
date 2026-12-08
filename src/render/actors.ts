@@ -304,6 +304,7 @@ export class Actors {
       s.dead = e.alive ? -1 : e.deadT;
       s.hurt = sat(1 - e.hitT / 0.25);
       s.aggro = e.aggro; s.pitch = e.pitch; s.stagger = e.ai === 'stagger'; s.special = e.ai === 'special';
+      s.sp = e.sp; s.spT = e.spT; s.flip = !!e.vars.flip; s.ward = !!e.vars.ward; s.frenzy = !!e.vars.frenzy;
       const dyaw = Math.atan2(Math.sin(e.yaw - v.prevYaw), Math.cos(e.yaw - v.prevYaw)); v.prevYaw = e.yaw;
       s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * Math.min(1, dt * 6);
       v.knock.multiplyScalar(Math.max(0, 1 - dt * 9));
