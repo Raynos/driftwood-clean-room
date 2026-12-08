@@ -51,6 +51,8 @@ export const SYSTEMS_TUNING = {
   autosave: 30,
   /** the whistle only works if the boat can come within this distance */
   whistleRange: 18,
+  /** ... and from this far over the sea at most (a quay at low water stands 5.4 m over it: STORYRUN finding 2) */
+  whistleHigh: 7,
   /** steerToward pivots on the spot past this angle off the bow, until back within pivotEnd */
   pivotStart: 1.75,
   pivotEnd: 0.7,
@@ -593,14 +595,14 @@ export class Systems {
     I.boost = boost;
   }
 
-  /** Call the Sandpiper to you. Works standing at or swimming in the water. */
+  /** Call the Sandpiper to you. Works swimming, or standing by the water up to whistleHigh over it (a quay at any tide). */
   whistle(): boolean {
     this.ensureBoat();
     const b = this.boat, P = this.player;
     if (!b) { this.deny("You don't have a boat yet."); return false; }
     if (this.dead || !P.alive || this.sailing_) return false;
     const p = P.pos, S = this.world.sea;
-    const atWater = p.y > CEIL && !P.submerged && (P.mode === 'swim' || p.y - S.level < 4);
+    const atWater = p.y > CEIL && !P.submerged && (P.mode === 'swim' || p.y - S.level < K.whistleHigh);
     if (atWater) {
       const ox = b.pos.x, oz = b.pos.z, oyaw = b.yaw;
       if (b.summonNear(p)) {
@@ -612,7 +614,7 @@ export class Systems {
       }
     }
     this.bus.emit('sfx', { name: 'whistle', pos: p.clone() });
-    this.deny('The Sandpiper can\'t reach you here. Find open water.');
+    this.deny(!atWater && P.mode !== 'swim' && p.y > CEIL && p.y - S.level >= K.whistleHigh ? 'Too high over the water for the Sandpiper. Go down to the water\'s edge.' : 'The Sandpiper can\'t reach you here. Find open water.');
     return false;
   }
 

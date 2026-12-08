@@ -179,7 +179,7 @@ export class Hud {
     B('swap', 'swap', 'ui-swap', '', 'Tab');
     B('whistle', 'whistle', 'ui-whistle', '', 'X');
     B('dive', 'dive', 'ui-dive', '', 'Z');
-    B('down', 'down', 'ui-down');
+    B('down', 'down', 'ui-down', '', 'Z');
     B('barrel', 'barrel', 'ui-barrel-air', '', 'G');
     B('boost', 'sprint', 'ui-sail');
     B('heavy', 'heavy', 'heavy', '', 'V');
@@ -776,7 +776,7 @@ export class Hud {
     const hurt = S.hp < S.maxHp;
     if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || this.form === 'desktop' : st === 'fight') av.add('potion');
     if (st !== 'sail' && st !== 'ride' && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
-    if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (pl.mode === 'swim' ? P.has('mantaWhistle') : P.has('boat'))) av.add('whistle');
+    if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (P.has('boat') || (pl.mode === 'swim' && P.has('mantaWhistle')))) av.add('whistle');
     if (g.traversal.canBell) av.add('dive');
     // what the hero has not got yet: on the desktop bar these shrink to a stub (playtest 2, #5)
     const lk = new Set<BtnId>();

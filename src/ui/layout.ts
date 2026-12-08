@@ -131,13 +131,15 @@ export const DESK_BAR: BarSlot[] = [
   { ids: ['potion'], key: 'R', name: 'Eat' },
   { ids: ['swap'], key: 'Tab', name: 'Swap' },
   { ids: ['whistle'], key: 'X', name: 'Whistle' },
-  { ids: ['dive'], key: 'Z', name: 'Bell' },
+  { ids: ['dive', 'down'], key: 'Z', name: 'Bell' },
 ];
 /** The button a bar slot shows in a stance (the first of its buttons the stance seats, else its first). */
 export function barPick(slot: BarSlot, stance: Stance): BtnId {
   if (slot.ids.length === 1) return slot.ids[0];
   if (stance === 'aim' && slot.ids.includes('fire')) return 'fire';
   if ((stance === 'sail' || stance === 'ride') && slot.ids.includes('boost')) return 'boost';
+  // swimming, Z (held) swims down (STORYRUN finding 6: the desktop dived only by looking down)
+  if (stance === 'swim' && slot.ids.includes('down')) return 'down';
   return slot.ids[0];
 }
 

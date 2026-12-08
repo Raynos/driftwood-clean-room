@@ -10,6 +10,7 @@ import { createQuests, type QuestSystem } from '../src/sim/quests';
 import { Env } from '../src/world/env';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
+import { buildSites } from '../src/render/sites';
 
 const DT = 1 / 60;
 const T = getTerrain();
@@ -385,6 +386,32 @@ describe('the boat', () => {
     expect(r.p.mode).not.toBe('sail');
     expect(r.sys.sailing).toBe(false);
     expect(r.sys.boatInput.throttle).toBe(0);
+  });
+
+  // STORYRUN finding 2: at low water the end of Port Barnacle's pier stands 5.4 m over the sea, and the
+  // whistle wanted you within 4 m of it, so a phone player at the quay had no way to call the boat
+  it('whistles the Sandpiper to the end of Port Barnacle\'s pier at low water, and boards by dropping in', () => {
+    const port = buildSites(T).find((s) => s.name === 'port')!;
+    physics.addMesh(port.collision!.getAttribute('position').array as Float32Array, null);
+    physics.sync();
+    const r = rig();
+    r.progress.give('boat');
+    r.env.tidePhase = 0.5; r.env.rate = 0;
+    r.run(DT);
+    r.stand(9, -171.5, Math.PI, 4);
+    expect(r.p.pos.y - r.world.sea.level).toBeGreaterThan(4.5);
+    const b = r.sys.boat!;
+    expect(r.sys.whistle()).toBe(true);
+    expect(Math.hypot(b.pos.x - 9, b.pos.z + 171.5)).toBeLessThanOrEqual(SYSTEMS_TUNING.whistleRange);
+    // walk the pier to where she lies alongside: she can be boarded from the planks above
+    let near = Infinity;
+    for (let z = -184; z <= -170; z += 0.5) near = Math.min(near, Math.hypot(b.pos.x - 9, b.pos.z - z));
+    expect(near).toBeLessThan(3.6);
+    expect(b.canBoardFrom(new Vector3(9, r.p.pos.y, Math.max(-184, Math.min(-170, b.pos.z))))).toBe(true);
+    // the lookout is still too high, and says so
+    r.stand(-93, 80);
+    expect(r.sys.whistle()).toBe(false);
+    expect(r.of('toast').some((t) => /Too high/.test(t.text))).toBe(true);
   });
 
   it('big sail, whistle, canDive, and re-summon after dying at sea', () => {

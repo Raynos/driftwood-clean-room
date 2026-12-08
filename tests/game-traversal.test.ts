@@ -13,6 +13,7 @@ import { Env } from '../src/world/env';
 import { CEIL, MAELSTROM, PLACES } from '../src/world/layout';
 import { getTerrain, inTrenchMassif } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
+import { buildSites } from '../src/render/sites';
 
 const DT = 1 / 60;
 const T = getTerrain();
@@ -162,6 +163,19 @@ describe('placements against the terrain', () => {
     };
     near('driftwood', -80, 95, 34, 0); near('driftwood', -70, 103, 13, 1);
     near('ember', 165, 22, 15, 0); near('ember', 150, 22, 10, 1);
+  });
+
+  // STORYRUN finding 3: the spot stood 0.3 m off the deck's edge, so its prompt snapped to the ground 4 m
+  // under the deck the cable leaves from, and nobody on the deck was offered the ride
+  it('the Twin Palms zipline is taken from the lookout deck its cable leaves', () => {
+    const P = new Physics(T);
+    const site = buildSites(T).find((x) => x.name === 'lookout')!;
+    P.addMesh(site.collision!.getAttribute('position').array as Float32Array, null);
+    P.sync();
+    const z = ZIPLINES.find((x) => x.id === 'zip_palms')!;
+    const deck = P.groundAt(z.at[0], z.at[1], 400)!;
+    expect(deck - T.upperAt(z.at[0], z.at[1])).toBeGreaterThan(3);
+    expect(Math.abs(z.cable[0].y - PLAYER_TUNING.zipHang - deck)).toBeLessThan(0.6);
   });
 
   it('every zipline cable clears the terrain (and the sea) by 2.5 m at every metre', () => {

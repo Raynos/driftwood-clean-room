@@ -210,8 +210,9 @@ export class Boat implements Mount {
   canBoardFrom(p: Vector3): boolean {
     const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
     if (dx * dx + dz * dz > 3.6 * 3.6) return false;
+    // from a quay over her at low water you drop in (whistleHigh): up to 6.5 m over the deck
     const dy = p.y - this.deckY;
-    return dy > -2.6 && dy < 2.2;
+    return dy > -2.6 && dy < 6.5;
   }
 
   /** A safe dismount spot: walkable dry land within 6 m if any, else the water beside the hull. */

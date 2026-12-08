@@ -88,6 +88,10 @@ describe('the slot tables: one system, three forms', () => {
     expect(barPick(DESK_BAR[0], 'aim')).toBe('fire');
     expect(barPick(DESK_BAR[0], 'sail')).toBe('boost');
     expect(barPick(DESK_BAR[0], 'fight')).toBe('attack');
+    // Z rings the bell from the boat, and swims down in the water
+    const z = DESK_BAR.find((b) => b.key === 'Z')!;
+    expect(barPick(z, 'swim')).toBe('down');
+    expect(barPick(z, 'sail')).toBe('dive');
   });
 
   it('every stance names only seats a form has', () => {

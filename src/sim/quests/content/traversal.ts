@@ -94,7 +94,9 @@ export interface ZipSpot {
 
 export const ZIP_SPOTS: readonly ZipSpot[] = [
   { id: 'zip_lookout', name: 'Lookout Zipline', at: [-94.6, 80.4], cable: [[-95.5, 21.7, 81.5], [-114, 4.2, 96]], speed: 6, maxSpeed: 18 },
-  { id: 'zip_palms', name: 'Twin Palms Zipline', at: [-90.6, 79.9], cable: [[-91, 21.7, 81.5], [-8, 5.8, 128]], speed: 8, maxSpeed: 20 },
+  // (on the lookout's deck, by the rail the cable leaves over: at [-90.6, 79.9], 0.3 m off the deck's
+  // edge, the prompt stood on the ground 4 m under it; STORYRUN finding 3)
+  { id: 'zip_palms', name: 'Twin Palms Zipline', at: [-91.5, 79.8], cable: [[-91, 21.7, 81.5], [-8, 5.8, 128]], speed: 8, maxSpeed: 20 },
   {
     id: 'zip_lighthouse', name: 'Lighthouse Zipline', at: [-122.5, -137.3],
     climb: [[-122.5, 0, -137.3], [-122.1, 55.1, -138.1]],

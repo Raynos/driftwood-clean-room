@@ -279,7 +279,7 @@ export class Game {
       const mag = Math.hypot(input.move.x, input.move.y);
       it.sprint = input.held('sprint') || (input.device !== 'mouse' && mag > 0.92);
       it.jumpPressed = this.jumpQ; it.jumpHeld = input.held('jump'); it.dodgePressed = this.dodgeQ;
-      it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') ? 1 : 0);
+      it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') || (player.mode === 'swim' && input.held('dive')) ? 1 : 0);
       it.camYaw = cam.yaw; it.camPitch = cam.pitch;
       this.jumpQ = this.dodgeQ = false;
       this.prev.copy(this.cur);
