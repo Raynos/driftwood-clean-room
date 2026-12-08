@@ -166,10 +166,13 @@ grade number is this lane's (§11.9 rule 2).
 |      | over a 1 m occupancy grid;   | then grass; thickets where a |
 |      | `cluster` noise, `clump`     | noise passes, glades between;|
 |      | groups                       | clumps of 3-8 within 1-1.7 m |
-| 6.3  | crown of merged lobes, their | 4-9 lobes; shell of 28-48    |
+|      |                              | spear grass at lips and edges|
+| 6.3  | crown of heaps set apart, the| 4-9 lobes; shell of 28-48    |
 |      | normals bent to the crown's  | leaves .34-.4 m in the mass's|
 |      | heart; a shell of leaves over| own tone, none underneath; a |
 |      | the mass; `userData.lod`     | far mass of 20-face lobes    |
+|      | `woundTrunk` (flora.ts): a   | 7 strands, .85 of a turn,    |
+|      | fluted, twisting great root  | roots to 9 m (Lanternroot)   |
 | 6.4  | palm: tiers of bent blades on| 3 tiers; 660 triangles; far  |
 |      | a curved trunk               | fronds of 3 leaflets a side  |
 | 6.5  | bush, fern, flower bed: solid| bush 300-520 triangles, bed  |

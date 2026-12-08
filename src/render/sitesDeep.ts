@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { T, mixc } from './geo';
 import { LOOK_NEW } from './look';
 import { Site, WOOD, STONE } from './models/kit';
-import { glowc } from './models/flora';
+import { glowc, woundTrunk } from './models/flora';
 import { hasKit } from './kit/pieces';
 import { cliffPlan } from './deepRocks';
 import { ship } from './models/ship';
@@ -88,8 +88,15 @@ export function lanternroot(g: G, root: G): Site {
   // the Lantern Root: the island's tap root comes down here and the village grew around it
   const rx = cx - 1, rz = cz - 19, top = root(rx, rz - 4);
   const pts = [V(rx - 1, y0 - 1, rz), V(rx + 0.5, y0 + 9, rz - 0.5), V(rx - 2, y0 + 24, rz - 2), V(rx + 2, y0 + 42, rz - 3), V(rx, top + 3, rz - 4)];
-  s.b.tube(pts, 2.6, 5.5, 7, (p) => mixc(0x4a4a8a, 0x6a5a9a, Math.max(0, Math.min(1, (p.y - y0) / 60))), { jitter: 0.07 });
-  for (let i = 0; i < 5; i++) { const a = -1.2 + i * 0.6 + 1.57, L = 7 + (i % 2) * 4; s.b.tube([V(rx, y0 + 3.5, rz), V(rx + Math.cos(a) * L * 0.5, y0 + 1.2, rz + Math.sin(a) * L * 0.5), V(rx + Math.cos(a) * L, y0 - 0.4, rz + Math.sin(a) * L)], 1.1, 0.3, 5, 0x4a4a8a, { jitter: 0.07 }); }
+  if (LOOK_NEW) {
+    // the root is wound of strands that turn as they climb and run out over the ground as buttress roots, the elder's
+    // door kept clear between two of them (lane G, models/flora.ts woundTrunk; gap list r2)
+    const w = woundTrunk(pts, 3.0, 5.5, { strands: 7, turns: 0.85, flare: 11, reach: 9, seed: 31, gate: [1.12, 0.5, 2.7] });
+    s.b.add(w.geo, w.color, undefined, { smooth: true, jitter: 0.03 });
+  } else {
+    s.b.tube(pts, 2.6, 5.5, 7, (p) => mixc(0x4a4a8a, 0x6a5a9a, Math.max(0, Math.min(1, (p.y - y0) / 60))), { jitter: 0.07 });
+    for (let i = 0; i < 5; i++) { const a = -1.2 + i * 0.6 + 1.57, L = 7 + (i % 2) * 4; s.b.tube([V(rx, y0 + 3.5, rz), V(rx + Math.cos(a) * L * 0.5, y0 + 1.2, rz + Math.sin(a) * L * 0.5), V(rx + Math.cos(a) * L, y0 - 0.4, rz + Math.sin(a) * L)], 1.1, 0.3, 5, 0x4a4a8a, { jitter: 0.07 }); }
+  }
   s.solidCyl(3.0, 30, T(rx, y0 - 1, rz), 7);
   // a door in the root: the elder's hall
   s.b.box(1.5, 2.3, 0.3, glowc(0xffd88a, 0.9), T(rx + 0.4, y0 + 1.1, rz + 2.55, 0, 0.1, 0));

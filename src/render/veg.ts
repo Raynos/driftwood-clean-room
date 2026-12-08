@@ -180,16 +180,17 @@ function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: n
   const L: Lobe[] = [];
   for (let i = 0; i < big; i++) {
     const a = (i / Math.max(1, big - 1)) * Math.PI * 2 + r() * 0.9;
-    const d = i === 0 ? 0 : R * (0.52 + r() * 0.2);
-    const rad = R * (i === 0 ? 0.74 : 0.5 + r() * 0.16);
-    const c = V(heart.x + Math.cos(a) * d + drift * i, heart.y + (i === 0 ? R * 0.16 : (r() - 0.7) * R * 0.34), heart.z + Math.sin(a) * d);
+    // heaps that stand apart round a smaller heart: the crown's edge is notched between them, not one ball
+    const d = i === 0 ? 0 : R * (0.6 + r() * 0.3);
+    const rad = R * (i === 0 ? 0.62 : 0.4 + r() * 0.16);
+    const c = V(heart.x + Math.cos(a) * d + drift * i, heart.y + (i === 0 ? R * 0.2 : (r() - 0.6) * R * 0.5), heart.z + Math.sin(a) * d);
     L.push({ c, r: rad, squash, detail: i === 0 && fineHeart ? 2 : 1, bend: 0.4, tone: 1, seed: seed + i * 3.7 });
   }
   for (let i = 0; i < small; i++) {
     const a = (i / small) * Math.PI * 2 + r() * 1.2, e = 0.35 + r() * 0.9;
-    const d = R * (0.66 + r() * 0.2);
+    const d = R * (0.7 + r() * 0.28);
     const c = V(heart.x + Math.cos(a) * Math.cos(e) * d + drift * (big - 1) * r(), heart.y + Math.sin(e) * d * squash, heart.z + Math.sin(a) * Math.cos(e) * d);
-    L.push({ c, r: R * (0.3 + r() * 0.14), squash: squash + 0.1, detail: 0, bend: 0.28, tone: 1.05, seed: seed + 40 + i * 2.3 });
+    L.push({ c, r: R * (0.26 + r() * 0.14), squash: squash + 0.1, detail: 0, bend: 0.28, tone: 1.05, seed: seed + 40 + i * 2.3 });
   }
   // far off and in the shadow pass the crown is the same lobes of twenty faces each (§6.11)
   s.far(() => lobes(s, L.map((l) => ({ ...l, detail: l.detail === 2 ? 1 : 0 })), heart, g, y0, y1, 0.34));
@@ -391,6 +392,29 @@ export function fern(seed: number, big = false): THREE.BufferGeometry {
     const a = (i / n) * 6.28 + r() * 0.4, L = (big ? 1.7 : 0.9) * (0.8 + r() * 0.4);
     const up = i % 3 === 2; // every third frond stands, the rest arch out: a mound, not a star
     frond(s, V(0, 0.04, 0), V(Math.cos(a), 0, Math.sin(a)), L * (up ? 0.8 : 1), up ? 1.3 + r() * 0.2 : 0.8 + r() * 0.3, up ? 0.7 : 0.8 + r() * 0.25, L * 0.24, big ? 10 : 6, big ? 0x1b8048 : 0x278e44, big ? 0x86d85e : 0xaee462, heart, r);
+  }
+  return s.build();
+}
+
+/**
+ * Spear grass (and the yucca and young pandanus of a beach's edge): a rosette of long stiff narrow blades, the
+ * inner ones standing, the outer ones arching out and over, each folded on its rib so one half is lit and one in
+ * shade. About 1 m tall and 1.5 m across at scale 1.
+ */
+export function spear(seed: number): THREE.BufferGeometry {
+  const r = rng(seed);
+  const s = new Soup();
+  const heart = V(0, -0.2, 0);
+  const rib = new THREE.Color(0x9ede5a), edge = new THREE.Color(0x2c9648), tipC = new THREE.Color(0xdcf272);
+  const n = 15 + (seed % 3);
+  for (let i = 0; i < n; i++) {
+    const ring = i / n; // 0 the middle, 1 the rim
+    const a = i * 2.39996 + r() * 0.5;
+    const d = V(Math.cos(a), 0, Math.sin(a));
+    const L = (1.25 - 0.35 * ring) * (0.8 + r() * 0.4);
+    const sh = 0.8 + r() * 0.24;
+    blade(s, V(d.x * 0.04, 0.02, d.z * 0.04), d, L, L * (0.06 + r() * 0.025), 2.3 - 1.7 * ring + r() * 0.3, 0.25 + 0.75 * ring + r() * 0.2,
+      rib.clone().multiplyScalar(sh), edge.clone().multiplyScalar(sh), tipC.clone().multiplyScalar(sh), heart, 0.5, 3);
   }
   return s.build();
 }

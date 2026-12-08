@@ -106,7 +106,7 @@ const RULES: Rule[] = [
   // ================= Driftwood Isle =================
   { type: 'palm', layer: 'upper', isles: ['driftwood'], density: 4.2, h: [1.6, 11], slope: 0.45, scale: [0.8, 1.3], cluster: [14, -0.3, 1] },
   { type: 'tree0', layer: 'upper', isles: ['driftwood'], density: 1.3, h: [6, 40], slope: 0.5, scale: [0.8, 1.4] },
-  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 5.5, cluster: [9, 0.02, 41] as [number, number, number] }) },
+  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 3.6, cluster: [9, 0.02, 41] as [number, number, number] }) },
   { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 3.4, scale: [0.8, 1.5] as [number, number], cluster: [9, 0.12, 41] as [number, number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ density: 160, turf: true, patch: [6.5, 3] as [number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight'], density: 9, h: [1.9, 3.2], slope: 0.4, scale: [0.9, 1.6], colors: [0xf0e8a0, 0xd8d890], cluster: [9, 0.0, 2] },
@@ -240,11 +240,11 @@ function celRules(): Rule[] {
     // ---- Driftwood Isle
     { type: 'leafy', layer: U, isles: ['driftwood'], density: 30, h: [2.8, 6.2], slope: 0.75, scale: [0.9, 1.9], cluster: [7, -0.25, 51] },
     { type: 'leafy', layer: U, isles: ['driftwood'], density: 5, h: [6.2, 40], slope: 0.7, scale: [0.8, 1.4], cluster: [10, 0.05, 52] },
-    { type: 'bushBig', layer: U, isles: ['driftwood'], density: 6, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
+    { type: 'bushBig', layer: U, isles: ['driftwood'], density: 4, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
     { type: 'fern', layer: U, isles: ['driftwood'], density: 26, h: [2.9, 40], slope: 0.95, scale: [0.9, 1.6], steep: [3.5, 2.2] },
-    { type: 'fernBig', layer: U, isles: ['driftwood'], density: 1.6, h: [3, 40], slope: 0.7, scale: [0.7, 1.2], cluster: [9, 0.1, 54] },
+    { type: 'fernBig', layer: U, isles: ['driftwood'], density: 4, h: [3, 40], slope: 0.7, scale: [0.8, 1.5], cluster: [9, 0.0, 54] },
     { type: 'flowerBed', layer: U, isles: ['driftwood'], density: 14, h: [2.9, 40], slope: 0.6, scale: [0.8, 1.5], cluster: [8, 0.05, 3] },
-    { type: 'treeYoung', layer: U, isles: ['driftwood'], density: 2.6, h: [3.6, 40], slope: 0.65, scale: [0.6, 1.0], cluster: [12, -0.05, 53] },
+    { type: 'treeYoung', layer: U, isles: ['driftwood'], density: 1.5, h: [3.6, 40], slope: 0.65, scale: [0.6, 1.0], cluster: [12, -0.05, 53] },
     { type: 'banana', layer: U, isles: ['driftwood'], density: 3.2, h: [3.0, 7], slope: 0.7, scale: [0.6, 1.0], cluster: [7, -0.05, 51] },
     { type: 'grassTall', layer: U, isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight', 'mossback', 'ember'], density: 45, h: [2.5, 4.6], slope: 0.8, scale: [0.8, 1.4], colors: [0xf0e8a0, 0xd8d890], turf: true, cluster: [5, -0.05, 62] },
     { type: 'grassTall', layer: U, isles: ['driftwood', 'lighthouse', 'mossback', 'port', 'ember', ...SMALL], density: 34, h: [2.9, 90], slope: 0.95, scale: [0.8, 1.4], colors: GREEN, turf: true, steep: [3, 2.0] },
@@ -287,6 +287,12 @@ function celRules(): Rule[] {
     { type: 'flowerBed', layer: U, isles: ['port'], density: 7, h: [2.8, 60], slope: 0.56, scale: [0.8, 1.4], cluster: [7, 0.0, 75], clump: [3, 1.5] },
     { type: 'treeYoung', layer: U, isles: ['port'], density: 0.8, h: [3, 40], slope: 0.8, scale: [0.5, 0.9], steep: [4, 2.5], turf: true },
     { type: 'flowerBed', layer: U, isles: ['hermit', 'turtle', 'stiltwick', 'twinpalms', 'lastlight'], density: 2.5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], cluster: [9, 0.1, 4] },
+    // ---- round 3 (gap list r2): spiky growth breaks up the round crowns: spear grass in the belt behind a beach,
+    // along a bluff's lip and foot, and a few rosettes out on the sand
+    { type: 'spear', layer: U, isles: ['driftwood'], density: 16, h: [2.6, 7], slope: 0.8, scale: [0.8, 1.6], cluster: [6, -0.1, 62], clump: [3, 0.9] },
+    { type: 'spear', layer: U, isles: ['driftwood', 'lighthouse', 'port', 'mossback', ...SMALL], density: 18, h: [3.2, 60], slope: 0.9, scale: [0.7, 1.3], steep: [3, 2.2], turf: true },
+    { type: 'spear', layer: U, isles: ['driftwood', 'sands', 'twinpalms', 'hermit', 'atoll'], density: 1.4, h: [1.8, 2.9], slope: 0.4, scale: [0.6, 1.1], cluster: [10, 0.12, 63], clump: [2, 0.8] },
+    { type: 'spear', layer: U, isles: ['lighthouse'], density: 7, h: [3, 60], slope: 0.8, scale: [0.7, 1.2], cluster: [8, 0.08, 64], clump: [3, 1.0], turf: true },
     // ---- the Throne of Tides: its stalagmites are lane K2's fluted spires (the rest of the Deep's wait for room under the cap)
     { type: 'spire', layer: 'lower', place: 'throne', density: 0.8, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2 },
   ];
@@ -311,6 +317,8 @@ function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boole
     // broad leaves: two greens, and one with ginger's red spikes
     leafy: { geos: [VG.leafy(121, 0), VG.leafy(122, 1), VG.leafy(123, 2, true)], mat: 'leafLow', cast: false, cull: 190, foot: [0.6, 0.3], span: 2 },
     fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110, thin: [60, 0.6] },
+    // spear grass: the spiky rosettes of a beach's edge and a bluff's lip
+    spear: { geos: many(3, (i) => VG.spear(141 + i)), mat: 'leafLow', cast: false, cull: 130, thin: [60, 0.5], foot: [0.45, 0.28], span: 2 },
     fernBig: { geos: many(2, (i) => VG.fern(95 + i, true)), mat: 'leafLow', cast: false, cull: 160, foot: [0.6, 0.22], span: 2 },
     // a low wide cushion, a clump, a taller clump: all bent over, none over a crab's back
     grass: { geos: [VG.grassTuft(101, 13, 0.24, 0.56), VG.grassTuft(102, 12, 0.32, 0.4), VG.grassTuft(103, 11, 0.4, 0.32)], mat: 'blade', cast: false, cull: 75, thin: [45, 0.35], small: true },

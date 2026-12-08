@@ -461,3 +461,69 @@ export function glowGrass(seed: number): THREE.BufferGeometry {
   }
   return b.build();
 }
+
+/**
+ * A great root or trunk wound of strands (Lanternroot's tap root; gap list r2): fluted along its whole length, the
+ * flutes turning slowly round it as they climb, and at the foot each strand runs out over the ground as a buttress
+ * root of its own length. `pts` is its spine from the ground up (near upright), `r0` and `r1` its radius at the
+ * foot and the top; `gate` keeps a doorway clear: [its angle round the spine, its half width in radians, the radius the
+ * skin keeps to there] for the first few metres up. Returns the mesh in world space and the colour to give it (`Builder.add(geo, color, undefined,
+ * { smooth: true })`): dark in the grooves, paler on the strands' crowns and up its height.
+ */
+export function woundTrunk(pts: THREE.Vector3[], r0: number, r1: number, o: { strands?: number; turns?: number; flare?: number; reach?: number; dark?: number; light?: number; top?: number; seed?: number; gate?: [number, number, number] } = {}): { geo: THREE.BufferGeometry; color: (p: THREE.Vector3) => THREE.Color } {
+  const strands = o.strands ?? 7, turns = o.turns ?? 0.55, flareH = o.flare ?? 8, reach = o.reach ?? 7;
+  const r = rng(o.seed ?? 5);
+  const y0 = pts[0].y, H = Math.max(1e-3, pts[pts.length - 1].y - y0);
+  /** the spine at height share `t`: eased from point to point by height */
+  const centre = (t: number): THREE.Vector3 => {
+    const y = y0 + H * t;
+    let k = 0;
+    while (k < pts.length - 2 && pts[k + 1].y < y) k++;
+    const a = pts[k], b = pts[k + 1], f = Math.min(1, Math.max(0, (y - a.y) / Math.max(1e-3, b.y - a.y))), e = f * f * (3 - 2 * f);
+    return V(a.x + (b.x - a.x) * e, y, a.z + (b.z - a.z) * e);
+  };
+  // each strand its own strength: some roots run far, some stop short
+  const amp = Array.from({ length: strands }, () => 0.45 + r() * 0.75), phase = r() * 6.283;
+  /** how far out the skin is at angle `th` and height share `t`, and how much of a strand's crown it is (0 groove, 1 crown) */
+  const skin = (th: number, t: number): [number, number] => {
+    const u = ((th - phase - turns * 6.283 * t) / 6.283) * strands, k = ((Math.floor(u) % strands) + strands) % strands;
+    const crown = Math.pow(0.5 + 0.5 * Math.cos((u - Math.floor(u) - 0.5) * 6.283), 0.7);
+    const R = r0 + (r1 - r0) * t, foot = Math.pow(Math.max(0, 1 - (t * H) / flareH), 2.4);
+    let rad = R * (0.7 + 0.42 * crown) + foot * (R * 0.35 + reach * amp[k] * Math.pow(crown, 2.4));
+    if (o.gate) {
+      const d = Math.abs(Math.atan2(Math.sin(th - o.gate[0]), Math.cos(th - o.gate[0])));
+      const g = (1 - THREE.MathUtils.smoothstep(d, o.gate[1], o.gate[1] * 1.8)) * (1 - THREE.MathUtils.smoothstep(t * H, 4, 6.5));
+      rad += (Math.min(rad, o.gate[2]) - rad) * g;
+    }
+    return [rad, crown];
+  };
+  const RINGS = 28, SEG = strands * 6;
+  // more rings near the foot, where the roots turn out
+  const tAt = (i: number) => Math.pow(i / RINGS, 1.7);
+  const P: THREE.Vector3[][] = [];
+  for (let i = 0; i <= RINGS; i++) {
+    const t = tAt(i), c = centre(t), row: THREE.Vector3[] = [];
+    for (let j = 0; j < SEG; j++) {
+      const th = (j / SEG) * 6.283, [rad] = skin(th, t);
+      // a root lies down as it runs out: the further out at the foot, the lower
+      const out = Math.max(0, rad - (r0 + (r1 - r0) * t) * 1.3);
+      row.push(V(c.x + Math.cos(th) * rad, c.y - Math.min(out * 0.22, Math.max(0, c.y - y0) + 0.6), c.z + Math.sin(th) * rad));
+    }
+    P.push(row);
+  }
+  const pos: number[] = [];
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
+    const a = P[i][j], b = P[i][(j + 1) % SEG], c = P[i + 1][j], d = P[i + 1][(j + 1) % SEG];
+    tri(a, c, b); tri(b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const dark = new THREE.Color(o.dark ?? 0x1a1a44), light = new THREE.Color(o.light ?? 0x55549c), topC = new THREE.Color(o.top ?? 0x7466ac);
+  const color = (p: THREE.Vector3): THREE.Color => {
+    const t = Math.min(1, Math.max(0, (p.y - y0) / H)), c = centre(t);
+    const [, crown] = skin(Math.atan2(p.z - c.z, p.x - c.x), t);
+    return dark.clone().lerp(light.clone().lerp(topC, t), THREE.MathUtils.smoothstep(crown, 0.25, 0.8));
+  };
+  return { geo, color };
+}
