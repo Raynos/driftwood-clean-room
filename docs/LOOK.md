@@ -169,6 +169,9 @@ this lane's (§11.9 rule 2): rock form, its bake and where it stands.
 | 11.9 | `tools/media/shoot.mjs`,     | both tiers beside the target |
 |      | golden lenses and close-ups  | in `docs/look/cliffs/r2/`    |
 |      | round 3: teeth and boulders  | in `docs/look/cliffs/r3/`    |
+|      | the Trench's lip under the   | in `docs/look/cliffs/lip/`,  |
+|      | Coral Gardens: `lipPlan()`,  | 24 pieces in four contour    |
+|      | `rimTops()` in deepRocks.ts  | rows, bed over 31° only      |
 
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,
@@ -366,6 +369,24 @@ grade, fog or light moved for a gap to a target (§11.9 rule 2).
 | 11.9 | `tools/media/shoot.mjs       | both tiers at the golden     |
 |      | --view d --q tier=...`       | lens beside the target;      |
 |      |                              | pairs in `docs/look/kit/r2/` |
+| 5.9  | `storm-stage`: one tower     | 16 x 14 butted blocks (8 x   |
+|      | stage at r 1, h 1, stretched | 10 phone); lighthouse panes  |
+|      | and tinted per stage;        | glow .45; `climb-ladder` 3 m |
+|      | `lighthouse-lantern`         | lengths up a mast            |
+| 1.4  | far sites, desktop only:     | past 160 m, back at 144 m;   |
+|      | `farSwap()` draws a site     | pieces under r .8 dropped;   |
+|      | from its phone LOD;          | kept if 4000 tris and 15%    |
+|      | `loadFarKit()` in idle time  | saved; `?sitefar=0` off      |
+| 5.9  | `valve()`: a fluted shell    | scallop 9 m, clam 4.6 m;     |
+|      | fan or round clam bowl; in   | outside glow .16, inside     |
+|      | the Deep lit by `glow`, as   | .12, pearl .8                |
+|      | baked AO turns cream teal    |                              |
+| 5.9  | `crown-obelisk`: rune cut as | recess .12 m, glow .9, on    |
+|      | a recess with a lit floor    | two faces; arris lengths     |
+|      |                              | 1.6 m; 1144 / 247 tris       |
+| 5.9  | `gull-rig` over the code     | cloths 8 x 5 (4 x 2 phone),  |
+|      | hull, built to `ship.ts`'s   | belly 1.25 m; shrouds r .045 |
+|      | stations; bare poles in code | m; 3272 / 860 tris           |
 
 Lane K2 (Claude Fable 5.2), 2026-12-07, the Dry Deep's set pieces
 and the rock library (`tools/blender/sets/deep.py`, `rocks.py`,
