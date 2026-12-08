@@ -247,40 +247,68 @@ C (fix-first 5, 6, 7, 8 and BORROW 3):
 - One licensed rounded type family (§11.7), one accent colour.
 - `hud-check` clean in all three layouts before each U commit.
 
-### Phase 4: the look (V, lead, A) - G1-G6, P1-P3
+### Phase 4: the look (V, Fable) - G1-G6, P1-P3
 
-In the room note's order, light first; each area: read its § whole,
-receipt line in LOOK.md, build behind `?look=old`, shoot both tiers,
-critic.
+The look changed on 2026-12-07 to **anime cel under wild skies**
+(`docs/LOOK.md`). Done already and kept: §10.5 tight bloom on marked
+emitters, FXAA on the phone, a blue night toe (`c0f355e`); §2.8 lamp
+pools baked from every `LightPoint` (`7ad97f8`); §2.4 contact discs
+(`6cbdeb2`); `?look=old` compiles the old path byte for byte.
 
-1. **Image (§10.5, §10.1, §10.3):** bloom threshold 1.15, strength
-   0.22-0.32, emitters marked; MSAA plus FXAA in display tones; a tone
-   curve with a blue night toe. Fixes the white-outs (severity 3).
-2. **Lamps (§2.8, §4.10):** every `LightPoint` baked into a lamp map,
-   reach 12 m lamp, 15 m fire, 40 m beacon; lantern albedo about
-   3:2:1. Warm pools against a blue moon.
-3. **Contact (§2.4):** an instanced disc under every figure (0.62).
-4. **One atmosphere (§3.1, §3.2):** sky, sea horizon, far isles and
-   haze read one `horizon()`; far isles take the sky's colour.
-5. **Clouds (§3.4):** faceted lobes on a level base, lit by height.
-6. **Night (§3.7, §2.6c):** a moon that lights, small varied stars
-   behind clouds, characters lifted, blue never black.
-7. **Dry Deep and interiors (§2.6, §2.6b):** sky visibility, violet
-   cave fill from below, a warm counter-light per place (lanterns,
-   glow roots), exposure meter; the palace and Maelstrom Keep not one
-   blue; a soft horizon instead of the fog wall.
-8. **Waterfalls and standing water:** toon banded streaks with a cause
-   and decay, no lattice (law 4, §6.7 trap). Severity 3 first.
-9. **Form (§5.13, §5.2, §5.6-5.7):** cliff, ledge and sea-stack
-   silhouettes in the mesh; Skull Cove reads as a skull; Lighthouse
-   Rock gets strata in vertex colour; no stair-stepped roots.
-10. **Storms (§3.6):** depth bands, not one colour; rain as streak
-    cards with soft edges.
-11. **Underwater:** shaft cards, depth falloff, denser coral.
-12. **Planet:** in the play frame from the chase camera, ring lit.
-13. **Water last (§6.6 trap):** only what it reads from the frame:
-    horizon, bloom mask, far normals, the square sunset glints.
+In order, each area read whole, receipt line first, both tiers shot:
 
+1. **Cel core.** Smooth normals in place of facets (the `Builder` in
+   `src/render/geo.ts` emits non-indexed faceted triangles: weld and
+   compute normals with a crease angle, keep chiselled rock), the
+   toon ramp as a hard step with a soft edge, a gradient inside each
+   colour, sky-tinted shade, coloured rim (§10.13 paint model, §2.10
+   wrap). Every material at once, judged on the five frames of
+   board 2 first.
+2. **Sky and air (§3.1-3.4).** Watercolour gradient dome, luminous
+   cumulus built as lobes with crisp edges, swirl clouds and wind
+   streak ribbons, one haze function fading far isles to blue.
+3. **Water (§6.6 trap, change only what it reads):** glitter and
+   sparkle, graphic foam shapes from a cause, shaft cards below; fix
+   the square sunset glints (critic r1, F2).
+4. **Vegetation (§6.3-6.5):** clumped bushes, flowering tufts with
+   bright tips, leafy palm crowns, wind sway by height squared.
+5. **Night (§3.7, §2.6c):** a moon that lights, small stars behind
+   clouds, characters lifted, lamp pools warm on cool sand.
+6. **Waterfalls and risers:** banded cel streaks with cause and decay,
+   no lattice (severity 3 today).
+7. **The Dry Deep (§2.6, §2.6b):** violet fill from below, warm
+   counter-light at every lantern, layered teal-to-violet distance,
+   the ceiling a bright rippled underside with shafts (critic r1, F4).
+8. **Form (§5.13, §5.2):** stair-stepped root teeth (critic r1, F5),
+   sea stacks, Skull Cove reads as a skull, Emberpeak's summit.
+9. **Storms (§3.6):** depth bands; rain as soft streak cards.
+
+### Phase 4b: the asset remaster (A, Fable; Opus for builds)
+
+Jake: "remaster all the NPC models and a lot of assets, to pop more
+with more detail". The worst model on screen sets A4 and A6, so the
+whole roster goes through, in this order: the hero; the 22 NPCs
+(Nana Koa first); the 7 creature archetypes and their 29 kinds; the
+5 bosses and 5 elites; the boats; then the props and buildings seen
+in the golden frames (stalls, huts, docks, barrels, lanterns, the
+lighthouse, Port Barnacle's houses, the mushroom houses).
+
+1. **Lineup.** A `?lineup=<set>` mode stands each model on a neutral
+   turntable; `tools/look/lineup.mjs` shoots front, three-quarter and
+   back views headless into `docs/look/assets/now/`.
+2. **Concept sheet.** Codex paints each model in the declared look
+   from its lineup (front, three-quarter, back, face close-up),
+   keeping its role, colours and silhouette idea:
+   `docs/look/assets/concept/<name>.jpg`.
+3. **Build.** Each model rebuilt in code against its sheet with the
+   `img2threejs` skill (quality gates) and rigged with
+   `img2-character` (the twelve-check rig gate), on the existing
+   bone layout so animation, gameplay and the media kit keep working.
+   Faces as painted canvas textures (eyes, brows, mouth shapes)
+   driven by expression state; hair as sculpted shells with a shine
+   band term in the toon shader.
+4. **Budget.** Per character ≤ 6k triangles and ≤ 3 draws on the
+   phone, LOD past 25 m; a lineup board per family before it ships.
 ### Phase 5: bodies and motion (F, C, V small) - A1-A8, G6
 
 - Planted feet (§8.2), hit-stop and hot rim (§8.3, §9.1), landing
@@ -365,3 +393,12 @@ missing".
   settlements, right-click aim, attack slots with rouse cap and
   leash, the edge arc, con colours; Maw 54 s and Rustjaw 59 s at bot
   skill 0.6, no deaths. Lanes L (life) and U2 (HUD and menus) started.
+- 19:20: Jake chose the look: a combination of Anime Cel and Wild
+  Cel, "all approved"; the lead set Anime Cel as the base with Wild
+  Cel's skies, clouds, wind streaks and haze (best odds in three.js
+  on a phone). Jake: "just get the best fucking results you can with
+  opus & fable", the whole plan unlocked, "remake the entire clean
+  room 500x500 MMO zone to score higher then all the other cleanrooms
+  on all dimensions". Staffing now: two Fable look lanes (V world, A
+  assets) as §11.3 allows, Opus for engine, gameplay and model builds.
+  LOOK.md re-declared; 21 targets repainting in the new look.

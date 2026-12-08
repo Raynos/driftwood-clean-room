@@ -5,42 +5,64 @@
 
 ## The V2 look, declared (bible §11.2.2)
 
-**A sunlit toy sea, cut from facets and lit like a painting.** Every
-shape is faceted and flat-shaded; light gives the facets their value
-steps, a coloured shade and a bright rim. The remaster keeps the
-facets and gives them light, air and form.
+**Anime cel under wild skies.** Jake chose it on 2026-12-07 from two
+rounds of painted directions (boards
+https://claude.ai/artifact/D4GbHxWWN7SvUnVHdQ5BFr and
+https://claude.ai/artifact/VZCJy7kSStoroiuMy8UoDs): "Some combo
+between tidecel and anime open world, but i really want to remaster
+all the NPC models and a lot of assets, to pop more with more detail
+right, think all the 3D zeldas, 3D marios, 3D fire emblems", then
+"both anime cel & wild cel look nice", "any kind of combo ... its all
+approved". The lead's combination, for the best chance of building it
+in three.js on a phone: Anime Cel (H) as the base, with Wild Cel's
+(F) skies, clouds, wind streaks and haze; not F's brush textures or
+blade-by-blade grass fields.
 
-From `ZONE-DESCRIPTION.md`, word for word:
+This replaces the faceted look of `ZONE-DESCRIPTION.md` ("Faceted,
+flat-shaded low-poly"), a departure Jake made; the rest of that Look
+section holds: turquoise shallows, white foam, lush greens, warm sand,
+the ringed planet over the sea, a long bright day and a short moonlit
+night, blue never black, the Wind Waker's spirit.
 
-> - Faceted, flat-shaded low-poly with toon lighting: coloured shadows
->   and a rim of light on every edge. Never photoreal, never grey.
-> - Turquoise shallows, white foam, lush greens, warm sand, chunky
->   faceted clouds, and the ringed planet always hanging over the sea.
-> - A long bright day and a short moonlit night, blue, never black.
-> - The Wind Waker as the inspiration.
-
-- **Style.** Faceted low-poly toon. Two value bands and a soft step
-  between, shade tinted by the sky (blue-violet by day, indigo at
-  night), a warm rim on every lit edge. No outlines, no paper, no
-  photo texture. Material breakup comes from vertex colour by facet
-  (strata, wear, wet line), never from noise in the shader.
+- **Shading.** Smooth anime cel on rounded forms, never visible
+  polygon facets: a hard two-tone light step with a soft edge, a
+  gentle gradient inside each colour (warm top, cooler base), shade
+  tinted by the sky, a coloured rim light on every lit edge. Rock may
+  keep chiselled planes as designed shapes, not as triangles.
+- **Characters.** The heart of the remaster: high-fidelity anime
+  faces (layered eyes with highlights, fine brows, expressive mouths
+  as painted textures on clean heads), sculpted hair with shine bands,
+  costumes with trims, embroidery, sashes, pouches and folds, distinct
+  silhouettes and appealing stylised proportions. Every NPC, the hero,
+  every creature family and boss gets this pass; the worst model on
+  screen sets the review's animation score.
+- **Props and buildings.** Bevelled edges, plank, thatch and tile
+  detail, rope lashings, trims, wear and colour variation, all as
+  shape and vertex colour, not photo texture.
+- **Vegetation.** Rich clumps: flowering bushes, leafy palms, grass
+  tufts with bright tips, flowers; sway in the wind.
+- **Water.** Glittering turquoise with sparkles, crisp graphic white
+  foam shapes, soft light shafts below; the depth colour kept.
+- **Sky and air.** Watercolour gradients, big luminous cumulus with
+  crisp edges, swirling stylised cloud shapes, curling white wind
+  streaks, soft haze fading far isles to a gentle blue.
 - **Time.** A long bright day biased to morning and late gold; a short
-  blue night with a moon that lights.
-- **Weather.** Clear; storm fronts as moving bands of dark cloud with
-  a bright far edge and soft rain streaks.
-- **Palette.** Surface: turquoise shallows to deep cobalt, white foam,
-  warm sand (never grey), lush greens with yellow tips, rock warm
-  ochre and lilac, not grey. Dry Deep: deep teal and violet with warm
-  counter-lights (lanterns, glow roots, ember vents) in every place;
-  never one blue, never black.
-- **Brightest point.** By day the sun disc and the foam crests; at
-  dusk and night lanterns, fires and the lighthouse lamp; in the Dry
-  Deep the lanterns and the glow of the water ceiling's ripples.
-  Nothing else blooms.
-- **Must not change.** The water (turquoise shallows, white foam,
-  depth colour); the facets; the ringed planet over the sea; the
-  sea-held-up silhouette (island roots through the ceiling); the warm
-  camp palette; Lanternroot's lanterns and mushroom houses.
+  blue night with a moon that lights; lanterns and fires pool warm
+  light on the ground.
+- **The Dry Deep.** Stone, roots and lanterns in the same anime cel
+  style, the water ceiling a bright rippled underside with shafts;
+  teal and violet with warm counter-light at every lantern; never one
+  blue, never grassed over.
+- **Brightest point.** By day the sun and the glitter on the water;
+  at dusk and night lanterns, fires and the lighthouse lamp; in the
+  Dry Deep the lanterns and the ceiling's light. Only emitters bloom.
+- **Must not change.** The world as built: every place, quest, NPC
+  and their roles; the sea held up over the Dry Deep; the ringed
+  planet; the turquoise shallows and foam; Lanternroot's lanterns and
+  mushroom houses; the warm camp palette.
+- **Targets.** `docs/look/targets/*.jpg` are repainted in this look
+  (`tools/look/styles/i-anime-wild.txt`); the earlier faceted targets
+  are in git history.
 
 ## Real references (bible §11.2.3)
 
