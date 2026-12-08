@@ -132,6 +132,21 @@ with what stands in it, the wash and the Maelstrom's bowl
 |      | its lean; throat as glass    | lean; wall alpha .62, 70 m   |
 |      | from over the sea            | deeper, 1.4 wide at its foot |
 | 11.9 | pairs in `docs/look/sea/r4`  | 6 frames, d and p, by target |
+| 6.10 | the game's five trains       | height x1.1 and lean x2.5 in |
+|      | shaded as the mesh stands    | the tone; their crests foam  |
+|      | (`vGr`: slope from the mesh) | within 135 m of the lens     |
+| 6.7  | crests break in lengths;     | stroke .055 solid, lace to   |
+|      | lace read after the strokes  | .26 of a wave; crest tint .3 |
+| 6.6  | contact map's A: lee over    | struck side over 4 m: burst  |
+|      | .5, the struck side under    | .2-.7 m, lace 1-2 m beyond;  |
+|      |                              | collar reach 5 m             |
+| 6.6  | clear shoals: thin paint,    | alpha .32 at 1 m, .44 at     |
+|      | made up in light             | 2 m; colour x1.5 under 1 m   |
+| 6.6  | shore lines: bed through a   | 4 taps at shore pixels; the  |
+|      | cubic (`bedSmooth`)          | slope by screen derivatives  |
+| 6.9  | thunderhead as a shelf: 2    | rims at .78 and .45 of its   |
+|      | rings of rolls, dark bellies | radius; 44 lumps (was 49)    |
+| 11.9 | pairs in `docs/look/sea/r5`  | 8 frames, d and p, by target |
 
 Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, their
 turf rims and the shore boulders (`tools/blender/sets/cliffs.py`,

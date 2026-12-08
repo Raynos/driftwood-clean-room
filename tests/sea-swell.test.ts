@@ -30,9 +30,12 @@ describe('the map of what stands in the sea', () => {
     expect(metres(-100, -50, 2)).toBe(0);
     expect(metres(-100, -50, 0)).toBe(12);
   });
-  it('lays a lee down the swell from the pile and none up it', () => {
-    expect(at(10 + 0.8 * 4, 20 + 0.6 * 4, 3)).toBeGreaterThan(90);
-    expect(at(10 - 0.8 * 4, 20 - 0.6 * 4, 3)).toBe(0);
-    expect(at(10 + 0.8 * 14, 20 + 0.6 * 14, 3)).toBe(0);
+  it('marks the lee down the swell from the pile over 0.5, the side the swell strikes under it, and neither far off', () => {
+    expect(at(10 + 0.8 * 4, 20 + 0.6 * 4, 3)).toBeGreaterThan(160);
+    expect(at(10 - 0.8 * 2, 20 - 0.6 * 2, 3)).toBeLessThan(100);
+    for (const [x, z] of [[10 + 0.8 * 14, 20 + 0.6 * 14], [10 - 0.8 * 8, 20 - 0.6 * 8], [10 - 3.6, 20 + 4.8]]) {
+      expect(at(x, z, 3)).toBeGreaterThan(125);
+      expect(at(x, z, 3)).toBeLessThan(130);
+    }
   });
 });

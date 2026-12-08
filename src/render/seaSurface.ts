@@ -1,15 +1,19 @@
 // The sea's surface (open water, shoals, shore, the Maelstrom's bowl) and the walls of standing water
-// round the Maelstrom and the Throne. The vertex wave maths mirrors world/sea.ts exactly: boats, swimmers
-// and buoyancy ride it. Everything else here is paint: it moves no vertex and no physics.
+// round the Maelstrom and the Throne. The vertex shader carries world/sea.ts's five trains as they are: boats,
+// swimmers and buoyancy ride them. The cel sea adds a swell you see, which the game does not know of: it lies
+// under the game's surface but for its crests (SWELL_UP, tests/sea-swell.test.ts). The rest is paint.
 //
 // The cel sea (docs/LOOK.md "Water"; bible §6.6, §6.7, §3.2; docs/look/gaps/r1 "the open sea"):
 // - wavelets: three crossing wave trains with peaked crests, bent by noise, drawn in three flat tones by
 //   which way each face tilts (away from the eye: sky-lit; toward it: deep). Their size follows the lens
 //   (law 5): about 3 m at the bow, 10 to 20 m from a hilltop, long dashes at the horizon, never under
 //   three pixels tall, so the surface holds detail to the horizon and has no tile to repeat.
-// - the swell (the five physics trains) sets where wavelets are light or dark, and where crests break.
-// - whitecaps have a cause and a decay (§6.7): two wind trains break where the swell stands high inside
-//   a gust; each stroke is crisp ahead and erodes into lace behind. Far off they shrink to ticks.
+// - the swell: the game's five trains, shaded by their height and lean as the mesh stands, and a ladder of
+//   nine longer and shorter trains with cusped crests, of which a pixel is painted with the three that suit its
+//   distance: dark troughs, lit faces, and from a low lens a band of turquoise under each crest.
+// - whitecaps have a cause and a decay (§6.7): a crest breaks in short lengths where it stands tall inside
+//   a gust; each stroke is crisp ahead and erodes into lace behind.
+// - what stands in the sea (SEA_CONTACT) is struck on the side the swell comes from and trails lace in its lee.
 // - the sun's image is thrown back by each wavelet's own slope, so its road is ribbons on crests.
 // - shoals are clear: the bed shows through, under a fine net of light that sits on the bed (parallax),
 //   and the shore's foam is measured in metres from the waterline, whatever the beach's slope.
@@ -87,10 +91,11 @@ vec4 swTrain(int j, vec2 p, float t, out float uk, out float id) {
 const CONTACT_N = 768, CONTACT_SPAN = EXTENT * 2, CONTACT_REACH = 12;
 /** the three bands of height the maps are cut at (low, middle and high water) */
 const CONTACT_BANDS: [number, number][] = [[TIDE_LOW - 0.2, -1.9], [-2.1, -0.3], [-0.5, TIDE_HIGH + 0.3]];
-/** RGB: metres to the nearest solid at low, middle and high water, over CONTACT_REACH; A: the lee of what stands
- *  through low or middle water, 1 at the solid and gone 10 m down the swell */
+/** RGB: metres to the nearest solid at low, middle and high water, over CONTACT_REACH; A: which side of what stands
+ *  through low or middle water this is. Over 0.5 is its lee (1 at the solid, gone 10 m down the swell), under 0.5
+ *  the side the swell strikes (0 at the solid, gone 4 m up the swell), 0.5 neither */
 export const SEA_CONTACT: { value: THREE.DataTexture } = { value: (() => {
-  const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 127]), 1, 1, THREE.RGBAFormat);
   t.needsUpdate = true;
   return t;
 })() };
@@ -140,14 +145,25 @@ export function bakeSeaContact(soups: ArrayLike<number>[], cyls: { x: number; y:
     for (let k = 0; k < N * N; k++) data[k * 4 + band] = Math.min(255, (d[k] * cell / CONTACT_REACH) * 255);
   });
   // the lee: each solid's mark carried down the swell (toward +x, +z), widening and dying over 10 m
-  const lee = d, fall = cell / 10, wx = 0.8, wz = 0.6;
+  const lee = d, fall = cell / 10, wx = 0.8, wz = 0.6, wn = wx + wz - wx * wz;
+  // (what a solid's own cells keep is what reached them, so its windward cells are not lee and its leeward are)
+  const side = new Float32Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     const a = i > 0 ? lee[k - 1] : 0, b = j > 0 ? lee[k - N] : 0, c = i > 0 && j > 0 ? lee[k - N - 1] : 0;
     // (the point one cell up the swell lies among these three)
-    const up = (a * wx * (1 - wz) + b * wz * (1 - wx) + c * wx * wz) / (wx + wz - wx * wz);
+    const up = (a * wx * (1 - wz) + b * wz * (1 - wx) + c * wx * wz) / wn;
     lee[k] = rooted[k] ? 1 : Math.max(0, up - fall);
-    data[k * 4 + 3] = lee[k] * 255;
+    side[k] = rooted[k] ? Math.min(1, up) : lee[k];
+  }
+  // the side the swell strikes: the same mark carried the other way, over 4 m
+  const hit = new Float32Array(N * N), fallH = cell / 4;
+  for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) {
+    const k = j * N + i;
+    const a = i < N - 1 ? hit[k + 1] : 0, b = j < N - 1 ? hit[k + N] : 0, c = i < N - 1 && j < N - 1 ? hit[k + N + 1] : 0;
+    const dn = (a * wx * (1 - wz) + b * wz * (1 - wx) + c * wx * wz) / wn;
+    hit[k] = rooted[k] ? 1 : Math.max(0, dn - fallH);
+    data[k * 4 + 3] = Math.max(0, Math.min(1, 0.5 + 0.5 * side[k] - 0.5 * (rooted[k] ? Math.min(1, dn) : hit[k]))) * 255;
   }
   const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
   t.magFilter = THREE.LinearFilter;
@@ -253,8 +269,12 @@ float glitterCell(vec2 p, float t) {
 }
 /** glitter: round glints scattered on the water; their cells grow with distance, so each is a few pixels at any range (law 5), never a square */
 float glitter(vec2 xz, float dist, float t) {
-  float lv = log2(max(dist, 5.0) * 0.2), s = exp2(-floor(lv));
-  return mix(glitterCell(xz * s * 1.5, t), glitterCell(xz * s * 0.75 + 7.3, t), fract(lv));
+  float lv = log2(max(dist, 5.0) * 0.2), s = exp2(-floor(lv)), f = smoothstep(0.3, 0.7, fract(lv));
+  // (one size is drawn alone over most of its range: the two are both paid for only where they cross over)
+  float a = 0.0, b = 0.0;
+  if (f < 1.0) a = glitterCell(xz * s * 1.5, t);
+  if (f > 0.0) b = glitterCell(xz * s * 0.75 + 7.3, t);
+  return mix(a, b, f);
 }
 /** one octave of wavelets: three crossing trains with peaked crests (3.0, 1.9 and 1.2 m long at scale 1).
  *  Returns the slope in xy (each train's share, not divided by its length: every octave is as steep as the
@@ -267,52 +287,14 @@ vec3 chopOct(vec2 p, float t) {
   ph = 5.3 * (0.33 * p.x + 0.94 * p.y) - 3.2 * t + 4.1; c = 0.5 + 0.5 * sin(ph); g = c * cos(ph) * 0.2; r += vec3(g * 0.33, g * 0.94, c * c * 0.2);
   return r;
 }
-/** a breaking crest on one wind train (§6.7: a cause and a decay). \`ph\` is the train's phase and the crest runs
- *  toward its rise; \`fw\` is how far the phase runs across one pixel; \`g\` (0..1) is how hard the sea breaks here and sets the stroke's width, so it tapers to a
- *  point at both ends; \`lace\` is the distance to the middle of a foam bubble: behind the crisp front round holes open
- *  in the foam and grow until only threads between them are left. */
-float capStroke(float ph, float fw, float g, float lace) {
-  float c = fract(ph * 0.15915494) - 0.5;
-  float e = clamp(fw * 0.16, 0.003, 0.08);
+/** white water on a breaking swell, before its lace is read. \`c\`: cycles from the crest (over 0 is ahead of
+ *  it); \`e\`: a pixel in cycles; \`g\` (0..1): how hard it breaks here, which sets the stroke's depth, so it
+ *  tapers to a point at both ends; \`lobe\`: how far the front has spilled ahead of the crest here (round tongues
+ *  along it). Returns how much this water lies in the stroke, how far behind the front it is (the lace opens by
+ *  that) and how soft the solid front's edge is */
+vec3 crestMask(float c, float e, float g, float lobe) {
   float b = -c / max(g, 0.001);
-  float core = 1.0 - smoothstep(0.022, 0.022 + e / max(g, 0.05), b);
-  float thr = mix(0.08, 0.7, clamp((b - 0.02) / 0.15, 0.0, 1.0));
-  float trail = (1.0 - smoothstep(0.15, 0.18, b)) * smoothstep(thr - 0.04, thr + 0.04, lace);
-  return (1.0 - smoothstep(0.0, e, c)) * max(core, trail * 0.94) * step(0.02, g);
-}
-/** one train of whitecaps heading \`d\`, at the two sizes the lens stands between (\`s0\`, \`s1\`, cross-faded by
- *  \`f\`: the one shrinks to nothing as the other grows). A crest breaks over a few metres of its length, each crest
- *  in its own places (no texture: it holds far off). \`farK\` fades the train where its crests point at the lens. */
-float capTrain(vec2 P, vec2 d, float k, float w, float ph0, float wob, float s0, float s1, float f, float fp, float g, float lace, vec2 vd, float farK, float far) {
-  g *= mix(1.0, smoothstep(0.3, 0.75, abs(dot(d, vd))) * far, farK);
-  if (g <= 0.02) return 0.0;
-  float along = dot(P, d), u = dot(P, vec2(-d.y, d.x));
-  float r = 0.0;
-  if (f < 1.0) {
-    float ph = k * s0 * along - w * sqrt(s0) * uSeaTime + wob + ph0, us = u * s0;
-    float kk = floor(ph * 0.15915494 + 0.5);
-    float br = smoothstep(0.0, 0.7, sin(us * 0.47 + 2.0 * sin(us * 0.13 + kk * 1.9) + kk * 2.4 + ph0));
-    r = capStroke(ph, fp * k * s0 * 1.15, g * br * (1.0 - f), lace);
-  }
-  if (f > 0.0) {
-    float ph = k * s1 * along - w * sqrt(s1) * uSeaTime + wob + ph0 + 1.3, us = u * s1;
-    float kk = floor(ph * 0.15915494 + 0.5);
-    float br = smoothstep(0.0, 0.7, sin(us * 0.47 + 2.0 * sin(us * 0.13 + kk * 1.9) + kk * 2.4 + ph0));
-    r = max(r, capStroke(ph, fp * k * s1 * 1.15, g * br * f, lace));
-  }
-  return r;
-}
-
-/** white water on a breaking swell. \`c\`: cycles from the crest (over 0 is ahead of it); \`e\`: a pixel in cycles;
- *  \`g\` (0..1): how hard it breaks here, which sets the stroke's depth, so it tapers to a point at both ends;
- *  \`lobe\`: how far the front has spilled ahead of the crest here (round tongues along it); \`lace\`: the distance
- *  to the middle of a foam bubble: behind the solid front holes open in the foam and grow until only threads are left */
-float crestFoam(float c, float e, float g, float lace, float lobe) {
-  float b = -c / max(g, 0.001);
-  float core = 1.0 - smoothstep(0.04, 0.04 + e / max(g, 0.05), b);
-  float thr = mix(0.12, 0.72, clamp((b - 0.04) / 0.13, 0.0, 1.0));
-  float trail = (1.0 - smoothstep(0.14, 0.18, b)) * smoothstep(thr - 0.04, thr + 0.04, lace);
-  return (1.0 - smoothstep(-e, e, c - lobe * g)) * max(core, trail * 0.94);
+  return vec3((1.0 - smoothstep(-e, e, c - lobe * g)) * (1.0 - smoothstep(0.2, 0.26, b)), b, e / max(g, 0.05));
 }
 /** one sheet of wash on a beach. \`x\`: metres seaward of its leading edge; \`w\`: how deep its lace runs behind the
  *  edge; \`line\`: how thick the solid edge is; \`px\`: a pixel in metres */
@@ -424,6 +406,7 @@ const SEA_VERT_CEL = /* glsl */ `
   varying vec3 vWPos;
   varying float vWave;
   varying float vFade;
+  varying vec2 vGr;
   ${HEIGHT_UV_GLSL}
   ${WAVE_GLSL}
   ${SWELL_GLSL}
@@ -437,8 +420,11 @@ const SEA_VERT_CEL = /* glsl */ `
     float shoal = 0.08 + 0.92 * smoothstep(0.2, 14.0, still);
     float swell = uSwell + uStorm.w * 1.6 * (1.0 - smoothstep(uStorm.z * 0.5, uStorm.z, length(wp.xz - uStorm.xy)));
     float w = 0.0;
-    ${WAVES.map((v, i) => `w += ${v[3].toFixed(4)} * sin(${waveK(i).toFixed(6)} * (${v[0].toFixed(4)} * wp.x + ${v[1].toFixed(4)} * wp.z) - ${waveW(i).toFixed(6)} * uSeaTime) * ${ringFade(v[2])};`).join('\n    ')}
+    // (its slope goes down to the fragment with it: the long waves the boats ride are shaded as they stand)
+    vec2 wg = vec2(0.0);
+    ${WAVES.map((v, i) => `{ float ph = ${waveK(i).toFixed(6)} * (${v[0].toFixed(4)} * wp.x + ${v[1].toFixed(4)} * wp.z) - ${waveW(i).toFixed(6)} * uSeaTime, f = ${ringFade(v[2])}; w += ${v[3].toFixed(4)} * sin(ph) * f; wg += vec2(${(v[0] * v[3] * waveK(i)).toFixed(6)}, ${(v[1] * v[3] * waveK(i)).toFixed(6)}) * (cos(ph) * f); }`).join('\n    ')}
     w *= swell * shoal;
+    vGr = wg * (swell * shoal);
     // the swell you see: none over a shoal (the bed and its net are the picture there) nor in the Maelstrom's bowl
     float mr = length(wp.xz - vec2(${MX}, ${MZ}));
     float deepK = smoothstep(0.4, 6.0, still) * smoothstep(${(MAELSTROM.rOuter * 0.8).toFixed(1)}, ${(MAELSTROM.rOuter * 1.5).toFixed(1)}, mr) * (${SWELL_CALM} + ${SWELL_STORM} * min(swell, ${SWELL_STORM_MAX.toFixed(1)}));
@@ -564,6 +550,19 @@ const HT = (1 / (EXTENT * 2 / CELL + 1)).toFixed(7); // one texel of the height 
 const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
   uniform sampler2D uSeaTex, uContactTex;
   uniform vec3 uSpouts[4];
+  varying vec2 vGr;
+  /** the bed's height read through a cubic in four taps (as the sand reads it, terrainMesh.ts groundHSmooth): the
+   *  shore's foam and the wash's lines follow curves, not the height grid's 2 m polygons */
+  float bedSmooth(vec2 xz) {
+    vec2 st = (xz + ${EXTENT.toFixed(1)}) / ${CELL.toFixed(1)};
+    vec2 i = floor(st), f = st - i;
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0;
+    vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
+    vec2 g0 = w0 + w1, g1 = w2 + w3;
+    vec2 p0 = (i - 0.5 + w1 / g0) * ${HT}, p1 = (i + 1.5 + w3 / g1) * ${HT};
+    return g0.y * (g0.x * texture2D(uHeightTex, vec2(p0.x, p0.y)).r + g1.x * texture2D(uHeightTex, vec2(p1.x, p0.y)).r)
+         + g1.y * (g0.x * texture2D(uHeightTex, vec2(p0.x, p1.y)).r + g1.x * texture2D(uHeightTex, vec2(p1.x, p1.y)).r);
+  }
   ${SWELL_GLSL}
   ${SEA_CEL}
   void main() {
@@ -604,48 +603,50 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // the painter's size (it grows slower than distance: far waves are smaller on screen, but never specks),
     // and the floor: a wavelet is never under three pixels tall, so at the horizon it is a long dash
     float lv = max(max(0.45 * log2(foot * 0.05) - 0.7, log2(dist * ${(PX * 3.2 / 3.0).toFixed(6)} / vy)), -1.0);
-    float l0 = floor(lv), lf = smoothstep(0.2, 0.8, lv - l0);
+    float l0 = floor(lv), lf = smoothstep(0.3, 0.7, lv - l0);
     float sA = exp2(-l0), sB = sA * 0.5;
     vec2 pA = P * sA, pB = P * sB;
     vec2 wA = texture2D(uNoiseTex, pA * 0.029 + 0.37).rg - 0.5;
-    vec2 wB = texture2D(uNoiseTex, pB * 0.029 + 0.37).rg - 0.5;
-    vec3 ch = mix(chopOct(pA + wA * 1.6, uSeaTime * sqrt(sA)), chopOct(pB + wB * 1.6, uSeaTime * sqrt(sB)), lf);
+    // (one size is drawn alone over most of its range: the next is read and woven only where the two cross over)
+    vec3 ch = chopOct(pA + wA * 1.6, uSeaTime * sqrt(sA));
+    if (lf > 0.0) {
+      vec2 wB = textureGrad(uNoiseTex, pB * 0.029 + 0.37, dPx * (sB * 0.029), dPy * (sB * 0.029)).rg - 0.5;
+      ch = mix(ch, chopOct(pB + wB * 1.6, uSeaTime * sqrt(sB)), lf);
+    }
 
     // ---- foam's causes, before the swell is walked (its crests break where these say)
     float cth = 0.25 - (uSwell - 1.0) * 0.16 - stormK * 0.3;
     float gust = wh * 0.5 + (big.r - 0.5) * 1.3 + (big.b - 0.5) * 0.9 + (n1 - 0.5) * 0.2;
-    float cg = smoothstep(cth, cth + 0.34, gust) * (1.0 + stormK * 1.3) * smoothstep(2.0, 9.0, depth) * (1.0 - smoothstep(900.0, 2200.0, dist)) * (1.0 - uCamUnder);
+    float cg = smoothstep(cth + 0.08, cth + 0.26, gust) * (1.0 + stormK * 1.3) * smoothstep(mix(2.0, 0.8, stormK), mix(9.0, 3.5, stormK), depth) * (1.0 - smoothstep(900.0, 2200.0, dist)) * (1.0 - uCamUnder);
     // (seen from a height the caps are fewer: the lens is not skimming them)
     cg *= 1.0 - 0.4 * smoothstep(40.0, 150.0, dist) * smoothstep(0.15, 0.45, vy);
     float lowLens = 1.0 - smoothstep(7.0, 24.0, cameraPosition.y - uSeaLevel);
+    // the game's own long waves break too, where they stand tall: cP is how far this water is from such a crest
+    // (over 0 is ahead of it), read off the slope the mesh hands down
+    float cP = -dot(vGr, vec2(0.86, 0.5)) * 2.6, eP = fwidth(cP) * 1.2;
+    float gP = smoothstep(0.28, 0.52, wh + (n1 - 0.5) * 0.3 + (big.r - 0.5) * 0.25) * smoothstep(0.42, 0.56, n2 + (big.b - 0.5) * 0.3) * smoothstep(2.0, 9.0, depth) * (1.0 - armK) * (1.0 - uCamUnder);
+    // (only where the mesh is fine enough to carry those waves' shape: far from the lens's foot its cells are wide,
+    // and white water read off them would stand in rows along its spokes)
+    gP *= 1.0 - smoothstep(80.0, 135.0, length(P - cameraPosition.xz));
     // what stands in the sea near here (R: metres to it over 12, G: its lee)
     vec4 ctx = texture2D(uContactTex, P * ${(1 / CONTACT_SPAN).toFixed(7)} + 0.5);
     // (the map cut at this height of tide; a lee belongs to a thing near enough to be standing in this water)
-    vec2 ct = vec2(mix(mix(ctx.r, ctx.g, smoothstep(-2.4, -1.6, uSeaLevel)), ctx.b, smoothstep(-0.8, 0.0, uSeaLevel)), ctx.a);
+    float tdA = smoothstep(-2.4, -1.6, uSeaLevel), tdB = smoothstep(-0.8, 0.0, uSeaLevel);
+    vec3 tideW = vec3((1.0 - tdA) * (1.0 - tdB), tdA * (1.0 - tdB), tdB);
+    vec2 ct = vec2(dot(ctx.rgb, tideW), max(ctx.a * 2.0 - 1.0, 0.0));
     ct.g *= 1.0 - smoothstep(0.55, 0.9, ct.r);
     bool atShore = hasBed > 0.5 && run < 3.5;
-    bool atThing = (ct.r < 0.6 || ct.g > 0.1) && uCamUnder < 0.5;
-    // foam's lace: a net of threads round holes (the sea texture's broad cells), sized to the lens like the
-    // wavelets, so a hole is never a dot: about 0.9 m across at the bow, bigger far off
-    float zA = min(sA, 1.0), zB = min(sB, 1.0);
-    vec2 lzu = P * 0.16 + (nz.rg - 0.5) * 0.08;
-    vec2 lzx = dFdx(lzu), lzy = dFdy(lzu);
-    float lzg = 0.5;
-    if (atShore || atThing || cg > 0.0 || armK > 0.0) {
-      lzg = textureGrad(uSeaTex, lzu * zA, lzx * zA, lzy * zA).a;
-      if (zB < zA && lf > 0.0) lzg = mix(lzg, textureGrad(uSeaTex, lzu * zB + 0.37, lzx * zB, lzy * zB).a, lf);
-      lzg = 1.0 - lzg;
-    }
-    float laceV = lzg + (nz.b - 0.5) * 0.24;
-
+    bool atThing = (ct.r < 0.42 || ct.g > 0.1) && uCamUnder < 0.5;
     // ---- the swell: four trains of the ladder, the ones that suit this distance (law 5). Near the lens they are
     // the three the mesh is moved by; far off longer ones take over, so swells read to the horizon. Each gives the
     // picture its height here (crest light, trough dark), the lean of its face, a pale line on its crest, a band of
     // lit water under the crest on the side the lens sees, and white water where it breaks
-    float swK = smoothstep(0.4, 6.0, depth) * smoothstep(${(MAELSTROM.rOuter * 0.8).toFixed(1)}, ${(MAELSTROM.rOuter * 1.5).toFixed(1)}, mr);
+    float swK = smoothstep(0.4, mix(6.0, 2.2, stormK), depth) * smoothstep(${(MAELSTROM.rOuter * 0.8).toFixed(1)}, ${(MAELSTROM.rOuter * 1.5).toFixed(1)}, mr);
     float sL = clamp(max(log2(dist * ${(PX * 4.5 / SWELL_L0).toFixed(7)} / vy), 0.5 * log2(dist / 60.0)) * ${(1 / Math.log2(SWELL_RATIO)).toFixed(4)}, 0.0, ${(SWELL_N - 4).toFixed(1)});
     float sJ = floor(sL), sF = sL - sJ;
-    float swH = 0.0, band = 0.0, crestLine = 0.0, crest = 0.0;
+    float swH = 0.0, band = 0.0, crestLine = 0.0;
+    // (the white water found: how much, how far behind its front, its edge)
+    vec3 fm = vec3(0.0);
     vec2 gr = vec2(0.0);
     // a train's share of the picture goes with its length, whatever the level
     float share = exp2((-sF - 3.0) * ${Math.log2(SWELL_RATIO).toFixed(4)}) / ${SWELL_RATIO.toFixed(1)};
@@ -672,12 +673,40 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       }
       float lw = max(fw * 1.3, 0.011);
       crestLine = max(crestLine, (1.0 - smoothstep(lw * 0.5, lw, abs(s.x) / (0.4 + 0.9 * e))) * smoothstep(0.3, 0.7, e) * big2);
-      float g = cg * swK * smoothstep(0.3, 0.75, e) * big2;
-      if (g > 0.02) crest = max(crest, crestFoam(s.x, fw * 1.2, g, laceV, 0.012 + 0.05 * abs(sin(uk * 2.6 + id * 2.4 + 0.8 * sin(uk * 0.47)))));
+      // (a crest breaks in short lengths with whole water between, not along all of it)
+      float g = cg * swK * smoothstep(0.3 - 0.2 * stormK, 0.75 - 0.3 * stormK, e) * big2;
+      if (g > 0.02) {
+        float wob = sin(uk * 0.47 + id);
+        g *= smoothstep(-0.25 - 0.7 * stormK, 0.45 - 0.6 * stormK, abs(fract(uk * 0.3 + id * 0.38 + 0.24 * wob) - 0.5) * 4.0 - 1.0);
+        vec3 f = crestMask(s.x, fw * 1.2, g, 0.012 + 0.05 * abs(sin(uk * 2.6 + id * 2.4 + 0.8 * wob)));
+        if (f.x > fm.x) fm = f;
+      }
+    }
+    if (gP > 0.02) { vec3 f = crestMask(cP, eP, gP, 0.02 + 0.05 * n2); if (f.x > fm.x) fm = f; }
+    if (lowLens > 0.0) {
+      float bxP = cP * sign(dot(vec2(0.86, 0.5), vd));
+      band = max(band, smoothstep(0.012, 0.045, bxP) * (1.0 - smoothstep(0.09, 0.2, bxP)) * smoothstep(0.12, 0.42, wh));
     }
     // (the lit band is a low lens's sight: from over the sea no light comes through a crest toward the eye)
     // (a crest's line is drawn in dashes: it is broken where the water's own noise is low)
     swH *= swK; gr *= swK; band *= swK * lowLens; crestLine *= swK * smoothstep(0.3, 0.42, n1 + (big.b - 0.5) * 0.3);
+    // foam's lace: a net of threads round holes (the sea texture's broad cells), sized to the lens like the
+    // wavelets, so a hole is never a dot: about 0.9 m across at the bow, bigger far off. Read only where white
+    // water was found, or a shore, a standing thing or the Maelstrom is near
+    float zA = min(sA, 1.0), zB = min(sB, 1.0);
+    vec2 lzu = P * 0.16 + (nz.rg - 0.5) * 0.08;
+    vec2 lzx = dFdx(lzu), lzy = dFdy(lzu);
+    float lzg = 0.5;
+    if (atShore || atThing || fm.x > 0.0 || armK > 0.0) {
+      lzg = textureGrad(uSeaTex, lzu * zA, lzx * zA, lzy * zA).a;
+      if (zB < zA && lf > 0.0) lzg = mix(lzg, textureGrad(uSeaTex, lzu * zB + 0.37, lzx * zB, lzy * zB).a, lf);
+      lzg = 1.0 - lzg;
+    }
+    // (the wavelets tear it: foam is thinner in their hollows)
+    float laceV = lzg + (nz.b - 0.5) * 0.24 + (ch.z - 0.4) * 0.5;
+    // behind the solid front holes open in the foam and grow until only threads are left
+    float crThr = mix(0.12, 0.72, clamp((fm.y - 0.055) / 0.19, 0.0, 1.0));
+    float crest = fm.x * max(1.0 - smoothstep(0.055, 0.055 + fm.z, fm.y), smoothstep(crThr - 0.04, crThr + 0.04, laceV) * 0.94);
 
     if (uCamUnder > 0.5) {
       // ---- seen from below: Snell's window onto the sky, deep water mirrored outside it, and the wavelets
@@ -690,9 +719,11 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       vec3 skyC = mix(uSkyHorizon, uSkyZenith, 0.5) * 1.25;
       vec3 silver = mix(uWaterDeep * 1.6, uWaterShallow, 0.22);
       vec3 col = mix(silver, mix(uWaterShallow * 1.1, skyC, 0.25), window * 0.7);
-      float h = ch.z + (n1 - 0.5) * 0.3 + (n2 - 0.5) * 0.16;
-      float he = clamp(fwidth(h) * 1.2, 0.012, 0.2);
-      float lit = smoothstep(0.4 - he, 0.4 + he, h), dash = smoothstep(0.6 - he, 0.6 + he, h);
+      // (the water's own noise weighs as much as the weave of wavelets: no two dashes the same length or the same
+      // way apart, their ends round, and no rows)
+      float h = ch.z * 0.7 + 0.12 + (n1 - 0.5) * 0.6 + (n2 - 0.5) * 0.4 + wA.x * 0.5;
+      float he = clamp(fwidth(h) * 1.2, 0.035, 0.2);
+      float lit = smoothstep(0.42 - he, 0.42 + he, h), dash = smoothstep(0.6 - he, 0.6 + he, h);
       // the sun through the water: a pool of light round where it stands, the dashes whitest inside it
       float sunK = pow(max(dot(refract(-V, -N, 0.75), uSunDir), 0.0), 12.0) * (1.0 - uNight);
       col = mix(col, mix(uWaterShallow * 1.2, skyC, 0.2), lit * 0.45);
@@ -714,6 +745,9 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     vec3 shallowC = mix(uColShallow, vec3(0.03, 0.6, 0.72), 0.55);
     vec3 deepC = mix(uColDeep, vec3(0.006, 0.125, 0.55), 0.7) * mix(1.0, 0.8, smoothstep(150.0, 900.0, dist));
     vec3 base = mix(mix(uColShore, shallowC, 0.6), shallowC, d1);
+    // (clear water is thin paint: what it lacks in cover it has in light, so a shoal is aqua over its sand and the
+    // bed's own colours show through the first two metres)
+    base *= 1.0 + 0.5 * hasBed * smoothstep(0.03, 0.5, depth) * (1.0 - smoothstep(0.9, 4.6, depth));
     base = mix(base, uColMid, d2);
     base = mix(base, deepC, d3);
     // storm and maelstrom darken the water
@@ -744,13 +778,14 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       float turn = th * 0.15915494 + uSeaTime * 0.03;
       float tl = log2(max(fp * 400.0 / mr, 1.0));
       float teeth = textureLod(uNoiseTex, vec2(turn * 3.0 + hsh, lr * 4.6), tl).r * 0.62 + textureLod(uNoiseTex, vec2(turn * 8.0, lr * 13.0 + hsh), tl + 1.5).g * 0.5;
-      g = min(g, 0.72);
-      mael = ridgeStroke(c, fp * 2.49 / mr, g, teeth);
+      g = min(g, 0.8);
+      // (the front is torn: tongues of it thrown ahead, bites out of it, by foam's own cells)
+      mael = ridgeStroke(c - ((lzg - 0.4) * 0.07 + max(teeth - 0.6, 0.0) * 0.16) * g, fp * 2.49 / mr, g, teeth);
       maelLace = smoothstep(0.015, 0.06, -c) * step(${(32 + 1.5).toFixed(1)}, mr);
-      float trough = smoothstep(0.0, 0.05, c) * (1.0 - smoothstep(0.08, 0.3, c));
-      float back = (1.0 - smoothstep(0.0, 0.4, -c)) * step(c, 0.0);
-      base = mix(base, base * vec3(0.42, 0.56, 0.84), trough * 0.8 * min(g, 1.0));
-      base = mix(base, vec3(0.16, 0.8, 0.84), back * 0.5 * min(g, 1.0));
+      float trough = smoothstep(0.0, 0.04, c) * (1.0 - smoothstep(0.1, 0.36, c));
+      float back = (1.0 - smoothstep(0.0, 0.5, -c)) * step(c, 0.0);
+      base = mix(base, base * vec3(0.34, 0.48, 0.8), trough * 0.9 * min(g * 1.4, 1.0));
+      base = mix(base, vec3(0.16, 0.8, 0.84), back * 0.66 * min(g * 1.4, 1.0));
       // the current drawn: thin pale threads of foam along the turn, between the ridges, thickest toward the lip
       float thread = textureLod(uNoiseTex, vec2(turn * 5.0 - lr * 1.6, lr * 21.0 + hsh * 3.0), tl + 0.5).b;
       float te2 = clamp(fp * 30.0 / mr, 0.01, 0.12);
@@ -764,31 +799,32 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // leaning away from the eye throwing back the sky and one leaning toward it showing the deep, the sun lighting
     // the faces turned to it. The wavelets ride on it as the finer weave
     float chT = dot(ch.xy, vd) - dot(ch.xy, uSunDir.xz) * 0.45 + (n2 - 0.5) * 0.06;
-    float tone = swH * mix(2.2, 2.8, lowLens) + dot(gr, vd) * 0.4 - dot(gr, uSunDir.xz) * 0.25 + chT * mix(0.42, 1.0, 1.0 - swK);
+    // (the game's long waves first: their height and their lean, as the mesh stands)
+    float tP = wh * 1.1 + dot(vGr, vd) * 2.5 - dot(vGr, uSunDir.xz) * 1.2;
+    float tone = tP + swH * mix(2.2, 2.8, lowLens) + dot(gr, vd) * 0.4 - dot(gr, uSunDir.xz) * 0.25 + chT * mix(0.42, 1.0, 1.0 - swK);
     float te = clamp(fwidth(tone) * 1.2, 0.012, 0.3);
     float hi = smoothstep(0.15 - te, 0.15 + te, tone), lo = 1.0 - smoothstep(-0.17 - te, -0.17 + te, tone);
     float hi2 = smoothstep(0.38 - te, 0.38 + te, tone), lo2 = 1.0 - smoothstep(-0.36 - te, -0.36 + te, tone);
-    // a thin light line along each wavelet's ridge, near the lens
-    float gpar = dot(ch.xy, vec2(0.8, 0.6));
-    float rw = clamp(fwidth(gpar) * 1.4, 0.004, 0.08);
-    float ridge = (1.0 - smoothstep(rw * 0.5, rw * 1.5, abs(gpar))) * smoothstep(0.5, 0.62, ch.z) * (1.0 - smoothstep(50.0, 220.0, dist));
     // clear water over a shoal carries less of it: there the bed and its net of light are the picture
     float chopK = 0.3 + 0.7 * smoothstep(0.6, 5.0, depth);
     // (far off the steps are quieter: from a height the sea is cobalt with darker troughs, not a weave)
     float bandK = chopK * mix(1.0, 0.6, smoothstep(60.0, 400.0, dist));
     vec3 lightC = mix(shallowC, mix(deepC, uColMid, 0.62) * 1.18, d2);
-    base = mix(base, base * vec3(0.55, 0.7, 0.92), (lo * 0.6 + lo2 * mix(0.3, 0.4, lowLens)) * bandK);
-    base = mix(base, lightC, max(hi * 0.2 + hi2 * 0.2, ridge * 0.3) * bandK);
+    // (under a storm the sea is navy, and the faces its light finds are teal)
+    lightC = mix(lightC, vec3(0.05, 0.42, 0.6), stormK * 0.7);
+    base = mix(base, base * vec3(0.55, 0.7, 0.92), (lo * 0.6 + lo2 * mix(0.3, 0.5, lowLens)) * bandK);
+    base = mix(base, lightC, (hi * (mix(0.2, 0.3, lowLens) + 0.14 * stormK) + hi2 * (mix(0.2, 0.32, lowLens) + 0.2 * stormK)) * bandK);
     // light through the high water: under each crest, on the side the lens sees, a band the sun shines through
     vec3 bandC = mix(shallowC, vec3(0.0, 0.62, 0.7), 0.4);
-    base = mix(base, bandC, band * 0.66 * (1.0 - uNight * 0.5));
-    base = mix(base, mix(lightC, vec3(0.78, 0.95, 1.0), 0.7), crestLine * 0.62 * bandK);
+    base = mix(base, bandC, band * 0.78 * (1.0 - uNight * 0.5));
+    base = mix(base, mix(lightC, vec3(0.78, 0.95, 1.0), 0.3), crestLine * 0.3 * bandK);
     float shade = 0.9 + 0.14 * smoothstep(-0.35, 0.35, wh);
     vec3 col = base * shade * (0.3 + 0.7 * (1.0 - uNight * 0.5)) * mix(vec3(1.0), uSunColor, 0.4);
 
     // wind you can see: long pale slicks sliding across the open water, inside the gusts
     vec2 wuv = vec2(dot(P, vec2(0.8, 0.6)) * 0.008 - uSeaTime * 0.03, dot(P, vec2(-0.6, 0.8)) * 0.06);
-    float streak = smoothstep(0.62, 0.8, texture2D(uNoiseTex, wuv).g) * smoothstep(0.45, 0.65, big.g);
+    vec2 wst = texture2D(uNoiseTex, wuv).gb;
+    float streak = smoothstep(0.62, 0.8, wst.x) * smoothstep(0.45, 0.65, big.g);
     col += streak * 0.06 * smoothstep(6.0, 20.0, depth);
 
     // ---- sky reflection, and the sun
@@ -806,21 +842,24 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // a low sun lays a road to the lens: on its bearing the faces that look away all carry it, close-set down
     // the middle and thinning to the sides
     float azd = 1.0 + dot(vd, normalize(uSunDir.xz + 1e-5));
-    float road = (1.0 - smoothstep(0.002, 0.03, azd)) * (1.0 - smoothstep(0.22, 0.5, uSunDir.y)) * sunUp;
+    float road = (1.0 - smoothstep(0.001, 0.014, azd)) * (1.0 - smoothstep(0.22, 0.5, uSunDir.y)) * sunUp;
     float lowSun = 1.0 - smoothstep(0.22, 0.5, uSunDir.y);
     ribbon *= 1.0 - 0.45 * lowSun;
     if (road > 0.001) {
       // the road is short bright dashes with dark water between, not sheets: wavelets of a finer size carry it,
       // crowded down its middle, and the swell breaks it: none in a trough
       vec3 c2 = chopOct(pA * 2.6 + wA * 1.6 + 7.3, uSeaTime * sqrt(sA) * 1.5);
-      float t2 = dot(c2.xy, vd) * 0.9 + chT * 0.5 + swH * 0.9;
+      float t2 = dot(c2.xy, vd) * 0.9 + chT * 0.5 + swH * 0.9 + clamp(wh * 1.6 + dot(vGr, vd) * 3.0, -0.7, 0.15);
       float e2 = clamp(te * 2.2, 0.012, 0.3);
-      ribbon = max(ribbon, smoothstep(0.4 - e2, 0.4 + e2, t2 + road * 0.6));
+      ribbon = max(ribbon, smoothstep(0.4 - e2, 0.4 + e2, t2 + road * 0.4) * smoothstep(0.0, 0.3, road));
     }
     float gt = glitter(P, dist, uSeaTime);
-    float glint = ribbon * 1.05 + gt * (pow(max(dot(R, uSunDir), 0.0), 9.0) * 1.1 + (0.22 + 0.3 * (1.0 - d2) * hasBed) * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(0.2, 1.2, depth));
+    float glint = ribbon * 1.05 * (1.0 - lowSun) + gt * (pow(max(dot(R, uSunDir), 0.0), 9.0) * 1.1 + (0.22 + 0.3 * (1.0 - d2) * hasBed) * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(0.2, 1.2, depth));
     // (a low sun's light on the water is gold, not the sky's pink)
-    col += mix(uSunColor, vec3(1.0, 0.7, 0.28), 0.75 * lowSun) * glint * (1.0 - uNight * 0.6) * mix(1.5, 1.4, lowSun);
+    vec3 sunC = mix(uSunColor, vec3(1.0, 0.7, 0.3), 0.8 * lowSun);
+    col += sunC * glint * (1.0 - uNight * 0.6) * mix(1.5, 1.05, lowSun);
+    // (a low sun's dashes are laid on as paint, so they stay gold on blue water and do not burn out to white)
+    col = mix(col, sunC * 1.1, ribbon * 0.85 * lowSun * (1.0 - uNight * 0.6));
 
     // ---- the net of light on the bed, seen through clear water: it sits on the bed (the eye's ray is
     // followed down to it) and wriggles with the wavelets over it
@@ -845,10 +884,13 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // and slides back, the next two follow it in on their own beats; wet sand lies dark above the first
     float shore = 0.0, wet = 0.0;
     if (atShore) {
-      vec2 hu = heightUV(P);
-      vec2 bg = vec2(texture2D(uHeightTex, hu + vec2(${HT}, 0.0)).r, texture2D(uHeightTex, hu + vec2(0.0, ${HT})).r) - bottom;
-      float slope = clamp(length(bg) * ${(1 / CELL).toFixed(3)}, 0.06, 1.5);
-      float sdm = run / slope + (n1 - 0.5) * 0.5;
+      // (the bed and its slope read smooth here, where lines are drawn by them: only shore pixels pay for it)
+      // (its slope is how that height runs across the screen. A pixel on this branch's edge has a neighbour that
+      // did not come in, and its slope is not to be trusted: nothing is drawn in the last of the branch's water)
+      float bedS = bedSmooth(P);
+      float bDet = dPx.x * dPy.y - dPx.y * dPy.x, bDx = dFdx(bedS), bDy = dFdy(bedS);
+      float slope = clamp(length(vec2(bDx * dPy.y - bDy * dPx.y, bDy * dPx.x - bDx * dPy.x)) / max(abs(bDet), 1e-9), 0.06, 1.5);
+      float sdm = (vWPos.y - vFade - bedS) / slope + (n1 - 0.5) * 0.5;
       float reach = min(vFade / slope, 2.6);
       float tau = uSeaTime * 0.8 + big.r * 12.0 + n2 * 3.0;
       float f1 = -reach * (0.05 + 0.68 * (0.5 + 0.5 * sin(tau))) + 0.2 * (n2 - 0.5);
@@ -859,7 +901,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       shore = max(max(swashSheet(sdm - f1, 0.7 + 0.6 * in1, 0.1, px, laceV), swashSheet(sdm - f2, 0.75, 0.05, px, laceV + 0.06) * 0.92), swashSheet(sdm - f3, 0.6, 0.035, px, laceV + 0.12) * 0.85);
       float q = sdm * 0.42 + uSeaTime * 0.2 + n1 * 1.4;
       float wash = (1.0 - smoothstep(0.02, 0.035 + px * 0.2, abs(fract(q) - 0.5))) * smoothstep(f3 + 0.8, f3 + 1.2, sdm) * (1.0 - smoothstep(5.0, 9.5, sdm)) * step(0.25, lzg) * smoothstep(0.3, 0.42, n2);
-      shore = max(shore, wash * 0.8);
+      shore = max(shore, wash * 0.8) * (1.0 - smoothstep(2.6, 3.3, run));
       wet = (1.0 - smoothstep(f1 - 0.06 - px, f1, sdm)) * (1.0 - smoothstep(0.2, 0.5, slope));
     }
     // where something stands in the sea: a collar of foam against it that swells as each wave passes, lace thinning
@@ -867,16 +909,21 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     float contact = 0.0;
     if (atThing) {
       float cdm = ct.r * ${CONTACT_REACH.toFixed(1)};
-      float pulse = 0.5 + 0.5 * sin(uSeaTime * 1.3 + n1 * 5.0 + big.r * 9.0);
-      float e0 = 0.12 + 0.3 * pulse + (n2 - 0.5) * 0.3 + px, e1 = e0 + 0.9 + 1.1 * pulse;
+      // how squarely the swell strikes the thing here: 1 on the side it comes from, 0 at its flanks and in its lee
+      float ws = smoothstep(0.04, 0.5, 1.0 - ctx.a * 2.0);
+      // the sea piles up as each of its own waves comes through
+      float pulse = clamp(0.45 + wh * 1.5 + 0.3 * sin(uSeaTime * 1.3 + big.r * 9.0), 0.0, 1.0);
+      float e0 = 0.04 + ws * (0.2 + 0.5 * pulse) * (0.45 + 1.1 * lzg) + px, e1 = e0 + 0.3 + ws * (0.7 + 1.0 * pulse);
       float ring = 1.0 - smoothstep(e0, e0 + 0.06 + px, cdm);
-      float thr = mix(0.2, 0.74, clamp((cdm - e0) / (e1 - e0), 0.0, 1.0));
+      float thr = mix(0.2, 0.78, clamp((cdm - e0) / (e1 - e0), 0.0, 1.0));
       float lace = (1.0 - smoothstep(e1 - 0.15, e1, cdm)) * smoothstep(thr - 0.04, thr + 0.04, laceV);
-      float q = cdm * 0.5 - uSeaTime * 0.22 + n1 * 1.2;
-      float rings = (1.0 - smoothstep(0.03, 0.05 + px * 0.2, abs(fract(q) - 0.5))) * smoothstep(e1, e1 + 0.3, cdm) * (1.0 - smoothstep(3.5, 6.5, cdm)) * smoothstep(0.35, 0.5, n2);
-      float lt = mix(0.8, 0.3, smoothstep(0.3, 0.95, ct.g + (n1 - 0.5) * 0.25));
-      float lee = smoothstep(0.26, 0.36, ct.g + (n2 - 0.5) * 0.2) * smoothstep(lt - 0.04, lt + 0.04, laceV);
-      contact = max(max(ring, lace * 0.95), max(rings * 0.7, lee * 0.9)) * smoothstep(0.05, 0.3, depth);
+      // spray thrown up the swell from the strike: short dashes beyond the burst
+      float spray = smoothstep(0.9, 0.96, laceV) * ws * smoothstep(0.3, 0.7, pulse) * smoothstep(e1 - 0.4, e1, cdm) * (1.0 - smoothstep(e1 + 0.6, e1 + 1.6, cdm));
+      // its lee: lace drawn out down the swell in streaks (the wind's own, read above), thinning to threads
+      float st = wst.y;
+      float lt = mix(0.82, 0.3, smoothstep(0.25, 0.9, ct.g * (0.5 + st)));
+      float lee = smoothstep(0.14, 0.26, ct.g * (0.4 + 1.2 * st)) * smoothstep(lt - 0.04, lt + 0.04, laceV);
+      contact = max(max(ring, lace * 0.95), max(spray * 0.9, lee * 0.9)) * smoothstep(0.05, 0.3, depth);
     }
     // where a waterspout stands on the sea: churned white under it, torn rings of foam thrown out from its foot
     if (stormK > 0.0) {
@@ -897,7 +944,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     col = mix(col, foamCol, foam);
 
     // clear over the shoals, the bed showing through; closing with depth
-    float alpha = 0.14 + 0.46 * smoothstep(0.03, 0.6, depth) + 0.3 * smoothstep(0.6, 3.5, depth);
+    float alpha = 0.12 + 0.2 * smoothstep(0.03, 0.8, depth) + 0.54 * smoothstep(0.9, 4.6, depth);
     alpha = mix(alpha, 0.97, d3);
     alpha = max(alpha, fres * 0.8);
     // wet sand above the wash: the sheet there is a dark glaze, fading out where it meets dry sand

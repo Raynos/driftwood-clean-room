@@ -10,7 +10,8 @@ round's frames are shot from that round's commit with
 Frames, rounds 1 to 3 (lane W): sunset-sea, port-barnacle,
 driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom,
 storm-front. From round 4 (lane W2): sunset-sea, crown-stones,
-driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom.
+driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom; round
+5 adds storm-front and halo-atoll.
 
 ## Round 1: the open sea, the shoals and the shore
 
@@ -115,6 +116,45 @@ in contrast than the painting's; the Maelstrom's arms are flat strokes
 where the target curls them; storm swells do not reach into shoal
 water; lace near the lens is angular.
 
+## Round 5: the long waves shaded, broken collars, clear shoals
+
+From the lead's read of round 4 beside its targets, and four notes
+from other lanes:
+
+- **The long waves.** The five trains the boats ride were in the mesh
+  but not in the paint, so the sea near a lens was a flat sheet. The
+  mesh now hands their slope down: troughs are dark, faces lit, and
+  their tall crests break in white near the lens. From a low lens a
+  band of turquoise lies under each crest.
+- **Whitecaps, not scratches.** The pale crest lines are a faint tint
+  and the wavelets' own hairlines are gone. A crest breaks in short
+  lengths inside a gust, deeper than before, torn by the wavelets.
+- **The sun's road** is narrow, gold dashes laid on as paint, and the
+  swell breaks it: none in a trough.
+- **Collars.** The contact map's fourth channel says which side of a
+  thing the swell strikes. That side carries a ragged burst that grows
+  as each wave comes through, with spray beyond it; the flanks a thin
+  line; the lee a trail of lace drawn out along the wind. No rings.
+- **Clear shoals** (lane G's coral in Halo Atoll's lagoon). The sheet
+  covers a third of the bed at 1 m and under half at 2 m, and its
+  colour is brighter by half to make up: aqua over sand, the bed's own
+  colours through it.
+- **Shore lines curve** (lane V). Wash and foam read the bed through a
+  cubic, as the sand does, so they do not follow the 2 m height grid.
+- **From below** (critic r7) the dashes overhead vary in length and
+  spacing and have round ends: the water's noise weighs as much as the
+  weave of wavelets.
+- **The Maelstrom's arms** have torn fronts, a deeper shade under each
+  and more lit water on their backs.
+- **Storms.** The swell runs into shoaler water and its crests break
+  along more of their length; lit faces are teal. The thunderhead is a
+  shelf: two rings of round rolls with dark bellies under the pile and
+  the anvil, its rim inside the sky's own ring of storm heaps.
+
+Still short: storm-front's sea has no rows of tall breakers; whitecaps
+from a height are solid shapes where the targets' are sprays of
+flecks; the Maelstrom's arms do not curl over; waterspouts untouched.
+
 ## Shader cost on the phone tier
 
 `tools/look/seabench.mjs`: the sea mesh alone, 12 draws into a
@@ -122,11 +162,11 @@ water; lace near the lens is angular.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens         | Before     | Round 1    | Round 2 | Round 3 | Round 4 |
-|--------------|-----------:|-----------:|--------:|--------:|--------:|
-| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |     3.0 |     3.4 |
-| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |     2.9 |     3.1 |
-| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |     1.5 |     2.0 |
+| Lens         | Before     | R1         |  R2 |  R3 |  R4 |  R5 |
+|--------------|-----------:|-----------:|----:|----:|----:|----:|
+| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 | 3.2 | 3.0 | 3.4 | 3.6 |
+| Open water   | 3.2 to 3.7 | 2.6 to 4.1 | 3.1 | 2.9 | 3.1 | 3.4 |
+| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 | 1.6 | 1.5 | 2.0 | 2.2 |
 
 Round 4 was measured against round 3 in turn, twice each, at a load
 average of 12: round 3 gave 3.0, 2.8 and 1.45. The swell's three
@@ -144,3 +184,9 @@ new 256 x 256 texture, drawn at boot. Both tiers run the same shader:
 the phone needed no cheaper path at this cost. Round 2 adds no draw:
 the spout's strands and crown are in the spout's mesh, the three
 curtains of rain in the rain's.
+
+Round 5 was measured in turn with round 4's sea built on the same
+day's tree, which gave 3.3, 3.1 and 2.05: the shared shader chunks
+had grown under it. Round 5's own share is 0.1 to 0.3 ms. Foam's
+lace is now read only where white water was found, and the second
+size of wavelets only where the two sizes cross over.

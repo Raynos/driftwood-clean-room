@@ -218,8 +218,10 @@ export class SetpieceFx {
     const site = new Site('gull', 77);
     // (kit, lane KF: with the rig piece loaded the ship is built bare-poled and the piece brings her sails in
     // cloths, yards, shrouds and ratlines, stays, a gunwale rail and the stern lantern; tools/blender/sets/port.py)
-    ship(site, T(), hasKit('gull-rig') ? { ...GULL_SHIP_OPTS, sail: null } : GULL_SHIP_OPTS);
+    // and with the hull piece she is built without her skin: the piece planks her through ship()'s own stations
+    ship(site, T(), { ...GULL_SHIP_OPTS, ...(hasKit('gull-rig') ? { sail: null } : {}), ...(hasKit('gull-hull') ? { skin: false } : {}) });
     site.piece('gull-rig', T(), () => {});
+    site.piece('gull-hull', T(), () => {});
     this.gull = new THREE.Mesh(site.build().geometry, mat);
     this.gull.castShadow = true; this.gull.receiveShadow = true; this.gull.frustumCulled = false;
     scene.add(this.gull);
@@ -243,15 +245,21 @@ export class SetpieceFx {
 
     // ---- storm: a slate thunderhead you can see from across the zone, a veil of rain under it
     const cb = new Builder(92);
-    // a thunderhead: a dark indigo shelf, lumps piled on it, and a tall anvil catching the light
+    // a thunderhead: a shelf cloud. Its rim is a ring of round rolls hanging lowest, a second ring stands inside and
+    // above it and the middle is higher again, so from under it is tiers of scallops going up, not a slab; lumps are
+    // piled on it, and a tall anvil catches the light. Each roll has a dark belly and flanks of a middle value, as
+    // the sky's own storm heaps have (clouds.ts): the shelf sits with their ring, and its rim does not reach over it
     const ccol = (p: THREE.Vector3) => mixc(mixc(0x161c58, 0x4a57b8, sat(p.y * 2.2 + 0.25)), 0xb4c0ff, sat(p.y * 1.6 - 0.55));
-    for (let i = 0; i < 30; i++) {
-      const a = i * 2.399, r = Math.sqrt((i + 0.5) / 30) * 0.95, sz = 0.19 + ((i * 7) % 5) * 0.03;
-      cb.ico(sz, 1, ccol, T(Math.cos(a) * r, ((i * 3) % 4) * 0.015, Math.sin(a) * r, 0, i, 0, 1, 0.5, 1), { jitter: 0.06, wobble: 0.06 });
-    }
-    for (let i = 0; i < 12; i++) { const a = i * 1.9, r = 0.18 + (i % 4) * 0.12; cb.ico(0.2 + (i % 3) * 0.04, 1, ccol, T(Math.cos(a) * r, 0.16 + (i % 3) * 0.07, Math.sin(a) * r, 0, i, 0, 1, 0.9, 1), { jitter: 0.06, wobble: 0.06 }); }
-    for (let i = 0; i < 6; i++) { const a = i * 1.1; cb.ico(0.17, 1, ccol, T(Math.cos(a) * 0.14, 0.42 + (i % 2) * 0.1, Math.sin(a) * 0.14, 0, i, 0, 1.2, 1.1, 1.2), { jitter: 0.05, wobble: 0.05 }); }
-    cb.ico(0.34, 1, ccol, T(0, 0.66, 0, 0, 0.4, 0, 1.5, 0.3, 1.5), { jitter: 0.05, wobble: 0.05 });
+    const roll = (x: number, y: number, z: number, sz: number, ys: number, turn: number) => {
+      const hv = sz * ys;
+      cb.ico(sz, 1, (p: THREE.Vector3) => mixc(mixc(0x10164a, 0x4050a8, sat(((p.y - y) / hv + 0.95) * 1.2)), 0xb4c0ff, sat(p.y * 1.6 - 0.55)), T(x, y, z, 0, turn, 0, 1, ys, 1), { jitter: 0.06, wobble: 0.06 });
+    };
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.2, r = 0.74 + (i % 2) * 0.09 + ((i * 5) % 3) * 0.02; roll(Math.cos(a) * r, ((i * 3) % 4) * 0.012, Math.sin(a) * r, 0.2 + ((i * 7) % 4) * 0.022, 0.62, i); }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.9, r = 0.43 + (i % 3) * 0.05; roll(Math.cos(a) * r, 0.075 + (i % 2) * 0.02, Math.sin(a) * r, 0.25 + (i % 3) * 0.025, 0.55, i * 2); }
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; roll(Math.cos(a) * 0.14, 0.14, Math.sin(a) * 0.14, 0.27, 0.5, i * 3); }
+    for (let i = 0; i < 10; i++) { const a = i * 1.9, r = 0.16 + (i % 4) * 0.11; cb.ico(0.2 + (i % 3) * 0.04, 1, ccol, T(Math.cos(a) * r, 0.2 + (i % 3) * 0.07, Math.sin(a) * r, 0, i, 0, 1, 0.9, 1), { jitter: 0.06, wobble: 0.06 }); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.1; cb.ico(0.17, 1, ccol, T(Math.cos(a) * 0.14, 0.44 + (i % 2) * 0.1, Math.sin(a) * 0.14, 0, i, 0, 1.2, 1.1, 1.2), { jitter: 0.05, wobble: 0.05 }); }
+    cb.ico(0.34, 1, ccol, T(0, 0.68, 0, 0, 0.4, 0, 1.5, 0.3, 1.5), { jitter: 0.05, wobble: 0.05 });
     this.cloud = new THREE.Mesh(cb.build(), toonMaterial({ rim: 0.9, noWater: true, noFog: true, emissive: 0x161c58 }));
     this.cloud.visible = false; this.cloud.frustumCulled = false;
     scene.add(this.cloud);
