@@ -2,7 +2,7 @@
 // and the layer table matches the order the array is baked in (tools/tex/prompts.py).
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { siteTileOf, TILE, TILE_COUNT } from '../src/render/tiles';
+import { siteTileOf, tagSiteTiles, TILE, TILE_COUNT } from '../src/render/tiles';
 
 // (the project carries no node types: fs comes in through a typed dynamic import)
 const fsName = 'node:fs';
@@ -36,5 +36,21 @@ describe('painted tiles', () => {
     expect(tile(0xf7ecd6, 0)).toBe(-1); // whitewashed wall
     expect(siteTileOf(2, 1.5, 0.6, 0, false)).toBe(0); // a lamp's glow (vertex colour over 1)
     expect(tile(0x101010, 1)).toBe(-1);
+    expect(tile(0xe8e0f4, 0, true)).toBe(-1); // a Glimmerfolk mushroom stem
+    expect(tile(0xb8a8dc, 0, true)).toBe(-1); // its foot
+    expect(tile(0xd8bfae, 0.3, true)).toBe(-1); // cream gills
+  });
+
+  it('turns a board running north, and keeps a kit piece\'s own tile', () => {
+    // one deck board's top, 0.3 m across x and 3 m along z, then a kit triangle that asks for thatch
+    const P = [0, 0, 0, 0, 0, 3, 0.3, 0, 3, 0, 0, 0, 0.3, 0, 3, 0.3, 0, 0, 5, 0, 5, 6, 1, 5, 5, 1, 6];
+    const [r, g, b] = lin(0xc9a06a);
+    const g0 = new THREE.BufferGeometry();
+    g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g0.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 9 }, () => [r, g, b]).flat(), 3));
+    g0.setAttribute('aTile', new THREE.BufferAttribute(new Uint8Array([0, 0, 0, 0, 0, 0, 9, 9, 9]), 1));
+    tagSiteTiles(g0, false, 6);
+    const t = g0.getAttribute('aTile');
+    expect([t.getX(0), t.getX(3), t.getX(6)]).toEqual([1 + TILE.planks + 128, 1 + TILE.planks + 128, 1 + TILE.thatch]);
   });
 });

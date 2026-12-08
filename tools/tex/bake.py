@@ -15,7 +15,7 @@ found in the game.
 all: writes each chosen tile, seamless, at 512 to tools/tex/tiles/<name>.webp (the source the array is
 built from, kept in git), then the array: every tile in linear light divided by its own mean colour (so the
 game's vertex colour sets the colour and the tile only the painted form), stored at half (0.5 = no change),
-at 512 and 256, as raw RGBA for tools/tex/ktx.ts, which encodes public/tex/tiles-<S>.ktx2 (Basis UASTC,
+at 512 and 256, as raw RGBA for tools/tex/ktx.ts, which encodes public/tex/tiles-<S>.ktx2 (Basis ETC1S,
 mipmapped), and docs/look/tiles/board.jpg: every tile 2x2 in its painted colour, labelled.
 """
 import json

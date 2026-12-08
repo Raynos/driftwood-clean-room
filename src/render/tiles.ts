@@ -5,6 +5,14 @@
 // Detail fades out by 40 m on a phone, where a tile would shimmer at 402 px across (by 90 m on a desktop). Under `?look=old`, or `?tiles=0`,
 // nothing here reaches a shader. The GLSL is the `TILES` chunk that toon.ts splices into a material that
 // asks for it (`toonMaterial({ tiles: 'terrain' | 'site' })`).
+//
+// The `aTile` contract, for any mesh that brings its own tile (lane K's Blender kit pieces, merged into a site
+// by placeKit; scatter geometry): a per-vertex BufferAttribute named `aTile`, item size 1, Uint8Array, not
+// normalized, the same value on all three corners of a triangle. 0 = no tile (the default for a mesh without
+// the attribute); 1-17 = the `TILE` layer below + 1 (planks 8, thatch 9, shingles 10, paving 11, rock 6, ...);
+// +128 = on faces that look up, lay the painting's rows along world z instead of world x (a deck running
+// north). The material must be a toon material with `tiles: 'site'` (sites.ts's is). Site code tags only its
+// own code-built vertices (tagSiteTiles); a kit piece's vertices keep exactly the `aTile` it carries.
 
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -26,8 +34,8 @@ export type TileName = keyof typeof TILE;
 export const TILE_COUNT = 17;
 /** metres of world one tile repeat covers, and how strongly its paint shows (1 = as painted) */
 const SPAN: Record<TileName, [number, number]> = {
-  sand: [5, 0.9], sandwet: [5, 0.8], grass: [3.2, 0.85], meadow: [3.2, 0.9], path: [3.5, 0.85], rock: [4, 0.75], cliff: [7, 0.75],
-  planks: [2.2, 0.8], thatch: [1.8, 0.9], shingles: [2.2, 0.85], paving: [4.5, 0.85], mushcap: [3, 0.7], bark: [1.6, 0.8],
+  sand: [5, 0.9], sandwet: [5, 0.8], grass: [4.2, 1.1], meadow: [4.2, 1.1], path: [3.5, 0.85], rock: [4.5, 1.3], cliff: [6, 1.35],
+  planks: [2.2, 0.8], thatch: [1.8, 0.9], shingles: [2.2, 0.85], paving: [4.5, 0.85], mushcap: [3, 0.5], bark: [1.6, 0.8],
   sailcloth: [2, 0.6], rope: [0.7, 0.7], deepstone: [6, 0.8], coral: [3, 0.85],
 };
 
@@ -87,23 +95,33 @@ ${PHONE ? '#define TILES_PHONE' : ''}
 vec3 tileAt(vec2 uv, float layer) { return texture(uTiles, vec3(uv, layer), TILE_BIAS).rgb * 2.0; }
 /** the tile's paint at world point p with world normal n; side faces keep the painting's up as world up, and
  *  a grained tile (wood boards) turns its grain to run up a post or a wall */
-vec3 tilePaint(vec3 p, vec3 n, int layer, bool turnSide) {
-  float s = TILE_SPAN[layer], L = float(layer);
+vec3 tilePaintT(vec3 p, vec3 n, int layer, bool turnSide, bool turnTop, float s);
+vec3 tilePaint(vec3 p, vec3 n, int layer, bool turnSide, float s) { return tilePaintT(p, n, layer, turnSide, false, s); }
+/** as tilePaint; turnTop lays the painting's rows along world z on faces that look up (a deck running north) */
+vec3 tilePaintT(vec3 p, vec3 n, int layer, bool turnSide, bool turnTop, float s) {
+  float L = float(layer);
   vec3 a = abs(n);
   #ifdef TILES_PHONE
-    vec2 uv = a.y > max(a.x, a.z) ? p.xz : (a.x > a.z ? vec2(p.z, -p.y) : vec2(p.x, -p.y));
+    vec2 uv = a.y > max(a.x, a.z) ? (turnTop ? p.zx : p.xz) : (a.x > a.z ? vec2(p.z, -p.y) : vec2(p.x, -p.y));
     if (turnSide && a.y <= max(a.x, a.z)) uv = uv.yx;
     return tileAt(uv * s, L);
   #else
     vec3 w = a * a; w *= w; w /= dot(w, vec3(1.0));
     vec3 c = vec3(0.0); float ws = 0.0;
-    if (w.y > 0.03) { c += w.y * tileAt(p.xz * s, L); ws += w.y; }
+    if (w.y > 0.03) { c += w.y * tileAt((turnTop ? p.zx : p.xz) * s, L); ws += w.y; }
     if (w.x > 0.03) { vec2 uv = vec2(p.z, -p.y); c += w.x * tileAt((turnSide ? uv.yx : uv) * s, L); ws += w.x; }
     if (w.z > 0.03) { vec2 uv = vec2(p.x, -p.y); c += w.z * tileAt((turnSide ? uv.yx : uv) * s, L); ws += w.z; }
     return c / max(ws, 1e-3);
   #endif
 }
-float tileFade(vec3 p) { return uTilesK * (1.0 - smoothstep(${PHONE ? '28.0, 42.0' : '55.0, 90.0'}, length(cameraPosition - p))); }
+float tileFade(float d) { return uTilesK * (1.0 - smoothstep(${PHONE ? '28.0, 42.0' : '55.0, 90.0'}, d)); }
+/** the far layer: the same painting at seven times the size, where the near paint has gone (on a phone only
+ *  past it, so a pixel still pays for one tile), and gone itself into the haze */
+float tileMacro(float d) { return uTilesK * smoothstep(${PHONE ? '42.0, 62.0' : '50.0, 85.0'}, d) * (1.0 - smoothstep(380.0, 620.0, d)); }
+#define TILE_MACRO_SPAN 0.14
+#define TILE_MACRO_K 0.6
+/** paint strengths over 1 push the painting's own contrast (stone and turf at chase distance) */
+vec3 tileMix(vec3 p, float k) { return max(mix(vec3(1.0), p, k), vec3(0.0)); }
 `;
 
 /**
@@ -114,8 +132,8 @@ float tileFade(vec3 p) { return uTilesK * (1.0 - smoothstep(${PHONE ? '28.0, 42.
  */
 export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrain' ? /* glsl */ `
   {
-    float tlF = tileFade(vWPos);
-    if (tlF > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
+    float tlD = length(cameraPosition - vWPos), tlF = tileFade(tlD), tlM = tileMacro(tlD);
+    if (tlF + tlM > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       vec3 tlC = vColor.rgb;
       float tlNs = texture2D(uNoiseTex, vWPos.xz * 0.013).g;
@@ -125,23 +143,30 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       else {
         float tlTurf = tlC.g - max(tlC.r, tlC.b);
         float tlLum = dot(tlC, vec3(0.3, 0.55, 0.15));
-        if (tlTurf > 0.08) tl = tlNs > 0.6 ? ${TILE.meadow} : ${TILE.grass};
+        float tlChroma = max(tlC.r, max(tlC.g, tlC.b)) - min(tlC.r, min(tlC.g, tlC.b));
+        // the turf's edge is ragged, as GROUND_PAINT cuts its stone: a noise bends the line
+        float tlEdge = (texture2D(uNoiseTex, vWPos.xz * 0.17).r - 0.5) * 0.06;
+        if (!tlDeep && vWPos.y < uSeaLevel - 1.5 && tlChroma > 0.42 * max(tlC.r, max(tlC.g, tlC.b))) tl = ${TILE.coral};
+        else if (tlTurf > 0.08 + tlEdge) tl = tlNs > 0.6 ? ${TILE.meadow} : ${TILE.grass};
         else if (tlDeep) tl = tlLum < 0.22 ? ${TILE.deepstone} : ${TILE.sand};
-        else if (tlLum < 0.36) tl = ${TILE.path};
+        // earth: dark ground, and olive ground that is no beach (green nearly as strong as red; the atoll's white sand is paler)
+        else if (tlLum < 0.36 || (tlC.g > 0.86 * tlC.r && tlLum < 0.6)) tl = ${TILE.path};
         else if (tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r) tl = ${TILE.paving}; // Port Barnacle's paved levels
         else tl = vWPos.y < uSeaLevel + 0.9 + (tlNs - 0.5) * 1.6 ? ${TILE.sandwet} : ${TILE.sand};
       }
-      vec3 tlP = tilePaint(vWPos, tlN, tl, false);
-      diffuseColor.rgb *= mix(vec3(1.0), tlP, TILE_K[tl] * tlF);
+      if (tlF > 0.004) diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]), TILE_K[tl] * tlF);
+      // far off the ground keeps the painting's large shapes (dune bands, strata, flagstone courses); turf far off
+      // is painted by GROUND_PAINT's own carpet (§6.11), so it takes none
+      if (tlM > 0.004 && tl != ${TILE.grass} && tl != ${TILE.meadow}) diffuseColor.rgb *= tileMix(tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN), TILE_MACRO_K * tlM);
     }
   }` : /* glsl */ `
   if (vTile > 0.5) {
-    float tlF = tileFade(vWPos);
+    float tlF = tileFade(length(cameraPosition - vWPos));
     if (tlF > 0.004 && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) <= 1.0) {
-      int tl = int(vTile + 0.5) - 1;
+      bool tlTurn = vTile > 127.5;
+      int tl = int(vTile - (tlTurn ? 128.0 : 0.0) + 0.5) - 1;
       vec3 tlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-      vec3 tlP = tilePaint(vWPos, tlN, tl, tl == ${TILE.planks});
-      diffuseColor.rgb *= mix(vec3(1.0), tlP, TILE_K[tl] * tlF);
+      diffuseColor.rgb *= tileMix(tilePaintT(vWPos, tlN, tl, tl == ${TILE.planks}, tlTurn, TILE_SPAN[tl]), TILE_K[tl] * tlF);
     }
   }`;
 
@@ -150,7 +175,7 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
 // palettes (models/kit.ts WOOD, STONE, roofs, cloth) fall in clear hue and saturation families.
 const _c = new THREE.Color();
 const _hsl = { h: 0, s: 0, l: 0 };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
 
 /** Tile (layer + 1, 0 = none) for one triangle: linear vertex colour and world face normal y. */
 export function siteTileOf(r: number, g: number, b: number, ny: number, deep: boolean): number {
@@ -161,6 +186,8 @@ export function siteTileOf(r: number, g: number, b: number, ny: number, deep: bo
   if (l < 0.07 || l > 0.97) return 0;
   const slope = ny > 0.25 && ny < 0.97;
   // stone: grey and near-grey, and the Dry Deep's blue-violet dressed stone
+  // the Dry Deep's pale lavender and cream (mushroom stems, gills, palace whites) stay smooth
+  if (deep && l > 0.74 && ((hd > 220 && hd < 300) || (hd >= 18 && hd <= 50))) return 0;
   if (s < 0.16 || (deep && hd > 220 && hd < 290 && s < 0.45)) return 1 + (deep ? TILE.deepstone : ny > 0.7 ? TILE.paving : TILE.rock);
   // straw and wood: warm hues
   if (hd >= 18 && hd <= 50) {
@@ -177,6 +204,24 @@ export function siteTileOf(r: number, g: number, b: number, ny: number, deep: bo
   return 0;
 }
 
+/** Tile for a plant's triangle (scatter.ts trees, palms, rocks): brown wood is bark, the rest is left alone. */
+export function plantTileOf(r: number, g: number, b: number): number {
+  if (Math.max(r, g, b) > 1.0) return 0;
+  _c.setRGB(r, g, b, THREE.LinearSRGBColorSpace).getHSL(_hsl, THREE.SRGBColorSpace);
+  const hd = _hsl.h * 360;
+  return hd >= 12 && hd <= 45 && _hsl.s > 0.15 && _hsl.s < 0.75 && _hsl.l > 0.12 && _hsl.l < 0.66 ? 1 + TILE.bark : 0;
+}
+
+/** `aTile` on a scatter type's geometry (any layout: indexed or not), from `plantTileOf` per vertex. */
+export function tagPlantTiles(g: THREE.BufferGeometry): void {
+  if (!TILES_ON || g.getAttribute('aTile')) return;
+  const c = g.getAttribute('color') as THREE.BufferAttribute | undefined;
+  if (!c) return;
+  const out = new Uint8Array(c.count);
+  for (let i = 0; i < c.count; i++) out[i] = plantTileOf(c.getX(i), c.getY(i), c.getZ(i));
+  g.setAttribute('aTile', new THREE.BufferAttribute(out, 1));
+}
+
 /** Write `aTile` on a built, non-indexed site geometry (layer + 1 per vertex, 0 = untextured). Only the
  *  first `upTo` vertices are read (the code-built part): Blender kit pieces (render/kit/pieces.ts placeKit)
  *  are appended after it with their own baked paint, and stay untiled unless they bring an `aTile` of their own. */
@@ -185,6 +230,9 @@ export function tagSiteTiles(g: THREE.BufferGeometry, deep: boolean, upTo = Infi
   const p = g.getAttribute('position') as THREE.BufferAttribute, c = g.getAttribute('color') as THREE.BufferAttribute | undefined;
   if (!c) return;
   const out = new Uint8Array(p.count);
+  // kit pieces that bring their own `aTile` (the contract in this file's header) keep it
+  const own = g.getAttribute('aTile') as THREE.BufferAttribute | undefined;
+  if (own) for (let i = Math.min(p.count, upTo); i < p.count; i++) out[i] = own.getX(i);
   for (let i = 0; i + 2 < Math.min(p.count, upTo); i += 3) {
     _a.fromBufferAttribute(p, i + 1).sub(_n.fromBufferAttribute(p, i));
     _b.fromBufferAttribute(p, i + 2).sub(_n);
@@ -192,7 +240,16 @@ export function tagSiteTiles(g: THREE.BufferGeometry, deep: boolean, upTo = Infi
     const ln = _n.length();
     const ny = ln > 0 ? Math.abs(_n.y / ln) : 0;
     const r = (c.getX(i) + c.getX(i + 1) + c.getX(i + 2)) / 3, gg = (c.getY(i) + c.getY(i + 1) + c.getY(i + 2)) / 3, b = (c.getZ(i) + c.getZ(i + 1) + c.getZ(i + 2)) / 3;
-    out[i] = out[i + 1] = out[i + 2] = siteTileOf(r, gg, b, ny, deep);
+    let t = siteTileOf(r, gg, b, ny, deep);
+    // a board that looks up runs the way its triangle's longer leg runs (the hypotenuse is the diagonal):
+    // boards running nearer world z than x take the turned rows (+128)
+    if (t === 1 + TILE.planks && ny > 0.7) {
+      _e.subVectors(_b, _a);
+      const legs = [_a, _b, _e].sort((u, v) => v.lengthSq() - u.lengthSq());
+      const long = legs[1];
+      if (Math.abs(long.z) > Math.abs(long.x)) t += 128;
+    }
+    out[i] = out[i + 1] = out[i + 2] = t;
   }
   g.setAttribute('aTile', new THREE.BufferAttribute(out, 1));
 }

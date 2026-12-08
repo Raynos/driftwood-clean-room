@@ -376,6 +376,18 @@ Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
 | 4.3   | paint fades by distance,    | 28-42 m phone (bias +.6),    |
 |       | tinted by vertex colour     | 55-90 m desktop; spans 0.7-7 |
 |       |                             | m; strength .6-.9            |
+| 4.12  | far layer: the same tile at | span x7, 60%; in 42-62 m on  |
+|       | 7x its span past the near   | a phone (after the near, one |
+|       | paint, not on turf (§6.11   | fetch), 50-85 m desktop; out |
+|       | paints far turf)            | by 380-620 m                 |
+| 4.2   | stone and turf pushed past  | rock 1.3, cliff 1.35, turf   |
+|       | the painting's contrast     | 1.1 (mix past 1, floor 0)    |
+| 5.9   | `aTile` +128: an up face's  | the triangle's longer leg    |
+|       | rows run along z (boards)   | nearer z than x              |
+| 6.5   | bark on trunks: scatter     | hue 12-45, s .15-.75, l .12- |
+|       | `tagPlantTiles` per vertex  | .66; span 1.6 m              |
+| 4.4   | coral on the reef bed       | under sea -1.5 m, chroma >   |
+|       |                             | .42 of the brightest channel |
 
 ## Faults named three times (law 2)
 

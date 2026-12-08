@@ -1,11 +1,11 @@
-// Encode the painted tile array to GPU-compressed KTX2 (Basis Universal UASTC, mipmapped, linear).
+// Encode the painted tile array to GPU-compressed KTX2 (Basis Universal ETC1S, or UASTC; mipmapped, linear).
 //
 //   npx tsx tools/tex/ktx.ts          (bake.py all runs it)
 //
 // Reads shots/texpack/tiles-<S>.rgba (bake.py: every tile relative to its mean colour, 0.5 = no change,
 // layers in prompts.py order) and writes public/tex/tiles-<S>.ktx2 for S = 512 (desktop) and 256 (phone).
-// The page (src/render/tiles.ts) transcodes to ASTC on a phone and BC7 on a desktop: a byte a texel instead
-// of four. The Basis encoder (1.8 MB of wasm) is fetched once into node_modules/.cache/basis-encoder; the
+// The page (src/render/tiles.ts) transcodes to the GPU's own block format (ASTC or ETC on a phone, BC on a
+// desktop): a byte a texel or less instead of four. The Basis encoder (1.8 MB of wasm) is fetched once into node_modules/.cache/basis-encoder; the
 // transcoder the page needs is three's own (examples/jsm/libs/basis), copied to public/tex/basis.
 // Ported from showcase-zone-clean-room tools/tex/ktx.ts.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,10 +16,13 @@ import * as zlib from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PACK = join(ROOT, 'shots', 'texpack');
-const OUT = join(ROOT, 'public', 'tex');
+const OUT = process.env.TEX_OUT || join(ROOT, 'public', 'tex');
 const CACHE = join(ROOT, 'node_modules', '.cache', 'basis-encoder');
 const SRC = 'https://cdn.jsdelivr.net/gh/BinomialLLC/basis_universal@v1_50_0_2/webgl/encoder/build/';
 const SIZES = [512, 256];
+/** ETC1S by default: 0.9 MB for the desktop array where UASTC was 3.3-3.6, and side by side in the game the
+ *  painted tiles show no difference. TEX_MODE=uastc encodes UASTC instead; TEX_OUT writes to another folder. */
+const ETC1S = process.env.TEX_MODE !== 'uastc';
 
 async function encoder() {
   mkdirSync(CACHE, { recursive: true });
@@ -47,9 +50,14 @@ function encode(M: any, data: Uint8Array, S: number, layers: number): Uint8Array
   enc.setTexType(M.basis_texture_type.cBASISTexType2DArray.value);
   enc.setMipWrapping(true);
   enc.setCreateKTX2File(true); enc.setKTX2UASTCSupercompression(true); enc.setKTX2SRGBTransferFunc(false);
-  enc.setUASTC(true); enc.setPackUASTCFlags(2);
-  // rate-distortion pass: the file zstd-compresses to about half for a loss the eye does not find
-  enc.setRDOUASTC(true); enc.setRDOUASTCQualityScalar(1.5);
+  if (ETC1S) {
+    // ETC1S: about a fifth of the bytes; the painted tiles are soft enough to take it
+    enc.setUASTC(false); enc.setQualityLevel(255); enc.setCompressionLevel(4);
+  } else {
+    enc.setUASTC(true); enc.setPackUASTCFlags(2);
+    // rate-distortion pass: the file zstd-compresses to about half for a loss the eye does not find
+    enc.setRDOUASTC(true); enc.setRDOUASTCQualityScalar(Number(process.env.TEX_RDO ?? 3));
+  }
   enc.setPerceptual(false); enc.setMipSRGB(false);
   enc.setMipGen(true);
   enc.setDebug(false);

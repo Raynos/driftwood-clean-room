@@ -9,6 +9,7 @@ import * as F from './models/flora';
 import * as VG from './veg';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
+import { tagPlantTiles } from './tiles';
 
 type LayerKey = 'upper' | 'lower' | 'root';
 type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafLow' | 'blade';
@@ -334,16 +335,18 @@ export class Scatter {
 
   constructor(T: Terrain, keepOut: { x: number; z: number; r: number; layer: 'upper' | 'lower' }[] = []) {
     const types = buildTypes();
+    // trunks and boughs wear the painted bark tile (render/tiles.ts), read from their own colour
+    for (const td of Object.values(types)) if (td.mat === 'leaf' || td.mat === 'sway' || td.mat === 'solid') td.geos.forEach(tagPlantTiles);
     const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafLow: 0, blade: 0 };
     // §6.4: each plant size its own amount, metres per metre of height squared: a palm's head moves a hand's width, a tuft's tip a finger's
     const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafLow: 0.03, blade: 0.16 };
     const mats: Record<MatKey, THREE.Material> = {
-      solid: toonMaterial({ rim: 0.45, screenDoor: true }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
-      sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true }), // tree trunks and crowns too
+      solid: toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
+      sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), // tree trunks and crowns too
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide }),
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
       // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
-      leaf: toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }),
+      leaf: toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }),
       leafLow: toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide }),
       blade: toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide }),
     };
