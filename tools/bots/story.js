@@ -231,23 +231,59 @@
       if (key !== R.key || nk !== R.legIds) { R.i = 0; R.pi = 1; if (legs && legs.length) say(`route to ${key}: ${legs.map(legName).join(' / ')}`); }
       R.legs = legs || []; R.key = key; R.legIds = nk; R.t = 6;
     }
+    // a sea lane ahead and the boat at hand (or we are already in the water): get aboard first
+    const k = R.legs.findIndex((l, j) => j >= R.i && l.kind === 'sail');
+    if (k >= 0 && P.mode === 'ride') {
+      // on Skimmer (a whistle in the water calls her once she is yours): ride her across instead
+      const L = R.legs[k].path, l1 = L[L.length - 2];
+      SR.leg = 'ride Skimmer for ' + R.legs[k].to.name; SR.state = `riding Skimmer ${Math.round(Math.hypot(l1.x - P.pos.x, l1.z - P.pos.z))}m`;
+      if (Math.hypot(l1.x - P.pos.x, l1.z - P.pos.z) < 12) { R.i = k + 1; IN.tap('interact'); return false; }
+      steer(l1.x, l1.z, { r: 3 }); return false;
+    }
+    if (k >= 0 && !S.sailing && R.sail !== 'sailing') {
+      const b = S.boat, bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
+      if (k === R.i || P.mode === 'swim' || bd < 40) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
+    }
     const leg = R.legs[R.i];
     if (!leg) { SR.leg = 'walk'; return steer(t.x, t.z, { r, sprint, ty: t.y }); }
     SR.leg = legName(leg);
     return followLeg(leg, t) && false;
   }
-  function nextLeg() { R.i++; R.pi = 1; R.wait = 0; }
+  function nextLeg() { R.i++; R.pi = 1; R.wait = 0; R.rode = false; }
   function followLeg(leg, t) {
     const path = leg.path, end = path[path.length - 1];
     if (leg.kind === 'sail') return sailLeg(leg);
-    if (['zip', 'lift', 'riser', 'vent'].includes(leg.kind)) {
+    if (leg.kind === 'vent' || leg.kind === 'riser') {
+      // a hot vent (or a riser): stand in the column, ride it up, then steer out for the next ledge and glide
+      const col = path[1], top = col.y;
+      const inCol = Math.hypot(P.pos.x - col.x, P.pos.z - col.z) < 1.3;
+      if (P.mode === 'ground' && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 3 && Math.abs(P.pos.y - end.y) < 3) { nextLeg(); return; }
+      if (P.inUpdraft || (inCol && P.pos.y > path[0].y + 1.5)) {
+        if (P.pos.y < top - (leg.kind === 'riser' ? 1 : 9)) {
+          SR.state = `riding the ${leg.kind} ${Math.round(P.pos.y)}/${Math.round(top)}`; R.rode = true;
+          // hold the middle of the column: a small push back whenever it drifts
+          const ox = col.x - P.pos.x, oz = col.z - P.pos.z, off = Math.hypot(ox, oz);
+          if (off > 0.45) { const [sx, sy] = stickFor(ox / off, oz / off); IN.stick(sx * 0.35, sy * 0.35); } else IN.stick(0, 0);
+          return;
+        }
+      }
+      if (R.rode || P.pos.y > path[0].y + 3) { SR.state = `gliding for ${leg.to.name}`; steer(end.x, end.z, { r: 0.8, sprint: false }); if (P.mode === 'ground' || P.mode === 'swim') R.rode = false; return; }
+      SR.state = `into the ${leg.kind} column`; steer(col.x, col.z, { r: 0.35, sprint: false, careful: true });
+      return;
+    }
+    if (['zip', 'lift'].includes(leg.kind)) {
       // a ride: get to its start, use it, let it carry you
       if (P.mode === 'zip' || P.mode === 'ride' || P.mode === 'scripted' || P.mode === 'air' && R.wait > 0) { IN.stick(0, 0); R.wait += TICK; return; }
       if (R.wait > 0 && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 12) { nextLeg(); return; }
       if (Math.hypot(P.pos.x - path[0].x, P.pos.z - path[0].z) > 2.5) { steer(path[0].x, path[0].z, { r: 1.5, ty: path[0].y }); return; }
       IN.stick(0, 0);
       if (prompt()) { IN.tap('interact'); R.wait = 0.01; useT = 1.5; }
-      else { note(`no prompt at the start of ${legName(leg)}`); steer(path[0].x + 0.8, path[0].z, { r: 0.3 }); }
+      else {
+        R.noPrompt = (R.noPrompt || 0) + TICK;
+        steer(path[0].x + Math.sin(R.noPrompt * 2) * 1.2, path[0].z + Math.cos(R.noPrompt * 2) * 1.2, { r: 0.3 });
+        // no prompt where the way starts: a finding; leave it out of this run's routes (our own copy of the graph)
+        if (R.noPrompt > 4) { note(`FINDING no prompt at the start of ${legName(leg)} (${leg.way.id}) at ${[path[0].x, path[0].y, path[0].z].map((n) => n.toFixed(1))}`); leg.way.gate = 'storyrun_unusable'; R.noPrompt = 0; R.t = 0; R.legs = null; }
+      }
       return;
     }
     // walk, trail, stair, swim, glide: along the line, point by point
@@ -285,8 +321,6 @@
       return;
     }
     R.sm = null;
-    if (R.aground && g.time < R.aground.until && P.mode !== 'swim') { SR.state = 'wading out'; steer(R.aground.x, R.aground.z, { r: 3 }); return; }
-    if (R.aground && P.mode === 'swim') { R.aground = null; R.whistleT = 0; }
     // aboard already passed: walk up from the landing to the spot
     if (R.sail === 'sailing') { if (Math.hypot(P.pos.x - to.x, P.pos.z - to.z) < 3) { R.sail = ''; nextLeg(); return; } steer(to.x, to.z, { r: 2, ty: to.y }); return; }
     boardBoat(land0);
@@ -294,18 +328,29 @@
   /** get aboard the Sandpiper: walk to her if she is near, else to the water and whistle */
   function boardBoat(water) {
     const b = S.boat, p = prompt();
+    if (R.aground) {
+      // she is stuck on a shoal: wade/swim out toward deep water and whistle her to us there
+      if (g.time > R.aground.until + 30) R.aground = null;
+      else if (P.mode !== 'swim') { SR.state = 'wading out'; steer(R.aground.x, R.aground.z, { r: 2 }); return; }
+      else if (b && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 15) R.aground = null;
+      else { IN.stick(0, 0); if (g.time > (R.aground.wT || 0)) { IN.tap('whistle'); R.aground.wT = g.time + 4; say('whistle her off the shoal'); } else SR.state = 'waiting for her'; return; }
+    }
     if (p && p.kind === 'board') { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Sandpiper'); } return; }
     const bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
     if (bd < 40 && !(P.mode === 'swim' && bd > 12)) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
-    if (P.mode === 'swim' || (water && Math.hypot(P.pos.x - water.x, P.pos.z - water.z) < 4)) {
-      IN.stick(0, 0);
-      if ((R.whistleT = (R.whistleT || 0) - TICK) <= 0) { IN.tap('whistle'); R.whistleT = 4; say('whistle for the Sandpiper'); }
+    const whistle = () => { IN.stick(0, 0); if ((R.whistleT = (R.whistleT || 0) - TICK) <= 0) { IN.tap('whistle'); R.whistleT = 4; say('whistle for the Sandpiper'); } };
+    const shore = P.mode !== 'swim' && P.pos.y - SEA.level < 3.5 && P.pos.y > SEA.level - 2;
+    const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface').sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos))[0];
+    if (pr.has('mantaWhistle')) {
+      // a whistle in the water calls Skimmer now: whistle the boat from the shore
+      if (shore) return whistle();
+      const t = s0 ? s0.pos : water;
+      if (t) { SR.state = 'to the shore to whistle'; steer(t.x, t.z, { r: 1.5 }); }
       return;
     }
-    if (water) { SR.state = 'to the water'; steer(water.x, water.z, { r: 3 }); return; }
-    // no landing given: head for the nearest landing spot on the route graph
-    const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface').sort((a, c) => Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z))[0];
-    if (s0) { SR.state = 'to the water at ' + s0.name; steer(s0.landing.x, s0.landing.z, { r: 3 }); }
+    if (P.mode === 'swim' || shore || (water && Math.hypot(P.pos.x - water.x, P.pos.z - water.z) < 4)) return whistle();
+    const t = water || (s0 && s0.landing);
+    if (t) { SR.state = 'to the water'; steer(t.x, t.z, { r: 3 }); }
   }
 
   // ------------------------------------------------------------------ the dialog and the death card
@@ -328,6 +373,7 @@
     const kinds = v.options.map((o) => o.kind || '');
     const mv = mainView();
     let pick = kinds.indexOf('turnin');
+    if (pick < 0 && SHOP.want && kinds.includes('shop')) pick = kinds.indexOf('shop');
     if (pick >= 0 && v.options[pick].text === 'Pay up!') pick = 0; // bounty pay-out: take it
     if (pick < 0 && kinds.includes('accept')) {
       const mine = mv && mv.def.giver === v.npcId && (!mv.v || mv.v.state === 'available' || mv.v.state === 'none');
@@ -364,9 +410,10 @@
 
   // ------------------------------------------------------------------ fighting
   let atkT = 0, potT = 0;
+  const BOSSES = ['rustjaw', 'captainScuttle', 'admiralMaw', 'emberTyrant', 'pearlWarden', 'oldHunger'];
   const alive = (e) => e.alive && e.hp > 0 && !e.removed;
   function fightStep(only) {
-    if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted') return false;
+    if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted' || P.inUpdraft || P.gliding) return false;
     const foes = g.combat.enemies.filter(alive);
     const near = (e) => d2(e.pos, P.pos);
     let list = foes.filter((e) => e.aggro && near(e) < 16 && Math.abs(e.pos.y - P.pos.y) < 6);
@@ -382,6 +429,83 @@
     if (near(e) < reach + 1.4 && Math.abs(e.pos.y - P.pos.y) < 3 && atkT <= 0) { IN.tap('attack'); atkT = 0.25; }
     return true;
   }
+  // a decent player reads the warning shapes: with probability SR.skill it rolls across the aim just
+  // before the blow lands (or hops a ring), through the stick and the dodge (jump) button
+  SR.skill = window.__skill ?? 0.6; SR.tele = 0; SR.dodges = 0; SR.dodgeUntil = 0;
+  g.bus.on('enemy:telegraph', (t) => {
+    if (S.dead || S.sailing || SR.skill <= 0 || P.mode === 'swim') return;
+    const src = g.combat.enemies.find((x) => x.id === t.id);
+    if (!src || d2(src.pos, P.pos) > 26) return;
+    SR.tele++;
+    if (Math.random() > SR.skill) return;
+    const dx = P.pos.x - src.pos.x, dz = P.pos.z - src.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (t.shape.kind === 'ring') {
+      const a = src.atk, r0 = t.shape.r0 ?? 0, r1 = t.shape.r1 ?? 20, act = a ? a.active : 1;
+      if (d < r1) setTimeout(() => dodgeNow(null), Math.max(0, (t.duration + act * Math.max(0, (d - r0) / Math.max(1, r1 - r0)) - 0.2) * 1000));
+      return;
+    }
+    const side = Math.random() < 0.5 ? 1 : -1;
+    const dir = { x: (-dz / d) * side, z: (dx / d) * side };
+    setTimeout(() => dodgeNow(dir), Math.max(120, (t.duration - 0.14) * 1000));
+  });
+  function dodgeNow(dir) {
+    if (S.dead || q.dialog) return;
+    SR.dodges++; SR.dodgeUntil = performance.now() + 450;
+    if (!dir) { IN.tap('jump'); return; }
+    const [sx, sy] = stickFor(dir.x, dir.z); IN.stick(sx, sy); IN.tap('dodge');
+  }
+  // gear: a stronger melee weapon goes on through the bag, as a player does it (open the bag, tap the
+  // weapon, tap it again to wear it, close the bag)
+  let ITEMS = null;
+  import('/src/data/items.ts').then((m) => { ITEMS = m; }).catch(() => {});
+  const better = () => pr.ownedWeapons('melee').filter((id) => pr.weaponPower(id) > pr.weaponPower(pr.melee) * 1.02).sort((a, b) => pr.weaponPower(b) - pr.weaponPower(a))[0] || null;
+  const GEAR = { t: 0, n: 0 };
+  function gearStep() {
+    const want = better();
+    const bagOpen = D.panels.kind === 'bag';
+    if (!want || !ITEMS || GEAR.n > 6) { if (bagOpen && GEAR.mine) { closePanel(); GEAR.mine = false; } return false; }
+    IN.release();
+    GEAR.t -= TICK; if (GEAR.t > 0) return true;
+    GEAR.t = 0.6;
+    if (!bagOpen) {
+      GEAR.n++; GEAR.mine = true;
+      if (LAYOUT === 'desktop') IN.key('KeyB'); else { const b = document.querySelector('.mb .rb'); if (b) IN.click(b); }
+      say(`open the bag to wear ${want}`);
+      return true;
+    }
+    const order = ['weapon', 'charm', 'consumable', 'key', 'boat', 'material'];
+    const inv = pr.inventory().sort((a, b) => order.indexOf(ITEMS.itemById(a.id)?.kind ?? '') - order.indexOf(ITEMS.itemById(b.id)?.kind ?? ''));
+    const i = inv.findIndex((x) => x.id === want), tiles = document.querySelectorAll('.grid .tile');
+    if (i < 0 || !tiles[i]) { note('no bag tile for ' + want); GEAR.n = 99; return true; }
+    IN.click(tiles[i]);
+    if (pr.melee === want) { say(`wearing ${want}`); closePanel(); GEAR.mine = false; GEAR.n = 0; }
+    return true;
+  }
+  // supplies: low on coconuts with sand dollars to spend and a vendor close by, go and buy some
+  const SHOP = { want: false, t: 0, n: 0, vendor: null };
+  const vendorOf = (n) => n && (n.shop || (n.def && n.def.shop));
+  function shopStep() {
+    const kind = D.panels.kind;
+    if (kind === 'shop' && SHOP.want) {
+      SHOP.t -= TICK; if (SHOP.t > 0) return true; SHOP.t = 0.4;
+      const rows = [...document.querySelectorAll('.row')].filter((r) => /Coconut/.test(r.querySelector('b')?.textContent || ''));
+      const btn = rows[0] && rows[0].querySelector('.sbtn');
+      if (btn && !btn.classList.contains('off') && pr.count('coconut') < 10 && SHOP.n < 12) { IN.click(btn); SHOP.n++; return true; }
+      say(`bought coconuts: now ${pr.count('coconut')}, ${pr.sheet.dollars} sand dollars left`);
+      SHOP.want = false; SHOP.n = 0; SHOP.vendor = null; closePanel(); return true;
+    }
+    if (SHOP.want && SHOP.vendor) {
+      if (g.time > SHOP.until) { SHOP.want = false; SHOP.vendor = null; return false; }
+      goTalk(SHOP.vendor); SR.state = 'to buy coconuts from ' + SHOP.vendor; return true;
+    }
+    if (pr.count('coconut') >= 3 || pr.sheet.dollars < 60 || g.time < (SHOP.next || 0)) return false;
+    const v = q.npcs.filter((n) => vendorOf(n) && n.visible !== false && Math.abs(n.pos.y - P.pos.y) < 30 && d2(n.pos, P.pos) < 140).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos))[0];
+    SHOP.next = g.time + 60;
+    if (!v) return false;
+    SHOP.want = true; SHOP.vendor = v.id; SHOP.until = g.time + 120; say(`low on coconuts (${pr.count('coconut')}): off to ${v.id}'s shop`);
+    return true;
+  }
+  function closePanel() { if (LAYOUT === 'desktop') IN.key('Escape'); else { const x = document.querySelector('.xbtn'); if (x) IN.click(x); } }
   function potionStep() {
     potT -= TICK;
     const s = pr.sheet;
@@ -448,6 +572,7 @@
       if (o.kind === 'use') return goUse(o.need > 1 ? o.ids : [o.ids[0]]); // "ring a tide bell": the one the step names
       if (o.kind === 'collect') return goUse(o.hint || []);
       if (o.kind === 'kill') {
+        if (BOSSES.some((b) => o.enemies.includes(b)) && !g.combat.activeBoss && !g.combat.inCombat && rest()) return;
         if (fightStep(o.enemies)) return;
         // none close: walk to the nearest of them anywhere near the marker, or wait there for the next
         const m = v.marker, pl = o.place && place(o.place);
@@ -463,6 +588,14 @@
 
   // per-step plans: `${quest}#${step}` -> handler; return false to fall through to the generic
   const WRECK = { x: -172, z: 52 };
+  /** before a boss: get the health back up (out-of-fight mending, a coconut if it is low), as a player would */
+  function rest() {
+    const s0 = pr.sheet;
+    if (s0.hp >= s0.maxHp * 0.9 || g.combat.inCombat || S.sailing && P.mode === 'sail' && false) { R.resting = false; return false; }
+    if (!R.resting) { R.resting = true; say(`resting before the fight (${Math.round(s0.hp)}/${Math.round(s0.maxHp)})`); }
+    if (s0.hp < s0.maxHp * 0.5 && pr.count('coconut') > 0 && potT <= 0) { IN.tap('potion'); potT = 3; }
+    IN.stick(0, 0); SR.state = 'resting'; return true;
+  }
   const CEIL = -80;
   /** open water over the Dry Deep nearest a point below: nothing under the sea but the drop */
   function diveSpot(x, z) {
@@ -479,6 +612,28 @@
     return best;
   }
   const PLAN = {
+    // the Grinning Gull never stops: sail alongside her amidships and board when she offers it
+    'mq09_gull#1': () => (g.setPieces.gull.aboard ? false : PLAN['mq09_gull#0']()),
+    'mq09_gull#0': () => {
+      const G = g.setPieces.gull;
+      if (G.aboard) return false;
+      if (rest()) return;
+      const sp = g.setPieces.prompt;
+      if (sp && sp.id === 'gull' && useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Grinning Gull'); return; }
+      const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), lx = Math.cos(G.yaw), lz = -Math.sin(G.yaw);
+      const side = ((P.pos.x - G.pos.x) * lx + (P.pos.z - G.pos.z) * lz) >= 0 ? 1 : -1;
+      const flat = Math.hypot(G.pos.x - P.pos.x, G.pos.z - P.pos.z);
+      SR.state = `chasing the Gull ${Math.round(flat)}m`;
+      if (S.sailing) { const off = flat > 30 ? 12 : 4.5; steer(G.pos.x + lx * side * off + fx * (flat > 30 ? 10 : 2), G.pos.z + lz * side * off + fz * (flat > 30 ? 10 : 2), { r: 0.5 }); return; }
+      if (P.mode === 'swim' && flat < 30) { steer(G.pos.x + lx * side * 2.2 + fx * 1, G.pos.z + lz * side * 2.2 + fz * 1, { r: 0.3, ty: SEA.level - 0.3 }); return; }
+      boardBoat(null);
+    },
+    // into the whirlpool under sail; the spiral takes her down
+    'mq10_maelstrom#0': () => {
+      if (P.pos.y < CEIL) { SR.state = 'riding the Maelstrom down'; IN.stick(0, 0); return; }
+      if (!S.sailing && P.mode !== 'scripted') { SR.state = 'to the boat for the Maelstrom'; boardBoat(null); return; }
+      SR.state = 'into the Maelstrom'; steer(140, -145, { r: 0.5 });
+    },
     // down through the floor of the sea: out over open water, then down until the water lets go
     'mq07_below#0': () => {
       if (P.pos.y < CEIL + 1) { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
@@ -517,8 +672,13 @@
   g.bus.on('quest:start', (e) => say(`quest start ${e.id}`));
   g.bus.on('player:levelup', (e) => say(`level ${e.level}`));
   g.bus.on('enemy:death', () => SR.kills++);
-  g.bus.on('boss:start', (e) => say(`boss start ${e.defId}`));
-  g.bus.on('boss:end', (e) => say(`boss end ${e.defId} won=${e.won}`));
+  SR.bossRuns = [];
+  g.bus.on('boss:start', (e) => { say(`boss start ${e.defId} (L${pr.sheet.level} hp${Math.round(pr.sheet.hp)}/${Math.round(pr.sheet.maxHp)} ${pr.melee})`); SR.bossRuns.push({ id: e.defId, t0: g.time, tele0: SR.tele, dodges0: SR.dodges, deaths0: SR.deaths }); });
+  g.bus.on('boss:end', (e) => {
+    const r = SR.bossRuns.filter((x) => x.id === e.defId).pop();
+    if (r) { r.secs = Math.round(g.time - r.t0); r.won = e.won; r.tele = SR.tele - r.tele0; r.dodges = SR.dodges - r.dodges0; r.hpLeft = Math.round(pr.sheet.hp); }
+    say(`boss end ${e.defId} won=${e.won}${r ? ` after ${r.secs}s, ${r.tele} warnings, ${r.dodges} rolls` : ''}`);
+  });
   g.bus.on('trigger', (e) => { say(`trigger ${e.id}`); if (e.id === 'ending') SR.ending = true; });
   g.bus.on('player:respawn', () => say('respawned'));
   SR.iv = setInterval(() => {
@@ -528,11 +688,17 @@
       useT -= TICK;
       if (document.querySelector('.ending, .end-card')) { SR.ending = true; }
       if (SR.ending) { IN.release(); return; }
+      if (performance.now() < SR.dodgeUntil) return; // mid-roll: keep the stick where the roll aimed it
       if (deadStep()) return;
       if (talkStep()) return;
+      if (GEAR.mine && D.panels.kind === 'bag') { gearStep(); return; }
+      if (SHOP.want && D.panels.kind === 'shop') { shopStep(); return; }
       if (g.paused) { IN.release(); SR.state = 'paused'; return; }
       potionStep();
       if (!SR.dieNow && fightStep()) return;
+      if (!S.sailing && P.mode === 'ground' && gearStep()) return;
+      if (!S.sailing && !g.combat.activeBoss && shopStep()) return;
+      if (window.__labTarget) { SR.state = 'lab'; goTo(window.__labTarget); return; } // dev only: try a route outside the story
       questStep();
       // stuck watchdog: the same main-quest step for too long
       const lim = (window.__stuckS || 900);
