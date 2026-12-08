@@ -295,7 +295,7 @@ export class Water {
           float whE = clamp(fwidth(wh) * 1.5, 0.006, 0.05);
           shade *= 0.84 + 0.16 * smoothstep(-0.16 - whE, -0.16 + whE, wh) + 0.12 * smoothstep(0.2 - whE, 0.2 + whE, wh);
           base = mix(base, uColShallow, 0.22 * smoothstep(0.2 - whE, 0.2 + whE, wh) * smoothstep(250.0, 60.0, dist));`)}
-          vec3 col = base * shade * (0.3 + 0.7 * (1.0 - uNight * 0.8)) * mix(vec3(1.0), uSunColor, 0.4);
+          vec3 col = base * shade * (0.3 + 0.7 * (1.0 - uNight * ${lk('0.5', '0.8')})) * mix(vec3(1.0), uSunColor, 0.4);
 
           // wind you can see: long streaks sliding across the open water
           vec2 wuv = vec2(dot(vWPos.xz, vec2(0.8, 0.6)) * 0.008 - uSeaTime * 0.03, dot(vWPos.xz, vec2(-0.6, 0.8)) * 0.06);
@@ -319,7 +319,7 @@ export class Water {
           float glint = road * smoothstep(0.0, 0.05, gp.x - 0.2 + 0.36 * (1.0 - az / 0.016)) * 1.1 + smoothstep(0.9935, 0.9955, gg) * 1.1 + gt * (pow(max(gl, 0.0), 9.0) * 1.1 + 0.22 * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(1.0, 6.0, depth));
           col += uSunColor * glint * (1.0 - uNight * 0.6) * 1.5;
           // the net of light on the bed, seen through shallow water (the bed's own caustics carry it deeper)
-          col += vec3(0.92, 1.0, 0.9) * smoothstep(0.34, 0.5, caustic(vWPos.xz * 0.42, uSeaTime * 1.1)) * 0.3 * hasBed * smoothstep(0.3, 1.2, depth) * (1.0 - smoothstep(3.5, 9.0, depth)) * (1.0 - smoothstep(70.0, 190.0, dist)) * (1.0 - uNight);`,
+          col += vec3(0.92, 1.0, 0.9) * smoothstep(0.34, 0.5, caustic(vWPos.xz * 0.42, uSeaTime * 1.1)) * 0.3 * hasBed * smoothstep(0.3, 1.2, depth) * (1.0 - smoothstep(3.5, 9.0, depth)) * (1.0 - smoothstep(70.0, 190.0, dist)) * (1.0 - uNight * 0.55);`,
           /* glsl */ `float glint = smoothstep(0.985, 0.995, gl) * vFade + pow(max(gl, 0.0), 180.0) * (1.0 - vFade) * 1.5;
           float tw = step(0.93, fract(sin(dot(floor(vWPos.xz * 1.3), vec2(12.9898, 78.233))) * 43758.5453 + uSeaTime * 0.7));
           glint += tw * pow(max(gl, 0.0), 14.0) * 0.9;
@@ -354,7 +354,7 @@ export class Water {
           float mael = armStroke(-(th * 3.0 - log(max(mr, 1.0)) * 5.0 + uSeaTime * 1.4) + (n1 - 0.5) * 1.3, maelG, clamp((texture2D(uNoiseTex, vWPos.xz * 0.05 + vec2(uSeaTime * 0.02, 0.0)).g - 0.5) * 2.4 + 0.5, 0.0, 1.0));`,
           /* glsl */ `float mael = maelK * smoothstep(0.35, 0.8, arms + (n1 - 0.5) * 1.2) * (0.5 + 0.5 * maelK);`)}
           float foam = clamp(max(max(shore, lap * 0.85), max(crest, mael)), 0.0, 1.0);
-          vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.75));
+          vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * ${lk('0.3', '0.75')}));
           col = mix(col, foamCol, foam);
 
           float alpha = mix(${lk('0.42', '0.32')}, 0.93, smoothstep(0.0, 6.5, depth));

@@ -5,6 +5,7 @@ import { Humanoid, type AttackName, type MoveAnim } from './models/humanoid';
 import { HERO_LOOK } from './models/looks';
 import { weaponModel, type WeaponModel } from './models/weapons';
 import { Trail, type Vfx } from './vfx';
+import { markFigure } from './toon';
 
 const TRAIL_COLORS: Record<string, number> = { driftSword: 0xfff0c8, anchor: 0xa8c8ff, trident: 0x9fe8ff };
 
@@ -24,6 +25,7 @@ export class HeroView {
 
   constructor(scene: THREE.Scene, private vfx: Vfx) {
     this.root = this.body.root;
+    markFigure(this.root);
     scene.add(this.root, this.trail.mesh);
   }
 

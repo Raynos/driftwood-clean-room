@@ -10,7 +10,7 @@ import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
 import { weaponModel } from './models/weapons';
-import { glowMaterial, toonMaterial, U } from './toon';
+import { glowMaterial, markFigure, toonMaterial, U } from './toon';
 import { PT, type Vfx } from './vfx';
 import { ContactDiscs } from './contact';
 import { LOOK_NEW } from './look';
@@ -259,6 +259,7 @@ export class Actors {
       creature = makeCreature(r.archetype, r.look, e.rare) ?? makeCreature('blob', 'puddle', e.rare)!;
       root = creature.root; height = creature.height;
     }
+    markFigure(root);
     const rig = creature?.rig ?? human!.rig;
     if (e.rare) rig.setTint(0xffc83a, 0.22);
     else if (e.elite && !e.boss) rig.setTint(0xff5a3a, 0.12);
@@ -398,6 +399,7 @@ export class Actors {
       if (!v) {
         const d = HUMAN_LOOKS[n.look] ?? HUMAN_LOOKS.villager_a;
         const h = new Humanoid(d.look);
+        markFigure(h.root);
         if (d.weapon) { const w = weaponModel(d.weapon).mesh; if (d.weapon === 'staff') h.handR.add(w); else { h.back.add(w); w.position.set(0.1, 0.4, -0.05); w.rotation.set(-Math.PI / 2 - 0.25, 0, 0.5); } }
         if (d.tint) h.rig.setTint(d.tint[0], d.tint[1]);
         h.root.scale.setScalar(d.scale ?? 1);

@@ -218,6 +218,16 @@ Session 2, the cel core and after (the look is anime cel now):
 | 3.6   | storm palette: bands of one | zenith 0c1a5a, mid 1b3c92,   |
 |       | deep blue; air the horizon  | horizon 3d6cc0; haze x1.9    |
 |       | colour, a little thicker    | (was x3.4, slate)            |
+| 3.7   | night palette: the moon a   | moon 9cbaff x.56, fill       |
+|       | cool key that casts, over a | 3048c4 x.46, bounce x.28;    |
+|       | deep blue fill; clouds lit  | cloud lit 9cb6f6, shade      |
+|       |                             | 22347e; sea x.65 not x.44    |
+| 3.6   | stars in the dome, behind   | 12% of cells, points .4-1.2  |
+|       | the cumulus: points, one in | mrad, bright .1-2.4 mrad;    |
+|       | six bright                  | down to el .02 at full night |
+| 2.6c  | `markFigure()` + uCharLift: | (1, .8, .58) x.9 x max(night |
+|       | figures take a warm fill as | x.4, deep x.3), x(.6 + .4    |
+|       | the sky dims                | n.y); hero, NPCs, foes       |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT } from './look';
 import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 
@@ -38,6 +38,8 @@ export const U = {
   uLampK: { value: 1 },
   /** the shared tiling noise (noiseTex.ts): ground paint, foliage tone */
   uNoiseTex: { value: (LOOK_NEW ? noiseTex() : null) as THREE.Texture | null },
+  /** §2.6c: the warm fill figures take in the dark (sky.ts sets it; look.ts CHAR_LIFT reads it) */
+  uCharLift: { value: new THREE.Color(0, 0, 0) },
   /** §6.4: where grass lies down: the hero and the foes near him, each x, z, radius, y (actors.ts fills it) */
   uTread: { value: Array.from({ length: 6 }, () => new THREE.Vector4(1e6, 1e6, 0.001, 0)) },
 };
@@ -161,7 +163,7 @@ const TOON_LIGHT = /* glsl */ `
     float tSide = deepAir * (1.0 - abs(tNw.y));
     tAmb += tSide * vec3(0.17, 0.32, 0.46) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);
   #endif
-  // lit sum${CEL_SUM}
+  // lit sum${CEL_SUM}${CHAR_LIFT}
   // carried lamp
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
@@ -221,6 +223,19 @@ export interface ToonOpts {
 
 let matCount = 0;
 
+/** §2.6c: mark every material of a figure (hero, villager, creature) so it takes the warm fill in the dark. */
+export function markFigure(root: THREE.Object3D): void {
+  if (!LOOK_NEW) return;
+  root.traverse((o) => {
+    const mm = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of Array.isArray(mm) ? mm : mm ? [mm] : []) {
+      if (!(m as THREE.MeshLambertMaterial).isMeshLambertMaterial || m.defines?.TOON_LIFT !== undefined) continue;
+      m.defines = { ...(m.defines ?? {}), TOON_LIFT: '' };
+      m.needsUpdate = true;
+    }
+  });
+}
+
 export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({
     color: o.color ?? 0xffffff,
@@ -267,7 +282,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
       .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL))

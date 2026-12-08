@@ -93,6 +93,13 @@ export const windGlsl = (wind: number, tread: boolean, duck: boolean): string =>
           transformed += (push * im) / (sc * sc);
         }`;
 
+/** §2.6c: figures in the dark take a warm fill that grows as the sky dims (uCharLift, set by sky.ts), a little
+ *  more from above. Only materials marked by toon.ts markFigure() carry the define. */
+export const CHAR_LIFT = lk(/* glsl */ `
+  #ifdef TOON_LIFT
+    tCol += diffuseColor.rgb * uCharLift * (0.6 + 0.4 * tNw.y);
+  #endif`);
+
 export const HAZE_PARS = /* glsl */ `
 float hazeAmount(float dist, float camY, float y, float cap) {
   float d = dist * dist / (dist + 160.0);

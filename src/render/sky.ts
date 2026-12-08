@@ -43,6 +43,8 @@ const NIGHT: Pal = { zenith: 0x0a1650, mid: 0x18328a, horizon: 0x3a62c2, sun: 0x
 // still sum to a near-white lit side while shade is a light violet-blue, as in a painted cel.
 if (LOOK_NEW) {
   Object.assign(DAY, { sun: 0xf6ecc4, sunK: 0.86, ambSky: 0xb4aaff, ambSkyK: 0.5, ambGround: 0xe0b888, ambGroundK: 0.34 });
+  // night (§3.7): the moon is a key light, cool and clear enough to cast, over a deep blue fill; clouds catch it
+  Object.assign(NIGHT, { sun: 0x9cbaff, sunK: 0.56, ambSky: 0x3048c4, ambSkyK: 0.46, ambGround: 0x2a3a80, ambGroundK: 0.28, cloudLit: 0x9cb6f6, cloudShade: 0x22347e });
   Object.assign(GOLD, { sun: 0xffb469, sunK: 0.85, ambSky: 0xa58cf0, ambSkyK: 0.52 });
 }
 // the Dry Deep: light falls through the sea
@@ -134,7 +136,9 @@ export class Sky {
               float h = hash3(cell);
               vec3 cp = (cell + 0.5 + 0.35 * (vec3(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) - 0.5)) / 90.0;
               ${lk(/* glsl */ `// small and few, and only as the night comes on: at dusk a handful near the top of the sky
-              float s = (1.0 - smoothstep(0.0009, 0.0026, length(d - normalize(cp)))) * step(0.9, h) * smoothstep(0.3, 0.95, uSkyNight) * smoothstep(0.1, 0.5, d.y);`,
+              // by full night they come down to the clouds, most of them points and one in eight a bright one
+              float big = step(0.982, h);
+              float s = (1.0 - smoothstep(0.0004 + 0.0006 * big, 0.0012 + 0.0012 * big, length(d - normalize(cp)))) * step(0.88, h) * (0.6 + 0.4 * big) * smoothstep(0.3, 0.95, uSkyNight) * smoothstep(0.02, mix(0.5, 0.22, uSkyNight), d.y);`,
               /* glsl */ `float s = smoothstep(0.004, 0.0015, length(d - normalize(cp))) * step(0.82, h);`)}
               float tw = 0.65 + 0.35 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
               col += vec3(0.8, 0.9, 1.0) * s * tw * uSkyNight * 1.6 * smoothstep(0.0, 0.2, d.y);
@@ -381,6 +385,8 @@ export class Sky {
     // §3.2 law 8: the haze is the sky's own horizon, a step toward its blue, so far isles fade into the sky they stand against
     if (LOOK_NEW) U.uFogColor.value.copy(SKY_U.uHorizon.value).lerp(SKY_U.uMid.value, 0.3);
     blend(U.uRimColor.value, DAY.rim, GOLD.rim, NIGHT.rim, d, g, n);
+    // §2.6c: figures take a warm fill as the sky dims, by night and under the sea's ceiling
+    U.uCharLift.value.setRGB(1.0, 0.8, 0.58).multiplyScalar(0.9 * Math.max(n * 0.4, this.deepK * 0.3));
     U.uSunDir.value.copy(this.sunDir);
     U.uFogDensity.value = 0.0015;
     U.uNight.value = n;
