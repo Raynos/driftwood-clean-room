@@ -83,6 +83,15 @@ describe('the tracker', () => {
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
   });
 
+  it('names who waits at the end of the last walk, and points at them (playtest 2, #4)', () => {
+    const tr = new WayTracker(W), nana = at(-71, 101), from = at(-82, 100);
+    tr.update(from, nana, { boat: true }, 0.1);
+    expect(tr.label).toBe('Walk to Castaway Camp');
+    tr.update(from, nana, { boat: true }, 0.1, 'Nana Koa');
+    expect(tr.label).toBe('Walk to Nana Koa');
+    expect(tr.aim.distanceTo(nana)).toBeLessThan(0.01);
+  });
+
   it('points straight at the waypoint on a plain walk', () => {
     const tr = new WayTracker(W), goal = at(-75, 100);
     tr.update(CAMP, goal, { boat: true }, 0.1);

@@ -108,6 +108,9 @@
 .desk .ab { position: relative; left: auto !important; right: auto !important; bottom: auto !important; width: calc(var(--s) * 52px); height: calc(var(--s) * 52px); border-radius: calc(var(--s) * 10px); background: linear-gradient(rgba(54, 66, 120, 0.9), rgba(18, 24, 56, 0.92)); flex: none; }
 .desk .ab.big, .desk .ab.fire, .desk .b-boost { width: calc(var(--s) * 60px); height: calc(var(--s) * 60px); margin-top: calc(var(--s) * -8px); }
 .desk .ab.off { opacity: 0.38; filter: saturate(0.3); }
+/* what the hero has not got yet takes a narrow stub, not a full slot (playtest 2, #5) */
+.desk .ab.lock { width: calc(var(--s) * 10px) !important; margin-top: 0 !important; opacity: 0.32; background: rgba(54, 66, 120, 0.6); border-width: 1px; }
+.desk .ab.lock > * { display: none !important; }
 .desk .ab .cd { border-radius: inherit; }
 .desk .ab .key { display: grid; position: absolute; left: 50%; bottom: calc(var(--s) * -9px); transform: translateX(-50%); min-width: calc(var(--s) * 22px); height: calc(var(--s) * 15px); padding: 0 4px; place-items: center; font-size: calc(var(--s) * 9px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
 .desk .ab .bi { inset: 13%; }
@@ -219,6 +222,7 @@
 @keyframes fadein { 0% { opacity: 0; } }
 .dead .t { font-size: calc(var(--s) * 34px); color: #ffd0c8; letter-spacing: 0.05em; }
 .dead .d { font-size: calc(var(--s) * 13px); font-weight: 600; color: #d8dcf0; margin: calc(var(--s) * 6px) 0 calc(var(--s) * 18px); }
+.dead .why { font-size: calc(var(--s) * 16px); font-weight: 800; color: #ffb8a8; margin-top: calc(var(--s) * 6px); }
 .btn { display: inline-block; padding: calc(var(--s) * 11px) calc(var(--s) * 26px); background: linear-gradient(#ffd86a, var(--gold-2)); color: var(--ink); border-radius: 99px; font-size: calc(var(--s) * 15px); border: 2px solid var(--cream); pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .btn.on, .btn:active { transform: scale(0.95); }
 .btn.alt { background: rgba(52, 64, 124, 0.9); color: #fff; border-color: var(--line); }

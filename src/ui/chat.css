@@ -51,6 +51,7 @@
 .desk .chat { height: calc(var(--s) * 236px); border-radius: calc(var(--s) * 12px); background: rgba(14, 18, 42, 0.62); }
 .desk .chat .ch-b { min-height: calc(var(--s) * 30px); font-size: calc(var(--s) * 10.5px); }
 .desk .chat:not(.focus) .ch-q { opacity: 0.75; }
+.desk .chat.fight .ch-q { display: none; }
 .desk .chat.focus { background: rgba(14, 18, 42, 0.9); border-color: var(--gold); }
 .talk .chat, .menu .chat, .cine .chat { display: none !important; }
 .talk .chat-b, .menu .chat-b, .cine .chat-b { display: none; }

@@ -221,6 +221,8 @@ export class Panels {
         this.selItem = it.id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
       });
       t.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.quickEquip(it.id)) { this.selItem = it.id; this.render(); } });
+      // its name under it: no tap to find out what a shell is (playtest 2, #9)
+      h('nm', esc(itemById(it.id)?.name ?? ''), t);
     }
     this.renderCompare(h('cmp card', '', body), this.selItem);
   }
@@ -546,6 +548,41 @@ export class Panels {
     return c;
   }
 
+  /**
+   * The ways on the chart where the fog is off (playtest 2, #6: the blurred terrain hid the stairs): trails
+   * as a pale path, stairs as a path with rungs, ziplines as a fine line with a bead at each end. The
+   * lifts and risers stand where they are on the ground; they are not drawn.
+   */
+  private drawWays(x: CanvasRenderingContext2D, realm: Realm, P: (wx: number, wz: number) => [number, number], k: number): void {
+    const W = this.hud.ways?.ways;
+    if (!W || realm === 'sea') return;
+    const layer = realm === 'deep' ? 'deep' : 'surface', wide = Math.max(1.6, Math.min(4, k * 1.6));
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    for (const w of W.ways) {
+      if (w.kind !== 'trail' && w.kind !== 'stair' && w.kind !== 'zip') continue;
+      if (w.from.layer !== layer || !w.path.some((p) => this.fog.open(realm, p.x, p.z))) continue;
+      const pts = w.path.map((p) => P(p.x, p.z));
+      const line = (width: number, col: string) => { x.lineWidth = width; x.strokeStyle = col; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
+      if (w.kind === 'zip') {
+        x.setLineDash([]); line(1.6, 'rgba(20,24,54,0.85)'); line(0.9, '#f4ecd8');
+        for (const [a, b] of [pts[0], pts[pts.length - 1]]) { x.fillStyle = '#f4ecd8'; x.strokeStyle = '#141a36'; x.lineWidth = 1.5; x.beginPath(); x.arc(a, b, 2.6, 0, 6.283); x.fill(); x.stroke(); }
+        continue;
+      }
+      line(wide + 2.2, 'rgba(20,24,54,0.75)'); line(wide, w.kind === 'stair' ? '#f0d29a' : '#e8dcc0');
+      if (w.kind === 'stair') {
+        // rungs across the flight, one every ~6 px of screen
+        x.strokeStyle = 'rgba(70,44,24,0.95)'; x.lineWidth = 1.2; x.beginPath();
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [a, b] = pts[i], [c, d] = pts[i + 1], len = Math.hypot(c - a, d - b), n = Math.floor(len / 6);
+          if (len < 1e-3) continue;
+          const nx = -(d - b) / len * (wide * 0.9 + 1), ny = (c - a) / len * (wide * 0.9 + 1);
+          for (let j = 1; j <= n; j++) { const t = j / (n + 1), px = a + (c - a) * t, py = b + (d - b) * t; x.moveTo(px - nx, py - ny); x.lineTo(px + nx, py + ny); }
+        }
+        x.stroke();
+      }
+    }
+  }
+
   private drawMap(): void {
     const c = this.mapCanvas, g = this.g;
     if (!c || !c.isConnected) return;
@@ -578,6 +615,7 @@ export class Panels {
     // the fog of discovery
     x.drawImage(this.fogImage(realm), ax, ay, side, side);
     const P = (wx: number, wz: number) => toScreen(v, CW, CH, wx, wz);
+    this.drawWays(x, realm, P, k);
     const lvl = g.progress.sheet.level;
     // places: names and level bands in con colours where found, rumours where not; when they crowd
     // (zoomed out), the more important keep their room: what is found, havens and big isles first,

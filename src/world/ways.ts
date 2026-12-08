@@ -402,9 +402,13 @@ export class WayTracker {
   private wasOn = false;
   private recheck = 0;
 
-  constructor(private readonly ways: Ways) {}
+  constructor(readonly ways: Ways) {}
 
-  update(hero: Vector3, target: Vector3 | null, o: RouteOpts, dt: number): void {
+  /**
+   * `goal`: who or what waits at the target ("Nana Koa"); the last walk is to them, not to the place
+   * the route's graph ends at (playtest 2, #4: "Walk to Driftwood Isle" while Nana stood 14 m off).
+   */
+  update(hero: Vector3, target: Vector3 | null, o: RouteOpts, dt: number, goal?: string | null): void {
     if (!target) { this.legs = null; this.label = null; return; }
     this.recheck -= dt;
     const moved = this.target.x !== this.target.x || this.target.distanceTo(target) > 2;
@@ -426,7 +430,8 @@ export class WayTracker {
       this.routes++;
     }
     leg = this.legs?.[0];
-    this.label = leg ? this.ways.label(leg) : null;
-    this.aim.copy(leg ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? leg.to.pos : leg.from.pos) : target);
+    const last = !!leg && this.legs!.length === 1 && leg.kind === 'walk';
+    this.label = leg ? (last && goal ? `Walk to ${goal}` : this.ways.label(leg)) : null;
+    this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? leg.to.pos : leg.from.pos) : target);
   }
 }

@@ -15,7 +15,7 @@ import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
-import { AFFIX_NAME, buffRow, castOf, dmgScale, kitFor, partyRows, xpLine, type PartyMember } from './frames';
+import { AFFIX_NAME, buffRow, castOf, dmgScale, killLine, kitFor, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
 import { KIT, type KitEntry } from '../game/combat/kit';
 import { drawBoat } from './mapLogic';
@@ -269,19 +269,25 @@ export class Hud {
   }
 
   /** Seat the thumbs for the stance (touch), or fill the action bar (desktop): src/ui/layout.ts. */
+  /** buttons for what the hero has not got yet (a weapon, the boat, the bell) */
+  /** the last blow the hero took: the death screen names it */
+  private lastHit: { foe: string | null; move: string | null; kind: string } | null = null;
+  private locked = new Set<BtnId>();
   private seat(avail: Set<BtnId>, promptUp: boolean): void {
-    const sig = this.form + this.stance + [...avail].join() + promptUp + this.g.actions.skillId + this.g.progress.ranged;
+    const sig = this.form + this.stance + [...avail].join() + promptUp + this.g.actions.skillId + this.g.progress.ranged + [...this.locked].join();
     if (sig === this.seatSig) return;
     this.seatSig = sig;
-    for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off'); }
+    for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off', 'lock'); }
     if (this.form === 'desktop') {
       DESK_BAR.forEach((slot, i) => {
         const id = barPick(slot, this.stance), b = this.btn[id];
         if (!b) return;
         b.el.classList.remove('unseat');
         b.el.style.order = String(i);
-        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = this.roleText(id) ?? slot.name;
+        const lock = this.locked.has(id);
+        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = (this.roleText(id) ?? slot.name) + (lock ? ' (not yet)' : '');
         b.el.classList.toggle('off', !avail.has(id));
+        b.el.classList.toggle('lock', lock);
         b.el.style.width = b.el.style.height = b.el.style.left = b.el.style.right = b.el.style.bottom = '';
       });
       return;
@@ -312,6 +318,11 @@ export class Hud {
     bus.on('player:perfect', () => { const p = g.player.pos; this.num(p.x, p.y + 2.4, p.z, 'Perfect!', 'perfect', 1.1, 1.15); });
     bus.on('boss:intro', (b) => this.bossCard(b.name, b.title, b.secs));
     bus.on('player:damaged', (e) => { if (e.dir) { const q = g.player.pos; this.hurtAt.set(q.x - e.dir.x * 3, q.y + 1, q.z - e.dir.z * 3); this.hurtT = 1; } });
+    bus.on('player:damaged', (e) => {
+      // the blow that fells the hero is named on the death screen
+      const f = e.fromId === null ? null : g.combat.enemies.find((x) => x.id === e.fromId) ?? null;
+      this.lastHit = { foe: f ? f.name : null, move: f && f.atk ? f.atk.id : null, kind: e.kind };
+    });
     bus.on('player:damaged', (e) => { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '-' + Math.round(e.amount), 'hurt', 0.9); this.vgK = Math.min(1, this.vgK + 0.45 + e.amount / g.progress.sheet.maxHp); });
     bus.on('player:heal', (e) => { if (e.amount >= 4) { const p = g.player.pos; this.num(p.x, p.y + 2, p.z, '+' + Math.round(e.amount), 'heal', 0.9); } });
     bus.on('player:xp', () => { this.tXp = 0; });
@@ -767,6 +778,14 @@ export class Hud {
     if (st !== 'sail' && st !== 'ride' && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
     if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (pl.mode === 'swim' ? P.has('mantaWhistle') : P.has('boat'))) av.add('whistle');
     if (g.traversal.canBell) av.add('dive');
+    // what the hero has not got yet: on the desktop bar these shrink to a stub (playtest 2, #5)
+    const lk = new Set<BtnId>();
+    if (!P.ranged && !P.ownedWeapons('ranged').length) lk.add('ranged');
+    if (!P.ownedWeapons('ranged').includes('flintlock')) lk.add('barrel');
+    if (P.ownedWeapons('melee').length < 2 && P.ownedWeapons('ranged').length < 2) lk.add('swap');
+    if (!P.has('boat') && !P.has('mantaWhistle')) lk.add('whistle');
+    if (!P.has('divingBell')) lk.add('dive');
+    this.locked = lk;
     this.seat(av, !!pr && this.form !== 'desktop');
     if (A.aimMode) {
       const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
@@ -792,7 +811,8 @@ export class Hud {
     // ---- death
     if (sys.dead && !this.dead && sys.deathT > 0.9) {
       const fin = g.quests.questState('mq13_crown'), rematch = fin.state === 'active' && fin.step === 3;
-      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div><div class="d sh">${rematch ? 'The tide sets you down at the edge of the Throne.' : 'The tide carries you back to camp.'}</div><div class="btn">${rematch ? 'Face it again' : 'Get back up'}</div></div>`, this.root); this.dead.dataset.ui = '';
+      const lh = this.lastHit, why = lh ? `<div class="why sh">${esc(killLine(lh.foe, lh.move, lh.kind))}</div>` : '';
+      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div>${why}<div class="d sh">${rematch ? 'The tide sets you down at the edge of the Throne.' : 'The tide carries you back to camp.'}</div><div class="btn">${rematch ? 'Face it again' : 'Get back up'}</div></div>`, this.root); this.dead.dataset.ui = '';
       onTap(this.dead.querySelector('.btn') as HTMLElement, () => this.sys.respawn());
       g.input.releasePointer();
     } else if (!sys.dead && this.dead) { this.dead.remove(); this.dead = null; }
@@ -853,7 +873,7 @@ export class Hud {
       this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights)));
     }
     const sys = this.sys;
-    this.ways.update(g.player.pos, m ? this.wayTo.set(m.x, m.y, m.z) : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt);
+    this.ways.update(g.player.pos, m ? this.wayTo.set(m.x, m.y, m.z) : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
   }
 
   private marker(q: QuestView | null): void {
@@ -901,7 +921,7 @@ export class Hud {
 }
 
 /** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */
-export function questMarker(g: Game, q: { id: string; marker?: { x: number; y: number; z: number } | null } | null | undefined): { x: number; y: number; z: number } | null {
+export function questMarker(g: Game, q: { id: string; marker?: { x: number; y: number; z: number; label?: string } | null } | null | undefined): { x: number; y: number; z: number; label?: string } | null {
   if (!q) return null;
   if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
   return q.marker ?? null;

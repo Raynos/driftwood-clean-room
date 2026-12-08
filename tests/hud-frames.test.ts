@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KIT } from '../src/game/combat/kit';
 import { kitFor, kitRows } from '../src/ui/frames';
-import { attackName, buffRow, castOf, escTop, partyRows, shortTime, xpLine, type EscFacts } from '../src/ui/frames';
+import { attackName, buffRow, castOf, escTop, killLine, partyRows, shortTime, xpLine, type EscFacts } from '../src/ui/frames';
 
 describe('the MMO frames', () => {
   it('a foe winding up a blow fills the cast bar to the moment it lands, named', () => {
@@ -13,6 +13,13 @@ describe('the MMO frames', () => {
     expect(castOf({ ai: 'windup', atk: { id: 'slam', windup: 0.8 }, atkT: 0.7 })!.danger).toBe(true);
     expect(castOf({ ai: 'windup', atk: { id: 'slam', windup: 0.8 }, atkT: 5 })!.k).toBe(1);
     expect(attackName('tailSweep')).toBe('Tail Sweep');
+  });
+
+  it('the death screen names the blow: the foe and its move, else what the world did (playtest 2, #8)', () => {
+    expect(killLine('Rainbow Jelly', 'belly_flop', 'blunt')).toBe("Rainbow Jelly's Belly Flop took you down.");
+    expect(killLine('Sand Scuttler', null, 'slash')).toBe('Sand Scuttler took you down.');
+    expect(killLine(null, null, 'fall')).toBe('A long fall took you down.');
+    expect(killLine(null, null, 'blunt')).toBe('Something took you down.');
   });
 
   it('the buff row: timed boons soonest-ending first, then harms, then the hero\'s states', () => {

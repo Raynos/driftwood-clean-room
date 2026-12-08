@@ -107,7 +107,8 @@
 .touch.port .doll .tile { width: calc(var(--s) * 46px); height: calc(var(--s) * 46px); }
 .bagc { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .bagc .sub { margin-top: 0; }
-.bagc .grid { grid-template-columns: repeat(auto-fill, calc(var(--s) * 54px)); justify-content: start; }
+.bagc .grid { grid-template-columns: repeat(auto-fill, calc(var(--s) * 54px)); justify-content: start; row-gap: calc(var(--s) * 30px); column-gap: calc(var(--s) * 12px); padding-bottom: calc(var(--s) * 26px); }
+.bagc .tile .nm { position: absolute; top: calc(100% + var(--s) * 3px); left: calc(var(--s) * -6px); right: calc(var(--s) * -6px); font-size: calc(var(--s) * 9.5px); font-weight: 700; line-height: 1.1; text-align: center; color: #e8ecff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; pointer-events: none; }
 .cmp { display: flex; flex-direction: column; gap: calc(var(--s) * 6px); min-height: 0; overflow-y: auto; }
 .cmp .one { display: flex; gap: calc(var(--s) * 10px); align-items: center; }
 .cmp .nm { font-size: calc(var(--s) * 14px); color: var(--cream); line-height: 1.15; }

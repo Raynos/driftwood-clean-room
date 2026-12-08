@@ -42,6 +42,7 @@ export class ChatDock {
   private dragY = NaN;
   /** the player put the desktop dock away (the icon brings it back) */
   private putAway = false;
+  private fightT = 0;
 
   constructor(private host: ChatHost, private dir: Director) {
     const ui = host.ui;
@@ -144,6 +145,9 @@ export class ChatDock {
     const show = this.open && !hidden;
     this.el.classList.toggle('on', show);
     this.el.classList.toggle('focus', show && desk && this.focused);
+    // the desktop dock folds its replies away in a fight (and 3 s after), unless it has the keys (playtest 2, #7)
+    this.fightT = this.host.fighting() ? 3 : Math.max(0, this.fightT - dt);
+    this.el.classList.toggle('fight', desk && this.fightT > 0 && !this.focused);
     this.host.ui.classList.toggle('chatting', show && !desk);
     if (show && this.tab === 0) this.dir.markRead();
     const n = this.dir.unread;

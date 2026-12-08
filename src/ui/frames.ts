@@ -15,6 +15,19 @@ export function attackName(id: string): string {
   const words = id.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().split(/\s+/);
   return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
+/**
+ * What the death screen says felled the hero (playtest 2, #9): the foe and its move, else what the
+ * world did. `kind` is the blow's DamageKind.
+ */
+export function killLine(foe: string | null, move: string | null, kind: string): string {
+  if (foe) return move ? `${foe}'s ${attackName(move)} took you down.` : `${foe} took you down.`;
+  const by: Record<string, string> = {
+    fall: 'A long fall took you down.', drown: 'The sea took your last breath.', fire: 'The fire took you down.',
+    crush: 'You were crushed.', poison: 'The poison took you down.', shock: 'A shock took you down.', water: 'The surf took you down.',
+  };
+  return by[kind] ?? 'Something took you down.';
+}
+
 /** While a foe winds up a blow, the bar fills to the moment it lands; otherwise there is no bar. */
 export function castOf(e: CastFacts): Cast | null {
   if (e.ai !== 'windup' || !e.atk || e.atk.windup <= 0) return null;
