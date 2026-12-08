@@ -108,15 +108,19 @@ whole. The grade, exposure, toe and fog are not this lane's to move
 
 | §     | API                         | Starting values              |
 |-------|-----------------------------|------------------------------|
-| 10.12 | `DepthTexture` on the scene | 5 depth reads in the final   |
-|       | target; second difference   | pass, no draw, no normals;   |
-|       | of w = near/z, nearer side  | silhouette .02-.045, fold    |
-|       | only; ink after the grade,  | .003-.008 where the slope    |
-|       | before the vignette         | turns over half, to 60-160 m |
-| 10.12 | width in css px by depth    | 2.6 px at 4 m to 1.3 at 50 m;|
-|       | x pixel ratio; ink is the   | min(.05 .03 .045 + .10c,     |
-|       | colour beneath, darkened    | .32c) at .95; pressure +-.2  |
-| 10.12 | fade by distance and haze   | 110-340 m (the Deep 45-150), |
+| 10.12 | `DepthTexture` on the scene | 5 depth reads (desktop 9) in |
+|       | target; second difference   | the final pass, no draw, no  |
+|       | of w = near/z, nearer side  | normals. Outline: far side   |
+|       | only; ink after the grade,  | .03-.09 of the depth behind. |
+|       | before the vignette         | Inner line: .012-.03, or a   |
+|       |                             | fold .003-.008 where the     |
+|       |                             | slope turns over half        |
+| 10.12 | width by depth, in pixels   | 3 at 4 m to 2 past 30 m; the |
+|       | of a canvas 900 high; ink   | inner line half that on the  |
+|       | near black, tinted by the   | desktop; min(.02 .012 .018 + |
+|       | colour beneath              | .07c, .3c); outline at .96,  |
+|       |                             | inner at .5; pressure +-.12  |
+| 10.12 | fade by distance and haze   | 110-340 m (the Deep 70-200), |
 |       |                             | x exp(-2.5 dens z^2/(z+160)) |
 | 10.12 | the veil is scene alpha:    | 0 = emitter (the bloom mark),|
 |       | `veilBlend()` makes blended | 1 = line, over 1 = veiled;   |

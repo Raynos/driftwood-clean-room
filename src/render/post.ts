@@ -197,7 +197,7 @@ export class Post {
     u.uBloom.value = fx.bloom; u.uExposure.value = fx.exposure; u.uSat.value = fx.saturation; u.uVig.value = fx.vignette;
     u.uUnder.value = fx.underwater; u.uHurt.value = fx.hurt; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uDanger.value = fx.danger; u.uTime.value = fx.time;
     u.uAspect.value = this.sceneRT.width / this.sceneRT.height;
-    if (INK && camera instanceof THREE.PerspectiveCamera) inkUpdate(u, camera, this.sceneRT, r.getPixelRatio(), U.uFogDensity.value, fx.deep);
+    if (INK && camera instanceof THREE.PerspectiveCamera) inkUpdate(u, camera, this.sceneRT, U.uFogDensity.value, fx.deep);
     if (LOOK_NEW) {
       // the toe's colour and height, eased by night and by the Dry Deep (bible §10.3's table)
       const n = fx.night, d = fx.deep, L = u.uLift.value as THREE.Vector4;
