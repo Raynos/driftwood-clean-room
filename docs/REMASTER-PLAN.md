@@ -6,6 +6,30 @@
 > `docs/HOW-TO-GRAPHICS-BIBLE.md` (§ numbers below) and this room's
 > `docs/REMASTER.md`; the look is declared atop `docs/LOOK.md`.
 
+## Where it stands (updated by the lead each round)
+
+As of 2026-12-07, 23:20. Detail in the Log at the end.
+
+| Phase                   | State        | Owner  | Next                    |
+|-------------------------|--------------|--------|-------------------------|
+| 0 Harness, baseline     | done         | H      | storyrun (moved to P)   |
+| 1 Front door, fix-first | done         | U F C  | -                       |
+| 2 A world that lives    | done         | L      | -                       |
+| 3 HUD and menus         | done         | U2     | polish from playtest 2  |
+| 4 Look (world)          | areas 1-4    | V      | 5-9; critic r2: 2 sev 3 |
+| 4b Asset remaster       | people v2    | A      | faces, hands; creatures |
+| 5 Bodies and motion     | started      | C, A   | landing, lean, rides    |
+| 5b Combat and fun       | round 2      | F2     | foe tricks, movesets    |
+| 6 Camera                | done, 1 open | C      | cliff square on         |
+| 7 Proof                 | started      | P, lead| storyrun; playtest 2    |
+| Perf (Dry Deep)         | done         | Codex  | re-check after look     |
+| Music by place (M10)    | done         | P      | -                       |
+
+Proof still owed: an unforged run to the ending card on phone and
+desktop, blind critic passes (two rounds, no severity 3), playtest 2
+(phone and desktop), the item check, the media re-shoot, and a blind
+56-row pre-review.
+
 ## The bar
 
 Driftwood scored 5.80 at round 1 (G 6.67, W 6.25, M 5.42, A 6.25,
