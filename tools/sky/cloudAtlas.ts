@@ -31,8 +31,6 @@ export const SPREAD = 0.06;
 const COARSE = 0.5;
 /** how far a hollow between lobes tips the normal down */
 const HOLLOW = 0.5;
-/** under the base every lobe is pressed this flat: the floor is a row of shallow scallops, not a ruled line */
-const SQUASH = 0.5;
 
 const SHAPES: Shape[] = [
   // four big heaps
@@ -50,53 +48,56 @@ const SHAPES: Shape[] = [
   { kind: 'puff', seed: 97, px: 768, py: 864, pw: 256, ph: 160, span: 2.2, humps: [[0.1, 1, 0.3, 1]] },
 ];
 
-/** a heap in its own units: the base at y = 0, the biggest core lobe about 1 in radius */
+/** a heap in its own units: the underside about y = 0, the biggest billow about 1 in radius */
 function heap(s: Shape): Lobe[] {
   const r = rng(s.seed);
   const out: Lobe[] = [];
   const sprout = (p: Lobe, depth: number): void => {
-    // the big lobes' faces are covered: a jittered grid of smaller ones over the half that faces the eye, mostly its
-    // upper part, some standing on the face and some on the outline; the small ones scatter
-    const g = depth === 1 ? 3 : depth === 2 ? 2 : 0, k = g ? g * g + Math.floor(r() * 2) : 1 + Math.floor(r() * 2);
+    // a billow carries smaller ones on the half that faces the eye, mostly its upper part: some stand on its face and
+    // some on its outline, of uneven size, so the edge is a run of big and small rounds and never a stair of equal ones
+    const g = depth === 1 ? [3, 3] : depth === 2 ? [2, 2] : [0, 0], k = g[0] ? g[0] * g[1] + Math.floor(r() * 2) : 1 + Math.floor(r() * 2);
     for (let i = 0; i < k; i++) {
       let ux: number, uy: number;
-      if (i < g * g) { ux = ((i % g + r()) / g - 0.5) * 1.9; uy = -0.55 + (Math.floor(i / g) + r()) / g * 1.6; }
-      else { ux = (r() - 0.5) * 1.9; uy = -0.25 + r() * 1.3; }
+      if (i < g[0] * g[1]) { ux = ((i % g[0] + r()) / g[0] - 0.5) * 1.9; uy = -0.3 + (Math.floor(i / g[0]) + r()) / g[1] * 1.3; }
+      else { ux = (r() - 0.5) * 1.9; uy = -0.1 + r() * 1.1; }
       const q = Math.hypot(ux, uy), uz = q < 1 ? Math.sqrt(1 - q * q) : 0;
       if (q > 1) { ux /= q; uy /= q; }
-      const cr = p.r * (0.4 + r() * 0.2), d = p.r * (0.72 + r() * 0.16);
+      const cr = p.r * (0.36 + r() * 0.26), d = p.r * (0.72 + r() * 0.18);
       const c: Lobe = { x: p.x + ux * d, y: p.y + uy * d, z: p.z + uz * d, r: cr, depth };
-      if (c.y - c.r * 0.2 < 0) continue;
       out.push(c);
       if (depth < 3) sprout(c, depth + 1);
     }
   };
   const env = (t: number): number => { let e = 0.3; for (const [at, h, w] of s.humps) e = Math.max(e, h * Math.exp(-(((t - at) / w) ** 2))); return e; };
+  // the underside wanders: it is no ruled line
+  const p1 = r() * 6.28, p2 = r() * 6.28;
+  const floor = (x: number): number => 0.1 * Math.sin(x * 1.1 + p1) + 0.06 * Math.sin(x * 2.7 + p2);
   const core = (x: number, y: number, rad: number): Lobe => {
     const c: Lobe = { x, y, z: (r() - 0.5) * 0.3, r: rad, depth: 0 };
     out.push(c);
     sprout(c, 1);
     return c;
   };
+  // the billows: a row of big rounds resting on the underside, each whole, its belly hanging a little below
   for (let x = -s.span / 2; x <= s.span / 2;) {
-    const rad = env(x / s.span) * (0.85 + r() * 0.3);
-    core(x, rad * (0.38 + r() * 0.24), rad);
-    x += rad * (0.8 + r() * 0.35);
+    const rad = env(x / s.span) * (0.8 + r() * 0.35);
+    core(x, floor(x) + rad * (0.72 + r() * 0.2), rad);
+    x += rad * (0.85 + r() * 0.4);
   }
-  // feet: small lobes stand along the base in front of the big ones, so the shaded floor is a row of puffs, not a slab
-  for (let x = -s.span / 2; x <= s.span / 2;) {
-    const e = env(x / s.span), rad = (0.16 + r() * 0.2) * (0.5 + 0.5 * e);
-    const c: Lobe = { x, y: rad * (0.35 + r() * 0.5), z: e * (0.55 + r() * 0.4), r: rad, depth: 2 };
+  // the puffs along the base: smaller rounds in front of the billows, overlapping, each with its own round underside
+  for (let x = -s.span / 2 - 0.1; x <= s.span / 2 + 0.1;) {
+    const e = env(x / s.span), rad = (0.2 + r() * 0.3) * (0.45 + 0.55 * e);
+    const c: Lobe = { x, y: floor(x) + rad * (0.55 + r() * 0.5), z: e * (0.5 + r() * 0.5), r: rad, depth: 1 };
     out.push(c);
-    sprout(c, 3);
-    x += rad * (1.1 + r() * 1.3);
+    sprout(c, 2);
+    x += rad * (0.9 + r() * 0.9);
   }
-  // the humps pile up: each floor a smaller lobe on the last one's crown, leaning a little
+  // the humps pile up: each floor a smaller billow on the last one's shoulder, leaning, so a hump is a dome and no tower
   for (const [at, h, , floors] of s.humps) {
-    let p = { x: at * s.span, y: h * 0.5, r: h };
+    let p = { x: at * s.span, y: floor(at * s.span) + h * 0.8, r: h };
     for (let f = 0; f < floors; f++) {
-      const rad = p.r * (0.7 + r() * 0.12);
-      p = core(p.x + (r() - 0.5) * p.r * 0.7, p.y + p.r * (0.62 + r() * 0.2), rad);
+      const rad = p.r * (0.68 + r() * 0.16);
+      p = core(p.x + (r() - 0.5) * p.r * 0.9, p.y + p.r * (0.55 + r() * 0.22), rad);
     }
   }
   return out;
@@ -113,11 +114,11 @@ export function makeCloudAtlas(scale = 1): CloudAtlas {
     const cw = Math.round(s.pw * scale), ch = Math.round(s.ph * scale), cx0 = Math.round(s.px * scale), cy0 = Math.round(s.py * scale);
     const lobes = heap(s);
     // fit the heap to its cell: a margin for the outline's field all round, the base low in the cell
-    let x0 = Infinity, x1 = -Infinity, top = 0;
-    for (const l of lobes) { x0 = Math.min(x0, l.x - l.r); x1 = Math.max(x1, l.x + l.r); top = Math.max(top, l.y + l.r); }
+    let x0 = Infinity, x1 = -Infinity, top = -Infinity, bot = Infinity;
+    for (const l of lobes) { x0 = Math.min(x0, l.x - l.r); x1 = Math.max(x1, l.x + l.r); top = Math.max(top, l.y + l.r); bot = Math.min(bot, l.y - l.r); }
     const spreadPx = SPREAD * Math.min(ch, 256 * scale), m = spreadPx * 1.15;
-    const k = Math.min((cw - 2 * m) / (x1 - x0), (ch - 2 * m) / (top + 0.18)); // texels per unit
-    const ox = cw / 2 - ((x0 + x1) / 2) * k, oy = m + 0.18 * k;                // texel of the heap's (0, base)
+    const k = Math.min((cw - 2 * m) / (x1 - x0), (ch - 2 * m) / (top - bot)); // texels per unit
+    const ox = cw / 2 - ((x0 + x1) / 2) * k, oy = m - bot * k;                         // texel of the heap's (0, 0)
     const N = cw * ch, sdf = new Float32Array(N).fill(-1e9);
     // two soft z-buffers: every lobe, and the big ones alone (the heap's own turn)
     const zb = [new Float32Array(N).fill(-1e9), new Float32Array(N).fill(-1e9)];
@@ -129,14 +130,12 @@ export function makeCloudAtlas(scale = 1): CloudAtlas {
       const ay = Math.max(0, Math.floor(py - pr)), by = Math.min(ch - 1, Math.ceil(py + pr));
       const r2 = l.r * l.r, fields = l.depth <= 1 ? 2 : 1;
       for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
-        // under the base the lobe is pressed flat
-        const yy = (y + 0.5 - oy) / k, under = yy < 0;
-        const dx = (x + 0.5 - px) / k, dy = (under ? yy / SQUASH : yy) - l.y, d2 = dx * dx + dy * dy, i = y * cw + x;
+        const dx = (x + 0.5 - px) / k, dy = (y + 0.5 - py) / k, d2 = dx * dx + dy * dy, i = y * cw + x;
         // inside, the lobe is a ball; outside, its edge's own normal carries on, so the cut edge is lit like the rim
         const inside = d2 < r2, d = Math.sqrt(d2), zs = inside ? l.z + Math.sqrt(r2 - d2) : l.z - (d - l.r) * 3 - 0.2;
-        const sd = (l.r - d) * (under ? 0.45 : 1);
+        const sd = l.r - d;
         if (sd > sdf[i]) sdf[i] = sd;
-        let nx = dx, ny = under ? dy / SQUASH : dy;
+        let nx = dx, ny = dy;
         const nq = 1 / Math.max(inside ? Math.hypot(nx, ny, Math.sqrt(r2 - d2)) : Math.hypot(nx, ny), 1e-5);
         nx *= nq; ny *= nq;
         for (let f = 0; f < fields; f++) {

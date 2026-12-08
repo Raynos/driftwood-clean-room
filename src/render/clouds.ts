@@ -68,7 +68,8 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
   // a mirrored cloud's painted normals turn with it
   const flip = new Float32Array(n * 4);
   // (and a storm's own cloud is marked by a doubled sign)
-  spots.forEach((s, i) => flip.fill((s.flip ? -1 : 1) * (s.storm ? 2 : 1), i * 4, i * 4 + 4));
+  // (and the low sun's own by a tripled one)
+  spots.forEach((s, i) => flip.fill((s.flip ? -1 : 1) * (s.sun ? 3 : s.storm ? 2 : 1), i * 4, i * 4 + 4));
   g.setAttribute('aFlip', new THREE.BufferAttribute(flip, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), DOME * 2);
@@ -78,7 +79,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
     depthWrite: false,
     vertexShader: /* glsl */ `
       attribute vec4 aQuad; attribute float aFlip;
-      uniform vec3 uSunDir; uniform float uTime, uFogDensity;
+      uniform vec3 uSunDir; uniform float uTime, uFogDensity, uSkyNight;
       varying vec2 vUv; varying vec3 vSun; varying vec4 vP; varying vec3 vDir;
       void main() {
         vUv = uv;
@@ -86,11 +87,16 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         float th = -uTime * 0.0009 * (1.0 - aQuad.w);
         vec3 c = vec3(position.x * cos(th) - position.z * sin(th), position.y, position.x * sin(th) + position.z * cos(th));
         c = normalize(mat3(modelMatrix) * c);
+        // the low sun's banks keep their bearing from the sun, and sink under the horizon as it climbs or the night comes
+        float bySun = step(2.5, abs(aFlip));
+        vec2 sb = normalize(uSunDir.xz + vec2(1e-4, 0.0));
+        c = mix(c, vec3(position.x * sb.x - position.z * sb.y, position.y, position.x * sb.y + position.z * sb.x), bySun);
+        float sunk = bySun * (1.0 - (1.0 - smoothstep(0.22, 0.45, uSunDir.y)) * (1.0 - smoothstep(0.25, 0.8, uSkyNight)));
         // the far ranks stand on the sea's far edge, which sinks as the lens climbs (the sea's apron ends 7000 m out,
         // seaSurface.ts FAR, or at the far plane): without this the banks float over a pale strip from a high lens
         vec2 toEdge = (7000.0 - sign(c.xz) * cameraPosition.xz) / max(abs(c.xz), vec2(1e-3));
         float dip = max(cameraPosition.y, 0.0) / min(min(toEdge.x, toEdge.y), 9500.0);
-        c = normalize(c - vec3(0.0, dip * smoothstep(0.3, 0.7, aQuad.w), 0.0));
+        c = normalize(c - vec3(0.0, dip * smoothstep(0.3, 0.7, aQuad.w) + sunk * 0.7, 0.0));
         vec3 r = normalize(cross(c, vec3(0.0, 1.0, 0.0))), up = cross(r, c);
         // flat on the dome and upright: the base runs level along the horizon
         vec3 d = normalize(c + r * aQuad.x + up * aQuad.y);
@@ -98,10 +104,10 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         // the light in the cloud's own frame: right, up, toward the eye
         vSun = vec3(dot(uSunDir, r) * sign(aFlip), dot(uSunDir, up), -dot(uSunDir, c));
         // a storm thickens the air: its shelf of cloud comes in with it, and is not drawn at all in fair weather
-        float stormOnly = step(1.5, abs(aFlip)), storm = smoothstep(0.00158, 0.00186, uFogDensity);
+        float stormOnly = step(1.5, abs(aFlip)) * (1.0 - bySun), storm = smoothstep(0.00158, 0.00186, uFogDensity);
         vP = vec4(aQuad.zw, mix(1.0, storm, stormOnly), stormOnly);
         // on the dome: it follows the lens, so it never draws near
-        gl_Position = stormOnly * (1.0 - storm) > 0.98 ? vec4(0.0, 0.0, -2.0, 1.0) : projectionMatrix * viewMatrix * vec4(cameraPosition + d * ${DOME.toFixed(1)}, 1.0);
+        gl_Position = stormOnly * (1.0 - storm) + sunk > 0.98 ? vec4(0.0, 0.0, -2.0, 1.0) : projectionMatrix * viewMatrix * vec4(cameraPosition + d * ${DOME.toFixed(1)}, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vUv; varying vec3 vSun; varying vec4 vP; varying vec3 vDir;
@@ -114,7 +120,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         float vH = vP.x, far = vP.y;
         // the outline: crisp to a pixel at any size on the crown, a little soft along the base
         float w = max(fwidth(t.b) * 0.8, 0.004), soft = 1.0 - smoothstep(0.02, 0.2, vH);
-        float a = smoothstep(0.5 - w * (1.0 + 5.0 * soft), 0.5 + w, t.b) * vP.z;
+        float a = smoothstep(0.5 - w * (1.0 + 1.5 * soft), 0.5 + w, t.b) * vP.z;
         if (a < 0.004) discard;
         vec3 N = vec3(t.rg * 2.0 - 1.0, 0.0);
         N.z = sqrt(max(1.0 - dot(N.xy, N.xy), 0.0));
@@ -136,7 +142,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         vec3 col = mix(shadeC, mix(shadeC, litC, 0.55), mid);
         col = mix(col, litC, top);
         // bases share one floor and read a step darker
-        col = mix(col, uCloudShade * 0.9, (1.0 - smoothstep(0.0, 0.22, vH)) * (1.0 - top) * 0.6);
+        col = mix(col, uCloudShade * 0.9, smoothstep(-0.2, -0.6, N.y) * (1.0 - smoothstep(0.12, 0.5, vH)) * (1.0 - top) * 0.6);
         // the sun behind a cloud lines its edge (§3.3: thin cloud toward the sun is the bright part)
         // a hard line at the rim and a glow that reaches a little way in
         float back = backK, day = 1.0 - uSkyNight * 0.6;
