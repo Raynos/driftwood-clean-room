@@ -692,7 +692,10 @@ export class Scatter {
           L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
           const gp = LOOK_NEW && rule.layer === 'lower' ? GLOW_POOL[rule.type] : undefined;
           if (gp) this.lights.push({ x, y: y + Math.min(gp[1] * s, 4), z, color: col.getHex(), r: gp[0] * (0.75 + 0.25 * Math.min(s, 3)), flicker: false });
-          if (td.collide && s * td.collide[0] > 0.18) this.colliders.push({ x, y, z, r: td.collide[0] * s, h: td.collide[1] * s * sy });
+          // On the Dry Deep's floor a rock that stands under about chest height is walked through: a knee-high collider
+          // stopped a walk with nothing to show why (lane C's snag hunt). A rock taller than that reads as a wall and is one.
+          const low = rule.layer === 'lower' && rule.type === 'rock' && td.collide !== undefined && td.collide[1] * s * sy < 1.5;
+          if (td.collide && !low && s * td.collide[0] > 0.18) this.colliders.push({ x, y, z, r: td.collide[0] * s, h: td.collide[1] * s * sy });
           if (LOOK_NEW && rule.layer !== 'root') {
             if (td.foot) {
               const fr = td.foot[0] * s;
