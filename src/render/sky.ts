@@ -176,7 +176,10 @@ export class Sky {
                 // the folds go under a pixel deep long before the haze: they hand over to a net three times
                 // their size, which lies as long thin streaks
                 float fine = 1.0 - smoothstep(330.0, 620.0, vd);
-                float nM = vaultNet(hp.yx * 0.17 - 1.7, uSeaTime * 0.5) * fine;
+                // (the same fold as water.ts draws on the ceiling's mesh: 28 m across, bent by the same slow noise)
+                vec2 vw = texture2D(uNoiseTex, hp * 0.0041 + vec2(uSeaTime * 0.0016, 0.0)).rg - 0.5;
+                vec2 vq = hp + vw * 24.0;
+                float nM = vaultNet(vec2(dot(vq, vec2(0.89, 0.45)), dot(vq, vec2(0.45, -0.89)) * 0.5) * 0.135 - 1.7, uSeaTime * 0.42) * fine;
                 float nB = vaultNet(hp * 0.055 + 3.1, uSeaTime * 0.3);
                 float vk = smoothstep(0.03, 0.12, d.y) * uDeepK * (1.0 - uSkyNight * 0.8);
                 col *= 1.0 + (0.42 * smoothstep(0.25, 0.85, pow(nM, 0.3)) - 0.2 * fine + 0.2 * smoothstep(0.2, 0.8, pow(nB, 0.3)) - 0.08) * mix(1.0, 0.35, rec) * vk;

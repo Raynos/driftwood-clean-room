@@ -194,26 +194,34 @@ export const DEEP_CAUSTIC = lk(/* glsl */ `
   }
   #endif`);
 /** Critic r6 F1: what hangs over the Deep (the islands' roots) was a flat navy cutout against the ceiling. A
- *  root has form: it is wound of thick strands, two sets that cross as they wind down and round the mass, each
- *  in three flat values: a lit crown (the light that comes up off the floor), its body, and the dark crevice
- *  where two strands meet; moss in broad patches on the crowns; and the bright ceiling behind lines the
+ *  root has form: it is wound of thick strands, two sets that coil and cross as they wind down and round the
+ *  mass, each a round strand with a lit flank, a shaded flank and the dark crevice where strands meet; moss
+ *  in broad patches on the lit flanks; and the bright ceiling behind lines the
  *  silhouette. Roots only: terrainMesh.ts marks them in `aRock` (magenta, no stone share). No draw. */
 export const DEEP_UNDER = lk(/* glsl */ `
   #if defined(TOON_GROUND) && !defined(TOON_NO_WATER)
   if (deepAir > 0.5 && vRock.r > 0.9 && vRock.b > 0.9 && vRock.g < 0.1) {
-    vec2 uNs = texture2D(uNoiseTex, vWPos.xz * 0.011 + vWPos.y * 0.009).rg;
-    // the strands bend together in long arcs (one slow swing), and each wanders a little on its own
-    float uSw = sin(dot(vWPos.xz, vec2(0.023, -0.017)) + vWPos.y * 0.02) * 2.6;
-    float uS1 = sin(vWPos.y * 0.8 + dot(vWPos.xz, vec2(0.36, 0.16)) + uSw + uNs.r * 1.8);
-    float uS2 = sin(vWPos.y * 0.62 + dot(vWPos.xz, vec2(0.19, 0.33)) - uSw * 0.7 + uNs.g * 1.8 + 1.3);
-    float uBr = max(uS1, uS2 * 0.94);
-    float uE = clamp(fwidth(uBr) * 1.2, 0.02, 0.2);
-    float uCrown = smoothstep(0.5 - uE, 0.5 + uE, uBr), uTop = smoothstep(0.86 - uE, 0.86 + uE, uBr);
-    float uCrev = 1.0 - smoothstep(-0.42 - uE, -0.42 + uE, uBr);
+    // (gap list r2: "wrap the overhangs in thick interwoven root ridges".) Two layers of strands. The upper
+    // ones are thick, half the surface, and one broad slow noise turns them through whole coils, so they wind
+    // instead of lying as ruled bands; each is round: a body, a lit crown along its middle, a pale line on the
+    // shoulder the light catches, fibres along its length. In the gaps between them the lower strands cross
+    // the other way, darker, and where neither lies the crevice is near black.
+    vec2 uW = texture2D(uNoiseTex, vWPos.xz * 0.0036 + 0.21).rg - 0.5;
+    vec2 uNs = texture2D(uNoiseTex, vWPos.xz * 0.021 + vWPos.y * 0.008 + 0.6).gb - 0.5;
+    float uA = dot(vWPos.xz, vec2(0.5, 0.24)) + vWPos.y * 0.5 + uW.x * 17.0 + uNs.x * 0.7;
+    float uB = dot(vWPos.xz, vec2(-0.26, 0.56)) + vWPos.y * 0.6 + uW.y * 11.0 + uNs.y * 0.9 + 1.3;
+    float uS1 = sin(uA), uS2 = sin(uB);
+    float uE = clamp(fwidth(uS1) * 1.2, 0.02, 0.25), uE2 = clamp(fwidth(uS2) * 1.2, 0.02, 0.25);
+    float uUp = smoothstep(-0.05 - uE, -0.05 + uE, uS1);
+    float uCrown = smoothstep(0.62 - uE, 0.62 + uE, uS1);
+    float uLow = smoothstep(0.0 - uE2, 0.0 + uE2, uS2) * (1.0 - uUp);
+    float uEdge = uUp * (1.0 - smoothstep(0.1, 0.3, uS1)) * step(0.0, cos(uA));
+    float uFib = smoothstep(0.7, 0.95, sin(mix(uB, uA, uUp) * 6.0 + uNs.x * 5.0)) * max(uUp, uLow);
     float uMoss = smoothstep(0.55, 0.62, texture2D(uNoiseTex, vWPos.xz * 0.017 + 0.4).b) * uCrown;
     vec3 uAlb = mix(diffuseColor.rgb, vec3(0.2, 0.5, 0.46), uMoss * 0.45);
-    tCol *= 1.0 - 0.6 * uCrev;
-    tCol += (uAlb * 0.7 + 0.06) * vec3(0.5, 0.74, 1.0) * (uCrown * 0.6 + uTop * 0.42) * (1.0 - uNight * 0.5);
+    // a root is blue-violet wood, whatever the ground above it is
+    tCol *= vec3(0.62, 0.66, 1.2) * mix(0.2 + 0.3 * uLow, 0.92, uUp) * (1.0 - 0.2 * uFib);
+    tCol += ((uAlb * 0.7 + 0.06) * vec3(0.56, 0.7, 1.0) * (uUp * 0.3 + uCrown * 0.8) + vec3(0.36, 0.5, 0.9) * uEdge * 0.2) * (1.0 - uNight * 0.5);
     float uFr = 1.0 - max(dot(tNw, tV), 0.0);
     tCol += vec3(0.24, 0.8, 0.9) * (smoothstep(0.62, 0.8, uFr) * 0.34 + pow(uFr, 3.0) * 0.2) * (1.0 - uNight * 0.6);
   }
