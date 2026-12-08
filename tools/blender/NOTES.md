@@ -118,6 +118,7 @@ Lane KF's additions (2026-12-07):
 - `gull-hull` (port.py) planks the Gull with the Marigold's helpers: `mg_at()` reads the stations on top
   of `_ST`, and `gull_hull` lays `GL` (24 x 7 m) there while it builds. ship.ts's `skin: false` leaves out
   the code planking, rail cap and transom; walls, decks, guns and masts stay the game's.
+  Her gun ports are gaps in the strakes between `GP0` and `GP1` of the girth, at ship.ts's gun positions.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 

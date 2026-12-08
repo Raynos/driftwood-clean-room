@@ -169,6 +169,8 @@ export function ship(s: Site, M: THREE.Matrix4, o: ShipOpts = {}): ShipInfo {
   s.b.octa(0.5, G ? glowc(0x7ffff0, 0.5) : 0xffc83a, m(T(0, foreY + 1.2, h2 + 1.4, 0.4, 0, 0, 0.7, 1.5, 0.9)), { jitter: 0.06 });
   if (!W) s.b.tube([A(0, deckY + 16.5, -0.6), A(0, foreY + 2.5, h2 + 4.2)], 0.025, 0.025, 3, WOOD.rope);
   // boarding net over both sides amidships
-  if (!W) for (const sx of [1, -1]) for (let i = 0; i < 5; i++) { const z = -0.8 + i * 0.6, x = sx * (deckW(z) / 2 + 0.34); s.b.box(0.04, 3.0, 0.04, WOOD.rope, m(T(x, 1.5, z))); if (i < 4) for (let y = 0.3; y < 3; y += 0.6) s.b.box(0.04, 0.04, 0.6, WOOD.rope, m(T(x, y, z + 0.3))); }
+  // (a kit hull has gun ports with lids: the net stops short of the one at z 1.6)
+  const netN = SKIN ? 5 : 4;
+  if (!W) for (const sx of [1, -1]) for (let i = 0; i < netN; i++) { const z = -0.8 + i * 0.6, x = sx * (deckW(z) / 2 + 0.34); s.b.box(0.04, 3.0, 0.04, WOOD.rope, m(T(x, 1.5, z))); if (i < netN - 1) for (let y = 0.3; y < 3; y += 0.6) s.b.box(0.04, 0.04, 0.6, WOOD.rope, m(T(x, y, z + 0.3))); }
   return { deckY, quarterY, foreY, len: L, beam: B, helm, mastTop, nest };
 }

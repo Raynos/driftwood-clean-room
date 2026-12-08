@@ -43,7 +43,7 @@
     2.72,
     1.537
    ],
-   "hash": "213a31344aa8f708"
+   "hash": "381dced91827a918"
   },
   "gate-tower": {
    "verts": 9366,
@@ -226,7 +226,7 @@
    "hash": "e6eefd91ffc1a48e"
   },
   "sandpiper-hull": {
-   "verts": 14514,
+   "verts": 14513,
    "tris": 10404,
    "min": [
     -1.121,
@@ -238,7 +238,7 @@
     6,
     3.98
    ],
-   "hash": "3c8e388ac9dfab97"
+   "hash": "cc07a14b9fa73ba7"
   },
   "bell-plinth": {
    "verts": 4775,
@@ -271,7 +271,7 @@
    "hash": "fe6c45f8b498fa6f"
   },
   "marigold-hull": {
-   "verts": 22594,
+   "verts": 22595,
    "tris": 15194,
    "min": [
     -5.369,
@@ -283,7 +283,7 @@
     14.513,
     17.603
    ],
-   "hash": "65aa708b552fa650"
+   "hash": "b2ffcfed9e466dc3"
   },
   "storm-stage": {
    "verts": 5784,
@@ -346,19 +346,19 @@
    "hash": "66d445cf9c32a6eb"
   },
   "gull-hull": {
-   "verts": 8353,
-   "tris": 6368,
+   "verts": 10255,
+   "tris": 7344,
    "min": [
-    -3.72,
+    -4.117,
     -2.377,
     -13.45
    ],
    "max": [
-    3.72,
+    4.117,
     5.307,
     13.42
    ],
-   "hash": "589bd5c3ba90fdb9"
+   "hash": "548cd11d0f301473"
   }
  },
  "port.phone.glb": {
@@ -405,7 +405,7 @@
     2.72,
     1.533
    ],
-   "hash": "f5169b78c977ffc1"
+   "hash": "ef17039d000c6518"
   },
   "gate-tower": {
    "verts": 5740,
@@ -600,7 +600,7 @@
     6,
     3.98
    ],
-   "hash": "43be0206848dc90b"
+   "hash": "3a0b4d0016bac17c"
   },
   "bell-plinth": {
    "verts": 3560,
@@ -645,7 +645,7 @@
     14.513,
     17.603
    ],
-   "hash": "7e5f3cb789a28399"
+   "hash": "1df457109ee3487d"
   },
   "storm-stage": {
    "verts": 2062,
@@ -708,19 +708,19 @@
    "hash": "17602943236c52d4"
   },
   "gull-hull": {
-   "verts": 2678,
-   "tris": 1940,
+   "verts": 3518,
+   "tris": 2408,
    "min": [
-    -3.677,
+    -4.119,
     -2.348,
     -13.45
    ],
    "max": [
-    3.677,
+    4.119,
     5.307,
     13.42
    ],
-   "hash": "2c25bc4759402c42"
+   "hash": "376dcc811e696e97"
   }
  }
 }

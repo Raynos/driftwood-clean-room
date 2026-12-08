@@ -1399,8 +1399,12 @@ def _gull_hull(P):
     P.grime = None
     lod = P.lod
     z0, z_end = GL[0][0], 12.72
-    rows = [0.0, 0.14, 0.28, 0.42, 0.6, 0.8, 1.0] if lod else [0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.51, 0.6, 0.73, 0.86, 1.0]
+    # (a narrow sheer strake over the gun ports: the strakes between GP0 and GP1 of her girth stop at each port)
+    GP0, GP1, GPW = 0.025, 0.14, 0.37
+    ports = (-1.8, 1.6, 4.4)   # where ship.ts runs her guns out
+    rows = [0.0, GP0, GP1, 0.28, 0.42, 0.6, 0.8, 1.0] if lod else [0.0, GP0, 0.07, GP1, 0.21, 0.28, 0.35, 0.42, 0.51, 0.6, 0.73, 0.86, 1.0]
     n = 10 if lod else 20
+    seg = (z_end - z0) / n
     for side in (1, -1):
         for j in range(len(rows) - 1):
             a0, a1 = rows[j], rows[j + 1]
@@ -1412,7 +1416,12 @@ def _gull_hull(P):
                 mat = 'hullgull_b' if j % 2 else 'hullgull_dark'
             else:
                 mat = 'hullgull_dark'
-            mg_plank(P, z0, z_end, a0, a1, side, mat, n, lap=0.0 if lod else 0.035)
+            runs = [(z0, z_end)]
+            if a0 >= GP0 - 1e-6 and a1 <= GP1 + 1e-6:
+                edges = [z0] + [z + d for z in ports for d in (-GPW, GPW)] + [z_end]
+                runs = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+            for (za, zb) in runs:   # (the strake under a port shows its upper edge: the sill)
+                mg_plank(P, za, zb, a0, a1, side, mat, max(1, round((zb - za) / seg)), lap=0.0 if lod else 0.035, top=abs(a0 - GP1) < 1e-6)
         zs = [z0 + (z_end - z0) * i / n for i in range(n + 1)]
         # the wale under her topsides, a gold moulding above it
         P.timber([mg_pt(z, 0.42, side, 0.05) for z in zs], 0.24, 0.1, lambda i, s=side: V(s, 0, 0), mat='timber_dark', chamfer=0 if lod else 0.02)
@@ -1420,15 +1429,33 @@ def _gull_hull(P):
         if not lod:   # riders up her topsides
             for z in (-10.6, -8.2, -5.6, -3.4, 3.0, 6.2, 8.4, 10.4):
                 P.timber([mg_pt(z, a, side, 0.05) for a in (0.0, 0.14, 0.28, 0.42)], 0.16, 0.08, lambda i, s=side: V(s, 0, 0), mat='timber', chamfer=0.02)
-        # gun ports: a dark square in a frame where each of the game's guns runs out
-        for z in (-1.8, 1.6, 4.4):
-            hb = mg_at(z)[0]
-            P.box(0.06, 0.74, 0.6, at=Gm(side * (hb + 0.03), 2.66, z), mat='iron_dark', bevel=0)
+        # gun ports: real openings where the game's guns run out, each lined dark inside the bulwark, framed
+        # outside, its lid swung up on two iron straps
+        for z in ports:
+            pt, pb = mg_pt(z, GP0, side), mg_pt(z, GP1, side)
+            yt, yb = pt.z, pb.z                     # the opening's head and sill (game y)
+            hb = (abs(pt.x) + abs(pb.x)) / 2
+            yc, hh = (yt + yb) / 2, yt - yb
+            xin = hb - 0.26                         # the lining runs in from the planking toward the gun
+            for dy in (-1, 1):
+                P.box(0.34, 2 * GPW + 0.12, 0.06, at=Gm(side * xin, yc + dy * (hh / 2 + 0.03), z), mat='iron_dark', bevel=0)
+            for dz in (-1, 1):
+                P.box(0.34, 0.06, hh + 0.12, at=Gm(side * xin, yc, z + dz * (GPW + 0.03)), mat='iron_dark', bevel=0)
             if not lod:
-                for dz in (-0.4, 0.4):
-                    P.box(0.1, 0.07, 0.72, at=Gm(side * (hb + 0.04), 2.66, z + dz), mat='timber', bevel=0)
-                for dy in (-0.33, 0.33):
-                    P.box(0.1, 0.87, 0.07, at=Gm(side * (hb + 0.04), 2.66 + dy, z), mat='timber', bevel=0)
+                for dz in (-1, 1):
+                    P.box(0.1, 0.08, hh + 0.2, at=Gm(side * (hb + 0.05), yc, z + dz * (GPW + 0.04)), mat='timber', bevel=0)
+                P.box(0.1, 2 * GPW + 0.16, 0.08, at=Gm(side * (abs(pt.x) + 0.05), yt + 0.04, z), mat='timber', bevel=0)
+            # the lid: hinged along the head of the port, swung out and up
+            hinge = Gm(side * (abs(pt.x) + 0.1), yt + 0.03, z)
+            ang = math.radians(80)   # (a little under level: its outer face is up, where the light and the lens find it)
+            lm = M(at=tuple(hinge), rot=(0, -side * ang, 0))
+            P.box(0.05, 2 * GPW - 0.04, hh - 0.02, m=lm @ Matrix.Translation((0, 0, -hh / 2)), mat='hullgull', bevel=0 if lod else 0.01)
+            if not lod:
+                tip = hinge + V(side * math.sin(ang), 0, -math.cos(ang)) * (hh - 0.06)
+                for dz in (-0.2, 0.2):
+                    P.box(0.07, 0.06, hh * 0.8, m=lm @ Matrix.Translation((0, dz, -hh * 0.42)), mat='iron', bevel=0)
+                    # its lanyard, up to the rail
+                    P.post(tip + V(0, dz, 0.03), Gm(side * (mg_at(z)[0] + 0.02), mg_at(z)[2] + 0.12, z) + V(0, dz * 0.6, 0), 0.018, mat='rope', n=3, taper=1, bevel=0, wobble=0)
     # keel, stem and sternpost; the rudder on its irons
     nk = 10 if lod else 20
     zk = [z0 + (12.9 - z0) * i / nk for i in range(nk + 1)]
