@@ -348,7 +348,9 @@
       if (P.mode !== 'swim' && (R.climbOut || R.wedges.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 6)) && climbOut()) return false;
       // no way in the graph: walk the ground itself, on a path that keeps to slopes a hero can climb
       if (P.mode !== 'swim' && flatD > 6) {
-        if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { const fp = R.footBlock.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 10) ? footPath(t, false, 1) : footPath(t); R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
+        if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { let fp = R.footBlock.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 10) ? footPath(t, false, 1) : footPath(t);
+          if (!fp && R.footBlock.length) { R.footBlock.length = 0; say('no footpath round the places we stuck: try them again'); fp = footPath(t, false, 1); }
+          R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
         const fp = R.foot.path;
         if (fp && fp.length > 1) {
           while (R.foot.pi < fp.length - 1 && Math.hypot(fp[R.foot.pi].x - P.pos.x, fp[R.foot.pi].z - P.pos.z) < 2.2) R.foot.pi++;
@@ -367,7 +369,7 @@
     SR.leg = legName(leg);
     return followLeg(leg, t) && false;
   }
-  function nextLeg() { R.i++; R.pi = 1; R.wait = 0; R.rode = false; }
+  function nextLeg() { R.i++; R.pi = 1; R.wait = 0; R.rode = false; R.legFoot = null; R.legMark = null; }
   function followLeg(leg, t) {
     const path = leg.path, end = path[path.length - 1];
     if (leg.kind === 'sail') return sailLeg(leg);
@@ -406,7 +408,19 @@
       return;
     }
     // walk, trail, stair, swim, glide: along the line, point by point
-    if (Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 2.2 && Math.abs(P.pos.y - end.y) < 3) { nextLeg(); return; }
+    if (Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 2.2 && Math.abs(P.pos.y - end.y) < 3) { R.legFoot = null; nextLeg(); return; }
+    // ashore from a swim but held under a bank too steep to climb for 6 s: walk the ground up to the
+    // leg's end on slopes a hero can climb (the line's own way out of the water is a wall here)
+    if (leg.kind === 'swim' && P.mode !== 'swim') {
+      const M = R.legMark; if (!M || Math.hypot(P.pos.x - M.x, P.pos.z - M.z) > 2) R.legMark = { x: P.pos.x, z: P.pos.z, t: g.time };
+      else if (g.time - M.t > 6 && !R.legFoot) { const fp = footPath(end, false, 1); if (fp) { R.legFoot = { path: fp, pi: 1, until: g.time + 40 }; say(`held under the bank short of ${leg.to.name}: footpath up, ${fp.length} steps`); } R.legMark = null; }
+    }
+    const LF = R.legFoot;
+    if (LF && g.time < LF.until) {
+      while (LF.pi < LF.path.length - 1 && Math.hypot(LF.path[LF.pi].x - P.pos.x, LF.path[LF.pi].z - P.pos.z) < 1.5) LF.pi++;
+      const w = LF.path[LF.pi]; SR.state = `up the bank to ${leg.to.name}`; steer(w.x, w.z, { r: 0.4, careful: true }); return;
+    }
+    R.legFoot = null;
     // pure pursuit: the nearest point on the line (never behind the segment we are on), then 2.5 m on
     let bi = Math.max(0, R.pi - 1), bt = 0, bd = Infinity;
     for (let i = Math.max(0, R.pi - 1); i + 1 < path.length; i++) {

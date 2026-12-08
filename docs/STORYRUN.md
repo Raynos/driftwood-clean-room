@@ -70,8 +70,9 @@ from the run's own save after each browser loss and two driver restarts):
 
 ## Findings
 
-Each place the run stuck or a player would; owner lanes: C camera, physics,
-traversal, site geometry; F2 src/sim/combat, systems.ts, input.ts; U2 src/ui;
+Lane C fixed 1 to 9 (9b897eb, 389d6be, cdebc6c). Each place the run
+stuck or a player would; owner lanes: C camera, physics, traversal, site
+geometry; F2 src/sim/combat, systems.ts, input.ts; U2 src/ui;
 L src/game/life; V src/render; A src/render/models.
 
 ### 1. Wedged mid-fall in the Dry Deep (C: physics, terrain)
@@ -158,6 +159,26 @@ L src/game/life; V src/render; A src/render/models.
   climb; a bone hound stands on the rim. Together with finding 1 the Deep
   floor's collision is rougher than `terrain.lowerAt` says. Owner C.
 
+### 13. The V of the Shell Dunes crevice holds a walking hero (C)
+
+- Step: mq08_beacons, to beacon_dunes, phone, after 9b897eb. At
+  (22, -212, 137) the crevice floor is a V about 1 m wide; walking
+  either way the capsule rides the two walls and goes nowhere. UNSTICK
+  never fires: the body moves 0.3 m between touch-downs, over its 0.15 m.
+  Stuck 900 s: docs/look/storyrun/phone/31-stuck.jpg.
+- A player gets out by jumping along the floor to the south-east mouth
+  (58, 100), as the bot now does when it makes no headway.
+
+### 14. The swim way to Emberpeak's landing ends under a bank (C)
+
+- Step: mq11_ember, desktop. `swim:ember_ledge0` comes ashore at
+  (136, 1, 27); from there to the landing (150, 5, 22) the bank rises
+  2.6 m in 2 m, past the body's 50 degrees. The hero stands in the shallows
+  under it; it took the bot 4 min and a death to get up. A walkable way
+  up from the water starts at (144, 40) to (147, 45).
+- The bot now walks the ground up from where it is held; the way's
+  shore point would better sit at about (145, 42).
+
 ### 11. The Pearl Warden outlasts a fair player at L18 (F2)
 
 - Step: mq12_palace, trial from a forged save at L17-18 (quest level 18),
@@ -181,9 +202,13 @@ L src/game/life; V src/render; A src/render/models.
 
 ### 10. Browsers go blank about once a minute (tooling, not the game)
 
-- Every agent-browser session on the machine goes to about:blank at the
-  same moment, sometimes once a minute. It is not the lead's audio
-  watchdog (one kill all night); most likely another lane closing every
-  session, or machine load (load average about 50). The run keeps its own
-  daemon namespace and puts its own autosave back on each reopen, so a
-  loss costs at most 30 s of play; each reopen is in the log.
+- Sessions on the machine go to about:blank, sometimes once a minute.
+  Not the lead's audio watchdog (one kill all night). Part of it was this
+  lane: an agent-browser call into a live session without the run's own
+  AGENT_BROWSER_ARGS relaunches that session's browser, blank. Inspecting
+  a run must use the same args (the driver's own calls do). The rest is
+  other lanes or load (load average 15 to 50).
+- The run starts a fresh session and throwaway profile per driver start
+  (a reused one came back blank after a few kills), keeps its own daemon
+  namespace and puts its own autosave back on each reopen: a loss costs
+  at most 30 s of play; each reopen is in the log.
