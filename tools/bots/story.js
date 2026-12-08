@@ -22,7 +22,8 @@
     deaths: 0, wantDeath: true, kills: 0, state: '', step: '', stepT: 0, notes: [], iv: 0,
   });
   const wall = () => Math.round((performance.now() - t0) / 1000);
-  const gt = () => Math.round(g.time);
+  SR.gOff = (window.__srCarry && window.__srCarry.gameT) ? window.__srCarry.gameT - g.time : 0; // game time played before a lost browser
+  const gt = () => Math.round(g.time + SR.gOff);
   const say = (s) => { SR.log.push(`[game ${gt()}s | wall ${wall()}s] ${s}`); };
   const note = (s) => { if (!SR.notes.includes(s)) { SR.notes.push(s); say('NOTE ' + s); } };
 
@@ -190,6 +191,7 @@
   // The route graph the quest tracker uses: trails, stairs, ziplines, lifts, risers, vents, sea lanes.
   // A player who knows the map; the bot still walks every metre of it.
   const R = { ways: null, legs: null, key: '', i: 0, pi: 0, t: 0, wait: 0, sail: '' };
+  SR.R = R; R.footBlock = (window.__srCarry && window.__srCarry.footBlock) || [];
   SR.ready = (async () => {
     try {
       const m = await import('/src/world/ways.ts');
@@ -214,6 +216,47 @@
     }
     return legs;
   }
+  /** A* over the ground in 2 m cells, every step no steeper than the hero can walk (50 degrees, kept to 45) */
+  function footPath(t) {
+    const T = D.world.terrain, deep = P.pos.y < CEIL;
+    const h = (x, z) => { const v = deep ? T.lowerAt(x, z) : T.upperAt(x, z); return Number.isFinite(v) ? v : null; };
+    const C = 2, pad = 80;
+    const x0 = Math.min(P.pos.x, t.x) - pad, z0 = Math.min(P.pos.z, t.z) - pad;
+    const nx = Math.ceil((Math.abs(t.x - P.pos.x) + 2 * pad) / C), nz = Math.ceil((Math.abs(t.z - P.pos.z) + 2 * pad) / C);
+    if (nx * nz > 60000) return null;
+    const H = new Float32Array(nx * nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = h(x0 + i * C, z0 + j * C); H[j * nx + i] = v === null || (!deep && v < SEA.level - 0.6) ? NaN : v; }
+    const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.round((x - x0) / C))), Math.max(0, Math.min(nz - 1, Math.round((z - z0) / C)))];
+    const [si, sj] = cell(P.pos.x, P.pos.z), [ti, tj] = cell(t.x, t.z);
+    const N = nx * nz, gS = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+    const open = [[0, sj * nx + si]]; gS[sj * nx + si] = 0;
+    const goal = tj * nx + ti, hd = (k) => Math.hypot((k % nx) - ti, ((k / nx) | 0) - tj) * C;
+    let best = sj * nx + si, bestH = hd(best), n = 0;
+    while (open.length && n++ < 60000) {
+      let m = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[m][0]) m = k;
+      const [, c] = open[m]; open[m] = open[open.length - 1]; open.pop();
+      if (shut[c]) continue; shut[c] = 1;
+      if (hd(c) < bestH) { bestH = hd(c); best = c; }
+      if (c === goal) break;
+      const ci = c % nx, cj = (c / nx) | 0, hc = H[c];
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const i2 = ci + di, j2 = cj + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= nz) continue;
+        const k = j2 * nx + i2, hk = H[k]; if (shut[k] || Number.isNaN(hk)) continue;
+        const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * 1.1) continue; // too steep to climb (the body takes 50 degrees)
+        if (R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
+        if (!Number.isNaN(hc) && hc - hk > run * 2.5) continue; // a drop to fall off
+        const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12; // steep climbs only when there is no other way
+        if (ng < gS[k]) { gS[k] = ng; from[k] = c; open.push([ng + hd(k), k]); }
+      }
+    }
+    R.footDbg = { bestH: Math.round(bestH), n, best: [Math.round(x0 + (best % nx) * C), Math.round(z0 + ((best / nx) | 0) * C)] };
+    if (bestH > 6) return null;
+    const out = []; for (let k = best; k >= 0; k = from[k]) out.push({ x: x0 + (k % nx) * C, z: z0 + ((k / nx) | 0) * C });
+    out.reverse(); out.push({ x: t.x, z: t.z });
+    return out;
+  }
+  SR.footPath = footPath;
   const legName = (l) => l ? `${l.kind} ${l.from.name} -> ${l.to.name}` : 'walk';
   /** go to a point by the route graph; true when there */
   function goTo(t, { r = 1.2, sprint = true } = {}) {
@@ -245,7 +288,22 @@
       if (k === R.i || P.mode === 'swim' || bd < 40) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
     }
     const leg = R.legs[R.i];
-    if (!leg) { SR.leg = 'walk'; return steer(t.x, t.z, { r, sprint, ty: t.y }); }
+    if (!leg) {
+      // no way in the graph: walk the ground itself, on a path that keeps to slopes a hero can climb
+      if (P.mode !== 'swim' && flatD > 6) {
+        if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { const fp = footPath(t); R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
+        const fp = R.foot.path;
+        if (fp && fp.length > 1) {
+          while (R.foot.pi < fp.length - 1 && Math.hypot(fp[R.foot.pi].x - P.pos.x, fp[R.foot.pi].z - P.pos.z) < 2.2) R.foot.pi++;
+          const w = fp[R.foot.pi]; SR.leg = 'footpath';
+          // no headway for 8 s: the ground is not what the height map says here; plan round it
+          const F = R.foot; if (!F.mark || Math.hypot(P.pos.x - F.mark.x, P.pos.z - F.mark.z) > 2) F.mark = { x: P.pos.x, z: P.pos.z, t: g.time };
+          else if (g.time - F.mark.t > 8) { R.footBlock.push({ x: w.x, z: w.z }); if (R.footBlock.length > 40) R.footBlock.shift(); say(`footpath blocked near ${Math.round(w.x)},${Math.round(w.z)}; round it`); F.until = 0; F.mark = null; }
+          steer(w.x, w.z, { r: 0.5, sprint, careful: true }); return false;
+        }
+      }
+      SR.leg = 'walk'; return steer(t.x, t.z, { r, sprint, ty: t.y });
+    }
     SR.leg = legName(leg);
     return followLeg(leg, t) && false;
   }
@@ -277,7 +335,8 @@
       if (R.wait > 0 && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 12) { nextLeg(); return; }
       if (Math.hypot(P.pos.x - path[0].x, P.pos.z - path[0].z) > 2.5) { steer(path[0].x, path[0].z, { r: 1.5, ty: path[0].y }); return; }
       IN.stick(0, 0);
-      if (prompt()) { IN.tap('interact'); R.wait = 0.01; useT = 1.5; }
+      const pp = prompt(), wid = leg.way.id.replace(/^lift_/, '');
+      if (pp && pp.kind === 'use' && (pp.id.includes(wid) || wid.includes(pp.id))) { if (useT <= 0) { IN.tap('interact'); R.wait = 0.01; useT = 1.5; } }
       else {
         R.noPrompt = (R.noPrompt || 0) + TICK;
         steer(path[0].x + Math.sin(R.noPrompt * 2) * 1.2, path[0].z + Math.cos(R.noPrompt * 2) * 1.2, { r: 0.3 });
@@ -337,21 +396,35 @@
     }
     if (p && p.kind === 'board') { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Sandpiper'); } return; }
     const bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
-    if (bd < 40 && !(P.mode === 'swim' && bd > 12)) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
-    const whistle = () => { IN.stick(0, 0); if ((R.whistleT = (R.whistleT || 0) - TICK) <= 0) { IN.tap('whistle'); R.whistleT = 4; say('whistle for the Sandpiper'); } };
-    const shore = P.mode !== 'swim' && P.pos.y - SEA.level < 3.5 && P.pos.y > SEA.level - 2;
-    const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface').sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos))[0];
-    if (pr.has('mantaWhistle')) {
-      // a whistle in the water calls Skimmer now: whistle the boat from the shore
+    if (bd < 40) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
+    // the game says when she can't reach a spot ("Find open water"): never whistle within 25 m of one again
+    const bad = (p) => R.badWhistle.some((w) => Math.hypot(p.x - w.x, p.z - w.z) < 12);
+    if (R.wadeTo && Math.hypot(R.wadeTo.x - P.pos.x, R.wadeTo.z - P.pos.z) > 60) R.wadeTo = null;
+    const whistle = () => { R.wadeTo = null; IN.stick(0, 0); if ((R.whistleT = (R.whistleT || 0) - TICK) <= 0) { IN.tap('whistle'); R.whistleT = 4; R.whistleAt = { x: P.pos.x, z: P.pos.z }; say('whistle for the Sandpiper'); } };
+    const shore = P.mode !== 'swim' && P.pos.y - SEA.level < 3.5 && P.pos.y > SEA.level - 2 && !bad(P.pos);
+    const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface' && !bad(s.landing)).sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos))[0];
+    if (water && bad(water)) water = null;
+    const walkTo = (t, why) => { SR.state = why; if (Math.hypot(t.x - P.pos.x, t.z - P.pos.z) > 30 && R.ways && !wet(t)) goTo({ x: t.x, y: t.y ?? P.pos.y, z: t.z }, { r: 2 }); else steer(t.x, t.z, { r: 1.5 }); };
+    // the boat is whistled from the shore: in the water the phone shows no whistle for her (and once
+    // Skimmer is ours a whistle there calls Skimmer), and high on a quay at low tide she can't come
+    {
       if (shore) return whistle();
-      const t = s0 ? s0.pos : water;
-      if (t) { SR.state = 'to the shore to whistle'; steer(t.x, t.z, { r: 1.5 }); }
-      return;
+      if (!s0) return;
+      // to the spot by the water; at low tide on into the shallows until the water is at our feet (not over our heads)
+      if (P.mode === 'swim') return walkTo(s0.pos, 'back out of the water to whistle');
+      if (Math.hypot(s0.pos.x - P.pos.x, s0.pos.z - P.pos.z) > 3 && !R.wadeTo) return walkTo(s0.pos, 'to a shore she can reach, to whistle');
+      // past the landing too if need be: off the end of a jetty onto the sand the ebb has bared
+      if (!R.wadeTo) { const L = s0.landing, dx = L.x - s0.pos.x, dz = L.z - s0.pos.z, n = Math.hypot(dx, dz) || 1; R.wadeTo = { x: L.x + (dx / n) * 12, y: L.y, z: L.z + (dz / n) * 12 }; }
+      steer(R.wadeTo.x, R.wadeTo.z, { r: 1 }); SR.state = 'down to the water to whistle';
     }
-    if (P.mode === 'swim' || shore || (water && Math.hypot(P.pos.x - water.x, P.pos.z - water.z) < 4)) return whistle();
-    const t = water || (s0 && s0.landing);
-    if (t) { SR.state = 'to the water'; steer(t.x, t.z, { r: 3 }); }
   }
+  R.badWhistle = (window.__srCarry && window.__srCarry.badWhistle) || [];
+  g.bus.on('toast', (e) => {
+    if (!/can't reach you/.test(e.text || '')) return;
+    const at = R.whistleAt || { x: P.pos.x, z: P.pos.z };
+    if (!R.badWhistle.some((w) => Math.hypot(at.x - w.x, at.z - w.z) < 5)) { R.badWhistle.push(at); say(`"${e.text}" at ${Math.round(at.x)},${Math.round(at.z)} (${S.place ? S.place.id : '?'}): off to another shore`); }
+    R.whistleT = 0;
+  });
 
   // ------------------------------------------------------------------ the dialog and the death card
   let dlgT = 0;
@@ -400,7 +473,7 @@
     IN.release();
     if (!deadT) { SR.deaths++; say(`DIED (${SR.deaths}) at L${pr.sheet.level} in ${S.place ? S.place.id : '?'}`); if (SR.deaths === 1) shoot('death-1'); }
     deadT += TICK;
-    if (deadT > 2.5 && !SR.shotReq) {
+    if (deadT > 2.5 && (!SR.shotReq || deadT > 4.4)) { // the card waits 6 s before it gets you up itself
       const b = document.querySelector('.dead .btn');
       if (!SR.tappedUp) { SR.tappedUp = true; say(LAYOUT === 'desktop' ? 'pressed Enter on the death card' : 'tapped "' + (b ? b.textContent : '?') + '" on the death card'); }
       if (LAYOUT === 'desktop') IN.key('Enter'); else if (b) IN.click(b);
@@ -636,7 +709,8 @@
     },
     // down through the floor of the sea: out over open water, then down until the water lets go
     'mq07_below#0': () => {
-      if (P.pos.y < CEIL + 1) { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
+      if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
+      if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; if (LAYOUT === 'desktop') { IN.tilt(-1.3); IN.stick(0, 0.5); } else { IN.stick(0, 0); IN.hold('down', true); } return; }
       if (!R.dive) { const l = npcPos('lumen'); R.dive = diveSpot(l.x, l.z); say(`dive spot ${R.dive && [Math.round(R.dive.x), Math.round(R.dive.z)]}`); }
       const t = R.dive, flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
       if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: t.x, y: SEA.level - 0.5, z: t.z }, 6); return; }
@@ -651,8 +725,12 @@
     // the sea is coming back: run for the sands
     'mq04_wreck#5': () => { const sp = place('sands'); SR.state = 'running from the wreck'; const a = Math.atan2(sp.x - WRECK.x, sp.z - WRECK.z); steer(WRECK.x + Math.sin(a) * 50, WRECK.z + Math.cos(a) * 50, { r: 2 }); },
     // launch the Sandpiper: get aboard her where Nana built her
-    'mq03_lighthouse#0': () => { if (S.sailing) return false; boardBoat(null); },
-    // the death and restart the proof asks for: let the crabs win once, then get back up
+    'mq03_lighthouse#0': () => {
+      if (S.sailing) return false;
+      const b = S.boat; // she waits at the end of the camp dock: walk out to her
+      if (b && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) > 6 && !(prompt() && prompt().kind === 'board')) { SR.state = 'out along the dock to the Sandpiper'; steer(b.pos.x, b.pos.z, { r: 1 }); return; }
+      boardBoat(null);
+    },
     // the death and restart the proof asks for: once the boat quest is in hand, swim out from the camp
     // and stay under until the air runs out; the death card's button brings the hero back
     'mq02_boat#0': () => {
@@ -672,6 +750,8 @@
   g.bus.on('player:levelup', (e) => say(`level ${e.level}`));
   g.bus.on('enemy:death', () => SR.kills++);
   SR.bossRuns = [];
+  // what this run already did before the browser was lost (the shell carries it across a reopen)
+  if (window.__srCarry) { const c = window.__srCarry; SR.deaths = c.deaths || 0; SR.tele = c.tele || 0; SR.dodges = c.dodges || 0; SR.bossRuns = c.bossRuns || []; SR.footBlock0 = c.footBlock || []; SR.badWhistle0 = c.badWhistle || []; }
   g.bus.on('boss:start', (e) => { say(`boss start ${e.defId} (L${pr.sheet.level} hp${Math.round(pr.sheet.hp)}/${Math.round(pr.sheet.maxHp)} ${pr.melee})`); SR.bossRuns.push({ id: e.defId, t0: g.time, tele0: SR.tele, dodges0: SR.dodges, deaths0: SR.deaths }); });
   g.bus.on('boss:end', (e) => {
     const r = SR.bossRuns.filter((x) => x.id === e.defId).pop();
@@ -689,6 +769,11 @@
       if (SR.ending) { IN.release(); return; }
       if (performance.now() < SR.dodgeUntil) return; // mid-roll: keep the stick where the roll aimed it
       if (deadStep()) return;
+      // wedged: falling at full speed without moving and no input frees it; a player reloads the page
+      if (P.mode === 'air' && !S.sailing && P.vel && P.vel.y < -30) {
+        const w = SR.wedge; if (!w || Math.hypot(P.pos.x - w.x, P.pos.y - w.y, P.pos.z - w.z) > 0.5) SR.wedge = { x: P.pos.x, y: P.pos.y, z: P.pos.z, t: g.time };
+        else if (g.time - w.t > 8 && !SR.reloadReq) { say(`FINDING wedged in mid-fall at ${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)} (${S.place ? S.place.id : '?'}); jump, roll and stick do nothing: reload the page`); SR.reloadReq = `${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)}`; R.footBlock.push({ x: P.pos.x, z: P.pos.z }, { x: P.pos.x + 2, z: P.pos.z }, { x: P.pos.x - 2, z: P.pos.z }, { x: P.pos.x, z: P.pos.z + 2 }, { x: P.pos.x, z: P.pos.z - 2 }); shoot('wedged'); }
+      } else SR.wedge = null;
       if (talkStep()) return;
       if (GEAR.mine && D.panels.kind === 'bag') { gearStep(); return; }
       if (SHOP.want && D.panels.kind === 'shop') { shopStep(); return; }

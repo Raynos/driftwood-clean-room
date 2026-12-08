@@ -2,7 +2,7 @@
 # The story run (rubric P7): a fresh save played from the title screen to the ending card by real
 # input only, in one layout, and every place it sticks named.
 #
-#   tools/storyrun.sh [--layout phone|desktop] [--cap MINUTES] [--stuck SECONDS] [--keep]
+#   tools/storyrun.sh [--layout phone|desktop] [--cap MINUTES] [--stuck SECONDS] [--keep] [--resume]
 #
 # - serves a `git archive HEAD` copy of the game (never the working tree, so other lanes' unsaved
 #   edits are not what is judged) on port 5417 (STORYRUN_PORT; the next free port if it is taken)
@@ -27,6 +27,7 @@ while [ $# -gt 0 ]; do
     --cap) CAP=$2; shift 2;;
     --stuck) STUCK=$2; shift 2;;
     --keep) KEEP=1; shift;;
+    --resume) RESUME=1; shift;;  # pick up this layout's run from its own last save (after the driver itself was stopped)
     *) echo "unknown arg $1" >&2; exit 64;;
   esac
 done
@@ -36,9 +37,9 @@ SCR="${STORYRUN_SCRATCH:-/private/tmp/claude-501/s/041042624194/scratchpad/story
 TREE="$SCR/$LAYOUT/tree"
 OUT="$REPO/docs/look/storyrun/$LAYOUT"
 LOG="$OUT/run.log"
+SAVE="$SCR/$LAYOUT/save.json"; CARRY="$SCR/$LAYOUT/carry.json"; [ "${RESUME:-0}" = 1 ] || rm -f "$SAVE" "$CARRY"
 mkdir -p "$OUT" "$SCR/$LAYOUT"
-rm -f "$OUT"/*.jpg "$OUT"/*.png
-: > "$LOG"
+if [ "${RESUME:-0}" != 1 ]; then rm -f "$OUT"/*.jpg "$OUT"/*.png; : > "$LOG"; fi
 say() { echo "$(date '+%H:%M:%S') $*" | tee -a "$LOG"; }
 
 # ---- the game, as committed
@@ -54,6 +55,8 @@ say "storyrun $LAYOUT: HEAD $HEAD_SHA served from $TREE on port $PORT"
 
 # ---- the browser: headless and muted, always
 export AGENT_BROWSER_SESSION="storyrun-$LAYOUT"
+# its own daemon namespace: another tool's "agent-browser close --all" does not reach this run
+export AGENT_BROWSER_NAMESPACE="storyrun"
 # its own profile on disk: if something closes the browser mid-run, the relaunch still holds the
 # run's own autosave in localStorage, and the title's Continue picks the run up where it was
 export AGENT_BROWSER_PROFILE="$SCR/$LAYOUT/profile"
@@ -83,28 +86,48 @@ open_game() { # $1 = fresh | continue
   until [ "$(ab get url 2>/dev/null | tail -1)" = "$URL" ] || [ $k -gt 4 ]; do ab open "$URL" >/dev/null 2>&1; sleep 1; k=$((k + 1)); done
   if [ "$LAYOUT" = phone ]; then ab set viewport 402 874 2 >/dev/null; else ab set viewport 1440 900 >/dev/null; fi
   if [ "$1" = fresh ]; then abv "localStorage.clear(); sessionStorage.clear(); setTimeout(()=>location.reload(),30); 'cleared'" >/dev/null; sleep 2; fi
+  # a lost browser takes recent storage with it: put back the run's own last save, copied out as it played
+  if [ "$1" = continue ] && [ -s "$SAVE" ]; then
+    abv "localStorage.setItem('driftwood-save-v1', $(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' "$SAVE")); setTimeout(()=>location.reload(),30); 'restored'" >/dev/null; sleep 2
+  fi
   local n=0
-  until [ "$(abv "document.querySelector('.play')&&document.querySelector('.play').offsetParent?1:0")" = "1" ] || [ $n -gt 60 ]; do sleep 1; n=$((n + 1)); done
-  [ $n -gt 60 ] && { say "FAIL: the title never showed its play button"; return 1; }
+  until [ "$(abv "document.querySelector('.play')&&document.querySelector('.play').offsetParent?1:0")" = "1" ] || [ $n -gt 120 ]; do sleep 1; n=$((n + 1)); done
+  [ $n -gt 120 ] && { say "FAIL: the title never showed its play button"; return 1; }
   sleep 1
   [ "$1" = fresh ] && shot title
   ab click ".play" >/dev/null 2>&1   # a real click on the title's button
   n=0
   until [ "$(abv "window.__dw&&__dw.front.state")" = '"play"' ] || [ $n -gt 90 ]; do sleep 1; n=$((n + 1)); done
   [ $n -gt 90 ] && { say "FAIL: never reached play from the title (state $(abv "window.__dw&&__dw.front.state"))"; return 1; }
-  abv "window.__layout='$LAYOUT'; window.__stuckS=$STUCK; $(cat "$HERE/bots/story.js")" >/dev/null
+  local carry='null'; [ "$1" = continue ] && [ -s "$CARRY" ] && carry=$(cat "$CARRY")
+  abv "window.__layout='$LAYOUT'; window.__stuckS=$STUCK; window.__srCarry=$carry; $(cat "$HERE/bots/story.js")" >/dev/null
   [ "$(abv "window.__sr?1:0")" = "1" ] || { say "FAIL: the story bot did not start"; return 1; }
   return 0
 }
 
-open_game fresh || exit 1
-say "playing from a fresh save ($LAYOUT)"
-T0=$(date +%s); SEEN=0; RESUMES=0; RC=2
+_ok=0; HOW=fresh
+if [ "${RESUME:-0}" = 1 ] && [ -s "$SAVE" ]; then HOW=continue; SHOTN=$(find "$OUT" -name '*.jpg' | wc -l | tr -d ' '); fi
+for _try in 1 2 3; do
+  if open_game $HOW; then _ok=1; break; fi
+  say "start attempt $_try failed; closing the browser and trying again"
+  ab close >/dev/null 2>&1; pkill -f "storyrun/$LAYOUT/profile" 2>/dev/null; sleep 5
+done
+[ $_ok = 1 ] || exit 1
+if [ $HOW = fresh ]; then say "playing from a fresh save ($LAYOUT)"; date +%s > "$SCR/$LAYOUT/t0"; else say "driver restarted: playing on from the run's own save ($LAYOUT)"; fi
+T0=$(cat "$SCR/$LAYOUT/t0" 2>/dev/null || date +%s); SEEN=0; RESUMES=0; RC=2; SAVED=0
 while :; do
-  sleep 3
+  sleep 1
   NOW=$(date +%s)
   if [ $((NOW - T0)) -gt $((CAP * 60)) ]; then say "CAP: $CAP minutes ran out at $(abv "__sr.step") ($(abv "__sr.state"))"; shot cap; RC=2; break; fi
   ST=$(abv "window.__sr?JSON.stringify({n:__sr.log.length,shot:__sr.shotReq,end:__sr.ending,done:__sr.done,stuck:__sr.stuck}):'none'")
+  # copy the game's own autosave and the player's tally out of the browser every ~15 s
+  if [ $((NOW - SAVED)) -ge 15 ] && [ "$ST" != '"none"' ] && [ -n "$ST" ]; then
+    SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,badWhistle:__sr.R.badWhistle})])")
+    printf '%s' "$SV" | python3 -c 'import json,sys
+v=json.loads(json.loads(sys.stdin.read()))
+if v[0]: open(sys.argv[1],"w").write(v[0])
+open(sys.argv[2],"w").write(v[1])' "$SAVE" "$CARRY" 2>/dev/null && SAVED=$NOW
+  fi
   if [ "$ST" = '"none"' ] || [ -z "$ST" ]; then
     RESUMES=$((RESUMES + 1))
     say "the browser lost the page (url $(ab get url 2>/dev/null)); resuming from the run's own save (#$RESUMES)"
@@ -129,11 +152,12 @@ while :; do
     ab mouse move 720 330 >/dev/null 2>&1; ab mouse down >/dev/null 2>&1; ab mouse up >/dev/null 2>&1; abv "__sr.lockReq=false; 1" >/dev/null
   fi
   REQ=$(abv "__sr.shotReq||''" | tr -d '"')
-  if [ -n "$REQ" ]; then sleep 0.6; shot "$REQ"; abv "__sr.shotReq=null; 1" >/dev/null; fi
+  if [ -z "$REQ" ] && [ "$(abv "__sr.reloadReq?1:0")" = 1 ]; then say "the hero is wedged: reloading the page as a player would"; abv "setTimeout(()=>location.reload(),50); 1" >/dev/null; sleep 3; continue; fi
+  if [ -n "$REQ" ]; then sleep 0.3; shot "$REQ"; abv "__sr.shotReq=null; 1" >/dev/null; fi
   case "$ST" in *'\"end\":true'*)
     sleep 6; shot ending-lines
     for _ in $(seq 1 40); do [ "$(abv "(()=>{const f=document.querySelector('.ending .fin');return f&&getComputedStyle(f).opacity>0.9?1:0})()")" = 1 ] && break; sleep 2; done
-    sleep 1; shot ending-card; say "ENDING CARD reached in $(( ($(date +%s) - T0) / 60 )) min wall, game time $(abv "Math.round(__dw.game.time)")s, deaths $(abv "__sr.deaths"), resumes $RESUMES"; RC=0; break;;
+    sleep 1; shot ending-card; say "ENDING CARD reached in $(( ($(date +%s) - T0) / 60 )) min wall, game time $(abv "Math.round(__dw.game.time+__sr.gOff)")s, deaths $(abv "__sr.deaths"), resumes $RESUMES"; RC=0; break;;
   esac
   case "$ST" in *'\"stuck\":\"'*)
     shot stuck; say "STUCK at: $(abv "__sr.stuck")"; RC=1; break;;
