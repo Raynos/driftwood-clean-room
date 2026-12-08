@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { initPhysics, Physics } from '../src/game/physics';
+import { initPhysics, Physics, STEP_UP } from '../src/game/physics';
 import { emptyIntent, PlayerController, PLAYER_TUNING, UNSTICK, type PlayerEvent, type PlayerIntent } from '../src/game/player';
 import { EventBus } from '../src/sim/bus';
 import type { EventName, SimContext } from '../src/sim/api';
@@ -808,6 +808,44 @@ describe('a crease underfoot', () => {
     expect(t).toBeLessThan(15);
     expect(r.has('fallReset')).toBe(false);
     expect(ground / n).toBeGreaterThan(0.8);
+  });
+
+  // A gully whose floor climbs steeper than CREASE_SLOPE_DEG (an inside corner up Emberpeak's fins, the
+  // Port's buttresses, the Throne's ring walls) stays a wall: the crease is a floor only where it is gentle.
+  it('climbs a V gully at 30 degrees, never one at 45', () => {
+    const top: Record<number, number> = {};
+    for (const deg of [30, 45]) {
+      const r = rig();
+      standAt(r, CAMP.x, CAMP.z);
+      // in the sky over the open sea: a floor, and from its edge a V gully 12 m long with faces at
+      // 63 degrees across it, so each face is too steep to stand on and the V's mean is not
+      const th = (deg * Math.PI) / 180, Y = 80, Z = deg === 30 ? 200 : 216, X = 190;
+      const ax = [Math.cos(th), Math.sin(th), 0], up = [-Math.sin(th), Math.cos(th), 0];
+      const O = [X, Y, Z], add = (p: number[], q: number[], k: number) => p.map((v, i) => v + q[i] * k);
+      const side = (sz: number) => [2 * up[0] / Math.sqrt(5), 2 * up[1] / Math.sqrt(5), sz / Math.sqrt(5)];
+      const tri: number[] = [];
+      const quad = (p: number[], q: number[], s: number[], t: number[]) => tri.push(...p, ...q, ...s, ...p, ...s, ...t);
+      for (const sz of [-1, 1]) {
+        const sd = side(sz), E = add(O, ax, 12);
+        quad(O, E, add(E, sd, 4), add(O, sd, 4));
+      }
+      quad([X - 8, Y, Z - 4], [X, Y, Z - 4], [X, Y, Z + 4], [X - 8, Y, Z + 4]);
+      const h = physics.addMesh(new Float32Array(tri));
+      physics.sync();
+      try {
+        r.p.teleport(X - 3, Y + 0.05, Z, 0);
+        r.run(0.5);
+        expect(r.p.grounded).toBe(true);
+        let hi = -Infinity;
+        r.run(6, { moveX: 1 }, () => { hi = Math.max(hi, r.p.pos.y); return false; });
+        top[deg] = hi - Y;
+      } finally {
+        physics.world.removeCollider(physics.world.getCollider(h), false);
+        physics.sync();
+      }
+    }
+    expect(top[30]).toBeGreaterThan(4);
+    expect(top[45]).toBeLessThan(STEP_UP + 0.6);
   });
 
 });

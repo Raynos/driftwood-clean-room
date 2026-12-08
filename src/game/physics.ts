@@ -35,6 +35,9 @@ export type ColliderHandle = number;
 export const STEP_UP = 0.52;
 /** two steep faces whose outward directions oppose by more than this cosine make a crease the feet stand in (CharacterMover.move) */
 export const CREASE_FACING = 0.3;
+/** the steepest a crease's own line may climb and still be stood in (degrees; the route graph's WALK_MAX) */
+export const CREASE_SLOPE_DEG = 38;
+const CREASE_TAN = Math.tan((CREASE_SLOPE_DEG * Math.PI) / 180);
 /** the rounding of a scatter collider's rims on the Dry Deep's floor (m; Physics.addScatter) */
 export const SCATTER_ROUND = 0.15;
 
@@ -358,6 +361,10 @@ export class CharacterMover {
         if ((S[a] * S[b] + S[a + 2] * S[b + 2]) > -CREASE_FACING * ha * hb) continue;
         const sx = S[a] + S[b], sy = S[a + 1] + S[b + 1], sz = S[a + 2] + S[b + 2];
         if (sy / Math.hypot(sx, sy, sz) < walk) continue;
+        // and only while the crease's own line (where the faces meet) is gentle enough to stand on: a
+        // steep gully or the inside corner of a cliff stays a wall, never a stair
+        const lx = S[a + 1] * S[b + 2] - S[a + 2] * S[b + 1], ly = S[a + 2] * S[b] - S[a] * S[b + 2], lz = S[a] * S[b + 1] - S[a + 1] * S[b];
+        if (Math.abs(ly) > CREASE_TAN * Math.hypot(lx, lz)) continue;
         crease = supported = true; nx = sx; ny = sy; nz = sz;
         break;
       }
