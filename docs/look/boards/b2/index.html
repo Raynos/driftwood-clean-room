@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driftwood Isle: three cel directions</title>
+<meta name="claude:search" content="A board comparing three cel-shaded art directions for Driftwood Isle, with remastered high-detail characters and props,, a sunny island sea-adventure game, each painted over the same five game frames: a beach camp by day and night, a boat at sunset, a lantern-lit mushroom village under a ceiling of water, and a close-up of an elderly camp keeper. Pick a direction by comparing frames side by side or style by style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a director's pick board: calm, the pictures do the talking, one clear recommendation.
+IDEA: a lightbox table at a studio review: frames pinned in rows, a chip on the chosen one.
+PICTURE: the paintings themselves, large, edge to edge; the current game frame first in every row.
+COLOUR and TYPE: deep sea-night ground so the frames set the colour; turquoise accent from the shallows; Fredoka titles, Nunito Sans body.
+LAYOUT: style cards, then a frame switcher with all six side by side, then each style's four frames.
+*/
+:root{color-scheme:dark;--bg:#0d1a24;--panel:#13242f;--rule:#22394a;--ink:#eef5f4;--dim:#9db3ba;--sea:#39d3c6;--sun:#ffcf5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1600px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,50px)/1.05 Fredoka,system-ui,sans-serif;margin:0 0 12px;text-wrap:balance}
+h2{font:700 28px/1.1 Fredoka,system-ui,sans-serif;margin:0 0 8px}
+h3{font:700 21px/1.15 Fredoka,system-ui,sans-serif;margin:0}
+p{margin:0 0 10px;max-width:72ch}
+.lede{color:var(--dim);font-size:17px}
+.pick{margin-top:18px;padding:16px 18px;border-radius:14px;background:linear-gradient(90deg,rgba(57,211,198,.16),rgba(57,211,198,.04));border:1px solid rgba(57,211,198,.4);max-width:980px}
+.pick b{color:var(--sea)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:22px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;cursor:zoom-in}
+.card .t{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.card .k{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font:700 12px/1 "Nunito Sans",sans-serif;padding:5px 8px;border-radius:99px;background:var(--rule);color:var(--dim)}
+.chip.go{background:var(--sea);color:#062a27}
+.card p{font-size:14.5px;color:var(--dim);margin:0}
+.card .f{font-size:13.5px;color:var(--ink);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.tabs button{font:700 15px "Nunito Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:99px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--sea);color:#062a27;border-color:var(--sea)}
+.tabs button:focus-visible,.card img:focus-visible,.cell img:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.grid6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+@media(max-width:560px){.grid6{grid-template-columns:minmax(0,1fr)}}
+.cell{position:relative;border-radius:12px;overflow:hidden;background:#000}
+.cell img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;cursor:zoom-in}
+.cell .lab{position:absolute;left:8px;top:8px;font:700 13px "Nunito Sans",sans-serif;background:rgba(8,18,24,.78);padding:5px 9px;border-radius:8px}
+.cell.now .lab{background:rgba(255,207,90,.92);color:#2b1d00}
+.cell.go{outline:3px solid var(--sea);outline-offset:-3px}
+.style{border-top:1px solid var(--rule);padding-top:26px;margin-top:30px}
+.style .grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:560px){.style .grid4{grid-template-columns:minmax(0,1fr)}}
+.note{color:var(--dim);font-size:13.5px}
+#lb{position:fixed;inset:0;background:rgba(4,10,14,.94);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;border-radius:10px}
+#lb .cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:700}
+#lb button{position:absolute;top:12px;right:12px;font:700 15px sans-serif;min-height:44px;min-width:44px;border-radius:99px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Driftwood Isle: three cel directions</h1>
+<p class="lede">Round two: Tidecel and the anime open world combined, with every character, prop and building remastered at much higher detail. The same five frames, three ways, each leaning a different way. Each keeps the world, the layout and the camera; only the rendering style changes. The current game frame (yellow tag) leads every row. Tap any picture to see it large.</p>
+<div class="pick"><b>My pick: G, Pop Cel.</b> It has the most first-party appeal: chunky, readable shapes, candy-bright colour, clean soft-gloss materials and big-eyed, bouncy characters that pop on a phone screen. It is also the cleanest to build in code: its detail lives in shape, trim and colour rather than in painted brush texture, so it holds 60 fps and reads at 402 px wide. From F take the windswept grass and painted skies; from H the hair and costume detail on the characters' faces.</div>
+<div class="cards" id="cards"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Side by side</h2>
+<p class="note">Choose a frame: the game today and all three at once.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Frame"></div>
+<div class="grid6" id="grid6"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap" id="styles"></div></section>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Picture"><button type="button" id="lbx" aria-label="Close">✕</button><img id="lbi" alt=""><div class="cap" id="lbc"></div></div>
+
+<script>
+{
+const FRAMES=[
+ {id:'talking-d',name:'Nana Koa, close up'},
+ {id:'castaway-camp-d',name:'Castaway Camp, morning'},
+ {id:'castaway-camp-night-d',name:'Castaway Camp, night'},
+ {id:'sunset-sea-d',name:'Sailing at sunset'},
+ {id:'lanternroot-d',name:'Lanternroot, the Dry Deep'}];
+const STYLES=[
+ {id:'f-wild-cel',l:'F',name:'Wild Cel',one:'Painterly cel: gouache brushwork in rock and foliage, windswept grass that ripples, watercolour skies with crisp clouds, lush natural greens, heroic slender characters, a sense of wind and vastness.',feas:'Build: hardest of the three. The brush texture is what sells it, and it costs texture work on every surface and reads muddy at phone size if overdone.'},
+ {id:'g-pop-cel',l:'G',name:'Pop Cel',go:true,one:'Bright, playful, candy-saturated cel: clean soft-gloss materials, chunky irresistible shapes, sparkling water and wet rocks, big-headed bouncy characters, props that look fun to touch.',feas:'Build: cleanest. Detail is shape, trim and colour, which code-built models do well; soft gloss is one term in the toon shader.'},
+ {id:'h-anime-cel',l:'H',name:'Anime Cel',one:'High-fidelity anime characters (layered eyes, sculpted hair with shine bands, embroidered costumes) in a lush, luminous cel world with glowing clouds and petals on the breeze.',feas:'Build: medium. Scenery as G; the character faces and hair need the most modelling care of any option.'}];
+const img=(s,f)=>`images/${s}-${f}.jpg`;
+const cards=document.getElementById('cards');
+cards.innerHTML=STYLES.map(s=>`<article class="card"><img tabindex="0" src="${img(s.id,'talking-d')}" alt="${s.name}: Nana Koa" data-cap="${s.l} ${s.name}: Nana Koa, close up"><div class="t"><div class="k"><h3>${s.l}. ${s.name}</h3>${s.go?'<span class="chip go">My pick</span>':''}</div><p>${s.one}</p><p class="f">${s.feas}</p></div></article>`).join('');
+const tabs=document.getElementById('tabs'),grid=document.getElementById('grid6');
+let cur=0;
+function show(i){cur=i;
+ tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ const f=FRAMES[i];
+ grid.innerHTML=`<div class="cell now"><img tabindex="0" src="${img('now',f.id)}" alt="The game today: ${f.name}" data-cap="The game today: ${f.name}"><span class="lab">The game today</span></div>`+
+  STYLES.map(s=>`<div class="cell${s.go?' go':''}"><img tabindex="0" src="${img(s.id,f.id)}" alt="${s.name}: ${f.name}" data-cap="${s.l} ${s.name}: ${f.name}"><span class="lab">${s.l}. ${s.name}</span></div>`).join('');}
+tabs.innerHTML=FRAMES.map((f,i)=>`<button type="button" aria-pressed="false">${f.name}</button>`).join('');
+tabs.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+show(0);
+document.getElementById('styles').innerHTML=STYLES.map(s=>`<div class="style"><div class="k" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">${s.l}. ${s.name}</h2>${s.go?'<span class="chip go">My pick</span>':''}</div><p class="note" style="margin-top:6px">${s.one}</p><div class="grid4">${FRAMES.map(f=>`<div class="cell${s.go?' go':''}"><img tabindex="0" loading="lazy" src="${img(s.id,f.id)}" alt="${s.name}: ${f.name}" data-cap="${s.l} ${s.name}: ${f.name}"><span class="lab">${f.name}</span></div>`).join('')}</div></div>`).join('');
+const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbc=document.getElementById('lbc');
+function open(el){lbi.src=el.src;lbi.alt=el.alt;lbc.textContent=el.dataset.cap||'';lb.classList.add('on');document.getElementById('lbx').focus()}
+function close(){lb.classList.remove('on')}
+document.addEventListener('click',e=>{const t=e.target;if(t.matches('.card img,.cell img'))open(t);else if(t===lb||t.id==='lbx')close()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')close();
+ else if(e.key==='Enter'&&document.activeElement.matches('.card img,.cell img'))open(document.activeElement);
+ else if(!lb.classList.contains('on')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&document.activeElement.closest('#tabs'))show((cur+(e.key==='ArrowRight'?1:FRAMES.length-1))%FRAMES.length);
+});
+}
+</script>
+</body>
+</html>
