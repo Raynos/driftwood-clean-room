@@ -1,0 +1,122 @@
+{
+ "nana": {
+  "tris": 5728,
+  "draws": 2,
+  "bones": 19,
+  "verts": 6184
+ },
+ "pip": {
+  "tris": 4442,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5090
+ },
+ "fitch": {
+  "tris": 5008,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5455
+ },
+ "odessa": {
+  "tris": 4804,
+  "draws": 3,
+  "bones": 19,
+  "verts": 5462
+ },
+ "tully": {
+  "tris": 4980,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5453
+ },
+ "wren": {
+  "tris": 4566,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5048
+ },
+ "gus": {
+  "tris": 4056,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4430
+ },
+ "lumen": {
+  "tris": 4812,
+  "draws": 3,
+  "bones": 19,
+  "verts": 5003
+ },
+ "mote": {
+  "tris": 4504,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5123
+ },
+ "brakka": {
+  "tris": 3772,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4404
+ },
+ "glimmer_a": {
+  "tris": 4688,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5274
+ },
+ "glimmer_b": {
+  "tris": 3788,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4351
+ },
+ "glimmer_c": {
+  "tris": 4000,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4475
+ },
+ "pirate_a": {
+  "tris": 4892,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5388
+ },
+ "pirate_b": {
+  "tris": 3952,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4777
+ },
+ "pirate_c": {
+  "tris": 4316,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4867
+ },
+ "villager_a": {
+  "tris": 4812,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5236
+ },
+ "villager_b": {
+  "tris": 5240,
+  "draws": 2,
+  "bones": 19,
+  "verts": 5582
+ },
+ "villager_c": {
+  "tris": 3392,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4035
+ },
+ "villager_d": {
+  "tris": 4218,
+  "draws": 2,
+  "bones": 19,
+  "verts": 4654
+ }
+}

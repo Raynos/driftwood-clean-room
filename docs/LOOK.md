@@ -201,6 +201,35 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | the light step broken into  | blades; dab +-.45 of N.L at  |
 |       | dabs by the shared noise    | .37/m; rim .3 and .2         |
 
+Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
+
+| §     | API                         | Starting values              |
+|-------|-----------------------------|------------------------------|
+| 7.1   | `faceAtlas()` canvas, 4x6   | 512 wide (phone 256); lids,  |
+|       | cells, one per look; drawn  | whites, iris, mouths; one    |
+|       | by `charMaterial` layers    | program for every character  |
+| 7.2   | `Sculpt` lofts, balls, tubes| head 22x14, limbs 10 round;  |
+|       | with welded normals         | phone detail x0.58           |
+| 7.3   | two bones a vertex, blended | elbow, knee +-4 cm; waist    |
+|       | by height in the rest pose  | 12 cm; skirts hips + a leg   |
+| 7.4   | `FaceLook` iris, `eyeScale` | scale .84-1.1 by build       |
+| 7.5   | `aChar` xy = face plane in  | eyes at x .37, y -.13, r .3; |
+|       | head radii, z = mask        | mouth y -.6, r .25           |
+| 7.6   | iris its own layer, not     | gaze shift to .085 cell;     |
+|       | mirrored; glow adds over 1  | glow +.45 of the iris        |
+| 7.8   | lid, white, mouth cells in  | blink half, shut .07 s, half;|
+|       | `uFaceSt`; `setExpression`  | talk a shape every 1/9 s     |
+| 7.10  | fixed `boundingSphere` on   | r 2.7 m at .95 m; far body   |
+|       | near, far and hull meshes   | past 25 m, ink line to 16 m  |
+| 8.1   | head turn then iris shift,  | head 72% to .7 rad, eyes the |
+|       | lens read in onBeforeRender | rest; within 11 m, not hero  |
+| 10.13 | inverted hull, `BackSide`   | 7.2 mm along the rest normal;|
+|       | basic material, own lighter | ink = vertex colour x .16    |
+|       | geometry                    | .11 .13; none on the nose    |
+| (new) | hair shine band, spliced    | ring at .5 head radii, rides |
+|       | after normal_fragment_maps  | .22 with the view normal     |
+
+
 ## Faults named three times (law 2)
 
 None yet.

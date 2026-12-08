@@ -118,8 +118,10 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
     shown = name;
     if (!s) { draw(); return false; }
     stand = s; turn.add(s.root);
-    // settle the idle half a second in (no blink, the scarf at rest), then hold still
-    for (let i = 0; i < 30; i++) s.tick(1 / 60);
+    // one draw tells the model where the lens is; then settle the idle (no blink, the scarf at rest, the eyes on the lens) and hold still
+    if (s.human) s.human.nextBlink = 1e9;
+    draw();
+    for (let i = 0; i < 45; i++) s.tick(1 / 60);
     draw();
     return true;
   };
@@ -137,7 +139,7 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       const h = stand?.human; if (!h) return false;
       h.params.speed = speed; h.setMove(move, 0.001);
       const n = Math.max(1, Math.round(secs * 60));
-      for (let i = 0; i < n; i++) h.update(1 / 60);
+      for (let i = 0; i < n; i++) { h.update(1 / 60); if (i % 6 === 0) draw(); }
       draw(); return true;
     },
     step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) stand?.tick(dt); draw(); },

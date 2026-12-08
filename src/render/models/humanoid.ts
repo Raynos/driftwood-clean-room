@@ -1,14 +1,20 @@
-// The humanoid: player, NPCs, pirates, drowned sailors. Chunky, big-headed, faceted.
-// One skinned draw call, fully procedural animation (poses are arrays of joint channels).
+// The humanoid: player, NPCs, pirates, drowned sailors. One smooth skinned body (models/body.ts:
+// five builds, a painted anime face, sculpted hair, layered costume) on nineteen bones, with fully
+// procedural animation (poses are arrays of joint channels), a face that blinks, talks and smiles,
+// and eyes and a head that find the lens. `?look=old` draws the first, faceted body instead.
 // Model faces +Z; its left is +X.
 
 import * as THREE from 'three';
-import { Builder, T, mixc } from '../geo';
-import { Rig, RigBuilder } from '../rig';
+import type { Rig } from '../rig';
+import { LOOK_NEW } from '../look';
+import { buildBody, type Body, type BuildName } from './body';
+import type { FaceUniforms } from './charMaterial';
+import { CELL, type FaceLook } from './face';
+import { buildRigV1 } from './humanoidV1';
 
 export interface HumanLook {
   skin?: number; hair?: number; shirt?: number; pants?: number; boots?: number; trim?: number; scarf?: number | null;
-  hairStyle?: 'tousled' | 'bun' | 'bald' | 'long' | 'mohawk' | 'tuft';
+  hairStyle?: 'tousled' | 'bun' | 'bald' | 'long' | 'mohawk' | 'tuft' | 'spiky';
   hat?: 'none' | 'bandana' | 'tricorn' | 'straw' | 'hood' | 'helmet' | 'captain' | 'crown';
   hatColor?: number;
   beard?: number | null;
@@ -23,7 +29,44 @@ export interface HumanLook {
   glowEyes?: number | null;
   /** drowned / ghostly: desaturated skin tone handled by caller's colours */
   seed?: number;
+  // ---- the remastered body (models/body.ts); every field has a default drawn from the ones above
+  /** the frame: people do not share one body */
+  build?: BuildName;
+  /** a rounder middle, 0..0.4 */
+  belly?: number;
+  top?: 'shirt' | 'blouse' | 'tunic' | 'bare';
+  sleeves?: 'short' | 'puff' | 'long' | 'rolled' | 'none';
+  legs?: 'shorts' | 'trousers' | 'bare';
+  /** a long robe of this colour over everything (a coat that closes and reaches the ankles) */
+  robe?: number | null;
+  apron?: number | null;
+  sash?: number | null;
+  pouch?: boolean; pouchCol?: number;
+  bracelets?: number | null;
+  earrings?: number | null;
+  hairband?: number | null;
+  belt?: number; buckle?: number;
+  barefoot?: boolean;
+  bootH?: number;
+  skirtLen?: number; skirtFlare?: number;
+  hairline?: number; hairSpike?: number; hairLen?: number; bunY?: number; beardLen?: number;
+  hatShape?: 'cone' | 'flat'; hatBand?: number; feather?: number;
+  headSkin?: number;
+  /** the painted face; what is left out follows the build, the hair and the seed */
+  face?: Partial<FaceLook>;
+  /** how the face rests and whether it warms to the player */
+  mood?: 'warm' | 'plain' | 'stern' | 'hostile';
+  /** the head and eyes find the lens (everyone but the hero) */
+  gaze?: boolean;
 }
+
+type Opt = 'scarf' | 'beard' | 'coat' | 'skirt' | 'glowEyes' | 'robe' | 'apron' | 'sash' | 'bracelets' | 'earrings' | 'hairband' | 'belt' | 'buckle' | 'bootH' | 'skirtLen' | 'skirtFlare'
+  | 'hairline' | 'hairSpike' | 'hairLen' | 'bunY' | 'beardLen' | 'hatShape' | 'hatBand' | 'feather' | 'headSkin' | 'pouchCol' | 'belly' | 'face';
+/** a look with its defaults settled */
+export type FullLook = Required<Omit<HumanLook, Opt>> & Pick<HumanLook, Exclude<Opt, 'face'>> & { face: FaceLook };
+
+/** what a face is asked to do; null leaves it to the body's own state (talking, cheering, hurt, a blink now and then) */
+export type Expression = 'idle' | 'talk' | 'smile' | 'surprise' | 'blink';
 
 // ---- pose channels ----------------------------------------------------------------
 export const enum C {
@@ -257,97 +300,55 @@ function loco(name: MoveAnim, a: AnimParams, o: Pose): void {
   }
 }
 
-// ---- the mesh ---------------------------------------------------------------------
-function buildRig(L: Required<Omit<HumanLook, 'scarf' | 'beard' | 'coat' | 'skirt' | 'glowEyes'>> & Pick<HumanLook, 'scarf' | 'beard' | 'coat' | 'skirt' | 'glowEyes'>): Rig {
-  const rb = new RigBuilder();
-  const k = L.bulk;
-  rb.bone('root', null, 0, 0, 0)
-    .bone('body', 'root', 0, 0.74, 0)       // pivot for whole-body rolls
-    .bone('hips', 'body', 0, 0, 0)
-    .bone('spine', 'hips', 0, 0.08, 0)
-    .bone('head', 'spine', 0, 0.4, 0)
-    .bone('eyes', 'head', 0, 0.24, 0.215)
-    .bone('armL', 'spine', 0.235 * k, 0.3, 0).bone('foreL', 'armL', 0, -0.22, 0).bone('handL', 'foreL', 0, -0.2, 0)
-    .bone('armR', 'spine', -0.235 * k, 0.3, 0).bone('foreR', 'armR', 0, -0.22, 0).bone('handR', 'foreR', 0, -0.2, 0)
-    .bone('legL', 'hips', 0.11 * k, -0.04, 0).bone('shinL', 'legL', 0, -0.33, 0).bone('footL', 'shinL', 0, -0.3, 0)
-    .bone('legR', 'hips', -0.11 * k, -0.04, 0).bone('shinR', 'legR', 0, -0.33, 0).bone('footR', 'shinR', 0, -0.3, 0)
-    .bone('tail', 'spine', 0, 0.36, -0.14);  // scarf / hair tail / cape
-
-  const b = (seed = L.seed) => new Builder(seed);
-  const shirtD = mixc(L.shirt, 0x000000, 0.22), pantsD = mixc(L.pants, 0x000000, 0.2), skinD = mixc(L.skin, 0x8a3a2a, 0.22);
-
-  // hips + belt
-  rb.part('hips', b().cyl(0.17 * k, 0.15 * k, 0.2, 6, L.pants, T(0, -0.1, 0, 0, 0, 0, 1, 1, 0.8), { jitter: 0.04 }).cyl(0.185 * k, 0.185 * k, 0.065, 6, L.trim, T(0, 0.05, 0, 0, 0, 0, 1, 1, 0.82)));
-  if (L.skirt != null) rb.part('hips', b().cyl(0.19 * k, 0.3 * k, 0.34, 7, (p) => mixc(L.skirt!, 0x000000, p.y < -0.2 ? 0.18 : 0), T(0, -0.3, 0, 0, 0, 0, 1, 1, 0.85), { jitter: 0.05 }));
-  if (L.coat != null) rb.part('hips', b().box(0.36 * k, 0.5, 0.05, L.coat, T(0, -0.3, -0.13, 0.12, 0, 0), { jitter: 0.05 }).box(0.07, 0.46, 0.2, L.coat, T(0.18 * k, -0.28, -0.03, 0, 0, -0.06)).box(0.07, 0.46, 0.2, L.coat, T(-0.18 * k, -0.28, -0.03, 0, 0, 0.06)));
-  // chest
-  const chest = b().lathe([[0.15 * k, 0], [0.2 * k, 0.12], [0.225 * k, 0.28], [0.16 * k, 0.38], [0.07, 0.42]], 6, (p) => (p.y > 0.3 ? L.shirt : p.y < 0.1 ? shirtD : L.shirt), T(0, 0, 0, 0, Math.PI / 6, 0, 1, 1, 0.78), { jitter: 0.05 });
-  chest.cyl(0.07, 0.08, 0.07, 5, L.skin, T(0, 0.37, 0));
-  if (L.coat != null) chest.box(0.47 * k, 0.4, 0.3, L.coat, T(0, 0.2, -0.03), { jitter: 0.04 }).box(0.1, 0.34, 0.03, L.trim, T(0.1 * k, 0.2, 0.135)).box(0.1, 0.34, 0.03, L.trim, T(-0.1 * k, 0.2, 0.135));
-  if (L.pack) chest.box(0.26, 0.26, 0.14, 0x8a5a36, T(0, 0.2, -0.2), { jitter: 0.06 }).cyl(0.075, 0.075, 0.28, 5, 0xd9c7a0, T(0, 0.36, -0.2, 0, 0, Math.PI / 2));
-  if (L.scarf != null) chest.cyl(0.13, 0.15, 0.09, 6, L.scarf, T(0, 0.36, 0.0, 0.1, 0, 0), { jitter: 0.05 });
-  rb.part('spine', chest);
-  if (L.scarf != null) rb.part('tail', b().box(0.1, 0.035, 0.3, L.scarf, T(0.03, 0, -0.14, 0.25, 0.2, 0), { jitter: 0.06 }).box(0.085, 0.03, 0.24, mixc(L.scarf, 0x000000, 0.15), T(-0.04, -0.03, -0.3, 0.5, -0.25, 0)));
-
-  // head
-  const head = b();
-  head.ico(0.25, 1, (p) => (p.y < 0.12 ? skinD : L.skin), T(0, 0.24, 0, 0, 0, 0, 1, 0.96, 0.95), { jitter: 0.02 });
-  head.ico(0.05, 0, skinD, T(0.245, 0.22, 0)).ico(0.05, 0, skinD, T(-0.245, 0.22, 0));               // ears
-  head.cone(0.035, 0.07, 4, skinD, T(0, 0.2, 0.25, Math.PI / 2, 0, 0));                               // nose
-  head.box(0.07, 0.014, 0.02, 0x7a3030, T(0, 0.125, 0.225));                                           // mouth
-  head.ico(0.045, 0, 0xff9a8a, T(0.15, 0.165, 0.185, 0, 0, 0, 1, 0.6, 0.4)).ico(0.045, 0, 0xff9a8a, T(-0.15, 0.165, 0.185, 0, 0, 0, 1, 0.6, 0.4)); // cheeks
-  const hairD = mixc(L.hair, 0x000000, 0.25);
-  if (L.hairStyle !== 'bald') {
-    head.ico(0.268, 1, (p) => (p.y > 0.36 ? L.hair : hairD), T(0, 0.275, -0.035, 0, 0, 0, 1.02, 0.88, 1.0), { jitter: 0.06, wobble: 0.02 });
-    if (L.hairStyle === 'tousled') {
-      const sp: [number, number, number, number, number][] = [[0, 0.5, 0.12, -0.9, 0], [0.13, 0.49, 0.06, -0.6, -0.5], [-0.13, 0.49, 0.06, -0.6, 0.5], [0.07, 0.52, -0.08, 0.3, -0.3], [-0.08, 0.51, -0.1, 0.4, 0.4], [0.2, 0.36, 0.1, -0.3, -1.1], [-0.2, 0.36, 0.1, -0.3, 1.1], [0, 0.4, -0.25, 1.5, 0], [0.14, 0.33, -0.2, 1.3, -0.6], [-0.14, 0.33, -0.2, 1.3, 0.6]];
-      for (const [x, y, z, rx, rz] of sp) head.cone(0.085, 0.2, 4, L.hair, T(x, y, z, rx, 0, rz), { jitter: 0.07 });
-      head.cone(0.07, 0.17, 4, L.hair, T(0.06, 0.4, 0.2, -1.9, 0, -0.3)).cone(0.07, 0.15, 4, L.hair, T(-0.07, 0.41, 0.2, -1.9, 0, 0.4));
-    } else if (L.hairStyle === 'bun') head.ico(0.11, 0, L.hair, T(0, 0.5, -0.14), { jitter: 0.06 });
-    else if (L.hairStyle === 'long') head.box(0.4, 0.34, 0.12, hairD, T(0, 0.12, -0.2, 0.15, 0, 0), { jitter: 0.06 });
-    else if (L.hairStyle === 'mohawk') for (let i = 0; i < 5; i++) head.cone(0.06, 0.2, 4, L.hair, T(0, 0.5 - i * 0.02, 0.14 - i * 0.085, -0.5 + i * 0.3, 0, 0));
-    else if (L.hairStyle === 'tuft') head.cone(0.08, 0.2, 4, L.hair, T(0, 0.52, 0.05, -0.4, 0, 0));
-  }
-  if (L.beard != null) head.cone(0.17, 0.26, 5, L.beard, T(0, 0.12, 0.13, Math.PI * 0.94, 0, 0), { jitter: 0.06 });
-  const hc = L.hatColor;
-  if (L.hat === 'bandana') head.cyl(0.262, 0.262, 0.1, 7, hc, T(0, 0.34, -0.01, -0.12, 0, 0), { jitter: 0.04 }).cone(0.05, 0.2, 4, hc, T(0.1, 0.33, -0.3, 1.9, 0, 0.3));
-  else if (L.hat === 'straw') head.cyl(0.46, 0.5, 0.03, 9, hc, T(0, 0.4, 0, -0.08, 0, 0), { jitter: 0.06 }).cone(0.24, 0.2, 8, mixc(hc, 0xffffff, 0.12), T(0, 0.42, 0, -0.08, 0, 0), { jitter: 0.05 });
-  else if (L.hat === 'tricorn' || L.hat === 'captain') {
-    head.cyl(0.2, 0.27, 0.15, 6, hc, T(0, 0.41, 0), { jitter: 0.04 }).cone(0.42, 0.1, 3, hc, T(0, 0.4, -0.03, Math.PI, Math.PI / 6, 0), { jitter: 0.04 });
-    if (L.hat === 'captain') head.cone(0.03, 0.4, 4, 0xff5a4a, T(0.16, 0.5, -0.05, -0.5, 0, -0.4)).octa(0.05, 0xffd24a, T(0, 0.45, 0.22));
-  } else if (L.hat === 'hood') head.ico(0.3, 1, hc, T(0, 0.27, -0.05, 0, 0, 0, 1, 0.98, 1.02), { jitter: 0.05 }).cone(0.12, 0.25, 4, hc, T(0, 0.5, -0.2, 1.1, 0, 0));
-  else if (L.hat === 'helmet') head.ico(0.275, 1, hc, T(0, 0.3, -0.01, 0, 0, 0, 1, 0.8, 1), { jitter: 0.04 }).cone(0.05, 0.16, 4, mixc(hc, 0xffffff, 0.3), T(0, 0.55, 0)).box(0.05, 0.16, 0.04, hc, T(0, 0.22, 0.25));
-  else if (L.hat === 'crown') { head.cyl(0.2, 0.19, 0.08, 7, hc, T(0, 0.46, 0)); for (let i = 0; i < 5; i++) head.cone(0.045, 0.12, 4, hc, T(Math.cos(i * 1.2566) * 0.18, 0.5, Math.sin(i * 1.2566) * 0.18)); }
-  rb.part('head', head);
-
-  // eyes: on their own bone so they can blink
-  const eyes = b();
-  const ec = L.glowEyes != null ? new THREE.Color(1 + ((L.glowEyes >> 16) & 255) / 255 * 1.4, 1 + ((L.glowEyes >> 8) & 255) / 255 * 1.4, 1 + (L.glowEyes & 255) / 255 * 1.4) : new THREE.Color(L.eyes);
-  eyes.ico(0.05, 1, ec, T(0.098, 0, 0, 0, 0, 0, 0.82, 1.2, 0.3), { jitter: 0 });
-  if (!L.eyepatch) eyes.ico(0.05, 1, ec, T(-0.098, 0, 0, 0, 0, 0, 0.82, 1.2, 0.3), { jitter: 0 });
-  else eyes.box(0.12, 0.1, 0.03, 0x1a1a22, T(-0.1, 0, 0.0)).box(0.5, 0.025, 0.02, 0x1a1a22, T(0, 0.045, -0.02, 0, 0, 0.18));
-  if (L.glowEyes == null) { eyes.octa(0.018, 0xffffff, T(0.112, 0.022, 0.016), { jitter: 0 }); if (!L.eyepatch) eyes.octa(0.018, 0xffffff, T(-0.084, 0.022, 0.016), { jitter: 0 }); }
-  eyes.box(0.085, 0.018, 0.02, hairD, T(0.1, 0.085, 0.0, 0, 0, 0.12)).box(0.085, 0.018, 0.02, hairD, T(-0.1, 0.085, 0.0, 0, 0, -0.12));
-  rb.part('eyes', eyes);
-
-  // arms (sleeve, forearm, hand)
-  for (const s of ['L', 'R'] as const) {
-    rb.part('arm' + s, b().cyl(0.062 * k, 0.085 * k, 0.24, 5, (p) => (p.y > -0.15 ? L.shirt : L.skin), T(0, -0.24, 0), { jitter: 0.04 }).ico(0.095 * k, 0, L.shirt, T(0, -0.01, 0)));
-    rb.part('fore' + s, b().cyl(0.06 * k, 0.058 * k, 0.2, 5, L.skin, T(0, -0.2, 0), { jitter: 0.03 }).cyl(0.07 * k, 0.07 * k, 0.05, 5, L.trim, T(0, -0.19, 0)));
-    rb.part('hand' + s, b().ico(0.082 * k, 0, L.skin, T(0, -0.045, 0, 0, 0, 0, 1, 1.1, 1), { jitter: 0.03 }));
-    rb.part('leg' + s, b().cyl(0.085 * k, 0.105 * k, 0.33, 5, (p) => (p.y > -0.27 ? L.pants : pantsD), T(0, -0.33, 0), { jitter: 0.04 }));
-    rb.part('shin' + s, b().cyl(0.066 * k, 0.076 * k, 0.3, 5, L.skin, T(0, -0.3, 0), { jitter: 0.03 }).cyl(0.082 * k, 0.086 * k, 0.13, 5, L.boots, T(0, -0.3, 0), { jitter: 0.04 }));
-    rb.part('foot' + s, b().box(0.14 * k, 0.1, 0.27, L.boots, T(0, -0.0, 0.055), { jitter: 0.04 }).box(0.13 * k, 0.07, 0.1, mixc(L.boots, 0xffffff, 0.12), T(0, -0.015, 0.2)));
-  }
-  return rb.build();
-}
-
+// ---- the mesh: models/body.ts (and models/humanoidV1.ts under `?look=old`) ------------
 const LOOK_DEFAULT = {
   skin: 0xf2c49a, hair: 0x7a4a2a, shirt: 0xf4ecd8, pants: 0x3f7f8a, boots: 0x8a5a36, trim: 0xd9a03a, hairStyle: 'tousled' as const, hat: 'none' as const, hatColor: 0xc23a3a,
   eyepatch: false, pack: false, bulk: 1, eyes: 0x241c2c, seed: 7,
 };
 
+const IRIS = [0x6a3a1e, 0x3a6a4a, 0x2f5a8a, 0x7a4a22, 0x4a3a6a, 0x8a5a1e];
+const lum = (hex: number): number => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11) / 255;
+
+/** Settle a look: the body's frame, its clothes and its face each follow from what the look does say. */
+export function fullLook(look: HumanLook): FullLook {
+  const L = { ...LOOK_DEFAULT, scarf: null, beard: null, coat: null, skirt: null, glowEyes: null, ...look };
+  const build: BuildName = look.build ?? (L.bulk >= 1.2 ? 'broad' : 'teen');
+  const seed = L.seed, pick = <T,>(a: readonly T[], k = 0): T => a[Math.abs(seed * 7 + k * 13) % a.length];
+  const lady = L.skirt != null || look.top === 'blouse';
+  const f = look.face ?? {};
+  const face: FaceLook = {
+    skin: look.headSkin ?? L.skin,
+    iris: f.iris ?? (look.eyes !== undefined && look.eyes !== 0x241c2c ? look.eyes : pick(IRIS)),
+    eye: f.eye ?? (build === 'child' ? 'round' : build === 'elder' ? 'droop' : build === 'broad' ? 'narrow' : build === 'slim' ? 'sharp' : pick(['round', 'soft', 'sharp'] as const, 1)),
+    lash: f.lash ?? (lady ? 0.75 : build === 'child' ? 0.3 : 0.15),
+    brow: f.brow ?? (build === 'broad' ? 'thick' : build === 'elder' ? 'bushy' : lady ? 'arched' : pick(['soft', 'thick', 'soft'] as const, 2)),
+    browCol: f.browCol ?? (lum(L.hair) > 0.75 && build !== 'elder' ? 0x8a7a6a : L.hairStyle === 'bald' && L.beard != null ? L.beard : L.hair),
+    mouthW: f.mouthW ?? (build === 'child' ? 0.9 : build === 'broad' ? 1.15 : 1),
+    blush: f.blush ?? (L.glowEyes != null ? 0.25 : build === 'broad' ? 0.35 : 0.7),
+    age: f.age ?? (build === 'elder' ? 2 : 0),
+    freckles: f.freckles ?? false,
+    marks: f.marks ?? null,
+    glow: f.glow !== undefined ? f.glow : L.glowEyes,
+    scar: f.scar ?? false,
+    eyeScale: f.eyeScale ?? (build === 'child' ? 1.08 : build === 'broad' ? 0.84 : build === 'slim' ? 0.94 : 1),
+    eyeGap: f.eyeGap ?? 1, eyeY: f.eyeY ?? 1,
+  };
+  return {
+    ...L, build,
+    top: look.top ?? 'shirt',
+    sleeves: look.sleeves ?? (L.coat != null || look.robe != null ? 'long' : 'short'),
+    legs: look.legs ?? (L.skirt != null ? 'bare' : L.coat != null || look.robe != null ? 'trousers' : 'shorts'),
+    pouch: look.pouch ?? false, barefoot: look.barefoot ?? false,
+    mood: look.mood ?? 'plain', gaze: look.gaze ?? look.mood !== 'hostile',
+    face,
+  };
+}
+
 const rigCache = new Map<string, Rig>();
+const bodyCache = new Map<string, Body>();
+const _v = new THREE.Vector3();
+const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
+const OPEN_LID = CELL.open, STERN_LID = CELL.stern;
 
 export class Humanoid {
   readonly rig: Rig;
@@ -362,25 +363,51 @@ export class Humanoid {
   move: MoveAnim = 'idle';
   readonly params: AnimParams = { speed: 0, vy: 0, pitch: 0, lean: 0, t: 0, phase: 0, time: 0, armed: false };
 
+  /** hold the face in one expression; null lets the body's state choose (see Expression) */
+  expression: Expression | null = null;
+  /** seconds to the next blink (a tool that wants open eyes sets it high) */
+  nextBlink = 2;
+
   private cur = newPose(); private from = newPose(); private target = newPose(); private atk = newPose(); private tmp = newPose();
   private blend = 1; private blendDur = 0.12;
   private atkName: AttackName | null = null; private atkPhase = 0; private atkU = 0; private atkW = 0; private atkLegs = true;
-  private blinkT = 2; private stride = 0;
+  private stride = 0;
   /** extra spring-driven squash (land, hit) */
   squash = 0; private squashV = 0;
   private tailV = 0; private tailA = 0; private lastX = 0; private lastZ = 0; private first = true;
+  /** the hips' height (0.74 on the first body; each build has its own) and its share of that */
+  private hipH = 0.74; private hk = 1;
+  // the painted face and the gaze (the remastered body only)
+  private face: FaceUniforms | null = null;
+  private mood: FullLook['mood'] = 'plain'; private gazeOn = false;
+  private neck = 0.4; private headY = 0.24;
+  private lens = new THREE.Vector3(); private lensT = -1; private attend = 0; private headAim = 0; private headTilt = 0;
+  private glance = new THREE.Vector2(); private glanceT = 1; private gx = 0; private gy = 0;
 
   constructor(look: HumanLook = {}) {
-    const L = { ...LOOK_DEFAULT, scarf: null, beard: null, coat: null, skirt: null, glowEyes: null, ...look };
+    const L = fullLook(look);
     const key = JSON.stringify(L);
-    let proto = rigCache.get(key);
-    if (!proto) { proto = buildRig(L); rigCache.set(key, proto); this.rig = proto.clone(); }
-    else this.rig = proto.clone();
+    if (LOOK_NEW) {
+      let body = bodyCache.get(key);
+      if (!body) { body = buildBody(L); bodyCache.set(key, body); }
+      this.rig = body.rig.clone();
+      this.face = this.rig.material.userData.face as FaceUniforms;
+      this.mood = L.mood; this.gazeOn = L.gaze;
+      const b = body.build;
+      this.hipH = b.hipH; this.hk = b.hipH / 0.74; this.neck = b.neck; this.headY = b.headY;
+      this.back.position.set(0, b.shY - 0.08, -(b.chest[2] + 0.05)); this.hip.position.set(b.hips[0] + 0.03, 0.02, 0);
+      // where the lens is, for the gaze: told by the body's own draw
+      this.rig.mesh.onBeforeRender = (_r, _s, camera) => { this.lens.setFromMatrixPosition(camera.matrixWorld); this.lensT = this.params.time; };
+    } else {
+      let proto = rigCache.get(key);
+      if (!proto) { proto = buildRigV1(L); rigCache.set(key, proto); }
+      this.rig = proto.clone();
+      this.back.position.set(0, 0.22, -0.17); this.hip.position.set(0.19, 0.02, 0);
+    }
     this.root = this.rig.root;
     const B = this.rig.bones;
     this.handR = B.handR; this.handL = B.handL; this.headBone = B.head;
-    this.back.position.set(0, 0.22, -0.17); B.spine.add(this.back);
-    this.hip.position.set(0.19, 0.02, 0); B.hips.add(this.hip);
+    B.spine.add(this.back); B.hips.add(this.hip);
     this.cur.set(REST);
   }
 
@@ -400,11 +427,14 @@ export class Humanoid {
   }
   clearAttack(): void { this.atkName = null; }
 
+  /** Hold an expression (idle, talk, smile, surprise, blink), or null to hand the face back to the body. */
+  setExpression(e: Expression | null): void { this.expression = e; }
+
   update(dt: number): void {
     const a = this.params, B = this.rig.bones;
     a.t += dt; a.time += dt;
     // stride phase follows ground speed so feet do not slide
-    const strideLen = this.move === 'sprint' ? 3.4 : 2.5;
+    const strideLen = (this.move === 'sprint' ? 3.4 : 2.5) * this.hk;
     a.phase += (dt * Math.max(a.speed, this.move === 'wade' ? 2 : 3) / strideLen) * Math.PI * 2;
     loco(this.move, a, this.target);
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendDur); lerpPose(this.cur, this.from, this.target, ease(this.blend)); }
@@ -430,11 +460,11 @@ export class Humanoid {
 
     // squash spring
     this.squashV += (-this.squash * 190 - this.squashV * 16) * dt; this.squash += this.squashV * dt;
-    const sq = this.squash;
+    const sq = this.squash, hk = this.hk;
 
-    B.body.position.set(0, 0.74 + p[C.bodyY], p[C.bodyZ]);
+    B.body.position.set(0, this.hipH + p[C.bodyY] * hk, p[C.bodyZ] * hk);
     B.body.rotation.set(p[C.bodyP], p[C.bodyYaw], p[C.bodyR], 'YXZ');
-    B.hips.position.set(0, p[C.hipY] - sq * 0.25, 0);
+    B.hips.position.set(0, (p[C.hipY] - sq * 0.25) * hk, 0);
     B.hips.rotation.set(p[C.hipP], p[C.hipYaw], p[C.hipR], 'YXZ');
     B.hips.scale.set(1 + sq * 0.35, 1 - sq * 0.5, 1 + sq * 0.35);
     B.spine.rotation.set(p[C.spP], p[C.spY], p[C.spR], 'YXZ');
@@ -448,9 +478,10 @@ export class Humanoid {
     B.footL.rotation.x = p[C.fL] - p[C.kL] * 0.25; B.footR.rotation.x = p[C.fR] - p[C.kR] * 0.25;
 
     // blink
-    this.blinkT -= dt;
-    if (this.blinkT < -0.11) this.blinkT = 1.5 + Math.random() * 3.5;
-    B.eyes.scale.y = this.move === 'dead' ? 0.12 : this.blinkT < 0 ? 0.12 : 1;
+    this.nextBlink -= dt;
+    if (this.nextBlink < -0.15) this.nextBlink = 1.6 + Math.random() * 3.6;
+    if (this.face) this.faceTick(dt);
+    else B.eyes.scale.y = this.move === 'dead' ? 0.12 : this.nextBlink < 0 ? 0.12 : 1;
 
     // scarf / tail: lags behind motion
     const wx = this.root.position.x, wz = this.root.position.z;
@@ -459,10 +490,64 @@ export class Humanoid {
     this.lastX = wx; this.lastZ = wz;
     const tgt = -0.5 + Math.min(sp, 12) * 0.075 + Math.sin(a.time * (3 + sp * 0.8)) * (0.06 + sp * 0.012);
     this.tailV += ((tgt - this.tailA) * 90 - this.tailV * 9) * dt; this.tailA += this.tailV * dt;
-    B.tail.rotation.set(-this.tailA, Math.sin(a.time * 2.3) * 0.15, 0);
+    // the new scarf hangs at rest and lifts with speed; the first one was modelled held out
+    B.tail.rotation.set(this.face ? (this.tailA + 0.5) * 0.9 : -this.tailA, Math.sin(a.time * 2.3) * 0.15, 0);
     this.stride = a.phase;
 
     this.rig.update(dt);
+  }
+
+  /** The face for this frame (lids, whites, mouth) and the gaze: the head takes most of a look, the eyes the rest (bible 8.1). */
+  private faceTick(dt: number): void {
+    const f = this.face!, a = this.params, B = this.rig.bones, m = this.move;
+    const still = m === 'idle' || m === 'talk' || m === 'sit' || m === 'work' || m === 'cheer' || m === 'aim' || m === 'sail';
+    // where the lens is from the head, in the chest's frame as posed this frame
+    let yaw = 0, pitch = 0, at = 0, near = false;
+    if (this.gazeOn && still && a.time - this.lensT < 0.25) {
+      B.spine.updateWorldMatrix(true, false);
+      B.spine.worldToLocal(_v.copy(this.lens));
+      _v.y -= this.neck + this.headY;
+      const d = _v.length() * this.root.scale.x;
+      yaw = Math.atan2(_v.x, _v.z); pitch = Math.atan2(_v.y, Math.hypot(_v.x, _v.z));
+      at = d < 11 && Math.abs(yaw) < 1.75 ? 1 : 0; near = d < 7.5;
+    }
+    this.attend += (at - this.attend) * Math.min(1, dt * 3);
+    this.headAim += (clamp(yaw * 0.72, -0.7, 0.7) * this.attend - this.headAim) * Math.min(1, dt * 6);
+    this.headTilt += (clamp(pitch * 0.6, -0.3, 0.4) * this.attend - this.headTilt) * Math.min(1, dt * 6);
+    B.head.rotation.y += this.headAim; B.head.rotation.x -= this.headTilt;
+    // the eyes: the rest of the way to the lens, or a glance about now and then
+    this.glanceT -= dt;
+    if (this.glanceT < 0) { this.glanceT = 1.5 + Math.random() * 3.5; this.glance.set((Math.random() - 0.5) * 0.09, (Math.random() - 0.5) * 0.03); }
+    const ex = clamp((yaw - this.headAim) * 0.14, -0.085, 0.085) * this.attend + this.glance.x * (1 - this.attend);
+    const ey = clamp((pitch - this.headTilt) * 0.1, -0.04, 0.05) * this.attend + this.glance.y * (1 - this.attend);
+    const k = 1 - Math.exp(-dt * 36);
+    this.gx += (ex - this.gx) * k; this.gy += (ey - this.gy) * k;
+    f.uFaceGaze.value.x = this.gx; f.uFaceGaze.value.y = this.gy;
+
+    // the expression: asked for, or read from what the body is doing
+    const hostile = this.mood === 'hostile', rest = hostile || this.mood === 'stern' ? STERN_LID : OPEN_LID;
+    let lid: number = rest, wh: number = CELL.wOpen, mo: number = CELL.mIdle;
+    const e = this.expression ?? (m === 'dead' ? 'blink' : m === 'talk' ? 'talk' : null);
+    if (e === 'blink') { lid = CELL.closed; wh = CELL.blank; }
+    else if (e === 'talk') {
+      // syllables: a mouth shape every ninth of a second, by a fixed shuffle
+      const s = Math.floor(a.time * 9), h = ((s * 2654435761) >>> 0) % 7;
+      mo = h < 2 ? CELL.mTalkB : h < 5 ? CELL.mTalkA : CELL.mIdle;
+    } else if (e === 'smile') mo = CELL.mSmile;
+    else if (e === 'surprise') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; }
+    else if (e === null) {
+      if (m === 'hurt' || m === 'stagger') { lid = CELL.closed; wh = CELL.blank; mo = CELL.mO; }
+      else if (m === 'cheer') { lid = CELL.happy; wh = CELL.blank; mo = CELL.mTalkB; }
+      else if (this.atkName) { lid = STERN_LID; mo = this.atkPhase === 1 ? CELL.mTalkA : CELL.mIdle; }
+      else if (this.mood === 'warm' && near && this.attend > 0.5) mo = CELL.mSmile;
+      else if (m === 'jump' || m === 'doubleJump' || m === 'updraft' || m === 'zip') mo = CELL.mTalkA;
+      else if (m === 'fall') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; }
+    }
+    if (this.nextBlink < 0 && (lid === OPEN_LID || lid === STERN_LID || lid === CELL.wide)) {
+      const t = -this.nextBlink, shut = t > 0.04 && t < 0.11;
+      lid = shut ? CELL.closed : CELL.half; wh = shut ? CELL.blank : CELL.wHalf;
+    }
+    f.uFaceSt.value.x = lid; f.uFaceSt.value.y = wh; f.uFaceSt.value.z = mo;
   }
 
   /** Footfall phase 0..1 (two steps per cycle) for dust and sound. */
