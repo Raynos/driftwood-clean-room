@@ -213,7 +213,12 @@ export function bonefields(g: G): Site {
   const eye = V(0, 4.6, 3.6).applyMatrix4(SM); s.light(eye.x, eye.y, eye.z, 0x9fe8ff, 16, true);
   // scattered vertebrae and lesser bones, with glow-moss lamps between them
   for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 }); else s.b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 }); }
-  for (let i = 0; i < 7; i++) { const p = at(-14 + i * 8.5, (i % 2 ? 1 : -1) * 4.5, 0); s.crystalLamp(T(p.x, p.y - 0.1, p.z), i % 2 ? 0x9fffe0 : 0x9fe8ff, 0.9); }
+  for (let i = 0; i < 7; i++) {
+    const p = at(-14 + i * 8.5, (i % 2 ? 1 : -1) * 4.5, 0);
+    // under the ribs the Glimmerfolk keep candles: warm flames on bone-pale posts, each with its pool (warm against the sea's cyan)
+    if (LOOK_NEW) { s.b.cyl(0.17, 0.24, 1.3, 6, 0x9a94b4, T(p.x, p.y - 0.1, p.z), { jitter: 0.05 }).cyl(0.25, 0.2, 0.12, 6, 0xe6dcc8, T(p.x, p.y + 1.2, p.z)).cone(0.14, 0.46, 5, glowc(0xffc060, 1.4), T(p.x, p.y + 1.34, p.z)); s.light(p.x, p.y + 1.6, p.z, 0xffb45a, 9.5, true); }
+    else s.crystalLamp(T(p.x, p.y - 0.1, p.z), i % 2 ? 0x9fffe0 : 0x9fe8ff, 0.9);
+  }
   return s;
 }
 
@@ -326,9 +331,30 @@ function beacon(s: Site, x: number, z: number, g: G, tint: number): void {
   for (let i = 0; i < 4; i++) { const a = i * 1.5708; s.crystalLamp(T(x + Math.sin(a) * 6.5, g(x + Math.sin(a) * 6.5, z + Math.cos(a) * 6.5) - 0.1, z + Math.cos(a) * 6.5), tint, 0.9); }
 }
 
+/** A Glimmerfolk perch under the sea's ceiling (critic r4 F1: the ceiling had nothing to measure it by): a bough of
+ *  the Shoals' root reaching out over the open water-sky, two cap huts slung under it on vines, lanterns hanging
+ *  at different lengths. Things of known size, seen in profile from the floor 110 m below. No collision: out of reach. */
+function rootPerch(s: Site): void {
+  const ROOT = 0x4b4465, bough = [V(-47, -86, -25), V(-37, -90.5, -17.5), V(-27.5, -92.5, -9), V(-19, -91.5, -1), V(-12, -88.5, 6)];
+  s.b.tube(bough, 1.7, 0.4, 7, (p) => mixc(ROOT, 0x3f8f86, Math.max(0, Math.min(1, (p.x + 30) / 22))), { jitter: 0.08 });
+  s.b.tube([bough[2], V(-24, -96, -13.5), V(-20.5, -101, -15)], 0.6, 0.12, 5, ROOT, { jitter: 0.08 });
+  s.b.tube([bough[1], V(-39, -95, -12), V(-38, -100, -8.5)], 0.55, 0.1, 5, ROOT, { jitter: 0.08 });
+  const hut = (x: number, yDeck: number, z: number, r: number, cap: number, glow: number, yaw: number, yBough: number): void => {
+    s.b.cyl(r * 1.0, r * 0.8, 0.4, 10, 0x8a6a52, T(x, yDeck - 0.4, z), { jitter: 0.05 }).cyl(r * 1.05, r * 1.05, 0.12, 10, 0xc9a06a, T(x, yDeck - 0.02, z));
+    capHut(s, x, yDeck, z, yaw, r, cap, glow);
+    for (let i = 0; i < 3; i++) { const a = yaw + i * 2.094; s.rope(V(x + Math.sin(a) * r * 1.0, yDeck, z + Math.cos(a) * r * 1.0), V(x + Math.sin(a) * 0.5, yBough, z + Math.cos(a) * 0.5), 0, 0.09, 0x3f6a5a); }
+    hangLantern(s, x, yDeck - 0.4, z, yDeck - 3.4, glow, 1.5);
+  };
+  hut(-28, -105, -9.5, 3.1, 0xff8a5a, 0xffc070, 2.3, -92.8);
+  hut(-18, -100, -0.5, 2.3, 0x5fd0c8, 0xffe08a, 2.9, -91.8);
+  const hang: [number, number, number, number, number][] = [[-43, -88.5, -22, 9, 0xffc070], [-34, -91.5, -15, 15, 0xff9ad8], [-23, -92.2, -5, 6, 0x9fffe0], [-14.5, -89.8, 3.5, 12, 0xffc070], [-21, -101, -15, 7, 0x9fe8ff], [-38, -100, -8.5, 5, 0xffe08a]];
+  for (const [x, y, z, len, c] of hang) hangLantern(s, x, y, z, y - len, c, 1.5);
+}
+
 export function beacons(g: G): Site {
   const s = new Site('beacons', 371);
   beacon(s, -140, -10, g, 0x9fe8ff); beacon(s, -150, -150, g, 0x9fffe0); beacon(s, -15, 170, g, 0xffd88a);
+  if (LOOK_NEW) rootPerch(s);
   return s;
 }
 

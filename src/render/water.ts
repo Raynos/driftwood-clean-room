@@ -157,18 +157,20 @@ function makeShafts(): THREE.Mesh {
         vUv = vec3(position.x + 0.5, position.y, aCard.z * 7.0 + aCard.w * 3.0);
         float d = length(o) / S;
         // gone before the lattice wraps, and never a sheet against the lens
-        vFade = (1.0 - smoothstep(20.0, 30.0, d)) * smoothstep(2.5, 7.0, d) * mix(1.0, 1.5, uDeep);
+        vFade = (1.0 - smoothstep(20.0, 30.0, d)) * smoothstep(mix(2.5, 7.0, uDeep), mix(7.0, 14.0, uDeep), d) * mix(1.0, 1.5, uDeep);
+        // seen from underneath, along its own length, a card is a wedge and not a beam: it goes
+        vFade *= 1.0 - uDeep * smoothstep(0.55, 0.85, abs(dot(normalize(wp - cameraPosition), down)));
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSunColor; uniform float uNight, uSeaTime; uniform sampler2D uNoiseTex;
+      uniform vec3 uSunColor; uniform float uNight, uSeaTime, uDeep; uniform sampler2D uNoiseTex;
       varying vec3 vUv; varying float vFade;
       void main() {
         // each card carries two or three beams, drifting slowly
         float n = texture2D(uNoiseTex, vec2(vUv.x * 0.11 + vUv.z, uSeaTime * 0.006 + vUv.z * 0.37)).r;
-        float beam = smoothstep(0.5, 0.58, n) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        float a = beam * smoothstep(0.0, 0.06, vUv.y) * pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.4) * vFade * (1.0 - uNight);
-        gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.95), uSunColor, 0.5) * a * 0.34, 1.0);
+        float beam = smoothstep(mix(0.5, 0.42, uDeep), mix(0.58, 0.62, uDeep), n) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        float a = beam * smoothstep(0.0, 0.06, vUv.y) * pow(clamp(1.0 - vUv.y, 0.0, 1.0), mix(1.4, 1.0, uDeep)) * vFade * (1.0 - uNight);
+        gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.95), uSunColor, 0.5) * a * mix(0.34, 0.44, uDeep), 1.0);
         #include <colorspace_fragment>
       }`,
   }));
@@ -416,12 +418,30 @@ export class Water {
           {
             // §6.6 the underside drawn: a broad net of light that carries to the far ceiling, a fine one overhead,
             // over water that is lighter and darker in slow patches
+            // three sizes of ripple (critic r4 F1: it was all one size): ribbons of lighter water tens of metres wide,
+            // a broad net, a middle net, and the fine one overhead; a line is white at its core and where nets cross
             float cd = length(vWPos.xz - cameraPosition.xz);
             float nA = caustic(vWPos.xz * 0.026 + 3.1, uSeaTime * 0.3);
-            float net = smoothstep(0.3, 0.52, nA) * 0.62 + smoothstep(0.5, 0.68, ca) * 0.45 * (1.0 - smoothstep(50.0, 150.0, cd));
+            // the middle net doubles its cell with each doubling of distance, so the far vault between the
+            // spires is still rippled and never a flat band
+            float lod = max(log2(cd / 120.0), 0.0), l0 = floor(lod);
+            float sc = 0.057 * exp2(-l0);
+            float nM = mix(caustic(vWPos.zx * sc - 1.7, uSeaTime * 0.45), caustic(vWPos.zx * sc * 0.5 - 1.7, uSeaTime * 0.45), smoothstep(0.55, 1.0, lod - l0));
+            float nF = ca * (1.0 - smoothstep(50.0, 150.0, cd));
+            // the broad net is bands of lighter water; the middle and fine nets are the thin white lines,
+            // each fold lighter toward its line and deeper in its hollow
+            float broad = smoothstep(0.3, 0.7, nA);
+            float fold = pow(nM, 0.3);
+            float core = max(smoothstep(0.7, 0.88, nM), smoothstep(0.7, 0.86, nF) * 0.8);
+            float knot = smoothstep(0.45, 0.66, min(nA, nM)) + smoothstep(0.93, 0.995, nM) * 0.6;
+            float net = core * 0.8;
             float sw = texture2D(uNoiseTex, vWPos.xz * 0.0035 + vec2(uSeaTime * 0.002, 0.0)).r;
+            float rb = texture2D(uNoiseTex, vWPos.zx * 0.0017 + vec2(0.31, uSeaTime * 0.0013)).g;
+            float ribbon = 1.0 - smoothstep(0.02, 0.09, abs(rb - 0.5));
             vec3 dC = mix(vec3(0.03, 0.34, 0.6), vec3(0.1, 0.66, 0.78), smoothstep(0.32, 0.68, sw));
-            colB = dC * (0.35 + 0.65 * day) + lightC * (net * 0.7 + sunGlow * 0.45) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
+            dC = mix(dC, vec3(0.16, 0.76, 0.86), max(ribbon * 0.25, broad * 0.22));
+            dC *= 0.8 + 0.42 * smoothstep(0.25, 0.85, fold);
+            colB = dC * (0.35 + 0.65 * day) + (lightC * (net * 0.8 + sunGlow * 0.45) + vec3(0.9, 1.0, 1.0) * knot * 0.4) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);

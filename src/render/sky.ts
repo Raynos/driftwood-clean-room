@@ -100,7 +100,7 @@ export class Sky {
     this.dome = new THREE.Mesh(
       new THREE.IcosahedronGeometry(8000, 3),
       new THREE.ShaderMaterial({
-        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep },
+        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep, uSeaTime: SEA_U.uSeaTime },
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
@@ -117,7 +117,16 @@ export class Sky {
           uniform float uTime, uDeepK;
           ${SKY_GLSL}
           float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-          ${lk(/* glsl */ `uniform sampler2D uNoiseTex;
+          ${lk(/* glsl */ `uniform sampler2D uNoiseTex; uniform float uSeaTime;
+          // the water ceiling's middle net (water.ts), for the vault beyond the ceiling's own mesh
+          float vaultNet(vec2 p, float t) {
+            vec2 q = p;
+            q += 0.9 * vec2(sin(q.y * 0.9 + t * 0.9), cos(q.x * 0.8 - t * 0.7));
+            q += 0.5 * vec2(sin(q.y * 2.1 - t * 1.3), cos(q.x * 1.9 + t * 1.1));
+            float a = abs(sin(q.x * 1.2)) * abs(sin(q.y * 1.2));
+            float b = abs(sin((q.x + q.y) * 0.85 + t * 0.4)) * abs(sin((q.x - q.y) * 0.85));
+            return pow(1.0 - min(a, b), 7.0);
+          }
           // §3.1 a watercolour sky: the gradient's bands wander, broad washes lie over it, pale blooms open in it
           vec3 skyWash(vec3 d) {
             vec2 q = d.xz / (abs(d.y) + 0.35);
@@ -131,7 +140,29 @@ export class Sky {
             vec3 d = normalize(vDir);
             vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};${lk(/* glsl */ `
             // the Dry Deep: off the edge of the floor the world falls away into dark water
-            col = mix(col, vec3(0.05, 0.13, 0.58) * uZenith.b, uDeepK * smoothstep(0.0, -0.22, d.y));`)}
+            col = mix(col, vec3(0.05, 0.13, 0.58) * uZenith.b, uDeepK * smoothstep(0.0, -0.22, d.y));
+            if (uDeepK > 0.01) {
+              // §3.7 shafts as a backdrop: beams of the ceiling's light stand in the far water, all leaning one way,
+              // brightest under the ceiling and gone before the floor; the spires stand dark in front of them
+              float az = atan(d.z, d.x) / 6.2832, u = az + d.y * 0.11;
+              float r1 = texture2D(uNoiseTex, vec2(u * 3.0, 0.37 + uTime * 0.004)).r;
+              float r2 = texture2D(uNoiseTex, vec2(u * 8.0 + 0.5, 0.71 - uTime * 0.003)).g;
+              float ray = smoothstep(0.46, 0.7, r1) * 0.7 + smoothstep(0.5, 0.7, r2) * 0.45;
+              float band = smoothstep(-0.16, 0.1, d.y) * (1.0 - smoothstep(0.25, 0.7, d.y));
+              col += vec3(0.3, 0.8, 0.86) * ray * band * 0.3 * uDeepK * (1.0 - uSkyNight * 0.8);
+              // §6.6 the vault goes on past the ceiling's mesh: the same net, on the same plane, its cell doubling
+              // with distance as the ceiling's does, so the water-sky between the far spires is rippled to the haze
+              if (d.y > 0.012) {
+                float vt = (${CEIL.toFixed(1)} - cameraPosition.y) / d.y;
+                vec2 hp = cameraPosition.xz + d.xz * vt;
+                float lod = max(log2(length(d.xz) * vt / 120.0), 0.0), l0 = floor(lod);
+                float sc = 0.057 * exp2(-l0);
+                float nM = mix(vaultNet(hp.yx * sc - 1.7, uSeaTime * 0.45), vaultNet(hp.yx * sc * 0.5 - 1.7, uSeaTime * 0.45), smoothstep(0.55, 1.0, lod - l0));
+                float vk = smoothstep(0.012, 0.1, d.y) * uDeepK * (1.0 - uSkyNight * 0.8);
+                col *= 1.0 + (smoothstep(0.25, 0.85, pow(nM, 0.3)) * 0.42 - 0.12) * vk;
+                col += vec3(0.55, 0.95, 0.95) * (smoothstep(0.7, 0.88, nM) * 0.5 + smoothstep(0.93, 0.995, nM) * 0.2) * vk;
+              }
+            }`)}
             float sd = dot(d, uSunDir);
             // sun / moon: a clean toon disc with a soft bloom of light around it
             float disc = smoothstep(0.99905, 0.99935, sd);

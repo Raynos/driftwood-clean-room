@@ -324,6 +324,27 @@ Session 2, the cel core and after (the look is anime cel now):
 | 2.8   | a fall's basin lights its   | r 20 to 9; pavilion lamp     |
 |       | rim; the pavilion a warm    | ffb45a r 12 at 3 m; dais     |
 |       | lamp; the dais is brightest | e6f6ff r 24, ring r 16 to 11 |
+| 6.6   | Deep floor: a net of light  | `DEEP_CAUSTIC`: moving cell  |
+|       | as material on all that     | noise 2.5 m, line .028 cell, |
+|       | faces up; gives way where   | gone by 230 m; x(1 - .88     |
+|       | lamps flood                 | lamp flood); no draw         |
+| 6.6   | ceiling: bands, a net whose | bands x.026; net x.057 from  |
+|       | cell doubles with distance, | 120 m, halving per doubling; |
+|       | a fine net; folds shaded    | fine x.11; fold .8 to 1.22   |
+| 6.6   | the vault past the ceiling  | `vaultNet` on the dome, same |
+|       | mesh carries the same net   | plane, cells; from el .012   |
+| 3.7   | shaft cards wide, soft in   | x.44, near fade 7-14 cells,  |
+|       | the Deep, gone seen end-on; | end-on fade .55-.85; dome    |
+|       | beams on the dome           | rays .3 from el -.16 to .7   |
+| 6.7   | falls: scalloped foam band; | 4k files of crests, 5.5 a    |
+|       | splash ring and mist skirt  | unit; ring .7-2.45 r, skirt  |
+|       | in the sheet's own geometry | 4.2 r tall, face-on only     |
+| 2.8   | plant pools smaller; a pool | `PLANT_POOL` .7; albedo 60%  |
+|       | keeps its hue on blue rock; | to grey where blue; candles  |
+|       | candles under the ribs      | ffb45a r 9.5                 |
+| 5.13  | a measure under the vault:  | `rootPerch` in the beacons   |
+|       | a root bough, two hung cap  | site mesh (no draw), near    |
+|       | huts, lanterns              | (-28, -100, -9)              |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

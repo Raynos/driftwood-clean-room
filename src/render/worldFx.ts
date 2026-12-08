@@ -8,8 +8,8 @@ import { PT, type Vfx } from './vfx';
 import { LOOK_NEW } from './look';
 import { noiseTex } from './noiseTex';
 
-const COLUMN_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vW;
-  void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const COLUMN_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 vC;
+  void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vC = modelMatrix[3].xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 /** Falling (or rising) streaks on a tube. uDir: -1 falls, +1 rises. */
 const COLUMN_FRAG = /* glsl */ `varying vec2 vUv; varying vec3 vW;
@@ -34,7 +34,7 @@ const COLUMN_FRAG = /* glsl */ `varying vec2 vUv; varying vec3 vW;
  * foot), tears into tongues as it travels, and a fall ends in a ragged white foot of spray. Many columns
  * (uCols over 200) is rain: a soft slanted veil of streaks of two widths, never cut hard.
  */
-const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW;
+const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 vC;
   uniform float uT; uniform float uDir; uniform float uLen; uniform vec3 uA; uniform vec3 uB; uniform float uAlpha; uniform float uCols;
   uniform sampler2D uNoiseTex;
   void main(){
@@ -51,6 +51,26 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW;
       #include <colorspace_fragment>
       return;
     }
+    if (vUv.y > 1.5) {
+      float t = fract(vUv.y);
+      if (vUv.y < 3.5) {
+        // the splash ring on the pool: churned white at the fall's foot, rings of foam running out and thinning
+        float rn = texture2D(uNoiseTex, vec2(vUv.x * 3.0, t * 0.5 - uT * 0.04)).r;
+        float w = fract(t * 2.6 - uT * 0.42 + rn * 0.4);
+        float ring = smoothstep(0.0, 0.1, w) * (1.0 - smoothstep(0.2, 0.36, w)) * (1.0 - t);
+        float churn = 1.0 - smoothstep(0.1, 0.3 + rn * 0.2, t);
+        gl_FragColor = vec4(uB, max(ring * 0.8, churn) * (1.0 - smoothstep(0.82, 1.0, t)) * uAlpha);
+      } else {
+        // mist: soft torn puffs that rise off the foot and are gone a few metres up
+        float mn = texture2D(uNoiseTex, vec2(vUv.x * 2.0 + uT * 0.008, t * 0.45 - uT * 0.05)).r;
+        // the skirt is a cone: it is drawn only where it faces the eye, so it never shows its own outline
+        float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
+        float mist = smoothstep(0.34, 0.7, mn + (0.5 - t) * 0.3) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.2, 0.9, t)) * smoothstep(0.25, 0.8, face);
+        gl_FragColor = vec4(mix(uA, uB, 0.9), mist * 0.7 * uAlpha);
+      }
+      #include <colorspace_fragment>
+      return;
+    }
     float n1 = texture2D(uNoiseTex, vec2(vUv.x * k, vUv.y * uLen / 22.0 - run * 0.045)).r;
     float n2 = texture2D(uNoiseTex, vec2(vUv.x * k * 2.0 + 0.37, vUv.y * uLen / 13.0 - run * 0.077)).g;
     float e = clamp(fwidth(n1) * 1.3, 0.004, 0.05);
@@ -60,6 +80,18 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW;
     // a fall's foot: spray, its top edge torn
     float foot = uDir < 0.0 ? smoothstep(0.9, 0.94, p + (n2 - 0.5) * 0.22) : 0.0;
     white = max(white, foot);
+    if (uDir < 0.0) {
+      // foam bands: scalloped crests riding down the sheet, each file of them at its own pace, bent by the same
+      // noise that tears the sheet, more of them the further it has fallen
+      float sx = vUv.x * k * 4.0 + (n2 - 0.5) * 0.5;
+      float si = floor(sx), fx = fract(sx) - 0.5, sh = fract(sin(si * 91.7) * 43758.5);
+      float fy = fract(vUv.y * uLen * 5.5 - run * (0.62 + sh * 0.3) + sh * 7.0 + (n1 - 0.5) * 0.6);
+      float arc = fy - (0.22 + 1.5 * fx * fx);
+      float crest = (1.0 - smoothstep(0.0, 0.11, abs(arc))) * smoothstep(0.5, 0.42, abs(fx));
+      float lobe = smoothstep(0.0, 0.06, arc) * (1.0 - smoothstep(0.1, 0.42, arc)) * smoothstep(0.5, 0.4, abs(fx));
+      white = max(white, crest * (0.45 + 0.55 * p));
+      light = max(light, lobe * 0.8);
+    }
     vec3 c = mix(mix(uA, mix(uA, uB, 0.55), light), uB, white);
     float a = (0.36 * (1.0 - 0.45 * p) + light * 0.22 + white * 0.42) * edge * uAlpha;
     gl_FragColor = vec4(c, a);
@@ -71,6 +103,28 @@ export function columnMat(a: number, b: number, len: number, dir: number, cols: 
     transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: COLUMN_VERT, fragmentShader: LOOK_NEW ? COLUMN_CEL : COLUMN_FRAG,
     uniforms: { uT: { value: 0 }, uDir: { value: dir }, uLen: { value: len }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uAlpha: { value: alpha }, uCols: { value: cols }, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } },
   });
+}
+
+/** A fall's sheet with its foot built on: a ring on the pool (uv.y 2..3 from the foot out) and a skirt of mist
+ *  (uv.y 4..5 from the foot up), in the same geometry, so the foot costs no draw. */
+function fallGeometry(r: number, hh: number): THREE.BufferGeometry {
+  const col = new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true).toNonIndexed();
+  const pos: number[] = Array.from(col.getAttribute('position').array as Float32Array), uv: number[] = Array.from(col.getAttribute('uv').array as Float32Array);
+  const seg = 18, y0 = -hh / 2;
+  const strip = (r0: number, ya: number, r1: number, yb: number, v0: number, v1: number): void => {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * 6.2832, a1 = ((i + 1) / seg) * 6.2832, u0 = i / seg, u1 = (i + 1) / seg;
+      const p = (rr: number, a: number, y: number): number[] => [Math.cos(a) * rr, y, Math.sin(a) * rr];
+      pos.push(...p(r0, a0, ya), ...p(r1, a0, yb), ...p(r1, a1, yb), ...p(r0, a0, ya), ...p(r1, a1, yb), ...p(r0, a1, ya));
+      uv.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+    }
+  };
+  strip(r * 0.7, y0 + 0.22, r * 2.45, y0 + 0.22, 2.0, 2.999);
+  strip(r * 0.95, y0 + 0.1, r * 2.9, y0 + r * 4.2, 4.0, 4.999);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
 }
 
 export interface RiserSpec { x: number; z: number; r: number; y0: number; y1: number }
@@ -88,7 +142,7 @@ export class WorldFx {
     for (const [x, z, r] of DEEP_FALLS) {
       const y0 = terrain.lowerAt(x, z) + 0.2, hh = CEIL - y0;
       const m = columnMat(0x4fc8f0, 0xf4ffff, hh / (r * 5), -1, 18, 0.95);
-      const g = new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true);
+      const g = LOOK_NEW ? fallGeometry(r, hh) : new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true);
       const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y0 + hh / 2, z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
       // inner brighter core

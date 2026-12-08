@@ -30,6 +30,9 @@ export interface PassStats {
 }
 
 /** The static world's meshes, built ahead of the renderer (see Gfx's constructor). */
+/** a glowing plant's pool against its scatter radius: with the Deep's plants tripled each keeps a small disc, so the ground between pools keeps its drop */
+const PLANT_POOL = 0.7;
+
 export interface WorldMeshes { terrain: TerrainMeshes; sites: BuiltSite[]; scatter: Scatter }
 
 export class Gfx {
@@ -75,7 +78,7 @@ export class Gfx {
     for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
     this.scatter = built?.scatter ?? new Scatter(world.terrain);
     // §2.8: every site's lamps and every glowing plant of the Deep as pools in one baked map (no draws)
-    if (LOOK_NEW) U.uLampMap.value = bakeLampMap([...this.sites, { lights: this.scatter.lights, layer: 'lower' }], { upper: (x, z) => world.terrain.upperAt(x, z), lower: (x, z) => world.terrain.lowerAt(x, z) });
+    if (LOOK_NEW) U.uLampMap.value = bakeLampMap([...this.sites, { lights: this.scatter.lights.map((l) => ({ ...l, r: l.r * PLANT_POOL })), layer: 'lower' }], { upper: (x, z) => world.terrain.upperAt(x, z), lower: (x, z) => world.terrain.lowerAt(x, z) });
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);
     this.terrain.roots.add(this.scatter.roots);

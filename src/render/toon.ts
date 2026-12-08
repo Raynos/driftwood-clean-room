@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS } from './look';
 import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 import { TILES_ON, TILE_U, TILES_PARS, TILES_FRAG, TILES_VERT, TILES_VERT_PARS } from './tiles';
@@ -129,7 +129,7 @@ vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   return col + glow * exp(-wp.x * dens * 0.3 - airDist * uFogDensity * 0.45);
 }
 vec3 applyAtmosphere(vec3 col, vec3 wpos) { return applyAtmosphereGlow(col, vec3(0.0), wpos); }
-${LAMP_PARS(CEIL, LAMP_SPAN, LAMP_N, LAMP_Y0.upper, LAMP_Y0.lower, LAMP_YSPAN)}`;
+${LAMP_PARS(CEIL, LAMP_SPAN, LAMP_N, LAMP_Y0.upper, LAMP_Y0.lower, LAMP_YSPAN)}${DEEP_CAUSTIC_PARS}`;
 
 const TOON_LIGHT = /* glsl */ `
   // vertex colours above 1 are emissive
@@ -169,7 +169,7 @@ const TOON_LIGHT = /* glsl */ `
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
   float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
-  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}
+  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}${DEEP_CAUSTIC}
   // rim of light on every edge${CEL_RIM}
   vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));${GLOW_BOUND}
   #ifdef TOON_NO_FOG
