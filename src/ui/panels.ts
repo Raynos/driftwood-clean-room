@@ -13,7 +13,8 @@ import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
-import { escTop, hapRecord, type EscTop } from './frames';
+import { escTop, hapRecord, kitRows, type EscTop } from './frames';
+import { KIT } from '../game/combat/kit';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
@@ -181,6 +182,10 @@ export class Panels {
       stat('Attack', String(Math.round(S.attack * P.weaponPower(P.melee)))); stat('Armour', Math.round(S.armor * 100) + '%'); stat('Critical hits', Math.round(S.critChance * 100) + '% for ×' + S.critMult.toFixed(1));
       stat('Breath', P.has('breather') ? 'Unlimited' : Math.round(S.breathMax) + ' s'); stat('Sand dollars', String(S.dollars));
       const sk = SKILLS[g.actions.skillId]; stat('Weapon skill', `${sk.name} (${sk.cd}s)`);
+      // the kit: every ability, its one job in a fight, and how to use it (lane F2's src/game/combat/kit.ts)
+      h('sub', 'Your kit', sc);
+      const kc = h('card kit', '', sc);
+      for (const k of kitRows(KIT, g.actions.skillId, P.ranged)) h('kr', `<div><b>${esc(k.name)}</b><i class="role">${esc(k.role)}</i></div>${k.tip ? `<span>${esc(k.tip)}</span>` : ''}`, kc);
       const t = g.quests.titles();
       h('sub', `Titles earned · ${t.length}`, sc);
       h('card muted', t.length ? t.map(esc).join(' · ') : 'Beat something new to earn your first title.', sc);

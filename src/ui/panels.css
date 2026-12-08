@@ -62,6 +62,11 @@
 .qd .ob { font-size: calc(var(--s) * 12.5px); margin: 2px 0; } .qd .ob.done { color: #9aff8a; }
 .stat { display: flex; justify-content: space-between; font-size: calc(var(--s) * 12.5px); padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .stat span { color: #aab4dc; font-weight: 600; }
+.kit .kr { padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.kit .kr:last-child { border-bottom: 0; }
+.kit .kr div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: calc(var(--s) * 12.5px); }
+.kit .kr .role { font-style: normal; font-size: calc(var(--s) * 10px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+.kit .kr span { display: block; margin-top: 2px; font-size: calc(var(--s) * 11px); line-height: 1.35; color: #aab4dc; }
 
 /* map */
 .mapw { flex: 1; position: relative; border-radius: calc(var(--s) * 12px); overflow: hidden; background: #1e54b4; min-height: 0; touch-action: none; }

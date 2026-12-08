@@ -15,8 +15,9 @@ import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
-import { AFFIX_NAME, buffRow, castOf, dmgScale, partyRows, xpLine, type PartyMember } from './frames';
+import { AFFIX_NAME, buffRow, castOf, dmgScale, kitFor, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
+import { KIT, type KitEntry } from '../game/combat/kit';
 import { drawBoat } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
@@ -165,6 +166,7 @@ export class Hud {
       const e = h(`ab b-${name} ${cls}`, `<div class="bi">${icon(ic)}</div>${cd ? '<div class="cd"></div>' : ''}${n ? '<div class="n"></div>' : ''}<div class="key">${key}</div>`, this.pad);
       e.dataset.btn = btn; if (look) e.dataset.look = '';
       this.btn[name] = { el: e, ic: e.querySelector('.bi') as HTMLElement, cd: e.querySelector('.cd'), n: e.querySelector('.n'), key };
+      this.roleTip(e, name);
       return e;
     };
     B('attack', 'attack', 'slash', 'big', 'LMB');
@@ -236,9 +238,39 @@ export class Hud {
     if (k) this.toasts.prepend(k);
   }
 
+  /** "Heavy: finisher. Heavy (or hold Attack): ..." for a button, from lane F2's kit */
+  private roleText(id: string): string | null {
+    const e = this.kitOf(id);
+    return e ? `${e.name}: ${e.role}${e.tip ? '. ' + e.tip : ''}` : null;
+  }
+  /** the kit entry a button fires now: afloat or riding, the buttons are the boat's and the mount's */
+  private kitOf(id: string): KitEntry | null {
+    if (this.stance === 'sail' || this.stance === 'ride') return null;
+    const k = kitFor(id, this.g.actions.skillId, this.g.progress.ranged);
+    return k ? KIT[k] ?? null : null;
+  }
+  /** touch: hold a button half a second and its role shows over it (the press still does what it does) */
+  private roleTip(el: HTMLElement, id: string): void {
+    let t = 0;
+    const clear = () => { clearTimeout(t); };
+    el.addEventListener('pointerdown', () => {
+      clear();
+      if (this.form === 'desktop') return;
+      t = window.setTimeout(() => {
+        const e = this.kitOf(id);
+        if (!e) return;
+        this.root.querySelector('.rolebub')?.remove();
+        const r = el.getBoundingClientRect(), b = h('rolebub sh', `<b>${esc(e.name)}</b><span>${esc(e.role)}</span>`, this.layer);
+        b.style.left = `${Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2))}px`; b.style.top = `${r.top - 8}px`;
+        setTimeout(() => b.remove(), 1600);
+      }, 500);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, clear);
+  }
+
   /** Seat the thumbs for the stance (touch), or fill the action bar (desktop): src/ui/layout.ts. */
   private seat(avail: Set<BtnId>, promptUp: boolean): void {
-    const sig = this.form + this.stance + [...avail].join() + promptUp;
+    const sig = this.form + this.stance + [...avail].join() + promptUp + this.g.actions.skillId + this.g.progress.ranged;
     if (sig === this.seatSig) return;
     this.seatSig = sig;
     for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off'); }
@@ -248,7 +280,7 @@ export class Hud {
         if (!b) return;
         b.el.classList.remove('unseat');
         b.el.style.order = String(i);
-        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = slot.name;
+        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = this.roleText(id) ?? slot.name;
         b.el.classList.toggle('off', !avail.has(id));
         b.el.style.width = b.el.style.height = b.el.style.left = b.el.style.right = b.el.style.bottom = '';
       });
@@ -290,7 +322,9 @@ export class Hud {
       // quest step changes are already shown by the tracker; keep the centre of the screen clear
       const q = g.quests.tracked();
       if ((e.kind ?? 'info') === 'info' && q && e.text.startsWith(q.name + ':')) return;
-      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:') || e.kind === 'title') return; // these get a banner
+      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:')) return; // these get a banner
+      // a fight's own title ("Ambush!", "The Golden Scuttler!", the Maelstrom): a headline that shows in the fight, queued with the rest
+      if (e.kind === 'title') { this.lane.head('', esc(e.text), '', { fight: true, secs: 2.4 }); return; }
       this.toast(e.text, e.kind ?? 'info');
     });
     bus.on('player:levelup', () => { this.tXp = 0; });

@@ -68,6 +68,24 @@ export function dmgScale(amount: number, attack: number): number {
   return Math.max(0.8, Math.min(1.7, 0.65 + 0.35 * Math.sqrt(r) + (r > 1 ? 0.15 * Math.log2(r) : 0)));
 }
 
+// ---------------------------------------------------------------- the kit's roles (lane F2's src/game/combat/kit.ts)
+export interface KitLike { name: string; role: string; tip: string }
+/** The hero's abilities now, each with its one job: the attack string, the heavy, the roll and its strike, the weapon's skill, the gun. */
+export function kitRows(kit: Readonly<Record<string, KitLike>>, skillId: string, rangedId: string | null): KitLike[] {
+  return ['light', 'heavy', 'roll', 'rollStrike', skillId, rangedId ?? ''].map((k) => kit[k]).filter((x): x is KitLike => !!x);
+}
+/** Which kit entry a button fires (the aim and fire buttons are the gun's). */
+export function kitFor(btn: string, skillId: string, rangedId: string | null): string | null {
+  switch (btn) {
+    case 'attack': return 'light';
+    case 'heavy': return 'heavy';
+    case 'dodge': return 'roll';
+    case 'skill': return skillId;
+    case 'ranged': case 'fire': case 'fire2': return rangedId;
+    default: return null;
+  }
+}
+
 // ---------------------------------------------------------------- experience
 export function xpLine(level: number, xp: number, next: number): { k: number; text: string } {
   if (!Number.isFinite(next)) return { k: 1, text: `Level ${level} · the most there is` };

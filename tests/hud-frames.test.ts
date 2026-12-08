@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { KIT } from '../src/game/combat/kit';
+import { kitFor, kitRows } from '../src/ui/frames';
 import { attackName, buffRow, castOf, escTop, partyRows, shortTime, xpLine, type EscFacts } from '../src/ui/frames';
 
 describe('the MMO frames', () => {
@@ -83,5 +85,23 @@ describe('combat text', () => {
     expect(dmgScale(1e6, 10)).toBe(1.7);
     expect(dmgScale(0, 10)).toBe(0.8);
     expect(AFFIX_NAME.frenzied).toBe('Frenzied');
+  });
+});
+
+describe('the kit in the HUD', () => {
+  it('lists every ability the hero has now, each with its role: the skill of the weapon in hand and the gun worn', () => {
+    const rows = kitRows(KIT, 'drop', 'flintlock');
+    expect(rows.map((r) => r.name)).toEqual(['Attack', 'Heavy', 'Roll', 'Roll strike', 'Anchor Drop', 'Twin-Barrel Flintlock']);
+    expect(rows.map((r) => r.role)).toEqual(['string', 'finisher', 'defensive', 'gap closer', 'gap closer', 'opener']);
+    expect(kitRows(KIT, 'whirl', null).map((r) => r.role)).toEqual(['string', 'finisher', 'defensive', 'gap closer', 'area']);
+  });
+  it('a button names the ability it fires: aim and fire are the gun, the rest are not in the kit', () => {
+    expect(kitFor('heavy', 'whirl', null)).toBe('heavy');
+    expect(kitFor('dodge', 'whirl', null)).toBe('roll');
+    expect(kitFor('skill', 'storm', null)).toBe('storm');
+    expect(kitFor('fire', 'storm', 'blunderbuss')).toBe('blunderbuss');
+    expect(kitFor('ranged', 'storm', null)).toBeNull();
+    expect(kitFor('jump', 'storm', 'harpoon')).toBeNull();
+    for (const b of ['attack', 'heavy', 'dodge', 'skill']) expect(KIT[kitFor(b, 'wave', null)!].role).toBeTruthy();
   });
 });
