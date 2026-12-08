@@ -117,6 +117,9 @@ describe('the world stamp', () => {
     new PlayerController({ world: new GameWorld(new Env(), T), physics: again, bus: new EventBus(), progress: createProgress({ bus: new EventBus() } as unknown as SimContext) });
     again.world.createCollider(RAPIER.ColliderDesc.ball(3).setSensor(true).setTranslation(0, 10, 0));
     expect(worldStamp(again.world, { skip: notWorld })).toBe(STAMP);
+    // a solid left on default collision groups (a member of every group, G_CHAR too) is still the world
+    again.world.createCollider(RAPIER.ColliderDesc.cuboid(1, 1, 1).setTranslation(30, 5, 30));
+    expect(worldStamp(again.world, { skip: notWorld })).not.toBe(STAMP);
   });
 });
 

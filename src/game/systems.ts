@@ -19,11 +19,18 @@ import type { GameWorld } from '../world/world';
 import { Boat, type BoatInput } from './boat';
 import type { Physics } from './physics';
 import type { PlayerController } from './player';
-import { G_CHAR } from './physics';
+import { G_CHAR, G_STRUCT, G_TERRAIN } from './physics';
 import { worldStamp, type StampCollider } from './world-stamp';
 
-/** the hero's and the crabs' controller colliders have no body (they are moved by hand): not the world */
-export const notWorld = (c: StampCollider): boolean => ((c.collisionGroups() >>> 16) & G_CHAR) !== 0;
+/**
+ * The hero's and the crabs' controller colliders have no body (they are moved by hand): not the world.
+ * Asked as "a character and no world group": a collider left on default groups (a member of every
+ * group) still counts as world, so a new solid can never slip out of the stamp.
+ */
+export const notWorld = (c: StampCollider): boolean => {
+  const m = c.collisionGroups() >>> 16;
+  return (m & G_CHAR) !== 0 && (m & (G_TERRAIN | G_STRUCT)) === 0;
+};
 
 // The save (docs/SAVES.md). v2 carries the world stamp: a position saved in another world (a remaster
 // grew a rock where the hero stood: Jake's iPhone, 2026-12-08) is never trusted.
