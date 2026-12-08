@@ -77,8 +77,8 @@ export function wreck(g: G): Site {
   // her back is broken wide open: the hold is Rustjaw's floor, walked into from either beam
   ship(s, M, { wrecked: true, breach: 4, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 });
   // spilled cargo and the path through her ribs
-  for (const [dx, dz, r] of [[-6, 4, 0.4], [-8, -2, 1.2], [5, -5, 2.2], [7, 5, 0.2], [-2, 8, 0.9], [9, -1, 1.7]] as const) s.crate(0.9, T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1), WOOD.b);
-  for (const [dx, dz] of [[-4, -6], [3, 7], [10, 4], [-10, 3]] as const) s.barrel(T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0));
+  for (const [dx, dz, r] of [[-6, 4, 0.4], [-8, -2, 1.2], [5, -5, 2.2], [7, 5, 0.2], [-2, 8, 0.9], [9, -1, 1.7]] as const) s.piece('crate', T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1, 0.9, 0.9, 0.9), () => s.crate(0.9, T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1), WOOD.b));
+  for (const [dx, dz] of [[-4, -6], [3, 7], [10, 4], [-10, 3]] as const) s.piece('barrel', T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0), () => s.barrel(T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0)));
   // the anchor she dragged
   s.b.cyl(0.14, 0.14, 2.6, 6, 0x4a4a58, T(x - 11, y + 0.2, z - 6, 0.5, 0.3, 0.9)).tube([V(x - 12.4, y + 0.4, z - 5.2), V(x - 11.4, y - 0.1, z - 4.6), V(x - 10.2, y + 0.5, z - 4.6)], 0.13, 0.13, 5, 0x4a4a58);
   for (let i = 0; i < 9; i++) s.b.lathe([[0.2, -0.06], [0.26, 0], [0.2, 0.06]], 6, 0x4a4a58, T(x - 10.4 + i * 0.5, y + 0.25 + Math.sin(i) * 0.1, z - 6.6 + i * 0.35, i % 2 ? 1.2 : 0.2, i, 0));
@@ -304,8 +304,10 @@ export function atoll(g: G): Site {
   const s = new Site('atoll', 181);
   const x = 70, z = 105, y = 1.8;
   // bell platform: a ring of white stone with four leaning columns
-  s.b.cyl(3.6, 3.9, 0.5, 10, STONE.white, T(x, y - 0.35, z), { jitter: 0.06 }); s.solidCyl(3.6, 0.15, T(x, y, z), 10);
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.78; s.column(3.4 - (i % 2) * 1.2, 0.3, T(x + Math.cos(a) * 3.0, y, z + Math.sin(a) * 3.0, 0, a, i === 2 ? 0.08 : 0), STONE.white, i % 2 === 1); }
+  s.piece('bell-plinth', T(x, y, z), () => {
+    s.b.cyl(3.6, 3.9, 0.5, 10, STONE.white, T(x, y - 0.35, z), { jitter: 0.06 }); s.solidCyl(3.6, 0.15, T(x, y, z), 10);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.78; s.column(3.4 - (i % 2) * 1.2, 0.3, T(x + Math.cos(a) * 3.0, y, z + Math.sin(a) * 3.0, 0, a, i === 2 ? 0.08 : 0), STONE.white, i % 2 === 1); }
+  });
   s.crystalLamp(T(x + 2.2, y, z - 2.0), 0x7ffff0, 0.8);
   // twin palms hammock
   const hx = -8, hz = 128, hy = g(hx, hz);
@@ -378,7 +380,7 @@ export function corners(g: G): Site {
   // Stormwatch: a lightning spire of dark stone and copper, 60 m tall
   { const x = -212, z = -212, y = g(x, z);
     s.tower(4.2, 16, T(x, y - 1, z), STONE.keep, null, 8); s.tower(3.0, 18, T(x, y + 15, z), STONE.keep2, 0x3f9a9a, 8); s.tower(1.9, 16, T(x, y + 33, z), STONE.keep, null, 7);
-    s.b.cyl(4.0, 3.4, 0.5, 8, STONE.dark, T(x, y + 15, z)).cyl(2.9, 2.5, 0.5, 8, STONE.dark, T(x, y + 33, z));
+    s.piece('storm-collar', T(x, y + 15, z, 0, 0, 0, 3.6, 1, 3.6), () => s.b.cyl(4.0, 3.4, 0.5, 8, STONE.dark, T(x, y + 15, z))); s.piece('storm-collar', T(x, y + 33, z, 0, 0, 0, 2.6, 1, 2.6), () => s.b.cyl(2.9, 2.5, 0.5, 8, STONE.dark, T(x, y + 33, z)));
     s.b.cone(1.9, 5, 7, 0xd98a4a, T(x, y + 49, z), { jitter: 0.06 }).cyl(0.07, 0.12, 9, 4, 0xd98a4a, T(x, y + 53, z)).octa(0.7, glowc(0xbfe8ff, 1.6), T(x, y + 62.5, z, 0, 0, 0, 1, 1.5, 1));
     for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.4; s.b.tube([V(x + Math.cos(a) * 1.9, y + 49, z + Math.sin(a) * 1.9), V(x + Math.cos(a) * 5.5, y + 44, z + Math.sin(a) * 5.5), V(x + Math.cos(a) * 6.5, y + 46.5, z + Math.sin(a) * 6.5)], 0.1, 0.05, 4, 0xd98a4a); s.b.octa(0.3, glowc(0xbfe8ff, 1.4), T(x + Math.cos(a) * 6.5, y + 47, z + Math.sin(a) * 6.5)); }
     s.light(x, y + 62, z, 0xbfe8ff, 30, true);

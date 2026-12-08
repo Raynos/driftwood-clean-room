@@ -34,7 +34,7 @@ PAL = {
     # dressed sandstone (no painted tile: a town wall reads as clean pale blocks at a distance), two near tones
     'ashlar': 0xe8d6b4, 'ashlar_warm': 0xdfc9a4, 'ashlar_pale': 0xe9e2d2,
     # amber daub (a Glimmerfolk wall) and the lamplight that lies on it round a window or a door
-    'daub': 0xf3bf74, 'spill': 0xffc070, 'sail_amber': 0xf2b644, 'root': 0x7a4a2c,
+    'daub': 0xf3bf74, 'spill': 0xffc070, 'sail_amber': 0xf2b644, 'root': 0x7a4a2c, 'copper': 0xd98a4a,
 }
 
 

@@ -1095,6 +1095,56 @@ def sandpiper_hull(P):
     P.box(0.15, 0.5, 0.03, at=Gm(-0.73, 0.62, 0.55), mat='wood_pale', bevel=0.008, ends='y')
 
 
+# ---------------------------------------------------------------- the atoll's bell plinth, the storm tower's collars
+
+def bell_plinth(P):
+    """Halo Atoll's bell islet (atoll() in sitesSurface.ts): an eight-sided plinth of pale dressed stone on a
+    wider foot, kerb stones round its top, and four capped columns at 3 m (two tall, two short) as the code
+    stands them. The plinth's top is at 0.15 (the collider's top); the tide bell itself is the game's prop."""
+    P.ao_dist = 0.8
+    P.floor = False
+    P.grime = None
+    P.cyl(4.12, 4.02, 0.6, 8, at=(0, 0, -1.05), mat='ashlar_warm', bevel=0.06)
+    P.cyl(3.86, 3.8, 0.62, 8, at=(0, 0, -0.47), mat='ashlar_pale', bevel=0.05)
+    side = 2 * 3.8 * math.tan(PI / 8)
+    for i in range(8):
+        a = 2 * PI * (i + 0.5) / 8
+        rho = 3.8 * math.cos(PI / 8) - 0.33
+        for k in (-1, 1):
+            stone_block(P, side / 2 - 0.2, 0.62, 0.1, at=(math.cos(a) * rho - math.sin(a) * k * side / 4 * 0.86, math.sin(a) * rho + math.cos(a) * k * side / 4 * 0.86, 0.12),
+                        rot=(0, 0, a + PI / 2), mat='ashlar' if (i + k) % 3 else 'ashlar_pale', chamfer=0.03, jitter=0.01)
+    for i in range(4):
+        a = (i / 4) * 2 * PI + 0.78
+        h = 3.4 - (i % 2) * 1.2
+        P.push(M((math.cos(a) * 3.0, -math.sin(a) * 3.0, 0.15)))
+        n = 8 if P.lod else 12
+        P.box(0.92, 0.92, 0.26, at=(0, 0, 0.13), mat='ashlar_pale', bevel=0.04)
+        P.torus(0.36, 0.07, at=(0, 0, 0.32), mat='ashlar', n=n, tube=4)
+        P.lathe([(0.32, 0.36), (0.33, h * 0.35), (0.3, h * 0.7), (0.27, h - 0.42)], n=n, mat='ashlar_pale')
+        for z in (h * 0.36, h * 0.68):
+            P.torus(0.325 - 0.03 * (z > h * 0.5), 0.022, at=(0, 0, z), mat='ashlar_warm', n=n, tube=3)
+        P.lathe([(0.27, h - 0.42), (0.3, h - 0.38), (0.3, h - 0.32), (0.42, h - 0.2)], n=n, mat='ashlar')
+        P.box(0.94, 0.94, 0.2, at=(0, 0, h - 0.1), mat='ashlar_pale', bevel=0.04)
+        P.cyl(0.5, 0.06, 0.34, 4, at=(0, 0, h), rot=(0, 0, PI / 4), mat='ashlar_warm', bevel=0.02)
+        P.pop()
+
+
+def storm_collar(P):
+    """a copper collar where one stage of Stormwatch stands on the next: a flanged band with standing seams
+    and brackets under it. Built at radius 1 and 0.5 m high; the game scales x and z to the stage's radius."""
+    P.ao_dist = 0.3
+    P.floor = False
+    P.grime = None
+    n = 8 if P.lod else 16
+    P.lathe([(0.85, 0.0), (1.1, 0.0), (1.125, 0.07), (1.05, 0.15), (1.05, 0.35), (1.125, 0.43), (1.1, 0.5), (0.85, 0.5)], n=n, mat='copper')
+    for i in range(n):
+        a = 2 * PI * (i + 0.5) / n
+        P.box(0.02, 0.016, 0.2, at=(math.cos(a) * 1.055, math.sin(a) * 1.055, 0.25), rot=(0, 0, a + PI / 2), mat='copper_dark', bevel=0)
+    for i in range(8):
+        a = 2 * PI * i / 8
+        P.box(0.05, 0.1, 0.34, at=(math.cos(a) * 1.0, math.sin(a) * 1.0, -0.16), rot=(0, 0, a + PI / 2), mat='copper_dark', bevel=0)
+
+
 # ---------------------------------------------------------------- the set
 
 SET = {
@@ -1114,6 +1164,8 @@ SET = {
     'rowboat': rowboat,
     'stilt-hut': stilt_hut,
     'sandpiper-hull': sandpiper_hull,
+    'bell-plinth': bell_plinth,
+    'storm-collar': storm_collar,
 }
 
 if __name__ == '__main__':
