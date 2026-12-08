@@ -396,14 +396,14 @@
 
   let deadT = 0;
   function deadStep() {
-    if (!S.dead) { deadT = 0; return false; }
+    if (!S.dead) { deadT = 0; SR.tappedUp = false; return false; }
     IN.release();
     if (!deadT) { SR.deaths++; say(`DIED (${SR.deaths}) at L${pr.sheet.level} in ${S.place ? S.place.id : '?'}`); if (SR.deaths === 1) shoot('death-1'); }
     deadT += TICK;
     if (deadT > 2.5 && !SR.shotReq) {
       const b = document.querySelector('.dead .btn');
+      if (!SR.tappedUp) { SR.tappedUp = true; say(LAYOUT === 'desktop' ? 'pressed Enter on the death card' : 'tapped "' + (b ? b.textContent : '?') + '" on the death card'); }
       if (LAYOUT === 'desktop') IN.key('Enter'); else if (b) IN.click(b);
-      if (deadT > 2.6 && deadT < 2.75) say('tapped "' + (b ? b.textContent : 'Enter') + '"');
     }
     return true;
   }
@@ -653,15 +653,14 @@
     // launch the Sandpiper: get aboard her where Nana built her
     'mq03_lighthouse#0': () => { if (S.sailing) return false; boardBoat(null); },
     // the death and restart the proof asks for: let the crabs win once, then get back up
-    'mq01_ashore#1': (def, v) => {
-      if (SR.wantDeath && SR.deaths === 0 && v.objectives[0].have >= 2) {
-        SR.dieNow = true;
-        const foes = g.combat.enemies.filter((e) => alive(e) && e.defId === 'sandCrab').sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
-        if (foes[0] && !foes[0].aggro) { fightStep(['sandCrab']); return; }
-        SR.state = 'letting the crabs win'; IN.stick(0, 0); return;
-      }
-      SR.dieNow = false;
-      return false;
+    // the death and restart the proof asks for: once the boat quest is in hand, swim out from the camp
+    // and stay under until the air runs out; the death card's button brings the hero back
+    'mq02_boat#0': () => {
+      if (!SR.wantDeath || SR.deaths > 0) { SR.dieNow = false; if (IN.held.get('down')) IN.hold('down', false); return false; }
+      SR.dieNow = true;
+      if (P.mode !== 'swim') { SR.state = 'out to sea (to drown once)'; steer(-50, 123, { r: 1 }); return; }
+      SR.state = `under, holding breath ${Math.round(S.breath ?? 0)}`;
+      if (LAYOUT === 'desktop') { IN.tilt(-1.2); IN.stick(0, 0.4); } else { IN.stick(0, 0); IN.hold('down', true); }
     },
   };
 
@@ -696,6 +695,7 @@
       if (g.paused) { IN.release(); SR.state = 'paused'; return; }
       potionStep();
       if (!SR.dieNow && fightStep()) return;
+      if (SR.dieNow && S.dead === false && PLAN['mq02_boat#0'] && SR.step.startsWith('mq02_boat:active')) { PLAN['mq02_boat#0'](); return; }
       if (!S.sailing && P.mode === 'ground' && gearStep()) return;
       if (!S.sailing && !g.combat.activeBoss && shopStep()) return;
       if (window.__labTarget) { SR.state = 'lab'; goTo(window.__labTarget); return; } // dev only: try a route outside the story

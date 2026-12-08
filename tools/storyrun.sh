@@ -59,8 +59,9 @@ export AGENT_BROWSER_SESSION="storyrun-$LAYOUT"
 export AGENT_BROWSER_PROFILE="$SCR/$LAYOUT/profile"
 agent-browser close >/dev/null 2>&1; rm -rf "$AGENT_BROWSER_PROFILE"; mkdir -p "$AGENT_BROWSER_PROFILE"
 export AGENT_BROWSER_ARGS="--disable-background-timer-throttling,--disable-backgrounding-occluded-windows,--disable-renderer-backgrounding,--use-mock-keychain,--password-store=basic,--mute-audio"
-ab() { agent-browser "$@"; }
-abv() { agent-browser eval "$1" 2>/dev/null | tail -1; }
+# every browser call is bounded: a browser killed mid-call must not hang the run
+ab() { gtimeout 40 agent-browser "$@"; }
+abv() { gtimeout 25 agent-browser eval "$1" 2>/dev/null | tail -1; }
 if [ "$LAYOUT" = phone ]; then URL="http://localhost:$PORT/?touch"; else URL="http://localhost:$PORT/"; fi
 cleanup() {
   kill "$(cat "$SCR/$LAYOUT/vite.pid" 2>/dev/null)" 2>/dev/null
@@ -109,7 +110,13 @@ while :; do
     say "the browser lost the page (url $(ab get url 2>/dev/null)); resuming from the run's own save (#$RESUMES)"
     [ $RESUMES -gt 8 ] && { say "FAIL: too many browser losses"; RC=1; break; }
     SEEN=0
-    open_game continue || { RC=1; break; }
+    ok=0
+    for _try in 1 2 3; do
+      if open_game continue; then ok=1; break; fi
+      say "resume attempt $_try failed; closing the browser and trying again"
+      ab close >/dev/null 2>&1; pkill -f "storyrun/$LAYOUT/profile" 2>/dev/null; sleep 5
+    done
+    [ $ok = 1 ] || { RC=1; break; }
     continue
   fi
   N=$(echo "$ST" | sed -E 's/.*\\"n\\":([0-9]+).*/\1/')
