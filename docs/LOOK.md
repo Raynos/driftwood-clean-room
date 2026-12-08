@@ -326,6 +326,25 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | fingers: four tubes with    | near body only (q > .7);     |
 | form  | two joints and a thumb; ink | hand x1.12; sole welt 8 mm,  |
 |       | hull keeps one finger slab  | heel, cuff roll; shorts cuff |
+| 4c    | appeal builds: teen 4.3     | teen head r .182 on legs     |
+| form  | heads, elder 3.3; rib ring, | .37+.34; hand x1.26, foot    |
+| v5    | deltoid ring x1.14, forearm | x1.3; elder chest .216, arm  |
+|       | x1.15, calf x1.16           | .078; shirt roll 2 cm        |
+| 4c    | hair as locks: `lock()`     | spiky: 5 fringe + 10 mane +  |
+| hair  | tubes, each shaded at root  | 10 back locks, w .4-.6 R;    |
+|       | and point; spikes carry a   | bun: 4 swept + 4 temple      |
+|       | shine band at .46-.62       | waves w .44 R, th .27 R      |
+| 4c    | pack 33x32x20 cm, flap, 3   | buckle = 4-sided torus frame |
+| kit   | straps, side pockets, roll  | + pin; cuff 7 cm, rolled     |
+|       | 54 cm; wrist cuffs; sash 2  | rims; sash 14 cm, tails .4   |
+|       | turns + knot ring + tails   | and .31 m on sashL/R         |
+| 4c    | bake reads louder           | reach .3 m; crease x (.5,    |
+| paint |                             | .37, .5) from open .96 to    |
+| v5    |                             | .3; groove -20%; ridge +24%  |
+|       |                             | +.07                         |
+| 4c    | `make(q, fine, ink, shell)` | phone hull drops flap, sole, |
+| LOD   | the ink hull leaves out     | second sash turn, ear locks; |
+|       | what carries no line        | hero 5950, NPC max 5856      |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

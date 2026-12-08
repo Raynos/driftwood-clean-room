@@ -83,11 +83,11 @@ if (vTex.z > -0.5) {
   // the bake (bake.ts) paints the albedo, so the light's bands stay flat: a crease or a contact goes darker and
   // toward plum, a groove a little more, a turned edge catches a paler line. The painted face keeps most of it off.
   float bkFace = 1.0 - 0.8 * min(vChar.z, 1.0);
-  float bkShade = (1.0 - smoothstep(0.2, 0.92, vBake.x)) * bkFace;
+  float bkShade = (1.0 - smoothstep(0.3, 0.96, vBake.x)) * bkFace;
   vec3 bkC = diffuseColor.rgb;
-  bkC *= mix(vec3(1.0), vec3(0.6, 0.47, 0.56), bkShade * 0.9);
-  bkC *= 1.0 - 0.16 * smoothstep(0.1, 0.7, -vBake.y) * bkFace;
-  bkC = mix(bkC, max(bkC, min(bkC * 1.14 + 0.04, vec3(1.0))), smoothstep(0.3, 0.85, vBake.y) * bkFace * 0.85);
+  bkC *= mix(vec3(1.0), vec3(0.5, 0.37, 0.5), bkShade);
+  bkC *= 1.0 - 0.2 * smoothstep(0.1, 0.7, -vBake.y) * bkFace;
+  bkC = mix(bkC, max(bkC, min(bkC * 1.24 + 0.07, vec3(1.0))), smoothstep(0.26, 0.8, vBake.y) * bkFace);
   diffuseColor.rgb = bkC;
 }
 {

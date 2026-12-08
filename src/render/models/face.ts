@@ -42,7 +42,7 @@ export interface FaceLook {
 export const CELL = { open: 0, half: 1, closed: 2, happy: 3, wide: 4, wOpen: 5, wHalf: 6, wWide: 7, iris: 8, blank: 9, mIdle: 10, mSmile: 11, mTalkA: 12, mTalkB: 13, mO: 14, stern: 15, brow: 16, mGrin: 17 } as const;
 
 /** where the features sit on the face plane, in head radii from the head's centre */
-export const FACE = { eyeX: 0.4, eyeY: -0.15, eyeR: 0.37, mouthY: -0.63, mouthR: 0.3, baseY: -0.15, baseW: 0.8, baseH: 0.5 };
+export const FACE = { eyeX: 0.4, eyeY: -0.15, eyeR: 0.37, mouthY: -0.64, mouthR: 0.35, baseY: -0.15, baseW: 0.8, baseH: 0.5 };
 /** atlas rows of cells (4 across); the base strip is the last two */
 export const FACE_ROWS = 8;
 
@@ -94,7 +94,7 @@ function lids(c: Ctx, f: FaceLook, state: 'open' | 'half' | 'closed' | 'happy' |
     c.beginPath();
     c.moveTo(ix - 0.03, iy - 0.01);
     c.bezierCurveTo(ix + 0.22, t * 1.3 + iy * 0.3, ox - 0.34, t * 1.28 + oy, ox, oy);
-    c.lineTo(ox + 0.1 + f.lash * 0.1, oy + 0.1 + f.lash * 0.1);
+    c.lineTo(ox + 0.15 + f.lash * 0.16, oy + 0.16 + f.lash * 0.18);
     c.bezierCurveTo(ox - 0.3, t * 1.28 + oy + lw * 2.3, ix + 0.26, t * 1.3 + iy * 0.3 + lw * 1.7, ix - 0.03, iy + 0.03);
     c.closePath(); c.fill();
     // the lower lid: the outer half only
@@ -168,8 +168,8 @@ function mouth(c: Ctx, f: FaceLook, k: 'idle' | 'smile' | 'a' | 'b' | 'o' | 'gri
     c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.56 * w, 0.2); c.lineTo(-0.48 * w, 0.08); c.moveTo(0.56 * w, 0.2); c.lineTo(0.48 * w, 0.08); c.stroke();
   } else if (k === 'grin') {
     // an open smile: a flat top, a round bowl, the upper teeth in one band and the tongue below
-    const hw = 0.62 * w, top = 0.2;
-    const shape = (): void => { c.beginPath(); c.moveTo(-hw, top); c.quadraticCurveTo(0, top - 0.07, hw, top); c.bezierCurveTo(hw * 0.92, -0.66, -hw * 0.92, -0.66, -hw, top); c.closePath(); };
+    const hw = 0.7 * w, top = 0.22;
+    const shape = (): void => { c.beginPath(); c.moveTo(-hw, top); c.quadraticCurveTo(0, top - 0.07, hw, top); c.bezierCurveTo(hw * 0.94, -0.78, -hw * 0.94, -0.78, -hw, top); c.closePath(); };
     shape(); c.fillStyle = inner; c.fill();
     c.save(); shape(); c.clip();
     c.fillStyle = tongue; c.beginPath(); c.ellipse(0, -0.52, hw * 0.6, 0.24, 0, 0, Math.PI * 2); c.fill();

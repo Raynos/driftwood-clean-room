@@ -26,7 +26,7 @@ export const HUMAN_LOOKS: Record<string, HumanDef> = {
   // ---- named NPCs
   nana: {
     look: {
-      skin: 0xc07f4e, hair: 0xf2f0f4, shirt: 0xf07a2a, pants: 0x8a5a3a, boots: 0x7a4a2c, trim: 0xffd24a, hairStyle: 'bun', hat: 'straw', hatColor: 0xecc878, skirt: 0x8a2850, seed: 20,
+      skin: 0xc07f4e, hair: 0xd0cac8, shirt: 0xf07a2a, pants: 0x8a5a3a, boots: 0x7a4a2c, trim: 0xffd24a, hairStyle: 'bun', hat: 'straw', hatColor: 0xecc878, skirt: 0x8a2850, seed: 20,
       build: 'elder', belly: 0.2, top: 'blouse', sleeves: 'puff', sash: 0xf5bd32, pouch: true, bracelets: 0xf0b83a, earrings: 0xf0b83a, skirtLen: 0.1, skirtFlare: 1.72, bunY: -0.12, hairline: 0.3, print: 'hibiscus', band: 'blossom',
       face: { eye: 'soft', iris: 0x9a561c, lash: 0.7, brow: 'soft', browCol: 0xd8d4dc, age: 2, blush: 0.85, eyeScale: 0.96 }, mood: 'warm',
     },
