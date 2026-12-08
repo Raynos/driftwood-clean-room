@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LOOK_NEW, lk } from './look';
 import { INK, INK_APPLY, INK_PARS, inkUniforms, inkUpdate, veilBlend } from './ink';
+import { DITHER_OUT, DITHER_PARS, EDGES } from './finish';
 import { U } from './toon';
 
 const FS_VERT = /* glsl */ `
@@ -121,7 +122,7 @@ export class Post {
     this.mFinal = fsMaterial(/* glsl */ `
       varying vec2 vUv;
       uniform sampler2D tScene, tBloom;${INK ? INK_PARS(samples > 0) : ''}
-      uniform float uBloom, uExposure, uSat, uVig, uUnder, uHurt, uFade, uFlash, uDanger, uTime, uAspect;${lk('\n      uniform vec4 uLift;')}
+      uniform float uBloom, uExposure, uSat, uVig, uUnder, uHurt, uFade, uFlash, uDanger, uTime, uAspect;${lk('\n      uniform vec4 uLift;')}${DITHER_PARS}
       vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       void main() {
         vec2 uv = vUv;
@@ -151,13 +152,14 @@ export class Post {
         c = mix(c, vec3(0.95, 0.12, 0.1), (uHurt * 0.75 + uDanger * (0.25 + 0.15 * sin(uTime * 5.0))) * smoothstep(0.08, 0.5, v));
         c = mix(c, vec3(1.0), uFlash);
         c *= 1.0 - uFade;
-        ${lk(TOE_OUT, /* glsl */ `gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);`)}
+        ${lk(TOE_OUT, /* glsl */ `gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0);`)}${DITHER_OUT}
       }`, {
       tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 }, uSat: { value: 1.1 }, uVig: { value: 0.3 },
       uUnder: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uDanger: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uLift: { value: new THREE.Vector4(0.62, 0.66, 0.69, 0.045) },
       ...(INK ? inkUniforms() : {}),
     });
-    if (LOOK_NEW && fxaa) {
+    // §10.1: the phone has no MSAA; and a frame that carries the ink line takes FXAA after it on any tier (the line is drawn in post)
+    if (LOOK_NEW && (fxaa || (INK && EDGES))) {
       this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
       this.mFxaa = fsMaterial(FXAA, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     }

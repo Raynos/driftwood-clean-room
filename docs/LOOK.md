@@ -200,15 +200,18 @@ whole. The grade, exposure, toe and fog are not this lane's to move
 |       | body with its own ink hull; | reach (16 m), world line     |
 |       | `SCREEN_DOOR_VEIL` for the  | from .75 to 1.1 of it; door  |
 |       | dots a door cut leaves      | dots veiled from cut .002    |
-| 10.1  | FXAA after the line, on the | phone only; the line is in   |
-|       | encoded frame (as built)    | the frame FXAA reads         |
-| 10.5  | as built by lane V: check   | knee 1.15-1.65, .27, 3 mips; |
-|       | only emitters pass the mark | veil alpha is clamped 0..1   |
-| 10.6  | hash on `gl_FragCoord` and  | +-.75 of an 8-bit step after |
-|       | time, after encoding        | encoding, scaled by luma     |
-| 10.7  | CAS in the final pass, on   | 4 taps, tone-mapped weights, |
-|       | scene colour before bloom   | clamp to local range; x .5 + |
-|       |                             | .5 clamp(dpr/ratio - 1)      |
+| 10.1  | FXAA after the line, on the | both tiers once a line is in |
+|       | encoded frame (`finish.ts`  | the frame (the desktop keeps |
+|       | `EDGES`)                    | MSAA 4 as well): 1 draw      |
+| 10.5  | as built by lane V: checked | knee 1.15-1.65, .27, 3 mips; |
+|       | only emitters pass the mark | halos the same with the veil |
+| 10.6  | hash on `gl_FragCoord` and  | +-.75 of an 8-bit step, on   |
+|       | time, after encoding, in    | the frame before it is first |
+|       | the final pass              | 8 bits (before FXAA); no     |
+|       |                             | grain: the look is clean cel |
+| 10.7  | CAS in the final pass, on   | tried at .35 to .75: no      |
+|       | scene colour before bloom   | visible gain on flat cel     |
+|       |                             | colour, 4 reads; left out    |
 | 10.4  | none: exposure is a         | not moved (§11.9 rule 2)     |
 |       | constant per key (`fx`)     |                              |
 | 11.9  | frames beside the targets   | `docs/look/ink/`: off, on,   |
