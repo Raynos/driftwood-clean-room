@@ -312,6 +312,14 @@ function celRules(): Rule[] {
     { type: 'coralBranch', layer: 'lower', place: 'falls', density: 5, h: [-250, CEIL - 6], slope: 0.8, scale: [0.35, 0.7], colors: [0xff7fa0, 0xff6a8a, 0x5fe0a0, 0xffa0c8], cluster: [14, 0.05, 24], clump: [3, 0.7] },
     { type: 'glowGrass', layer: 'lower', place: 'falls', density: 16, h: [-250, CEIL - 6], slope: 0.7, scale: [0.8, 1.5], colors: [0x6fe89a, 0x8ff0b0, 0x5fd8c0], cluster: [14, 0.0, 24], clump: [4, 0.6] },
     { type: 'glowShroom', layer: 'lower', place: 'falls', density: 2.5, h: [-250, CEIL - 6], slope: 0.6, scale: [0.7, 1.4], colors: [0xff8ad8, 0xffb0e8, 0xffc070], cluster: [10, 0.1, 25], clump: [4, 0.6] },
+    // ---- Emberpeak's foot: a green skirt of bushes, ferns, spear grass and young trees on the bank under the basalt,
+    // wherever the bank is turf and not stone
+    { type: 'bush', layer: U, isles: ['ember'], density: 6, h: [3, 28], slope: 1.2, scale: [0.9, 1.8], turf: true, cluster: [10, -0.05, 71] },
+    { type: 'bushFlower', layer: U, isles: ['ember'], density: 3, h: [3, 26], slope: 1.2, scale: [0.8, 1.5], colors: FLOWERS, turf: true, cluster: [9, 0.05, 72] },
+    { type: 'treeYoung', layer: U, isles: ['ember'], density: 1.6, h: [4, 30], slope: 1.0, scale: [0.8, 1.3], turf: true, cluster: [12, -0.05, 73] },
+    { type: 'fernBig', layer: U, isles: ['ember'], density: 5, h: [3, 34], slope: 1.2, scale: [0.8, 1.5], turf: true, cluster: [9, -0.05, 74] },
+    { type: 'spear', layer: U, isles: ['ember'], density: 8, h: [3, 40], slope: 1.2, scale: [0.7, 1.2], turf: true, cluster: [7, 0.0, 75], clump: [3, 0.9] },
+    { type: 'flowerBed', layer: U, isles: ['ember'], density: 6, h: [3, 24], slope: 0.9, scale: [0.8, 1.4], turf: true, cluster: [8, 0.05, 76] },
   ];
 }
 
