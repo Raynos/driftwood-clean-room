@@ -164,6 +164,28 @@
           "public/models/kit/lanternroot.phone.atlas.webp"
         ]
       ]
+    },
+    "cliffs": {
+      "about": "The island cliffs (lane K3): runs of chiselled buttresses and columns with a far level each, turf lips for the brows and shore boulders, laid by src/render/cliffRocks.ts",
+      "script": "tools/blender/sets/cliffs.py",
+      "build": [
+        "cliffs.glb",
+        "cliffs.phone.glb",
+        "cliffs.json"
+      ],
+      "meshopt": [
+        [
+          "cliffs.glb",
+          "public/models/kit/cliffs.glb"
+        ],
+        [
+          "cliffs.phone.glb",
+          "public/models/kit/cliffs.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/cliffRocks.ts"
+      ]
     }
   }
 }

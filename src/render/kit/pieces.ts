@@ -65,6 +65,8 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
 
 // lane KF's sets: Lanternroot's mushroom cottages
 SETS.push('lanternroot');
+// lane K3's set: the island cliffs, turf lips and shore boulders (render/cliffRocks.ts)
+SETS.push('cliffs');
 
 let loading: Promise<void> | null = null;
 /** what the harness waits on before it counts or shoots (tools/look/budget.mjs, tools/media/adapter.js):

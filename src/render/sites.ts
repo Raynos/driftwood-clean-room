@@ -11,6 +11,7 @@ import { tagSiteTiles } from './tiles';
 import { KIT_ATLAS_MAT } from './kit/atlas';
 import type { Terrain } from '../world/terrain';
 import { CAMP_CHANNEL, CHANNEL_DEPTH, TIDE_HIGH, TIDE_LOW, TRAILS } from '../world/layout';
+import { shoreRocks } from './cliffRocks';
 import * as SF from './sitesSurface';
 import * as DP from './sitesDeep';
 
@@ -75,7 +76,8 @@ function camp(g: G): Site {
   K('lantern-post-dock', T(dx + Math.sin(yaw) * 12.2 + 0.9, 1.75, dz + Math.cos(yaw) * 12.2, 0, yaw, 0), (m) => s.lanternPost(m, 2.2));
   s.anchor('dockEnd', dx + Math.sin(yaw) * 12, 1.75, dz + Math.cos(yaw) * 12);
   s.anchor('boat', dx + Math.sin(yaw) * 10 + 3.2, 0, dz + Math.cos(yaw) * 10 - 2.2);
-  void g;
+  // the big boulders of the beach and the shallows (lane K3, render/cliffRocks.ts): kit rock with a collider, casting from a plain cylinder
+  for (const p of shoreRocks(g, 'driftwood')) s.piece(p.name, p.m, () => { s.b.cyl(p.r * 0.8, p.r, p.h, 6, 0x808080, T(p.x, p.y, p.z)); s.solidCyl(p.r, p.h, T(p.x, p.y, p.z)); }, p.tint, true);
   return s;
 }
 

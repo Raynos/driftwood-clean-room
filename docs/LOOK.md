@@ -101,6 +101,32 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, turf lips
+and shore boulders (`tools/blender/sets/cliffs.py`,
+`src/render/cliffRocks.ts`). §4.2, §4.3, §5.4-5.7, §5.13 and §11.9
+read whole. The grade, lights, fog and the land's own paint are not
+this lane's (§11.9 rule 2): rock form, its bake and where it stands.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 4.2  | none: no relief in a shader; | kit rock baked near white,   |
+|      | planes are geometry, no tile | tinted to the land's stone   |
+| 4.3  | chamfered arrises flagged in | chamfer .11-.18 m desktop,   |
+|      | the bake (a lit edge)        | none on the phone or far     |
+| 5.4  | courses step back up a face; | a course 3-6.2 m (10.4 m of  |
+|      | the land's ledges stay V's   | columns), 1.7 m proud on top |
+| 5.5  | none: nothing is cut into    | rock stands on the land,     |
+|      | the heightfield              | no collider, faces over 50°  |
+| 5.6  | `cliffPlan()`: fall lines    | seed slope 1.22, rise 2.6 m, |
+|      | foot to brow, tallest first  | runs 8 m then 4.5 m in gaps  |
+| 5.7  | hulls with battered sides, a | 4-5 buttresses a run; 250-   |
+|      | kink, a tilted pale top      | 370 tris, 50-100 phone       |
+| 5.13 | real cliff meshes over 60°:  | far level 28-81 tris past    |
+|      | `[near, far]` draw range in  | 80 m (60 m phone); one draw  |
+|      | one mesh an island           | an island, no shadow         |
+| 11.9 | `tools/media/shoot.mjs`,     | both tiers beside the target |
+|      | golden lenses and close-ups  | in `docs/look/cliffs/r1/`    |
+
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,
 `tools/sky/`). §3 and §11.9 read whole. The sky's gradient, the

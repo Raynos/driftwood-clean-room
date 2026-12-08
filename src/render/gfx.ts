@@ -5,6 +5,7 @@ import { CEIL, MAELSTROM } from '../world/layout';
 import type { GameWorld } from '../world/world';
 import { Post } from './post';
 import { Scatter } from './scatter';
+import { buildCliffRocks } from './cliffRocks';
 import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
@@ -87,6 +88,7 @@ export class Gfx {
     this.terrain.lower.add(this.scatter.lower);
     this.terrain.roots.add(this.scatter.roots);
     this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
+    this.terrain.upper.add(buildCliffRocks(world.terrain)); // jointed rock on the islands' cliffs (lane K3, cliffRocks.ts)
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
