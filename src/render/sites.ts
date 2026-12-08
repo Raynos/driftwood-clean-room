@@ -199,7 +199,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [camp(gU), 'upper'],
     [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
-    [DP.palace(gL), 'lower'], [DP.beacons(gL), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
+    [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
     [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)

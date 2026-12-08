@@ -814,6 +814,19 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | net is a sparkle in them    | light; fine x .14 to .44     |
 | 6.7   | a fall strikes in a crown   | `fallGeometry`: strip uv.y   |
 |       | of white tongues; no draw   | 6-7, r 1.0-1.75, 2.6 r high  |
+| 6.6   | ceiling: a second net of    | water.ts `nX`: the baked net |
+|       | ripples crosses the folds,  | at 150 x 64 m, turned across |
+|       | pinching to knots of white  | the run; line .4-.58, knot   |
+|       |                             | .82-.97 (lane V3)            |
+| 6.6   | lanterns hang on chains     | `rootPerch`: 14 on the lip,  |
+|       | from the root over the lens | drops 7 to 25 m, 1.7-2.3 k   |
+| 4.10  | Lanternroot pendants in     | cage of 4 + 4 ribs, finial;  |
+|       | dark cages; knee-high lamp  | 9 posts at r 15.2, 14 out to |
+|       | posts round the plaza       | 28 m where level (lane V)    |
+| 6.6   | no hanging root strands     | dropped: read as straight    |
+|       |                             | spikes (score r3, -0.3)      |
+| 11.9  | pairs in `docs/look/v3/c1`  | ceiling d +.3, p +.2; root   |
+|       |                             | +.1/+.2; dunes +.1           |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

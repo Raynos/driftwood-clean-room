@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { T, mixc } from './geo';
 import { LOOK_NEW } from './look';
+import { CEIL } from '../world/layout';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc, woundTrunk } from './models/flora';
 import { hasKit } from './kit/pieces';
@@ -26,10 +27,20 @@ function cliffRocks(s: Site, g: G, cx: number, cz: number, r0: number, r1: numbe
 
 /** A lantern on a long vine hanging from the island above. */
 function hangLantern(s: Site, x: number, yTop: number, z: number, yLamp: number, color: number, k = 1): void {
-  s.rope(V(x, yTop, z), V(x, yLamp + 0.5 * k, z), 0, 0.035, 0x4a6a5a);
+  s.rope(V(x, yTop, z), V(x, yLamp + 0.5 * k, z), 0, LOOK_NEW ? 0.05 : 0.035, 0x4a6a5a);
   s.b.cyl(0.2 * k, 0.26 * k, 0.12 * k, 6, 0x2a2a4a, T(x, yLamp + 0.5 * k, z));
   // a faceted pendant: a tall cut jewel under the cel look, big enough to read as one from across the square
-  if (LOOK_NEW) s.b.octa(0.46 * k, glowc(color, 0.95), T(x, yLamp - 0.1 * k, z, 0, x * 0.7, 0, 1, 1.6, 1));
+  if (LOOK_NEW) {
+    s.b.octa(0.46 * k, glowc(color, 0.95), T(x, yLamp - 0.1 * k, z, 0, x * 0.7, 0, 1, 1.6, 1));
+    // (gap list r2: "faceted pendant cages".) The jewel hangs in a cage of dark metal: four ribs from the cap
+    // out to its waist and four in again to the finial under it
+    for (let i = 0; i < 4; i++) {
+      const cxx = [1, 0, -1, 0][i], czz = [0, 1, 0, -1][i];
+      s.b.box(0.04 * k, 0.68 * k, 0.04 * k, 0x1e1e36, T(x + cxx * 0.37 * k, yLamp + 0.2 * k, z + czz * 0.37 * k, -czz * 0.44, 0, cxx * 0.44));
+      s.b.box(0.04 * k, 0.86 * k, 0.04 * k, 0x1e1e36, T(x + cxx * 0.3 * k, yLamp - 0.48 * k, z + czz * 0.3 * k, czz * 0.5, 0, -cxx * 0.5));
+    }
+    s.b.cone(0.1 * k, 0.26 * k, 4, 0x1e1e36, T(x, yLamp - 0.88 * k, z, Math.PI, 0, 0));
+  }
   else s.b.octa(0.34 * k, glowc(color, 1.3), T(x, yLamp, z, 0, x * 0.7, 0, 1, 1.35, 1));
   s.b.cone(0.1 * k, 0.3 * k, 4, 0x2a2a4a, T(x, yLamp - 0.42 * k, z, Math.PI, 0, 0));
   s.light(x, yLamp, z, color, 9 * k, true);
@@ -116,6 +127,24 @@ export function lanternroot(g: G, root: G): Site {
   s.piece('crate', T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0, 0.7, 0.7, 0.7), () => s.crate(0.7, T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0), 0x6a5a9a));
   s.piece('barrel', T(-87.2, g(-87.2, 102), 102), () => s.barrel(T(-87.2, g(-87.2, 102), 102), 0x5a4a8a));
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.5, x = cx + Math.sin(a) * 11.4, z = cz + Math.cos(a) * 11.4; s.crystalLamp(T(x, g(x, z) - 0.1, z), LOOK_NEW ? [0xffc070, 0xff9a5a, 0xffd67a][i % 3] : WARM[(i * 2) % 6], 1.1); }
+  if (LOOK_NEW) {
+    // (gap list r2: "low lantern posts around the disk and outer paths".) Knee-high stone posts, each with a
+    // small warm light in a dark metal frame under a cap and its pool on the flags: a ring of them between the
+    // houses and the plaza, and more out along the shelf wherever the ground is level with the square
+    const low = (x: number, z: number, c: number): void => {
+      const y = g(x, z);
+      s.b.cyl(0.13, 0.18, 0.62, 5, 0x3c3c66, T(x, y - 0.06, z), { jitter: 0.04 });
+      s.b.box(0.24, 0.3, 0.24, glowc(c, 0.95), T(x, y + 0.72, z));
+      for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.b.box(0.045, 0.34, 0.045, 0x1e1e36, T(x + dx * 0.135, y + 0.72, z + dz * 0.135));
+      s.b.cone(0.3, 0.2, 4, 0x1e1e36, T(x, y + 0.88, z, 0, Math.PI / 4, 0));
+      s.light(x, y + 0.7, z, c, 5.5, true);
+    };
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + 0.15; low(cx + Math.sin(a) * 15.2, cz + Math.cos(a) * 15.2, [0xffc070, 0xffa860, 0xffd67a][i % 3]); }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * 6.283 + 0.4, d = 21.5 + (i % 3) * 3.2, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d;
+      if (Math.abs(g(x, z) - y0) < 1.6) low(x, z, [0xffc070, 0xffa860, 0xffd67a][i % 3]);
+    }
+  }
   // lanterns hung from the island on long vines
   const R = (i: number) => { const v = Math.sin(i * 127.1 + 3.3) * 43758.5; return v - Math.floor(v); };
   for (let i = 0; i < 22; i++) {
@@ -456,7 +485,7 @@ function beacon(s: Site, x: number, z: number, g: G, tint: number): void {
 /** A Glimmerfolk perch under the sea's ceiling (critic r4 F1: the ceiling had nothing to measure it by): a bough of
  *  the Shoals' root reaching out over the open water-sky, two cap huts slung under it on vines, lanterns hanging
  *  at different lengths. Things of known size, seen in profile from the floor 110 m below. No collision: out of reach. */
-function rootPerch(s: Site): void {
+function rootPerch(s: Site, root?: G): void {
   const ROOT = 0x4b4465, bough = [V(-47, -86, -25), V(-37, -90.5, -17.5), V(-27.5, -92.5, -9), V(-19, -91.5, -1), V(-12, -88.5, 6)];
   s.b.tube(bough, 1.7, 0.4, 7, (p) => mixc(ROOT, 0x3f8f86, Math.max(0, Math.min(1, (p.x + 30) / 22))), { jitter: 0.08 });
   s.b.tube([bough[2], V(-24, -96, -13.5), V(-20.5, -101, -15)], 0.6, 0.12, 5, ROOT, { jitter: 0.08 });
@@ -472,12 +501,29 @@ function rootPerch(s: Site): void {
   hut(-18, -100, -0.5, 2.3, 0x5fd0c8, 0xffe08a, 2.9, -91.8);
   const hang: [number, number, number, number, number][] = [[-43, -88.5, -22, 9, 0xffc070], [-34, -91.5, -15, 15, 0xff9ad8], [-23, -92.2, -5, 6, 0x9fffe0], [-14.5, -89.8, 3.5, 12, 0xffc070], [-21, -101, -15, 7, 0x9fe8ff], [-38, -100, -8.5, 5, 0xffe08a]];
   for (const [x, y, z, len, c] of hang) hangLantern(s, x, y, z, y - len, c, 1.5);
+  if (root) {
+    // critic r8 (the ceiling seen from below: "nothing tells which way is up"): what hangs, hangs. Lanterns on
+    // long chains at different drops along the lip of the root the bough grows from (the root's own hanging
+    // strands are the terrain's: terrainMesh.ts `hangers`)
+    const Rv = (i: number) => { const v = Math.sin(i * 73.1 + 4.7) * 43758.5; return v - Math.floor(v); };
+    let n = 0;
+    for (let i = 0; i < 400 && n < 14; i++) {
+      const x = -104 + Rv(i) * 92, z = -74 + Rv(i + 500) * 78, r = root(x, z);
+      if (r > CEIL - 2.5) continue;
+      // near the lip: open water within 9 m
+      let lip = false;
+      for (let a = 0; a < 6.2; a += 0.785) if (root(x + Math.sin(a) * 9, z + Math.cos(a) * 9) > CEIL - 0.6) lip = true;
+      if (!lip) continue;
+      n++;
+      hangLantern(s, x, r + 0.6, z, r - 7 - Rv(i + 900) * 18, [0xffc070, 0xff9ad8, 0x9fffe0, 0x9fe8ff][n % 4], 1.7 + Rv(i + 950) * 0.6);
+    }
+  }
 }
 
-export function beacons(g: G): Site {
+export function beacons(g: G, root?: G): Site {
   const s = new Site('beacons', 371);
   beacon(s, -140, -10, g, 0x9fe8ff); beacon(s, -150, -150, g, 0x9fffe0); beacon(s, -15, 170, g, 0xffd88a);
-  if (LOOK_NEW) rootPerch(s);
+  if (LOOK_NEW) rootPerch(s, root);
   return s;
 }
 

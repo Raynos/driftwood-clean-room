@@ -167,6 +167,16 @@ export class Water {
             float core = smoothstep(mix(0.972, 0.978, rec) - ce, mix(0.981, 0.987, rec) + ce, cf) * mix(1.0, 0.4, rec);
             float hot = smoothstep(0.988, 0.998, cf) * (1.0 - rec) * gat;
             float sw = texture2D(uNoiseTex, vWPos.xz * 0.0035 + vec2(uSeaTime * 0.002, 0.0)).r;
+            // gap list r3: "intersecting ripples with pinched junctions; the broad bands now run nearly parallel".
+            // A second net crosses the folds: the baked net of light (causticTex.ts, rays bent by a swell and
+            // counted where they land), read large and drawn out across the folds' run, so its thin lines cut
+            // over the seams and pinch to knots of white where they meet them and each other
+            vec2 xq = vec2(dot(fq, vec2(0.45, -0.89)), dot(fq, vec2(0.89, 0.45)));
+            float nX = texture2D(uCausticTex, xq / vec2(150.0, 64.0) + 0.21 + uSeaTime * vec2(0.0005, -0.0008), 0.4).r;
+            float xe = clamp(fwidth(nX) * 0.8, 0.01, 0.2);
+            float xLine = smoothstep(0.4 - xe, 0.58 + xe, nX) * (1.0 - smoothstep(110.0, 360.0, cd));
+            float xGlow = smoothstep(0.05, 0.35, texture2D(uCausticTex, xq / vec2(150.0, 64.0) + 0.21 + uSeaTime * vec2(0.0005, -0.0008), 2.4).r);
+            float xKnot = smoothstep(0.82, 0.97, nX) * max(s1, 0.4) * (1.0 - rec);
             // pleats: soft streaks along the folds' length, crisp on one side, for the nearer ceiling
             float pn = texture2D(uNoiseTex, vec2(fl.x * 0.021, fl.y * 0.0016 + uSeaTime * 0.001)).g;
             float pl = (smoothstep(0.5, 0.56, pn) - smoothstep(0.56, 0.74, pn)) * (1.0 - s3) * (1.0 - smoothstep(120.0, 380.0, cd));
@@ -175,8 +185,10 @@ export class Water {
             dC = mix(dC, vec3(0.1, 0.78, 0.9), s2 * mix(0.55, 1.0, gat) * mix(1.0, 0.6, rec));
             dC = mix(dC, vec3(0.5, 0.96, 0.97), s3 * 0.7 * mix(1.0, 0.5, rec));
             dC *= 1.0 + 0.16 * pl;
+            dC = mix(dC, vec3(0.05, 0.62, 0.84), xGlow * 0.35 * (1.0 - s3));
+            dC = mix(dC, vec3(0.42, 0.92, 0.96), xLine * 0.8);
             float net = core * 0.8;
-            colB = dC * (0.35 + 0.65 * day) + (lightC * (net * mix(0.16, 0.3, gat) + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * mix(0.06, 0.42, gat) + hot * 0.3)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
+            colB = dC * (0.35 + 0.65 * day) + (lightC * (net * mix(0.16, 0.3, gat) + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * mix(0.06, 0.42, gat) + hot * 0.3 + xKnot * mix(0.3, 0.6, gat) + xLine * s1 * 0.25)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);
