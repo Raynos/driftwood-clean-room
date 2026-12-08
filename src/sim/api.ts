@@ -66,7 +66,7 @@ export interface SimEvents {
   /** a roll timed into a blow: the world slows and the next swing is a sure crit (a riposte) */
   'player:perfect': { fromId: number; pos: Vector3 };
   /** a foe did its trick, for the views to sell: an elite's ward broke or its frenzy began, a crab flipped, a jelly split */
-  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back'; pos: Vector3 };
+  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back' | 'swat' | 'wall' | 'merge' | 'breach'; pos: Vector3 };
   'player:damaged': { amount: number; kind: DamageKind; fromId: number | null; dir: Vector3 | null; hp: number };
   'player:death': { kind: DamageKind };
   'player:respawn': { pos: Vector3 };

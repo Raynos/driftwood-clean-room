@@ -66,6 +66,8 @@ const list: EnemyDef[] = [
   ]),
   D('snapjaw', { hpMul: 0.8, dmgMul: 0.75, walk: 2.5, run: 5.5, turn: 6, aggro: 13, leash: 26, style: 'orbit', orbitR: 4, poise: 2, fleeAfter: 1.6, pack: [3, 4] }, [
     A('bite', 'lunge', 0.5, 0.3, 0.3, 4.5, line(4.5, 1.0), 'pierce', 'dash', 1.0, 2.2, { speed: 12, follow: true, track: 4 }),
+    // fish leap: out of the surf at a hero on the beach; it flops where it lands (soft), then hops back
+    A('breach', 'lunge', 0.8, 0.55, 0.4, 8, circle(1.5), 'pierce', 'leap', 1.1, 5, { atTarget: true, minRange: 2.5, when: 'ashore', breach: true }),
   ]),
   D('bilgeDeckhand', { hpMul: 1.1, walk: 1.8, run: 4.4, turn: 5, backoff: 1.0 }, [
     A('combo', 'quick', 0.6, 0.6, 0.6, 2.1, cone(2.4, 1.8), 'slash', 'strike', 0.65, 2.6, { pulses: 2, follow: true, track: 3 }),
@@ -82,11 +84,15 @@ const list: EnemyDef[] = [
     A('pounce', 'lunge', 0.6, 0.45, 0.6, 7.5, circle(1.7), 'pierce', 'leap', 1.3, 3.2, { minRange: 3, atTarget: true }),
     A('tail', 'spin', 0.45, 0.2, 0.5, 2.6, cone(2.8, 2.4), 'blunt', 'strike', 0.9, 2.0, { when: 'behind', back: true, knock: 5, weight: 3 }),
     A('bite', 'quick', 0.5, 0.2, 0.5, 1.9, cone(2.1, 1.3), 'pierce', 'strike', 0.85, 1.6, { follow: true, track: 4 }),
+    // beasts charge in a straight line: step aside and let it run into the bank (dazed, x1.5)
+    A('charge', 'charge', 0.8, 0.7, 0.7, 11, line(11, 1.4), 'blunt', 'dash', 1.2, 6, { minRange: 5, speed: 15, follow: true, track: 2, lockLast: 0.35, knock: 6, wallStun: 2.2, weight: 2 }),
   ]),
   D('snapvine', { hpMul: 1.3, walk: 0, run: 0, turn: 3, aggro: 17, leash: 99, style: 'rooted', poise: 6, duck: 3, wander: 0, pack: [2, 3] }, [
     // a direct hit of sap roots the hero for a moment (plants root): roll the lob, don't tank it
     A('spit', 'ranged', 0.7, 0.1, 0.6, 16, circle(1.4), 'poison', 'proj', 1.0, 1.4, { minRange: 2.8, atTarget: true, proj: { ...SPIT, root: 0.7 } }),
     A('bite', 'lunge', 0.55, 0.2, 0.7, 2.8, cone(3.0, 1.6), 'pierce', 'strike', 1.2, 1.8, { follow: true, track: 3, weight: 3 }),
+    // roots burst up in a ring where the hero stands and close: roll out of it before it does, or stand rooted
+    A('tangle', 'cast', 1.0, 0.25, 0.7, 10, circle(2.3), 'poison', 'strike', 0.5, 7, { atTarget: true, minRange: 3, root: 1.8, weight: 2 }),
   ]),
   D('lanternJelly', { hpMul: 0.9, dmgMul: 0.9, walk: 1.0, run: 1.6, turn: 2, aggro: 11, style: 'drift', poise: 3 }, [
     A('pulse', 'burst', 0.9, 0.35, 1.6, 2.6, circle(2.8), 'shock', 'strike', 1.1, 0.6),
@@ -106,6 +112,7 @@ const list: EnemyDef[] = [
   D('tigerfin', { hpMul: 1.6, dmgMul: 1.3, walk: 3, run: 5, turn: 1.8, aggro: 18, leash: 40, style: 'orbit', orbitR: 10, poise: 7, pack: [2, 3] }, [
     A('charge', 'charge', 0.9, 0.75, 1.2, 13, line(14, 1.8), 'pierce', 'dash', 1.6, 3.6, { minRange: 4, speed: 17, follow: true, track: 1.5, knock: 6 }),
     A('bite', 'quick', 0.6, 0.2, 0.6, 2.6, cone(3.0, 1.2), 'pierce', 'strike', 1.1, 2.2, { follow: true, track: 2 }),
+    A('breach', 'lunge', 0.9, 0.6, 0.4, 10, circle(2.0), 'pierce', 'leap', 1.4, 6, { atTarget: true, minRange: 3, when: 'ashore', breach: true }),
   ]),
   D('gullCorsair', { hpMul: 1.6, dmgMul: 1.3, walk: 1.8, run: 4.0, turn: 4, poise: 6 }, [
     A('overhead', 'heavy', 1.0, 0.2, 0.9, 2.8, line(3.2, 1.6), 'slash', 'strike', 1.4, 3.2, { knock: 5, follow: true, track: 2 }),
@@ -138,6 +145,7 @@ const list: EnemyDef[] = [
   ]),
   D('boneHound', { dmgMul: 1.1, walk: 2.5, run: 7, turn: 6, aggro: 16, flank: true, howl: true, pack: [3, 4] }, [
     A('lunge', 'lunge', 0.55, 0.3, 0.6, 4.2, line(4.4, 1.2), 'pierce', 'dash', 1.2, 2.4, { speed: 12, follow: true, track: 3 }),
+    A('charge', 'charge', 0.8, 0.7, 0.7, 12, line(12, 1.4), 'blunt', 'dash', 1.3, 6, { minRange: 5, speed: 16, follow: true, track: 2, lockLast: 0.35, knock: 6, wallStun: 2.2, weight: 2 }),
     A('howl', 'cast', 1.0, 0.2, 0.4, 40, null, 'blunt', 'buff', 0, 14, { free: true, auto: true }),
   ]),
   D('kelpStalker', { hpMul: 1.4, dmgMul: 1.3, walk: 1.2, run: 3.5, turn: 4, aggro: 7, leash: 12, style: 'ambush', camo: true, poise: 5, wander: 0 }, [

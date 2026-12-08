@@ -26,7 +26,7 @@
 // for swimmers (draw those as volumes), the target point for `atTarget` circles.
 
 import { checkFrenzy, throughWard, WARD_STAGGER } from './affix';
-import { BAT_BACK_KNOCK, BAT_BACK_POWER, FLIP_T, FLIP_TAKEN, RIPOSTE_MULT, RIPOSTE_T, flips, splits } from './tricks';
+import { BAT_BACK_KNOCK, BAT_BACK_POWER, FLIP_T, FLIP_TAKEN, GROUNDED_TAKEN, MERGE_HP, MERGE_R, MERGE_T, RIPOSTE_MULT, RIPOSTE_T, SWAT_T, flips, splits, swats } from './tricks';
 import { Vector3 } from 'three';
 import type {
   CombatApi, DamageKind, EnemyPart, EnemyState, EventName, HitResult, MeleeSpec, PlayerProjectileSpec, ProjectileState,
@@ -37,6 +37,7 @@ import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { dealtMod, enemyDamage, takenMod } from '../../data/balance';
 import { Enemy } from './enemy';
 import { stepEnemy, toReturn } from './ai';
+import { airBase } from './move';
 import { cancelAttack, REACH_IN, stepsIn } from './attacks';
 import { makeBossScript } from './bosses';
 import { ProjectileSystem, type Hazard, type Ring } from './projectiles';
@@ -437,6 +438,7 @@ export class Combat implements CombatApi, CombatExtras {
         if (e.deadT >= 2.5) { e.removed = true; this.emit('enemy:remove', { id: e.id }); }
       }
     }
+    if ((this.mergeT -= dt) <= 0) { this.mergeT = 0.25; this.mergeDroplets(); }
     this.assignSlots(dt);
     this.proj.step(dt);
     this.collectThreats();
@@ -534,6 +536,28 @@ export class Combat implements CombatApi, CombatExtras {
     if (splits(e)) this.split(e);
   }
 
+  private mergeT = 0;
+  /** Droplets left alive MERGE_T run back together: two that meet become one blob again (which will not split). */
+  private mergeDroplets(): void {
+    const list = this.enemies;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!a.alive || a.removed || !a.vars.small || this.time - a.vars.born < MERGE_T) continue;
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (!b.alive || b.removed || !b.vars.small || b.defId !== a.defId || this.time - b.vars.born < MERGE_T) continue;
+        if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) > MERGE_R || Math.abs(a.pos.y - b.pos.y) > 1) continue;
+        const x = (a.pos.x + b.pos.x) / 2, y = Math.max(a.pos.y, b.pos.y), z = (a.pos.z + b.pos.z) / 2;
+        this.despawn(a, 0); this.despawn(b, 0);
+        const m = this.spawnInternal(a.defId, x, y + 0.2, z, { level: a.level, tag: a.tag ?? undefined, aggro: true });
+        m.vars.merged = 1;
+        m.hp = Math.max(1, Math.round(m.maxHp * MERGE_HP));
+        this.emit('enemy:trick', { id: m.id, what: 'merge', pos: m.pos.clone() });
+        break;
+      }
+    }
+  }
+
   /** A blob bursts into two droplets that keep fighting (they do not split again). */
   private split(e: Enemy): void {
     this.emit('enemy:trick', { id: e.id, what: 'split', pos: e.pos.clone() });
@@ -542,6 +566,7 @@ export class Combat implements CombatApi, CombatExtras {
       const d = this.spawnInternal(e.defId, e.pos.x + Math.sin(a) * 1.1, e.pos.y + 0.3, e.pos.z + Math.cos(a) * 1.1, { level: e.level, small: true, tag: e.tag ?? undefined, aggro: true });
       d.vel.set(Math.sin(a) * 4, 3, Math.cos(a) * 4);
       d.noticeT = 0.6;
+      d.vars.born = this.time;
     }
   }
 
@@ -641,6 +666,15 @@ export class Combat implements CombatApi, CombatExtras {
     if (e.script) return;
     if (!e.aggro && e.ai !== 'return' && e.ai !== 'hidden') this.aggroOn(e, false);
     const d = e.def;
+    // a flyer hit in the middle of its dive is knocked out of the air: down on the ground, soft, for a beat
+    if (swats(e, knock)) {
+      cancelAttack(this, e);
+      e.pos.y = airBase(this.ctx.world, e, e.pos.x, e.pos.z) + e.radius * 0.6;
+      e.vel.set(dir.x * 2, 0, dir.z * 2);
+      e.ai = 'stagger'; e.aiT = 0; e.sp = 'grounded'; e.stagT = SWAT_T; e.vars.grounded = 1; e.dmgIn = GROUNDED_TAKEN;
+      this.emit('enemy:trick', { id: e.id, what: 'swat', pos: e.pos.clone() });
+      return;
+    }
     if (d.dodge) {
       e.hitCount = this.time - e.hitWin < 3 ? e.hitCount + 1 : 1;
       e.hitWin = this.time;

@@ -7,6 +7,12 @@ import { PT } from '../../render/vfx';
 import type { Game } from '../game';
 import { PERFECT_SLOW, isPerfect } from './feel';
 import { CombatMarks, type MarkFoe } from '../../render/fx/combatMarks';
+import { KIT, WEAPON_FEEL } from './kit';
+import { MeadowAmbush } from './ambush';
+import type { MeleeId } from '../../data/items';
+
+/** seconds between two tips */
+const TIP_GAP = 6;
 import { RARITIES, RARITY_COLOR, bestRarity } from '../../sim/progress/rarity';
 
 export class CombatMoments {
@@ -25,21 +31,39 @@ export class CombatMoments {
   private v = new THREE.Vector3();
   /** rings and markers on every foe in the fight, drawn through foliage */
   readonly marks: CombatMarks;
+  /** the meadow stair ambush (W9 set piece) */
+  readonly ambush: MeadowAmbush;
 
   constructor(private g: Game) {
     const bus = g.bus;
     this.marks = new CombatMarks(g.gfx.scene);
+    this.ambush = new MeadowAmbush(g);
     // the kit teaches itself in play, once ever each (playtest p1 found the held heavy only in Settings)
     bus.on('hit', (h) => {
       if (!h.blocked) return;
       const e = g.combat.get(h.targetId);
-      if (e && (e.elite || e.affix || e.roster.archetype === 'crab')) this.tip('heavy', 'Blocked! Hold Attack to finish with a heavy: it breaks guards and wards, and flips crabs');
+      if (e && (e.elite || e.affix || e.roster.archetype === 'crab')) this.tip('heavy', 'Blocked! ' + KIT.heavy.tip);
     });
     bus.on('enemy:aggro', (a) => {
       const e = g.combat.get(a.id);
-      if (e && e.elite && !e.boss) this.tip('heavy', 'An elite! Hold Attack for a heavy finisher, and roll through its big swings');
+      if (!e || e.boss) return;
+      if (e.elite) this.tip('heavy', 'An elite! ' + KIT.heavy.tip);
+      // the skill and the opener, the first fights they are the answer in
+      else this.fightTipT = 1.2;
     });
     bus.on('player:perfect', () => this.tip('riposte', 'Perfect dodge! Strike now: your next blow is a sure critical'));
+    bus.on('item:equip', (q) => {
+      if (q.slot === 'melee' && q.id && q.id !== 'driftSword' && q.id in WEAPON_FEEL) this.tip('weapon_' + q.id, WEAPON_FEEL[q.id as MeleeId], true);
+    });
+    // each kind's trick, the first time it comes at you
+    bus.on('enemy:telegraph', (t) => {
+      const e = g.combat.get(t.id);
+      if (!e || e.boss) return;
+      if (t.attackId === 'tangle') this.tip('tangle', 'Roots are rising under you: roll out of the ring before it closes');
+      else if (t.attackId === 'charge' && e.roster.archetype === 'beast') this.tip('charge', 'It is going to charge! It runs straight: step aside and let it hit the wall');
+      else if (t.attackId === 'breach') this.tip('breach', 'Something is leaping out of the surf at you: hit it while it flops on the sand');
+      else if (e.roster.archetype === 'flyer' && t.attackId === 'dive') this.tip('dive', 'A gull is diving: roll aside, or meet it with a heavy to knock it down');
+    });
     bus.on('player:evade', (e) => {
       const pl = g.player;
       // a roll begun in this very frame has not been aged yet: that is the most perfect dodge of all
@@ -82,6 +106,30 @@ export class CombatMoments {
         g.vfx.splash(p.x, p.y + 0.3, p.z, 1.3);
         g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.35, 0xa8f0ff, 0.3, 2.4);
         g.bus.emit('sfx', { name: 'splash_small', pos: p.clone() });
+      } else if (t.what === 'merge') {
+        // two droplets slap back together: bigger splash, a ring pulled inward
+        g.vfx.splash(p.x, p.y + 0.4, p.z, 1.8);
+        g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.4, 0x6fd8ff, 2.6, 0.4);
+        g.bus.emit('sfx', { name: 'splash_big', pos: p.clone(), vol: 0.6 });
+      } else if (t.what === 'swat') {
+        // knocked out of the dive: feathers, a thump into the ground, a hit-stop that sells it
+        g.vfx.burst({ x: p.x, y: p.y + 0.6, z: p.z }, { type: PT.diamond, n: 14, color: 0xffffff, color2: 0xe8e0d0, speed: [2, 6], up: 3, life: [0.5, 1.0], size: [0.1, 0.2], sizeEnd: 0.05, gravity: 3, drag: 2, additive: false });
+        g.vfx.dust(p.x, p.y, p.z, 12, 0.5);
+        g.hitStop = Math.max(g.hitStop, 0.1);
+        g.cam.shake(0.35);
+        g.bus.emit('sfx', { name: 'enemy_screech', pos: p.clone(), pitch: 1.3 });
+        this.tip('swat', 'Knocked out of the sky! A heavy blow as a flyer dives brings it down');
+      } else if (t.what === 'wall') {
+        // a charge into the bank: a crack of dust and stars
+        g.vfx.dust(p.x, p.y, p.z, 18, 0.7);
+        g.vfx.burst({ x: p.x, y: p.y + 0.9, z: p.z }, { type: PT.star, n: 8, color: 0xfff0a0, speed: [2, 5], up: 4, life: [0.4, 0.8], size: [0.14, 0.26], sizeEnd: 0, gravity: 8 });
+        g.cam.shake(0.4);
+        g.bus.emit('sfx', { name: 'enemy_slam', pos: p.clone() });
+        this.tip('wall', 'It ran into the wall! Step aside from a charge and hit it while it is dazed');
+      } else if (t.what === 'breach') {
+        // out of the surf
+        g.vfx.splash(p.x, p.y + 0.5, p.z, 2.2);
+        g.bus.emit('sfx', { name: 'splash_big', pos: p.clone() });
       }
     });
     bus.on('boss:intro', (b) => {
@@ -110,13 +158,18 @@ export class CombatMoments {
     });
   }
 
-  private tip(key: string, text: string): void {
-    const k = 'dw-tip-' + key;
-    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { if (this.tipped.has(k)) return; }
-    this.tipped.add(k);
+  /** Once per save (a quest flag, so a new game teaches again); never two within TIP_GAP s unless `force`. */
+  private tip(key: string, text: string, force = false): boolean {
+    const f = 'tip_' + key, q = this.g.quests;
+    if (q.flag(f) || (!force && this.sinceTip < TIP_GAP)) return false;
+    q.setFlag(f, true);
+    this.sinceTip = 0;
     this.g.bus.emit('toast', { text, kind: 'info' });
+    return true;
   }
-  private tipped = new Set<string>();
+  private sinceTip = 99;
+  /** counts down after a fight starts: then the skill / opener tip, if it is ready */
+  private fightTipT = 0;
 
   private perfect(fromId: number, src: THREE.Vector3): void {
     const g = this.g, P = g.player.pos;
@@ -166,8 +219,17 @@ export class CombatMoments {
     else this.rollAge = -1;
     if (this.wasRolling && !rolling) this.sinceRoll = 0;
     else if (!rolling) this.sinceRoll += dt;
+    if (this.wasRolling && !rolling && g.combat.inCombat) this.tip('rollStrike', KIT.rollStrike.tip);
     this.wasRolling = rolling;
     this.sincePerfect += raw;
+    this.sinceTip += raw;
+    this.ambush.update(raw);
+    if (this.fightTipT > 0 && (this.fightTipT -= raw) <= 0 && g.combat.inCombat) {
+      const sk = KIT[g.actions.skillId];
+      const far = g.combat.enemies.some((e) => e.alive && e.aggro && e.pos.distanceTo(pl.pos) > 9);
+      const r = g.progress.ranged;
+      if (!(r && far && this.tip('opener_' + r, KIT[r].tip)) && sk && g.actions.skillCd <= 0) this.tip('skill_' + sk.id, sk.tip);
+    }
     if (this.slowT > 0) {
       this.slowT -= raw;
       g.timeScale = Math.min(g.timeScale, PERFECT_SLOW.scale);

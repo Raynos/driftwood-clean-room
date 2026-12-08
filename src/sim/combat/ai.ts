@@ -7,7 +7,8 @@ import { STAGGER_IMMUNE, type Combat } from './index';
 import type { Enemy } from './enemy';
 import type { EAtk, EnemyDef, ProjDef } from './types';
 import { atkById } from './defs';
-import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
+import { beginAttack, cancelAttack, pickAttack, playerAshore, stepAttack } from './attacks';
+import { BREACH_FLOP, HOP_BACK_T } from './tricks';
 import { airBase, airCeil, moveEnemy, orient, swimBand, walkHeight } from './move';
 import { clamp, TAU, yawOf } from './geom';
 import { crowd, steerApart } from './crowd';
@@ -30,6 +31,13 @@ function reachable(c: Combat, e: Enemy): boolean {
 }
 
 /** Preferred fighting distance (melee styles): a little inside the shortest attack, never inside the player. */
+const breaches = new Map<object, boolean>();
+function canBreach(e: Enemy): boolean {
+  let b = breaches.get(e.def);
+  if (b === undefined) breaches.set(e.def, b = e.def.attacks.some((a) => a.breach));
+  return b;
+}
+
 const frees = new Map<object, readonly EAtk[]>();
 function freeAttacks(d: EnemyDef): readonly EAtk[] {
   let l = frees.get(d);
@@ -104,7 +112,8 @@ function perceive(c: Combat, e: Enemy, dt: number): boolean {
   const dh = Math.hypot(dx, dz) || 1;
   const behind = (Math.sin(e.yaw) * dx + Math.cos(e.yaw) * dz) / dh < -0.3;
   if (behind && d > r * 0.55) return false;
-  if (!reachable(c, e)) return false;
+  // (a fish that can breach notices a hero on the beach: it comes out of the water for them)
+  if (!reachable(c, e) && !(e.swimmer && canBreach(e) && playerAshore(c))) return false;
   if (!c.ctx.world.lineOfSight(tmp, chest)) return false;
   c.aggroOn(e, true);
   return true;
@@ -265,11 +274,20 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
 
 function stagger(c: Combat, e: Enemy, dt: number): void {
   e.dv.set(0, 0, 0);
-  if (e.sp === 'flop') { e.spT += dt; return; }
+  if (e.sp === 'flop') {
+    e.spT += dt;
+    // a fish that breached flops a beat, then hops back the way it came
+    if (e.vars.breach && e.spT > BREACH_FLOP) {
+      e.tgt.copy(e.from); e.from.copy(e.pos);
+      e.ai = 'special'; e.sp = 'hopback'; e.spT = 0; e.vars.flop = 0;
+    }
+    return;
+  }
   e.stagT -= dt;
   if (e.stagT <= 0) {
     e.stagImmune = STAGGER_IMMUNE;
-    if (e.sp === 'grounded') { e.sp = ''; e.vars.grounded = 0; }
+    if (e.sp === 'grounded') { e.sp = ''; e.vars.grounded = 0; e.dmgIn = 1; }
+    if (e.vars.daze) { e.vars.daze = 0; e.dmgIn = 1; }
     if (e.vars.flip) e.vars.flip = 0;
     e.ai = e.aggro ? 'chase' : 'idle'; e.aiT = 0;
   }
@@ -304,6 +322,14 @@ function special(c: Combat, e: Enemy, dt: number): number {
   const P = c.ctx.player, w = c.ctx.world, d = e.def;
   e.spT += dt;
   switch (e.sp) {
+    case 'hopback': {
+      const k = Math.min(1, e.spT / HOP_BACK_T);
+      const arc = 2.2 * 4 * k * (1 - k);
+      e.pos.set(e.from.x + (e.tgt.x - e.from.x) * k, e.from.y + (e.tgt.y - e.from.y) * k + arc, e.from.z + (e.tgt.z - e.from.z) * k);
+      e.vel.set(0, 0, 0);
+      if (k >= 1) { e.sp = ''; e.vars.breach = 0; e.dmgIn = 1; e.ai = e.aggro ? 'chase' : 'idle'; e.aiT = 0; }
+      return 1;
+    }
     case 'burrow': {
       if (e.spT < 0.6) { e.dv.set(0, 0, 0); e.vars.burrow = e.spT / 0.6; return 2; }
       e.targetable = false; e.vars.burrow = 1;
@@ -406,6 +432,8 @@ function stepReel(c: Combat, e: Enemy, dt: number): void {
 function habitat(c: Combat, e: Enemy): void {
   const w = c.ctx.world;
   if (e.swimmer) {
+    // (in the air on purpose: a breach and the hop back)
+    if (e.sp === 'hopback' || (e.ai === 'attack' && e.cur?.breach) || (e.sp === 'flop' && e.vars.breach)) return;
     const wet = swimBand(w, e, e.pos.x, e.pos.z, band) && w.sea.inWater(e.pos.x, Math.max(e.pos.y, band[0]), e.pos.z);
     if (!wet) {
       if (e.sp !== 'flop') {

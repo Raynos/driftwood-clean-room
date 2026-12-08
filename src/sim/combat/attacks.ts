@@ -11,12 +11,19 @@ import { atkById } from './defs';
 import { airBase, moveEnemy, walkHeight } from './move';
 import { capsuleDist, clamp, shapeHits, turnTo, TAU, wrap, yawOf } from './geom';
 import { landsIn, leadFor } from './threat-logic';
+import { DAZED_TAKEN, GROUNDED_TAKEN } from './tricks';
 
 const chest = new Vector3();
 const tmp = new Vector3();
 const scratch: EAtk[] = [];
 
 /** Is the player behind the enemy (for tail whips)? */
+/** the hero stands out of the water (on a beach, a dock, a deck): a fish can only reach them by leaping */
+export function playerAshore(c: Combat): boolean {
+  const P = c.ctx.player;
+  return P.mode !== 'swim' && !P.submerged && !c.ctx.world.sea.inWater(P.pos.x, P.pos.y + 0.3, P.pos.z);
+}
+
 function playerBehind(c: Combat, e: Enemy): boolean {
   const P = c.ctx.player;
   const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z;
@@ -41,6 +48,7 @@ export function pickAttack(c: Combat, e: Enemy, d: number, list: readonly EAtk[]
     if (a.auto || e.cds[a.idx] > 0) continue;
     if (d > a.range + slack + (stepsIn(e, a) ? REACH_IN : 0) || d < (a.minRange ?? 0)) continue;
     if (a.when === 'behind' && !playerBehind(c, e)) continue;
+    if (a.when === 'ashore' && !playerAshore(c)) continue;
     scratch[n++] = a;
     total += a.weight ?? 1;
   }
@@ -248,6 +256,12 @@ function openActive(c: Combat, e: Enemy, a: EAtk): void {
     }
     case 'leap':
       e.from.copy(e.pos);
+      if (a.breach) {
+        // out of the water and onto the ground where the hero stood
+        const g = c.ctx.world.groundAt(e.aim.x, e.aim.z, e.aim.y + 2);
+        e.tgt.set(e.aim.x, Number.isFinite(g) ? g + e.radius * 0.5 : e.aim.y, e.aim.z);
+        c.emit('enemy:trick', { id: e.id, what: 'breach', pos: e.pos.clone() });
+      }
       break;
     case 'proj':
       fireProjectiles(c, e, a);
@@ -328,6 +342,12 @@ function activeTick(c: Combat, e: Enemy, a: EAtk, dt: number): boolean {
     }
     case 'dash': {
       const sp = (a.speed ?? 10) * e.speedMul;
+      // a beast's charge runs straight: a wall, a drop or the surf ahead stops it dead, dazed
+      if (a.wallStun && e.grounded) {
+        const ax = e.pos.x + e.dashDir.x * (e.radius + 0.5), az = e.pos.z + e.dashDir.z * (e.radius + 0.5);
+        const y = walkHeight(w, e, ax, az, e.pos.y);
+        if (Number.isNaN(y) || y - e.pos.y > 0.55 || e.pos.y - y > 1.2) { wallStun(c, e, a.wallStun); return true; }
+      }
       e.vel.set(e.dashDir.x * sp, e.dashDir.y * sp, e.dashDir.z * sp);
       if (e.flyer) {
         // level out near the ground
@@ -379,6 +399,13 @@ function activeTick(c: Combat, e: Enemy, a: EAtk, dt: number): boolean {
   return false;
 }
 
+function wallStun(c: Combat, e: Enemy, secs: number): void {
+  c.emit('enemy:trick', { id: e.id, what: 'wall', pos: e.pos.clone() });
+  cancelAttack(c, e);
+  e.vel.set(-e.dashDir.x * 2.5, 0, -e.dashDir.z * 2.5);
+  e.ai = 'stagger'; e.aiT = 0; e.stagT = secs; e.vars.daze = 1; e.dmgIn = DAZED_TAKEN;
+}
+
 function endActive(c: Combat, e: Enemy, a: EAtk): void {
   if (a.fx === 'leap') {
     e.pos.copy(e.tgt);
@@ -388,13 +415,20 @@ function endActive(c: Combat, e: Enemy, a: EAtk): void {
   if (a.fx === 'pull') e.vars.lure = e.def.lure ? 1 : 0;
   e.ai = 'recover';
   c.releaseToken(e);
+  if (a.fx === 'leap' && a.breach && e.swimmer) {
+    // ashore: it flops where it landed, soft, then hops back to the water (ai.ts stagger)
+    cancelAttack(c, e);
+    e.ai = 'stagger'; e.aiT = 0; e.sp = 'flop'; e.spT = 0; e.vars.flop = 1; e.vars.breach = 1; e.dmgIn = GROUNDED_TAKEN;
+    e.vel.set(0, 0, 0);
+    return;
+  }
   if (a.fx === 'dash') {
     e.vel.multiplyScalar(0.25);
     if (a.groundedOnMiss && !e.atkHit && e.flyer) {
       // the gull thumps into the ground and sits there, stunned
       e.pos.y = airBase(c.ctx.world, e, e.pos.x, e.pos.z) + e.radius * 0.6;
       cancelAttack(c, e);
-      e.ai = 'stagger'; e.sp = 'grounded'; e.stagT = a.groundedOnMiss; e.vars.grounded = 1;
+      e.ai = 'stagger'; e.sp = 'grounded'; e.stagT = a.groundedOnMiss; e.vars.grounded = 1; e.dmgIn = GROUNDED_TAKEN;
     }
   }
 }

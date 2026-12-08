@@ -40,10 +40,12 @@ const COMBO: Record<MeleeId, Move[]> = {
     mv('sweep', 0.13, 0.12, 0.36, 3.6, 3.1, 1.45, 'slash', 6, 1.2, 'swing_heavy', 0.25, 0.07),
   ],
 };
+/** Each weapon's heavy does a different job (src/game/combat/kit.ts WEAPON_FEEL): the sword spins (a crowd round
+ *  you), the anchor uppercuts (one foe, launched), the trident skewers (a long lunge through a line). */
 const HEAVY: Record<MeleeId, Move> = {
   driftSword: mv('spin', 0.2, 0.18, 0.4, 3.3, 6.3, 2.1, 'slash', 8, 0.6, 'swing_heavy', 0.35, 0.09),
   anchor: mv('uppercut', 0.28, 0.14, 0.5, 3.3, 2.4, 2.6, 'blunt', 12, 1.4, 'swing_anchor', 0.45, 0.11),
-  trident: mv('spin', 0.18, 0.2, 0.38, 3.8, 6.3, 1.6, 'slash', 7, 0.4, 'swing_heavy', 0.3, 0.08),
+  trident: mv('thrust', 0.16, 0.14, 0.36, 5.6, 0.75, 1.9, 'pierce', 8, 3.4, 'thrust', 0.3, 0.09),
 };
 /** share of a swing's step taken when nothing is in reach */
 export const LUNGE_NO_TARGET = 0.3;

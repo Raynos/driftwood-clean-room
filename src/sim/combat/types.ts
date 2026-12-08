@@ -88,7 +88,8 @@ export interface EAtk extends AttackDef {
   pull?: number;
   /** attack started immediately after this one recovers (lure -> bite) */
   next?: string;
-  when?: 'behind' | 'any';
+  /** behind: only with the hero at its back; ashore: only with the hero out of the water (a fish's breach) */
+  when?: 'behind' | 'any' | 'ashore';
   /** cone faces away from the aim (tail whip) */
   back?: boolean;
   weight?: number;
@@ -103,6 +104,10 @@ export interface EAtk extends AttackDef {
   embers?: number;
   /** flyer dash: stays grounded and vulnerable this long after a miss */
   groundedOnMiss?: number;
+  /** grounded dash (a beast's charge): running into a wall or a drop stuns it this long */
+  wallStun?: number;
+  /** leap: a fish leaving the water at a hero ashore; it flops where it lands, then hops back */
+  breach?: boolean;
 }
 
 export type Style = 'melee' | 'orbit' | 'kite' | 'rooted' | 'drift' | 'flyer' | 'ambush' | 'boss';
