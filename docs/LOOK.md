@@ -228,6 +228,22 @@ Session 2, the cel core and after (the look is anime cel now):
 | 2.6c  | `markFigure()` + uCharLift: | (1, .8, .58) x.9 x max(night |
 |       | figures take a warm fill as | x.4, deep x.3), x(.6 + .4    |
 |       | the sky dims                | n.y); hero, NPCs, foes       |
+| 2.6   | Deep rig + `DEEP_AIR`,      | fog 1f88ae, x(.8,.42,1.12)   |
+|       | `DEEP_SIDE`: teal air above | below the eye (-45..12 m);   |
+|       | the eye, violet below; wall | side fill violet (.3,.16,.5) |
+|       | fill teal one side, violet  | to teal (.1,.4,.48); bounce  |
+|       | the other                   | 6a3ab0 x.55; dome falls dark |
+| 6.6   | ceiling underside drawn:    | broad net x.026 cut .3-.52,  |
+|       | two nets over slow patches; | fine one gone by 150 m; 18   |
+|       | shaft cards hung from it    | cards, lattice 384 m, 76-160 |
+|       | (planet, far isles hidden)  | m long; floor net cut .5-.68 |
+| 2.8   | Deep lamp pools pushed;     | pool x1.7 under the ceiling; |
+|       | Lanternroot ground slate,   | ground 6468a8 / 565a9c; post |
+|       | plaza posts warm            | lamps ffc070, ff9a5a, ffd67a |
+| 4.1   | `capHut` cap: an 18 x 8     | lip cream 25% cap; 22% dark  |
+|       | dome with a rolled lip,     | above it, +25% white at the  |
+|       | gradient, 7 button spots,   | crown; spots r .13-.25 r;    |
+|       | striped gills (no draws)    | Throne columns c4c6e2        |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

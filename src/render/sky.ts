@@ -50,6 +50,9 @@ if (LOOK_NEW) {
 // the Dry Deep: light falls through the sea
 const DEEP = { sun: 0x9af0ea, sunK: 0.62, ambSky: 0x4a66d8, ambSkyK: 0.5, ambGround: 0x5a3a9a, ambGroundK: 0.45, fog: 0x14306e, rim: 0x8ff5ee };
 
+// §2.6: the cave fill is violet, from below; the air between is the sea's own teal, so distance layers light
+if (LOOK_NEW) Object.assign(DEEP, { ambGround: 0x6a3ab0, ambGroundK: 0.55, fog: 0x1f88ae });
+
 const ca = new THREE.Color(), cb = new THREE.Color(), cc = new THREE.Color();
 function blend(out: THREE.Color, d: number, g: number, n: number, wd: number, wg: number, wn: number, k = 1): THREE.Color {
   ca.set(d); cb.set(g); cc.set(n);
@@ -83,6 +86,9 @@ export class Sky {
   private dome: THREE.Mesh;
   private planet: THREE.Group;
   private clouds: THREE.Group;
+  private farIsles: THREE.Mesh | null = null;
+  /** how far under the sea's ceiling the eye is: below the Deep's horizon the dome falls to the abyss */
+  private domeDeep = { value: 0 };
   private sunDir = new THREE.Vector3();
   private planetDir = new THREE.Vector3();
   private tmp = new THREE.Vector3();
@@ -94,7 +100,7 @@ export class Sky {
     this.dome = new THREE.Mesh(
       new THREE.IcosahedronGeometry(8000, 3),
       new THREE.ShaderMaterial({
-        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } },
+        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep },
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
@@ -108,7 +114,7 @@ export class Sky {
         fragmentShader: /* glsl */ `
           varying vec3 vDir;
           uniform vec3 uSunDir;
-          uniform float uTime;
+          uniform float uTime, uDeepK;
           ${SKY_GLSL}
           float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
           ${lk(/* glsl */ `uniform sampler2D uNoiseTex;
@@ -123,7 +129,9 @@ export class Sky {
           }`)}
           void main() {
             vec3 d = normalize(vDir);
-            vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};
+            vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};${lk(/* glsl */ `
+            // the Dry Deep: off the edge of the floor the world falls away into dark water
+            col = mix(col, vec3(0.05, 0.13, 0.58) * uZenith.b, uDeepK * smoothstep(0.0, -0.22, d.y));`)}
             float sd = dot(d, uSunDir);
             // sun / moon: a clean toon disc with a soft bloom of light around it
             float disc = smoothstep(0.99905, 0.99935, sd);
@@ -335,7 +343,7 @@ export class Sky {
         fb.cone(w * (0.5 + fr() * 0.4), hh, 7, (p) => (p.y > hh * 0.55 ? 0x9a8f86 : p.y > 8 ? 0x4fae5c : 0xf2dfa0), T(x + ox, -3, z + oz, 0, fr() * 6, 0), { jitter: 0.08, wobble: w * 0.12 });
       }
     }
-    const farIsles = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.2, noWater: true }));
+    const farIsles = this.farIsles = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.2, noWater: true }));
     farIsles.name = 'far-isles';
     this.group.add(farIsles);
 
@@ -413,6 +421,13 @@ export class Sky {
       SKY_U.uMid.value.lerp(ca.set(0x123070).multiplyScalar(dk), k);
       SKY_U.uHorizon.value.lerp(ca.set(0x2456a0).multiplyScalar(dk), k);
       SKY_U.uGlow.value.lerp(ca.set(0x123070).multiplyScalar(dk), k);
+      if (LOOK_NEW) {
+        // the standing sea round the Deep glows: the far wall is the lightest thing in the frame after the ceiling
+        SKY_U.uZenith.value.lerp(ca.set(0x1a6aa4).multiplyScalar(dk), k);
+        SKY_U.uMid.value.lerp(ca.set(0x2590b4).multiplyScalar(dk), k);
+        SKY_U.uHorizon.value.lerp(ca.set(0x1f88ae).multiplyScalar(dk), k);
+        SKY_U.uGlow.value.lerp(ca.set(0x2590b4).multiplyScalar(dk), k);
+      }
       SKY_U.uSunDisc.value.multiplyScalar(1 - k);
       this.tmp.set(0.18, 1, 0.12).normalize();
       U.uSunDir.value.lerp(this.tmp, k).normalize();
@@ -461,7 +476,8 @@ export class Sky {
     this.clouds.position.set(0, 0, 0);
     this.clouds.rotation.y = env.time * 0.0012;
     // under the sea's ceiling no sky shows: the cumulus are not drawn there
-    if (LOOK_NEW) this.clouds.visible = this.deepK < 0.98;
+    this.domeDeep.value = this.deepK;
+    if (LOOK_NEW) { this.clouds.visible = this.planet.visible = this.deepK < 0.98; if (this.farIsles) this.farIsles.visible = this.deepK < 0.98; }
 
     // shadow camera: centred on the focus, snapped to texels to stop shimmer
     const L = this.sunLight;

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { T, mixc } from './geo';
+import { LOOK_NEW } from './look';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
 import { ship } from './models/ship';
@@ -25,8 +26,31 @@ function hangLantern(s: Site, x: number, yTop: number, z: number, yLamp: number,
 function capHut(s: Site, x: number, y: number, z: number, yaw: number, r: number, cap: number, glow: number): void {
   const m = T(x, y - 0.2, z, 0, yaw, 0), h = r * 1.25;
   s.b.lathe([[r * 0.95, 0], [r * 1.05, h * 0.45], [r * 0.8, h]], 8, (p) => mixc(0xe8e0f4, 0xb8a8dc, Math.max(0, Math.min(1, 1 - p.y / h))), m, { jitter: 0.05 });
+  if (LOOK_NEW) {
+    // the cap is a full dome: a rolled pale lip, the colour deepest above it and lightening to the crown, a few
+    // pale spots, and cream gills underneath that the door's light catches
+    const capM = m.clone().multiply(T(0, h - 0.1, 0)), capInv = capM.clone().invert(), lp = V(0, 0, 0);
+    // the kit hands a colour function world positions: bring them back to the cap's own frame
+    const capCol = (w: THREE.Vector3): THREE.Color => {
+      const t = Math.max(0, Math.min(1, lp.copy(w).applyMatrix4(capInv).y / (r * 1.14)));
+      if (t < 0.17) return mixc(0xfff0dc, cap, 0.25);
+      return t < 0.5 ? mixc(mixc(cap, 0x2a1460, 0.22), cap, (t - 0.17) / 0.33) : mixc(cap, 0xffffff, (t - 0.5) * 0.5);
+    };
+    const prof: [number, number][] = [[r * 1.46, 0], [r * 1.6, r * 0.1], [r * 1.63, r * 0.24], [r * 1.56, r * 0.42], [r * 1.36, r * 0.66], [r * 1.04, r * 0.88], [r * 0.62, r * 1.04], [r * 0.24, r * 1.12], [0.001, r * 1.14]];
+    s.b.lathe(prof, 18, capCol, capM, { jitter: 0.02 });
+    // spots: low pale buttons lying on the dome
+    const seed = Math.abs(Math.round(x * 13 + z * 7));
+    for (let i = 0; i < 7; i++) {
+      const q = Math.sin((seed + i) * 127.1) * 43758.5, u = q - Math.floor(q), k = 3 + ((i + seed) % 3), f = 0.25 + u * 0.5;
+      const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], pr = r0 + (r1 - r0) * f, py = y0 + (y1 - y0) * f;
+      const tilt = Math.atan2(y1 - y0, r0 - r1) - Math.PI / 2, a = i * 0.9 + u * 0.5, sr = r * (0.13 + u * 0.12) * (k === 5 ? 0.8 : 1);
+      s.b.lathe([[sr, -0.02], [sr * 0.8, 0.035], [0.001, 0.055]], 8, mixc(0xfff4e4, cap, 0.14), capM.clone().multiply(T(Math.cos(a) * pr, py, Math.sin(a) * pr, 0, -a, tilt)), { jitter: 0.01 });
+    }
+    s.b.lathe([[r * 0.8, r * 0.16], [r * 1.46, 0]], 18, (w) => { const p = lp.copy(w).applyMatrix4(capInv); return Math.floor((Math.atan2(p.z, p.x) / 6.2832 + 1) * 18) % 2 ? 0xf4e2c8 : 0xd8bfae; }, capM, { jitter: 0.02 });
+  } else {
   s.b.lathe([[r * 1.55, 0], [r * 1.5, r * 0.25], [r * 1.05, r * 0.75], [r * 0.4, r * 1.05], [0.001, r * 1.12]], 9, (p) => (Math.abs(Math.sin(Math.atan2(p.z, p.x) * 4.5)) > 0.86 && p.y < r * 0.7 ? 0xfff4e0 : mixc(cap, 0x000000, Math.floor(p.y / (r * 0.28)) % 2 ? 0.1 : 0)), m.clone().multiply(T(0, h - 0.1, 0)), { jitter: 0.06 });
   s.b.lathe([[r * 0.8, 0], [r * 1.5, 0.02]], 9, 0x5a4a9a, m.clone().multiply(T(0, h - 0.12, 0)));
+  }
   // door and round window, both lit from inside
   s.b.box(r * 0.5, r * 0.85, 0.16, glowc(glow, 0.9), m.clone().multiply(T(0, r * 0.42, r * 1.0)));
   s.b.box(r * 0.62, r * 0.97, 0.1, 0x3a2a5a, m.clone().multiply(T(0, r * 0.45, r * 0.96)));
@@ -59,7 +83,7 @@ export function lanternroot(g: G, root: G): Site {
   // Mote's stall and the plaza lamps
   s.awning(3.2, 2.0, 2.2, T(-88.6, g(-88.6, 100.6), 100.6, 0, face(-88.6, 100.6, cx, cz), 0), 0x5a4a9a, 0xffb86a);
   s.crate(0.7, T(-89.6, g(-89.6, 101.8), 101.8, 0, 0.4, 0), 0x6a5a9a).barrel(T(-87.2, g(-87.2, 102), 102), 0x5a4a8a);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.5, x = cx + Math.sin(a) * 11.4, z = cz + Math.cos(a) * 11.4; s.crystalLamp(T(x, g(x, z) - 0.1, z), WARM[(i * 2) % 6], 1.1); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.5, x = cx + Math.sin(a) * 11.4, z = cz + Math.cos(a) * 11.4; s.crystalLamp(T(x, g(x, z) - 0.1, z), LOOK_NEW ? [0xffc070, 0xff9a5a, 0xffd67a][i % 3] : WARM[(i * 2) % 6], 1.1); }
   // lanterns hung from the island on long vines
   const R = (i: number) => { const v = Math.sin(i * 127.1 + 3.3) * 43758.5; return v - Math.floor(v); };
   for (let i = 0; i < 22; i++) {
@@ -101,7 +125,7 @@ export function throne(g: G): Site {
   // nine pillars under the nine Crown Stones
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.283, x = Math.sin(a) * 37, z = Math.cos(a) * 37, gy = g(x, z), broken = i % 3 === 1, hh = broken ? 7 + (i % 2) * 3 : 17;
-    s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), 0x6c6cb0, broken);
+    s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken);
     s.b.box(0.5, 2.6, 0.14, glowc(0x7ffff0, 1.1), T(x - Math.sin(a) * 1.5, gy + 3.4, z - Math.cos(a) * 1.5, 0, a, 0));
     if (!broken) { s.b.octa(0.9, glowc(0x7ffff0, 1.2), T(x, gy + hh + 1.6, z, 0, a, 0, 1, 1.5, 1)); s.light(x, gy + hh + 1.6, z, 0x7ffff0, 16, false); }
   }

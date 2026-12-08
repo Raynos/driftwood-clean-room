@@ -21,7 +21,7 @@ const P = {
   // the Dry Deep
   dSand: c(0x8d8fca), dSand2: c(0x7477b8), dRock: c(0x3c3a6c), dRock2: c(0x2a2852), dPearl: c(0xdcd6ec), dPearl2: c(0xb9b3d8),
   dKelp: c(0x2c6a67), dKelp2: c(0x1f4f58), dBone: c(0xcfc8da), dAsh: c(0x33293a), dEmber: c(0x8a3524), dHollow: c(0x2b1f4d), dHollow2: c(0x47307a),
-  dGlass: c(0x8fd8f0), dFalls: c(0x6fa9d6), dKelpShelf: c(0x46643a), dKelpShelf2: c(0x2f4a36), dWood: c(0x6d5a58), dKeep: c(0x4d5373),
+  dSlate: c(0x6468a8), dSlate2: c(0x565a9c), dGlass: c(0x8fd8f0), dFalls: c(0x6fa9d6), dKelpShelf: c(0x46643a), dKelpShelf2: c(0x2f4a36), dWood: c(0x6d5a58), dKeep: c(0x4d5373),
 };
 
 const tmp = new THREE.Color();
@@ -144,7 +144,8 @@ function lowerColor(x: number, z: number, h: number, ny: number, out: THREE.Colo
   if ((w = placeW(x, z, 'hollow')) > 0) out.lerp(n2 > 0.2 ? P.dHollow2 : P.dHollow, w * 0.9);
   if ((w = placeW(x, z, 'quarry')) > 0) out.lerp(P.dGlass, w * (0.25 + 0.5 * saturate(n2)));
   if ((w = placeW(x, z, 'fleet')) > 0) out.lerp(P.dWood, w * 0.45);
-  if ((w = placeW(x, z, 'lanternroot')) > 0) out.lerp(P.dPearl2, w * 0.5);
+  // Lanternroot: under the cel look the ground is a mid slate, so every lantern's pool reads warm on it
+  if ((w = placeW(x, z, 'lanternroot')) > 0) { if (LOOK_NEW) out.lerp(n2 > 0.1 ? P.dSlate : P.dSlate2, w * 0.75); else out.lerp(P.dPearl2, w * 0.5); }
   // the Throne: pale stone terraces
   const dT = Math.hypot(x - THRONE.x, z - THRONE.z);
   if (dT < 80) out.lerp(P.dPearl, (1 - smoothstep(60, 80, dT)) * (0.55 + 0.25 * Math.sin(dT * 1.05)));

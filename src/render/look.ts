@@ -37,7 +37,8 @@ vec3 lampPool(vec3 wp, float ny) {
   near /= 1.0 + above * above * 0.2 * smoothstep(0.0, 0.7, ny);
   float facing = mix(0.4, 1.0, smoothstep(-0.7, 0.7, ny));
   // by day the sun washes a lamp out; the Dry Deep never sees the sun
-  return e * (near * facing * mix(uLampK, 1.0, deep));
+  // (and there a lantern is the warm answer to the sea's blue, so its pool is pushed)
+  return e * (near * facing * mix(uLampK, 1.7, deep));
 }`);
 /** in the lit sum, after the carried lamp */
 export const LAMP_READ = lk(/* glsl */ `
@@ -92,6 +93,21 @@ export const windGlsl = (wind: number, tread: boolean, duck: boolean): string =>
           vec3 push = vec3((gust + flutter) * amt * 0.8, 0.0, -(gust * 0.6 + flutter) * amt * 0.5);
           transformed += (push * im) / (sc * sc);
         }`;
+
+// ---- §2.6 the Dry Deep (toon.ts splices; each is the old line under `?look=old`)
+/** which haze a fragment reads: the Dry Deep keeps its own close air; the surface reads the one haze (§3.2) */
+export const HAZE_PICK = lk(/* glsl */ `float hf = (cameraPosition.y < CEIL_Y || wpos.y < CEIL_Y) ? 1.0 - exp(-airDist * uFogDensity) : hazeAmount(airDist, cameraPosition.y, wpos.y, 0.9);`,
+  /* glsl */ `float hf = 1.0 - exp(-airDist * uFogDensity);`);
+/** the Deep's air: teal where the eye looks across and up at the sea standing round it, violet below the eye */
+export const DEEP_AIR = lk(/* glsl */ `
+  if (cameraPosition.y < CEIL_Y) fogC = mix(uFogColor * vec3(0.8, 0.42, 1.12), uFogColor, smoothstep(-45.0, 12.0, wpos.y - cameraPosition.y));`);
+/** the net of light on the Deep's floor is drawn, like the sea bed's (CAUSTIC_NET) */
+export const DEEP_NET = lk(/* glsl */ `
+    cDeep = smoothstep(0.5, 0.68, cDeep) * 0.75 + cDeep * 0.25;`);
+/** the cave fill on walls: teal from the side the sea's light comes, violet from the other */
+export const DEEP_SIDE = lk(/* glsl */ `float tSd = 0.5 + 0.5 * dot(tNw.xz / max(length(tNw.xz), 1e-3), vec2(0.8, 0.6));
+    tAmb += tSide * mix(vec3(0.3, 0.16, 0.5), vec3(0.1, 0.4, 0.48), smoothstep(0.25, 0.75, tSd)) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`,
+  /* glsl */ `tAmb += tSide * vec3(0.17, 0.32, 0.46) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`);
 
 /** §2.6c: figures in the dark take a warm fill that grows as the sky dims (uCharLift, set by sky.ts), a little
  *  more from above. Only materials marked by toon.ts markFigure() carry the define. */

@@ -140,22 +140,24 @@ function makeShafts(): THREE.Mesh {
   g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uSunDir: U.uSunDir, uSunColor: U.uSunColor, uNight: U.uNight, uSeaLevel: U.uSeaLevel, uSeaTime: SEA_U.uSeaTime, uNoiseTex: SEA_U.uNoiseTex },
+    uniforms: { uSunDir: U.uSunDir, uSunColor: U.uSunColor, uNight: U.uNight, uSeaLevel: U.uSeaLevel, uSeaTime: SEA_U.uSeaTime, uNoiseTex: SEA_U.uNoiseTex, uDeep: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec4 aCard;
-      uniform vec3 uSunDir; uniform float uSeaLevel;
+      uniform vec3 uSunDir; uniform float uSeaLevel, uDeep;
       varying vec3 vUv; varying float vFade;
       void main() {
-        vec2 o = mod(aCard.xy - cameraPosition.xz, 64.0) - 32.0;
-        vec3 top = vec3(cameraPosition.x + o.x, uSeaLevel - 0.05, cameraPosition.z + o.y);
+        // in the Dry Deep the same cards hang from the sea's ceiling on a lattice four times as wide
+        float S = mix(1.0, 6.0, uDeep);
+        vec2 o = mod(aCard.xy * S - cameraPosition.xz, 64.0 * S) - 32.0 * S;
+        vec3 top = vec3(cameraPosition.x + o.x, mix(uSeaLevel - 0.05, ${(CEIL - 1.2).toFixed(1)}, uDeep), cameraPosition.z + o.y);
         vec3 down = normalize(vec3(-uSunDir.x * 0.55, -1.0, -uSunDir.z * 0.55));
         vec3 side = normalize(cross(down, vec3(o.x, 0.0, o.y) + vec3(0.001, 0.0, 0.0)));
-        float len = 8.0 + 9.0 * aCard.w, w = 4.0 + 6.0 * aCard.z;
+        float len = (8.0 + 9.0 * aCard.w) * mix(1.0, 9.5, uDeep), w = (4.0 + 6.0 * aCard.z) * mix(1.0, 4.5, uDeep);
         vec3 wp = top + down * (position.y * len) + side * (position.x * w);
         vUv = vec3(position.x + 0.5, position.y, aCard.z * 7.0 + aCard.w * 3.0);
-        float d = length(o);
+        float d = length(o) / S;
         // gone before the lattice wraps, and never a sheet against the lens
-        vFade = (1.0 - smoothstep(20.0, 30.0, d)) * smoothstep(2.5, 7.0, d);
+        vFade = (1.0 - smoothstep(20.0, 30.0, d)) * smoothstep(2.5, 7.0, d) * mix(1.0, 1.5, uDeep);
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -410,7 +412,17 @@ export class Water {
           // the sun's glow through the sea, right overhead-ish
           vec2 sunXZ = cameraPosition.xz + uSunDir.xz / max(uSunDir.y, 0.25) * (vWPos.y - cameraPosition.y);
           float sunGlow = exp(-length(vWPos.xz - sunXZ) * 0.012);
-          vec3 colB = deepC * (0.35 + 0.65 * day) + lightC * (ca * 0.9 + sunGlow * 0.55) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + ca);
+          vec3 colB = deepC * (0.35 + 0.65 * day) + lightC * (ca * 0.9 + sunGlow * 0.55) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + ca);${lk(/* glsl */ `
+          {
+            // §6.6 the underside drawn: a broad net of light that carries to the far ceiling, a fine one overhead,
+            // over water that is lighter and darker in slow patches
+            float cd = length(vWPos.xz - cameraPosition.xz);
+            float nA = caustic(vWPos.xz * 0.026 + 3.1, uSeaTime * 0.3);
+            float net = smoothstep(0.3, 0.52, nA) * 0.62 + smoothstep(0.5, 0.68, ca) * 0.45 * (1.0 - smoothstep(50.0, 150.0, cd));
+            float sw = texture2D(uNoiseTex, vWPos.xz * 0.0035 + vec2(uSeaTime * 0.002, 0.0)).r;
+            vec3 dC = mix(vec3(0.03, 0.34, 0.6), vec3(0.1, 0.66, 0.78), smoothstep(0.32, 0.68, sw));
+            colB = dC * (0.35 + 0.65 * day) + lightC * (net * 0.7 + sunGlow * 0.45) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
+          }`)}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);
           vec3 col = mix(colA, colB, below);
@@ -442,7 +454,10 @@ export class Water {
     // draw the farther sheet first
     this.sea.renderOrder = inDeep ? 8 : 10;
     this.ceiling.renderOrder = inDeep ? 10 : 8;
-    if (this.shafts) this.shafts.visible = camUnder && !inDeep && U.uNight.value < 0.85;
+    if (this.shafts) {
+      this.shafts.visible = (inDeep || camUnder) && U.uNight.value < 0.85;
+      (this.shafts.material as THREE.ShaderMaterial).uniforms.uDeep.value = inDeep ? 1 : 0;
+    }
   }
 
   /** Open or close the Throne column. radius 0 hides it. */
