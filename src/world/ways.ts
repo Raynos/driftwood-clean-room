@@ -91,6 +91,8 @@ const SAIL_OVERHEAD = 25;
 /** a shore spot a boat can land at stands at most this far over high water, with water this close */
 const LANDING_RISE = 7;
 const LANDING_REACH = 30;
+/** a surface spot under this height over high tide stands at the water's edge (joins) */
+const SHORE_SPOT = 2.5;
 /**
  * Walls a walk may not cross but by a gate (src/render/sitesDeep.ts keep: the curtain wall, r 20.5, 1.6 m
  * thick, its main gate south-west by the quay and a postern east). `gates`: compass bearings (sin, cos).
@@ -235,7 +237,10 @@ export class Ways {
   private joins(a: Spot, b: Spot): boolean {
     if (crossesWall(a.pos, b.pos)) return false;
     if (a.built || b.built) return flat(a.pos, b.pos) < 8 && Math.abs(a.pos.y - b.pos.y) < 1.5;
-    return this.walkable(a.pos, b.pos, a.layer, 1.5, 1.5);
+    // (the ends are let off 1.5 m, for a spot on a boulder or a step, but not one at the water's edge:
+    // there the first 1.5 m is the bank out of the surf, the climb that matters; STORYRUN 15)
+    const skip = (s: Spot) => (s.layer === 'surface' && s.pos.y < TIDE_HIGH + SHORE_SPOT ? 0 : 1.5);
+    return this.walkable(a.pos, b.pos, a.layer, skip(a), skip(b));
   }
 
   private findLanding(p: Vector3): Vector3 | null {

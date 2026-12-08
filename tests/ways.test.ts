@@ -132,6 +132,15 @@ describe('routes', () => {
     expect(hs.length).toBeGreaterThan(4);
   });
 
+  // STORYRUN 15: the Forge riser comes up on a rock shelf in the surf under Emberpeak's bank; the walk from
+  // it to the landing hid the bank in the 1.5 m an end of a walk is let off, and the hero stood under it
+  it('a spot at the water\'s edge under a bank is left by water, not by a walk up the bank', () => {
+    const out = W.spots.find((q) => q.id === 'riser_forge:out')!;
+    expect(out.pos.y).toBeLessThan(3);
+    expect(W.ways.some((w) => w.kind === 'walk' && (w.from === out || w.to === out))).toBe(false);
+    expect(W.ways.some((w) => w.kind === 'swim' && w.from === out)).toBe(true);
+  });
+
   it('every trail is a way, and every route is quick to find', () => {
     for (const t of TRAILS) expect(W.ways.some((w) => w.id === t.id && w.kind === 'trail'), t.id).toBe(true);
     const t0 = performance.now();
