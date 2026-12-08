@@ -48,6 +48,15 @@ export are committed; a .blend never is.
 - Sites place pieces with `K('name', matrix, (m) => primitive(m), tint?)`. The kit test
   (tests/kit-pieces.test.ts) finds names after `K('`, `hasKit('` and in `? 'a' : 'b'` and checks
   each is built for both tiers in some set, and the triangle caps.
+- Far sites (desktop): `loadKit()` also loads every set's phone GLB as the far kit (2.7 MB more to
+  download; vertex bake, no atlas). `Site.build()` returns a second geometry, `far`: the code part
+  plus each piece's phone LOD, without pieces under 0.8 m of half diagonal that do not glow (a
+  barrel, a sack). sites.ts swaps the mesh's geometry in `onBeforeRender` once the lens is 160 m
+  from the site's bounding sphere, and back at 144 m; the swap shows a frame later. A far geometry
+  is kept only if it saves 4000 triangles and 15%, and only for a site under 150 m in radius.
+  `?sitefar=0` turns it off, `?sitefar=<m>` moves the line; `mesh.userData.lod` holds both.
+- `window.__dwKit` is set once the kit has settled; tools/look/budget.mjs and the media kit's
+  adapter wait on it, so no view is sampled while a set is still downloading.
 
 ## Sets so far
 
@@ -55,12 +64,13 @@ export are committed; a .blend never is.
 |-------------|--------------------------------------------------------|
 | camp        | hut, awning, tents, crates, barrels, sacks, fire,      |
 |             | board, rack, easel, flag, dock, steps, lantern posts,  |
-|             | root trestles                                          |
+|             | root trestles, the zipline masts' ladder               |
 | port        | town house, tavern (atlas), stall, gate towers, clock  |
 |             | tower, gate arch, town wall, stair wall, boat shed,    |
 |             | harbour crane, 15 m dock, fountain, hull on the slip,  |
 |             | rowboat, stilt hut, the Sandpiper's hull, the atoll's  |
-|             | bell plinth, Stormwatch's collar                       |
+|             | bell plinth, Stormwatch's collar and its stage of      |
+|             | blocks, the Marigold wreck, the lighthouse's lantern   |
 | lanternroot | cap cottage (atlas): Lanternroot's mushroom houses     |
 
 Lane KF's additions (2026-12-07):
@@ -87,6 +97,14 @@ Lane KF's additions (2026-12-07):
 - Nana's hut is on the atlas (`camp.atlas.webp`, one cell). The lighthouse is still code-built: lane T2
   paints its bands, so talk to T2 before building a kit lighthouse.
 - Lamplight on a wall is paint: `spill()` in lanternroot.py lays glowing bands round a window or a door.
+- The Marigold (`marigold-hull`) is built to the stations of src/render/models/ship.ts (`mg_stations()` in
+  port.py), so the code ship behind her still lays the decks you walk and casts her shadow.
+- Boards and tiles are butted, never gapped: a 2 cm gap between two boxes shows the dark inside as specks.
+- `storm-stage` is one tower stage at radius 1 and height 1; the game stretches and tints it per stage.
+  `lighthouse-lantern` sits on the code shaft (lane T2's bands) from the gallery up; its panes glow and the
+  lamp's beam stays the game's. `climb-ladder` is 3 m of ladder that traversalFx.ts stacks up a mast.
+- Lanternroot's gills are a fluted roll under the cap's rim (ridges and grooves glow a little, the inner
+  rows do not); doors are shut plank leaves in deep arches. The cottage's phone LOD is 5874 of 6000.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 
@@ -98,9 +116,14 @@ port-barnacle, port-chase, camp, camp-chase). Last numbers (all draws / all tria
 
 | View            | Desktop       | Phone         |
 |-----------------|---------------|---------------|
-| camp-chase      | 306 / 919k    | 261 / 646k    |
-| port-quay       | 162 / 1.10M   | 133 / 590k    |
-| port-chase      | 154 / 1.08M   | 151 / 631k    |
+| camp-chase      | 287 / 1.08M   | 220 / 795k    |
+| whole-zone      | 248 / 896k    | 189 / 906k    |
+| port-barnacle   | 215 / 939k    | 160 / 635k    |
+| port-chase      | 181 / 964k    | 148 / 641k    |
+| lanternroot     | 315 / 1.37M   | 214 / 631k    |
+
+(Desktop after the far sites, 2026-12-07; without them camp-chase was 1.37M and whole-zone 1.29M.
+Phone as measured after the shadow proxies.)
 
 Comparisons: docs/look/kit/camp/*.jpg, docs/look/kit/port/*.jpg.
 

@@ -18,9 +18,19 @@ import { KIT_BAKE } from './bakeLook';
 import { addAtlas, buildAtlas } from './atlas';
 
 /** a piece as flat triangle arrays in its own space: positions, normals, finished linear colours */
-interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; kit: Float32Array | null; tris: number; used: number }
+interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; kit: Float32Array | null; tris: number; used: number; /** half its box's diagonal, m */ r: number; /** some of it glows */ lit: boolean }
 
 const pieces = new Map<string, KitPiece>();
+/**
+ * The far kit, desktop only: every piece's phone LOD, shaded from its vertex bake (no atlas). A site a long way
+ * from the lens draws from these and leaves its smallest pieces out (`placeKit(.., .., true)`, render/sites.ts):
+ * Port Barnacle is 297k triangles close to, and it was drawn in full from the camp, 334 m off.
+ * `?sitefar=0` leaves the far kit out (A/B shots).
+ */
+const farPieces = new Map<string, KitPiece>();
+/** a piece smaller than this (half its box's diagonal, m, as placed) is left out of a far site: a crate, a barrel, a
+ *  sack, a tub of flowers: three or four pixels at 160 m. One that glows stays: a lamp is a point of light at night. */
+const FAR_SMALL = 0.8;
 const SETS = ['camp', 'port', 'deep', 'rocks'];
 
 export { KIT_BAKE } from './bakeLook';
@@ -47,10 +57,13 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
   const n = I ? I.count : P.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), tile = new Uint8Array(n);
   const kit = A ? new Float32Array(n * 3) : null;
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), box = new THREE.Box3();
+  let lit = false;
   for (let k = 0; k < n; k++) {
     const i = I ? I.getX(k) : k;
     v.fromBufferAttribute(P, i).applyMatrix4(m); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
+    box.expandByPoint(v);
+    if (B && B.getZ(i) > 0.001) lit = true;
     v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
     // the atlas: (u, v, layer + 1) in the site's texture array, 0 where the piece's cell does not shade
     const cell = A ? Math.round(A.getZ(i) * 16) : 0;
@@ -60,7 +73,7 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
     // (+ 32: a material the placement tints, see KitPlace.tint)
     if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 64);
   }
-  return { pos, nor, col, tile, kit, tris: n / 3, used: 0 };
+  return { pos, nor, col, tile, kit, tris: n / 3, used: 0, r: n ? box.min.distanceTo(box.max) / 2 : 0, lit };
 }
 
 // lane KF's sets: Lanternroot's mushroom cottages
@@ -82,7 +95,25 @@ export function loadKit(): Promise<void> {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const phone = pageTier().name === 'phone';
     const base = import.meta.env.BASE_URL ?? '/';
-    await Promise.all(SETS.map(async (set) => {
+    // the far kit: the phone LODs beside the desktop ones (the scatter's rocks are instanced and have their own LODs)
+    const far = !phone && new URLSearchParams(location.search).get('sitefar') !== '0' ? SETS.filter((s) => s !== 'rocks') : [];
+    await Promise.all([...SETS, ...far.map((s) => `${s}.phone`)].map(async (file, i) => {
+      const set = file;
+      if (i >= SETS.length) {
+        try {
+          const gltf = await loader.loadAsync(`${base}models/kit/${file}.glb`);
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((o) => {
+            const mesh = o as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            farPieces.set(mesh.name || o.parent?.name || '', unpack(mesh, -1));
+            mesh.geometry.dispose();
+          });
+        } catch (e) {
+          console.warn(`far kit ${file} not loaded, its sites draw in full at any distance:`, (e as Error)?.message ?? e);
+        }
+        return;
+      }
       try {
         const gltf = await loader.loadAsync(`${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
         gltf.scene.updateMatrixWorld(true);
@@ -109,6 +140,8 @@ export function loadKit(): Promise<void> {
 const WHITE = new THREE.Color(1, 1, 1);
 
 export function hasKit(name: string): boolean { return pieces.has(name); }
+/** the far kit is loaded (desktop): a site may build a second, lighter geometry for the distance */
+export function hasFarKit(): boolean { return farPieces.size > 0; }
 
 /** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
  *  a stall's stripes), so one house serves every roof colour. */
@@ -117,10 +150,11 @@ export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** c
 /**
  * The site's built geometry (non-indexed position, normal, color: geo.ts Builder.build) with every placed
  * piece appended, transformed into place. Returns `g` itself when nothing is placed.
+ * `far`: from the far kit instead (each piece's phone LOD), without the pieces too small to see from there.
  */
-export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): THREE.BufferGeometry {
+export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[], far = false): THREE.BufferGeometry {
   // (places that cast from a proxy go last, so the shadow pass can stop before them: userData.castTo)
-  const list = placed.map((p) => ({ p, k: pieces.get(p.name)! })).filter((e) => e.k).sort((a, b) => Number(!!a.p.proxy) - Number(!!b.p.proxy));
+  const list = placed.map((p) => ({ p, k: ((far && farPieces.get(p.name)) || pieces.get(p.name))! })).filter((e) => e.k && !(far && !e.k.lit && e.k.r * e.p.m.getMaxScaleOnAxis() < FAR_SMALL)).sort((a, b) => Number(!!a.p.proxy) - Number(!!b.p.proxy));
   if (!list.length) return g;
   const P0 = g.getAttribute('position').array as Float32Array, N0 = g.getAttribute('normal')?.array as Float32Array | undefined, C0 = g.getAttribute('color').array as Float32Array;
   let n = P0.length;
@@ -150,7 +184,7 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
       }
       o += 9;
     }
-    k.used++;
+    if (!far) k.used++;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -162,7 +196,7 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   if (!N0) out.computeVertexNormals();
   let proxied = 0;
   for (const { p, k } of list) if (p.proxy) proxied += k.pos.length / 3;
-  if (proxied) out.userData.castTo = n / 3 - proxied;
+  if (proxied && !far) out.userData.castTo = n / 3 - proxied;
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();
   return out;

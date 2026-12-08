@@ -146,6 +146,25 @@ function channel(terrain: Terrain): Site {
 
 export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.BufferGeometry | null; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; flights: Flight[]; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
 
+/**
+ * A site a long way off draws from its far geometry (models/kit.ts Site.build: the kit's phone LODs, the smallest
+ * pieces left out): past FAR_SITE metres from the lens to the nearest of the site, and back to the whole of it
+ * a tenth closer in, so a lens that hovers at the line does not flicker between them. The mesh's geometry is
+ * swapped as it is drawn, so the change shows a frame later. The shadow map reaches 46 m: a far site casts
+ * nothing. `?sitefar=<metres>` moves the line, `?sitefar=0` draws every site in full (A/B shots).
+ */
+const FAR_SITE = ((q) => (q === null || !(Number(q) > 0) ? 160 : Number(q)))(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('sitefar'));
+function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry): void {
+  const c = near.boundingSphere!.center, r = near.boundingSphere!.radius;
+  let isFar = false;
+  mesh.onBeforeRender = (_r, _s, camera) => {
+    const e = camera.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r;
+    const want = d > FAR_SITE * (isFar ? 0.9 : 1);
+    if (want !== isFar) { isFar = want; mesh.geometry = want ? far : near; }
+  };
+  mesh.userData.lod = { near, far }; // (dev: the harness reads both)
+}
+
 export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
   const gL: G = (x, z) => terrain.lowerAt(x, z);
@@ -161,7 +180,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true, tiles: 'site', ...KIT_ATLAS_MAT }); // (KIT_ATLAS_MAT: the kit's baked atlas, render/kit/atlas.ts)
   return list.map(([s, layer]) => {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
-    const { geometry, collision } = s.build();
+    const { geometry, collision, far } = s.build();
     tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, mat);
@@ -175,6 +194,8 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
       mesh.onAfterShadow = () => { geometry.setDrawRange(from, Infinity); };
     }
     const bs = geometry.boundingSphere!;
+    // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
+    if (far && bs.radius < 150) { tagSiteTiles(far, layer === 'lower', codeVerts); far.computeBoundingSphere(); far.userData.far = true; farSwap(mesh, geometry, far); } else far?.dispose();
     return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });
 }

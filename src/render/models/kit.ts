@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Builder, T, mixc, type ColorSpec } from '../geo';
 import { glowc } from './flora';
-import { hasKit, placeKit, type KitPlace } from '../kit/pieces';
+import { hasFarKit, hasKit, placeKit, type KitPlace } from '../kit/pieces';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -327,7 +327,7 @@ export class Site {
   }
 
   /** Finished meshes. */
-  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null } {
+  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null; /** the same site for the distance (render/sites.ts), where the far kit saves enough to be worth its memory */ far?: THREE.BufferGeometry } {
     const proxied = this.kit.some((k) => k.proxy && hasKit(k.name));
     let base = this.b.build();
     const codeVerts = base.getAttribute('position').count;
@@ -345,12 +345,28 @@ export class Site {
       }
       base = both;
     }
+    // the code-built part again, for the far geometry (placeKit takes `base` for its own)
+    let farBase: THREE.BufferGeometry | null = null;
+    if (hasFarKit() && this.kit.length) {
+      farBase = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color']) {
+        const a = base.getAttribute(name);
+        if (a) farBase.setAttribute(name, new THREE.BufferAttribute((a.array as Float32Array).slice(shadowOnly * 3, (shadowOnly + codeVerts) * 3), 3));
+      }
+    }
     const geometry = placeKit(base, this.kit);
+    let far: THREE.BufferGeometry | undefined;
+    if (farBase) {
+      const f = placeKit(farBase, this.kit, true), n = f.getAttribute('position').count, main = geometry.getAttribute('position').count - shadowOnly;
+      if (main - n >= FAR_WORTH * 3 && n < main * 0.85) far = f; else f.dispose();
+    }
     if (proxied) {
       geometry.userData.shadowOnly = shadowOnly;
       geometry.userData.codeVerts = shadowOnly + codeVerts;
       geometry.userData.castTo ??= geometry.getAttribute('position').count;
     }
-    return { geometry, collision: this.hasCol ? this.col.build() : null };
+    return { geometry, collision: this.hasCol ? this.col.build() : null, far };
   }
 }
+/** a far geometry is kept when it saves at least this many triangles (and 15% of the site) */
+const FAR_WORTH = 4000;
