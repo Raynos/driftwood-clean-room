@@ -162,15 +162,23 @@ vec3 tileSand(vec3 P, vec3 N, float sea, float px, bool deep) {
   // brushed patches: long soft shapes along the shore, pale and ochre
   vec2 qb = q + (vec2(w1, w2) - 0.5) * 14.0;
   float b = tileVN(vec2(dot(qb, vec2(0.8, 0.6)) * 0.05, dot(qb, vec2(-0.6, 0.8)) * 0.12) + 5.3) + (w3 - 0.5) * 0.1;
-  vec3 c = vec3(1.0) + vec3(0.085, 0.085, 0.08) * smoothstep(0.52, 0.62, b) - vec3(0.085, 0.095, 0.11) * smoothstep(0.46, 0.36, b);
-  // the wet margin: darker to a crisp edge that wanders in round lobes, with a dark line along it, damp sand
-  // drying above it, and the last tide's line of weed specks higher up
-  float hh = sea + (w2 - 0.5) * 0.7 + (w3 - 0.5) * 0.24;
+  // (on the islands the patches have no edge: they are soft clouds of tone in one skin)
+  float bE = deep ? 0.0 : 0.11;
+  vec3 c = vec3(1.0) + vec3(0.085, 0.085, 0.08) * smoothstep(0.52 - bE, 0.62 + bE, b) - vec3(0.085, 0.095, 0.11) * smoothstep(0.46 + bE, 0.36 - bE, b);
+  // the wet margin: darker to a crisp edge that wanders in round lobes, with a dark line along it and damp sand
+  // drying above it
+  // (all of this is cut by height, so on a low flat it ran in closed loops round every mound and wet a whole
+  // sandbar a hand above the sea, which read as hard seams and as two sands: the wander is held to about three
+  // metres of ground, a flat's margin reaches only a fifth as high, so it stays a band a few strides wide by
+  // the water, and the dark line is drawn only where the beach has a slope for a tide to stop on)
+  float slope = sqrt(max(1.0 - N.y * N.y, 0.0)) / max(N.y, 0.2);
+  // (Halo Atoll's ring stands a stride above a high tide: its margin is a narrow pale band, or the ring is two sands)
+  float atoll = 1.0 - smoothstep(${f(ISLES.atoll.r + 6)}, ${f(ISLES.atoll.r + 24)}, length(q - vec2(${f(ISLES.atoll.x)}, ${f(ISLES.atoll.z)})));
+  float hh = (sea + ((w2 - 0.5) * 0.7 + (w3 - 0.5) * 0.24) * min(1.0, slope * 4.3)) / (clamp(slope * 9.0, 0.2, 1.0) * (1.0 - 0.6 * atoll));
   float wet = (1.0 - smoothstep(0.34, 0.5, hh)) * smoothstep(-0.45, -0.1, sea);
   float damp = (1.0 - smoothstep(0.44, 1.3, hh)) * (1.0 - wet) * step(-0.1, sea);
-  float line = smoothstep(0.31, 0.4, hh) * (1.0 - smoothstep(0.44, 0.49, hh));
-  float wrack = (1.0 - smoothstep(0.0, 0.06, abs(hh - 1.1))) * step(0.42, tileVN(q * 2.3));
-  c *= mix(vec3(1.0), vec3(0.78, 0.73, 0.66), wet) * (1.0 - 0.1 * damp) * (1.0 - 0.12 * line) * (1.0 - 0.16 * wrack);
+  float line = smoothstep(0.025, 0.08, slope) * smoothstep(0.31, 0.4, hh) * (1.0 - smoothstep(0.44, 0.49, hh));
+  c *= mix(vec3(1.0), mix(vec3(0.78, 0.73, 0.66), vec3(0.88, 0.85, 0.8), atoll), wet) * (1.0 - 0.1 * damp) * (1.0 - 0.12 * line);
   // ridges
   if (deep) {
     // the Deep's dunes are steep mounds with a broad lee. Its light is blue, lifts every shade and sits high on
@@ -195,21 +203,42 @@ vec3 tileSand(vec3 P, vec3 N, float sea, float px, bool deep) {
     float amp = (1.0 - smoothstep(-1.8, -0.7, sea)) * smoothstep(0.6, 0.85, N.y) * (1.0 - smoothstep(0.1, 0.28, px / L));
     c *= mix(vec3(1.0), vec3(0.46, 0.6, 0.82), amp * lee) * (1.0 + 0.1 * amp * back);
   } else {
-    // wind ridges on dry sand: fine ones a stride or two apart, and under them a faint broad swell that still
-    // reads when the fine ones are too small to draw. Open flats the wind works (the Stepping Sands out to
-    // Wrecker's Teeth, Halo Atoll's ring) carry them strongly; a trodden camp beach only a trace
-    vec2 wind = vec2(0.1, -0.995);
+    // dry sand is one continuous skin over broad soft rolls: swells a dozen metres apart that sweep in arcs, each
+    // a long pale windward back falling over a few metres into a soft shade in its lee, with no line anywhere
+    // (round 5's ridges a stride apart read as a repeated stripe from the golden lenses). Open flats the wind
+    // works (the Stepping Sands out to Wrecker's Teeth, Halo Atoll's ring) carry them strongly; a trodden camp
+    // beach only a trace
     float dSands = min(length(q - vec2(${f(ISLES.sands.x)}, ${f(ISLES.sands.z)})), length(q - vec2(${f(ISLES.wreck.x)}, ${f(ISLES.wreck.z)})));
-    float dAtoll = length(q - vec2(${f(ISLES.atoll.x)}, ${f(ISLES.atoll.z)}));
-    float field = max(0.3, max(1.0 - smoothstep(${f(ISLES.sands.r + 14)}, ${f(ISLES.sands.r + 40)}, dSands), 0.7 * (1.0 - smoothstep(${f(ISLES.atoll.r + 6)}, ${f(ISLES.atoll.r + 24)}, dAtoll))));
-    float base = field * (0.45 + 0.55 * smoothstep(0.3, 0.55, w2)) * smoothstep(0.72, 0.9, N.y) * (1.0 - 0.6 * wet * (1.0 - field)) * smoothstep(-0.7, -0.2, sea);
-    const float Lf = 2.6, Lb = 6.2;
-    float sf = fract(dot(q, wind) / Lf + (w1 - 0.5) * 5.0 + (w2 - 0.5) * 1.1 + P.y * 0.5);
-    float af = base * (1.0 - smoothstep(0.1, 0.28, px / Lf));
-    c *= 1.0 + af * (0.06 * (smoothstep(0.0, 0.7, sf) - 0.5) + 0.1 * smoothstep(0.5, 0.7, sf) * (1.0 - smoothstep(0.7, 0.76, sf)) - 0.2 * smoothstep(0.7, 0.76, sf) * (1.0 - smoothstep(0.84, 1.0, sf)));
-    float sb = fract(dot(q, wind) / Lb + (w1 - 0.5) * 2.2 + (w2 - 0.5) * 0.45 + P.y * 0.22);
-    float ab = base * 0.25 * (1.0 - smoothstep(0.1, 0.28, px / Lb));
-    c *= 1.0 + ab * (0.1 * (smoothstep(0.0, 0.7, sb) - 0.5) + 0.13 * smoothstep(0.5, 0.7, sb) * (1.0 - smoothstep(0.7, 0.74, sb)) - 0.24 * smoothstep(0.7, 0.74, sb) * (1.0 - smoothstep(0.84, 1.0, sb)));
+    float field = max(0.3, max(1.0 - smoothstep(${f(ISLES.sands.r + 14)}, ${f(ISLES.sands.r + 40)}, dSands), 0.7 * atoll));
+    float base = field * smoothstep(0.72, 0.9, N.y) * (1.0 - 0.6 * wet * (1.0 - field)) * smoothstep(-0.7, -0.2, sea);
+    // (the Stepping Sands' bar is wind-worked: it keeps fine ridges a stride or two apart, but they lie across the
+    // bar, not along it, and each tapers out along its length; the atoll's ring and a camp's beach only swell)
+    float dune = 1.0 - smoothstep(${f(ISLES.sands.r + 14)}, ${f(ISLES.sands.r + 40)}, dSands);
+    vec2 wind = normalize(mix(vec2(0.1, -0.995), vec2(-0.88, -0.47), dune));
+    const float Lr = 13.0;
+    vec2 qr = q + (vec2(w1, w2) - 0.5) * 18.0;
+    float sr = fract(dot(qr, wind) / Lr + 0.3 * sin(dot(qr, vec2(-wind.y, wind.x)) * 0.19) + tileVN(q * 0.017 + 7.7) * 1.6 + P.y * 0.2);
+    float back = smoothstep(0.0, 0.56, sr) * (1.0 - smoothstep(0.56, 0.78, sr));
+    float lee = smoothstep(0.56, 0.78, sr) * (1.0 - smoothstep(0.78, 1.0, sr));
+    float ar = base * (0.55 + 0.45 * smoothstep(0.3, 0.6, w2)) * (1.0 - smoothstep(0.1, 0.28, px / Lr));
+    c *= 1.0 + ar * (vec3(0.1, 0.095, 0.075) * back - vec3(0.21, 0.215, 0.195) * lee) * mix(0.55, 0.8, dune);
+    if (dune > 0.01) {
+      const float Lf = 2.6;
+      float sf = fract(dot(q, wind) / Lf + (w1 - 0.5) * 5.0 + (w2 - 0.5) * 1.1 + P.y * 0.5);
+      float taper = smoothstep(0.3, 0.62, tileVN(vec2(dot(q, vec2(-wind.y, wind.x)) * 0.085, dot(q, wind) * 0.33) + 3.3));
+      float af = base * dune * taper * (1.0 - smoothstep(0.1, 0.28, px / Lf));
+      c *= 1.0 + af * (0.06 * (smoothstep(0.0, 0.7, sf) - 0.5) + 0.1 * smoothstep(0.5, 0.7, sf) * (1.0 - smoothstep(0.7, 0.76, sf)) - 0.2 * smoothstep(0.7, 0.76, sf) * (1.0 - smoothstep(0.84, 1.0, sf)));
+    }
+  }
+  if (!deep) {
+    // the skin's grain, on dry sand and sea bed alike: a fine stipple of light and dark a hand or two across,
+    // warm mottles a stride across under it, and a few dark flecks; each fades before it is smaller than a pixel
+    float gA = smoothstep(0.6, 0.85, N.y);
+    float g1 = tileVN(q * 3.3 + 11.3) - 0.5, g2 = tileVN(q.yx * 1.15 + 2.9) - 0.5;
+    vec2 gc = q * 2.1; float gh = tileHash(floor(gc));
+    float fleck = (1.0 - smoothstep(0.07, 0.16, length(fract(gc) - 0.5 - (vec2(fract(gh * 17.3), fract(gh * 41.7)) - 0.5) * 0.6))) * step(0.78, gh);
+    float gFine = gA * (1.0 - smoothstep(0.2, 0.5, px));
+    c *= 1.0 + gFine * (0.14 * g1 - 0.12 * fleck) + gA * (1.0 - smoothstep(0.4, 1.1, px)) * vec3(0.04, 0.035, 0.02) * g2;
   }
   return c;
 }`;
@@ -307,12 +336,14 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
         if (!tlDeep && vWPos.y < uSeaLevel - 1.5 && tlLum > 0.3 && (tlC.g < 0.5 * tlC.r || tlC.b > 0.75 * tlC.g)) tl = ${TILE.coral};
         else if (tlTurf > 0.08 + tlEdge) tl = tlNs > 0.6 ? ${TILE.meadow} : ${TILE.grass};
         else if (tlDeep) tl = tlLum < 0.22 ? ${TILE.rock} : ${TILE.sand};
-        // dark ground the tide reaches is wet sand, not earth (the flats round the Marigold's wreck)
-        else if (tlSea < 1.6 && tlLum < 0.6) tl = ${TILE.sandwet};
-        // earth: dark ground, and olive ground that is no beach (green nearly as strong as red; the atoll's white sand is paler)
-        else if (tlLum < 0.36 || (tlC.g > 0.86 * tlC.r && tlLum < 0.6)) tl = ${TILE.path};
-        else if (tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r && length(vWPos.xz - vec2(${f(ISLES.port.x)}, ${f(ISLES.port.z)})) < ${f(ISLES.port.r + 18)}) tl = ${TILE.paving}; // Port Barnacle's paved levels
-        else tl = tlSea < 0.9 + (tlNs - 0.5) * 1.6 ? ${TILE.sandwet} : ${TILE.sand};
+        // earth: dark ground, and olive ground that is no beach (green nearly as strong as red; the atoll's white sand
+        // is paler); where the tide reaches it, it is wet sand (the flats round the Marigold's wreck). Sand of a
+        // beach's own colour is not cut at that height: the cut ran round every low mound of a sand flat as a seam
+        else if (tlLum < 0.36 || (tlC.g > 0.86 * tlC.r && tlLum < 0.6)) tl = tlSea < 1.6 ? ${TILE.sandwet} : ${TILE.path};
+        else if (!(tlSea < 1.6 && tlLum < 0.6) && tlLum < 0.75 && (tlC.r - tlC.b) < 0.48 * tlC.r && length(vWPos.xz - vec2(${f(ISLES.port.x)}, ${f(ISLES.port.z)})) < ${f(ISLES.port.r + 18)}) tl = ${TILE.paving}; // Port Barnacle's paved levels
+        // (the wet tile ends under the wet margin's own painted edge; picked by a wandering height it ran across the
+        // open flats in closed loops, a step of tone many metres long)
+        else tl = tlSea < 0.42 ? ${TILE.sandwet} : ${TILE.sand};
       }
       bool tlStone = tl == ${TILE.rock} || tl == ${TILE.cliff};
       bool tlSand = tl == ${TILE.sand} || tl == ${TILE.sandwet};

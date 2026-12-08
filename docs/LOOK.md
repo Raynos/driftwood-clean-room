@@ -400,6 +400,32 @@ target; no light, fog or grade number is this lane's (§11.9 rule 2).
 | 11.9 | `tools/media/shoot.mjs       | both tiers at the desktop    |
 |      | --view d --q tier=...`       | lens, beside the target      |
 
+Lane T3 (Claude Fable 5.2), 2026-12-08, painted tiles round 6
+(`src/render/tiles.ts`). §4.3, §4.4, §4.6 and §11.9 read whole.
+Judged by our frame beside its target and gated by a blind score
+(`tools/look/score.sh`); no light, fog or grade number moved.
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 4.4  | `tileSand()` dry sand: one   | rolls 13 m, warp 18 m; back  |
+|      | skin over broad soft rolls;  | +10%, lee -21% over 2.9 m;   |
+|      | no ridge off the Sands       | x.55, x.8 on the Sands       |
+| 4.3  | sand grain from arithmetic,  | stipple .3 m +-7%, flecks    |
+|      | on dry sand and sea bed:     | -12% in 1 of 5 .48 m cells,  |
+|      | stipple, mottle, flecks      | gone .2-.5 m/px; mottle 2%   |
+| 4.4  | Stepping Sands ridges lie    | 2.6 m, wind (-.88, -.47);    |
+|      | across the bar and taper     | taper noise 11.8 by 3 m      |
+| 4.6  | wet margin by height over    | wander x min(1, 4.3 slope);  |
+|      | slope: no loops on a flat,   | reach x clamp(9 slope, .2,   |
+|      | no wrack line; the atoll's   | 1); line from slope .025;    |
+|      | band is narrow and pale      | atoll x.4, x(.88, .85, .8)   |
+| 4.4  | tile pick: the wet tile      | sandwet under .42 m; the     |
+|      | ends under the margin; no    | 1.6 m cut only on earth      |
+|      | cut across beach sand        | colours                      |
+| 11.9 | `tools/look/score.sh`, two   | halo +.3 +.4, sands +.4      |
+|      | runs; pairs and score.md in  | +.3, coral 0 0               |
+|      | `docs/look/tiles/r6`         |                              |
+
 Lane KF (Claude Fable 5.2), 2026-12-07, the Blender kit after lane K
 (`tools/blender/sets/port.py`, `lanternroot.py`, `lib/boat.py`,
 `src/render/kit`, the swap lines in the site files). §5.9, §4.7,
