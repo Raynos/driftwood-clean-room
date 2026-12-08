@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driftwood Isle V2: progress, round 3</title>
+<meta name="claude:search" content="Progress board for a game remaster: every in-game frame scored against its painted target before and after a day of work, with before, now and target pictures side by side, phone captures, sculpted creature sheets, the boat, draw budgets and the gaps left. Dark page of game screenshots with score bars.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a studio's progress wall, honest scores first.
+   IDEA: a dailies board: before, now and target pinned side by side.
+   PICTURE: score bars, then the game's own frames large.
+   COLOUR and TYPE: night sea ground, sea teal for now, sun yellow for targets; Fredoka and Nunito Sans.
+   LAYOUT: one column of bands; trios collapse to one on phones. */
+:root{color-scheme:dark;--bg:#0b1a22;--card:#12252f;--line:#1f3a47;--ink:#eaf4f6;--dim:#9bb3bb;--sea:#3fd0c9;--sun:#ffc857;--rose:#ff7a8a}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.1;text-wrap:balance}
+h2{font-size:28px;margin:56px 0 6px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:6px 0}
+.lede{color:var(--dim);max-width:820px;margin-top:12px}
+.lede b{color:var(--ink)}
+.dim{color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px}
+nav a:hover,nav a:focus-visible{border-color:var(--sea)}
+.note{background:linear-gradient(180deg,#123a3f,#10262f);border:1px solid #23646a;border-radius:14px;padding:14px 18px;margin:22px 0 0;max-width:980px}
+.note b{color:var(--sea)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 6px}
+.lbl{display:inline-block;font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;margin-bottom:6px}
+.lbl.b{background:#2a3b44;color:#cfe0e6}.lbl.n{background:var(--sea);color:#05252a}.lbl.t{background:var(--sun);color:#3a2600}
+figure{margin:0}
+img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;background:#0e2029}
+figcaption{color:var(--dim);font-size:14px;margin-top:6px}
+.row{margin-top:28px}
+.rowhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.wide{margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sev3{color:var(--rose);font-weight:700}.ok{color:var(--sea);font-weight:700}
+.br{display:grid;grid-template-columns:160px minmax(0,1fr) 150px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.br.mean{border-bottom:0;font-weight:700}
+.bn{font-weight:600}
+.bt{position:relative;height:20px;background:#0e2029;border-radius:6px;overflow:hidden}
+.bt i{position:absolute;left:0;border-radius:6px}
+.bb{background:#3a4f58;top:0;bottom:0}
+.ba{background:var(--sea);top:6px;height:8px}
+.bv{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+#lb{position:fixed;inset:0;background:rgba(3,10,14,.94);display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;z-index:9}
+#lb.on{display:flex}
+#lb img{max-width:96vw;max-height:86vh;width:auto;cursor:zoom-out;border:0}
+#lb p{color:var(--ink);margin-top:10px;text-align:center}
+@media(max-width:820px){.trio{grid-template-columns:1fr}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){.wrap{padding:28px 16px 60px}.br{grid-template-columns:minmax(0,1fr) auto}.bt{grid-column:1/-1;order:3}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Driftwood Isle V2: closer to the paintings on 18 of 20 frames</h1>
+<p class="lede">Progress board 3, from build 611fdd1 on 8 December 2026, about a day after board 2. A fresh art director (Codex, with no stake in the work) scored every frame from 0 to 10 against its painted target, before and now. It judged form, material, density and dressing only. The mean rose from <b>4.18 to 4.90</b>. Every picture is a capture from the game, except the targets (yellow tags) and the concept paintings on the creature sheets. Click any picture to enlarge it.</p>
+<nav>
+<a href="#scores">Scores</a><a href="#frames">Before, now, target</a><a href="#phone">On a phone</a><a href="#creatures">Creatures</a><a href="#boat">Boat and fight</a><a href="#budget">Budget</a><a href="#next">What's left</a>
+</nav>
+<div class="note"><b>Since board 2.</b>
+<ul>
+<li>Port Barnacle is rebuilt in Blender, with tiled roofs, timbered walls, a stone quay, a fountain and a clock tower.</li>
+<li>Lanternroot's houses are mushroom cottages.</li>
+<li>The Throne of Tides has carved pillars, block rings and a crystal seat.</li>
+<li>Plants are rounded volumes, and the ground darkens at the foot of everything.</li>
+<li>The sea is cobalt, with whitecaps to the horizon and clear turquoise shallows.</li>
+<li>The sky has painted cumulus in ranks.</li>
+<li>Six fish and three flyers are sculpted.</li>
+<li>The busiest views got cheaper: the desktop Deep fell from 1.75M triangles to 1.35M.</li>
+</ul></div>
+
+<h2 id="scores">Scores against the targets</h2>
+<p class="dim">Grey is before (gap lists round 1, 7 December) and teal is now. A 10 would pass for the painting; a 5 is the same scene in a clearly cheaper game. Coral Gardens and the Shell Dunes went back; the reasons are at the foot of the page.</p>
+<div class="card wide" id="bars"></div>
+
+<h2 id="frames">Before, now and target</h2>
+<p class="dim">Each frame is shot from the same fixed camera every time. Before is the build from 7 December.</p>
+<div id="rows"></div>
+
+<h2 id="phone">On a phone</h2>
+<p class="dim">The same frames on the phone tier, the game's first audience: 402×874 at 2x. The art is the same; shadows and shading are cheaper.</p>
+<div class="grid3" id="phoneGrid"></div>
+
+<h2 id="creatures">Creatures, sculpted</h2>
+<p class="dim">Each sheet shows the old model on top, then the new one, then its fight poses, then the concept painting. Each draws in 2 calls, with 5 to 7 thousand triangles on desktop and 3 to 4 thousand on a phone. They are a big step from the old shapes but still short of the paintings. Next for them: scales, the Snapjaw's scowl and the gull's breast feathers. Crabs, jellies and Rustjaw were done earlier. Beasts, plants and bosses come next.</p>
+<div class="grid3" id="crGrid"></div>
+
+<h2 id="boat">The boat and a fight</h2>
+<div class="grid2">
+<figure><img src="img/sandpiper.jpg" alt="The Sandpiper with fittings, before and after the Blender hull" data-cap="The Sandpiper: Blender hull with every fitting in place"><figcaption>The Sandpiper's hull is modelled in Blender as one mesh: 10k triangles on desktop and 3.6k on a phone. Every fitting a player can buy still mounts in its place. The tiller stays in the helmsman's hand, and the sail and flag still sway.</figcaption></figure>
+<figure><img src="img/fight.jpg" alt="The hero fighting crabs on the turf" data-cap="A fight on the new turf"><figcaption>A fight on the new turf. Grass stands in low clumps, so the crabs stay readable over it.</figcaption></figure>
+</div>
+
+<h2 id="budget">Budget</h2>
+<p class="dim">Draw calls and triangles at the worst views, measured on the build. The caps are 300 draws and 1.0M triangles on a phone, and 400 draws and 1.65M triangles on desktop.</p>
+<div class="card wide"><table>
+<tr><th>View</th><th class="n">Phone</th><th class="n">Desktop</th><th>Note</th></tr>
+<tr><td>Camp, chase camera</td><td class="n">220 / 0.69M</td><td class="n">267 / 1.37M</td><td class="dim">The new clouds freed 180k</td></tr>
+<tr><td>Port Barnacle</td><td class="n">158 / 0.55M</td><td class="n">192 / 0.92M</td><td class="dim">Shadows from cheap stand-ins</td></tr>
+<tr><td>Lanternroot</td><td class="n">214 / 0.63M</td><td class="n">329 / 1.35M</td><td class="dim">Was 1.75M on desktop</td></tr>
+<tr><td>Throne of Tides</td><td class="n">204 / 0.66M</td><td class="n">297 / 1.29M</td><td class="dim">Far rings at lower detail</td></tr>
+</table></div>
+
+<h2 id="next">What's left, by size</h2>
+<p class="dim">The round 2 gap lists, added up by owner. 100 points is one whole frame's worth of difference. Every item has a lane working on it now.</p>
+<div class="card wide"><table>
+<tr><th>Gap</th><th class="n">Points</th><th>Who</th></tr>
+<tr><td>The open sea is flat: no raised swells, breaking crests or foam where it meets rock</td><td class="n">653</td><td>A new sea lane</td></tr>
+<tr><td>The Deep's water ceiling, broad floor caustics, braided falls</td><td class="n">193</td><td>World-look lane</td></tr>
+<tr><td>The Dry Deep's ravines and spires are smooth where the paintings are fractured</td><td class="n">173</td><td>Cliff lane, after the islands</td></tr>
+<tr><td>Sand ridges, laid paving, rune faces</td><td class="n">125</td><td>Textures lane</td></tr>
+<tr><td>Layered grass, flowering ledges, coral colonies</td><td class="n">112</td><td>Plants lane</td></tr>
+<tr><td>Cloud banks low on both sides, wisps above</td><td class="n">98</td><td>Sky lane, round 2</td></tr>
+<tr><td>The islands' flat orange cliffs: jointed, ledged rock and boulders in the surf</td><td class="n">91</td><td>Cliff lane, now</td></tr>
+<tr><td>Mushroom caps, lighthouse galleries, rigging, the Shell Dunes' clam</td><td class="n">39</td><td>Island Blender lane</td></tr>
+</table></div>
+<p class="dim" style="margin-top:14px">Why two frames went back:
+<ul class="dim">
+<li>Coral Gardens: the new coral and grass stand too thick and too big, where the painting groups them in colonies with open sand between. The sand there also reads gritty.</li>
+<li>Shell Dunes: the open pearl clam in front lost its silhouette.</li>
+</ul>
+Both are with their lanes.</p>
+</div>
+<div id="lb"><img alt=""><p></p></div>
+<script>
+{
+const S=[['Bonefields',3.2,3.8],['Castaway Camp',4.5,5.3],['Camp at night',4.5,5.4],['Coral Gardens',5.0,4.5],['Crown Stones',4.3,4.9],['Driftwood Isle',4.6,5.2],['Deep ceiling',3.2,4.8],['Emberpeak',4.3,4.4],['Glasswater Falls',3.9,4.6],['Halo Atoll',4.5,5.5],['Lanternroot',3.7,5.7],['Lighthouse Rock',4.4,5.2],['Port Barnacle',3.9,5.9],['Shell Dunes',4.1,4.0],['Stepping Sands',4.4,4.9],['Storm front',4.0,4.3],['Sunset sea',4.1,4.9],['The Maelstrom',4.4,4.6],['The whole zone',4.5,4.9],['Throne of Tides',4.1,5.1]];
+const row=(n,b,a,cls)=>{const d=a-b;return `<div class="br${cls||''}"><span class="bn">${n}</span><span class="bt"><i class="bb" style="width:${b*10}%"></i><i class="ba" style="width:${a*10}%"></i></span><span class="bv">${b.toFixed(2).replace(/0$/,'')} → ${a.toFixed(2).replace(/0$/,'')} <b class="${d>=0?'ok':'sev3'}">${d>=0?'+':'−'}${Math.abs(d).toFixed(1)}</b></span></div>`};
+document.getElementById('bars').innerHTML=[...S].sort((x,y)=>(y[2]-y[1])-(x[2]-x[1])).map(([n,b,a])=>row(n,b,a)).join('')+row('Mean',4.18,4.90,' mean');
+const W=[
+ ['port-barnacle','Port Barnacle, 3.9 → 5.9','The biggest gain: timbered façades, tiled roofs and a masonry quay now read as a built port. Next: the cliffs under the town, and the sea.'],
+ ['lanternroot','Lanternroot, 3.7 → 5.7','Doors, round windows and framing turn mushroom stems into houses.'],
+ ['dry-deep-ceiling','The Dry Deep ceiling, 3.2 → 4.8','The roots are wound strands and the ceiling ripples. Next: a folded water ceiling, and overhangs that carry crystals.'],
+ ['throne-of-tides','The Throne of Tides, 4.1 → 5.1','The pillars gained bases, capitals and spiral bands, and the dais has steps. The floor still reads darker and busier than the painting\'s pale stone.'],
+ ['halo-atoll','Halo Atoll, 4.5 → 5.5','The lagoon reads deeper at its centre, and the shrine has pillar caps.'],
+ ['castaway-camp','Castaway Camp, 4.5 → 5.3','Plants fill the hill and the shallows are clear. The flat orange cliff patches are the cliff lane\'s first job.'],
+ ['lighthouse-rock','Lighthouse Rock, 4.4 → 5.2','The stripe wraps the tower and the meadow is fuller. Still missing: the sea\'s swell round the rock.'],
+ ['sunset-sea','The sunset sea, 4.1 → 4.9','A gold road of dashes on the sea, and new clouds. The sea itself is still flat.'],
+ ['the-maelstrom','The Maelstrom, 4.4 → 4.6','Foam arms trace the turn into a streaked funnel. Next: a banked spiral you can see the sea slope into.'],
+ ['coral-gardens','Coral Gardens, 5.0 → 4.5','Went back: the coral and grass are too dense and too big, and the sand reads gritty.']];
+document.getElementById('rows').innerHTML=W.map(([id,name,cap])=>`<div class="row"><div class="rowhead"><h3>${name}</h3><span class="dim">${cap}</span></div>
+ <div class="trio">
+ <figure><span class="lbl b">Before</span><img src="img/${id}-before.jpg" alt="${name}, before" data-cap="${name}: before" loading="lazy"></figure>
+ <figure><span class="lbl n">Now</span><img src="img/${id}-now.jpg" alt="${name}, now" data-cap="${name}: now" loading="lazy"></figure>
+ <figure><span class="lbl t">Target</span><img src="img/${id}-target.jpg" alt="${name}, painted target" data-cap="${name}: target (painted)" loading="lazy"></figure>
+ </div></div>`).join('');
+const P=[['castaway-camp','Castaway Camp'],['port-barnacle','Port Barnacle'],['lanternroot','Lanternroot'],['throne-of-tides','The Throne of Tides'],['sunset-sea','The sunset sea'],['the-maelstrom','The Maelstrom']];
+document.getElementById('phoneGrid').innerHTML=P.map(([id,n])=>`<figure><img src="img/${id}-phone.jpg" alt="${n} on a phone" data-cap="${n}, phone tier" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('');
+const C=[['snapjaw','Snapjaw'],['tigerfin','Tigerfin'],['trenchAngler','Trench Angler'],['biscuitGull','Biscuit Gull'],['ashHawk','Ash Hawk'],['lanternMoth','Lantern Moth']];
+document.getElementById('crGrid').innerHTML=C.map(([id,n])=>`<figure><img src="img/cr-${id}.jpg" alt="${n}: old, new, poses and concept" data-cap="${n}: old, new, fight poses, concept painting" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('');
+const lb=document.getElementById('lb'),li=lb.querySelector('img'),lp=lb.querySelector('p');
+document.addEventListener('click',e=>{const t=e.target;if(t.tagName==='IMG'&&t.closest('#lb')==null){li.src=t.src;li.alt=t.alt;lp.textContent=t.dataset.cap||t.alt;lb.classList.add('on')}else if(t.closest('#lb')){lb.classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+}
+</script>
+</body>
+</html>
