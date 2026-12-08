@@ -170,6 +170,8 @@ export interface SailorState {
   way: V2[]; seg: number; left: number;
   /** a happening called them: where, and until when */
   called: { x: number; z: number; until: number; name: string } | null;
+  /** caught by a happening (the Ghost Tide holds one in the surf) until the hero frees them */
+  held: boolean;
   /** last time they greeted the hero */
   greeted: number;
   /** the last two stops, not chosen again straight away */
@@ -203,7 +205,7 @@ export class Sailors {
       this.list.push({
         def, level: def.level, x: 0, z: 0, yaw: 0, speed: 0, mode: 'do', doing: 'rest', stop: null,
         boat: { x: 0, z: 0, yaw: 0, speed: 0, moored: true }, foe: null, swings: 0, wave: 0, cheer: 0, wins: 0,
-        way: [], seg: 0, left: 0, called: null, greeted: -Infinity, recent: [],
+        way: [], seg: 0, left: 0, called: null, held: false, greeted: -Infinity, recent: [],
       });
     }
     this.start();
@@ -294,9 +296,30 @@ export class Sailors {
     }
     return free;
   }
-  /** The happening is over: those it called go back to their own business. */
-  release(): void {
-    for (const s of this.list) if (s.called) { s.called = null; if (s.mode === 'do' && s.stop?.kind === 'happening') s.left = 0; }
+  /** A happening catches the nearest free sailor at (x, z): they are dragged there and held. */
+  capture(x: number, z: number, secs: number, name: string): SailorState | null {
+    const s = this.list.filter((o) => !o.called).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+    if (!s) return null;
+    const landing: V2 = [x, z];
+    const st: Stop = { id: 'hap:' + name, kind: 'happening', name, landing, walk: [landing], face: 0, cap: 4 };
+    const m = moorFor(this.h, landing) ?? landing;
+    this.moors.set(st.id, m);
+    s.called = { x, z, until: this.time + secs, name };
+    s.held = true;
+    s.stop = st; s.mode = 'do'; s.doing = 'happening'; s.foe = null; s.left = secs;
+    s.boat.x = m[0]; s.boat.z = m[1]; s.boat.moored = true; s.boat.speed = 0; s.boat.yaw = yawTo(m, landing);
+    s.x = x + 1.2; s.z = z; s.yaw = yawTo([s.x, s.z], m);
+    return s;
+  }
+
+  /** The happening is over: those it called go back to their own business (the held cheer if saved). */
+  release(saved = false): void {
+    for (const s of this.list) {
+      if (!s.called) continue;
+      if (s.held && saved) s.cheer = 2.6;
+      s.called = null; s.held = false;
+      if (s.mode === 'do' && s.stop?.kind === 'happening') s.left = 0;
+    }
   }
 
   step(dt: number, facts: Facts): void {
@@ -321,7 +344,7 @@ export class Sailors {
 
   private stepOne(s: SailorState, dt: number, f: Facts): void {
     s.wave = Math.max(0, s.wave - dt); s.cheer = Math.max(0, s.cheer - dt);
-    if (s.called && this.time > s.called.until) { s.called = null; if (s.stop?.kind === 'happening') s.left = 0; }
+    if (s.called && this.time > s.called.until) { s.called = null; s.held = false; if (s.stop?.kind === 'happening') s.left = 0; }
     switch (s.mode) {
       case 'sail': {
         s.boat.speed = SAIL_SPEED;
@@ -351,7 +374,8 @@ export class Sailors {
         s.speed = 0;
         const st = s.stop!;
         s.yaw += wrap(st.face - s.yaw) * Math.min(1, dt * 3) * (st.kind === 'happening' ? 0 : 1);
-        if (st.kind === 'fight' || (st.kind === 'happening' && s.called)) this.fight(s, dt);
+        if (s.held) s.left = Math.max(s.left, 1);
+        else if (st.kind === 'fight' || (st.kind === 'happening' && s.called)) this.fight(s, dt);
         else s.left -= dt;
         if (st.kind === 'happening' && !s.called) s.left = 0;
         if (s.left <= 0) {
@@ -373,7 +397,7 @@ export class Sailors {
     }
     // a hero passing close: a wave and a hello (not mid-swing, not too often)
     const hd = Math.hypot(f.hx - s.x, f.hz - s.z);
-    if (hd < GREET_R && this.time - s.greeted > GREET_EVERY && s.mode !== 'sail') {
+    if (hd < GREET_R && this.time - s.greeted > GREET_EVERY && s.mode !== 'sail' && !s.held) {
       s.greeted = this.time; s.wave = 2.4;
       this.events.push({ kind: 'greet', who: s });
     }

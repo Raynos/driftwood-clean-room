@@ -7,12 +7,12 @@ export type Topic =
   // chatter, chosen when nothing has happened
   | 'banter' | 'sea' | 'fish' | 'fire' | 'shop' | 'fight' | 'deep' | 'lfg' | 'folk' | 'nightTalk'
   // reactions to the world
-  | 'night' | 'dawn' | 'tideLow' | 'tideHigh' | 'storm' | 'stormEnd' | 'rare' | 'hapStart' | 'hapWon' | 'hapLost' | 'sailorDing'
+  | 'night' | 'dawn' | 'tideLow' | 'tideHigh' | 'storm' | 'stormEnd' | 'rare' | 'hapStart' | 'hapWon' | 'hapLost' | 'caught' | 'freed' | 'sailorDing'
   // reactions to you (these count on the unread badge)
   | 'boss' | 'ding' | 'death' | 'discover' | 'greet' | 'questDone';
 
 /** Topics spoken to the hero: their lines are meant for you. */
-export const TO_YOU: ReadonlySet<Topic> = new Set<Topic>(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon']);
+export const TO_YOU: ReadonlySet<Topic> = new Set<Topic>(['boss', 'ding', 'death', 'discover', 'greet', 'questDone', 'hapWon', 'freed']);
 
 export interface LineDef {
   id: string;
@@ -210,6 +210,16 @@ add('hapLost', [
   'Lost that one. {hap} got the better of us today.',
   'Too slow on {hap}. The sea wins some.',
   '{hap} is over. Not our finest hour. Back to the fire.',
+]);
+add('caught', [
+  'HELP! The ghosts have got me in the surf at {site}! Their hands are so cold!',
+  'Anybody?! {site}! Lanterns everywhere and they will not let go of my boots!',
+  'I am stuck in the Ghost Tide at {site}. This is not a joke. Somebody bring a sword. Or two.',
+]);
+add('freed', [
+  'You pulled me out of the surf! I owe you a fish. A big one. With a hat.',
+  'Free! My boots are full of sea and I have never been happier. Thank you, castaway!',
+  'They let go! You did that! I am buying the chowder at Stiltwick for a week.',
 ]);
 add('sailorDing', [
   'Ding! Level {level}! The sea fears me now. Slightly.',

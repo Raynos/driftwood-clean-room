@@ -333,6 +333,12 @@ export class HappeningRunner {
       }
       return;
     }
+    // no happening during a boss fight: one that is running is called off (no win, no loss)
+    if (ctx.combat.activeBoss) {
+      this.host.toast(`The ${run.def.name} breaks up: something bigger is here.`, 'warn');
+      this.end(false, true);
+      return;
+    }
     run.t += dt;
     const p = ctx.player.pos, env = ctx.world.env;
     switch (run.def.type) {

@@ -5,10 +5,10 @@
 import type { Game } from '../game';
 import type { Hud } from '../../ui/hud';
 import { questMarker } from '../../ui/hud';
-import { ChatDock } from '../../ui/chat';
+import { ChatDock, HapClock } from '../../ui/chat';
 import { itemById } from '../../data/items';
 import { bossById, rosterById } from '../../data/roster';
-import { PLACES } from '../../world/layout';
+import { CEIL, PLACES } from '../../world/layout';
 import { Director, type DirWorld, type Speaker } from './director';
 import type { QuickId } from './lines';
 import { SAILORS } from './people';
@@ -16,6 +16,8 @@ import { Sailors } from './sailors';
 import { SailorView } from './sailorView';
 import { Folk, ROUNDS, type FolkState, type V2 } from './rounds';
 import { DAY_FRACTION } from '../../world/env';
+import { Signal } from './signal';
+import { SUMMON, callsSailors, endBanner, flagsFor, holdsSailor, siteOf, type HapSite } from './calls';
 
 /** the name people use for where a point is: the smallest named place around it, or the nearest */
 export function placeName(x: number, z: number, deep = false): string {
@@ -35,6 +37,10 @@ export class Life {
   readonly sailors: Sailors;
   readonly sailorView: SailorView;
   readonly folk: Folk;
+  readonly signal: Signal;
+  readonly clock: HapClock;
+  /** the happening that is calling, and the sailor it holds */
+  private hap: { site: HapSite; captive: string | null } | null = null;
   /** everyone who may speak: the sailors first, then the folk */
   readonly speakers: Speaker[] = [];
   private w: DirWorld;
@@ -65,6 +71,10 @@ export class Life {
     this.sailorView = new SailorView(this.sailors, g.world, g.vfx);
     g.gfx.scene.add(this.sailorView.group);
     // the folk's rounds: stops whose way there is not walkable are dropped at the start
+    // happenings that call: a pillar and flares over them, a countdown on screen
+    this.signal = new Signal(g.vfx);
+    g.gfx.scene.add(this.signal.mesh);
+    this.clock = new HapClock({ ui: root, hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine') });
     this.folk = new Folk(ROUNDS, g.quests.npcs.map((n) => n.id), (a, b) => this.blocked(a, b));
     this.listen();
     g.onStep.push((dt) => this.step(dt));
@@ -91,6 +101,8 @@ export class Life {
       const place = placeName(en.pos.x, en.pos.z, en.pos.y < -80);
       d.heard({ topic: 'rare', x: en.pos.x, z: en.pos.z, vars: { rare, place }, news: `a shiny ${rare} was seen by ${place}`, once: 'rare:' + e.id }, this.now);
     });
+    bus.on('happening:start', () => this.hapStart());
+    bus.on('happening:end', (e) => this.hapEnd(e.id, e.success));
     // the ledger: loot and sand dollars
     bus.on('item:gain', (e) => { const it = itemById(e.id); if (it) d.note(`${it.name}${e.count > 1 ? ` ×${e.count}` : ''}`, 'loot', this.now); });
     bus.on('dollars', (e) => { if (e.amount > 0) d.note(`+${e.amount} sand dollars`, 'gold', this.now); else if (e.amount < 0) d.note(`${e.amount} sand dollars`, 'spend', this.now); });
@@ -190,6 +202,49 @@ export class Life {
     }
   }
 
+  /** a happening calls: the zone hears of it, sailors come (the Ghost Tide catches one) */
+  private hapStart(): void {
+    const g = this.g, v = g.quests.happening, d = this.director;
+    if (!v) return;
+    const site = siteOf(v.id, v.x, v.z);
+    if (!site) return;
+    this.hap = { site, captive: null };
+    if (callsSailors(site.kind) && site.at && !site.deep) {
+      if (holdsSailor(site.kind)) {
+        const c = this.sailors.capture(v.x, v.z, v.remaining, site.name);
+        if (c) { this.hap.captive = c.def.id; d.heard({ topic: 'caught', who: c.def.id, vars: { site: site.site }, news: `the Ghost Tide has ${c.def.name} at ${site.site}` }, this.now); }
+      }
+      this.sailors.summon(v.x, v.z, v.remaining, site.name, SUMMON);
+    }
+    d.heard({ topic: 'hapStart', x: v.x, z: v.z, vars: { hap: site.name, site: site.site }, news: `${site.name} at ${site.site}` }, this.now);
+  }
+
+  /** won or lost: said in the zone and on screen, and left behind as flags quests can count */
+  private hapEnd(id: string, success: boolean): void {
+    const g = this.g, d = this.director, h = this.hap, name = h?.site.name ?? siteOf(id, 0, 0)?.name ?? 'The happening';
+    for (const f of flagsFor(id, success, (x) => g.quests.flag(x))) g.quests.setFlag(f);
+    const b = endBanner(name, success);
+    this.hud.banner(success ? 'lvl' : '', b.k, b.t, '', 2.8);
+    d.heard({ topic: success ? 'hapWon' : 'hapLost', vars: { hap: name } }, this.now);
+    if (h?.captive && success) d.heard({ topic: 'freed', who: h.captive }, this.now);
+    this.sailors.release(success);
+    this.hap = null;
+  }
+
+  /** the signal over the happening and its countdown */
+  private hapFrame(dt: number): void {
+    const g = this.g, v = g.quests.happening, W = g.world;
+    // called off (a boss fight, a restart): everyone goes back to their business
+    if (this.hap && !v) { this.sailors.release(false); this.hap = null; }
+    const kind = this.hap?.site.kind ?? 'dig';
+    if (v) {
+      const deep = !!this.hap?.site.deep;
+      const y = deep ? W.groundAt(v.x, v.z, CEIL - 1) : Math.max(W.terrain.upperAt(v.x, v.z), W.sea.surfaceAt(v.x, v.z));
+      this.signal.update(dt, true, v.x, Number.isFinite(y) ? y : 0, v.z, kind, deep ? CEIL : Infinity);
+    } else this.signal.update(dt, false, 0, 0, 0, kind);
+    this.clock.update(v ? { name: v.name, remaining: v.remaining, progress: v.progress, kind } : null);
+  }
+
   /** the sailors' clock runs with the world's (it stops when the world is paused) */
   private step(dt: number): void {
     const g = this.g, p = g.player.pos;
@@ -204,6 +259,7 @@ export class Life {
 
   private frame(dt: number): void {
     this.sailorView.update(dt, this.g.player.pos);
+    this.hapFrame(dt);
     this.tickT -= dt;
     if (this.tickT <= 0) {
       this.tickT = 0.25;

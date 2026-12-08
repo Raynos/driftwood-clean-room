@@ -54,3 +54,30 @@
 .desk .loot { bottom: calc(var(--s) * 262px); }
 .talk .chat, .menu .chat, .cine .chat { display: none !important; }
 .talk .chat-b, .menu .chat-b, .cine .chat-b { display: none; }
+
+/* ---- a happening's countdown chip, under the top of the screen */
+.hapclk {
+  position: absolute; left: 50%; top: calc(var(--s, 1) * 12px + env(safe-area-inset-top, 0px));
+  transform: translate(-50%, -8px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: calc(var(--s, 1) * 8px);
+  padding: calc(var(--s, 1) * 5px) calc(var(--s, 1) * 12px);
+  border-radius: 999px; background: rgba(20, 26, 44, 0.78); color: #fff;
+  font-size: calc(var(--s, 1) * 13px); white-space: nowrap;
+  box-shadow: 0 0 0 calc(var(--s, 1) * 2px) var(--hk, #ffe08a);
+  transition: opacity 0.3s, transform 0.3s; z-index: 6;
+}
+.hapclk.on { opacity: 1; transform: translate(-50%, 0); }
+.hapclk b { color: var(--hk, #ffe08a); font-weight: 800; }
+.hapclk .t { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; text-align: right; }
+.hapclk.late .t { color: #ff8a6a; }
+.hapclk i { display: block; width: calc(var(--s, 1) * 56px); height: calc(var(--s, 1) * 5px); border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.hapclk u { display: block; height: 100%; background: var(--hk, #ffe08a); text-decoration: none; }
+.hapclk[data-k='ghosts'] { --hk: #8ff0ff; }
+.hapclk[data-k='raid'] { --hk: #ff7a5a; }
+.hapclk[data-k='swarm'] { --hk: #ffc84a; }
+.hapclk[data-k='race'] { --hk: #5fe8c8; }
+.hapclk[data-k='storm'] { --hk: #b8a8ff; }
+.hapclk[data-k='whale'] { --hk: #9ad8ff; }
+/* on a phone in portrait the top holds the tracker and the map: sit below them */
+.touch.port .hapclk { top: calc(var(--s, 1) * 160px + env(safe-area-inset-top, 0px)); }
+.talk .hapclk, .menu .hapclk, .cine .hapclk { opacity: 0; }

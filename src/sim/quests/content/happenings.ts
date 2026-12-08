@@ -12,10 +12,11 @@ export const HAPPENINGS: HappeningDef[] = [
     sites: [{ id: 'open_sea', name: 'the open sea', band: [4, 20] }],
   },
   {
-    id: 'ghost_tide', type: 'ghosts', name: 'Ghost Tide', layer: 'surface', duration: 150, night: true, waves: 3, perWave: 3,
-    text: 'Cold lanterns are walking up out of the surf at {site}...',
-    successText: 'The ghost tide ebbs. The lost sailors are at rest, for tonight.',
-    failText: 'The ghost tide slips back into the sea, still restless.',
+    // a two-minute rescue: the drowned have caught a sailor in the surf; two waves to pull them out
+    id: 'ghost_tide', type: 'ghosts', name: 'Ghost Tide', layer: 'surface', duration: 120, night: true, waves: 2, perWave: 4,
+    text: 'Cold lanterns are walking up out of the surf at {site}, and they have caught a sailor. Two waves: pull them out!',
+    successText: 'The ghost tide ebbs and the sailor is safe. The lost ones are at rest, for tonight.',
+    failText: 'The ghost tide slips back into the sea, and the sailor washes up cold and cross.',
     sites: [
       { id: 'driftwood_west', name: 'the Driftwood beach', at: [-110, 97, 'land'], band: [2, 4], enemies: ['lostSailor'] },
       { id: 'lighthouse_south', name: 'the lighthouse beach', at: [-128, -89, 'land'], band: [4, 6], enemies: ['lostSailor'] },

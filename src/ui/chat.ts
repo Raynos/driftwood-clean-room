@@ -154,3 +154,27 @@ export class ChatDock {
     if (this.dir.rev !== this.shown || this.tab !== this.shownTab) this.redraw();
   }
 }
+
+/** A happening's countdown: a chip under the top of the screen with its name, the time left
+ *  and how far along it is. Hidden when there is none, and under menus and talk. */
+export class HapClock {
+  readonly el: HTMLElement;
+  private key = '';
+  constructor(private host: Pick<ChatHost, 'ui' | 'hidden'>) {
+    this.el = h('h hapclk', '<b></b><span class="t"></span><i><u></u></i>', host.ui);
+  }
+  update(v: { name: string; remaining: number; progress: number; kind: string } | null): void {
+    const on = !!v && !this.host.hidden();
+    this.el.classList.toggle('on', on);
+    if (!v || !on) return;
+    const s = Math.ceil(v.remaining), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const key = `${v.name}|${t}|${Math.round(v.progress * 50)}|${v.kind}`;
+    if (key === this.key) return;
+    this.key = key;
+    this.el.dataset.k = v.kind;
+    this.el.classList.toggle('late', s <= 20);
+    this.el.querySelector('b')!.textContent = v.name;
+    this.el.querySelector('.t')!.textContent = t;
+    (this.el.querySelector('u') as HTMLElement).style.width = `${Math.round(Math.min(1, v.progress) * 100)}%`;
+  }
+}

@@ -193,6 +193,7 @@ export class SailorView {
       else if (s.doing === 'shop') move = 'talk';
       else if (s.doing === 'fish') move = 'idle';
     }
+    if (s.held) move = 'hurt';
     if (s.wave > 0 || s.cheer > 0) move = 'cheer';
     const fighting = s.mode === 'do' && (s.doing === 'fight' || s.doing === 'happening') && !!s.foe;
     this.stow(b, fighting);
