@@ -220,6 +220,8 @@ grade number is this lane's (§11.9 rule 2).
 |      | a curved, ringed trunk       | far fronds 3 leaflets a side |
 |      | kelp tree: stem, 14 leaves,  | 6-leaf crown; bud on every   |
 |      | crown; crystal glow halved   | other leaf; crystal glow x.5 |
+|      | reef slope: colonies on a 6 m| rock 2-2.9, 2 sponges, 1-2   |
+|      | grid, one cell in two        | fans; clear of shelves 2.5 m |
 | 6.5  | bush, fern, flower bed: solid| bush 300-520 triangles, bed  |
 |      | faceted crowns, bloom caps   | 170, fern 100-180            |
 | 6.11 | `thin`: instance count falls | grass from 45 m to 35 % at   |

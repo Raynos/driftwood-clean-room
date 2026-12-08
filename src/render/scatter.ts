@@ -726,7 +726,8 @@ export class Scatter {
       };
       const TOP = ['coralBranch', 'coralTube', 'coralBranch', 'anemone', 'coralTube', 'coralBrain'];
       const FOOT = ['coralFan', 'seagrass', 'coralTube', 'seagrass', 'coralFan', 'seagrass', 'coralBranch', 'seagrass'];
-      reefTops(land).forEach((t, ti) => {
+      const tops = reefTops(land);
+      tops.forEach((t, ti) => {
         const r = rng(9173 + ti * 31);
         const gx = (land(t.x + 2, t.z) - land(t.x - 2, t.z)) / 4, gz = (land(t.x, t.z + 2) - land(t.x, t.z - 2)) / 4, sl = Math.hypot(gx, gz) || 1e-3;
         // downhill, and along the shelf
@@ -753,6 +754,30 @@ export class Scatter {
           put(type, x, y - 0.04, z, type === 'seagrass' ? 0.8 + r() * 0.5 : 0.7 + r() * 0.8, type === 'seagrass' ? 0xffffff : hue(), r);
         }
       });
+      // The open slope between the shelves (critic r7): colonies of a middle size, each a rock with two sponges against it,
+      // a fan or two and often a branching coral, a few strides across with open sand between them: one cell in two of a
+      // 6 m grid, where the floor is reef slope and no shelf is near.
+      const STEP = 6, SEED = 13, AX = 70, AZ = 105;
+      const ROCKS = [0x3fc8c0, 0xe8c84a, 0x9a94a8], WARM = [0xff9a4a, 0xff7fa0, 0xb080ff, 0xffd84a];
+      for (let gj = -14; gj <= 14; gj++) for (let gi = -14; gi <= 14; gi++) {
+        if (hash2(gi, gj, SEED) < 0.5) continue;
+        const x = AX + (gi + 0.2 + 0.6 * hash2(gi, gj, SEED + 101)) * STEP, z = AZ + (gj + 0.2 + 0.6 * hash2(gi, gj, SEED + 202)) * STEP;
+        const d = Math.hypot(x - AX, z - AZ), y = land(x, z);
+        if (d < 24 || d > 76 || !(y <= -5.5 && y >= -22)) continue;
+        if (Math.hypot(land(x + 1.5, z) - land(x - 1.5, z), land(x, z + 1.5) - land(x, z - 1.5)) / 3 > 0.8) continue;
+        if (tops.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + 2.5)) continue;
+        const r = rng(4409 + gi * 37 + gj * 91), a0 = r() * 6.283, warm = WARM[Math.floor(r() * WARM.length) % WARM.length];
+        const at = (a: number, dist: number): [number, number, number] => { const px = x + Math.cos(a0 + a) * dist, pz = z + Math.sin(a0 + a) * dist; return [px, land(px, pz), pz]; };
+        const set = (type: string, a: number, dist: number, sc: number, hex: number, sink = 0.05): void => { const [px, py, pz] = at(a, dist); if (py !== -Infinity) put(type, px, py - sink, pz, sc, hex, r); };
+        set('coralBrain', 0, 0, 2.0 + r() * 0.9, ROCKS[Math.floor(r() * 3) % 3], 0.3);
+        if (r() > 0.45) set('coralBrain', 2.6 + r(), 1.5 + r() * 0.5, 1.2 + r() * 0.5, ROCKS[Math.floor(r() * 3) % 3], 0.2);
+        for (let i = 0; i < 2; i++) set('coralTube', 0.3 + i * 0.8 + r() * 0.3, 1.1 + r() * 0.5, 1.3 + r() * 0.7, warm);
+        const fans = 1 + Math.floor(r() * 2);
+        for (let i = 0; i < fans; i++) set('coralFan', 3.4 + i * 0.9 + r() * 0.4, 1.8 + r() * 0.7, 0.85 + r() * 0.4, [0xb080ff, 0xff7fa0, 0xc890ff][Math.floor(r() * 3) % 3]);
+        if (r() > 0.4) set('coralBranch', 5.0 + r() * 0.6, 1.4 + r() * 0.6, 1.3 + r() * 0.7, [0x4fe0c8, 0x5ab0ff, 0xff6a6a][Math.floor(r() * 3) % 3]);
+        if (r() > 0.5) set('anemone', 1.9 + r() * 0.5, 2.0 + r() * 0.5, 1.0 + r() * 0.5, warm);
+        for (let i = 0; i < 2; i++) set('seagrass', r() * 6.283, 2.3 + r() * 0.9, 0.8 + r() * 0.4, 0xffffff);
+      }
     }
 
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
