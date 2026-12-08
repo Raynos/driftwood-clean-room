@@ -22,11 +22,11 @@ const HERO = /^(throne-|deep-skull|falls-pavilion|bone-)/;
 
 describe('the Dry Deep kit', () => {
   it('every piece the Deep sites place is built for both tiers', () => {
-    const src = readFileSync('src/render/sitesDeep.ts', 'utf8') as string;
+    const src = (readFileSync('src/render/sitesDeep.ts', 'utf8') as string) + (readFileSync('src/render/deepRocks.ts', 'utf8') as string);
     const asked = new Set<string>();
     for (const m of src.matchAll(/'((?:throne|deep|crystal|falls|bone|boulder|shelf|slab|fin|crag|spire|rock)[-_][a-z0-9_-]+)'/g)) asked.add(m[1]);
     for (let k = 1; k <= 4; k++) for (const v of 'abc') asked.add(`throne-tier-${k}${v}`);
-    expect(asked.size).toBeGreaterThan(12);
+    expect(asked.size).toBeGreaterThan(30);
     for (const name of asked) {
       expect(has(name, 'desk'), `${name} in a desktop kit`).toBe(true);
       expect(has(name, 'phone'), `${name} in a phone kit`).toBe(true);

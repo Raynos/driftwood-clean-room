@@ -66,7 +66,7 @@ def split(rng, a0, a1, r, wmin, wmax, shift=0.0):
 # the next riser. Origin: the arena's centre at the lower tread's height; front = the middle of the arc.
 RARENA, STEP, RISE = 44.0, 6.0, 3.5
 FACE_IN = 2.15   # the wall's face stands this far inside the land's riser line (the land's own slope ends by then)
-LIFT = 0.22      # the paving's top over the land's tread (the land is rough by about that)
+LIFT = 0.38      # the paving's top over the land's tread (the land is rough by about that)
 SECTOR = math.radians(20)
 
 
@@ -91,9 +91,9 @@ def tier(k, variant):
         js = split(rng, a0, a1, rf, 3.4 if lod else 2.4, 5.6 if lod else 4.4, sh[0])
         for b0, b1 in zip(js, js[1:]):
             back = rng.random() < 0.14
-            sector_block(P, rf + (0.16 if back else 0.0) + rng.uniform(0, 0.05), rf + 1.3, b0 + g(rf), b1 - g(rf), z0, zc - 0.02,
-                         mat=rng.choice(TIER_MATS), chamfer_w=0.1, jitter=0.05, chips=rng.choice((1, 2, 2, 3)), chip=0.24,
-                         cracks=1 if rng.random() < 0.3 else 0, hide=('back', 'bottom'), inset=0.22, lean=0.05)
+            sector_block(P, rf + (0.2 if back else 0.0) + rng.uniform(-0.05, 0.12), rf + 1.3, b0 + g(rf), b1 - g(rf), z0, zc - 0.02 - rng.choice((0, 0, 0.05)),
+                         mat=rng.choice(TIER_MATS), chamfer_w=0.1, jitter=0.08, chips=rng.choice((1, 2, 3, 3)), chip=0.32,
+                         cracks=1 if rng.random() < 0.38 else 0, hide=('back', 'bottom'), inset=0.22, lean=rng.uniform(0.02, 0.09))
         # --- the upper course, set back a hand
         js = split(rng, a0, a1, rf, 3.0 if lod else 1.8, 4.6 if lod else 3.4, sh[1])
         gone = rng.randrange(len(js) - 1) if variant == 1 else -1     # one stone has fallen out of this stretch
@@ -107,33 +107,33 @@ def tier(k, variant):
                 sector_block(P, rf + 0.78, rf + 1.3, b0 - g(rf), b1 + g(rf), zc - 0.02, top - cap + 0.02, mat='tier', chamfer_w=0.06, jitter=0.09,
                              chips=0 if lod else 2, chip=0.22, cracks=0, hide=('back', 'bottom', 'top', 'sides'), inset=0.0)
                 continue
-            sector_block(P, rf + 0.1 + rng.uniform(0, 0.06), rf + 1.2, b0 + g(rf), b1 - g(rf), zc + 0.02, top - cap - 0.02,
-                         mat=rng.choice(TIER_MATS), chamfer_w=0.085, jitter=0.045, chips=rng.choice((0, 1, 2)), chip=0.2,
-                         cracks=1 if rng.random() < 0.18 else 0, hide=('back', 'bottom', 'top'), inset=0.18, lean=0.03)
+            sector_block(P, rf + 0.06 + rng.uniform(0, 0.17), rf + 1.2, b0 + g(rf), b1 - g(rf), zc + 0.02, top - cap - 0.02,
+                         mat=rng.choice(TIER_MATS), chamfer_w=0.085, jitter=0.07, chips=rng.choice((1, 1, 2, 3)), chip=0.28,
+                         cracks=1 if rng.random() < 0.28 else 0, hide=('back', 'bottom', 'top'), inset=0.18, lean=0.03)
         # --- capstones: the tread's first row, proud of the wall, its lip lit and worn
         js = split(rng, a0, a1, rf, 3.6 if lod else 2.2, 5.2 if lod else 3.8, sh[2])
         rc = rf + 2.05
         for b0, b1 in zip(js, js[1:]):
-            dz = rng.uniform(-0.03, 0.03)
-            sector_block(P, rf - 0.13 + rng.uniform(-0.03, 0.03), rc, b0 + g(rf), b1 - g(rf), top - cap, top + dz,
-                         mat=rng.choice(('tierc', 'tierc', 'tier')), chamfer_w=0.13, jitter=0.03, chips=rng.choice((1, 2, 3, 4)), chip=0.24,
-                         cracks=0, hide=('bottom',), inset=0.2)
+            dz = rng.uniform(-0.05, 0.04)
+            sector_block(P, rf - 0.13 + rng.uniform(-0.08, 0.05), rc, b0 + g(rf), b1 - g(rf), top - cap, top + dz,
+                         mat=rng.choice(('tierc', 'tierc', 'tier')), chamfer_w=0.13, jitter=0.045, chips=rng.choice((2, 3, 3, 4)), chip=0.3,
+                         cracks=1 if rng.random() < 0.2 else 0, hide=('bottom',), inset=0.2)
         # --- the tread behind: two rows of flagstones to the foot of the next riser
         rows = ((rc + gap, rf + 4.15, sh[3]), (rf + 4.15 + gap, rn + 0.4, sh[4]))
-        for r_in, r_out, s_ in rows:
+        for i_row, (r_in, r_out, s_) in enumerate(rows):
             js = split(rng, a0, a1, r_in, 4.0 if lod else 2.6, 6.0 if lod else 4.4, s_)
             for b0, b1 in zip(js, js[1:]):
                 dz = rng.uniform(-0.035, 0.02)
                 sector_block(P, r_in, r_out, b0 + g(r_in), b1 - g(r_in), top - 0.26, top + dz,
-                             mat=rng.choice(TIER_MATS), chamfer_w=0.07, jitter=0.03, chips=1 if rng.random() < 0.35 else 0, chip=0.18,
+                             mat=rng.choice(TIER_MATS), chamfer_w=0.07 if i_row == 0 and rng.random() < 0.5 else 0.0, jitter=0.03, chips=1 if rng.random() < 0.3 else 0, chip=0.18,
                              hide=('bottom', 'back'), inset=0.0, lod_keep=False)
         # --- moss in the joints and on the lip, a little rubble at the foot
-        for _ in range(3 if lod else 7):
+        for _ in range(4 if lod else 11):
             a = rng.uniform(a0 * 0.92, a1 * 0.92)
-            if rng.random() < 0.55:
+            if rng.random() < 0.35:
                 moss_pad(P, polar(rng.uniform(rf + 0.2, rn - 0.6), a, top + 0.02), rng.uniform(0.35, 0.9))
             else:
-                moss_pad(P, polar(rf + 0.02, a, rng.choice((zc, top - cap)) + rng.uniform(-0.1, 0.05)), rng.uniform(0.25, 0.5), normal=-polar(1, a) + Vector((0, 0, 0.5)), thick=0.1)
+                moss_pad(P, polar(rf + 0.02, a, rng.choice((zc, top - cap, top - cap)) + rng.uniform(-0.1, 0.05)), rng.uniform(0.3, 0.62), normal=-polar(1, a) + Vector((0, 0, 0.5)), thick=0.1)
         if variant != 1:
             for _ in range(1 if lod else 2):
                 rubble(P, polar(rf - rng.uniform(0.4, 1.6), rng.uniform(a0 * 0.8, a1 * 0.8), LIFT if k > 1 else 0.0), rng.uniform(0.22, 0.45), mat=rng.choice(TIER_MATS))
@@ -375,9 +375,9 @@ def shaft(P, h_top, broken=False, mat='tstone'):
     turns = (top_z - 2.2) / 4.6
     if turns > 0.25:
         ph = rng.uniform(0, 2 * PI)
-        spiral(P, r * 0.985, 2.6, top_z - 0.5, turns, 0.4, 0.085, ph)
+        spiral(P, r * 0.985, 2.6, top_z - 0.5, turns, 0.46, 0.17, ph)
         if not P.lod:
-            spiral(P, r * 0.98, 2.6 + 0.62, top_z - 0.5 + 0.62, turns, 0.09, 0.05, ph, mat='gold', curls=False)
+            spiral(P, r * 0.98, 2.6 + 0.62, top_z - 0.5 + 0.62, turns, 0.1, 0.1, ph, mat='gold', curls=False)
     return nd
 
 
@@ -588,7 +588,7 @@ def tiled_roof(P, prof, n=8, lod=0, mats=('ptile', 'ptile_alt', 'ptile_dark', 'p
     bm = bmesh.new()
     lay = bm.faces.layers.int.new('mat')
     pt = lambda r, a, z: Vector((math.cos(a) * r, math.sin(a) * r, z))
-    lip = 0.09
+    lip = 0.17
     for k in range(n):
         a0, a1 = 2 * PI * k / n, 2 * PI * (k + 1) / n
         for j in range(len(prof) - 1):
@@ -692,6 +692,8 @@ def skull(P):
     P.grime = (1.6, 0.22)
     P.atlas = True
     lod = P.lod
+    # (the target's leviathan is long in the snout and low in the crown: the whole head is drawn out a third)
+    P.push(M((0, 0, 0), (0, 0, 0), (0.9, 1.3, 0.92)))
     E = lambda c, r, rot=None: (c, r, rot, 1)
     N = lambda c, r, rot=None: (c, r, rot, -1)
     balls = [
@@ -813,6 +815,7 @@ def skull(P):
     for at, r in (((1.4, -1.6, 7.75), 1.5), ((-2.4, 2.2, 7.3), 1.8), ((0.3, 3.4, 6.7), 1.3), ((-0.4, -6.4, 5.0), 1.1), ((3.9, 3.2, 5.2), 1.2), ((-3.0, -3.0, 6.55), 1.0), ((1.0, -8.6, 4.1), 0.9), ((-4.4, 0.4, 5.0), 1.1)):
         n = (Vector(at) - Vector((0, 0, 3.6))).normalized()
         moss_pad(P, Vector(at) + n * 0.1, r * (0.8 if lod else 1.0), normal=n, thick=0.09)
+    P.pop()
 
 
 def rib(P):
