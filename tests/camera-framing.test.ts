@@ -124,6 +124,26 @@ describe('talk shots', () => {
     expect(shot.look.distanceTo(new THREE.Vector3(0, 0.75, 0.3))).toBeLessThan(0.01);
   });
 
+  it("move off a tent edge that would slice the frame's foreground, though the speaker shows past it", () => {
+    const { r } = rig(402, 874, true);
+    const npc = new THREE.Vector3(0, 0, 0), hero = new THREE.Vector3(0, 0, 2.2);
+    const first = r.speakerShot(npc, hero, true);
+    // a tent wall a metre off the lens, low and to the left of its line to the speaker
+    const fwd = first.look.clone().sub(first.pos).normalize(), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const edge = first.pos.clone().addScaledVector(fwd, 0.9).addScaledVector(left, 0.12);
+    edge.y -= 0.3;
+    const tent = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.4), new THREE.MeshBasicMaterial());
+    tent.position.copy(edge); tent.updateMatrixWorld();
+    r.occluders = [tent];
+    expect(r.sightline(first.pos, new THREE.Vector3(0, 1.5, 0), 0.4)).toBe(true);
+    expect(r.frameClear(first.pos, first.look, first.fov)).toBe(false);
+    const shot = r.speakerShot(npc, hero, true);
+    expect(shot.pos.distanceTo(first.pos)).toBeGreaterThan(1);
+    expect(r.frameClear(shot.pos, shot.look, shot.fov)).toBe(true);
+    // the cut keys on the speaker while the shot holds
+    expect(shot.focus.y).toBeCloseTo(1.0);
+  });
+
   it('boxed in on every side, still sets the lens close in', () => {
     const { r } = rig(402, 874, true);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6, 24, 1, true), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));

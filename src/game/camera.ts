@@ -10,6 +10,9 @@ import { setScreenDoor } from '../render/screenDoor';
 export const SPEAKER_SHOTS: readonly (readonly [number, number])[] = [
   [0.55, 1], [-0.55, 1], [0.95, 1], [-0.95, 1], [0.25, 0.75], [-0.25, 0.75], [0.55, 0.6], [-0.55, 0.6], [1.4, 0.75], [-1.4, 0.75], [0, 0.45], [0.3, 0.35],
 ];
+/** a talk shot wants no occluder this near the lens anywhere in its frame but the top (m) */
+export const NEAR_CLEAR = 1.6;
+const UP = new THREE.Vector3(0, 1, 0);
 /** the composed tilt eases at most this fast (rad/s, §9.5b) */
 const TILT_RATE = 2.5;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -92,7 +95,7 @@ export class CameraRig {
   private t = 0;
   private pivot = new THREE.Vector3(); private first = true;
   /** scripted shot: when set, blends in over `blend` seconds */
-  shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number } | null = null;
+  shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; focus?: THREE.Vector3 } | null = null;
   private shotK = 0;
   private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private eyeP = new THREE.Vector3(); private tpP = new THREE.Vector3();
   readonly forward = new THREE.Vector3();
@@ -238,8 +241,10 @@ export class CameraRig {
       const a = this.aim + (lookPitch - this.aim) * f, ca = Math.cos(a);
       this.lookDir.set(yx * ca, Math.sin(a), yz * ca);
     }
-    // the screen-door cut keys on the hero's chest; none in first person
-    setScreenDoor(tg.pos.x, tg.pos.y + 1.2 + tg.lift, tg.pos.z, 1 - f);
+    // the screen-door cut keys on the hero's chest (none in first person); in a talk shot, on the speaker's
+    const fc = this.shot?.focus;
+    if (fc && this.shotK > 0.2) setScreenDoor(fc.x, fc.y, fc.z, 1);
+    else setScreenDoor(tg.pos.x, tg.pos.y + 1.2 + tg.lift, tg.pos.z, 1 - f);
     this.tmp.copy(cam.position).add(this.lookDir);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.tmp);
@@ -278,9 +283,6 @@ export class CameraRig {
     if (this.world.raycast(a.x, a.y, a.z, d.x, d.y, d.z, L - pad)) return false;
     this.ray.set(a, d); this.ray.near = 0.05; this.ray.far = L - pad;
     for (const m of this.occluders) {
-      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-      const s = m.geometry.boundingSphere;
-      if (s && this.ray.ray.distanceToPoint(s.center) > s.radius) continue;
       if (this.ray.intersectObject(m, false).length) return false;
     }
     return true;
@@ -291,21 +293,44 @@ export class CameraRig {
    * SPEAKER_SHOTS whose lens sees the speaker's face and chest (playtest 1, #8: Pip spoke from behind a
    * tent). If none does, the closest in, which nothing stands in front of.
    */
-  speakerShot(npc: THREE.Vector3, hero: THREE.Vector3, portrait: boolean): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
+  speakerShot(npc: THREE.Vector3, hero: THREE.Vector3, portrait: boolean): { pos: THREE.Vector3; look: THREE.Vector3; fov: number; focus: THREE.Vector3 } {
     const dx = hero.x - npc.x, dz = hero.z - npc.z, d = Math.hypot(dx, dz) || 1;
     const look = new THREE.Vector3(npc.x + (dx / d) * 0.3, npc.y + (portrait ? 0.75 : 1.25), npc.z + (dz / d) * 0.3);
     const face = new THREE.Vector3(npc.x, npc.y + 1.5, npc.z), chest = new THREE.Vector3(npc.x, npc.y + 1.0, npc.z);
-    const base = portrait ? 4.7 : 3.3;
-    let pos: THREE.Vector3 | null = null;
+    const base = portrait ? 4.7 : 3.3, fov = portrait ? 52 : 36;
+    let seen: THREE.Vector3 | null = null, pos: THREE.Vector3 | null = null;
     for (const [da, k] of SPEAKER_SHOTS) {
       const a = Math.atan2(dx, dz) + da, r = base * k;
       const p = new THREE.Vector3(npc.x + Math.sin(a) * r, npc.y + 1.55, npc.z + Math.cos(a) * r);
       const g = this.world.terrain.groundAt(p.x, p.z, p.y + 1);
       if (g > p.y - 0.5) p.y = g + 0.9;
       pos = p;
-      if (this.sightline(p, face, 0.4) && this.sightline(p, chest, 0.4)) return { pos: p, look, fov: portrait ? 52 : 36 };
+      if (!this.sightline(p, face, 0.4) || !this.sightline(p, chest, 0.4)) continue;
+      if (this.frameClear(p, look, fov)) return { pos: p, look, fov, focus: chest };
+      seen ??= p;
     }
-    return { pos: pos!, look, fov: portrait ? 52 : 36 };
+    // nothing clean: one that sees the speaker (the cut, keyed on the speaker, fades what stands near the lens)
+    return { pos: seen ?? pos!, look, fov, focus: chest };
+  }
+
+  /**
+   * No occluder within NEAR_CLEAR m of a lens at `pos` looking at `look`, over the frame's sides and lower
+   * half, where the dialogue panel does not cover it (playtest 1: a tent's edge sliced Pip's foreground).
+   */
+  frameClear(pos: THREE.Vector3, look: THREE.Vector3, fov: number, aspect = this.camera.aspect): boolean {
+    if (!this.occluders.length) return true;
+    const fwd = new THREE.Vector3().subVectors(look, pos).normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, UP).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+    const tv = Math.tan((fov * Math.PI) / 360), th = tv * (aspect || 1);
+    const d = new THREE.Vector3();
+    for (const v of [0.6, 0, -0.5, -0.95]) for (const u of [-0.95, -0.5, 0, 0.5, 0.95]) {
+      d.copy(fwd).addScaledVector(right, u * th).addScaledVector(up, v * tv).normalize();
+      this.ray.set(pos, d); this.ray.near = 0; this.ray.far = NEAR_CLEAR;
+      for (const m of this.occluders) {
+        if (this.ray.intersectObject(m, false).length) return false;
+      }
+    }
+    return true;
   }
 
   /** Convert stick input to a world-space direction on the ground. */
