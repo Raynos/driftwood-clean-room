@@ -97,6 +97,11 @@ open_game() { # $1 = fresh | continue
   local n=0
   until [ "$(abv "document.querySelector('.play')&&document.querySelector('.play').offsetParent?1:0")" = "1" ] || [ $n -gt 120 ]; do sleep 1; n=$((n + 1)); done
   [ $n -gt 120 ] && { say "FAIL: the title never showed its play button"; return 1; }
+  # continuing: the title must hold the run's own save, or its button starts a new game
+  local have; have=$(abv "(localStorage.getItem('driftwood-save-v1')||'').length" | tr -dc '0-9')
+  if [ "$1" = continue ] && [ -s "$SAVE" ] && [ "${have:-0}" -lt 100 ]; then
+    say "FAIL: the run's save did not reach the page; not starting a new game"; return 1
+  fi
   sleep 1
   [ "$1" = fresh ] && shot title
   ab click ".play" >/dev/null 2>&1   # a real click on the title's button
@@ -132,7 +137,14 @@ while :; do
     SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,wedges:__sr.R.wedges,badWhistle:__sr.R.badWhistle})])")
     printf '%s' "$SV" | python3 -c 'import json,sys
 v=json.loads(json.loads(sys.stdin.read()))
-if v[0]: open(sys.argv[1],"w").write(v[0])
+# never step back: a save with fewer main quests done (a fresh game after a failed restore) is not kept
+def done(t):
+    try: return sum(1 for k, q in json.loads(t)["quests"]["quests"].items() if k.startswith("mq") and q["s"] == "done")
+    except Exception: return -1
+try: old = open(sys.argv[1]).read()
+except Exception: old = ""
+if v[0] and done(v[0]) >= done(old): open(sys.argv[1],"w").write(v[0])
+elif v[0]: sys.stderr.write("kept the run's save: the page's has fewer quests done\n")
 open(sys.argv[2],"w").write(v[1])' "$SAVE" "$CARRY" 2>/dev/null && SAVED=$NOW
   fi
   if [ "$ST" = '"none"' ] || [ -z "$ST" ]; then

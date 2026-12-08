@@ -179,6 +179,16 @@ L src/game/life; V src/render; A src/render/models.
 - The bot now walks the ground up from where it is held; the way's
   shore point would better sit at about (145, 42).
 
+### 15. Emberpeak's shore walk ends under a turf brow (C, V)
+
+- Step: mq11_ember, desktop, on 89b00ba (after finding 14's fix). The
+  route still lands the hero at "Emberpeak" and walks it to the landing
+  from (138, 1, 25), a rock shelf in the surf under the cliff's turf
+  rim, beside the jetty. The hero cannot climb from there; 900 s stuck:
+  docs/look/storyrun/desktop/14-stuck.jpg. A Storm Front hit it for
+  about 90 a strike while it stood there (the bot now stops resting when
+  its health drops and goes on).
+
 ### 11. The Pearl Warden outlasts a fair player at L18 (F2)
 
 - Step: mq12_palace, trial from a forged save at L17-18 (quest level 18),
@@ -199,6 +209,26 @@ L src/game/life; V src/render; A src/render/models.
   way (none is given by the story; the anchor is from mq09).
 - Owner F2 (balance). mq13's walk to Lumen, the descent to the Throne and
   setting the shards all went by input.
+
+### 17. Rock slabs close the walk from the Shell Dunes to Lanternroot (C)
+
+- Step: mq08_beacons, phone, after beacon_dunes, on 89b00ba. The way
+  `walk:lanternroot>dunes` is a straight line; at about (-36, -200, 149)
+  the hero walks into a gully between rock slabs that the height map does
+  not have, so a path planned on the ground runs into them. The bot backs
+  out by the open side and marks them, but every plan leads back:
+  docs/look/storyrun/findings/dunes-gully-phone.jpg.
+- The way could carry the turns of a walkable path, as sea lanes do.
+
+### 16. A resume once started a new game (tooling, fixed)
+
+- 00:56: the run's save did not reach the reopened page, so the title's
+  button began a new game, and the 15 s copy-out overwrote the run's
+  save with it. The phone run went back to its own 23:46 save, read
+  from the old browser profile (the one lantern lit since was lost).
+  The driver now refuses to press the title's button unless the page
+  holds the run's save, and never keeps a save with fewer main quests
+  done than the one it has.
 
 ### 10. Browsers go blank about once a minute (tooling, not the game)
 

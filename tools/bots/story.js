@@ -369,6 +369,16 @@
     SR.leg = legName(leg);
     return followLeg(leg, t) && false;
   }
+  /** the heading with the most room at knee and chest height (physics rays: what the height map leaves out) */
+  function openSide() {
+    const ph = P.physics; let best = 0, room = -1;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+      const h1 = ph.raycast(P.pos.x, P.pos.y + 0.4, P.pos.z, dx, 0, dz, 6), h2 = ph.raycast(P.pos.x, P.pos.y + 1.2, P.pos.z, dx, 0, dz, 6);
+      const r = Math.min(h1 ? h1.dist : 6, h2 ? h2.dist : 6); if (r > room) { room = r; best = a; }
+    }
+    return best;
+  }
   function nextLeg() { R.i++; R.pi = 1; R.wait = 0; R.rode = false; R.legFoot = null; R.legMark = null; }
   function followLeg(leg, t) {
     const path = leg.path, end = path[path.length - 1];
@@ -411,12 +421,17 @@
     if (Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 2.2 && Math.abs(P.pos.y - end.y) < 3) { R.legFoot = null; nextLeg(); return; }
     // ashore from a swim but held under a bank too steep to climb for 6 s: walk the ground up to the
     // leg's end on slopes a hero can climb (the line's own way out of the water is a wall here)
-    if (leg.kind === 'swim' && P.mode !== 'swim') {
+    // (and a walk whose straight line crosses ground the feet can't: a dip or gorge on the Deep floor)
+    if ((leg.kind === 'swim' || leg.kind === 'walk') && P.mode !== 'swim') {
       const M = R.legMark; if (!M || Math.hypot(P.pos.x - M.x, P.pos.z - M.z) > 2) R.legMark = { x: P.pos.x, z: P.pos.z, t: g.time };
-      else if (g.time - M.t > 6 && !R.legFoot) { const fp = footPath(end, false, 1); if (fp) { R.legFoot = { path: fp, pi: 1, until: g.time + 40 }; say(`held under the bank short of ${leg.to.name}: footpath up, ${fp.length} steps`); } R.legMark = null; }
+      else if (g.time - M.t > 6 && !R.legFoot) { const fp = footPath(end, false, 1); if (fp) { R.legFoot = { path: fp, pi: 1, until: g.time + 60 }; say(`no headway on ${legName(leg)}: footpath to its end, ${fp.length} steps`); } R.legMark = null; }
     }
     const LF = R.legFoot;
+    if (R.escape && g.time < R.escape.until) { SR.state = 'out of a hollow the height map does not show'; steer(R.escape.x, R.escape.z, { r: 0.4 }); return; }
     if (LF && g.time < LF.until) {
+      // held by something the height map doesn't know (a prop, a shell, a rock ring): out by the most open side, then plan again
+      if (!LF.mark || Math.hypot(P.pos.x - LF.mark.x, P.pos.z - LF.mark.z) > 1.5) LF.mark = { x: P.pos.x, z: P.pos.z, t: g.time };
+      else if (g.time - LF.mark.t > 4) { const wb = LF.path[LF.pi]; if (wb) { R.footBlock.push({ x: wb.x, z: wb.z }); if (R.footBlock.length > 40) R.footBlock.shift(); } const o = openSide(); R.escape = { x: P.pos.x + Math.sin(o) * 6, z: P.pos.z + Math.cos(o) * 6, until: g.time + 3 }; R.legFoot = null; say(`held on the footpath at ${Math.round(P.pos.x)},${Math.round(P.pos.z)}: out by the open side`); return; }
       while (LF.pi < LF.path.length - 1 && Math.hypot(LF.path[LF.pi].x - P.pos.x, LF.path[LF.pi].z - P.pos.z) < 1.5) LF.pi++;
       const w = LF.path[LF.pi]; SR.state = `up the bank to ${leg.to.name}`; steer(w.x, w.z, { r: 0.4, careful: true }); return;
     }
@@ -742,7 +757,10 @@
   /** before a boss: get the health back up (out-of-fight mending, a coconut if it is low), as a player would */
   function rest() {
     const s0 = pr.sheet;
-    if (s0.hp >= s0.maxHp * 0.9 || g.combat.inCombat || S.sailing && P.mode === 'sail' && false) { R.resting = false; return false; }
+    if (s0.hp >= s0.maxHp * 0.9 || g.combat.inCombat || g.time < (R.restBad || 0)) { R.resting = false; R.restHp = null; return false; }
+    // losing health while standing still (heat on Emberpeak's shore, a hazard): no resting here, go on
+    if (R.restHp != null && s0.hp < R.restHp - 1) { R.restBad = g.time + 60; R.resting = false; R.restHp = null; say(`losing health while resting (${Math.round(s0.hp)}): going on instead`); return false; }
+    R.restHp = R.restHp == null ? s0.hp : Math.max(R.restHp, s0.hp);
     if (!R.resting) { R.resting = true; say(`resting before the fight (${Math.round(s0.hp)}/${Math.round(s0.maxHp)})`); }
     if (s0.hp < s0.maxHp * 0.5 && pr.count('coconut') > 0 && potT <= 0) { IN.tap('potion'); potT = 3; }
     IN.stick(0, 0); SR.state = 'resting'; return true;
