@@ -62,7 +62,11 @@ export class Ring {
   }
 }
 
-const EMBER_BURN: HazardDef = { hk: 'burn', kind: 'fire', r: 1.2, life: 3, dmg: 0.25, tick: 0.5 };
+/** An ash hawk's strafe leaves a line of these: step out of the line and they are only a wall for a moment.
+ *  (A carpet that lasted and stung like a blow killed a player who rolled every strafe: balance pass.) */
+const EMBER_BURN: HazardDef = { hk: 'burn', kind: 'fire', r: 1.2, life: 2.2, dmg: 0.16, tick: 0.5 };
+/** a falling ember that lands on the hero: a spark, not a blow */
+const EMBER_HIT = 0.2;
 const tmp = new Vector3();
 const tmp2 = new Vector3();
 const chest = new Vector3();
@@ -143,7 +147,7 @@ export class ProjectileSystem {
     p.vel.set(e.vel.x * 0.3, -1, e.vel.z * 0.3);
     p.owner = e.id;
     const base = this.c.baseDamage(e);
-    p.dmg = base * 0.5;
+    p.dmg = base * EMBER_HIT;
     p.dkind = 'fire';
     p.gravity = 14;
     p.life = 4;
@@ -169,6 +173,13 @@ export class ProjectileSystem {
     this.rings.push(r);
     this.c.emit('aoe', { pos: r.pos.clone(), r: r1, kind, source: 'enemy' });
     return r;
+  }
+
+  /** A boss's defeat: its shots and waves stop, its lasting hazards die down over `secs` (not all at once). */
+  fadeOwner(owner: number, secs: number): void {
+    for (const h of this.hazards) if (h.owner === owner) h.remaining = Math.min(h.remaining, secs);
+    for (const r of this.rings) if (r.owner === owner) r.r = r.r1 + 1;
+    for (const p of this.list) if (!p.fromPlayer && p.owner === owner) p.alive = false;
   }
 
   clearOwner(owner: number): void {

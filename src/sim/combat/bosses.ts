@@ -7,12 +7,14 @@
 //
 // ---- vars / parts published for the views (all numbers; absent = 0) ----------------------------------
 // every enemy:   vars.wind      0..1 windup progress of the current attack (0 when not winding up)
+// a boss's add:  vars.rout      1 once its boss is down: it runs from the hero, then fades (vars.fade 0..1)
 //                vars.echo      1 for a level-20 echo (sq_rematch rematch version; name "Echo of ...")
 //                vars.burn      1 while burning (charm burnOnHit; ticks arrive as 'hit' events of kind 'fire')
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
 //                vars.tuck      1 during the 4 s bell tuck at 50%, and while the hero perches out of reach (takes 80% less damage)
 // captainScuttle vars.whistle   1 once he has whistled up his corsairs
 // admiralMaw:    vars.enrage    1 in phase 2 (faster windups, 1.3x speed)
+//                vars.muster    1 once he has called his two marines (phase 1)
 // pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
 //                vars.orbit     angle (rad) of its lap around the chamber centre
 // oldHunger:     pos            belly point of the body (capsule radius 5, height 9 above pos)
@@ -46,6 +48,8 @@ export const BOSS_INTRO = 2.0;
 /** Rustjaw cracked out of his tuck by a heavy: seconds dazed and the damage he takes meanwhile */
 export const RUSTJAW_DAZE = 2.4;
 export const RUSTJAW_DAZED_TAKEN = 1.5;
+/** seconds the arena's hazards take to die down after the boss falls */
+export const DEFEAT_FADE = 2.5;
 // the arena hazards each phase leaves (long-lived; cleared on a wipe or the kill)
 const BILGE: HazardDef = { hk: 'acid', kind: 'poison', r: 2.4, life: 120, dmg: 0.25, tick: 0.5 };
 const POWDER_FIRE: HazardDef = { hk: 'burn', kind: 'fire', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
@@ -268,8 +272,20 @@ export abstract class BossBase implements BossScript {
     void was;
     this.c.emit('boss:end', { defId: e.defId, won: true });
     this.c.emit('sfx', { name: 'boss_down', pos: e.pos.clone() });
-    this.clearAdds();
-    this.c.proj.clearOwner(e.id);
+    // the defeat beat: the adds break and run, the arena's fires, pools and spouts die down over a few seconds
+    this.routAdds();
+    this.c.proj.fadeOwner(e.id, DEFEAT_FADE);
+  }
+
+  /** The boss is down: every add still standing stops fighting, runs from the hero and fades (ai.ts 'rout'). */
+  routAdds(): void {
+    for (const a of this.adds) {
+      if (!a.alive || a.removed) continue;
+      cancelAttack(this.c, a);
+      a.aggro = false; a.targetable = false; a.invuln = true;
+      a.ai = 'special'; a.sp = 'rout'; a.spT = 0; a.vars.rout = 1;
+    }
+    this.adds.length = 0;
   }
 
   /** distance used for attack ranges */
@@ -332,8 +348,15 @@ class Rustjaw extends BossBase {
   perchT = 0;
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
     super(c, x, y, z, 15, 11);
-    const claw = A(e, 'clawSweep'), bell = A(e, 'bellSlam'), spin = A(e, 'shellSpin');
-    this.lists = [[claw, bell, spin], [claw, bell, spin].map((a) => hasten(a, 0.9)), [claw, bell, spin].map((a) => hasten(a, 0.8, 0.7))];
+    const claw = A(e, 'clawSweep'), bell = A(e, 'bellSlam'), spin = A(e, 'shellSpin'), bar = A(e, 'barnacles'), haul = A(e, 'haul');
+    this.lists = [[claw, bell, spin], [claw, bell, spin, bar].map((a) => hasten(a, 0.9)), [claw, bell, spin, bar, haul].map((a) => hasten(a, 0.8, 0.7))];
+  }
+
+  /** the last third: bilge crabs crawl out of the hold's floor to join him */
+  onPhase(e: Enemy, phase: number): void {
+    if (phase !== 2) return;
+    const P = this.c.ctx.player, away = yawOf(this.ax - P.pos.x, this.az - P.pos.z);
+    for (const s of [-1, 1]) this.spawnAdd(e, 'sandCrab', this.ax + Math.sin(away + s * 0.9) * 6, this.az + Math.cos(away + s * 0.9) * 6, 5);
   }
 
   flooded(): boolean { return this.c.ctx.world.sea.level > this.ay - 0.15; }
@@ -419,8 +442,8 @@ class Scuttle extends BossBase {
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
     super(c, x, y, z, 16, 12);
     const fl = A(e, 'sabreFlurry'), pi = A(e, 'pistolShot'), keg = A(e, 'powderKeg'), lu = A(e, 'lunge');
-    const pi2 = { ...hasten(pi, 0.85), pulses: 2, active: 0.45 };
-    this.lists = [[fl, pi, lu], [fl, pi, lu, keg], [hasten(fl, 0.85), pi2, hasten(lu, 0.85), hasten(keg, 0.85)]];
+    const pi2 = { ...hasten(pi, 0.85), pulses: 2, active: 0.45 }, gr = A(e, 'grapeshot');
+    this.lists = [[fl, pi, lu], [fl, pi, lu, keg], [hasten(fl, 0.85), pi2, hasten(lu, 0.85), hasten(keg, 0.85), gr]];
   }
 
   special(e: Enemy, _dt: number): boolean {
@@ -453,11 +476,19 @@ class Admiral extends BossBase {
     super(c, x, y, z, 26, 13);
     const th = A(e, 'tridentThrust'), sw = A(e, 'tridentSweep'), ri = A(e, 'tidalRing'), sp = A(e, 'waterspouts'), li = A(e, 'lightning');
     const p1 = [th, sw, ri, sp, li];
-    this.lists = [[th, sw, ri, sp], p1, p1.map((a) => hasten(a, 0.8, 0.6))];
+    this.lists = [[th, sw, ri, sp], p1, [...p1.map((a) => hasten(a, 0.8, 0.6)), A(e, 'maelstrom')]];
   }
 
   onPhase(e: Enemy, phase: number): void {
+    if (phase === 1) { cancelAttack(this.c, e); beginAttack(this.c, e, A(e, 'muster')); }
     if (phase === 2) { e.speedMul = 1.3; e.vars.enrage = 1; }
+  }
+
+  /** two Maelstrom Marines from the gate behind him, a level under his */
+  onSummon(e: Enemy): void {
+    e.vars.muster = 1;
+    const sx = Math.cos(e.yaw), sz = -Math.sin(e.yaw);
+    for (const s of [-1, 1]) this.spawnAdd(e, 'keepMarine', e.pos.x + sx * 4 * s, e.pos.z + sz * 4 * s, 14);
   }
 
   /** the sea comes into the arena: spouts rise at the rim each phase and stand there for the rest of the fight */
@@ -488,8 +519,8 @@ class Warden extends BossBase {
     super(c, x, y, z, 24, 18);
     this.vert = 26;
     const ch = A(e, 'chargeThrough'), tl = A(e, 'tailSweep'), sp = A(e, 'pearlSparks');
-    const sp6 = { ...hasten(sp, 0.8), count: 6 };
-    this.lists = [[ch, tl, sp], [ch, tl, sp], [hasten(ch, 0.8), hasten(tl, 0.8), sp6]];
+    const sp6 = { ...hasten(sp, 0.8), count: 6 }, un = A(e, 'undertow');
+    this.lists = [[ch, tl, sp], [ch, tl, sp, un], [hasten(ch, 0.8), hasten(tl, 0.8), sp6, un, A(e, 'pearlNova')]];
   }
 
   init(e: Enemy): void {

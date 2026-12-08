@@ -318,6 +318,9 @@ function ret(c: Combat, e: Enemy, dt: number): void {
 }
 
 /** 0 = normal movement, 1 = moved itself, 2 = normal movement and face the player */
+/** seconds a boss's add runs from the hero once its boss is down, before it fades */
+export const ROUT_T = 2.2;
+
 function special(c: Combat, e: Enemy, dt: number): number {
   const P = c.ctx.player, w = c.ctx.world, d = e.def;
   e.spT += dt;
@@ -376,6 +379,13 @@ function special(c: Combat, e: Enemy, dt: number): number {
       e.dv.set(0, 0, 0);
       if (e.spT >= 1.0) { e.vars.taunt = 0; e.sp = ''; e.ai = 'chase'; e.aiT = 0; }
       return 2;
+    case 'rout': {
+      // its boss is down: it breaks and runs from the hero, then is gone (bosses.ts onDeath)
+      const P = c.ctx.player, dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, l = Math.hypot(dx, dz) || 1, sp = e.def.run || e.def.walk || 2;
+      e.dv.set((dx / l) * sp, 0, (dz / l) * sp);
+      if (e.spT >= ROUT_T) { e.sp = 'fade'; e.spT = 0; }
+      return 0;
+    }
     case 'fade':
       e.dv.set(0, 0, 0); e.targetable = false;
       e.vars.fade = Math.min(1, e.spT / 1.5);
@@ -431,6 +441,11 @@ function stepReel(c: Combat, e: Enemy, dt: number): void {
 /** Water and tide: stranded swimmers flop, flooded walkers hide, night ghosts fade at dawn. */
 function habitat(c: Combat, e: Enemy): void {
   const w = c.ctx.world;
+  // a routed add that runs off the deck or into the surf just goes (it doesn't hide and wait there)
+  if (e.vars.rout) {
+    if (e.sp === 'rout' && !e.swimmer && !e.flyer && w.sea.level - e.pos.y > 0.6) { e.sp = 'fade'; e.spT = 0; }
+    return;
+  }
   if (e.swimmer) {
     // (in the air on purpose: a breach and the hop back)
     if (e.sp === 'hopback' || (e.ai === 'attack' && e.cur?.breach) || (e.sp === 'flop' && e.vars.breach)) return;

@@ -108,6 +108,10 @@ export interface EAtk extends AttackDef {
   wallStun?: number;
   /** leap: a fish leaving the water at a hero ashore; it flops where it lands, then hops back */
   breach?: boolean;
+  /** unflinching: once committed, only knock >= poise * this interrupts it (default COMMIT_POISE). A foe's
+   *  signature move that the light string and its finisher can't swing through: roll it, or break it with
+   *  the anchor's uppercut */
+  unflinching?: number;
 }
 
 export type Style = 'melee' | 'orbit' | 'kite' | 'rooted' | 'drift' | 'flyer' | 'ambush' | 'boss';

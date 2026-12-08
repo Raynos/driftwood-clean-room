@@ -9,6 +9,16 @@ import { PERFECT_SLOW, isPerfect } from './feel';
 import { CombatMarks, type MarkFoe } from '../../render/fx/combatMarks';
 import { KIT, WEAPON_FEEL } from './kit';
 import { MeadowAmbush } from './ambush';
+
+/** real seconds the world runs slow as a boss falls (after the last blow's hit-stop) */
+export const DEFEAT_SLOW = 1.2;
+/** what each boss's fall means, said once as it falls (Old Hunger's ending is its own scene) */
+export const DEFEAT_LINE: Partial<Record<string, string>> = {
+  rustjaw: "Rustjaw's bell cracks, and the Marigold goes quiet",
+  captainScuttle: "Scuttle drops his sabre; the Gull's crew run for the boats",
+  admiralMaw: 'The Admiral falls, and the storm over the Keep breaks',
+  pearlWarden: 'The pearl dims; the hall of the Drowned Kings is still',
+};
 import type { MeleeId } from '../../data/items';
 
 /** seconds between two tips */
@@ -153,8 +163,18 @@ export class CombatMoments {
       g.cam.shake(0.3);
     });
     bus.on('enemy:death', (d) => {
-      // the boss's last blow holds the world for a long beat before the slow fall
-      if (d.boss) { g.hitStop = Math.max(g.hitStop, 0.26); g.cam.kick(-6); }
+      if (!d.boss) return;
+      // the defeat beat: the last blow holds the world, then it falls slow (the sim routs its adds and lets the
+      // arena's hazards die down: bosses.ts onDeath); a ring of light and dust, and a line for what it meant
+      g.hitStop = Math.max(g.hitStop, 0.26); g.cam.kick(-6);
+      this.slowT = Math.max(this.slowT, DEFEAT_SLOW);
+      const p = d.pos;
+      g.vfx.p(PT.ring, p.x, p.y + 0.2, p.z, 0, 0, 0, 1.2, 0xfff4d0, 0.6, 12);
+      g.vfx.dust(p.x, p.y, p.z, 28, 0.9);
+      g.vfx.burst({ x: p.x, y: p.y + 1.2, z: p.z }, { type: PT.streak, n: 24, color: 0xfff0b0, color2: 0xffffff, speed: [5, 11], up: 5, life: [0.5, 1.0], size: [0.1, 0.2], sizeEnd: 0.01, drag: 2 });
+      g.cam.shake(0.6);
+      const line = DEFEAT_LINE[d.defId];
+      if (line) g.bus.emit('toast', { text: line, kind: 'good' });
     });
   }
 

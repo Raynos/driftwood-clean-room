@@ -291,7 +291,8 @@ export class Combat implements CombatApi, CombatExtras {
       const dist = e.grounded ? Math.hypot(P.x - e.pos.x, P.z - e.pos.z) : e.pos.distanceTo(vChest);
       const reach = a.proj ? a.proj.range + 2 : a.range + e.radius + REACH_IN + 2.5;
       if (dist > reach && !a.atTarget) continue;
-      const l = landsIn(a, e.atkT, dist);
+      // (a swift or frenzied body dashes faster than its def: the clock runs on the distance it covers)
+      const l = landsIn(a, e.atkT, a.fx === 'dash' && e.speedMul > 1 ? 1 + Math.max(0, dist - 1) / e.speedMul : dist);
       if (l !== null && l <= EDGE_LEAD) add(e.id, e.pos.x, e.pos.y + e.height * 0.5, e.pos.z, l, e.boss || e.elite);
     }
     for (const p of this.proj.list) {
@@ -691,7 +692,7 @@ export class Combat implements CombatApi, CombatExtras {
       return;
     }
     const committed = e.ai === 'windup' || e.ai === 'attack';
-    const poise = committed ? d.poise * COMMIT_POISE : d.poise;
+    const poise = committed ? d.poise * (e.cur?.unflinching ?? COMMIT_POISE) : d.poise;
     // (a heavy that flips a crab ignores the stagger immunity: light, light, heavy is the answer to a crab)
     if (knock >= poise && (e.stagImmune <= 0 || (flips(e, knock) && !e.vars.flip)) && (e.ai !== 'stagger' || (flips(e, knock) && !e.vars.flip)) && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
       cancelAttack(this, e);

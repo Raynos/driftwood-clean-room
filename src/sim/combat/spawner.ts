@@ -25,6 +25,10 @@ export const ACTIVATE_R = 75;
 export const DESPAWN_R = 110;
 export const MAX_LIVE = 32;
 export const RESPAWN_CLEAR = 30;
+/** From band 7 on, a wild foe now and then comes as an elite wearing an affix (Swift, Molten, Warded, Frenzied:
+ *  affix.ts), so the affixes are met in the world and not only in a quest's script. */
+export const ELITE_BAND = 7;
+export const ELITE_CHANCE = 0.08;
 /** [place, enemy, minimum slots]: quest targets that must be on hand (mq01, mq03) */
 const QUEST_MIN: readonly [string, string, number][] = [['driftwood', 'sandCrab', 6], ['lighthouse', 'bilgeDeckhand', 4], ['lighthouse', 'barnacleBruiser', 3]];
 
@@ -329,8 +333,9 @@ export class Spawner {
     const normal = s.kind === 'normal';
     const level = normal ? s.band[0] + Math.floor(c.rand() * (s.band[1] - s.band[0] + 1)) : undefined;
     const rare = normal && c.rand() < RARE_CHANCE * (1 + Math.max(0, c.mods().rareBonus ?? 0));
+    const elite = normal && !rare && s.band[0] >= ELITE_BAND && c.rand() < ELITE_CHANCE;
     const echo = !normal && c.echoAwake(s.defId);
-    const e = c.spawnInternal(s.defId, s.x, s.y, s.z, echo ? { echo, tag: `echo:${s.defId}` } : { level, rare });
+    const e = c.spawnInternal(s.defId, s.x, s.y, s.z, echo ? { echo, tag: `echo:${s.defId}` } : { level, rare, elite });
     e.slot = s;
     e.yaw = c.rand() * Math.PI * 2;
     this.state[i].enemy = e;

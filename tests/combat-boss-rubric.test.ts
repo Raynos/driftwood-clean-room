@@ -1,0 +1,90 @@
+// The boss rubric (docs/REMASTER-PLAN.md, Combat: Bosses): phases with a new move and an arena change at each,
+// a mechanic to answer (adds, a weak point), an entrance, and a defeat beat; never a health drain.
+// Bosun Rustjaw, Captain Scuttle, Dread Admiral Maw and the Pearl Warden, driven through their phases by hand.
+
+import { describe, expect, it } from 'vitest';
+import type { EnemyId } from '../src/data/roster';
+import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
+import type { Enemy } from '../src/sim/combat/enemy';
+import { BOSS_INTRO, DEFEAT_FADE, type BossBase } from '../src/sim/combat/bosses';
+import { ROUT_T } from '../src/sim/combat/ai';
+
+interface Lair { id: EnemyId; level: number; x: number; y: (s: Sim) => number; z: number; swim?: boolean; tide?: boolean; opts?: object }
+const LAIRS: Lair[] = [
+  { id: 'rustjaw', level: 6, x: -172, y: () => -2.6, z: 52, tide: true },
+  { id: 'captainScuttle', level: 12, x: -70, y: () => 2.4, z: 103, opts: { tag: 'ship', aggro: true } },
+  { id: 'admiralMaw', level: 15, x: 140, y: () => -120, z: -145 },
+  { id: 'pearlWarden', level: 18, x: 165, y: (s) => s.world.terrain.lowerAt(165, 165) + 6, z: 165, swim: true },
+];
+
+function start(l: Lair): { s: Sim; e: Enemy } {
+  const s = makeSim({ level: l.level, seed: 3 });
+  calmWorld(s.world);
+  s.combat.naturalSpawns = false;
+  const y = l.y(s);
+  if (l.swim) { s.player.mode = 'swim'; s.player.submerged = true; }
+  s.player.pos.set(l.x, y, l.z + 6);
+  const e = s.combat.spawn(l.id, l.x, y, l.z, l.opts) as Enemy;
+  s.step(0.2);
+  if (l.tide) { lowTide(s.world); s.step(0.3); }
+  return { s, e };
+}
+
+/** a hero who keeps 4-7 m from the boss (rolling clear, closing in) while it fights for `secs`; takes no harm */
+function fightFor(s: Sim, e: Enemy, secs: number, l: Lair): void {
+  let k = 0;
+  s.step(secs, 1 / 30, () => {
+    const dx = s.player.pos.x - e.pos.x, dz = s.player.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
+    const want = 4 + 3 * (0.5 + 0.5 * Math.sin((k++ / 30) * 0.9));
+    if (Math.abs(d - want) > 1) s.player.pos.set(e.pos.x + (dx / d) * want, l.swim ? e.pos.y : s.player.pos.y, e.pos.z + (dz / d) * want);
+  });
+}
+
+describe('boss rubric', () => {
+  for (const l of LAIRS) {
+    it(`${l.id}: an entrance, a new move and an arena change each phase, a mechanic to answer, a defeat beat`, () => {
+      const { s, e } = start(l);
+      const script = e.script as BossBase;
+      // the entrance
+      expect(s.events('boss:start').length, 'engaged').toBe(1);
+      expect(s.log.some((q) => q.name === 'boss:start'), 'boss:start').toBe(true);
+      s.step(BOSS_INTRO + 0.2);
+      // a new move in each phase's list
+      const ids = script.lists.map((list) => new Set(list.map((a) => a.id)));
+      for (let p = 1; p < ids.length; p++) {
+        const fresh = [...ids[p]].filter((id) => !ids[p - 1].has(id));
+        expect(fresh.length, `${l.id} phase ${p} brings a new move`).toBeGreaterThan(0);
+      }
+      // each phase: the arena changes (lasting hazards of its own), and it fights with the phase's moves
+      const seen = new Set<string>();
+      s.bus.on('enemy:telegraph', (t) => { if (t.id === e.id) seen.add(t.attackId); });
+      let hazards = 0;
+      for (const p of [1, 2]) {
+        e.hp = Math.floor(e.maxHp * script.thresholds[p - 1]) - 1;
+        fightFor(s, e, 0.5, l);
+        expect(e.phase, `${l.id} phase`).toBe(p);
+        const now = s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 20).length;
+        expect(now, `${l.id} phase ${p}: the arena changes`).toBeGreaterThan(hazards);
+        hazards = now;
+        fightFor(s, e, 25, l);
+        if (l.id === 'rustjaw' && p === 1) { e.hp = Math.floor(e.maxHp * 0.45); fightFor(s, e, 6, l); }
+      }
+      const fresh2 = [...ids[2]].filter((id) => !ids[1].has(id));
+      expect(fresh2.some((id) => seen.has(id)), `${l.id}: the last phase's new move is used (${[...seen].join(', ')})`).toBe(true);
+      // a mechanic to answer: adds that fight for it, or a weak point
+      const adds = s.combat.enemies.filter((q) => q !== e && (q as Enemy).tag === (e.tag ?? `boss:${e.id}`) && q.alive);
+      const weak = e.parts.some((p) => p.weak);
+      expect(adds.length > 0 || weak, `${l.id}: adds or a weak point`).toBe(true);
+      // the defeat beat: its adds break and run, then fade; its arena dies down over DEFEAT_FADE s
+      s.combat.kill(e);
+      expect(s.events('boss:end').at(-1)).toEqual({ defId: l.id, won: true });
+      for (const a of adds) { expect(a.removed, 'the add is not popped').toBe(false); expect(a.vars.rout).toBe(1); expect(a.targetable).toBe(false); }
+      const left = s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 0);
+      expect(left.length, `${l.id}: the hazards linger a moment`).toBeGreaterThan(0);
+      expect(Math.max(...left.map((h) => h.remaining))).toBeLessThanOrEqual(DEFEAT_FADE);
+      s.step(ROUT_T + 2.5);
+      for (const a of adds) expect(a.removed, `the add has gone (${a.defId} ${a.ai} ${a.sp} ${a.spT.toFixed(1)})`).toBe(true);
+      expect(s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 0).length).toBe(0);
+    });
+  }
+});

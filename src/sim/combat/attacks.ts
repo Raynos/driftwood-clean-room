@@ -271,8 +271,10 @@ function openActive(c: Combat, e: Enemy, a: EAtk): void {
     case 'ring': {
       const sh = a.shape as { kind: 'ring'; r0: number; r1: number };
       const ring = c.proj.addRing(e.aim.x, e.aim.y, e.aim.z, sh.r0, sh.r1, a.active, c.baseDamage(e) * a.dmg, a.kind, a.knock ?? 4, e.id);
-      // one slam, one hit: a hero caught under the slam itself is not struck again by its wave
+      // one slam, one hit: a hero caught under the slam itself is not struck again by its wave, and one answer:
+      // a hero mid-roll as it lands has read the slam (the wave doesn't catch them as the i-frames run out)
       if (a.inner && strikeAt(c, e, a, e.aim.x, e.aim.y, e.aim.z, 0, 0, a.innerDmg ?? a.dmg, { kind: 'circle', r: a.inner })) ring.hit = true;
+      if (c.ctx.player.invulnerable) ring.hit = true;
       break;
     }
     case 'buff':
