@@ -8,6 +8,7 @@ import { Scatter } from './scatter';
 import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
+import { loadTiles } from './tiles';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
@@ -63,6 +64,7 @@ export class Gfx {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the post chain encodes sRGB itself
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.info.autoReset = false;
+    loadTiles(this.renderer); // painted surface tiles (tiles.ts): bound when they land
     this.post = new Post(this.renderer, 4, 4, this.tier.msaa, this.tier.fxaa || this.tier.msaa === 0);
     this.countPasses();
     this.sky = new Sky(this.tier.shadow);

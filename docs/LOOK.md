@@ -319,6 +319,29 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | hull keeps one finger slab  | heel, cuff roll; shorts cuff |
 
 
+Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
+(`src/render/tiles.ts`, the `TILES` chunk in `toon.ts`, `tools/tex`):
+
+| §     | API                         | Starting values              |
+|-------|-----------------------------|------------------------------|
+| 4.12  | `DataArrayTexture` -> one   | 17 tiles, 512 (phone 256),   |
+| 5.9   | KTX2 UASTC array, mipped;   | stored over its mean, 0.5 =  |
+|       | triplanar by world position | x1; weights n^4, taps under  |
+|       | (phone: the one face it     | .03 skipped; side faces keep |
+|       | looks along, one fetch)     | the painting's up as up      |
+| 4.4   | terrain picks one tile a    | turf g-max(r,b) > .08, meadow|
+|       | pixel from vertex colour,   | where noise > .6; path lum < |
+|       | rock weight and height      | .36; paving r-b < .48r; wet  |
+|       |                             | sand under sea +.9 +-.8 m;   |
+|       |                             | cliff under n.y .55          |
+| 5.9   | site tile from kit colour   | grey s < .16 (paving up,     |
+|       | and facing (`aTile`, layer  | rock side); wood 18-50 deg;  |
+|       | + 1, 0 = none)              | straw slope s .55-.72;       |
+|       |                             | roof slope s > .3            |
+| 4.3   | paint fades by distance,    | 28-42 m phone (bias +.6),    |
+|       | tinted by vertex colour     | 55-90 m desktop; spans 0.7-7 |
+|       |                             | m; strength .6-.9            |
+
 ## Faults named three times (law 2)
 
 None yet.

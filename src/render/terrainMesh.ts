@@ -175,7 +175,7 @@ const CHUNK = 40; // cells per chunk side
 
 export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT } : { rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain' } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -470,10 +470,12 @@ const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock;`;
 const GROUND_VERT = /* glsl */ `vRock = aRock;`;
 const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;`;
 const GROUND_PAINT = /* glsl */ `
+  float gpRockW = 0.0; // the stone's share, read by the painted tiles (toon.ts TILES)
   {
     vec2 gpN = texture2D(uNoiseTex, vWPos.xz * 0.021 + vWPos.y * 0.013).rg;
     float gpF = texture2D(uNoiseTex, vWPos.xz * 0.11 + vWPos.y * 0.07).r;
     float gpRock = smoothstep(0.47, 0.53, vRock.a + (gpN.r - 0.5) * 0.5 + (gpF - 0.5) * 0.3);
+    gpRockW = gpRock;
     // stone in blocks and beds (bible §4.2): cells of the world, wider than tall and bent by the noise, each
     // with its own tilt to the sun, so a face reads as chiselled planes in three values with dark joints
     vec3 gpNw = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);

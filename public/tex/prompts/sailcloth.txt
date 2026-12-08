@@ -1,0 +1,11 @@
+Use your image generation tool to paint a square 1024x1024 seamless texture tile for a video game and save it as sailcloth.png in the current directory.
+
+Subject: Heavy canvas sailcloth seen straight on: a visible coarse plain weave, pale off-white, crossed by stitched seams every quarter of the image in both directions, with soft gentle sag shading between seams. Even, pale.
+
+Style: a hand-painted anime cel game texture, as in the 3D Zelda and Fire Emblem games and a Ghibli background painting: clean simple shapes with crisp edges, each raised form carrying a thin painted light edge along its rim and a soft flat shade in its creases, soft gentle colour gradients inside each shape, two or three values per material, bright and saturated but natural colour with small hue shifts. No photographic detail, no photo noise, no grit, no realism, no fine speckle.
+
+View: perfectly flat and straight on (orthographic), evenly lit from straight in front, with no light direction baked in, no cast shadows, no perspective, no vignette, no border or frame, no text, no logo, no watermark. The surface fills the whole image edge to edge.
+
+It must tile seamlessly in both directions: whatever touches the left edge continues exactly on the right edge, and whatever touches the top edge continues exactly on the bottom edge. Keep brightness and colour even across the whole image, with no large light or dark patches and no single eye-catching feature, so the repeat is not obvious when it is laid side by side many times.
+
+After saving, reply with one line stating the file path and its size in pixels. If you have no image generation tool available, say so plainly and do not draw the image with code.

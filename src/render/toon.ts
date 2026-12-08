@@ -8,6 +8,7 @@ import { CEIL, TRENCH } from '../world/layout';
 import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE } from './look';
 import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
+import { TILES_ON, TILE_U, TILES_PARS, TILES_FRAG, TILES_VERT, TILES_VERT_PARS } from './tiles';
 
 /** Uniforms shared by every material. Mutate `.value`; never replace the objects. */
 export const U = {
@@ -219,7 +220,24 @@ export interface ToonOpts {
   uniforms?: Record<string, THREE.IUniform>;
   /** cut a dithered window where it stands between the lens and the hero (render/screenDoor.ts, bible §9.4) */
   screenDoor?: boolean;
+  /** painted surface tiles (TILES below, render/tiles.ts): 'terrain' picks its own per pixel, 'site' reads `aTile` */
+  tiles?: 'terrain' | 'site';
 }
+
+// ---- TILES (lane T, plan Phase 4c): painted surface tiles in one array, triplanar by world position, tinted by
+// the vertex colour, fading out by 40 m (render/tiles.ts holds the GLSL and the array). Every splice is empty
+// unless the material asks for tiles under the new look (and not `?tiles=0`).
+const TILES = (t: ToonOpts['tiles']) => {
+  const on = TILES_ON && !!t, site = t === 'site';
+  return {
+    key: on ? `:tl${t}` : '',
+    uniforms: on ? TILE_U : {},
+    vertPars: on && site ? TILES_VERT_PARS : '',
+    vert: on && site ? TILES_VERT : '',
+    fragPars: on ? TILES_PARS(t!) : '',
+    frag: on ? TILES_FRAG(t!) : '',
+  };
+};
 
 let matCount = 0;
 
@@ -252,12 +270,13 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   const sway = o.sway ?? 0;
   const wind = LOOK_NEW ? o.wind ?? 0 : 0, leaf = LOOK_NEW && !!o.leaf;
   const wrap = (o.wrap ?? 0.03).toFixed(3);
-  const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra || o.fragColor ? ++matCount : 0}${LOOK_NEW ? `:${wrap}:${wind}:${o.tread ? 1 : 0}${o.duck ? 1 : 0}:${leaf ? 1 : 0}` : ''}`;
+  const tl = TILES(o.tiles);
+  const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra || o.fragColor ? ++matCount : 0}${LOOK_NEW ? `:${wrap}:${wind}:${o.tread ? 1 : 0}${o.duck ? 1 : 0}:${leaf ? 1 : 0}` : ''}${tl.key}`;
   m.customProgramCacheKey = () => (LOOK_NEW && !m.transparent ? key + ':mark' : key) + (o.screenDoor ? ':door' : '');
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U, o.screenDoor ? SCREEN_DOOR : {}, o.uniforms ?? {});
+    Object.assign(sh.uniforms, U, o.screenDoor ? SCREEN_DOOR : {}, tl.uniforms, o.uniforms ?? {});
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\n${wind > 0 ? WIND_PARS : ''}${o.vertexPars ?? ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\nuniform float uTime;\n${wind > 0 ? WIND_PARS : ''}${tl.vertPars}${o.vertexPars ?? ''}`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         ${sway > 0 ? /* glsl */ `{
           vec3 ip = vec3(0.0);
@@ -272,7 +291,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           ${sway >= 0.1 ? 'vec3 cd = cameraPosition - ip; transformed.y *= smoothstep(0.9, 3.4, length(cd.xz) + max(0.0, cd.y - 2.0) * 0.6);' : ''}
         }` : ''}
         ${wind > 0 ? windGlsl(wind, !!o.tread, !!o.duck) : ''}
-        ${o.vertexExtra ?? ''}`)
+        ${o.vertexExtra ?? ''}${tl.vert}`)
       .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
         {
           vec4 wp4 = vec4(transformed, 1.0);
@@ -282,10 +301,10 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
-      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL))
+      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL))
       .replace('#include <fog_fragment>', '');
   };
   return m;
