@@ -18,6 +18,7 @@ As of 2026-12-07, 23:20. Detail in the Log at the end.
 | 3 HUD and menus         | done         | U2     | polish from playtest 2  |
 | 4 Look (world)          | areas 1-4    | V      | 5-9; critic r2: 2 sev 3 |
 | 4b Asset remaster       | people v2    | A      | faces, hands; creatures |
+| 4c Detail, resolution   | started      | A K T  | bake, kit, tiles        |
 | 5 Bodies and motion     | started      | C, A   | landing, lean, rides    |
 | 5b Combat and fun       | round 2      | F2     | foe tricks, movesets    |
 | 6 Camera                | done, 1 open | C      | cliff square on         |
@@ -338,6 +339,56 @@ lighthouse, Port Barnacle's houses, the mushroom houses).
    band term in the toon shader.
 4. **Budget.** Per character ≤ 6k triangles and ≤ 3 draws on the
    phone, LOD past 25 m; a lineup board per family before it ships.
+### Phase 4c: detail and resolution (A, K, T) - G2, A1, A4, A6
+
+Jake, after the first progress board: "whats missing is detailed, and
+high resolution models", "everything looks like blocky procedueral
+dev server placheolder slop art", "the agent just cut insane
+corners", "there's blender & there's procedural art", "there's an
+insane amount of detail you can make with 800kb procedural art zero
+glbs". The brief's "low poly" was read as "few polygons"; it means a
+stylised look with real form and authored detail.
+
+What the siblings show (survey 2026-12-07): showcase is the one room
+whose models score near 8 (A4 8, A1 7); its detail comes from real
+form (lofted bodies, knuckled hands, layered clothes, bevelled
+planks) plus a bake of occlusion and edge-closeness that a small
+painter turns into edge highlights, crease shade, grain and wear
+(`art/lib/{kit,bake,paint,export,static}.py`). Every room still
+building from merged primitives scored 4-6 on models ("toy-like block
+bodies", "the hands are blocks"). Photo-textured faces cost showcase
+a point. Generated humanoids have no rig path on this Mac.
+
+Decisions, by kind:
+
+| Kind                  | How                                         |
+|-----------------------|---------------------------------------------|
+| Hero and NPCs         | code (lane A): real form, load-time bake    |
+| Creatures and bosses  | code (lane A): lofts, SDF parts, same bake  |
+| Buildings, props      | Blender bpy kit (lane K), baked, merged     |
+| Rocks and cliffs      | Blender bpy rocklib (lane K), baked AO      |
+| Surfaces              | painted tiles in a texture array (lane T)   |
+
+- **Load-time bake (code).** Every code-built mesh gets per-vertex
+  occlusion (hemisphere rays against itself at build), a convexity
+  term for painted edge highlights and a concavity term for crease
+  shade, written into vertex colour; cel bands stay flat.
+- **Form budgets.** Characters 10-14k triangles desktop, 5-6k phone
+  LOD; hands with grouped fingers and a thumb; heads with sockets,
+  nose bridge, lips and jaw under the painted anime eyes; garments
+  with thickness and turned hems. Props: every edge bevelled, planks
+  as planks, thatch as layered bundles, rope as rope.
+- **Blender kit (lane K).** Scripts are the source, GLBs are built
+  output (`tools/blender/`, run headless with `--python-exit-code
+  1`, then meshopt); occlusion and edge baked into vertex colour; no
+  UVs; merged into site chunks so draws do not grow. Colliders stay
+  lane C's site geometry; K replaces only the visual mesh.
+- **Painted tiles (lane T).** Seamless 512 tiles painted by the Codex
+  image tool in the declared look (planks, thatch, shingles, paving,
+  sand, rock, bark, rope, sailcloth, grass), packed as a texture
+  array, sampled triplanar and tinted by vertex colour in a named
+  chunk of `toon.ts`.
+
 ### Phase 5: bodies and motion (F, C, V small) - A1-A8, G6
 
 - Planted feet (§8.2), hit-stop and hot rim (§8.3, §9.1), landing
@@ -520,3 +571,10 @@ missing".
   wind-up, faint decals), brawl 0.169 ms/step, Rustjaw beaten by the
   bot with 0 deaths (tight), journal steps say where; resumed for foe
   tricks, weapon movesets, kit roles and a second early set piece.
+
+- 23:50: Jake on the progress board: models are blocky placeholders
+  without detail or resolution. Survey of the siblings and the local
+  tools (Blender 5.2, Hunyuan3D 2.1, TRELLIS.2, rig bakes): Phase 4c
+  added. People and creatures stay code with real form and a
+  load-time bake (lane A); a Blender kit for buildings, props and
+  rocks (new lane K, Opus); painted tile textures (new lane T, Opus).
