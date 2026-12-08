@@ -62,6 +62,10 @@ for T in "${TARGETS[@]}"; do
     npx -y @gltf-transform/cli meshopt "$BUILD/$from" "$to" --level medium >/dev/null
     ls -la "$to"
   done < <(jq -r --arg t "$T" '.targets[$t].meshopt[] | "\(.[0])\t\(.[1])"' "$MANIFEST")
+  while IFS=$'\t' read -r from to; do
+    [ -n "$from" ] || continue
+    mkdir -p "$(dirname "$to")"; cp "$BUILD/$from" "$to"; ls -la "$to"
+  done < <(jq -r --arg t "$T" '(.targets[$t].copy // [])[] | "\(.[0])\t\(.[1])"' "$MANIFEST")
   node tools/blender/digest.mjs "$BUILD/$T.glb" "$BUILD/$T.phone.glb" --write "tools/blender/digest/$T.json"
 done
 if [ ${#FAILED[@]} -gt 0 ]; then echo "build.sh: FAILED: ${FAILED[*]}" >&2; exit 1; fi

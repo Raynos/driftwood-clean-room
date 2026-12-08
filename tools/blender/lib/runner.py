@@ -5,6 +5,8 @@ level of detail), with a <set>.json of triangles per piece. A set script is a di
     blender -b --factory-startup -noaudio --python-exit-code 1 -P tools/blender/sets/<set>.py -- <out> [--only=a,b] [--lod=0|1]
 """
 import json
+
+import numpy as np
 import os
 import sys
 import time
@@ -56,8 +58,22 @@ def run(set_name, builders):
             from . import preview
             preview.render(rows, os.path.join(out, f'{set_name}{".phone" if lod else ""}.png'))
             bake.reset()
+        # the set's atlas: one square cell per atlas piece, stacked; a corner's _ATLAS.z is its cell + 1, / 16
+        cells = []
+        for name, a in rows:
+            if 'atlas_px' in a:
+                cells.append(a.pop('atlas_px'))
+                at = a['_ATLAS']
+                at[:, 2] = np.where(at[:, 2] > 0.5, len(cells) / 16.0, 0.0)
+                a['extras']['atlas'] = len(cells) - 1
+        ext = {'set': set_name, 'lod': lod}
+        if cells:
+            apath = os.path.join(out, f'{set_name}{".phone" if lod else ""}.atlas.webp')
+            bake.save_atlas(cells, apath)
+            ext['atlas'] = {'cells': len(cells), 'size': int(cells[0].shape[0])}
+            print(f'[{set_name}] wrote {apath} ({len(cells)} cells, {os.path.getsize(apath) // 1024} KB)', flush=True)
         path = os.path.join(out, f'{set_name}{".phone" if lod else ""}.glb')
-        write_glb(path, rows, extras={'set': set_name, 'lod': lod})
+        write_glb(path, rows, extras=ext)
         print(f'[{set_name}] wrote {path} ({os.path.getsize(path) // 1024} KB)', flush=True)
     with open(os.path.join(out, f'{set_name}.json'), 'w') as f:
         json.dump(stats, f, indent=1, sort_keys=True)

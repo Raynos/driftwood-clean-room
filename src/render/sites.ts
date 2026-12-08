@@ -7,6 +7,7 @@ import { Site, WOOD, STONE, type Flight, type LightPoint } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import { tagSiteTiles } from './tiles';
+import { KIT_ATLAS_MAT } from './kit/atlas';
 import type { Terrain } from '../world/terrain';
 import { CAMP_CHANNEL, CHANNEL_DEPTH, TIDE_HIGH, TIDE_LOW, TRAILS } from '../world/layout';
 import * as SF from './sitesSurface';
@@ -144,7 +145,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)
-  const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' });
+  const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true, tiles: 'site', ...KIT_ATLAS_MAT }); // (KIT_ATLAS_MAT: the kit's baked atlas, render/kit/atlas.ts)
   return list.map(([s, layer]) => {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
     const { geometry, collision } = s.build();

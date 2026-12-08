@@ -7,7 +7,7 @@ import numpy as np
 FLOAT, UINT, USHORT = 5126, 5125, 5123
 ARRAY, ELEMENT = 34962, 34963
 TYPES = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}
-ATTRS = ('POSITION', 'NORMAL', 'COLOR_0', '_BAKE')
+ATTRS = ('POSITION', 'NORMAL', 'COLOR_0', '_BAKE', '_ATLAS')
 
 
 def write_glb(path, pieces, extras=None):

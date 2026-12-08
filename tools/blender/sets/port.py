@@ -217,6 +217,7 @@ def house(P, w=4.4, d=3.8):
     gables, a shingled roof (tinted per house) with a ridge of capping tiles and barge boards, a stone
     chimney. Door on the front (game +z), as house() in sitesSurface.ts"""
     P.ao_dist = 1.0
+    P.atlas = True  # shaded per pixel from a baked atlas (lib/bake.py), not only per vertex
     P.lod_bevel = 0.03  # the phone's house keeps only its broad bevels (a whole street of them is in view)
     H = HOUSE
     jz0 = 0.3

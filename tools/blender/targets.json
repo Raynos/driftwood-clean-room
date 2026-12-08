@@ -1,5 +1,5 @@
 {
-  "about": "Every kit set a Blender script builds (docs/REMASTER-PLAN.md Phase 4c, lane K). The script is the source, the GLB it exports is committed, a .blend never is. Run `bash tools/blender/build.sh <set>`; `--check <set>` rebuilds into the cache and compares a geometry digest with tools/blender/digest/<set>.json. Fields: script, build (files Blender leaves in the cache), meshopt ([build file, repo file] pairs), feeds (the code that loads them).",
+  "about": "Every kit set a Blender script builds (docs/REMASTER-PLAN.md Phase 4c, lane K). The script is the source, the GLB it exports is committed, a .blend never is. Run `bash tools/blender/build.sh <set>`; `--check <set>` rebuilds into the cache and compares a geometry digest with tools/blender/digest/<set>.json. Fields: script, build (files Blender leaves in the cache), meshopt ([build file, repo file] pairs), copy ([build file, repo file] pairs copied as they are: the baked atlases), feeds (the code that loads them).",
   "blender": {
     "version": "5.2.2",
     "path": "/opt/homebrew/bin/blender"
@@ -35,7 +35,9 @@
       "build": [
         "port.glb",
         "port.phone.glb",
-        "port.json"
+        "port.json",
+        "port.atlas.webp",
+        "port.phone.atlas.webp"
       ],
       "meshopt": [
         [
@@ -49,6 +51,16 @@
       ],
       "feeds": [
         "src/render/kit/pieces.ts"
+      ],
+      "copy": [
+        [
+          "port.atlas.webp",
+          "public/models/kit/port.atlas.webp"
+        ],
+        [
+          "port.phone.atlas.webp",
+          "public/models/kit/port.phone.atlas.webp"
+        ]
       ]
     }
   }

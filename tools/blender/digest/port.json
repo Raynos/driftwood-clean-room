@@ -1,7 +1,7 @@
 {
  "port.glb": {
   "port-house": {
-   "verts": 29728,
+   "verts": 32371,
    "tris": 16414,
    "min": [
     -2.965,
@@ -13,10 +13,10 @@
     8.99,
     2.779
    ],
-   "hash": "124b7de668c4f558"
+   "hash": "a7e5c7f20145733e"
   },
   "port-tavern": {
-   "verts": 40162,
+   "verts": 43052,
    "tris": 22106,
    "min": [
     -3.965,
@@ -28,7 +28,7 @@
     9.55,
     3.18
    ],
-   "hash": "e8d12d414878dc87"
+   "hash": "cbfc28c5448c745a"
   },
   "market-stall": {
    "verts": 4515,
@@ -43,7 +43,7 @@
     2.72,
     1.537
    ],
-   "hash": "28c58069c8abcba5"
+   "hash": "7524d7de36b7c139"
   },
   "gate-tower": {
    "verts": 11542,
@@ -93,7 +93,7 @@
  },
  "port.phone.glb": {
   "port-house": {
-   "verts": 8807,
+   "verts": 9064,
    "tris": 4422,
    "min": [
     -2.965,
@@ -105,10 +105,10 @@
     9.13,
     2.817
    ],
-   "hash": "89c05f7c77f7c2a8"
+   "hash": "1130b1bfd9b34484"
   },
   "port-tavern": {
-   "verts": 11327,
+   "verts": 11602,
    "tris": 5678,
    "min": [
     -3.965,
@@ -120,7 +120,7 @@
     9.55,
     3.219
    ],
-   "hash": "b74b6b51c0536688"
+   "hash": "f381c5a451ebcb2e"
   },
   "market-stall": {
    "verts": 2988,
@@ -135,7 +135,7 @@
     2.72,
     1.533
    ],
-   "hash": "236b2f3cdededd88"
+   "hash": "0ea040195428b2f7"
   },
   "gate-tower": {
    "verts": 6034,

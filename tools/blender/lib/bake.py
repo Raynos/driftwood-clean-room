@@ -136,12 +136,109 @@ def occlusion(obj, dist, floor=True, samples=16, spp=48):
     return raw.reshape(-1, 4)[:, 0].astype(np.float64)
 
 
+# ---------------------------------------------------------------- the baked atlas (hero pieces)
+# A piece with P.atlas = True is also unwrapped and baked into a square image: R occlusion at the piece's
+# ao_dist, G the inside occlusion of a thin shell (1 - G lights the convex edges), B a broad occlusion
+# (three times ao_dist). The game samples it per pixel (src/render/kit/atlas.ts), so a broad wall carries its
+# shading across it instead of only at its corners. Size: ATLAS_SIZE by level.
+ATLAS_SIZE = {0: 512, 1: 256}
+
+
+def unwrap(obj, margin=0.004, angle=66.0):
+    """smart-project the piece into one square, islands packed with a small margin"""
+    only(obj)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=margin, shape_method='AABB')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    uv = np.empty(len(obj.data.loops) * 2, dtype=np.float32)
+    obj.data.uv_layers.active.data.foreach_get('uv', uv)
+    return uv.reshape(-1, 2).astype(np.float64)
+
+
+def atlas_bake(obj, size, ao_dist, floor=True, edge_dist=0.035, spp=64, margin=4):
+    """bake (occlusion, thin-shell occlusion, broad occlusion) into a size x size float image; rows bottom first"""
+    sc = bpy.context.scene
+    mat = bpy.data.materials.new('k_atlas')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    N = nt.nodes
+    for n in list(N):
+        N.remove(n)
+    out = N.new('ShaderNodeOutputMaterial')
+    em = N.new('ShaderNodeEmission')
+    nt.links.new(em.outputs[0], out.inputs[0])
+
+    def ao_node(dist, inside=False):
+        a = N.new('ShaderNodeAmbientOcclusion')
+        a.samples = 16
+        a.inside = inside
+        a.only_local = inside
+        a.inputs['Distance'].default_value = dist
+        return a
+    comb = N.new('ShaderNodeCombineXYZ')
+    nt.links.new(ao_node(ao_dist).outputs['AO'], comb.inputs[0])
+    nt.links.new(ao_node(edge_dist, True).outputs['AO'], comb.inputs[1])
+    nt.links.new(ao_node(ao_dist * 3).outputs['AO'], comb.inputs[2])
+    nt.links.new(comb.outputs[0], em.inputs[0])
+    img = bpy.data.images.new('k_atlas', size, size, alpha=False, float_buffer=True, is_data=True)
+    tex = N.new('ShaderNodeTexImage')
+    tex.image = img
+    N.active = tex
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    ground = None
+    if floor:
+        gm = bpy.data.meshes.new('k_floor')
+        s = 40.0
+        gm.from_pydata([(-s, -s, -0.002), (s, -s, -0.002), (s, s, -0.002), (-s, s, -0.002)], [], [(0, 1, 2, 3)])
+        ground = bpy.data.objects.new('k_floor', gm)
+        sc.collection.objects.link(ground)
+    sc.render.bake.target = 'IMAGE_TEXTURES'
+    sc.render.bake.use_clear = True
+    sc.render.bake.margin_type = 'EXTEND'
+    sc.render.bake.margin = margin
+    sc.cycles.samples = spp
+    only(obj)
+    bpy.ops.object.bake(type='EMIT')
+    px = np.empty(size * size * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    if ground is not None:
+        bpy.data.objects.remove(ground)
+    bpy.data.images.remove(img)
+    obj.data.materials.clear()
+    sc.render.bake.target = 'VERTEX_COLORS'
+    return px.reshape(size, size, 4)[:, :, :3].copy()
+
+
+def save_atlas(cells, path):
+    """stack square cells (rows bottom first) into one image, cell 0 at the bottom, and save it (.webp/.png)"""
+    S = cells[0].shape[0]
+    stack = np.concatenate(cells, axis=0)
+    img = bpy.data.images.new('k_atlas_out', S, S * len(cells), alpha=True, float_buffer=False, is_data=True)
+    rgba = np.ones((S * len(cells), S, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.clip(stack, 0, 1)
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = path
+    img.file_format = 'WEBP' if path.endswith('.webp') else 'PNG'
+    sc = bpy.context.scene
+    sc.render.image_settings.quality = 92
+    img.save()
+    bpy.data.images.remove(img)
+
+
 def piece_arrays(P, jit=0.06):
     """build, triangulate, normal, bake and colour one piece; returns welded arrays in game axes"""
     obj = build_object(P)
     apply_mod(obj, 'TRIANGULATE', quad_method='SHORTEST_DIAGONAL', ngon_method='BEAUTY')
     normals(obj)
     ao = occlusion(obj, P.ao_dist, P.floor)
+    atlas = getattr(P, 'atlas', False)
+    if atlas:
+        uv = unwrap(obj)
+        px = atlas_bake(obj, ATLAS_SIZE[1 if P.lod else 0], P.ao_dist, P.floor)
     me = obj.data
     nl = len(me.loops)
     nf = len(me.polygons)
@@ -190,24 +287,31 @@ def piece_arrays(P, jit=0.06):
                 h = p[2] - zmin
                 g = max(0.0, 1 - h / P.grime[0]) ** 1.5 * P.grime[1]
                 col = col * (1 - g * np.array([0.9, 1.0, 1.1]))
-            corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]), tiles[fmat[f]] / 64.0)))
+            # (u, v, 1) where the atlas shades the corner; a glowing face keeps its own light
+            at = (float(uv[li][0]), float(uv[li][1]), 1.0 if fglow[f] == 0 else 0.0) if atlas else None
+            corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]), tiles[fmat[f]] / 64.0), at))
     bpy.data.objects.remove(obj)
     # weld corners that agree (quantised), so the GLB is indexed
     key_of = {}
-    pos, nor, col, bake, idx = [], [], [], [], []
-    for p, n, c, b in corners:
+    pos, nor, col, bake, idx, kit = [], [], [], [], [], []
+    for p, n, c, b, at in corners:
         g = (p[0], p[2], -p[1])
         gn = (n[0], n[2], -n[1])
         k = (round(g[0] * 2000), round(g[1] * 2000), round(g[2] * 2000), round(gn[0] * 100), round(gn[1] * 100), round(gn[2] * 100),
              round(c[0] * 255), round(c[1] * 255), round(c[2] * 255), round(b[0] * 64), int(b[1]), round(b[2] * 16), round(b[3] * 64))
+        if at is not None:
+            k = k + (round(at[0] * 8192), round(at[1] * 8192), int(at[2]))
         i = key_of.get(k)
         if i is None:
             i = len(pos)
             key_of[k] = i
             pos.append(g); nor.append(gn); col.append(c); bake.append(b)
+            if at is not None:
+                kit.append(at)
         idx.append(i)
     P_ = np.array(pos, dtype=np.float32)
-    return {
+    extra = {'_ATLAS': np.array(kit, dtype=np.float32), 'atlas_px': px} if atlas else {}
+    return {**extra,
         'POSITION': P_, 'NORMAL': np.array(nor, dtype=np.float32), 'COLOR_0': np.array(col, dtype=np.float32),
         '_BAKE': np.array(bake, dtype=np.float32), 'indices': np.array(idx, dtype=np.uint32),
         'tris': len(idx) // 3, 'size': [round(float(x), 3) for x in (P_.max(axis=0) - P_.min(axis=0))],

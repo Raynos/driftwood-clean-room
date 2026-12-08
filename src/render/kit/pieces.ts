@@ -14,23 +14,21 @@
 import * as THREE from 'three';
 import { LOOK_NEW } from '../look';
 import { pageTier } from '../tier';
+import { KIT_BAKE } from './bakeLook';
+import { addAtlas, buildAtlas } from './atlas';
 
 /** a piece as flat triangle arrays in its own space: positions, normals, finished linear colours */
-interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; tris: number; used: number }
+interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tile: Uint8Array; kit: Float32Array | null; tris: number; used: number }
 
 const pieces = new Map<string, KitPiece>();
 const SETS = ['camp', 'port'];
 
-/**
- * The bake's look, tuned here rather than in Blender: occlusion darkens toward a cool shade (never grey),
- * the bevel band is painted lighter (the edge highlight), glow follows glowc's convention (colour above 1
- * is light the thing gives off: toon.ts TOON_LIGHT).
- */
-export const KIT_BAKE = { aoFloor: 0.42, aoCool: [0.86, 0.9, 1.0] as const, edge: 0.26, edgeAdd: 0.015 };
+export { KIT_BAKE } from './bakeLook';
 
-function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, bake: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, i: number, out: Float32Array, o: number): void {
+function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, bake: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, i: number, out: Float32Array, o: number, atlas = false): void {
   let r = base.getX(i), g = base.getY(i), b = base.getZ(i);
-  const ao = bake ? bake.getX(i) : 1, bev = bake ? bake.getY(i) : 0, glow = bake ? bake.getZ(i) : 0;
+  // (an atlas vertex is shaded per pixel by kit/atlas.ts: no vertex occlusion or edge here)
+  const ao = bake && !atlas ? bake.getX(i) : 1, bev = bake && !atlas ? bake.getY(i) : 0, glow = bake ? bake.getZ(i) : 0;
   if (glow > 0.001) {
     out[o] = 1 + r * glow; out[o + 1] = 1 + g * glow; out[o + 2] = 1 + b * glow;
     return;
@@ -41,23 +39,27 @@ function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, 
   out[o] = Math.min(1, r * (1 + e) + ea); out[o + 1] = Math.min(1, g * (1 + e) + ea); out[o + 2] = Math.min(1, b * (1 + e) + ea);
 }
 
-function unpack(mesh: THREE.Mesh): KitPiece {
+function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
   const g = mesh.geometry, m = mesh.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(m);
-  const P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color'), B = g.getAttribute('_bake');
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color'), B = g.getAttribute('_bake'), A = layer0 >= 0 ? g.getAttribute('_atlas') : undefined;
   const I = g.index;
   const n = I ? I.count : P.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), tile = new Uint8Array(n);
+  const kit = A ? new Float32Array(n * 3) : null;
   const v = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const i = I ? I.getX(k) : k;
     v.fromBufferAttribute(P, i).applyMatrix4(m); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
     v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
-    if (C) finish(C, B, i, col, k * 3); else col.fill(1, k * 3, k * 3 + 3);
+    // the atlas: (u, v, layer + 1) in the site's texture array, 0 where the piece's cell does not shade
+    const cell = A ? Math.round(A.getZ(i) * 16) : 0;
+    if (kit && cell > 0) { kit[k * 3] = A!.getX(i); kit[k * 3 + 1] = A!.getY(i); kit[k * 3 + 2] = layer0 + cell; }
+    if (C) finish(C, B, i, col, k * 3, cell > 0); else col.fill(1, k * 3, k * 3 + 3);
     // the painted tile (render/tiles.ts TILE + 1, 0 = none) the bake named for this vertex's material
     // (+ 32: a material the placement tints, see KitPlace.tint)
     if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 64);
   }
-  return { pos, nor, col, tile, tris: n / 3, used: 0 };
+  return { pos, nor, col, tile, kit, tris: n / 3, used: 0 };
 }
 
 let loading: Promise<void> | null = null;
@@ -73,16 +75,21 @@ export function loadKit(): Promise<void> {
       try {
         const gltf = await loader.loadAsync(`${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
         gltf.scene.updateMatrixWorld(true);
+        // the set's baked atlas, if it has one (tools/blender/lib/runner.py writes its cell count in the extras)
+        const at = (gltf.parser.json as { extras?: { atlas?: { cells: number } } }).extras?.atlas;
+        // (`?kitatlas=0`: shade atlas pieces from their vertex bake instead, for A/B shots)
+        const layer0 = at && new URLSearchParams(location.search).get('kitatlas') !== '0' ? await addAtlas(`${base}models/kit/${set}${phone ? '.phone' : ''}.atlas.webp`, at.cells).catch((e) => { console.warn(`kit atlas ${set}:`, e?.message ?? e); return -1; }) : -1;
         gltf.scene.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (!mesh.isMesh) return;
-          pieces.set(mesh.name || o.parent?.name || '', unpack(mesh));
+          pieces.set(mesh.name || o.parent?.name || '', unpack(mesh, layer0));
           mesh.geometry.dispose();
         });
       } catch (e) {
         console.warn(`kit set ${set} not loaded, the sites draw their primitives:`, (e as Error)?.message ?? e);
       }
     }));
+    buildAtlas();
   })());
 }
 
@@ -108,6 +115,8 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   pos.set(P0); col.set(C0);
   const T0 = g.getAttribute('aTile')?.array as Uint8Array | undefined;
   if (T0) tile.set(T0);
+  // atlas coordinates (kit/atlas.ts) only when a placed piece has them; 0 = no atlas
+  const kit = list.some((e) => e.k.kit) ? new Float32Array(n) : null;
   if (N0) nor.set(N0);
   let o = P0.length;
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(), tc = new THREE.Color();
@@ -123,6 +132,7 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
         const t = k.tile[s / 3], tint = t & 32 ? tc : WHITE;
         col[d] = k.col[s] * tint.r; col[d + 1] = k.col[s + 1] * tint.g; col[d + 2] = k.col[s + 2] * tint.b;
         tile[d / 3] = t & 31;
+        if (kit && k.kit) { kit[d] = k.kit[s]; kit[d + 1] = k.kit[s + 1]; kit[d + 2] = k.kit[s + 2]; }
       }
       o += 9;
     }
@@ -134,6 +144,7 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): 
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // the kit's own painted tiles (render/tiles.ts reads aTile; tagSiteTiles fills the code-built part)
   out.setAttribute('aTile', new THREE.BufferAttribute(tile, 1));
+  if (kit) out.setAttribute('aKit', new THREE.BufferAttribute(kit, 3));
   if (!N0) out.computeVertexNormals();
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();
