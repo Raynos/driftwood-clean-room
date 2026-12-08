@@ -16,7 +16,7 @@
  * leg, says what to do on it, and routes again when the hero leaves it (a fall off the keeper's path).
  */
 import { Vector3 } from 'three';
-import { CEIL, ISLE_LIST, PLACES, TIDE_HIGH, TRAILS } from './layout';
+import { CEIL, HALF, ISLE_LIST, MAELSTROM, PLACES, TIDE_HIGH, TIDE_LOW, TRAILS } from './layout';
 import type { Terrain } from './terrain';
 import { LIFT_SPOTS, RISER_SPOTS, VENT_SPOTS, EMBER_LEDGES, ZIP_SPOTS } from '../sim/quests/content/traversal';
 
@@ -91,6 +91,16 @@ const SAIL_OVERHEAD = 25;
 /** a shore spot a boat can land at stands at most this far over high water, with water this close */
 const LANDING_RISE = 7;
 const LANDING_REACH = 30;
+/**
+ * Walls a walk may not cross but by a gate (src/render/sitesDeep.ts keep: the curtain wall, r 20.5, 1.6 m
+ * thick, its main gate south-west by the quay and a postern east). `gates`: compass bearings (sin, cos).
+ */
+const WALLS: readonly { id: string; name: string; x: number; z: number; r: number; gates: readonly { a: number; name: string }[] }[] = [
+  { id: 'keep', name: "Maelstrom Keep's wall", x: MAELSTROM.x, z: MAELSTROM.z, r: 20.5, gates: [{ a: (7.5 / 12) * 2 * Math.PI, name: "Maelstrom Keep's gate" }, { a: (3.5 / 12) * 2 * Math.PI, name: "Maelstrom Keep's postern" }] },
+];
+/** the sea lanes keep to water this deep at low tide (the Sandpiper grounds in less), on a grid this fine */
+const SEA_DEPTH = 1.2;
+const SEA_CELL = 4;
 /** a swimmer makes for a shore this far away at most */
 const SWIM_REACH = 160;
 const SPEED: Record<WayKind, number> = { walk: 5, trail: 3.5, stair: 3, zip: 14, lift: 10, riser: 15, vent: 12, glide: 9, sail: 14, swim: 2.5 };
@@ -223,6 +233,7 @@ export class Ways {
 
   /** Two spots join on foot: both on the land and the land between walkable; or both close on one deck. */
   private joins(a: Spot, b: Spot): boolean {
+    if (crossesWall(a.pos, b.pos)) return false;
     if (a.built || b.built) return flat(a.pos, b.pos) < 8 && Math.abs(a.pos.y - b.pos.y) < 1.5;
     return this.walkable(a.pos, b.pos, a.layer, 1.5, 1.5);
   }
@@ -273,7 +284,7 @@ export class Ways {
       if (s.layer !== layer) continue;
       const d = flat(s.pos, p) + Math.abs(s.pos.y - p.y) * 2;
       if (d >= bd) continue;
-      const ok = s.built ? flat(s.pos, p) < 8 && Math.abs(s.pos.y - p.y) < 2 : this.walkable(p, s.pos, layer, 0, 1.5);
+      const ok = !crossesWall(p, s.pos) && (s.built ? flat(s.pos, p) < 8 && Math.abs(s.pos.y - p.y) < 2 : this.walkable(p, s.pos, layer, 0, 1.5));
       if (ok) { best = s; bd = d; }
     }
     return best;
@@ -285,7 +296,9 @@ export class Ways {
    */
   route(here: Vector3, target: Vector3, o: RouteOpts): Leg[] | null {
     const layer = here.y < CEIL ? 'deep' : 'surface', tLayer = target.y < CEIL ? 'deep' : 'surface';
-    if (!o.sailing && layer === tLayer && flat(here, target) < WALK_REACH && this.walkable(here, target, layer)) return [];
+    // on a built deck (the lookout, a gallery) the land under it says nothing of the way up: by the spots
+    const decked = (p: Vector3, l: 'surface' | 'deep') => p.y - this.landAt(p.x, p.z, l) > 2.5;
+    if (!o.sailing && layer === tLayer && flat(here, target) < WALK_REACH && !decked(here, layer) && !decked(target, tLayer) && !crossesWall(here, target) && this.walkable(here, target, layer)) return [];
     const goal = this.spotFor(target, tLayer);
     if (!goal) return null;
     const seeds = new Map<Spot, Leg | null>();
@@ -303,7 +316,109 @@ export class Ways {
         seeds.set(s, { way, kind, from, to: s, reversed: false, cost: pathLength(path) / SPEED[kind], path });
       }
     }
-    return seeds.size ? this.search(seeds, goal, o) : null;
+    const legs = seeds.size ? this.search(seeds, goal, o) : null;
+    // the sea lanes found go round the shoals (the search costs them straight)
+    return legs && legs.map((l) => l.kind === 'sail' && l.path.length >= 3 ? { ...l, path: this.seaLane(l.path) } : l);
+  }
+
+  // ---- sea lanes round the shoals --------------------------------------------------------
+
+  private seaOpen: Uint8Array | null = null;
+  private readonly laneCache = new Map<string, Vector3[]>();
+  private seaN = 0;
+
+  /** A boat's line [start, landing, ..., landing, end] with the open water between the landings kept deep. */
+  private seaLane(path: readonly Vector3[]): Vector3[] {
+    const a = path[path.length - 3 >= 1 ? 1 : 0], b = path[path.length - 2];
+    const head = path.slice(0, path.indexOf(a)), tail = path.slice(path.length - 1);
+    return [...head, ...this.seaPath(a, b), ...tail];
+  }
+
+  /** The open water from a to b at low tide: a, the turns round the shoals, b (straight when none is in the way). */
+  seaPath(a: Vector3, b: Vector3): Vector3[] {
+    const key = `${a.x.toFixed(1)},${a.z.toFixed(1)}>${b.x.toFixed(1)},${b.z.toFixed(1)}`;
+    const hit = this.laneCache.get(key);
+    if (hit) return hit;
+    const out = this.findSeaPath(a, b);
+    this.laneCache.set(key, out);
+    return out;
+  }
+
+  private seaGrid(): Uint8Array {
+    if (this.seaOpen) return this.seaOpen;
+    const n = (this.seaN = Math.floor((2 * HALF) / SEA_CELL) + 1), g = new Uint8Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = -HALF + i * SEA_CELL, z = -HALF + j * SEA_CELL;
+      let deep = true;
+      // the whole cell and a margin round it (the hull is 2.5 m wide)
+      for (const [dx, dz] of [[0, 0], [-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) if (TIDE_LOW - this.T.upperRawAt(x + dx, z + dz) < SEA_DEPTH) { deep = false; break; }
+      g[j * n + i] = deep ? 1 : 0;
+    }
+    return (this.seaOpen = g);
+  }
+
+  private clearLine(a: Vector3, b: Vector3): boolean {
+    const L = flat(a, b), n = Math.max(1, Math.ceil(L / 2));
+    for (let i = 0; i <= n; i++) {
+      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n;
+      if (TIDE_LOW - this.T.upperRawAt(x, z) < SEA_DEPTH) return false;
+    }
+    return true;
+  }
+
+  private findSeaPath(a: Vector3, b: Vector3): Vector3[] {
+    const y = TIDE_HIGH;
+    if (this.clearLine(a, b)) return [a, b];
+    const g = this.seaGrid(), n = this.seaN;
+    const cellOf = (p: Vector3): number => {
+      const ci = Math.round((p.x + HALF) / SEA_CELL), cj = Math.round((p.z + HALF) / SEA_CELL);
+      let best = -1, bd = Infinity;
+      for (let r = 0; r <= 8 && best < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+        const i = ci + di, j = cj + dj;
+        if (i < 0 || j < 0 || i >= n || j >= n || !g[j * n + i]) continue;
+        const d = di * di + dj * dj;
+        if (d < bd) { bd = d; best = j * n + i; }
+      }
+      return best;
+    };
+    const s0 = cellOf(a), s1 = cellOf(b);
+    if (s0 < 0 || s1 < 0) return [a, b];
+    // A* over the open cells, 8 ways
+    const cost = new Float32Array(n * n).fill(Infinity), from = new Int32Array(n * n).fill(-1), done = new Uint8Array(n * n);
+    const ti = s1 % n, tj = (s1 - ti) / n, h = (k: number) => Math.hypot((k % n) - ti, ((k - (k % n)) / n) - tj);
+    const heap: number[] = [], f = new Float32Array(n * n);
+    const push = (k: number) => { heap.push(k); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (f[heap[q]] <= f[heap[i]]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+    const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    cost[s0] = 0; f[s0] = h(s0); push(s0);
+    while (heap.length) {
+      const k = pop();
+      if (done[k]) continue;
+      done[k] = 1;
+      if (k === s1) break;
+      const i = k % n, j = (k - i) / n;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj;
+        if ((!di && !dj) || ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+        const q = jj * n + ii;
+        if (!g[q] || done[q] || (di && dj && (!g[j * n + ii] || !g[jj * n + i]))) continue;
+        const c = cost[k] + Math.hypot(di, dj);
+        if (c < cost[q]) { cost[q] = c; from[q] = k; f[q] = c + h(q); push(q); }
+      }
+    }
+    if (!done[s1]) return [a, b];
+    const cells: Vector3[] = [];
+    for (let k = s1; k >= 0; k = from[k]) cells.unshift(v3(-HALF + (k % n) * SEA_CELL, y, -HALF + ((k - (k % n)) / n) * SEA_CELL));
+    // pull the string: from each turn, on to the farthest cell in clear water
+    const pts = [a, ...cells, b], out = [a];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !this.clearLine(pts[i], pts[j])) j--;
+      out.push(pts[j]);
+      i = j;
+    }
+    return out;
   }
 
   private search(seeds: Map<Spot, Leg | null>, goal: Spot, o: RouteOpts): Leg[] | null {
@@ -440,6 +555,21 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = []): Ways
     W.addWay({ id: v.id, kind: 'vent', from: ledges[i], to: ledges[i + 1], oneWay: true, path: [ledges[i].pos, v3(v.x, v.y1, v.z), ledges[i + 1].pos] });
   });
   for (let i = 1; i < ledges.length; i++) W.addWay({ id: `glide_ember${i}`, kind: 'glide', from: ledges[i], to: ledges[0], oneWay: true, path: [ledges[i].pos, ledges[0].pos] });
+  // walls: a spot either side of each gate, joined through it, and a ring outside to walk round by
+  for (const w of WALLS) {
+    const y = (x: number, z: number) => W.landAt(x, z, 'deep');
+    w.gates.forEach((g, i) => {
+      const sx = Math.sin(g.a), sz = Math.cos(g.a);
+      const pin = v3(w.x + sx * (w.r - 3), 0, w.z + sz * (w.r - 3)), pout = v3(w.x + sx * (w.r + 3.5), 0, w.z + sz * (w.r + 3.5));
+      pin.y = y(pin.x, pin.z); pout.y = y(pout.x, pout.z);
+      const a = W.addSpot(`${w.id}:gate${i}:in`, g.name, pin, false, true), b = W.addSpot(`${w.id}:gate${i}:out`, g.name, pout, false, true);
+      W.addWay({ id: `walk:${w.id}:gate${i}`, kind: 'walk', from: a, to: b, path: [a.pos, b.pos] });
+    });
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI, x = w.x + Math.sin(a) * (w.r + 4.5), z = w.z + Math.cos(a) * (w.r + 4.5);
+      W.addSpot(`${w.id}:round${k}`, w.name, v3(x, y(x, z), z), false, true);
+    }
+  }
   W.derive();
   // a riser that comes up by a shore no walk leaves (a reef, a cliff foot): swim on to the nearest shore
   // that does, so a hero without the boat still has a way on
@@ -503,6 +633,43 @@ export class WayTracker {
     leg = this.legs?.[0];
     const last = !!leg && this.legs!.length === 1 && leg.kind === 'walk';
     this.label = leg ? (last && goal ? `Walk to ${goal}` : this.ways.label(leg)) : null;
-    this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? leg.to.pos : leg.from.pos) : target);
+    this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? (leg.kind === 'sail' ? nextTurn(leg.path, hero) : leg.to.pos) : leg.from.pos) : target);
   }
+}
+
+/** On a sea lane, the turn to make for next: the end of the stretch the hero is on (the one after, once within 12 m of it). */
+function nextTurn(path: readonly Vector3[], p: Vector3): Vector3 {
+  let best = Infinity, at = path.length - 1;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
+    const d = Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+    if (d < best) { best = d; at = i + 1; }
+  }
+  if (at < path.length - 1 && flat(path[at], p) < 12) at++;
+  return path[at];
+}
+
+/** The line from a to b goes through a wall (WALLS) and not through one of its gates. */
+function crossesWall(a: Vector3, b: Vector3): boolean {
+  for (const w of WALLS) {
+    const ra = Math.hypot(a.x - w.x, a.z - w.z), rb = Math.hypot(b.x - w.x, b.z - w.z);
+    const inA = ra < w.r, inB = rb < w.r;
+    // nearest the line comes to the wall's centre
+    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((w.x - a.x) * dx + (w.z - a.z) * dz) / l2)) : 0;
+    const near = Math.hypot(a.x + dx * t - w.x, a.z + dz * t - w.z);
+    if (inA && inB) continue;
+    if (!inA && !inB && near > w.r + 1.5) continue;
+    // one side to the other (or skimming it): only straight through a gate
+    if (inA !== inB) {
+      // where it meets the wall
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2, r = Math.hypot(a.x + dx * m - w.x, a.z + dz * m - w.z); if ((r < w.r) === inA) lo = m; else hi = m; }
+      const cx = a.x + dx * lo - w.x, cz = a.z + dz * lo - w.z, ang = Math.atan2(cx, cz);
+      if (w.gates.some((g) => Math.abs(Math.atan2(Math.sin(ang - g.a), Math.cos(ang - g.a))) * w.r < 1.6)) continue;
+    }
+    return true;
+  }
+  return false;
 }

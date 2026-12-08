@@ -5,7 +5,7 @@ import { Vector3 } from 'three';
 import { getTerrain } from '../src/world/terrain';
 import { buildSites } from '../src/render/sites';
 import { buildWays, WayTracker, type Ways } from '../src/world/ways';
-import { TRAILS } from '../src/world/layout';
+import { PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
 
 const T = getTerrain();
 let W: Ways;
@@ -64,6 +64,45 @@ describe('routes', () => {
     // a riser that comes up by a reef no walk leaves swims on to a shore that walks on
     const reef = W.ways.find((v) => v.id === 'swim:riser_falls:out');
     expect(reef?.kind).toBe('swim');
+  });
+
+  // STORYRUN finding 7: the Keep joined straight to the Keep Riser's foot through its curtain wall
+  it('Maelstrom Keep is left by its gate, never through its wall', () => {
+    const keep = deep(140, -145), foot = W.spot('riser_keep:foot')!.pos.clone();
+    for (const r of [W.route(keep, foot, { boat: false }), W.route(foot, keep, { boat: false })]) {
+      expect(r?.[0] && W.label(r[0])).toBe("Walk to Maelstrom Keep's gate");
+      for (const l of r!) for (let i = 1; i < l.path.length; i++) {
+        const a = l.path[i - 1], b = l.path[i];
+        const ra = Math.hypot(a.x - 140, a.z + 145), rb = Math.hypot(b.x - 140, b.z + 145);
+        if ((ra < 20.5) === (rb < 20.5)) continue;
+        // crossing: at the main gate, south-west
+        const m = a.clone().lerp(b, 0.5);
+        expect(Math.atan2(m.x - 140, m.z + 145), `${W.label(l)}`).toBeCloseTo(-0.75 * Math.PI, 0);
+      }
+    }
+  });
+
+  // finding 5: a target on a built deck tested the land under the deck and read as a plain walk
+  it('a target up on the lookout deck routes up its stairs, not as a plain walk', () => {
+    expect(labels(CAMP, new Vector3(-93, 19.2, 80))?.slice(-1)).toEqual(['Climb the stairs to the lookout']);
+    expect(labels(CAMP, new Vector3(-125, 53.6, -142))?.length).toBeGreaterThan(0);
+  });
+
+  // finding 4: sea lanes ran straight landing to landing over shoals that dry at low tide
+  it('a sea lane keeps to water a boat floats in at low tide between its landings', () => {
+    const at2 = (id: string) => { const p = PLACES.find((q) => q.id === id)!; return at(p.x, p.z); };
+    const legs = W.route(at2('lighthouse'), at2('atoll'), { boat: true })!;
+    const sail = legs.find((l) => l.kind === 'sail')!;
+    const p = sail.path, depth = (x: number, z: number) => TIDE_LOW - T.upperRawAt(x, z);
+    let straight = 0;
+    for (let k = 0; k <= 100; k++) { const x = p[1].x + (p[p.length - 2].x - p[1].x) * k / 100, z = p[1].z + (p[p.length - 2].z - p[1].z) * k / 100; if (depth(x, z) < 1.2) straight++; }
+    expect(straight).toBeGreaterThan(10);   // the straight line crosses dry shoals
+    expect(p.length).toBeGreaterThan(4);
+    // between the open water off each landing, never a sample in less than 1.2 m at low tide
+    for (let i = 2; i < p.length - 3; i++) {
+      const a = p[i], b = p[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let d = 0; d <= L; d += 2) expect(depth(a.x + (b.x - a.x) * d / L, a.z + (b.z - a.z) * d / L)).toBeGreaterThanOrEqual(1.2);
+    }
   });
 
   it('a zipline that ends on a pier sets you down on it, not at the bottom of the Deep', () => {
