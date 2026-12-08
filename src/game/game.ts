@@ -142,6 +142,8 @@ export class Game {
 
     this.input = new Input(canvas, ui);
     this.cam = new CameraRig(this.gfx.camera, world);
+    // talk shots look round the sites' tents and stalls (the boom passes through them, the cut fades them)
+    this.cam.occluders = this.gfx.sites.map((s) => s.mesh);
     this.cam.touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
     // fight framing: the last warning laid on the ground, kept in frame while it stands
     this.bus.on('enemy:telegraph', (e) => { this.camWarn.copy(e.pos); this.camWarnT = this.vfx.now + e.duration; });

@@ -412,10 +412,8 @@ export class Hud {
       });
       // frame the speaker
       if (npc) {
-        const p = g.player.pos, dx = p.x - npc.pos.x, dz = p.z - npc.pos.z, d = Math.hypot(dx, dz) || 1;
-        const a = Math.atan2(dx, dz) + 0.55, port = innerHeight > innerWidth;
-        const r = port ? 4.7 : 3.3;
-        g.cam.shot = { pos: new THREE.Vector3(npc.pos.x + Math.sin(a) * r, npc.pos.y + 1.55, npc.pos.z + Math.cos(a) * r), look: new THREE.Vector3(npc.pos.x + (dx / d) * 0.3, npc.pos.y + (port ? 0.75 : 1.25), npc.pos.z + (dz / d) * 0.3), fov: port ? 52 : 36 };
+        // a lens that sees the speaker: round a tent or stall in the way (camera.ts speakerShot)
+        g.cam.shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
         g.heroHidden = true;
       }
     }

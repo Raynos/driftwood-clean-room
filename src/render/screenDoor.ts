@@ -5,9 +5,12 @@
  * each frame. It runs in the colour pass only (shadow and depth passes use their own materials), and it
  * is meant for what the boom passes through: walls the boom stops at never stand on the line.
  *
- * Timber-only form from the Western room: gone within 0.45 m of the lens-to-chest line, back by 0.8 m;
- * the band starts just past the lens and ends 0.9 to 0.45 m before the chest; and anything within 0.5 to
- * 1.0 m of the lens, at any distance from the hero. Hero 2 to 15 m off.
+ * The cut is a cone on the lens-to-chest line: 1.6 m round at the lens, narrowing to the Western room's
+ * timber-only 0.6 m at the hero (gone inside 70% of that, back by the edge), so a tent wall the boom
+ * swung in behind goes whole, and a post by the hero leaves a hero-sized window. The band starts just
+ * past the lens and ends 0.9 to 0.45 m before the chest; anything within 0.5 to 1.0 m of the lens goes
+ * at any distance from the hero (playtest 1, #1: a camp stall swallowed the fight camera). Hero 2 to
+ * 15 m off.
  */
 import * as THREE from 'three';
 
@@ -36,7 +39,8 @@ export const SCREEN_DOOR_CUT = /* glsl */ `
     vec3 hd = toH / hl, rel = vWPos - cameraPosition;
     float along = dot(rel, hd), off = length(rel - hd * along);
     float band = smoothstep(0.0, 0.3, along) * (1.0 - smoothstep(hl - 0.9, hl - 0.45, along));
-    float cut = band * (1.0 - smoothstep(0.45, 0.8, off));
+    float r = mix(1.6, 0.6, clamp(along / hl, 0.0, 1.0));
+    float cut = band * (1.0 - smoothstep(r * 0.7, r, off));
     cut = max(cut, 1.0 - smoothstep(0.5, 1.0, length(rel)));
     if (cut * uDoorHero.w > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
   }

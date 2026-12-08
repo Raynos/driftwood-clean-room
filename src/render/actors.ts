@@ -99,7 +99,7 @@ let propMat: THREE.Material | null = null;
 function prop(key: string, f: () => THREE.BufferGeometry): THREE.Mesh {
   let g = propCache.get(key);
   if (!g) { g = f(); propCache.set(key, g); }
-  propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide });
+  propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide, screenDoor: true });
   const m = new THREE.Mesh(g, propMat);
   m.castShadow = true;
   return m;
@@ -353,7 +353,7 @@ export class Actors {
           else b.ico(1, 0, glowc(c[0], 0.9)).octa(0.6, glowc(c[1], 1.2));
           g = b.build(); this.projGeo.set(k, g);
         }
-        const mesh = new THREE.Mesh(g, p.kind === 'bomb' || p.kind === 'cannonball' ? (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide })) : this.projMat);
+        const mesh = new THREE.Mesh(g, p.kind === 'bomb' || p.kind === 'cannonball' ? (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide, screenDoor: true })) : this.projMat);
         this.group.add(mesh);
         v = { p, mesh, t: 0 }; this.projs.set(p.id, v);
       }
@@ -441,7 +441,7 @@ export class Actors {
         pr.obj.rotation.y = (it.pos.x * 12.9898 + it.pos.z * 78.233) % 6.283;
         if (it.kind === 'lamp') {
           // the flame of a lit lamp: hidden until the lamp is used
-          const f = new THREE.Mesh(flameGeo(), (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide }))); f.name = 'flame'; f.visible = false; f.position.y = 2.1; pr.obj.add(f);
+          const f = new THREE.Mesh(flameGeo(), (propMat ??= toonMaterial({ rim: 0.6, side: THREE.DoubleSide, screenDoor: true }))); f.name = 'flame'; f.visible = false; f.position.y = 2.1; pr.obj.add(f);
         }
         this.group.add(pr.obj);
         v = { it, obj: pr.obj, t: Math.random() * 6, spark: 0, glint: pr.glint, fire: pr.fire, baseY: it.pos.y, bob: pr.bob };

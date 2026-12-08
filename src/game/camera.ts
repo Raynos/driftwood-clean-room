@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import type { World } from '../sim/api';
 import { setScreenDoor } from '../render/screenDoor';
 
+/** talk shots tried in turn: [swing off the hero's line (rad), share of the boom]; the last is close in */
+export const SPEAKER_SHOTS: readonly (readonly [number, number])[] = [
+  [0.55, 1], [-0.55, 1], [0.95, 1], [-0.95, 1], [0.25, 0.75], [-0.25, 0.75], [0.55, 0.6], [-0.55, 0.6], [1.4, 0.75], [-1.4, 0.75], [0, 0.45], [0.3, 0.35],
+];
 /** the composed tilt eases at most this fast (rad/s, §9.5b) */
 const TILT_RATE = 2.5;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -103,6 +107,9 @@ export class CameraRig {
   private aim = NaN;
   private fightK = 0;
   private lookDir = new THREE.Vector3();
+  /** meshes that block a view but not the boom (the sites' tents, stalls, awnings): a talk shot looks round them */
+  occluders: THREE.Mesh[] = [];
+  private readonly ray = new THREE.Raycaster();
 
   constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
 
@@ -261,6 +268,44 @@ export class CameraRig {
       this.trauma = Math.max(0, this.trauma - dt * 1.9);
     }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  }
+
+  /** Nothing solid and no occluder between two points (ends excluded by `pad` m). */
+  sightline(a: THREE.Vector3, b: THREE.Vector3, pad = 0.3): boolean {
+    const d = this.tmp.copy(b).sub(a), L = d.length();
+    if (L < pad * 2) return true;
+    d.divideScalar(L);
+    if (this.world.raycast(a.x, a.y, a.z, d.x, d.y, d.z, L - pad)) return false;
+    this.ray.set(a, d); this.ray.near = 0.05; this.ray.far = L - pad;
+    for (const m of this.occluders) {
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const s = m.geometry.boundingSphere;
+      if (s && this.ray.ray.distanceToPoint(s.center) > s.radius) continue;
+      if (this.ray.intersectObject(m, false).length) return false;
+    }
+    return true;
+  }
+
+  /**
+   * A talk shot of a speaker the hero faces: over the hero's shoulder at the speaker, from the first of
+   * SPEAKER_SHOTS whose lens sees the speaker's face and chest (playtest 1, #8: Pip spoke from behind a
+   * tent). If none does, the closest in, which nothing stands in front of.
+   */
+  speakerShot(npc: THREE.Vector3, hero: THREE.Vector3, portrait: boolean): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
+    const dx = hero.x - npc.x, dz = hero.z - npc.z, d = Math.hypot(dx, dz) || 1;
+    const look = new THREE.Vector3(npc.x + (dx / d) * 0.3, npc.y + (portrait ? 0.75 : 1.25), npc.z + (dz / d) * 0.3);
+    const face = new THREE.Vector3(npc.x, npc.y + 1.5, npc.z), chest = new THREE.Vector3(npc.x, npc.y + 1.0, npc.z);
+    const base = portrait ? 4.7 : 3.3;
+    let pos: THREE.Vector3 | null = null;
+    for (const [da, k] of SPEAKER_SHOTS) {
+      const a = Math.atan2(dx, dz) + da, r = base * k;
+      const p = new THREE.Vector3(npc.x + Math.sin(a) * r, npc.y + 1.55, npc.z + Math.cos(a) * r);
+      const g = this.world.terrain.groundAt(p.x, p.z, p.y + 1);
+      if (g > p.y - 0.5) p.y = g + 0.9;
+      pos = p;
+      if (this.sightline(p, face, 0.4) && this.sightline(p, chest, 0.4)) return { pos: p, look, fov: portrait ? 52 : 36 };
+    }
+    return { pos: pos!, look, fov: portrait ? 52 : 36 };
   }
 
   /** Convert stick input to a world-space direction on the ground. */

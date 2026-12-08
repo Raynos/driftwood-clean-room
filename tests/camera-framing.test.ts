@@ -105,3 +105,31 @@ describe('fight framing', () => {
     });
   }
 });
+
+describe('talk shots', () => {
+  it("look round a tent that stands between the lens and the speaker (playtest 1, #8)", () => {
+    const { r } = rig(402, 874, true);
+    const npc = new THREE.Vector3(0, 0, 0), hero = new THREE.Vector3(0, 0, 2.2);
+    const first = r.speakerShot(npc, hero, true);
+    expect(r.sightline(first.pos, new THREE.Vector3(0, 1.5, 0), 0.4)).toBe(true);
+    // pitch a tent across that first lens's line to the speaker
+    const mid = first.pos.clone().lerp(new THREE.Vector3(0, 1.2, 0), 0.5);
+    const tent = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3, 2.4), new THREE.MeshBasicMaterial());
+    tent.position.copy(mid); tent.updateMatrixWorld();
+    r.occluders = [tent];
+    const shot = r.speakerShot(npc, hero, true);
+    expect(shot.pos.distanceTo(first.pos)).toBeGreaterThan(1);
+    for (const y of [1.0, 1.5]) expect(r.sightline(shot.pos, new THREE.Vector3(0, y, 0), 0.4), `speaker at ${y} m`).toBe(true);
+    // the shot looks at the speaker
+    expect(shot.look.distanceTo(new THREE.Vector3(0, 0.75, 0.3))).toBeLessThan(0.01);
+  });
+
+  it('boxed in on every side, still sets the lens close in', () => {
+    const { r } = rig(402, 874, true);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 6, 24, 1, true), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    ring.updateMatrixWorld();
+    r.occluders = [ring];
+    const shot = r.speakerShot(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 1), true);
+    expect(Math.hypot(shot.pos.x, shot.pos.z)).toBeLessThan(2);
+  });
+});
