@@ -101,6 +101,40 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane G (Claude Fable 5.2), 2026-12-07, plants, the scatter and the
+ground's baked shade (`src/render/veg.ts`, `src/render/scatter.ts`,
+`src/render/groundShade.ts`). §6.1 to §6.5, §6.11, §2.4 and §11.9
+read whole. Judged by our frame beside its target; no light, fog or
+grade number is this lane's (§11.9 rule 2).
+
+| §    | API                          | Starting values              |
+|------|------------------------------|------------------------------|
+| 6.1  | `InstancedMesh` clumps; wind,| 10-13 bent blades a clump,   |
+|      | tread and duck in the vertex | .3-.75 m; tinted to the turf |
+|      | (`toonMaterial`); no ink line| under it; low within 7 m of a|
+|      | on a blade (alpha veil)      | path, pad or camp            |
+| 6.2  | rules run big things first   | trees, bushes, ferns, beds,  |
+|      | over a 1 m occupancy grid;   | then grass; thickets where a |
+|      | `cluster` noise, `clump`     | noise passes, glades between;|
+|      | groups                       | clumps of 3-8 within 1-1.7 m |
+| 6.3  | crown of merged lobes, their | 4-9 lobes; shell of 34-64    |
+|      | normals bent to the crown's  | leaves .32-.38 m; the mass   |
+|      | heart; a shell of leaves over| alone (`userData.base`) in   |
+|      | the mass                     | the shadow pass and far off  |
+| 6.4  | palm: tiers of bent blades on| 3 tiers; 750 triangles       |
+|      | a curved trunk               |                              |
+| 6.5  | bush, fern, flower bed: solid| bush 330-590 triangles, bed  |
+|      | faceted crowns, bloom caps   | 170, fern 130-180            |
+| 6.11 | `thin`: instance count falls | grass from 45 m to 35 % at   |
+|      | with distance; `span`: 2-3   | the cull (75-90 m); trees and|
+|      | chunks a draw; drawRange LOD | bushes span 2, rocks 3       |
+| 2.4  | one R8 `DataTexture`, surface| 1024 a layer, .55 m a texel; |
+|      | and Deep side by side, baked | built feet by distance, .8 to|
+|      | at load, read at the end of  | 2 m; scatter feet and crown  |
+|      | GROUND_PAINT; no draw        | pools; hollows 2-8 m; floor  |
+|      |                              | .3; squared in the read      |
+| 11.9 | pairs in `docs/look/veg/`    | 5 frames, d and p, by target |
+
 Lane W (Claude Fable 5.2), 2026-12-07, the sea's surface, shoals,
 shore, Maelstrom and spouts (`src/render/seaSurface.ts`). §3.2,
 §6.6, §6.7, §6.10 and §11.9 read whole. The wave maths the boats

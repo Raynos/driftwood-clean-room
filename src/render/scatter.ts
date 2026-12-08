@@ -7,13 +7,16 @@ import { fbm, hash2, rng, smoothstep } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
 import * as VG from './veg';
+import { kitGeometry } from './kit/pieces';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
 import { tagPlantTiles } from './tiles';
+import { upperColor } from './terrainMesh';
+import { pageTier } from './tier';
 
 type LayerKey = 'upper' | 'lower' | 'root';
-type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafLow' | 'blade';
+type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafMid' | 'leafLow' | 'blade';
 
 interface TypeDef {
   geos: THREE.BufferGeometry[];
@@ -23,7 +26,21 @@ interface TypeDef {
   cull: number;
   /** trunk collider radius/height at scale 1 */
   collide?: [number, number];
+  /** cel look: what it does to the ground it stands on, at scale 1: [radius of its foot, how dark the crease round it]
+   *  (groundShade.ts bakes it; small plants are kept off the foot, §6.2 "big things keep later layers off their ground") */
+  foot?: [number, number];
+  /** cel look: the soft shade a crown lays under itself: [radius, how dark] */
+  pool?: [number, number];
+  /** cel look: drawn in squares of this many chunks a side on the surface (default 1): a few big things share a draw */
+  span?: number;
+  /** cel look: thinned with distance: [where the thinning starts in metres, the share still drawn at the cull distance] */
+  thin?: [number, number];
+  /** cel look: a small plant: kept off the feet of big ones, and sown thinner on the phone */
+  small?: boolean;
 }
+
+/** What a thing of the scatter does to the ground under it, for the baked shade (groundShade.ts). */
+export interface ShadeSpot { x: number; z: number; r: number; k: number; layer: 'upper' | 'lower' }
 
 interface Rule {
   type: string;
@@ -44,12 +61,18 @@ interface Rule {
   colors?: number[];
   /** clustering: only where fbm(x/freq) > thresh */
   cluster?: [number, number, number]; // freq, thresh, seed
+  /** stands in tight groups: every `count` candidates in a row share one spot and stand within `radius` of it */
+  clump?: [number, number];
   /** sink into the ground */
   sink?: number;
   /** in the trench massif only (lower) / never */
   trench?: boolean;
   /** cel look, §6.2: thick and bare patches a few strides across: [patch size in metres, seed] */
   patch?: [number, number];
+  /** cel look, §6.2: only by steep ground, at a cliff's foot or along its lip: [how near in metres, the rise that counts as steep] */
+  steep?: [number, number];
+  /** cel look: takes the colour of the turf it stands on (terrainMesh upperColor); `colors` are for where the ground is not turf */
+  turf?: boolean;
 }
 
 /** The cel look gathers plants into drifts (§6.1 trap: clump, do not thin a jittered grid): a rule's `v2` fields replace its own. */
@@ -65,6 +88,11 @@ const ROCK = [0xb8a898, 0x9a8c84, 0xc8b8a0];
 const ROCK_SEA = [0x6f8a9a, 0x5f7a8a, 0x8fa0a8];
 const GLOW = [0x5ff0ff, 0xff7ae0, 0xffc24a, 0x9aff6a, 0x9f8aff];
 
+/** cel look: a grass clump is a ramp of tones (veg.ts); off the turf it is this green under the rule's own tint */
+const GRASS_BASE = new THREE.Color(0.62, 0.8, 0.42);
+/** cel look: how a clump's tint sits against the painted turf under it */
+const TURF_K = 1.0;
+
 const SMALL = ['stormwatch', 'teeth', 'lastlight', 'hermit', 'turtle', 'twinpalms', 'shoals', 'skull', 'stiltwick'];
 const SHELVES = ISLE_LIST.map((i) => i.id).filter((i) => i !== 'atoll');
 
@@ -74,7 +102,7 @@ const RULES: Rule[] = [
   { type: 'tree0', layer: 'upper', isles: ['driftwood'], density: 1.3, h: [6, 40], slope: 0.5, scale: [0.8, 1.4] },
   { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 5.5, cluster: [9, 0.02, 41] as [number, number, number] }) },
   { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 3.4, scale: [0.8, 1.5] as [number, number], cluster: [9, 0.12, 41] as [number, number, number] }) },
-  { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ patch: [6.5, 3] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ density: 160, turf: true, patch: [6.5, 3] as [number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight'], density: 9, h: [1.9, 3.2], slope: 0.4, scale: [0.9, 1.6], colors: [0xf0e8a0, 0xd8d890], cluster: [9, 0.0, 2] },
   { type: 'flower', layer: 'upper', isles: ['driftwood'], density: 14, h: [3, 40], slope: 0.6, scale: [0.8, 1.4], colors: FLOWERS, cluster: [11, 0.12, 3], ...v2({ density: 34, cluster: [8, 0.1, 3] as [number, number, number] }) },
   { type: 'fern', layer: 'upper', isles: ['driftwood'], density: 2.2, h: [3, 40], slope: 0.7, scale: [0.8, 1.4] },
@@ -85,12 +113,12 @@ const RULES: Rule[] = [
   // ================= small isles =================
   { type: 'palm', layer: 'upper', isles: ['twinpalms', 'hermit', 'lastlight', 'shoals', 'turtle'], density: 0.9, h: [1.5, 9], slope: 0.4, scale: [0.8, 1.2] },
   { type: 'rock', layer: 'upper', isles: SMALL, density: 1.6, h: [0.2, 60], scale: [0.4, 1.8], colors: [0x8a8698, 0x767288, 0xa09aa8], sink: 0.25 },
-  { type: 'grass', layer: 'upper', isles: SMALL, density: 30, h: [2.8, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ patch: [5, 4] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: SMALL, density: 30, h: [2.8, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ turf: true, patch: [5, 4] as [number, number] }) },
   { type: 'bush', layer: 'upper', isles: SMALL, density: 0.9, h: [3, 60], slope: 0.6, scale: [0.6, 1.2] },
   { type: 'deadTree', layer: 'upper', isles: ['skull', 'teeth', 'stormwatch'], density: 0.6, h: [3, 60], slope: 0.6, scale: [0.7, 1.2] },
   { type: 'flower', layer: 'upper', isles: ['hermit', 'turtle', 'stiltwick'], density: 5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], colors: FLOWERS, cluster: [9, 0.1, 4] },
   // ================= Lighthouse Rock: a wildflower meadow on chalk =================
-  { type: 'grass', layer: 'upper', isles: ['lighthouse'], density: 90, h: [2.8, 60], slope: 0.75, scale: [0.8, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], ...v2({ patch: [6, 5] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['lighthouse'], density: 90, h: [2.8, 60], slope: 0.75, scale: [0.8, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], ...v2({ turf: true, patch: [6, 5] as [number, number] }) },
   { type: 'flower', layer: 'upper', isles: ['lighthouse'], density: 34, h: [3, 60], slope: 0.7, scale: [0.9, 1.6], colors: FLOWERS, ...v2({ density: 52 }) },
   { type: 'tree2', layer: 'upper', isles: ['lighthouse'], density: 0.35, h: [5, 30], slope: 0.5, scale: [0.8, 1.2] },
   { type: 'rock', layer: 'upper', isles: ['lighthouse'], density: 1.0, h: [0.3, 60], scale: [0.4, 1.6], colors: [0xf0ece0, 0xdcd6c8], sink: 0.25 },
@@ -99,7 +127,7 @@ const RULES: Rule[] = [
   { type: 'palm', layer: 'upper', isles: ['port'], density: 0.7, h: [1.8, 8], slope: 0.3, scale: [0.9, 1.3], cluster: [14, 0.05, 5] },
   { type: 'tree2', layer: 'upper', isles: ['port'], density: 0.6, h: [10, 40], slope: 0.5, scale: [0.9, 1.4] },
   { type: 'bush', layer: 'upper', isles: ['port'], density: 1.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.3] },
-  { type: 'grass', layer: 'upper', isles: ['port'], density: 34, h: [11, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ patch: [6, 6] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['port'], density: 34, h: [11, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ turf: true, patch: [6, 6] as [number, number] }) },
   { type: 'rock', layer: 'upper', isles: ['port'], density: 0.6, h: [0.3, 60], scale: [0.4, 1.5], colors: [0xc8a888, 0xb09880], sink: 0.25 },
   // ================= Mossback: the jungle =================
   { type: 'palm', layer: 'upper', isles: ['mossback'], density: 1.5, h: [1.7, 6], slope: 0.4, scale: [0.9, 1.35] },
@@ -110,14 +138,14 @@ const RULES: Rule[] = [
   { type: 'fern', layer: 'upper', isles: ['mossback'], density: 6, h: [3.2, 90], slope: 0.8, scale: [0.8, 1.5] },
   { type: 'bush', layer: 'upper', isles: ['mossback'], density: 2.6, h: [3.2, 90], slope: 0.7, scale: [0.8, 1.6], colors: JUNGLE },
   { type: 'flower', layer: 'upper', isles: ['mossback'], density: 8, h: [3.2, 60], slope: 0.6, scale: [1.0, 1.8], colors: [0xff4a5a, 0xff8a3a, 0xffffff, 0xffd84a], cluster: [10, 0.05, 6] },
-  { type: 'grass', layer: 'upper', isles: ['mossback'], density: 45, h: [3, 90], slope: 0.75, scale: [0.9, 1.7], colors: JUNGLE, ...v2({ patch: [6.5, 7] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['mossback'], density: 45, h: [3, 90], slope: 0.75, scale: [0.9, 1.7], colors: JUNGLE, ...v2({ turf: true, patch: [6.5, 7] as [number, number] }) },
   { type: 'rock', layer: 'upper', isles: ['mossback'], density: 1.1, h: [0.3, 90], scale: [0.5, 2.2], colors: [0x7f9a70, 0x8a8a7a, 0x6a8a68], sink: 0.25 },
   // ================= Emberpeak =================
   { type: 'palm', layer: 'upper', isles: ['ember'], density: 1.1, h: [1.7, 9], slope: 0.4, scale: [0.9, 1.3] },
   { type: 'tree1', layer: 'upper', isles: ['ember'], density: 1.0, h: [6, 40], slope: 0.7, scale: [0.7, 1.3] },
   { type: 'banana', layer: 'upper', isles: ['ember'], density: 1.0, h: [4, 36], slope: 0.6, scale: [0.7, 1.2] },
   { type: 'fernBig', layer: 'upper', isles: ['ember'], density: 3, h: [4, 42], slope: 0.8, scale: [0.7, 1.3] },
-  { type: 'grass', layer: 'upper', isles: ['ember'], density: 30, h: [3.5, 46], slope: 0.75, scale: [0.9, 1.5], colors: JUNGLE, ...v2({ patch: [6, 8] as [number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['ember'], density: 30, h: [3.5, 46], slope: 0.75, scale: [0.9, 1.5], colors: JUNGLE, ...v2({ turf: true, patch: [6, 8] as [number, number] }) },
   { type: 'deadTree', layer: 'upper', isles: ['ember'], density: 0.8, h: [42, 135], slope: 0.9, scale: [0.7, 1.3] },
   { type: 'rock', layer: 'upper', isles: ['ember'], density: 1.6, h: [0.3, 240], scale: [0.5, 2.4], colors: [0x4a3c40, 0x3a3036, 0x6a4a40], sink: 0.25 },
   { type: 'crystal', layer: 'upper', isles: ['ember'], density: 0.5, h: [120, 240], scale: [0.6, 1.6], colors: [0xff7a2a, 0xffa23a] },
@@ -159,8 +187,8 @@ const RULES: Rule[] = [
   { type: 'stalagmite', layer: 'lower', density: 0.45, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2, ...v2({ density: 0.8 }) },
   { type: 'rock', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], scale: [0.5, 2.6], colors: [0x4a4a82, 0x5a5496, 0x3e3c70], sink: 0.25, ...v2({ density: 2.0 }) },
   { type: 'lanternFlower', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], slope: 0.5, scale: [0.9, 1.8], colors: GLOW, notPlace: ['forge', 'hollow'], ...v2({ density: 1.5 }) },
-  // the cel look (lane V, deep2): crystal clusters across the Deep's floor
-  ...(LOOK_NEW ? [{ type: 'crystal', layer: 'lower' as LayerKey, density: 0.6, h: [-250, CEIL - 6] as [number, number], scale: [0.7, 2.2] as [number, number], colors: [0x6fd8ff, 0xa0f0ff, 0xc0a0ff], cluster: [14, 0.05, 23] as [number, number, number] }] : []),
+  // the cel look (lane V, deep2): crystals stand in a few tight groups across the Deep's floor, bare floor between them
+  ...(LOOK_NEW ? [{ type: 'crystal', layer: 'lower' as LayerKey, density: 0.9, h: [-250, CEIL - 6] as [number, number], scale: [0.7, 2.2] as [number, number], colors: [0x6fd8ff, 0xa0f0ff, 0xc0a0ff], cluster: [14, 0.05, 23] as [number, number, number], clump: [6, 1.6] as [number, number] }] : []),
   // ---- Lanternroot
   { type: 'lanternFlower', layer: 'lower', place: 'lanternroot', density: 5, h: [-250, CEIL - 6], slope: 0.6, scale: [1, 2.2], colors: [0xffc24a, 0xffe08a, 0xff9a5a] },
   { type: 'shroomTall', layer: 'lower', place: 'lanternroot', density: 0.7, h: [-250, CEIL - 6], slope: 0.6, scale: [2.5, 5], colors: [0xffc24a, 0x5ff0ff] },
@@ -172,7 +200,7 @@ const RULES: Rule[] = [
   { type: 'clam', layer: 'lower', place: 'dunes', density: 0.35, h: [-250, CEIL - 6], slope: 0.5, scale: [3, 7] },
   { type: 'shell', layer: 'lower', place: 'dunes', density: 0.6, h: [-250, CEIL - 6], slope: 0.5, scale: [4, 16], colors: [0xffe8f0, 0xf0e0ff, 0xfff0d8] },
   // ---- Glasswater Falls
-  { type: 'crystal', layer: 'lower', place: 'falls', density: 0.9, h: [-250, CEIL - 6], scale: [0.8, 2.6], colors: [0x6fd8ff, 0xa0f0ff], ...v2({ density: 2.2 }) },
+  { type: 'crystal', layer: 'lower', place: 'falls', density: 0.9, h: [-250, CEIL - 6], scale: [0.8, 2.6], colors: [0x6fd8ff, 0xa0f0ff], ...v2({ density: 1.0, cluster: [14, 0.05, 24] as [number, number, number], clump: [5, 1.4] as [number, number] }) },
   { type: 'lanternFlower', layer: 'lower', place: 'falls', density: 2.4, h: [-250, CEIL - 6], slope: 0.6, scale: [1, 2], colors: [0x5ff0ff, 0x8fd8ff] },
   // ---- the Bonefields
   { type: 'ribBone', layer: 'lower', place: 'bonefields', density: 0.9, h: [-250, CEIL - 6], slope: 0.5, scale: [3, 9], sink: 0.1 },
@@ -190,28 +218,93 @@ const RULES: Rule[] = [
   // ================= island roots: hanging lights =================
   { type: 'hangVine', layer: 'root', density: 7, h: [-250, CEIL - 3], scale: [2, 7], colors: GLOW, cluster: [12, -0.1, 30] },
   { type: 'crystalDown', layer: 'root', density: 0.5, h: [-250, CEIL - 6], scale: [1, 4], colors: [0x5ff0ff, 0x9f8aff] },
+  // the cel look's own layers come last: a rule's place in this list seeds it, so nothing above moves
+  ...(LOOK_NEW ? celRules() : []),
 ];
 
+/**
+ * The cel look's ecosystem (§6.2, big things first): what the faceted isles never had. A belt of broad leaves where
+ * the turf meets the sand, head-high thickets and young trees on the hills, ferns at every cliff's foot and lip,
+ * flowers in beds. Thickets and broad leaves keep to clusters, so open turf is left between them to fight on.
+ */
+function celRules(): Rule[] {
+  const U = 'upper' as const;
+  return [
+    // ---- Driftwood Isle
+    { type: 'leafy', layer: U, isles: ['driftwood'], density: 34, h: [2.8, 6.2], slope: 0.75, scale: [0.9, 1.9], cluster: [7, -0.25, 51] },
+    { type: 'leafy', layer: U, isles: ['driftwood'], density: 5, h: [6.2, 40], slope: 0.7, scale: [0.8, 1.4], cluster: [10, 0.05, 52] },
+    { type: 'bushBig', layer: U, isles: ['driftwood'], density: 6, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
+    { type: 'fern', layer: U, isles: ['driftwood'], density: 26, h: [2.9, 40], slope: 0.95, scale: [0.9, 1.6], steep: [3.5, 2.2] },
+    { type: 'fernBig', layer: U, isles: ['driftwood'], density: 1.6, h: [3, 40], slope: 0.7, scale: [0.7, 1.2], cluster: [9, 0.1, 54] },
+    { type: 'flowerBed', layer: U, isles: ['driftwood'], density: 14, h: [2.9, 40], slope: 0.6, scale: [0.8, 1.5], cluster: [8, 0.05, 3] },
+    { type: 'treeYoung', layer: U, isles: ['driftwood'], density: 2.6, h: [3.6, 40], slope: 0.65, scale: [0.6, 1.0], cluster: [12, -0.05, 53] },
+    { type: 'banana', layer: U, isles: ['driftwood'], density: 3.2, h: [3.0, 7], slope: 0.7, scale: [0.6, 1.0], cluster: [7, -0.05, 51] },
+    { type: 'grassTall', layer: U, isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight', 'mossback', 'ember'], density: 45, h: [2.5, 4.6], slope: 0.8, scale: [0.8, 1.4], colors: [0xf0e8a0, 0xd8d890], turf: true, cluster: [5, -0.05, 62] },
+    { type: 'grassTall', layer: U, isles: ['driftwood', 'lighthouse', 'mossback', 'port', 'ember', ...SMALL], density: 34, h: [2.9, 90], slope: 0.95, scale: [0.8, 1.4], colors: GREEN, turf: true, steep: [3, 2.0] },
+    // ---- Lighthouse Rock: a meadow in flower, shrubs in its hollows
+    { type: 'flowerBed', layer: U, isles: ['lighthouse'], density: 9, h: [3, 60], slope: 0.7, scale: [0.8, 1.4], cluster: [9, 0.0, 43] },
+    { type: 'bush', layer: U, isles: ['lighthouse'], density: 1.6, h: [3, 60], slope: 0.6, scale: [0.7, 1.3], cluster: [10, 0.1, 44] },
+    { type: 'fern', layer: U, isles: ['lighthouse'], density: 8, h: [3, 60], slope: 0.95, scale: [0.8, 1.3], steep: [3.5, 2.5] },
+    // ---- Port Barnacle: green on the banks and at the cliff's foot, never on the paving
+    { type: 'bushBig', layer: U, isles: ['port'], density: 1.6, h: [11, 40], slope: 0.6, scale: [1.1, 1.9], cluster: [11, 0.08, 45] },
+    { type: 'flowerBed', layer: U, isles: ['port'], density: 4, h: [11, 60], slope: 0.6, scale: [0.8, 1.4], cluster: [8, 0.08, 46] },
+    { type: 'leafy', layer: U, isles: ['port'], density: 7, h: [2.8, 40], slope: 0.95, scale: [0.8, 1.4], steep: [3.5, 3.0] },
+    // ---- Mossback: the jungle's floor
+    { type: 'leafy', layer: U, isles: ['mossback'], density: 8, h: [3.2, 90], slope: 0.75, scale: [0.9, 1.7], cluster: [9, -0.1, 55] },
+    { type: 'bushBig', layer: U, isles: ['mossback'], density: 2.4, h: [3.2, 90], slope: 0.65, scale: [1.2, 2.3], cluster: [12, 0.05, 56] },
+    { type: 'flowerBed', layer: U, isles: ['mossback'], density: 2.5, h: [3.2, 60], slope: 0.6, scale: [0.9, 1.5], cluster: [10, 0.05, 6] },
+    // ---- Emberpeak's green foot
+    { type: 'leafy', layer: U, isles: ['ember'], density: 3, h: [3.5, 40], slope: 0.7, scale: [0.8, 1.5], cluster: [9, 0.0, 57] },
+    { type: 'bushBig', layer: U, isles: ['ember'], density: 1.2, h: [4, 40], slope: 0.65, scale: [1.1, 2.0], cluster: [12, 0.08, 58] },
+    // ---- Halo Atoll and the small isles
+    { type: 'leafy', layer: U, isles: ['atoll'], density: 4, h: [1.9, 6], slope: 0.4, scale: [0.7, 1.2], cluster: [6, 0.0, 59] },
+    { type: 'flowerBed', layer: U, isles: ['atoll'], density: 2, h: [1.9, 6], slope: 0.4, scale: [0.8, 1.2], cluster: [7, 0.1, 60] },
+    { type: 'leafy', layer: U, isles: SMALL, density: 2, h: [3, 60], slope: 0.6, scale: [0.7, 1.3], cluster: [8, 0.05, 61] },
+    // ---- the Coral Gardens (bible §6.2): the reef's steep faces were bare (the old rules stop at a gentle slope).
+    // Coral stands in gardens at several scales, one noise for all of them so a garden mixes its kinds: a table or a
+    // brain with branch coral and sponges about it, fans on the edges, seagrass in beds between, bare sand between
+    { type: 'coralBranch', layer: U, isles: ['atoll'], density: 9, h: [-27, -3.6], slope: 1.15, scale: [0.8, 2.8], colors: CORAL, cluster: [9, 0.0, 91], clump: [4, 1.7] },
+    { type: 'coralBrain', layer: U, isles: ['atoll'], density: 3.5, h: [-27, -3.6], slope: 1.0, scale: [0.8, 2.8], colors: CORAL, cluster: [9, 0.08, 91] },
+    { type: 'coralTube', layer: U, isles: ['atoll'], density: 7, h: [-27, -3.6], slope: 1.15, scale: [0.8, 2.4], colors: CORAL, cluster: [9, 0.05, 91], clump: [5, 1.0] },
+    { type: 'coralFan', layer: U, isles: ['atoll'], density: 5, h: [-27, -4.5], slope: 1.25, scale: [0.9, 2.6], colors: CORAL, cluster: [9, -0.08, 91], clump: [3, 1.3] },
+    { type: 'coralTable', layer: U, isles: ['atoll'], density: 1.2, h: [-27, -6], slope: 0.9, scale: [1.2, 3.0], colors: CORAL, cluster: [9, 0.12, 91] },
+    { type: 'anemone', layer: U, isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 1.0, scale: [0.7, 1.7], colors: CORAL, cluster: [9, 0.0, 91], clump: [4, 0.8] },
+    { type: 'seagrass', layer: U, isles: ['atoll'], density: 26, h: [-27, -3.6], slope: 1.0, scale: [0.8, 1.7], cluster: [11, -0.05, 93], clump: [8, 1.5] },
+    { type: 'flowerBed', layer: U, isles: ['hermit', 'turtle', 'stiltwick', 'twinpalms', 'lastlight'], density: 2.5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], cluster: [9, 0.1, 4] },
+  ];
+}
+
 /** The cel look's plants (veg.ts) in place of the faceted ones: same names, same footprints, same colliders. */
-function celTypes(many: <T>(n: number, f: (i: number) => T) => T[]): Record<string, TypeDef> {
+function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boolean): Record<string, TypeDef> {
   return {
-    palm: { geos: many(4, (i) => VG.palm(11 + i, 6.5 + i * 0.9, 0.5 + i * 0.35)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 6] },
-    tree0: { geos: many(3, (i) => VG.tree(21 + i, 0)), mat: 'leaf', cast: true, cull: 420, collide: [0.35, 5] },
-    tree1: { geos: many(3, (i) => VG.tree(31 + i, 1)), mat: 'leaf', cast: true, cull: 420, collide: [0.55, 8] },
-    tree2: { geos: many(2, (i) => VG.tree(41 + i, 2)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5] },
-    banana: { geos: many(2, (i) => F.bananaPlant(61 + i)), mat: 'leaf', cast: true, cull: 200 },
-    bush: { geos: many(2, (i) => VG.bush(71 + i)), mat: 'leafLow', cast: true, cull: 220 },
+    palm: { geos: many(4, (i) => VG.palm(11 + i, 6.5 + i * 0.9, 0.5 + i * 0.35)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 6], foot: [0.55, 0.5], pool: [2.2, 0.12], span: 2 },
+    tree0: { geos: many(3, (i) => VG.tree(21 + i, 0)), mat: 'leaf', cast: true, cull: 420, collide: [0.35, 5], foot: [0.7, 0.55], pool: [2.4, 0.3], span: 2 },
+    tree1: { geos: many(3, (i) => VG.tree(31 + i, 1)), mat: 'leaf', cast: true, cull: 420, collide: [0.55, 8], foot: [1.1, 0.55], pool: [3.2, 0.34], span: 2 },
+    tree2: { geos: many(2, (i) => VG.tree(41 + i, 2)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5], foot: [0.6, 0.5], pool: [1.7, 0.24], span: 2 },
+    // a slight young tree of few lobes: many of them make a hill's canopy
+    treeYoung: { geos: many(2, (i) => VG.tree(45 + i, 0, true)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5], foot: [0.6, 0.5], pool: [2.2, 0.28], span: 2 },
+    banana: { geos: many(2, (i) => F.bananaPlant(61 + i)), mat: 'leaf', cast: true, cull: 200, foot: [0.5, 0.4], pool: [1.3, 0.2], span: 2 },
+    // a bush's shadow is the shade baked under it (groundShade.ts): on the phone it casts no other
+    bush: { geos: many(2, (i) => VG.bush(71 + i)), mat: 'leafLow', cast: !phone, cull: 220, foot: [0.8, 0.42], span: 2 },
     // each variant flowers in its own colour, baked in: the rule's tint would dye the leaves
-    bushFlower: { geos: many(3, (i) => VG.bush(81 + i, i)), mat: 'leafLow', cast: true, cull: 220 },
-    fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110 },
-    fernBig: { geos: many(2, (i) => VG.fern(95 + i, true)), mat: 'blade', cast: false, cull: 160 },
-    // a low wide rosette, a tuft, a tall thin tuft
-    grass: { geos: [VG.grassTuft(101, 10, 0.36, 0.7), VG.grassTuft(102, 9, 0.5, 0.42), VG.grassTuft(103, 8, 0.66, 0.3)], mat: 'blade', cast: false, cull: 75 },
-    flower: { geos: many(2, (i) => VG.flower(111 + i)), mat: 'blade', cast: false, cull: 75 },
+    bushFlower: { geos: many(3, (i) => VG.bush(81 + i, i)), mat: 'leafLow', cast: !phone, cull: 220, foot: [0.8, 0.42], span: 2 },
+    // the head-high bush of a thicket, plain and in flower
+    bushBig: { geos: [VG.bush(75, -1, true), VG.bush(76, 2, true)], mat: 'leafMid', cast: true, cull: 300, foot: [0.9, 0.5], span: 2 },
+    // broad leaves: two greens, and one with ginger's red spikes
+    leafy: { geos: [VG.leafy(121, 0), VG.leafy(122, 1), VG.leafy(123, 2, true)], mat: 'leafLow', cast: false, cull: 190, foot: [0.6, 0.3], span: 2 },
+    fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110, thin: [60, 0.6] },
+    fernBig: { geos: many(2, (i) => VG.fern(95 + i, true)), mat: 'leafLow', cast: false, cull: 160, foot: [0.6, 0.22], span: 2 },
+    // a low wide cushion, a clump, a taller clump: all bent over, none over a crab's back
+    grass: { geos: [VG.grassTuft(101, 13, 0.24, 0.56), VG.grassTuft(102, 12, 0.32, 0.4), VG.grassTuft(103, 11, 0.4, 0.32)], mat: 'blade', cast: false, cull: 75, thin: [45, 0.35], small: true },
+    // long grass, for a bank, a cliff's lip and the line where the turf meets the sand: it lies down round the hero and his foes like the rest
+    grassTall: { geos: [VG.grassTuft(105, 11, 0.6, 0.34), VG.grassTuft(106, 10, 0.75, 0.3)], mat: 'blade', cast: false, cull: 90, thin: [50, 0.45], small: true },
+    flower: { geos: many(2, (i) => VG.flower(111 + i)), mat: 'blade', cast: false, cull: 75, thin: [50, 0.5], small: true },
+    // white and gold, red and pink, pink and white
+    flowerBed: { geos: many(3, (i) => VG.flowerBed(131 + i, i)), mat: 'blade', cast: false, cull: 120, thin: [60, 0.5], small: true },
   };
 }
 
-function buildTypes(): Record<string, TypeDef> {
+function buildTypes(phone: boolean): Record<string, TypeDef> {
   const many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
   const down = (g: THREE.BufferGeometry) => { g.rotateX(Math.PI); return g; };
   const types: Record<string, TypeDef> = {
@@ -227,7 +320,8 @@ function buildTypes(): Record<string, TypeDef> {
     fernBig: { geos: many(2, (i) => F.fern(95 + i, true)), mat: 'swayGrass', cast: false, cull: 160 },
     grass: { geos: many(3, (i) => F.grassTuft(101 + i, 6 + i, 0.5 + i * 0.08)), mat: 'swayGrass', cast: false, cull: 75 },
     flower: { geos: many(2, (i) => F.flower(111 + i)), mat: 'swayGrass', cast: false, cull: 75 },
-    rock: { geos: many(4, (i) => F.rock(121 + i, i * 0.2)), mat: 'solid', cast: true, cull: 380, collide: [0.85, 1.2] },
+    // the cel look: lane K2's split, bedded stones from the Blender kit (near-white bake, tinted per instance), the code rock where no kit is loaded
+    rock: { geos: many(4, (i) => kitStone(`rock_${'abcd'[i]}`, 2, 2, -0.15) ?? F.rock(121 + i, i * 0.2)), mat: 'solid', cast: true, cull: 380, collide: [0.85, 1.2] },
     log: { geos: many(2, (i) => F.driftLog(131 + i)), mat: 'solid', cast: true, cull: 160 },
     shell: { geos: many(2, (i) => F.shell(141 + i)), mat: 'solid', cast: false, cull: 60 },
     starfish: { geos: [F.starfish(151)], mat: 'solid', cast: false, cull: 60 },
@@ -246,18 +340,60 @@ function buildTypes(): Record<string, TypeDef> {
     crystalDown: { geos: many(2, (i) => down(F.crystal(281 + i))), mat: 'solid', cast: false, cull: 260 },
     lanternFlower: { geos: many(2, (i) => F.lanternFlower(291 + i)), mat: 'swayGrass', cast: false, cull: 170 },
     kelpTree: { geos: many(3, (i) => F.kelpTree(301 + i)), mat: 'sway', cast: true, cull: 400, collide: [0.03, 1] },
+    // (lane K2's deep_spire_a/b fit here as `kitStone('deep_spire_a', 0.6, 0.34, -0.03)`: five times the triangles of
+    // the code stalagmite, in both passes, so they wait until the Deep's desktop views have room under the cap)
     stalagmite: { geos: many(3, (i) => F.stalagmite(311 + i)), mat: 'solid', cast: true, cull: 380, collide: [0.2, 1] },
     ribBone: { geos: many(2, (i) => F.ribBone(321 + i)), mat: 'solid', cast: true, cull: 380 },
     hangVine: { geos: many(3, (i) => F.hangVine(331 + i)), mat: 'swayGrass', cast: false, cull: 240 },
     tubeWorm: { geos: many(2, (i) => F.tubeWorm(341 + i)), mat: 'swaySea', cast: false, cull: 170 },
     glowGrass: { geos: many(3, (i) => F.glowGrass(351 + i)), mat: 'swayGrass', cast: false, cull: 85 },
   };
-  return LOOK_NEW ? Object.assign(types, celTypes(many)) : types;
+  if (!LOOK_NEW) return types;
+  Object.assign(types, celTypes(many, phone));
+  // what stands on the ground shades it (groundShade.ts): the foot's radius and the crease's depth, at scale 1
+  const feet: Record<string, [number, number]> = {
+    deadTree: [0.5, 0.5], rock: [0.95, 0.55], log: [0.6, 0.4], coralBrain: [0.6, 0.35], coralTable: [0.6, 0.3], clam: [0.5, 0.35],
+    shroomTall: [0.35, 0.4], crystal: [0.4, 0.3], kelpTree: [0.04, 0.35], stalagmite: [0.5, 0.5], ribBone: [0.4, 0.35],
+  };
+  for (const [k, f] of Object.entries(feet)) types[k].foot = f;
+  types.rock.span = 3; types.deadTree.span = 2;
+  for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable', 'anemone', 'seagrass', 'kelp']) types[k].span = 2;
+  return types;
+}
+
+/**
+ * §10.12: grass takes no ink line (a line round every blade is the "green knives" again), and a leaf a lighter
+ * one. The world's line (ink.ts) is veiled by the scene target's alpha where it is not 1: these materials write
+ * `veil` more (1 = no line at all). The bloom's mark clamps alpha, so it reads these as unmarked, as before.
+ */
+function inkVeil<M extends THREE.Material>(m: M, veil: number): M {
+  if (!LOOK_NEW) return m;
+  const base = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => `${key()}:veil${veil}`;
+  m.onBeforeCompile = (sh, r) => {
+    base(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `gl_FragColor.a += ${veil.toFixed(2)};\n#include <dithering_fragment>`);
+  };
+  return m;
+}
+
+/**
+ * A stone from the Blender kit (lane K2, tools/blender/sets/rocks.py) sized to stand where the code-built one
+ * stood, so its collider and its foot's shade fit: `wide` and `tall` scale it, `drop` sets it into the ground
+ * (a slope must not show under its foot). Null where no kit is loaded (tests, `?kit=0`, `?look=old`).
+ */
+function kitStone(name: string, wide: number, tall: number, drop: number): THREE.BufferGeometry | null {
+  const g = LOOK_NEW ? kitGeometry(name) : null;
+  if (!g) return null;
+  g.scale(wide, tall, wide).translate(0, drop, 0);
+  // (geometry.scale turns the normals with it)
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
 }
 
 export interface ScatterCollider { x: number; y: number; z: number; r: number; h: number }
 
-interface Batch { mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean }
+interface Batch { mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean; n: number; thin?: [number, number]; lod: number; far: boolean }
 
 interface DeepChunk {
   batch: Batch;
@@ -337,6 +473,8 @@ const GLOW_POOL: Record<string, [number, number]> = {
 export class Scatter {
   /** every glowing plant of the lower world, for the lamp map (gfx.ts bakes them with the sites' lamps) */
   readonly lights: LightPoint[] = [];
+  /** cel look: what stands on the ground and how hard it shades it, for the baked ground shade (groundShade.ts) */
+  readonly shade: ShadeSpot[] = [];
   readonly upper = new THREE.Group();
   readonly lower = new THREE.Group();
   readonly roots = new THREE.Group();
@@ -345,46 +483,61 @@ export class Scatter {
   count = 0;
 
   constructor(T: Terrain, keepOut: { x: number; z: number; r: number; layer: 'upper' | 'lower' }[] = []) {
-    const types = buildTypes();
+    // the phone sows its small plants thinner and draws fewer of them far off; what can be walked into is the same everywhere
+    const phone = LOOK_NEW && pageTier().name === 'phone';
+    const types = buildTypes(phone);
     // trunks and boughs wear the painted bark tile (render/tiles.ts), read from their own colour
     for (const td of Object.values(types)) if (td.mat === 'leaf' || td.mat === 'sway' || td.mat === 'solid') td.geos.forEach(tagPlantTiles);
-    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafLow: 0, blade: 0 };
+    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafMid: 0, leafLow: 0, blade: 0 };
     // §6.4: each plant size its own amount, metres per metre of height squared: a palm's head moves a hand's width, a tuft's tip a finger's
-    const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafLow: 0.03, blade: 0.16 };
+    const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafMid: 0.012, leafLow: 0.03, blade: 0.16 };
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
       sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), // tree trunks and crowns too
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide, screenDoor: true }), // grass and ground plants open toward the hero and the foes too (playtest 2, #1)
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
       // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
-      leaf: toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }),
-      leafLow: toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }),
-      blade: toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide, screenDoor: true }),
+      leaf: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), 0.45),
+      // head-high thickets: they open on the screen-door cut toward the hero and the foes, and drop out of the lens's line
+      leafMid: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leafMid, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }), 0.45),
+      leafLow: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }), 0.45),
+      blade: inkVeil(toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide, screenDoor: true }), 1),
     };
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);
-    const lists = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; type: string; variant: number; layer: LayerKey; cx: number; cz: number }>();
+    const lists = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; type: string; variant: number; layer: LayerKey; cx: number; cz: number; span: number }>();
     const clear = [...PADS.map((p) => ({ x: p.x, z: p.z, r: p.r + 1.5, layer: p.layer })), ...trailClear(), ...keepOut];
     const places = PLACES as readonly { id: string; x: number; z: number; r: number; layer: string }[];
     const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), eul = new THREE.Euler();
-    const col = new THREE.Color();
+    const col = new THREE.Color(), turfC = new THREE.Color();
+    // §6.2: big things keep later layers off their ground: a metre grid of the surface, marked under every foot
+    const O0 = -HALF - 20, ON = HALF * 2 + 40;
+    const occ = LOOK_NEW ? new Uint8Array(ON * ON) : null;
+    const order = RULES.map((_, i) => i);
+    if (LOOK_NEW) order.sort((a, b) => (types[RULES[a].type]?.small ? 1 : 0) - (types[RULES[b].type]?.small ? 1 : 0));
 
-    RULES.forEach((rule, ri) => {
+    for (const ri of order) {
+      const rule = RULES[ri];
       const td = types[rule.type];
       if (!td) throw new Error(`scatter: unknown type ${rule.type}`);
       const isleSet = rule.isles ? new Set(rule.isles.map(idx)) : null;
       const place = rule.place ? places.find((p) => p.id === rule.place)! : null;
       const notPlaces = rule.notPlace ? rule.notPlace.map((id) => places.find((p) => p.id === id)!) : [];
-      const grid = rule.layer === 'upper' ? T.upper : rule.layer === 'lower' ? T.lower : T.root;
-      void grid;
       const big = !!td.collide;
+      const celGrass = LOOK_NEW && (rule.type === 'grass' || rule.type === 'grassTall');
+      const span = LOOK_NEW && rule.layer === 'upper' ? td.span ?? 1 : 1;
       for (let cj = 0; cj < nCh; cj++) for (let ci = 0; ci < nCh; ci++) {
         const x0 = -HALF - 20 + ci * CH, z0 = -HALF - 20 + cj * CH;
         if (place && (x0 > place.x + place.r * 1.2 || x0 + CH < place.x - place.r * 1.2 || z0 > place.z + place.r * 1.2 || z0 + CH < place.z - place.r * 1.2)) continue;
         const r = rng(ri * 7919 + ci * 131 + cj * 17 + 5);
-        const n = Math.round((rule.density * CH * CH) / 100);
+        const n = Math.round((rule.density * (phone && td.small ? 0.7 : 1) * CH * CH) / 100);
+        let ax = 0, az = 0;
         for (let k = 0; k < n; k++) {
-          const x = x0 + r() * CH, z = z0 + r() * CH;
+          let x = x0 + r() * CH, z = z0 + r() * CH;
+          if (rule.clump) {
+            if (k % rule.clump[0] === 0) { ax = x; az = z; }
+            else { x = ax + ((x - x0) / CH - 0.5) * 2 * rule.clump[1]; z = az + ((z - z0) / CH - 0.5) * 2 * rule.clump[1]; }
+          }
           const rs = r(), rr = r(), rc = r(), rv = r(), ry = r();
           if (Math.abs(x) > HALF + 14 || Math.abs(z) > HALF + 14) continue;
           let y: number;
@@ -402,12 +555,20 @@ export class Scatter {
             y = T.rootAt(x, z);
           }
           if (y < rule.h[0] || y > rule.h[1]) continue;
-          if (rule.slope !== undefined && rule.layer !== 'root') {
+          let g = 0;
+          if ((rule.slope !== undefined || rule.turf) && rule.layer !== 'root') {
             const e = 1.2;
-            const g = rule.layer === 'upper'
+            g = rule.layer === 'upper'
               ? Math.hypot(T.upperRawAt(x + e, z) - T.upperRawAt(x - e, z), T.upperRawAt(x, z + e) - T.upperRawAt(x, z - e)) / (2 * e)
               : Math.hypot(T.lowerAt(x + e, z) - T.lowerAt(x - e, z), T.lowerAt(x, z + e) - T.lowerAt(x, z - e)) / (2 * e);
-            if (g > rule.slope) continue;
+            if (rule.slope !== undefined && g > rule.slope) continue;
+          }
+          if (rule.steep) {
+            // by a cliff: somewhere within reach the ground stands or falls by more than `rise`
+            const [reach, rise] = rule.steep;
+            let near = false;
+            for (let a = 0; a < 6 && !near; a++) near = Math.abs(T.upperRawAt(x + Math.cos(a * 1.0472) * reach, z + Math.sin(a * 1.0472) * reach) - y) > rise;
+            if (!near) continue;
           }
           if (rule.cluster && fbm(x / rule.cluster[0], z / rule.cluster[0], 2, rule.cluster[2]) < rule.cluster[1]) continue;
           if (rule.patch && hash2(Math.floor(x * 9), Math.floor(z * 9), ri + 77) > 0.38 + 0.62 * smoothstep(-0.22, 0.25, fbm(x / rule.patch[0], z / rule.patch[0], 2, rule.patch[1]))) continue;
@@ -418,41 +579,91 @@ export class Scatter {
           let skip = false;
           for (const np of notPlaces) if (Math.hypot(x - np.x, z - np.z) < np.r * 0.9) { skip = true; break; }
           if (skip) continue;
+          let s = rule.scale[0] + (rule.scale[1] - rule.scale[0]) * rs * rs;
+          // the look's grass is a low carpet whatever the rule asked of the old tufts: a clump is 0.85 to 1.55 of its model
+          if (celGrass) s = 0.85 + 0.7 * rs * rs;
+          // how far to the nearest path, camp or site: grass is shorter beside them, and a thicket's skirt stays off them
+          let open = 99;
           if (rule.layer !== 'root') {
-            const lay = rule.layer;
-            for (const c of clear) if (c.layer === lay && Math.hypot(x - c.x, z - c.z) < c.r + (big ? 1.2 : 0)) { skip = true; break; }
+            const lay = rule.layer, margin = big ? 1.2 : LOOK_NEW && td.foot ? td.foot[0] * s * 0.7 : 0;
+            for (const c of clear) {
+              if (c.layer !== lay) continue;
+              const d = Math.hypot(x - c.x, z - c.z) - c.r - margin;
+              if (d < 0) { skip = true; break; }
+              if (d < open) open = d;
+            }
             if (skip) continue;
           }
-          const s = rule.scale[0] + (rule.scale[1] - rule.scale[0]) * rs * rs;
+          const oi = occ && rule.layer === 'upper' ? Math.floor(z - O0) * ON + Math.floor(x - O0) : -1;
+          if (oi >= 0 && td.small && occ![oi]) continue;
           const sy = rule.yScale ? rule.yScale[0] + (rule.yScale[1] - rule.yScale[0]) * ry : 1;
           const variant = Math.floor(rv * td.geos.length) % td.geos.length;
           pos.set(x, y - (rule.sink ?? 0.04) * s, z);
           eul.set(big || rule.layer === 'root' ? 0 : (r() - 0.5) * 0.16, rr * Math.PI * 2, big || rule.layer === 'root' ? 0 : (r() - 0.5) * 0.16);
           quat.setFromEuler(eul);
-          // the look's grass is a low carpet: big tufts spread wider, not taller, so a crab is never lost in it
-          scl.set(s, LOOK_NEW && rule.type === 'grass' ? Math.pow(s, 0.7) : s * sy, s);
-          const key = `${rule.type}|${variant}|${rule.layer}|${ci}|${cj}`;
+          // big clumps spread wider, not taller, and every clump is shorter beside a path or a camp: a crab is never lost in it
+          scl.set(s, celGrass ? Math.pow(s, 0.6) * (0.62 + 0.38 * smoothstep(0.5, 7, open)) : s * sy, s);
+          const ki = Math.floor(ci / span), kj = Math.floor(cj / span);
+          const key = `${rule.type}|${variant}|${rule.layer}|${ki}|${kj}`;
           let L = lists.get(key);
-          if (!L) lists.set(key, (L = { m: [], c: [], type: rule.type, variant, layer: rule.layer, cx: x0 + CH / 2, cz: z0 + CH / 2 }));
+          if (!L) lists.set(key, (L = { m: [], c: [], type: rule.type, variant, layer: rule.layer, cx: -HALF - 20 + (ki + 0.5) * CH * span, cz: -HALF - 20 + (kj + 0.5) * CH * span, span }));
           L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
           if (rule.colors && !(LOOK_NEW && rule.type === 'bushFlower')) col.set(rule.colors[Math.floor(rc * rule.colors.length) % rule.colors.length]); else col.set(0xffffff);
-          const j = 0.9 + 0.2 * r();
+          let j = 0.9 + 0.2 * r();
+          if (celGrass) {
+            // the clump's own colours are a ramp from foot to tip (veg.ts): it is tinted to the turf under it, so the
+            // carpet and what stands on it are one green; off the turf (a beach, a ledge) it keeps the rule's own
+            col.multiply(GRASS_BASE);
+            if (rule.turf) {
+              upperColor(x, z, y, 1 / Math.sqrt(1 + g * g), T.isleAt(x, z), turfC);
+              col.lerp(turfC.multiplyScalar(TURF_K), smoothstep(0.03, 0.12, turfC.g - Math.max(turfC.r, turfC.b)));
+            }
+            j = 0.94 + 0.12 * r();
+            // the tip is 1.16 of the tint: never past 1, a colour over 1 glows (toon.ts)
+            j = Math.min(j, 0.84 / Math.max(col.r, col.g, col.b, 1e-3));
+          }
           L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
           const gp = LOOK_NEW && rule.layer === 'lower' ? GLOW_POOL[rule.type] : undefined;
           if (gp) this.lights.push({ x, y: y + Math.min(gp[1] * s, 4), z, color: col.getHex(), r: gp[0] * (0.75 + 0.25 * Math.min(s, 3)), flicker: false });
           if (td.collide && s * td.collide[0] > 0.18) this.colliders.push({ x, y, z, r: td.collide[0] * s, h: td.collide[1] * s * sy });
+          if (LOOK_NEW && rule.layer !== 'root') {
+            if (td.foot) {
+              const fr = td.foot[0] * s;
+              this.shade.push({ x, z, r: fr, k: td.foot[1], layer: rule.layer });
+              if (oi >= 0) {
+                const R = fr * 0.85, i0 = Math.floor(x - R - O0), i1 = Math.floor(x + R - O0), j0 = Math.floor(z - R - O0), j1 = Math.floor(z + R - O0);
+                for (let jj = Math.max(j0, 0); jj <= Math.min(j1, ON - 1); jj++) for (let ii = Math.max(i0, 0); ii <= Math.min(i1, ON - 1); ii++) {
+                  if (Math.hypot(ii + 0.5 + O0 - x, jj + 0.5 + O0 - z) < R + 0.35) occ![jj * ON + ii] = 1;
+                }
+              }
+            }
+            if (td.pool) this.shade.push({ x, z, r: td.pool[0] * s, k: td.pool[1], layer: rule.layer });
+          }
         }
       }
-    });
+    }
 
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
     const localBounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
     type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[] };
     const detail = { lower: new Map<THREE.BufferGeometry, DetailBatch>(), root: new Map<THREE.BufferGeometry, DetailBatch>() };
     const matrix = new THREE.Matrix4();
-    for (const L of lists.values()) {
+    for (const [key, L] of lists) {
       const td = types[L.type];
+      const thin = L.layer === 'upper' ? td.thin : undefined;
+      if (thin) {
+        // a thinned draw shows its first instances: put them in a random order, so what is left is still spread evenly
+        let h = 2166136261;
+        for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+        const sr = rng(h >>> 0);
+        for (let i = L.m.length - 1; i > 0; i--) {
+          const o = Math.floor(sr() * (i + 1));
+          const tm = L.m[i]; L.m[i] = L.m[o]; L.m[o] = tm;
+          const tc = L.c[i]; L.c[i] = L.c[o]; L.c[o] = tc;
+        }
+      }
       const im = new THREE.InstancedMesh(td.geos[L.variant], mats[td.mat], L.m.length);
+      im.name = `${L.type}:${L.variant}`;
       let ymin = 1e9, ymax = -1e9;
       const p = new THREE.Vector3();
       for (let i = 0; i < L.m.length; i++) {
@@ -469,7 +680,16 @@ export class Scatter {
       im.computeBoundingSphere();
       im.computeBoundingBox();
       const group = L.layer === 'upper' ? this.upper : L.layer === 'lower' ? this.lower : this.roots;
-      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50, visible: true };
+      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 * L.span, visible: true, n: L.m.length, thin: thin && [thin[0], thin[1] * (phone ? 0.7 : 1)], lod: (phone ? 45 : 60) + (phone ? 35 : 45) * L.span, far: false };
+      // a plant's leaves (veg.ts Soup.mark) are drawn near only: far off, and in the sun's shadow pass, it is its mass
+      const base = LOOK_NEW && L.layer === 'upper' ? (im.geometry.userData.base as number | undefined) : undefined;
+      if (base) {
+        const geo = im.geometry;
+        im.onBeforeRender = () => { geo.setDrawRange(0, batch.far ? base : Infinity); };
+        im.onAfterRender = () => { geo.setDrawRange(0, Infinity); };
+        im.onBeforeShadow = () => { geo.setDrawRange(0, base); };
+        im.onAfterShadow = () => { geo.setDrawRange(0, Infinity); };
+      }
       this.batches.push(batch);
       this.count += L.m.length;
       if (cullDeep && L.layer !== 'upper') {
@@ -511,12 +731,16 @@ export class Scatter {
     }
   }
 
-  /** Distance-cull the detail batches. */
+  /** Distance-cull the detail batches, and thin the small plants with distance (§6.11: far cover is the ground's paint and the big plants). */
   update(cam: THREE.Vector3): void {
     for (const b of this.batches) {
       const dx = b.cx - cam.x, dy = b.cy - cam.y, dz = b.cz - cam.z;
-      b.visible = dx * dx + dy * dy * 0.5 + dz * dz < b.cull * b.cull;
-      if (b.mesh) b.mesh.visible = b.visible;
+      const d2 = dx * dx + dy * dy * 0.5 + dz * dz;
+      b.visible = d2 < b.cull * b.cull;
+      b.far = d2 > b.lod * b.lod;
+      if (!b.mesh) continue;
+      b.mesh.visible = b.visible;
+      if (b.thin && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * (1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)))));
     }
   }
 }

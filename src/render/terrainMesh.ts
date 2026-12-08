@@ -72,7 +72,7 @@ function lowerRock(x: number, z: number, h: number, out: THREE.Color, unbedded =
 }
 
 /** Ground colour of an upper-world vertex. h = height, ny = normal.y (1 flat). */
-function upperColor(x: number, z: number, h: number, ny: number, isle: number, out: THREE.Color): THREE.Color {
+export function upperColor(x: number, z: number, h: number, ny: number, isle: number, out: THREE.Color): THREE.Color {
   const n1 = fbm(x / 23, z / 23, 3, 7);
   const n2 = vnoise(x / 6.5, z / 6.5, 9);
   const steep = 1 - smoothstep(0.56, 0.72, ny + n2 * 0.03);
