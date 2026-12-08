@@ -7,7 +7,7 @@ import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
 import { Builder, T } from './geo';
 import { U, toonMaterial } from './toon';
-import { lk } from './look';
+import { LOOK_NEW, lk } from './look';
 import { SEA_U } from './water';
 
 const SKY_U = {
@@ -357,6 +357,8 @@ export class Sky {
     U.uFogDensity.value = 0.0015;
     U.uNight.value = n;
     U.uShadowK.value = 1;
+    // §2.8: lamp pools show at dusk and night; the sun washes them out by day
+    if (LOOK_NEW) U.uLampK.value = 0.1 + 0.9 * Math.min(1, n * 1.25 + g * 0.35);
 
     // Dry Deep rig
     if (k > 0.001) {

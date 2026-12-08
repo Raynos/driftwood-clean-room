@@ -11,6 +11,8 @@ import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
+import { LOOK_NEW } from './look';
+import { bakeLampMap } from './lampMap';
 
 /** Draws and triangles of one pass, last frame (bible §1.8d). */
 export interface PassCount { calls: number; tris: number }
@@ -69,6 +71,8 @@ export class Gfx {
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
     this.sites = built?.sites ?? buildSites(world.terrain);
     for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
+    // §2.8: every site's lamps as pools in one baked map (no draws)
+    if (LOOK_NEW) U.uLampMap.value = bakeLampMap(this.sites, { upper: (x, z) => world.terrain.upperAt(x, z), lower: (x, z) => world.terrain.lowerAt(x, z) });
     this.scatter = built?.scatter ?? new Scatter(world.terrain);
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);

@@ -91,8 +91,8 @@ hand-written shaders (§1.8b): every term is GLSL spliced from
 | 10.3  | toe after sRGB encode       | day .62 .66 .69 at .045;     |
 |       |                             | night .30 .55 1.0 at .10;    |
 |       |                             | deep .42 .60 1.0 at .09      |
-| 2.8   | CPU bake, 2 `DataTexture`s  | 512 sq over 1024 m per layer,|
-|       | (surface, deep), RGBA8      | v/(1+.25v); reach 12/15/40 m |
+| 2.8   | CPU bake, one `DataTexture` | 512 sq over 560 m per layer, |
+|       | (surface, deep halves) RGBA8| v/(1+.25v); reach 12/15/40 m |
 |       |                             | win 1-(d/r)^4, facing .4-1   |
 | 4.10  | emitters: albedo over 1     | lantern 3.0 2.05 1.05 (3:2:1)|
 | 2.4   | one `InstancedMesh` of discs| multiply 0.62 sky, 0.8 deep; |

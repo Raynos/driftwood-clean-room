@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, MARK_GLOW } from './look';
+import { LOOK_NEW, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND } from './look';
+import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 
 /** Uniforms shared by every material. Mutate `.value`; never replace the objects. */
 export const U = {
@@ -30,6 +31,9 @@ export const U = {
   uLampColor: { value: new THREE.Color(0, 0, 0) },
   /** shadow strength 0..1 (fades out in the Dry Deep) */
   uShadowK: { value: 1 },
+  /** §2.8: the baked lamp map (lampMap.ts), and how much of it shows on the surface (night) */
+  uLampMap: { value: null as THREE.Texture | null },
+  uLampK: { value: 1 },
 };
 
 export const TOON_PARS = /* glsl */ `
@@ -114,7 +118,7 @@ vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   return col + glow * exp(-wp.x * dens * 0.3 - airDist * uFogDensity * 0.45);
 }
 vec3 applyAtmosphere(vec3 col, vec3 wpos) { return applyAtmosphereGlow(col, vec3(0.0), wpos); }
-`;
+${LAMP_PARS(CEIL, LAMP_SPAN, LAMP_N, LAMP_Y0.upper, LAMP_Y0.lower, LAMP_YSPAN)}`;
 
 const TOON_LIGHT = /* glsl */ `
   // vertex colours above 1 are emissive
@@ -156,11 +160,11 @@ const TOON_LIGHT = /* glsl */ `
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
   float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
-  tCol += diffuseColor.rgb * uLampColor * lampA;
+  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}
   // rim of light on every edge
   float tRim = pow(1.0 - max(dot(tNw, tV), 0.0), 3.0) * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl)) * TOON_RIM;
   tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);
-  vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));
+  vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));${GLOW_BOUND}
   #ifdef TOON_NO_FOG
     gl_FragColor = vec4(tCol + tGlow, diffuseColor.a);
   #else
