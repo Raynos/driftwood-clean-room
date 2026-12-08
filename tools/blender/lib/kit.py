@@ -1,0 +1,541 @@
+"""
+kit.py: the modelling kit for Driftwood's props and buildings (lane K, docs/REMASTER-PLAN.md Phase 4c).
+
+A Piece collects parts built in bmesh: bevelled boards, posts, beams, rope, thatch bundles, shingles,
+nails, barrel staves and hoops, sailcloth, chamfered stone. Every face carries a material (a named
+base colour), an island id (so each board drifts a little in tone), a bevel flag (the painted edge
+highlight), an end-grain flag and a glow. bake.py turns that into vertex colour plus occlusion.
+
+Blender space: Z up, the piece's front (game +Z) is Blender -Y, origin where the game's matrix puts it.
+Every random draw comes from the piece's own seeded Random.
+"""
+import math
+import random
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+# the shared palette (sRGB hex), close to the game's WOOD / STONE (src/render/models/kit.ts)
+PAL = {
+    'wood': 0xc9a06a, 'wood_b': 0xa87f52, 'wood_dark': 0x7a5a3c, 'wood_pale': 0xe0cfa8, 'drift': 0xd9c9ae,
+    'bark': 0x6e4e36, 'rope': 0xe2d2ac, 'iron': 0x4a4f5c, 'nail': 0x3c3f48, 'brass': 0xd9a03a,
+    'thatch': 0xdcb062, 'thatch_alt': 0xe6c47c, 'thatch_dark': 0xb88a44, 'canvas': 0xf3e6c8, 'red': 0xd9483a, 'teal': 0x3f9a9a,
+    'navy': 0x34508a, 'amber': 0xe8a84a, 'stone': 0xb8b0a8, 'stone_dark': 0x6a6460, 'ember': 0xff9a3a,
+    'char': 0x3a2a22, 'paper': 0xfff4d8, 'paper_b': 0xf0e0c0, 'pot': 0x3a3a48, 'glass': 0xffd88a,
+    'plaster': 0xe8d8b0, 'door': 0x5a3a28, 'sack': 0xd9c9a0, 'fish_a': 0xff9a7a, 'fish_b': 0xb8c8e0,
+}
+
+
+def V(x, y, z):
+    return Vector((x, y, z))
+
+
+def M(at=(0, 0, 0), rot=(0, 0, 0), scale=None):
+    """translation @ rotation (XYZ euler, radians) @ scale"""
+    m = Matrix.Translation(Vector(at))
+    if any(rot):
+        from mathutils import Euler
+        m = m @ Euler(rot, 'XYZ').to_matrix().to_4x4()
+    if scale is not None:
+        s = scale if isinstance(scale, (tuple, list)) else (scale, scale, scale)
+        m = m @ Matrix.Diagonal((s[0], s[1], s[2], 1.0))
+    return m
+
+
+def along(a, b, roll=0.0):
+    """matrix at a whose local +Z points to b (length not applied)"""
+    a, b = Vector(a), Vector(b)
+    d = (b - a)
+    q = d.to_track_quat('Z', 'X' if abs(d.normalized().z) > 0.95 else 'Y')
+    m = Matrix.Translation(a) @ q.to_matrix().to_4x4()
+    if roll:
+        m = m @ Matrix.Rotation(roll, 4, 'Z')
+    return m
+
+
+class Piece:
+    def __init__(self, name, seed=1, lod=0):
+        self.name = name
+        self.lod = lod
+        self.rng = random.Random(hash_name(name) * 7 + seed)
+        self.verts = []
+        self.faces = []
+        self.fmat = []
+        self.fisl = []
+        self.fbev = []
+        self.fend = []
+        self.fglow = []
+        self.mats = []
+        self.isl = 0
+        self.stack = [Matrix.Identity(4)]
+        # bake options
+        self.floor = True
+        self.ao_dist = 0.6
+        self.grime = (0.35, 0.18)
+
+    # -------------------------------------------------------------- plumbing
+    @property
+    def T(self):
+        return self.stack[-1]
+
+    def push(self, m):
+        self.stack.append(self.T @ m)
+        return self
+
+    def pop(self):
+        self.stack.pop()
+        return self
+
+    def mat(self, name):
+        if name not in self.mats:
+            self.mats.append(name)
+        return self.mats.index(name)
+
+    def add_bm(self, bm, m=None, mat='wood', glow=0.0, bev_faces=(), island=True):
+        """append a local bmesh at matrix m (under the push stack); faces in bev_faces get the bevel flag"""
+        W = self.T @ (m if m is not None else Matrix.Identity(4))
+        flip = W.determinant() < 0
+        bm.verts.ensure_lookup_table()
+        base = len(self.verts)
+        for v in bm.verts:
+            self.verts.append(tuple(W @ v.co))
+        endl = bm.faces.layers.int.get('end')
+        bevs = set(bev_faces)
+        mi = self.mat(mat) if isinstance(mat, str) else None
+        if island:
+            self.isl += 1
+        matl = bm.faces.layers.int.get('mat')
+        for f in bm.faces:
+            idx = [base + v.index for v in f.verts]
+            if flip:
+                idx.reverse()
+            self.faces.append(idx)
+            if mi is None:
+                # mat is a list of names indexed by the face's 'mat' layer
+                self.fmat.append(self.mat(mat[f[matl]] if matl is not None else mat[0]))
+            else:
+                self.fmat.append(mi)
+            self.fisl.append(self.isl)
+            self.fbev.append(1 if f in bevs else 0)
+            self.fend.append(f[endl] if endl is not None else 0)
+            self.fglow.append(glow)
+        bm.free()
+        return self
+
+    def tris(self):
+        return sum(len(f) - 2 for f in self.faces)
+
+    # -------------------------------------------------------------- primitives
+    def box(self, w, d, h, at=(0, 0, 0), rot=(0, 0, 0), mat='wood', bevel=0.02, seg=None, m=None, glow=0.0, ends='x', base=False):
+        """bevelled box w (x) by d (y) by h (z), centred at `at` (base=True: at is the bottom centre);
+        `ends` names the long axis whose two faces are end grain ('x', 'y', 'z' or '')"""
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+        if base:
+            bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
+        if ends:
+            lay = bm.faces.layers.int.new('end')
+            ax = 'xyz'.index(ends)
+            for f in bm.faces:
+                if abs(f.normal[ax]) > 0.9:
+                    f[lay] = 1
+        bev = self._bevel(bm, bevel, min(w, d, h), seg)
+        mm = m if m is not None else M(at, rot)
+        return self.add_bm(bm, mm, mat, glow, bev)
+
+    def _bevel(self, bm, off, size, seg=None, edges=None):
+        off = min(off, size * 0.3)
+        if off < 0.003:
+            return []
+        if seg is None:
+            seg = 1 if (self.lod or off < 0.025) else 2
+        r = bmesh.ops.bevel(bm, geom=list(edges if edges is not None else bm.edges), offset=off, offset_type='OFFSET',
+                            segments=seg, profile=0.5, affect='EDGES', clamp_overlap=True)
+        return r['faces']
+
+    def plank(self, a, b, w, t, up=(0, 0, 1), mat='wood', bevel=0.012, warp=0.0):
+        """a board from a to b (its length), w wide, t thick, its wide face toward `up`"""
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        x = (b - a).normalized()
+        u = Vector(up)
+        y = u.cross(x).normalized()
+        z = x.cross(y).normalized()
+        R = Matrix((x, y, z)).transposed().to_4x4()
+        R.translation = (a + b) / 2
+        rot = Matrix.Rotation(warp, 4, 'X') if warp else Matrix.Identity(4)
+        return self.box(L, w, t, mat=mat, bevel=bevel, m=R @ rot, ends='x')
+
+    def cyl(self, r1, r2, h, n=8, at=(0, 0, 0), rot=(0, 0, 0), mat='wood', bevel=0.015, m=None, glow=0.0, cap=True, wobble=0.0, ends=True, endmat=None, flat=None):
+        """cylinder (frustum) base at `at`, up +Z, r1 bottom, r2 top; bevelled rims; end grain on the caps"""
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=cap, cap_tris=False, segments=n, radius1=r1, radius2=r2, depth=h)
+        bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
+        if wobble:
+            for v in bm.verts:
+                k = 1 + (self.rng.random() - 0.5) * wobble
+                v.co.x *= k
+                v.co.y *= k
+        if flat is not None:
+            # a flattened side (a log seat's top): everything past `flat` along +Y pressed onto it
+            for v in bm.verts:
+                v.co.y = min(v.co.y, flat)
+        if ends and cap:
+            lay = bm.faces.layers.int.new('end')
+            ml = bm.faces.layers.int.new('mat') if endmat else None
+            for f in bm.faces:
+                if abs(f.normal.z) > 0.9:
+                    f[lay] = 0 if endmat else 1
+                    if ml is not None:
+                        f[ml] = 1
+            if endmat:
+                mat = [mat, endmat]
+        bev = []
+        if cap and bevel:
+            rims = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > math.radians(50)]
+            bev = self._bevel(bm, bevel, min(r1, r2, h / 2) if min(r1, r2) > 0 else h / 2, 1, rims)
+        return self.add_bm(bm, m if m is not None else M(at, rot), mat, glow, bev)
+
+    def post(self, a, b, r, mat='wood_dark', n=None, taper=0.88, bevel=0.02, wobble=0.06, roll=0.0, endmat=None, flat=None):
+        """a round post (pole, log) from a to b, its radius r at a tapering to r*taper"""
+        a, b = Vector(a), Vector(b)
+        n = n or (6 if self.lod else 8)
+        return self.cyl(r, r * taper, (b - a).length, n, mat=mat, bevel=bevel, m=along(a, b, roll), wobble=wobble, endmat=endmat, flat=flat)
+
+    def ico(self, r, at=(0, 0, 0), sub=1, mat='stone', scale=(1, 1, 1), rot=(0, 0, 0), glow=0.0, jitter=0.0):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+        if jitter:
+            for v in bm.verts:
+                v.co *= 1 + (self.rng.random() - 0.5) * jitter
+        return self.add_bm(bm, M(at, rot, scale), mat, glow)
+
+    def lathe(self, prof, n=12, at=(0, 0, 0), rot=(0, 0, 0), mat='pot', glow=0.0, scale=None, m=None):
+        """surface of revolution about +Z from (r, z) pairs; r = 0 points close the ends"""
+        bm = bmesh.new()
+        rings = []
+        for r, z in prof:
+            if r <= 1e-4:
+                rings.append([bm.verts.new((0, 0, z))])
+            else:
+                rings.append([bm.verts.new((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z)) for i in range(n)])
+        for A, B in zip(rings, rings[1:]):
+            if len(A) == 1 and len(B) == 1:
+                continue
+            for i in range(n):
+                j = (i + 1) % n
+                if len(A) == 1:
+                    bm.faces.new((A[0], B[i], B[j]))
+                elif len(B) == 1:
+                    bm.faces.new((A[i], B[0], A[j]))
+                else:
+                    bm.faces.new((A[i], B[i], B[j], A[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.add_bm(bm, m if m is not None else M(at, rot, scale), mat, glow)
+
+    def torus(self, R, r, at=(0, 0, 0), rot=(0, 0, 0), mat='rope', n=None, tube=None, scale=None, m=None):
+        n = n or (10 if self.lod else 14)
+        tube = tube or (4 if self.lod else 5)
+        bm = bmesh.new()
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            ring.append([bm.verts.new(((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)))
+                         for b in [2 * math.pi * k / tube for k in range(tube)]])
+        for i in range(n):
+            A, B = ring[i], ring[(i + 1) % n]
+            for k in range(tube):
+                l = (k + 1) % tube
+                bm.faces.new((A[k], B[k], B[l], A[l]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.add_bm(bm, m if m is not None else M(at, rot, scale), mat)
+
+    def tube(self, pts, r, mat='rope', n=None, closed=True, twist=True, r_end=None):
+        """rope through points (Catmull-Rom smoothed); a rope is banded light/dark every ring so it reads as twisted strands"""
+        n = n or (4 if self.lod else 6)
+        P = [Vector(p) for p in pts]
+        P = catmull(P, 3 if len(P) > 2 else 1)
+        bm = bmesh.new()
+        rings = []
+        prev = None
+        for i, p in enumerate(P):
+            t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            if prev is None:
+                prev = t.orthogonal().normalized()
+            nrm = (prev - t * prev.dot(t)).normalized()
+            prev = nrm
+            bn = t.cross(nrm)
+            rr = r if r_end is None else r + (r_end - r) * i / max(1, len(P) - 1)
+            ph = (i * 0.9) if twist else 0
+            rings.append([bm.verts.new(p + (nrm * math.cos(2 * math.pi * k / n + ph) + bn * math.sin(2 * math.pi * k / n + ph)) * rr) for k in range(n)])
+        for A, B in zip(rings, rings[1:]):
+            for k in range(n):
+                l = (k + 1) % n
+                bm.faces.new((A[k], A[l], B[l], B[k]))
+        if closed:
+            bm.faces.new(list(reversed(rings[0])))
+            bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.verts.index_update()
+        # strands: every other ring band a shade darker (the 'rope_b' material)
+        lay = bm.faces.layers.int.new('mat')
+        for f in bm.faces:
+            zc = sum(v.index for v in f.verts) // len(f.verts) // n
+            f[lay] = zc % 2 if twist else 0
+        return self.add_bm(bm, None, [mat, mat + '_b'] if twist else [mat])
+
+    def rope(self, a, b, sag=0.15, r=0.02, mat='rope'):
+        a, b = Vector(a), Vector(b)
+        k = 6
+        pts = [a.lerp(b, i / k) - V(0, 0, sag * math.sin(math.pi * i / k)) for i in range(k + 1)]
+        return self.tube(pts, r, mat)
+
+    def lash(self, at, axis, R, r=0.016, turns=3, gap=None, mat='rope'):
+        """rope wraps round a post at `at`, the post running along `axis`"""
+        gap = gap or r * 2.1
+        m = along(V(*at), V(*at) + Vector(axis))
+        for i in range(turns):
+            self.torus(R + r * 0.6, r, mat=mat, m=m @ M((0, 0, (i - (turns - 1) / 2) * gap)))
+        return self
+
+    def nail(self, at, normal=(0, -1, 0), r=0.012):
+        """a nail head proud of a face (dropped on the phone)"""
+        if self.lod:
+            return self
+        a = Vector(at)
+        return self.cyl(r, r * 0.8, r * 0.8, 5, mat='nail', bevel=0, m=along(a, a + Vector(normal)), ends=False)
+
+    def sheet(self, nu, nv, fn, mat_fn, thick=0.02, both=True):
+        """cloth: a grid of fn(u, v) -> point; mat_fn(i, j) -> material name; given thickness by a solidify"""
+        bm = bmesh.new()
+        grid = [[bm.verts.new(fn(i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
+        lay = bm.faces.layers.int.new('mat')
+        names = []
+        for i in range(nu):
+            for j in range(nv):
+                f = bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+                nm = mat_fn(i, j)
+                if nm not in names:
+                    names.append(nm)
+                f[lay] = names.index(nm)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if thick > 0:
+            res = bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+            del res
+        return self.add_bm(bm, None, names)
+
+
+def hash_name(s):
+    h = 2166136261
+    for c in s.encode():
+        h = ((h ^ c) * 16777619) & 0xffffffff
+    return h
+
+
+def catmull(P, sub):
+    if sub <= 1 or len(P) < 3:
+        return P
+    out = []
+    for i in range(len(P) - 1):
+        p0 = P[max(i - 1, 0)]; p1 = P[i]; p2 = P[i + 1]; p3 = P[min(i + 2, len(P) - 1)]
+        for k in range(sub):
+            t = k / sub
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t))
+    out.append(P[-1])
+    return out
+
+
+# ------------------------------------------------------------------ compound pieces
+
+def deck_boards(P, w, d, z, n=None, t=0.07, gap=0.025, mat='wood', along_y=True, nails=True, ragged=0.06):
+    """boards across a rectangle w (x) by d (y) at top height z: separate planks with gaps and ragged ends"""
+    if along_y:
+        n = n or max(2, round(w / 0.24))
+        pw = w / n
+        for i in range(n):
+            x = -w / 2 + pw * (i + 0.5)
+            e0 = (P.rng.random() - 0.5) * ragged
+            e1 = (P.rng.random() - 0.5) * ragged
+            P.plank(V(x, -d / 2 + e0, z - t / 2), V(x, d / 2 + e1, z - t / 2), pw - gap, t, mat=mat if i % 3 else mat + '_alt',
+                    warp=(P.rng.random() - 0.5) * 0.05)
+    else:
+        n = n or max(2, round(d / 0.24))
+        pw = d / n
+        for i in range(n):
+            y = -d / 2 + pw * (i + 0.5)
+            e0 = (P.rng.random() - 0.5) * ragged
+            e1 = (P.rng.random() - 0.5) * ragged
+            P.plank(V(-w / 2 + e0, y, z - t / 2), V(w / 2 + e1, y, z - t / 2), pw - gap, t, mat=mat if i % 3 else mat + '_alt',
+                    warp=(P.rng.random() - 0.5) * 0.05)
+    return n
+
+
+def thatch_slope(P, top, bottom, width, rows, thick=0.12, mat='thatch'):
+    """a roof slope of thatch from `bottom` (the eave line's centre) up to `top` (the ridge's centre): rows laid
+    from the eave up, each a course whose hem bulges round and hangs ragged over the course below"""
+    top, bottom = Vector(top), Vector(bottom)
+    up = (top - bottom)
+    L = up.length
+    upn = up.normalized()
+    side = upn.cross(V(0, 0, 1)).normalized()
+    out = side.cross(upn).normalized()
+    if out.z < 0:
+        out = -out
+    step = L / rows
+    cols = max(8, round(width / (0.09 if not P.lod else 0.2)))
+    chunk = 4 if not P.lod else 2
+    for r in range(rows):
+        foot = bottom + upn * (step * r) + out * (thick * 0.55 * r / rows)
+        ln = min(step * 1.7, L - step * r + 0.05)
+        _course(P, foot, upn, side, out, width, ln, thick, cols, chunk, r, mat)
+    return P
+
+
+def _course(P, foot, upn, side, out, width, ln, th, cols, chunk, row, mat):
+    """one course of thatch: across `width`, from its hem at `foot` up the slope `ln`; the hem is a rounded lip
+    `th` thick with a ragged edge, thinning to nothing up the slope"""
+    # (along the slope, out of the roof) profile: under the hem, the hem's round, then the thinning back
+    prof = [(0.0, 0.0), (-0.02, 0.55), (0.06, 1.0), (0.32, 0.62), (ln, 0.05)]
+    rnd = P.rng
+    names = [mat, mat, mat + '_alt', mat, mat + '_dark']
+    for c0 in range(0, cols, chunk):
+        c1 = min(cols, c0 + chunk)
+        bm = bmesh.new()
+        grid = []
+        for c in range(c0, c1 + 1):
+            u = -width / 2 + width * c / cols
+            rag = (rnd.random() - 0.5) * 0.1 + 0.03 * math.sin(c * 1.7 + row * 2.1)
+            ridge = (0.22 if c % 2 else -0.12) if not P.lod else 0.0
+            col = []
+            for (a, k) in prof:
+                y = a + (rag if a < 0.2 else rag * 0.3)
+                col.append(bm.verts.new((u, y, k * th * (1 + ridge * min(1.0, k * 1.5)))))
+            grid.append(col)
+        for i in range(len(grid) - 1):
+            for j in range(len(prof) - 1):
+                bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+        # close the sides of the chunk so a gap between chunks shows straw, not a hole
+        for g, rev in ((grid[0], True), (grid[-1], False)):
+            vs = list(reversed(g)) if rev else g
+            try:
+                bm.faces.new(vs)
+            except ValueError:
+                pass
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        R = Matrix((side, upn, out)).transposed().to_4x4()
+        R.translation = foot
+        P.add_bm(bm, R, names[rnd.randrange(len(names))])
+
+
+def barrel(P, at=(0, 0, 0), h=0.9, r=0.3, bulge=0.08, staves=None, mat='wood_b', hoop='iron', rot=0.0):
+    """separate staves with gaps following the bulge, two hoops, a lid of boards"""
+    staves = staves or (10 if P.lod else 14)
+    rings = 4 if P.lod else 6
+    at = Vector(at)
+    T = M(at, (0, 0, rot))
+    for s in range(staves):
+        a0 = 2 * math.pi * s / staves + 0.012
+        a1 = 2 * math.pi * (s + 1) / staves - 0.012
+        bm = bmesh.new()
+        outer = []
+        inner = []
+        for k in range(rings + 1):
+            z = h * k / rings
+            rr = r + bulge * math.sin(math.pi * k / rings)
+            outer.append([bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)) for a in (a0, (a0 + a1) / 2, a1)])
+            inner.append([bm.verts.new(((rr - 0.03) * math.cos(a), (rr - 0.03) * math.sin(a), z)) for a in (a0, a1)])
+        for k in range(rings):
+            A, B = outer[k], outer[k + 1]
+            bm.faces.new((A[0], A[1], B[1], B[0]))
+            bm.faces.new((A[1], A[2], B[2], B[1]))
+            bm.faces.new((A[2], inner[k][1], inner[k + 1][1], B[2]))
+            bm.faces.new((inner[k][0], A[0], B[0], inner[k + 1][0]))
+        lay = bm.faces.layers.int.new('end')
+        f = bm.faces.new((outer[-1][0], outer[-1][1], outer[-1][2], inner[-1][1], inner[-1][0]))
+        f[lay] = 1
+        f = bm.faces.new((inner[0][0], inner[0][1], outer[0][2], outer[0][1], outer[0][0]))
+        f[lay] = 1
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        P.add_bm(bm, T, mat if s % 3 else mat + '_alt')
+    for hz in (0.18, 0.82) if P.lod else (0.12, 0.3, 0.7, 0.88):
+        z = h * hz
+        rr = r + bulge * math.sin(math.pi * hz) + 0.012
+        P.cyl(rr, rr, 0.045, 18 if not P.lod else 12, mat=hoop, bevel=0.008, m=T @ M((0, 0, z - 0.022)), ends=False)
+    # lid
+    n = 4
+    for i in range(n):
+        x = -r * 0.9 + (2 * r * 0.9) * (i + 0.5) / n
+        half = math.sqrt(max(0.0, (r * 0.95) ** 2 - x * x))
+        P.box(2 * r * 0.9 / n - 0.012, 2 * half, 0.04, at=(0, 0, 0), mat=mat, bevel=0.008, m=T @ M((x, 0, h - 0.04)), ends='y')
+    return P
+
+
+def crate(P, s=1.0, at=(0, 0, 0), mat='wood', frame='wood_dark', rot=0.0, nails=True):
+    """slatted crate: frame boards on every edge, slats with gaps between, a diagonal brace on the sides, nails"""
+    T = M(at, (0, 0, rot))
+    P.push(T)
+    fw = 0.09 * s
+    ft = 0.05 * s
+    h = s
+    # slats on four sides and the top
+    ns = 4
+    for side in range(4):
+        R = Matrix.Rotation(side * math.pi / 2, 4, 'Z')
+        P.push(R)
+        for i in range(ns):
+            z = fw + (h - 2 * fw) * (i + 0.5) / ns
+            P.box(s - 2 * fw + 0.01, 0.03 * s, (h - 2 * fw) / ns - 0.025 * s, at=(0, -s / 2 + 0.03 * s, z), mat=mat if (i + side) % 3 else mat + '_alt', bevel=0.008)
+        # frame: verticals and the top and bottom rails, proud of the slats
+        for x in (-1, 1):
+            P.box(fw, ft, h, at=(x * (s / 2 - fw / 2), -s / 2 + ft / 2 - 0.01 * s, h / 2), mat=frame, bevel=0.012, ends='z')
+        for z in (fw / 2, h - fw / 2):
+            P.box(s - 2 * fw, ft, fw, at=(0, -s / 2 + ft / 2 - 0.01 * s, z), mat=frame, bevel=0.012)
+        # brace
+        dl = math.hypot(s - 2 * fw, h - 2 * fw)
+        ang = math.atan2(h - 2 * fw, s - 2 * fw) * (1 if side % 2 else -1)
+        P.box(dl - 0.04 * s, ft * 0.9, fw * 0.8, mat=frame, bevel=0.01, m=M((0, -s / 2 + ft / 2 - 0.012 * s, h / 2), (0, ang, 0)))
+        if nails:
+            for x in (-1, 1):
+                for z in (fw / 2, h - fw / 2):
+                    P.nail((x * (s / 2 - fw / 2), -s / 2 - 0.012 * s - 0.004, z), r=0.011 * s)
+        P.pop()
+    # top: boards
+    for i in range(ns):
+        y = -s / 2 + fw + (s - 2 * fw) * (i + 0.5) / ns
+        P.box(s - 0.02, (s - 2 * fw) / ns - 0.02 * s, 0.035 * s, at=(0, y, h - 0.02 * s), mat=mat if i % 2 else mat + '_alt', bevel=0.008)
+    P.pop()
+    return P
+
+
+def stone_block(P, w, d, h, at=(0, 0, 0), rot=(0, 0, 0), mat='stone', chamfer=0.05, jitter=0.04):
+    """a dressed stone with a chamfer and a slightly uneven body"""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+    for v in bm.verts:
+        v.co += V((P.rng.random() - 0.5) * jitter, (P.rng.random() - 0.5) * jitter, (P.rng.random() - 0.5) * jitter)
+    bev = P._bevel(bm, chamfer, min(w, d, h), 1)
+    return P.add_bm(bm, M(at, rot), mat, 0.0, bev)
+
+
+def pebble(P, r, at, mat='stone', flat=0.6, rot=0.0):
+    """a rounded beach stone"""
+    return P.ico(r, at=at, sub=1 if P.lod else 2, mat=mat, scale=(1.0 + 0.2 * P.rng.random(), 0.9, flat), rot=(0, 0, rot), jitter=0.18)
+
+
+def build_object(P):
+    """the piece as a Blender mesh object with its face attributes"""
+    me = bpy.data.meshes.new(P.name)
+    me.from_pydata(P.verts, [], P.faces)
+    me.validate(clean_customdata=False)
+    nf = len(me.polygons)
+    if nf != len(P.faces):
+        raise RuntimeError(f'{P.name}: {len(P.faces)} faces in, {nf} kept by validate')
+    for name, vals, typ in (('k_mat', P.fmat, 'INT'), ('k_isl', P.fisl, 'INT'), ('k_bev', P.fbev, 'INT'), ('k_end', P.fend, 'INT'), ('k_glow', P.fglow, 'FLOAT')):
+        a = me.attributes.new(name, typ, 'FACE')
+        a.data.foreach_set('value', vals)
+    obj = bpy.data.objects.new(P.name, me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj

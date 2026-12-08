@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Builder, T, mixc, type ColorSpec } from '../geo';
 import { glowc } from './flora';
+import { hasKit, placeKit, type KitPlace } from '../kit/pieces';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -23,6 +24,8 @@ export class Site {
   /** every stair, foot and top in world space (the route graph climbs them; tests hold each foot to the ground) */
   readonly flights: Flight[] = [];
   private hasCol = false;
+  /** Blender kit pieces placed here (render/kit/pieces.ts), merged into the mesh at build */
+  private readonly kit: KitPlace[] = [];
 
   constructor(readonly name: string, seed = 1) { this.b = new Builder(seed); }
 
@@ -46,6 +49,20 @@ export class Site {
     return this;
   }
   anchor(name: string, x: number, y: number, z: number): this { this.anchors[name] = V(x, y, z); return this; }
+
+  /**
+   * A Blender kit piece (render/kit/pieces.ts) drawn at `m` in place of what `code` draws: `code` still lays
+   * the colliders, lights, anchors and flights, its drawing goes to a builder that is thrown away. Without
+   * the kit (`?look=old`, the tests, a failed load) `code` draws as before.
+   */
+  piece(name: string, m: THREE.Matrix4, code: (s: this) => void): this {
+    if (!hasKit(name)) { code(this); return this; }
+    const self = this as unknown as { b: Builder }, keep = self.b;
+    self.b = new Builder(1);
+    try { code(this); } finally { self.b = keep; }
+    this.kit.push({ name, m: m.clone() });
+    return this;
+  }
 
   // ---------------------------------------------------------------- timber
   /** Plank deck, top surface at the matrix origin's y. w along x, d along z. */
@@ -305,6 +322,6 @@ export class Site {
 
   /** Finished meshes. */
   build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null } {
-    return { geometry: this.b.build(), collision: this.hasCol ? this.col.build() : null };
+    return { geometry: placeKit(this.b.build(), this.kit), collision: this.hasCol ? this.col.build() : null };
   }
 }

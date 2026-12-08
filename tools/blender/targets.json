@@ -1,0 +1,15 @@
+{
+  "about": "Every kit set a Blender script builds (docs/REMASTER-PLAN.md Phase 4c, lane K). The script is the source, the GLB it exports is committed, a .blend never is. Run `bash tools/blender/build.sh <set>`; `--check <set>` rebuilds into the cache and compares a geometry digest with tools/blender/digest/<set>.json. Fields: script, build (files Blender leaves in the cache), meshopt ([build file, repo file] pairs), feeds (the code that loads them).",
+  "blender": { "version": "5.2.2", "path": "/opt/homebrew/bin/blender" },
+  "lock": "~/projects/localai/.model.lock",
+  "cache": "~/.cache/driftwood-blender",
+  "targets": {
+    "camp": {
+      "about": "Castaway Camp: Nana's hut, the kettle awning, tents, crates, barrels, sacks, the fire, the bounty board, lantern posts, the rack, the easel, the flag, the dock and its steps",
+      "script": "tools/blender/sets/camp.py",
+      "build": ["camp.glb", "camp.phone.glb", "camp.json"],
+      "meshopt": [["camp.glb", "public/models/kit/camp.glb"], ["camp.phone.glb", "public/models/kit/camp.phone.glb"]],
+      "feeds": ["src/render/kit/pieces.ts"]
+    }
+  }
+}

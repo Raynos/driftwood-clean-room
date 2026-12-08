@@ -19,34 +19,47 @@ const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x
 function camp(g: G): Site {
   const s = new Site('camp', 101);
   const y = 2.4;
-  s.campfire(T(-70, y, 105));
+  // each piece is a Blender kit piece when the kit is loaded (render/kit/pieces.ts); the code still lays its colliders and lights
+  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void) => s.piece(name, m, () => code(m));
+  K('campfire', T(-70, y, 105), (m) => s.campfire(m));
   // log seats around the fire
-  for (const [x, z, r] of [[-72.3, 106.2, 0.6], [-68.2, 107.2, -0.7], [-69.2, 102.6, 1.5]] as const) { s.b.cyl(0.24, 0.26, 1.7, 6, WOOD.b, T(x, y + 0.24, z, 0, r, Math.PI / 2).multiply(T(0, -0.85, 0)), { jitter: 0.07 }); s.solid(1.7, 0.5, 0.5, T(x, y + 0.25, z, 0, r, 0)); }
+  for (const [x, z, r] of [[-72.3, 106.2, 0.6], [-68.2, 107.2, -0.7], [-69.2, 102.6, 1.5]] as const) K('log-seat', T(x, y, z, 0, r, 0), () => { s.b.cyl(0.24, 0.26, 1.7, 6, WOOD.b, T(x, y + 0.24, z, 0, r, Math.PI / 2).multiply(T(0, -0.85, 0)), { jitter: 0.07 }); s.solid(1.7, 0.5, 0.5, T(x, y + 0.25, z, 0, r, 0)); });
   // Nana's hut and her kettle awning
-  s.hut(4.6, 3.8, 2.5, T(-75.5, y, 97.5, 0, face(-75.5, 97.5, -70, 104), 0), { roof: 0xe8a84a, wall: 0xe8d8b0, thatch: true });
-  s.awning(3.2, 2.4, 2.3, T(-71.6, y, 99.2, 0, face(-71.6, 99.2, -70, 105), 0), 0xfff0d0, 0xe86a4a);
-  s.crate(0.8, T(-72.4, y, 98.9, 0, 0.3, 0)).barrel(T(-70.7, y, 98.6)).sack(T(-71.5, y, 98.3)).sack(T(-72.0, y + 0.8, 98.9), 0xc9b890);
+  K('nana-hut', T(-75.5, y, 97.5, 0, face(-75.5, 97.5, -70, 104), 0), (m) => s.hut(4.6, 3.8, 2.5, m, { roof: 0xe8a84a, wall: 0xe8d8b0, thatch: true }));
+  K('stall-awning', T(-71.6, y, 99.2, 0, face(-71.6, 99.2, -70, 105), 0), (m) => s.awning(3.2, 2.4, 2.3, m, 0xfff0d0, 0xe86a4a));
+  K('crate', T(-72.4, y, 98.9, 0, 0.3, 0, 0.8), () => s.crate(0.8, T(-72.4, y, 98.9, 0, 0.3, 0)));
+  K('barrel', T(-70.7, y, 98.6), (m) => s.barrel(m));
+  K('sack', T(-71.5, y, 98.3), (m) => s.sack(m));
+  K('sack', T(-72.0, y + 0.8, 98.9, 0, 1.2, 0), () => s.sack(T(-72.0, y + 0.8, 98.9), 0xc9b890));
   // the bounty board and Pip's desk
-  s.board(T(-65, y, 103, 0, face(-65, 103, -70, 104), 0));
-  s.crate(0.9, T(-65.6, y, 100.2, 0, 0.5, 0)).crate(0.6, T(-65.5, y + 0.9, 100.2, 0, 0.9, 0), WOOD.pale).barrel(T(-64.4, y, 100.9));
+  K('bounty-board', T(-65, y, 103, 0, face(-65, 103, -70, 104), 0), (m) => s.board(m));
+  K('crate', T(-65.6, y, 100.2, 0, 0.5, 0, 0.9), () => s.crate(0.9, T(-65.6, y, 100.2, 0, 0.5, 0)));
+  K('crate', T(-65.5, y + 0.9, 100.2, 0, 0.9, 0, 0.6), () => s.crate(0.6, T(-65.5, y + 0.9, 100.2, 0, 0.9, 0), WOOD.pale));
+  K('barrel', T(-64.4, y, 100.9, 0, 0.7, 0), () => s.barrel(T(-64.4, y, 100.9)));
   // sleeping tents
-  s.tent(2.6, 3.2, 1.7, T(-77.6, y, 104.4, 0, face(-77.6, 104.4, -70, 105), 0), 0xf0e4c8, 0x3f9a9a);
-  s.tent(2.4, 3.0, 1.6, T(-63.6, y, 96.6, 0, face(-63.6, 96.6, -69, 104), 0), 0xf0e4c8, 0xe8a84a);
+  K('tent-teal', T(-77.6, y, 104.4, 0, face(-77.6, 104.4, -70, 105), 0), (m) => s.tent(2.6, 3.2, 1.7, m, 0xf0e4c8, 0x3f9a9a));
+  K('tent-amber', T(-63.6, y, 96.6, 0, face(-63.6, 96.6, -69, 104), 0), (m) => s.tent(2.4, 3.0, 1.6, m, 0xf0e4c8, 0xe8a84a));
   // lanterns, rack, clutter
-  s.lanternPost(T(-74.2, y, 108.6, 0, 0.6, 0)).lanternPost(T(-63.9, y, 106.4, 0, 2.6, 0)).lanternPost(T(-67.6, y, 96.4, 0, 4.4, 0));
-  s.rack(T(-62.8, y, 109.6, 0, 0.9, 0));
-  s.barrel(T(-78.2, y, 100.4)).barrel(T(-78.9, y, 101.1), WOOD.a).crate(0.7, T(-77.9, y, 99.4, 0, 0.2, 0));
+  for (const [x, z, r] of [[-74.2, 108.6, 0.6], [-63.9, 106.4, 2.6], [-67.6, 96.4, 4.4]] as const) K('lantern-post', T(x, y, z, 0, r, 0), (m) => s.lanternPost(m));
+  K('fish-rack', T(-62.8, y, 109.6, 0, 0.9, 0), (m) => s.rack(m));
+  K('barrel', T(-78.2, y, 100.4, 0, 2.1, 0), () => s.barrel(T(-78.2, y, 100.4)));
+  K('barrel', T(-78.9, y, 101.1, 0, 4.0, 0), () => s.barrel(T(-78.9, y, 101.1), WOOD.a));
+  K('crate', T(-77.9, y, 99.4, 0, 0.2, 0, 0.7), () => s.crate(0.7, T(-77.9, y, 99.4, 0, 0.2, 0)));
   // Juno's easel
-  s.beam(V(-76.4, y, 109.3), V(-76.1, y + 1.5, 109.0), 0.03).beam(V(-75.7, y, 109.4), V(-76.0, y + 1.5, 109.0), 0.03).beam(V(-76.2, y, 108.5), V(-76.05, y + 1.5, 109.0), 0.03);
-  s.b.box(0.8, 0.6, 0.04, 0xfff8e8, T(-76.05, y + 1.1, 109.05, -0.2, face(-76, 109, -60, 125), 0)).box(0.5, 0.25, 0.045, 0x5fc8e8, T(-76.05, y + 1.2, 109.07, -0.2, face(-76, 109, -60, 125), 0)).box(0.5, 0.14, 0.046, 0xf0d890, T(-76.05, y + 0.98, 109.03, -0.2, face(-76, 109, -60, 125), 0));
-  // flag: a patched sail on a tall driftwood pole
-  s.post(7, 0.12, T(-68.6, y, 110.6), WOOD.drift, true);
-  s.b.quad(V(-68.6, y + 6.8, 110.6), V(-66.2, y + 6.3, 111.2), V(-66.4, y + 5.2, 111.1), V(-68.6, y + 5.0, 110.6), 0xe8483a, true).quad(V(-66.2, y + 6.3, 111.2), V(-64.6, y + 5.9, 111.5), V(-64.9, y + 5.3, 111.4), V(-66.4, y + 5.2, 111.1), 0xffd24a, true);
+  K('easel', T(-76.05, y, 109.0, 0, face(-76, 109, -60, 125), 0), () => {
+    s.beam(V(-76.4, y, 109.3), V(-76.1, y + 1.5, 109.0), 0.03).beam(V(-75.7, y, 109.4), V(-76.0, y + 1.5, 109.0), 0.03).beam(V(-76.2, y, 108.5), V(-76.05, y + 1.5, 109.0), 0.03);
+    s.b.box(0.8, 0.6, 0.04, 0xfff8e8, T(-76.05, y + 1.1, 109.05, -0.2, face(-76, 109, -60, 125), 0)).box(0.5, 0.25, 0.045, 0x5fc8e8, T(-76.05, y + 1.2, 109.07, -0.2, face(-76, 109, -60, 125), 0)).box(0.5, 0.14, 0.046, 0xf0d890, T(-76.05, y + 0.98, 109.03, -0.2, face(-76, 109, -60, 125), 0));
+  });
+  // flag: a patched sail on a tall driftwood pole (the kit's flag flies along its +x: toward the old flag's fly)
+  K('camp-flag', T(-68.6, y, 110.6, 0, Math.atan2(-0.9, 4.0), 0), () => {
+    s.post(7, 0.12, T(-68.6, y, 110.6), WOOD.drift, true);
+    s.b.quad(V(-68.6, y + 6.8, 110.6), V(-66.2, y + 6.3, 111.2), V(-66.4, y + 5.2, 111.1), V(-68.6, y + 5.0, 110.6), 0xe8483a, true).quad(V(-66.2, y + 6.3, 111.2), V(-64.6, y + 5.9, 111.5), V(-64.9, y + 5.3, 111.4), V(-66.4, y + 5.2, 111.1), 0xffd24a, true);
+  });
   // dock into the cove
   const dx = -58.5, dz = 111.5, yaw = face(dx, dz, -49, 121);
-  s.dock(13, 2.2, T(dx, 1.75, dz, 0, yaw, 0), 5);
-  s.stairs(2.2, 0.75, 2.2, T(dx, 1.75 - 0.75 + 0.0, dz, 0, yaw + Math.PI, 0).multiply(T(0, 0, 0)), WOOD.b);
-  s.lanternPost(T(dx + Math.sin(yaw) * 12.2 + 0.9, 1.75, dz + Math.cos(yaw) * 12.2, 0, yaw, 0), 2.2);
+  K('camp-dock', T(dx, 1.75, dz, 0, yaw, 0), (m) => s.dock(13, 2.2, m, 5));
+  K('dock-steps', T(dx, 1.75 - 0.75, dz, 0, yaw + Math.PI, 0), (m) => s.stairs(2.2, 0.75, 2.2, m, WOOD.b));
+  K('lantern-post-dock', T(dx + Math.sin(yaw) * 12.2 + 0.9, 1.75, dz + Math.cos(yaw) * 12.2, 0, yaw, 0), (m) => s.lanternPost(m, 2.2));
   s.anchor('dockEnd', dx + Math.sin(yaw) * 12, 1.75, dz + Math.cos(yaw) * 12);
   s.anchor('boat', dx + Math.sin(yaw) * 10 + 3.2, 0, dz + Math.cos(yaw) * 10 - 2.2);
   void g;

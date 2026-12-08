@@ -1,0 +1,132 @@
+/**
+ * The Blender kit (lane K, docs/REMASTER-PLAN.md Phase 4c): props and buildings modelled by bpy scripts
+ * (tools/blender/sets/*.py), baked (Cycles occlusion, bevel flags, glow) and shipped as meshopt GLBs in
+ * public/models/kit/. No materials, no UVs: each vertex carries a base colour (COLOR_0) and a bake
+ * (_BAKE: occlusion, bevel, glow) that `finish` turns into the vertex colour the site material reads,
+ * so a piece merges into its site's one mesh and costs triangles, never a draw.
+ *
+ * A Site places a piece with `site.piece(name, matrix, code)` (models/kit.ts): `code` is the primitive
+ * it replaces, which still lays the colliders, lights, anchors and flights; only its drawing is dropped.
+ * Without the kit (`?look=old`, the node tests, a failed download) `code` draws as before.
+ *
+ * `loadKit` must settle before the sites are built (game.ts awaits it). `?kit=0` leaves it out (A/B shots).
+ */
+import * as THREE from 'three';
+import { LOOK_NEW } from '../look';
+import { pageTier } from '../tier';
+
+/** a piece as flat triangle arrays in its own space: positions, normals, finished linear colours */
+interface KitPiece { pos: Float32Array; nor: Float32Array; col: Float32Array; tris: number; used: number }
+
+const pieces = new Map<string, KitPiece>();
+const SETS = ['camp'];
+
+/**
+ * The bake's look, tuned here rather than in Blender: occlusion darkens toward a cool shade (never grey),
+ * the bevel band is painted lighter (the edge highlight), glow follows glowc's convention (colour above 1
+ * is light the thing gives off: toon.ts TOON_LIGHT).
+ */
+export const KIT_BAKE = { aoFloor: 0.42, aoCool: [0.86, 0.9, 1.0] as const, edge: 0.26, edgeAdd: 0.015 };
+
+function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, bake: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, i: number, out: Float32Array, o: number): void {
+  let r = base.getX(i), g = base.getY(i), b = base.getZ(i);
+  const ao = bake ? bake.getX(i) : 1, bev = bake ? bake.getY(i) : 0, glow = bake ? bake.getZ(i) : 0;
+  if (glow > 0.001) {
+    out[o] = 1 + r * glow; out[o + 1] = 1 + g * glow; out[o + 2] = 1 + b * glow;
+    return;
+  }
+  const k = KIT_BAKE.aoFloor + (1 - KIT_BAKE.aoFloor) * ao, c = 1 - ao;
+  r *= k * (1 - c * (1 - KIT_BAKE.aoCool[0])); g *= k * (1 - c * (1 - KIT_BAKE.aoCool[1])); b *= k * (1 - c * (1 - KIT_BAKE.aoCool[2]));
+  const e = bev * KIT_BAKE.edge, ea = bev * KIT_BAKE.edgeAdd;
+  out[o] = Math.min(1, r * (1 + e) + ea); out[o + 1] = Math.min(1, g * (1 + e) + ea); out[o + 2] = Math.min(1, b * (1 + e) + ea);
+}
+
+function unpack(mesh: THREE.Mesh): KitPiece {
+  const g = mesh.geometry, m = mesh.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(m);
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color'), B = g.getAttribute('_bake');
+  const I = g.index;
+  const n = I ? I.count : P.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const v = new THREE.Vector3();
+  for (let k = 0; k < n; k++) {
+    const i = I ? I.getX(k) : k;
+    v.fromBufferAttribute(P, i).applyMatrix4(m); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
+    v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z;
+    if (C) finish(C, B, i, col, k * 3); else col.fill(1, k * 3, k * 3 + 3);
+  }
+  return { pos, nor, col, tris: n / 3, used: 0 };
+}
+
+let loading: Promise<void> | null = null;
+/** Download and unpack the kit for this page's tier. Safe to call more than once; never rejects. */
+export function loadKit(): Promise<void> {
+  if (!LOOK_NEW || typeof document === 'undefined' || new URLSearchParams(location.search).get('kit') === '0') return Promise.resolve();
+  return (loading ??= (async () => {
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const phone = pageTier().name === 'phone';
+    const base = import.meta.env.BASE_URL ?? '/';
+    await Promise.all(SETS.map(async (set) => {
+      try {
+        const gltf = await loader.loadAsync(`${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          pieces.set(mesh.name || o.parent?.name || '', unpack(mesh));
+          mesh.geometry.dispose();
+        });
+      } catch (e) {
+        console.warn(`kit set ${set} not loaded, the sites draw their primitives:`, (e as Error)?.message ?? e);
+      }
+    }));
+  })());
+}
+
+export function hasKit(name: string): boolean { return pieces.has(name); }
+
+export interface KitPlace { name: string; m: THREE.Matrix4 }
+
+/**
+ * The site's built geometry (non-indexed position, normal, color: geo.ts Builder.build) with every placed
+ * piece appended, transformed into place. Returns `g` itself when nothing is placed.
+ */
+export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[]): THREE.BufferGeometry {
+  const list = placed.map((p) => ({ p, k: pieces.get(p.name)! })).filter((e) => e.k);
+  if (!list.length) return g;
+  const P0 = g.getAttribute('position').array as Float32Array, N0 = g.getAttribute('normal')?.array as Float32Array | undefined, C0 = g.getAttribute('color').array as Float32Array;
+  let n = P0.length;
+  for (const { k } of list) n += k.pos.length;
+  const pos = new Float32Array(n), nor = new Float32Array(n), col = new Float32Array(n);
+  pos.set(P0); col.set(C0);
+  if (N0) nor.set(N0);
+  let o = P0.length;
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const { p, k } of list) {
+    nm.getNormalMatrix(p.m);
+    const flip = p.m.determinant() < 0;
+    for (let i = 0; i < k.pos.length; i += 9) {
+      for (let c = 0; c < 3; c++) {
+        const s = i + (flip ? [0, 2, 1][c] : c) * 3, d = o + c * 3;
+        v.set(k.pos[s], k.pos[s + 1], k.pos[s + 2]).applyMatrix4(p.m); pos[d] = v.x; pos[d + 1] = v.y; pos[d + 2] = v.z;
+        v.set(k.nor[s], k.nor[s + 1], k.nor[s + 2]).applyMatrix3(nm).normalize(); nor[d] = v.x; nor[d + 1] = v.y; nor[d + 2] = v.z;
+        col[d] = k.col[s]; col[d + 1] = k.col[s + 1]; col[d + 2] = k.col[s + 2];
+      }
+      o += 9;
+    }
+    k.used++;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (!N0) out.computeVertexNormals();
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  g.dispose();
+  return out;
+}
+
+/** Dev: what the kit holds, how often each piece is placed and its triangles. */
+export function kitStats(): Array<{ name: string; tris: number; used: number }> {
+  return [...pieces].map(([name, k]) => ({ name, tris: k.tris, used: k.used }));
+}

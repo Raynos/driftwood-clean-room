@@ -1,0 +1,189 @@
+"""
+bake.py: a kit piece (lib/kit.py) -> triangles with corner normals, a base colour and a bake per corner.
+
+    triangulate -> normals (bevels shade round, flats stay flat) -> Cycles occlusion into a corner colour
+    attribute (with the ground under it when it stands) -> colour (palette, per-board tone drift, end
+    grain, grime toward the ground) -> welded arrays in game axes (x, z up -> y, -y front -> +z)
+
+Per vertex the game gets COLOR_0 (the base colour, linear) and _BAKE (occlusion 0..1, the bevel flag
+that src/render/kit paints as a light edge, glow). The look is tuned in the game, not here.
+"""
+import math
+import random
+
+import bpy
+import numpy as np
+
+from .kit import PAL, build_object
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.use_denoising = False
+    sc.cycles.seed = 7
+    sc.render.threads_mode = 'AUTO'
+    sc.render.bake.target = 'VERTEX_COLORS'
+    sc.render.bake.use_clear = True
+    return sc
+
+
+def lin(hexc):
+    c = [((hexc >> 16) & 255) / 255, ((hexc >> 8) & 255) / 255, (hexc & 255) / 255]
+    return np.array([x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c])
+
+
+def colour_of(name):
+    """palette colour of a material name; '_alt' is a sibling board's tone, '_b' a rope strand, '_dark' a deeper tone"""
+    if name in PAL:
+        return lin(PAL[name])
+    for suf, k in (('_alt', np.array([0.9, 0.86, 0.82])), ('_b', np.array([0.78, 0.74, 0.7])), ('_dark', np.array([0.72, 0.66, 0.6]))):
+        if name.endswith(suf):
+            return colour_of(name[: -len(suf)]) * k
+    raise KeyError(f'no palette colour for material "{name}"')
+
+
+def only(obj):
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+
+
+def apply_mod(obj, kind, **kw):
+    only(obj)
+    m = obj.modifiers.new(kind.lower(), kind)
+    for k, v in kw.items():
+        setattr(m, k, v)
+    bpy.ops.object.modifier_apply(modifier=m.name)
+
+
+def normals(obj, angle=52.0):
+    me = obj.data
+    only(obj)
+    bpy.ops.object.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(angle))
+    apply_mod(obj, 'WEIGHTED_NORMAL', mode='FACE_AREA', weight=60, keep_sharp=True)
+
+
+def _ao_material(dist, samples):
+    mat = bpy.data.materials.new('k_ao')
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission')
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples = samples
+    ao.inputs['Distance'].default_value = dist
+    nt.links.new(ao.outputs['AO'], em.inputs['Color'])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return mat
+
+
+def occlusion(obj, dist, floor=True, samples=16, spp=48):
+    """Cycles ambient occlusion into a corner colour attribute: 0 buried, 1 open"""
+    sc = bpy.context.scene
+    me = obj.data
+    ca = me.color_attributes.new('k_ao', 'FLOAT_COLOR', 'CORNER')
+    me.color_attributes.active_color = ca
+    mat = _ao_material(dist, samples)
+    me.materials.clear()
+    me.materials.append(mat)
+    ground = None
+    if floor:
+        gm = bpy.data.meshes.new('k_floor')
+        s = 40.0
+        gm.from_pydata([(-s, -s, -0.002), (s, -s, -0.002), (s, s, -0.002), (-s, s, -0.002)], [], [(0, 1, 2, 3)])
+        ground = bpy.data.objects.new('k_floor', gm)
+        sc.collection.objects.link(ground)
+        gm.materials.append(mat)
+    sc.cycles.samples = spp
+    only(obj)
+    bpy.ops.object.bake(type='EMIT')
+    raw = np.empty(len(ca.data) * 4, dtype=np.float32)
+    ca.data.foreach_get('color', raw)
+    if ground is not None:
+        bpy.data.objects.remove(ground)
+    me.materials.clear()
+    return raw.reshape(-1, 4)[:, 0].astype(np.float64)
+
+
+def piece_arrays(P, jit=0.06):
+    """build, triangulate, normal, bake and colour one piece; returns welded arrays in game axes"""
+    obj = build_object(P)
+    apply_mod(obj, 'TRIANGULATE', quad_method='SHORTEST_DIAGONAL', ngon_method='BEAUTY')
+    normals(obj)
+    ao = occlusion(obj, P.ao_dist, P.floor)
+    me = obj.data
+    nl = len(me.loops)
+    nf = len(me.polygons)
+    lv = np.empty(nl, dtype=np.int64)
+    me.loops.foreach_get('vertex_index', lv)
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    cn = np.empty(nl * 3)
+    me.corner_normals.foreach_get('vector', cn)
+    cn = cn.reshape(-1, 3)
+    lp = np.empty(nf, dtype=np.int64)
+    me.polygons.foreach_get('loop_start', lp)
+    tot = np.empty(nf, dtype=np.int64)
+    me.polygons.foreach_get('loop_total', tot)
+    if (tot != 3).any():
+        raise RuntimeError(f'{P.name}: not all triangles after triangulate')
+
+    def fa(name, typ=np.int64):
+        a = np.empty(nf, dtype=np.float64 if typ is float else np.int64)
+        me.attributes[name].data.foreach_get('value', a)
+        return a
+    fmat, fisl, fbev, fend, fglow = fa('k_mat'), fa('k_isl'), fa('k_bev'), fa('k_end'), fa('k_glow', float)
+
+    rnd = random.Random(sum(map(ord, P.name)))
+    tone = {}
+    pal = [colour_of(n) for n in P.mats]
+    zmin = co[:, 2].min()
+    corners = []
+    for f in range(nf):
+        t = tone.get(fisl[f])
+        if t is None:
+            k = 1 + (rnd.random() - 0.5) * 2 * jit
+            w = (rnd.random() - 0.5) * jit
+            t = np.array([k * (1 + w), k, k * (1 - w)])
+            tone[fisl[f]] = t
+        base = pal[fmat[f]] * (t if fglow[f] == 0 else 1)
+        if fend[f]:
+            base = base * np.array([0.8, 0.72, 0.64])
+        for c in range(3):
+            li = lp[f] + c
+            p = co[lv[li]]
+            col = base.copy()
+            if P.grime and fglow[f] == 0:
+                h = p[2] - zmin
+                g = max(0.0, 1 - h / P.grime[0]) ** 1.5 * P.grime[1]
+                col = col * (1 - g * np.array([0.9, 1.0, 1.1]))
+            corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]))))
+    bpy.data.objects.remove(obj)
+    # weld corners that agree (quantised), so the GLB is indexed
+    key_of = {}
+    pos, nor, col, bake, idx = [], [], [], [], []
+    for p, n, c, b in corners:
+        g = (p[0], p[2], -p[1])
+        gn = (n[0], n[2], -n[1])
+        k = (round(g[0] * 2000), round(g[1] * 2000), round(g[2] * 2000), round(gn[0] * 100), round(gn[1] * 100), round(gn[2] * 100),
+             round(c[0] * 255), round(c[1] * 255), round(c[2] * 255), round(b[0] * 64), int(b[1]), round(b[2] * 16))
+        i = key_of.get(k)
+        if i is None:
+            i = len(pos)
+            key_of[k] = i
+            pos.append(g); nor.append(gn); col.append(c); bake.append(b)
+        idx.append(i)
+    P_ = np.array(pos, dtype=np.float32)
+    return {
+        'POSITION': P_, 'NORMAL': np.array(nor, dtype=np.float32), 'COLOR_0': np.array(col, dtype=np.float32),
+        '_BAKE': np.array(bake, dtype=np.float32), 'indices': np.array(idx, dtype=np.uint32),
+        'tris': len(idx) // 3, 'size': [round(float(x), 3) for x in (P_.max(axis=0) - P_.min(axis=0))],
+    }

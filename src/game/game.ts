@@ -12,6 +12,7 @@ import { rng } from '../world/noise';
 import { Gfx, type WorldMeshes } from '../render/gfx';
 import { buildTerrainMeshes } from '../render/terrainMesh';
 import { buildSites } from '../render/sites';
+import { loadKit } from '../render/kit/pieces';
 import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
@@ -118,6 +119,7 @@ export class Game {
     await stage('islands');
     const terrain = buildTerrainMeshes(world.terrain);
     await stage('villages');
+    await loadKit();
     const sites = buildSites(world.terrain);
     await stage('growth');
     const scatter = new Scatter(world.terrain);
