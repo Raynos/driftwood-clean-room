@@ -168,6 +168,21 @@ target; no light, fog or grade number is this lane's (§11.9 rule 2).
 |      | seed of their own: pebbles,  | and threes, scallops r .2-   |
 |      | scallops, starfish, one      | .34, starfish r .24-.38; in  |
 |      | merged toon mesh             | drifts, .55 m to turf line   |
+| 4.4  | `tileFlagPaint()`: crazy     | 3.1 m cells, jitter .82,     |
+|      | paving from jittered cells   | warp 1.6 m; joint 7 cm x.55, |
+|      | (Lanternroot's shelf)        | lip +7%; 4 tones .88-1.1     |
+| 4.4  | plaza wedges and dais rings  | 16 wedges x.86 / x1.1, rim   |
+|      | by angle in the site shader  | from 7.57 m, hub 1.32 m;     |
+|      |                              | dais rings .85 m, 1.5 m long |
+| 4.3  | `aNose` (`stairNoses()`): a  | front 255, back 64; nosing   |
+|      | tread's front edge, found on | +20% over its last quarter,  |
+|      | the CPU from level strips    | back -16%; strips .12-.9 m   |
+| 4.4  | Port Barnacle's quay wall:   | box 31 by 21 m at (0, -192), |
+|      | level courses on the bank    | under 3.7 m; blocks 1.5 by   |
+|      | under the pad                | .75 m; wet x(.66, .74, .7)   |
+| 4.4  | Deep dune ridges drawn far   | 11 m apart; lee x(.34, .36,  |
+|      | stronger (blue light lifts   | .48) from .6 of the ridge;   |
+|      | every shade)                 | on slopes to n.y .5-.7       |
 | 11.9 | `tools/media/shoot.mjs       | both tiers at the desktop    |
 |      | --view d --q tier=...`       | lens, beside the target      |
 
