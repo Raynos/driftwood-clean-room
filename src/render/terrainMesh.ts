@@ -7,6 +7,7 @@ import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
+import { SHADE_FRAG, SHADE_PARS, SHADE_U } from './groundShade';
 
 const c = (hex: number) => new THREE.Color(hex);
 const P = {
@@ -189,7 +190,7 @@ const CHUNK = 40; // cells per chunk side
 
 export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain' } : { rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: SHADE_U } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -482,7 +483,8 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
 // row of triangles (bible §4.1's harlequin trap), and beds the stone in two values (§4.2).
 const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock;`;
 const GROUND_VERT = /* glsl */ `vRock = aRock;`;
-const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;`;
+const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;
+${SHADE_PARS}`;
 const GROUND_PAINT = /* glsl */ `
   float gpRockW = 0.0; // the stone's share, read by the painted tiles (toon.ts TILES)
   {
@@ -521,6 +523,7 @@ const GROUND_PAINT = /* glsl */ `
     float gpSpeck = (1.0 - smoothstep(0.1, 0.2, length(gpFo))) * step(0.72, gpFh) * gpDrift * gpFar * (1.0 - smoothstep(260.0, 420.0, gpDist));
     gpGround = mix(gpGround, gpFh > 0.9 ? vec3(1.0, 0.62, 0.78) : gpFh > 0.8 ? vec3(1.0, 0.98, 0.92) : vec3(1.0, 0.88, 0.4), gpSpeck);
     diffuseColor.rgb = mix(gpGround, gpStone, gpRock);
+    // §2.4: the shade baked where things meet the ground and in the land's hollows (lane G, groundShade.ts)${SHADE_FRAG}
   }`;
 
 /** GLSL: world xz -> height-texture uv. */

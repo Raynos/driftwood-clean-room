@@ -15,6 +15,7 @@ import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
 import { LOOK_NEW } from './look';
 import { bakeLampMap } from './lampMap';
+import { bakeGroundShade } from './groundShade';
 
 /** Draws and triangles of one pass, last frame (bible §1.8d). */
 export interface PassCount { calls: number; tris: number }
@@ -80,6 +81,8 @@ export class Gfx {
     this.scatter = built?.scatter ?? new Scatter(world.terrain);
     // §2.8: every site's lamps and every glowing plant of the Deep as pools in one baked map (no draws)
     if (LOOK_NEW) U.uLampMap.value = bakeLampMap([...this.sites, { lights: this.scatter.lights.map((l) => ({ ...l, r: l.r * PLANT_POOL })), layer: 'lower' }], { upper: (x, z) => world.terrain.upperAt(x, z), lower: (x, z) => world.terrain.lowerAt(x, z) });
+    // §2.4: the shade under every trunk, rock, wall and post, and in the land's hollows, baked into one map (no draws)
+    if (LOOK_NEW) bakeGroundShade(world.terrain, this.scatter.shade, this.sites);
     this.terrain.upper.add(this.scatter.upper);
     this.terrain.lower.add(this.scatter.lower);
     this.terrain.roots.add(this.scatter.roots);
