@@ -5,6 +5,14 @@
 // Stalker's leaves, the Trench Angler's needle teeth and lure. One skinned body with a far body and an
 // ink line (creatureKit).
 //
+// The two fish bosses are built the same way. The Pearl Warden, Last Guard of the Drowned Kings: a great
+// coelacanth in mother-of-pearl, a beaked spear of a snout, a ruff of pearl shells round its head under a
+// tall pink crystal crest, a great pearl set in its brow in gold, pearl plates down its back, gold bands, and
+// long fins in pink and violet that trail like banners. Old Hunger, the Tide-Eater: a leviathan, half
+// angler and half whale, dark teal and barnacled, a vast maw of uneven ivory teeth over a pleated throat,
+// three small pale eyes a side under heavy brows, glowing sea-green scars, a cluster of glowing lures off its
+// brow, a ridge of violet spines, torn fins and a whale's flukes.
+//
 // States through CreatureInput: `sp` 'flop' (on its side on the sand, slapping, gasping), 'hopback' (the
 // arc home to the water), 'reel' (thrashing on the line), the breach ('lunge': coiled, then thrown
 // straight with the jaw wide), stagger, dead (belly up); `ward` and `frenzy` are a rim of light.
@@ -19,7 +27,7 @@ const TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const cache = new Map<string, Rig>();
 
-type Kind = 'snapper' | 'puffer' | 'eel' | 'shark' | 'leafy' | 'angler';
+type Kind = 'snapper' | 'puffer' | 'eel' | 'shark' | 'leafy' | 'angler' | 'warden' | 'leviathan';
 export interface FishLook {
   kind: Kind;
   a: number; b: number; belly: number; fin: number; fin2: number;
@@ -55,6 +63,12 @@ export const FISH: Record<string, FishLook> = {
   angler: { kind: 'angler', a: 0x3c2c70, b: 0x221848, belly: 0x4c3280, fin: 0x5a3c8c, fin2: 0x7a58b0, len: 2.0, tall: 1.1, wide: 0.92, segs: 2, jaw: 1.6,
     hw: [0.62, 0.98, 1.0, 0.9, 0.62, 0.36, 0.2], up: [0.5, 0.92, 1.0, 0.9, 0.6, 0.36, 0.26], dn: [0.62, 1.0, 1.02, 0.9, 0.58, 0.34, 0.24],
     snout: 0, hinge: 0.27, mouthY: 0.03, jut: 0.03, teeth: 6, tooth: 0.13, lower: 1.0, eye: 0x9adcd0, eyeR: 0.06, eyeS: 0.2, brow: 0.8, glow: 0x5af0d8 },
+  warden: { kind: 'warden', a: 0xdccaf6, b: 0x9682d2, belly: 0xfff4fa, fin: 0xff8cc8, fin2: 0xa478e6, len: 5.6, tall: 1.9, wide: 1.5, segs: 4, jaw: 0.6,
+    hw: [0.4, 0.86, 1.0, 0.96, 0.76, 0.46, 0.22], up: [0.36, 0.84, 1.0, 0.96, 0.74, 0.44, 0.24], dn: [0.44, 0.88, 1.0, 0.94, 0.7, 0.4, 0.2],
+    snout: 0.02, hinge: 0.17, mouthY: 0.16, jut: -0.02, teeth: 0, tooth: 0, lower: 1, eye: 0xb24ad8, eyeR: 0.11, eyeS: 0.13, brow: 0.45, glow: 0xffd0f4 },
+  tideeater: { kind: 'leviathan', a: 0x2e5260, b: 0x1a2c3c, belly: 0x8c88aa, fin: 0x5a62b4, fin2: 0xa48ae6, len: 16, tall: 5.2, wide: 4.6, segs: 5, jaw: 0.9,
+    hw: [0.74, 0.98, 1.0, 0.86, 0.6, 0.34, 0.18], up: [0.56, 0.92, 1.0, 0.86, 0.56, 0.32, 0.2], dn: [0.82, 1.0, 1.0, 0.8, 0.5, 0.28, 0.16],
+    snout: 0, hinge: 0.33, mouthY: 0.02, jut: 0.03, teeth: 8, tooth: 0.085, lower: 1.0, eye: 0xf2ead0, eyeR: 0.095, eyeS: 0.1, brow: 0.9, glow: 0x6af0b0 },
 };
 
 export function fish(lookKey: string, rare: boolean): Creature {
@@ -71,8 +85,9 @@ export function fish(lookKey: string, rare: boolean): Creature {
   /** the belly line, cut away to the roof of the mouth between the snout and the hinge */
   const DN = (s: number): number => (puffer ? DN0(s) : lerp(DN0(s), Math.max(my, 0.004), sstep(L.snout - 0.03, L.snout + 0.015, s) * (1 - sstep(L.hinge - 0.02, L.hinge + 0.06, s))));
   const J0 = -headLen * 0.25, sFin = 0.3, zJaw = zAt(L.hinge + 0.03);
-  const pec = L.tall * (kind === 'shark' ? 0.95 : kind === 'leafy' ? 0.7 : kind === 'eel' ? 0.5 : puffer ? 0.36 : 0.62);
-  const tailLen = kind === 'shark' ? L.tall : kind === 'leafy' ? L.len * 0.5 : kind === 'eel' ? L.tall * 1.5 : puffer ? L.tall * 0.36 : L.tall * 0.8;
+  const warden = kind === 'warden', lev = kind === 'leviathan';
+  const pec = L.tall * (kind === 'shark' ? 0.95 : kind === 'leafy' ? 0.7 : kind === 'eel' ? 0.5 : puffer ? 0.36 : warden ? 0.95 : lev ? 0.72 : 0.62);
+  const tailLen = kind === 'shark' ? L.tall : kind === 'leafy' ? L.len * 0.5 : kind === 'eel' ? L.tall * 1.5 : puffer ? L.tall * 0.36 : warden ? L.tall * 1.05 : lev ? L.tall * 1.2 : L.tall * 0.8;
   const key = `fish:${lookKey}:${rare}`;
   let rig = cache.get(key);
   if (rig) rig = rig.clone();
@@ -82,7 +97,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
       .bone('finL', 'body', HW(sFin) * 0.85, -DN0(sFin) * 0.45, zAt(sFin)).bone('finR', 'body', -HW(sFin) * 0.85, -DN0(sFin) * 0.45, zAt(sFin));
     for (let i = 0; i < N; i++) rb.bone('s' + i, i === 0 ? 'body' : 's' + (i - 1), 0, 0, i === 0 ? J0 : -segLen);
     rb.bone('tail', 's' + (N - 1), 0, 0, -segLen);
-    if (kind === 'angler') rb.bone('lure', 'body', 0, UP(0.2) * 0.9, zAt(0.2));
+    if (kind === 'angler' || lev) rb.bone('lure', 'body', 0, UP(0.2) * 0.9, zAt(0.2));
     const make = (q: number, lod: Lod): THREE.BufferGeometry => {
       const S = new Sculpt(q), near = lod === 'near', hull = lod === 'hull', fine = near && q > 0.7;
       const BODY = rb.boneIndex('body'), JAW = rb.boneIndex('jaw'), TAIL = rb.boneIndex('tail'), SEG = Array.from({ length: N }, (_, i) => rb.boneIndex('s' + i));
@@ -91,7 +106,8 @@ export function fish(lookKey: string, rare: boolean): Creature {
         const j = Math.min(N - 1, Math.max(0, Math.round((J0 - p.z) / segLen))), zj = J0 - j * segLen, h = segLen * 0.3;
         o.a = SEG[j]; o.b = j === 0 ? BODY : SEG[j - 1]; o.w = sstep(zj + h, zj - h, p.z);
       };
-      const dark = mix(L.b, 0x0c0a18, 0.5), pale = mix(L.a, 0xffffff, 0.3), mouth = kind === 'angler' ? 0x5a1838 : 0x8a2030, toothCol = kind === 'angler' ? 0xe8e0d0 : 0xfff6e2;
+      const dark = mix(L.b, 0x0c0a18, 0.5), pale = mix(L.a, 0xffffff, 0.3), mouth = kind === 'angler' ? 0x5a1838 : lev ? 0x6a3050 : warden ? 0x4a2a6a : 0x8a2030, toothCol = kind === 'angler' ? 0xe8e0d0 : lev ? 0xf0dcae : 0xfff6e2;
+      const gold = 0xe8b64a, pearl = (k: number): THREE.Color => mix(mix(0xfff8ff, 0xd8f0ff, 0.5 + 0.5 * Math.sin(k * 7.3)), 0xffd8f0, 0.5 + 0.5 * Math.sin(k * 4.1 + 1));
       const g = L.glow !== undefined ? hot(L.glow, 0.25) : hot(0xffffff, 0.2);
       /** a point on the body at s and round it (0 the back, toward +x), lifted, and the way it faces */
       const raw = (s: number, ang: number, out: THREE.Vector3): THREE.Vector3 => { const c = Math.cos(ang); return out.set(Math.sin(ang) * HW(s), c * (c >= 0 ? UP(s) : DN(s)), zAt(s)); };
@@ -137,6 +153,8 @@ export function fish(lookKey: string, rare: boolean): Creature {
         if (!puffer && s > L.snout - 0.01 && s < L.hinge + 0.02 && y < -my * 0.6 && Math.abs(x) < HW(s) * 0.9) return mouth;
         const bellyK = puffer ? sstep(dn * 0.05, -dn * 0.6, y) : sstep(-dn * 0.2, -dn * 0.55, y);
         const back = mix(L.a, L.b, sstep(up * 0.15, up * 0.85, y));
+        // (Old Hunger's throat is pleated, pale grooves running nose to tail)
+        if (lev) return mix(back, mix(L.belly, 0x5a5878, sstep(0.3, 0.9, Math.abs(Math.sin((x / L.wide) * 26)))), bellyK);
         return mix(back, L.belly, bellyK);
       };
       const rings = Array.from({ length: rows + 1 }, (_, i) => { const s = Math.pow(i / rows, 1.25); return { y: zAt(s), rx: HW(s), rz: DN(s), rb: UP(s) }; });
@@ -150,16 +168,16 @@ export function fish(lookKey: string, rare: boolean): Creature {
           const t = i / n, s = lerp(L.hinge + 0.05, tip, t), sc = Math.max(L.snout + 0.02, s), round = Math.sqrt(Math.max(0, 1 - Math.pow(t, 3.2)));
           return { y: zAt(s), rx: Math.max(1e-3, HW(sc) * (1.02 + L.jut * 2) * round), rz: Math.max(1e-3, (DN0(sc) - my) * lerp(1, 0.75, t) * round), rb: 0.012, cz: my };
         });
-        S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? mouth : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' ? 0.0 : 0.25))), skin: JAW, m: along });
+        S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? mouth : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' || lev ? 0.0 : 0.25))), skin: JAW, m: along });
         // the eel's two fangs at the front of its muzzle, so its mouth reads head-on: a few spaced teeth, the dark mouth between
         if (!hull && kind === 'eel') for (const sd of [1, -1]) {
           const h = L.tooth * L.tall, s0 = L.snout + 0.004;
           tooth(V(HW(s0) * 0.5 * sd, -my * 0.5, zAt(s0) - 0.004), V(0.05 * sd, -1, 0.22), h * 1.3, h * 0.24, BODY);
         }
         if (!hull) for (const sd of [1, -1]) for (let k = 0; k < L.teeth; k++) {
-          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.5 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : 0.29;
+          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : lev ? 0.75 + 0.5 * Math.abs(Math.sin(k * 2.9 + (sd > 0 ? 0 : 1.3))) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.5 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : lev ? 0.36 : 0.29;
           // the upper row hangs from the lip, the lower stands on the jaw's rim
-          tooth(V(HW(s) * 0.86 * sd, -my * 0.5, zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
+          tooth(V(HW(s) * 0.86 * sd, -my * 0.5, zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : lev ? big : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
           const sl = lerp(tip + 0.02, L.hinge * 0.8, f);
           tooth(V(HW(Math.max(L.snout + 0.02, sl)) * (0.9 + L.jut * 2) * sd * Math.sqrt(Math.max(0.1, 1 - Math.pow(1 - f, 3) * 0.6)), -my - 0.004, zAt(sl)), V(0.1 * sd, 1, 0.12), h * L.lower * big * (0.8 + 0.4 * ((k * 5) % 3) / 2), h * fat * 1.15, JAW);
         }
@@ -171,35 +189,46 @@ export function fish(lookKey: string, rare: boolean): Creature {
       }
 
       // ---- eyes
-      const er = L.eyeR * L.tall, eAng = puffer ? 0.82 : kind === 'shark' ? 1.15 : kind === 'angler' ? 0.72 : kind === 'eel' ? 1.08 : 0.92;
-      if (!hull) for (const sd of [1, -1]) {
+      const er0 = L.eyeR * L.tall, eAng = puffer ? 0.82 : kind === 'shark' ? 1.15 : kind === 'angler' ? 0.72 : kind === 'eel' ? 1.08 : lev ? 0.62 : 0.92;
+      // (Old Hunger has three a side, small, in a cluster under one heavy brow)
+      const eyes: [number, number, number][] = lev ? [[0, 0, 1], [0.022, 0.2, 0.8], [-0.016, 0.22, 0.66]] : [[0, 0, 1]];
+      if (!hull) for (const sd of [1, -1]) for (const [ds, da, ek] of eyes) {
+        const er = er0 * ek;
         if (puffer) { paintedEye(S, surf(L.eyeS, eAng * sd), { w: er * 0.95, h: er * 1.12, rim: 0x4a2410, iris: mix(L.eye, 0x7a3a10, 0.3), low: mix(L.eye, 0xffd87a, 0.45), pupil: 0x2a1208, skin: BODY }, near); continue; }
-        const s = surf(L.eyeS, eAng * sd, -er * 0.4), d = s.n.clone().add(V(0, 0, 1)).normalize(), c = s.p, shark = kind === 'shark';
+        const s = surf(L.eyeS + ds, (eAng + da) * sd, -er * 0.4), d = s.n.clone().add(V(0, 0, 1)).normalize(), c = s.p, shark = kind === 'shark';
         S.ball([c.x, c.y, c.z], er, S.n(12, 7), S.n(8, 4), { col: L.glow !== undefined ? mix(L.eye, 0xffffff, 0.4) : kind === 'snapper' || kind === 'leafy' ? 0xffe9a0 : 0xfff8ea, skin: BODY });
         S.ball([0, 0, 0], [er * (shark ? 0.6 : 0.72), er * 0.3, er * (shark ? 0.6 : 0.72)], S.n(10, 6), 2, { col: L.eye, skin: BODY, m: frame(c.clone().addScaledVector(d, er * 0.74), d), v1: 0.5 });
-        if (!shark) S.ball([0, 0, 0], [er * (kind === 'leafy' ? 0.18 : 0.4), er * 0.3, er * 0.44], 6, 2, { col: 0x140a0c, skin: BODY, m: frame(c.clone().addScaledVector(d, er * 0.82), d), v1: 0.5 });
+        if (!shark) S.ball([0, 0, 0], [er * (kind === 'leafy' || lev ? 0.18 : 0.4), er * 0.3, er * (lev ? 0.6 : 0.44)], 6, 2, { col: 0x140a0c, skin: BODY, m: frame(c.clone().addScaledVector(d, er * 0.82), d), v1: 0.5 });
         if (near) S.ball([c.x + d.x * er * 0.9 - 0.25 * er, c.y + d.y * er * 0.9 + er * 0.34, c.z + d.z * er * 0.9], er * 0.2, 5, 3, { col: hot(0xffffff, 0.15), skin: BODY });
         // a heavy brow, slanted down and in to the nose
-        if (L.brow > 0) S.ball([0, 0, 0], [er * 1.15, er * 0.4, er * 1.3], S.n(8, 5), S.n(5, 3), { col: mix(L.b, 0x101018, 0.4), skin: BODY, m: M(c.x + d.x * er * 0.5 - sd * er * 0.05, c.y + d.y * er * 0.5 + er * (1.02 - L.brow * 0.3), c.z + d.z * er * 0.5 + er * 0.1, L.brow * 0.4, -sd * 0.4, -sd * 0.5) });
+        if (lev && ek === 1) S.ball([0, 0, 0], [er * 2.6, er * 0.55, er * 1.6], S.n(10, 6), S.n(5, 3), { col: 0x2a2c7a, skin: BODY, m: M(c.x + d.x * er * 0.4 + sd * er * 0.5, c.y + d.y * er * 0.5 + er * 1.15, c.z + d.z * er * 0.5 - er * 0.2, 0.3, -sd * 0.5, -sd * 0.28), shape: (dd, p) => { p.y += dd.x * dd.x * er * 0.5 * -1; } });
+        else if (L.brow > 0 && !lev) S.ball([0, 0, 0], [er * 1.15, er * 0.4, er * 1.3], S.n(8, 5), S.n(5, 3), { col: mix(L.b, 0x101018, 0.4), skin: BODY, m: M(c.x + d.x * er * 0.5 - sd * er * 0.05, c.y + d.y * er * 0.5 + er * (1.02 - L.brow * 0.3), c.z + d.z * er * 0.5 + er * 0.1, L.brow * 0.4, -sd * 0.4, -sd * 0.5) });
       }
 
       // ---- fins: pectorals on their own bones, the tail on its own
       const finCol = (lo: number, hi: number): Col => (p) => mix(lo, hi, sat(p.y * 3));
-      const th = L.tall * 0.035, ragged = kind === 'angler' ? 0.32 : 0.12;
+      const th = L.tall * 0.035, ragged = kind === 'angler' ? 0.32 : lev ? 0.45 : warden ? 0.07 : 0.12;
+      /** a banner's paint: lavender at the root, pink, violet at the edge (the Warden's fins) */
+      const banner = (r: number): THREE.Color => mix(mix(mix(L.a, L.fin, sstep(0.08, 0.4, r)), L.fin2, sstep(0.55, 0.95, r)), 0xffffff, sstep(0.9, 1, r) * 0.25);
       for (const sd of [1, -1]) {
         const F = rb.boneIndex(sd > 0 ? 'finL' : 'finR'), at = V(HW(sFin) * 0.85 * sd, -DN0(sFin) * 0.45, zAt(sFin));
         if (kind === 'shark') blade(M(at.x, at.y, at.z, -0.25, 0, -sd * (Math.PI / 2 + 0.25)).multiply(M(0, 0, 0, 0, -sd * 0.3, 0)), pec * 0.85, pec * 0.4, th, 0.9, finCol(L.fin2, L.fin), F);
         else if (kind === 'leafy') leaf(at, V(sd, -0.2, -0.1), pec * 1.9, pec * 0.27, sd, F, V(0, 0.3, 0.95), 0.25);
         else if (kind === 'eel') fan(basis(at, V(sd * 0.4, -0.5, -0.78), V(sd * 0.3, 0.25, 1)), pec * 0.85, 0.7, th, L.fin, L.fin2, F, { scallop: ragged }); // (swept back and down: stood out sideways they read as ears head-on)
+        else if (warden) fan(basis(at, V(sd * 0.62, -0.42, -0.66), V(sd * 0.35, 0.3, 1)), pec * 1.15, 0.36, th, L.fin, L.fin2, F, { scallop: ragged, seg: 24, rows: 9, col: banner });
         else fan(basis(at, V(sd * 0.9, -0.15, -0.42), V(sd * 0.3, 0.25, 1)), pec, puffer ? 0.6 : 0.8, th, L.fin, L.fin2, F, { scallop: ragged });
-        // the small pair under the belly
-        if (kind === 'snapper' || kind === 'angler') fan(basis(V(HW(0.55) * 0.5 * sd, -DN0(0.55) * 0.85, zAt(0.55)), V(sd * 0.3, -0.6, -0.75), V(sd * 0.7, 0.2, 0.7)), L.tall * 0.22, 0.55, th * 0.8, L.fin, L.fin2, spine, { scallop: ragged, seg: 12 });
+        // the small pair under the belly (the Warden's long, banners)
+        if (warden) fan(basis(V(HW(0.5) * 0.5 * sd, -DN0(0.5) * 0.85, zAt(0.5)), V(sd * 0.25, -0.7, -0.68), V(sd * 0.7, 0.2, 0.7)), L.tall * 0.62, 0.4, th * 0.8, L.fin, L.fin2, spine, { scallop: ragged, seg: 16, col: banner });
+        if (kind === 'snapper' || kind === 'angler' || lev) fan(basis(V(HW(0.55) * 0.5 * sd, -DN0(0.55) * 0.85, zAt(0.55)), V(sd * 0.3, -0.6, -0.75), V(sd * 0.7, 0.2, 0.7)), L.tall * 0.22, 0.55, th * 0.8, L.fin, L.fin2, spine, { scallop: ragged, seg: 12 });
         if (kind === 'shark') blade(M(HW(0.6) * 0.5 * sd, -DN0(0.6) * 0.85, zAt(0.6), -0.5, 0, -sd * 2.4), L.tall * 0.3, L.tall * 0.14, L.tall * 0.03, 0.6, L.fin, spine, 0, 6);
       }
       // (the angler's fan is set well into a thick tail stalk: set at the end of a pointed body it stood off it)
-      const tailAt = V(0, 0, zT + segLen * (kind === 'angler' ? 0.3 : 0.12));
+      const tailAt = V(0, 0, zT + segLen * (kind === 'angler' || lev || warden ? 0.3 : 0.12));
       if (kind === 'shark') { blade(M(0, 0, tailAt.z, -0.85, 0, 0), L.tall * 1.25, L.tall * 0.3, th, 0.5, L.fin, TAIL); blade(M(0, 0, tailAt.z, -2.25, 0, 0), L.tall * 0.72, L.tall * 0.24, th, 0.4, L.fin, TAIL); }
       else if (kind === 'leafy') { if (!hull || q > 0.5) for (const [ry, len, dy] of [[0, 1.0, 0.1], [0.3, 0.8, -0.06], [-0.28, 0.7, 0.02]] as const) { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(V(Math.sin(ry) * k * 0.1 * L.len * len * 0.5, dy * L.tall + Math.sin(k * 1.3 + ry * 9) * 0.07 * L.tall * k * 0.4, tailAt.z - k * L.len * 0.085 * len)); S.tube(pts, (t) => [0.012, L.tall * 0.3 * Math.sin(Math.PI * (0.12 + t * 0.86))], 8, S.n(10, 6), { col: (_p, u, v) => mix(mix(L.fin, L.fin2, v), mix(L.fin, 0x2a3410, 0.45), (1 - Math.abs(Math.cos(u * TAU))) * 0.6), skin: TAIL, side: V(1, 0, 0) }); } }
+      // (Old Hunger's tail is a whale's flukes, flat across; the Warden's a coelacanth's, a small lobe standing out of its middle)
+      else if (lev) fan(basis(tailAt, V(0, 0, -1), V(0, 1, 0)), tailLen, 0.95, th * 2.2, L.fin, L.fin2, TAIL, { fork: 0.5, scallop: ragged, root: 0.3, seg: 24 });
+      else if (warden) fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, 0.95, th, L.fin, L.fin2, TAIL, { fork: -0.12, scallop: ragged, root: 0.06, seg: 24, rows: 9, col: banner });
       else fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, kind === 'eel' ? 0.42 : puffer ? 0.6 : 0.85, th, L.fin, L.fin2, TAIL, { fork: kind === 'eel' || puffer ? 0 : kind === 'angler' ? 0.2 : 0.32, scallop: ragged, root: kind === 'angler' ? 0.34 : 0.2 });
 
       // ---- what each kind is known by
@@ -241,6 +270,75 @@ export function fish(lookKey: string, rare: boolean): Creature {
         for (const [s, h] of [[0.27, 1.0], [0.45, 0.72], [0.63, 0.6], [0.82, 0.48]] as const) leaf(V(0, UP(s) - 0.02, zAt(s)), V(0, 1, -0.45), L.tall * h * 1.5, L.tall * h * 0.26, s * 9, spine, V(1, 0, 0), 1.0);
         for (const sd of [1, -1]) leaf(V(HW(0.62) * 0.7 * sd, -DN0(0.62) * 0.6, zAt(0.62)), V(sd * 0.5, -1, -0.2), L.tall * 0.8, L.tall * 0.16, 2, spine, V(sd, 0.5, 0));
         if (!hull) for (let i = 0; i < 9; i++) for (const sd of [1, -1]) patch(0.22 + i * 0.082, 0.255 + i * 0.082 + (i % 2) * 0.02, sd * 0.1, sd * (1.3 + (i % 3) * 0.15), mix(L.b, 0x2a3410, 0.4), 6, 0.003);
+      } else if (warden) {
+        // ---- the Pearl Warden. A beaked spear of a snout, pale pearl with a gold band at its root
+        const sy = DN0(0.04) * 0.1, tipZ = zN + L.tall * 0.78;
+        S.tube([V(0, UP(0.08) * 0.45, zAt(0.08)), V(0, UP(0.04) * 0.3 + sy, zN), V(0, sy, zN + L.tall * 0.4), V(0, -L.tall * 0.03, tipZ)], (t) => [lerp(L.wide * 0.17, L.wide * 0.01, Math.pow(t, 0.9)), lerp(L.tall * 0.13, L.tall * 0.01, Math.pow(t, 0.9))], S.n(10, 6), S.n(10, 5), {
+          skin: BODY, col: (p, _u, v) => (v > 0.2 && v < 0.27 ? new THREE.Color(gold) : mix(pearl(p.z), 0xc8b0e8, sstep(0.4, -0.2, p.y / L.tall) * 0.5)),
+        });
+        // the great pearl in its brow, set in gold
+        const bp = surf(0.1, 0, L.tall * 0.04), pr = L.tall * 0.12;
+        S.ball([bp.p.x, bp.p.y, bp.p.z], pr, S.n(14, 8), S.n(10, 6), { skin: BODY, col: (p) => mix(hot(0xfff4fc, 0.2), mix(0xffc8ec, 0xc8e8ff, 0.5 + 0.5 * Math.sin(p.x * 9)), sstep(bp.p.y + pr * 0.3, bp.p.y - pr * 0.9, p.y) * 0.6) });
+        S.torus(pr * 1.02, pr * 0.16, S.n(16, 8), 5, { col: gold, skin: BODY, m: frame(bp.p.clone().addScaledVector(bp.n, -pr * 0.25), bp.n) });
+        // a ruff of pearl shells round the back of its head, gold at their lips
+        const nShell = hull ? 5 : 9;
+        for (let i = 0; i < nShell; i++) {
+          const a = lerp(-2.0, 2.0, i / (nShell - 1)), at = surf(0.23, a, -L.tall * 0.02), out = at.n.clone().add(V(0, 0, -0.55)).normalize(), k = 1 - 0.22 * Math.abs(a) / 2;
+          S.ball([0, L.tall * 0.12 * k, 0], [L.tall * 0.15 * k, L.tall * 0.17 * k, L.tall * 0.05], S.n(10, 6), S.n(6, 4), {
+            skin: BODY, m: frame(at.p, out, 0), shape: (d, p) => { p.z += L.tall * 0.06 * k * (1 - d.y * d.y); p.x *= 1 + 0.06 * Math.cos(Math.atan2(d.x, d.y) * 9); },
+            col: (p) => mix(pearl(i + p.x * 3), gold, sstep(0.7, 0.9, Math.hypot(p.x / (L.tall * 0.15 * k), (p.y - L.tall * 0.12 * k) / (L.tall * 0.17 * k)))),
+          });
+        }
+        // the crest: a tall pink crystal standing out of the crown, cut in four faces
+        const cr0 = top(0.17, 0.04);
+        S.loft([{ y: -L.tall * 0.05, rx: L.tall * 0.1 }, { y: L.tall * 0.18, rx: L.tall * 0.11 }, { y: L.tall * 0.95, rx: L.tall * 0.01 }], 4, { exact: true, skin: BODY, m: cr0.clone().multiply(M(0, 0, 0, -0.32, Math.PI / 4, 0)), col: (p) => mix(hot(0xff70c0, 0.12), hot(0xffd0f0, 0.25), sstep(0, L.tall * 0.8, p.y) * 0.7 + (p.x > 0 ? 0.25 : 0)) });
+        // pearl plates down its back and flanks, each edged in gold; gold bands behind the head
+        if (!hull) {
+          for (let i = 0; i < 5; i++) {
+            const s0 = 0.32 + i * 0.085, s1 = s0 + 0.07, w = 1 - i * 0.1;
+            for (const sd of [1, -1]) { patch(s0 - 0.006, s1 + 0.006, sd * 0.25, sd * 1.4 * w, gold, 6, 0.006); patch(s0, s1, sd * 0.3, sd * 1.35 * w, pearl(i * 2 + sd), 6, 0.012); }
+          }
+          patch(0.285, 0.3, -2.7, 2.7, gold, 10, 0.008);
+          patch(0.58, 0.595, -2.5, 2.5, gold, 10, 0.008);
+        }
+        for (let i = 0; i < 5; i++) {
+          const at = surf(0.33 + i * 0.085, 0, -L.tall * 0.01), r = L.tall * (0.13 - i * 0.015);
+          S.ball([at.p.x, at.p.y, at.p.z], [r * 0.7, r * 0.45, r * 1.1], S.n(10, 6), S.n(6, 4), { skin: spine, col: (p) => mix(pearl(i), gold, sstep(r * 0.85, r * 1.05, Math.abs(p.z - at.p.z))) });
+        }
+        // a long banner of a dorsal fin behind the plates, and a small one by the tail
+        fan(basis(V(0, UP(0.62) - 0.04 * L.tall, zAt(0.62)), V(0, 0.55, -0.83), V(1, 0, 0)), L.tall * 0.62, 0.45, th, L.fin, L.fin2, spine, { scallop: ragged, seg: 16, col: banner });
+        fan(basis(V(0, -DN0(0.74) + 0.03 * L.tall, zAt(0.74)), V(0, -0.6, -0.8), V(1, 0, 0)), L.tall * 0.4, 0.4, th, L.fin, L.fin2, spine, { scallop: ragged, seg: 12, col: banner });
+      } else if (lev) {
+        // ---- Old Hunger. A ridge of violet spines from behind the head down the back
+        crest(0.2, 0.72, (t) => L.tall * 0.34 * Math.sin(Math.PI * (0.08 + t * 0.86)) * (1 + 0.2 * Math.sin(t * 31)), 11, L.fin, L.fin2, 0.18, 0.04);
+        // a cluster of lures off the brow: one long stalk over the maw, four short ones arching out to the sides, glowing drops at their ends
+        const LU = rb.boneIndex('lure'), g2 = hot(mix(L.glow ?? 0x6af0b0, 0xffffff, 0.35), 0.5);
+        const stalk = (pts: THREE.Vector3[], r: number, drop: number): void => {
+          const b0 = pts[0], end = pts[pts.length - 1];
+          S.tube(pts, (t) => lerp(r, r * 0.4, t), S.n(6, 4), S.n(12, 6), { col: (_p, _u, v) => (v > 0.88 ? mix(0x3a2a7a, L.glow ?? 0xffffff, 0.5) : 0x3a2a7a), skin: (p, o) => { o.a = LU; o.b = BODY; o.w = sstep(b0.y, b0.y + 0.15 * L.tall, p.y); } });
+          S.ball([end.x, end.y - drop * 0.9, end.z], [drop * 0.75, drop, drop * 0.75], S.n(10, 6), S.n(6, 4), { col: (p) => (p.y > end.y - drop * 0.5 ? g : g2), skin: LU, shape: (d, p) => { if (d.y > 0) { p.x *= 1 - d.y * 0.6; p.z *= 1 - d.y * 0.6; } } });
+        };
+        const b0 = V(0, UP(0.2) * 0.9, zAt(0.2));
+        stalk([b0, V(L.tall * 0.05, L.tall * 1.0, zAt(0.14)), V(L.tall * 0.2, L.tall * 1.12, zN - L.tall * 0.1), V(L.tall * 0.42, L.tall * 0.95, zN + L.tall * 0.12), V(L.tall * 0.5, L.tall * 0.72, zN + L.tall * 0.18)], L.tall * 0.04, L.tall * 0.13);
+        if (!hull) for (const sd of [1, -1]) for (const [s0, out, up, k] of [[0.1, 0.42, 0.24, 1], [0.16, 0.62, 0.3, 0.8]] as const) {
+          const a = surf(s0, sd * 0.55, -L.tall * 0.02).p;
+          stalk([a, a.clone().add(V(sd * L.tall * out * 0.4, L.tall * up, L.tall * 0.05)), a.clone().add(V(sd * L.tall * out * 0.8, L.tall * up * 0.9, L.tall * 0.08)), a.clone().add(V(sd * L.tall * out, L.tall * up * 0.35, L.tall * 0.06))], L.tall * 0.022 * k, L.tall * 0.085 * k);
+        }
+        // barnacles in clusters over its head and flanks, each a pale cone open at the top
+        if (!hull) {
+          const clusters: [number, number][] = [[0.08, 1.05], [0.18, 1.5], [0.3, 0.75], [0.42, 1.3], [0.24, 2.1], [0.55, 1.0], [0.12, 1.85]];
+          for (const sd of [1, -1]) clusters.forEach(([cs, ca], ci) => {
+            for (let k = 0; k < 2; k++) {
+              const at = surf(cs + (k - 1) * 0.018 * ((ci % 2) * 2 - 1), sd * (ca + (k % 2 ? 0.12 : -0.06) * (k ? 1 : 0)), -L.tall * 0.005), r = L.tall * (0.045 - k * 0.008), h = r * 1.1;
+              S.loft([{ y: 0, rx: r }, { y: h * 0.7, rx: r * 0.78 }, { y: h, rx: r * 0.45 }], 5, { exact: true, skin: spine, m: frame(at.p, at.n, k), col: (p) => mix(0xb8a888, 0xeee2c4, sstep(0, h, p.y)) });
+              S.ball([0, 0, 0], [r * 0.38, r * 0.1, r * 0.38], 5, 2, { col: 0x2a1c22, skin: spine, m: frame(at.p.clone().addScaledVector(at.n, h * 0.98), at.n), v1: 0.5 });
+            }
+          });
+          // glowing sea-green scars, jagged, across the hide
+          for (const [s0, a0, ds, da, n] of [[0.06, 0.3, 0.03, 0.14, 4], [0.14, -0.2, 0.028, -0.16, 5], [0.34, 0.5, 0.032, 0.18, 4], [0.36, -0.9, 0.03, -0.15, 4], [0.5, 0.2, 0.03, 0.16, 4], [0.5, -0.4, 0.028, -0.18, 3], [0.62, 1.1, 0.026, 0.14, 3], [0.22, 1.3, -0.026, 0.16, 3]] as const) {
+            for (let k = 0; k < n; k++) { const ss = s0 + ds * 1.5 * k, aa = a0 + da * 1.3 * k + (k % 2 ? 0.06 : -0.06); patch(Math.min(ss, ss + ds * 1.7), Math.max(ss, ss + ds * 1.7), aa, aa + da * 0.45, hot(L.glow ?? 0x6af0b0, 0.45), 4, 0.006); }
+          }
+        }
       } else {
         // the angler: a ragged crest, and a lure on a stalk that hangs before its teeth
         crest(0.42, 0.8, (t) => L.tall * 0.42 * Math.sin(Math.PI * (0.12 + t * 0.8)) * (1 + 0.25 * Math.sin(t * 23)), 6, L.fin, L.fin2, 0.5);
@@ -250,7 +348,9 @@ export function fish(lookKey: string, rare: boolean): Creature {
       }
       return S.build();
     };
-    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, 0, (zN + zT) / 2 - segLen * 0.3), (zN - zT) * 0.72 + L.tall), reach: Math.min(0.25, L.tall * 0.3), phoneQ: 0.55, farQ: 0.35 });
+    // (a boss many metres long keeps its near body and ink line farther out)
+    const farAt = Math.max(18, L.len * 5);
+    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, 0, (zN + zT) / 2 - segLen * 0.3), (zN - zT) * 0.72 + L.tall), reach: Math.min(0.25, L.tall * 0.3), phoneQ: 0.55, farQ: 0.35, farAt, outlineTo: farAt - 2 });
     cache.set(key, built);
     rig = built.clone();
   }

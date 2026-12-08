@@ -5,6 +5,11 @@
 // four wings in violet and teal with an eye-spot on each). One skinned body with a far body and an ink
 // line (creatureKit), on the old skeleton (body, head, tail, w1/w2 a side) plus `feet`.
 //
+// The Gale-Rider (the Storm That Hunts, an elite of Stormwatch) is the hawk's build 1.75 times over in
+// slate blue with a white breast and face: a crest of long plumes swept back from its crown, a gold hooked
+// beak, glowing white eyes under white brows, a yellow bolt of lightning zigzagging down each wing, wing tips
+// that crackle, gold talons, and long pale streamers trailing from its tail.
+//
 // States through CreatureInput: `sp` 'grounded' (knocked out of the air: down on its breast, wings fallen
 // half open and trembling, head rolling), the dive (wings folded back, feet thrown forward), stagger, dead
 // (tumbling); `ward` and `frenzy` are a rim of light.
@@ -27,24 +32,28 @@ export interface FlyLook {
   /** the roster's radius: grounded, the sim rests its origin 0.6 of this over the ground */
   rad: number;
   band?: number; glow?: number;
+  /** how many times the hawk's size it is built (the Gale-Rider) */
+  big?: number;
 }
 export const FLYERS: Record<string, FlyLook> = {
   gull: { kind: 'bird', body: 0xffffff, back: 0xd2d8e6, wing: 0xaeb6c8, wingTip: 0x3a3a50, beak: 0xffa52a, foot: 0xff9a2a, eye: 0xc8641e, span: 1, wide: 0.52, tall: 0.48, headR: 0.19, rad: 0.5, band: 0xc8322e },
   hawk: { kind: 'bird', body: 0x6e464c, back: 0x4a3038, wing: 0x583a42, wingTip: 0xe8601e, beak: 0x3a3238, foot: 0x3a3036, eye: 0xff8a1e, span: 1.25, wide: 0.36, tall: 0.34, headR: 0.17, rad: 0.6, glow: 0xff7a2a },
+  galerider: { kind: 'bird', body: 0xeef0fa, back: 0x4a5690, wing: 0x5866a6, wingTip: 0xffde3a, beak: 0xf4c232, foot: 0xe8b42e, eye: 0xe8f6ff, span: 1.3, wide: 0.46, tall: 0.46, headR: 0.23, rad: 1.6, glow: 0xbfe8ff, big: 1.75 },
   moth: { kind: 'moth', body: 0xdccdf6, back: 0xb49ae0, wing: 0x8f6ad8, wingTip: 0x62ccc4, beak: 0, foot: 0xcdbdf0, eye: 0x7a4ae0, span: 1.1, wide: 0.34, tall: 0.32, headR: 0.125, rad: 0.55, glow: 0xffc070 },
 };
 
 export function flyer(lookKey: string, rare: boolean): Creature {
   const L0 = FLYERS[lookKey] ?? FLYERS.gull;
   const L: FlyLook = rare ? { ...L0, body: 0xffe8a0, back: 0xf0c050, wing: 0xffd24a, wingTip: L0.kind === 'moth' ? 0xfff0a0 : 0xffffff, glow: L0.glow ?? 0xffe07a } : L0;
-  const bird = L.kind === 'bird', gull = lookKey === 'gull', Lw = 1.05 * L.span, xe = 0.12 + 0.5 * L.span, hr = L.headR;
+  const bird = L.kind === 'bird', gull = lookKey === 'gull', gale = lookKey === 'galerider', K = L0.big ?? 1, Lw = 1.05 * L.span, xe = 0.12 + 0.5 * L.span, hr = L.headR;
   const key = `fly:${lookKey}:${rare}`;
   let rig = cache.get(key);
   if (rig) rig = rig.clone();
   else {
     const rb = new RigBuilder();
-    rb.bone('root', null).bone('body', 'root', 0, Y0, 0).bone('head', 'body', 0, 0.1, 0.3).bone('tail', 'body', 0, 0.02, -0.32).bone('feet', 'body', 0, -0.12, -0.06);
-    for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R'; rb.bone('w1' + n, 'body', 0.12 * s, 0.08, 0.05).bone('w2' + n, 'w1' + n, 0.5 * L.span * s, 0, 0); }
+    // (built at the hawk's size and scaled by K, bones and body alike)
+    rb.bone('root', null).bone('body', 'root', 0, Y0 * K, 0).bone('head', 'body', 0, 0.1 * K, 0.3 * K).bone('tail', 'body', 0, 0.02 * K, -0.32 * K).bone('feet', 'body', 0, -0.12 * K, -0.06 * K);
+    for (const s of [1, -1]) { const n = s > 0 ? 'L' : 'R'; rb.bone('w1' + n, 'body', 0.12 * s * K, 0.08 * K, 0.05 * K).bone('w2' + n, 'w1' + n, 0.5 * L.span * s * K, 0, 0); }
     const make = (q: number, lod: Lod): THREE.BufferGeometry => {
       const S = new Sculpt(q), near = lod === 'near', hull = lod === 'hull', fine = near && q > 0.7;
       const BODY = rb.boneIndex('body'), HEAD = rb.boneIndex('head'), TAIL = rb.boneIndex('tail'), FEET = rb.boneIndex('feet');
@@ -52,10 +61,11 @@ export function flyer(lookKey: string, rare: boolean): Creature {
       /** a wing bends at the elbow: the arm on w1, the hand on w2 */
       const wingSkin = (sd: number): Skin => { const a = W2(sd), b = W1(sd); return (p, o) => { o.a = a; o.b = b; o.w = sstep(xe - 0.07, xe + 0.07, Math.abs(p.x)); }; };
       const ember = L.glow !== undefined ? hot(L.glow, 0.5) : new THREE.Color(L.wingTip), emberTip = hot(mix(L.glow ?? L.wingTip, 0xffd24a, 0.5), 0.45);
-      const eye = (c: THREE.Vector3, d: THREE.Vector3, er: number, white: number, lid: number | null, sd: number): void => {
+      const eye = (c: THREE.Vector3, d: THREE.Vector3, er: number, white: number | THREE.Color, lid: number | null, sd: number): void => {
         S.ball([c.x, c.y, c.z], er, S.n(12, 7), S.n(8, 4), { col: white, skin: HEAD });
         S.ball([0, 0, 0], [er * 0.74, er * 0.3, er * 0.74], S.n(10, 6), 2, { col: bird && L.glow !== undefined ? hot(L.eye, 0.3) : L.eye, skin: HEAD, m: frame(c.clone().addScaledVector(d, er * 0.74), d), v1: 0.5 });
-        S.ball([0, 0, 0], [er * 0.4, er * 0.3, er * 0.4], 6, 2, { col: 0x140a0c, skin: HEAD, m: frame(c.clone().addScaledVector(d, er * 0.83), d), v1: 0.5 });
+        // (the Gale-Rider's eyes are lit white through, a pale blue spark for a pupil)
+        S.ball([0, 0, 0], [er * 0.4, er * 0.3, er * 0.4], 6, 2, { col: gale ? hot(0x8ac8ff, 0.4) : 0x140a0c, skin: HEAD, m: frame(c.clone().addScaledVector(d, er * 0.83), d), v1: 0.5 });
         if (near) S.ball([c.x + d.x * er * 0.9 - 0.25 * er, c.y + d.y * er * 0.9 + er * 0.36, c.z + d.z * er * 0.9], er * 0.2, 5, 3, { col: hot(0xffffff, 0.15), skin: HEAD });
         // a brow that slants down to the beak
         if (lid !== null) S.ball([0, 0, 0], [er * 1.2, er * (bird && L.glow === undefined ? 0.2 : 0.34), er * 1.25], S.n(8, 5), S.n(5, 3), { col: lid, skin: HEAD, m: M(c.x + d.x * er * 0.45 - sd * er * 0.05, c.y + d.y * er * 0.45 + er * (bird && L.glow === undefined ? 1.0 : 0.9), c.z + d.z * er * 0.45, 0.35, -sd * 0.4, -sd * 0.5) });
@@ -72,13 +82,13 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         // breast feathers: three rows of soft scallops
         if (fine) for (let r = 0; r < 3; r++) for (let k = -2; k <= 2; k++) {
           const a = k * 0.36 + (r % 2) * 0.18, zz = zF - 0.07 - r * 0.07, rr = W * (0.62 + r * 0.14);
-          S.ball([Math.sin(a) * rr, Y0 - H * (0.25 + r * 0.2) * Math.cos(a * 0.7), zz + (Math.cos(a) - 1) * 0.1], [0.06, 0.05, 0.03], 6, 3, { col: mix(L.body, L.back, gull ? 0.1 : 0.35), skin: BODY });
+          S.ball([Math.sin(a) * rr, Y0 - H * (0.25 + r * 0.2) * Math.cos(a * 0.7), zz + (Math.cos(a) - 1) * 0.1], [0.06, 0.05, 0.03], 6, 3, { col: mix(L.body, L.back, gull ? 0.1 : gale ? 0.16 : 0.35), skin: BODY });
         }
 
         // ---- the head, on a short neck
         const hc = V(0, Y0 + 0.15 + (gull ? 0.02 : 0), 0.3);
-        S.loft([{ y: Y0 - 0.02, rx: hr * 1.05, cz: 0.17 }, { y: Y0 + 0.07, rx: hr * 0.96, cz: 0.24 }, { y: hc.y, rx: hr * 0.9, cz: hc.z - 0.01 }], S.n(12, 7), { exact: true, col: L.body, skin: (p, o) => { o.a = HEAD; o.b = BODY; o.w = sstep(Y0, hc.y - 0.02, p.y); } });
-        S.ball([hc.x, hc.y, hc.z], [hr, hr * 0.96, hr * 1.04], S.n(16, 8), S.n(10, 6), { col: (p) => mix(L.body, L.back, gull ? 0 : sstep(hc.y, hc.y + hr * 0.7, p.y) * 0.8), skin: HEAD });
+        S.loft([{ y: Y0 - 0.02, rx: hr * 1.05, cz: 0.17 }, { y: Y0 + 0.07, rx: hr * 0.96, cz: 0.24 }, { y: hc.y, rx: hr * 0.9, cz: hc.z - 0.01 }], S.n(12, 7), { exact: true, col: gale ? (p) => mix(L.back, L.body, sstep(0.16, 0.3, p.z)) : L.body, skin: (p, o) => { o.a = HEAD; o.b = BODY; o.w = sstep(Y0, hc.y - 0.02, p.y); } });
+        S.ball([hc.x, hc.y, hc.z], [hr, hr * 0.96, hr * 1.04], S.n(16, 8), S.n(10, 6), { col: (p) => (gale ? mix(L.back, L.body, sstep(hc.z + hr * 0.05, hc.z + hr * 0.5, p.z) * sstep(hc.y + hr * 0.35, hc.y - hr * 0.05, p.y) + sstep(hc.y + hr * 0.2, hc.y - hr * 0.6, p.y) * 0.8) : mix(L.body, L.back, gull ? 0 : sstep(hc.y, hc.y + hr * 0.7, p.y) * 0.8)), skin: HEAD });
         // the beak: the upper half hooks over the lower
         const bz = hc.z + hr * 0.78, k = hr / 0.17, cere = mix(L.beak, 0x000000, 0.2);
         if (gull) {
@@ -90,7 +100,7 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         }
         if (!hull) for (const sd of [1, -1]) {
           const d = V(sd * 0.62, 0.1, 0.78).normalize();
-          eye(V(sd * hr * 0.6, hc.y + hr * (gull ? 0.02 : 0.16), hc.z + hr * 0.62), d, hr * (gull ? 0.27 : 0.28), gull ? 0xfff8ea : 0x241418, gull ? null : L.back, sd);
+          eye(V(sd * hr * 0.6, hc.y + hr * (gull ? 0.02 : 0.16), hc.z + hr * 0.62), d, hr * (gull ? 0.27 : 0.28), gull ? 0xfff8ea : gale ? hot(0xe8f4ff, 0.35) : 0x241418, gull ? null : gale ? L.body : L.back, sd);
           // the gull's brow is one dark stroke
           if (gull) { const er = hr * 0.27, c = V(sd * hr * 0.6, hc.y + hr * 0.02, hc.z + hr * 0.62); S.ball([0, 0, 0], [er * 1.0, er * 0.12, er * 0.5], 6, 3, { col: 0x2a2a36, skin: HEAD, m: M(c.x + d.x * er * 0.8, c.y + d.y * er * 0.8 + er * 0.95, c.z + d.z * er * 0.8, 0, -sd * 0.6, sd * 0.35) }); }
         }
@@ -114,6 +124,13 @@ export function flyer(lookKey: string, rare: boolean): Creature {
               for (const sd of [1, -1]) S.ball([0, -hr * 0.3, 0], [hr * 0.12, hr * 0.34, hr * 0.04], 6, 4, { col: L.band, skin: HEAD, m: M(sd * hr * 0.06, by + hr * 0.06, hc.z - hr * 1.0, 0.5, 0, sd * 0.45), shape: (dd, p) => { if (dd.y < 0) p.x *= 1 - dd.y * 0.5; } });
             }
           }
+        } else if (gale) {
+          // the Gale-Rider's crest: long plumes from the crown, swept up and back and curling down at their ends, gold-tipped
+          for (const [x, up, len, w] of [[0, 1.0, 1.0, 1], [0.32, 0.8, 0.85, 0.85], [-0.32, 0.8, 0.85, 0.85], [0.6, 0.45, 0.7, 0.7], [-0.6, 0.45, 0.7, 0.7], [0.15, 1.2, 0.75, 0.75], [-0.15, 1.2, 0.75, 0.75]] as const) {
+            const L2 = hr * 3.4 * len, b0 = V(x * hr * 0.7, hc.y + hr * 0.7, hc.z - hr * 0.1);
+            const pts = [b0, b0.clone().add(V(x * L2 * 0.25, up * L2 * 0.35, -L2 * 0.25)), b0.clone().add(V(x * L2 * 0.5, up * L2 * 0.48, -L2 * 0.62)), b0.clone().add(V(x * L2 * 0.75, up * L2 * 0.32, -L2 * 0.95))];
+            S.tube(pts, (t) => [hr * 0.26 * w * Math.sin(Math.PI * (0.15 + 0.85 * Math.pow(t, 0.8))), hr * 0.05], 6, hull ? 4 : S.n(10, 5), { side: V(1, 0, 0.2), skin: HEAD, col: (_p, _u, v) => mix(mix(L.back, 0x8a98d8, sstep(0.2, 0.7, v)), hot(L.wingTip, 0.1), sstep(0.8, 0.97, v)) });
+          }
         } else if (!hull) {
           // the hawk: a ragged nape of ember-edged feathers
           for (const [x, s] of [[0, 1], [0.5, 0.8], [-0.5, 0.8]] as const) fan(S, basis(V(x * hr, hc.y + hr * 0.5, hc.z - hr * 0.6), V(x * 0.4, 0.45, -1), V(0, 1, 0.4)), hr * 1.1 * s, 0.4, 0.012, L.back, L.wingTip, HEAD, { seg: 8, rows: 4, scallop: 0.3, root: 0.3, col: (r) => (r > 0.8 ? ember : L.back) });
@@ -124,8 +141,8 @@ export function flyer(lookKey: string, rare: boolean): Creature {
           const feathers = 11, per = 3, rowsW = hull ? feathers : feathers * per, pts: THREE.Vector3[] = [], half: number[] = [];
           for (let i = 0; i <= rowsW; i++) {
             const t = i / rowsW, lead = 0.2 + 0.07 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.5 * Math.pow(t, 2.4);
-            const chord = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t));
-            const c = chord * (hull || i % per ? 1 : lerp(0.88, 0.6, t));
+            const chord = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t)) * (gale ? (1 - 0.55 * sstep(0.25, 1, t)) * 1.35 : 1);
+            const c = chord * (hull || i % per ? 1 : lerp(0.88, gale ? 0.4 : 0.6, t));
             half.push(Math.max(0.004, c / 2)); pts.push(V(sd * (0.08 + t * Lw), Y0 + 0.08 + 0.03 * Math.sin(Math.PI * t), lead - c / 2));
           }
           const tip0 = gull ? 0.58 : -1;
@@ -134,15 +151,36 @@ export function flyer(lookKey: string, rare: boolean): Creature {
             col: (_p, u, v) => {
               const back = -Math.sin(u * TAU), base = mix(mix(L.wing, L.back, sstep(-0.1, -0.9, back)), mix(L.wing, 0x000000, 0.18), sstep(0.3, 0.9, back) * 0.6);
               if (gull) return mix(base, L.wingTip, sstep(tip0, tip0 + 0.18, v + back * 0.08));
+              // the Gale-Rider's: pale trailing feathers, and tips that crackle
+              if (gale) return mix(mix(base, 0xb8c4ee, sstep(0.55, 0.95, back) * 0.7), hot(0xf0f6ff, 0.35), sstep(0.9, 0.99, v) * sstep(0.2, 0.8, back));
               return back > 0.8 ? emberTip : mix(base, L.wingTip, sstep(0.15, 0.6, back));
             },
           });
+          if (gale && !hull) {
+            // a bolt of lightning laid along the wing, top and underside: zigzag from the shoulder to the hand, across the middle of the chord
+            const at = (t: number, f: number, up: number): THREE.Vector3 => {
+              const lead = 0.2 + 0.07 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.5 * Math.pow(t, 2.4), c = lerp(0.42, 0.36, t) * (1 - 0.97 * Math.pow(t, 8)) * (1 + 0.5 * sstep(0.5, 0.95, t) * (1 - t)) * (1 - 0.55 * sstep(0.25, 1, t)) * 1.35;
+              const th = lerp(0.036, 0.01, t) * Math.sqrt(Math.max(0, 1 - Math.pow(1 - 2 * f, 2))) + 0.014;
+              return V(sd * (0.08 + t * Lw), Y0 + 0.08 + 0.03 * Math.sin(Math.PI * t) + up * th, lead - c * f);
+            };
+            const zz: [number, number][] = [[0.1, 0.3], [0.22, 0.62], [0.3, 0.4], [0.44, 0.72], [0.52, 0.48], [0.68, 0.78]];
+            // (straight runs between sharp turns: each run is laid through points near its ends)
+            const runs: [number, number][] = [];
+            for (let k = 0; k < zz.length - 1; k++) for (const q of k === 0 ? [0, 0.12, 0.88] : [0.12, 0.88]) runs.push([lerp(zz[k][0], zz[k + 1][0], q), lerp(zz[k][1], zz[k + 1][1], q)]);
+            runs.push(zz[zz.length - 1]);
+            for (const up of [1, -1]) S.tube(runs.map(([t, f]) => at(t, f, up)), (t) => [lerp(0.06, 0.022, t) * (t > 0.96 ? (1 - t) * 25 : 1), 0.004], 4, S.n(40, 20), { side: V(0, 0, 1), skin: wingSkin(sd), col: (_p, _u, v) => hot(mix(0xfff27a, L.wingTip, v), 0.35) });
+          }
           // coverts: a paler row laid over the arm
           if (fine) for (let i = 0; i < 5; i++) { const t = 0.08 + i * 0.1; S.ball([sd * (0.08 + t * Lw), Y0 + 0.1 + 0.03 * Math.sin(Math.PI * t), 0.06], [0.07 * L.span, 0.022, 0.11], 6, 3, { col: mix(L.wing, L.back, gull ? 0.6 : 0.3), skin: wingSkin(sd) }); }
         }
 
         // ---- the tail: a fan of feathers
-        fan(S, basis(V(0, Y0 + 0.02, -0.28), V(0, 0.06, -1), V(0, 1, 0)), gull ? 0.36 : 0.44, 0.42, 0.016, L.wing, L.wingTip, TAIL, { seg: 20, scallop: 0.2, root: 0.3, col: (r) => (gull ? mix(L.back, L.body, sstep(0.3, 0.8, r)) : r > 0.86 ? emberTip : mix(L.back, L.wingTip, sstep(0.45, 0.86, r))) });
+        fan(S, basis(V(0, Y0 + 0.02, -0.28), V(0, 0.06, -1), V(0, 1, 0)), gull ? 0.36 : 0.44, 0.42, 0.016, L.wing, L.wingTip, TAIL, { seg: 20, scallop: 0.2, root: 0.3, col: (r) => (gull ? mix(L.back, L.body, sstep(0.3, 0.8, r)) : gale ? mix(L.back, 0xb8c4ee, sstep(0.4, 0.95, r)) : r > 0.86 ? emberTip : mix(L.back, L.wingTip, sstep(0.45, 0.86, r))) });
+        if (gale) for (const [x, len, dy] of [[0, 1.0, 0], [0.09, 0.85, 0.04], [-0.09, 0.85, 0.04], [0.17, 0.66, 0.08], [-0.17, 0.66, 0.08]] as const) {
+          // the streamers: long and pale, falling away behind the tail in an S, gold at their ends
+          const z0 = -0.36, Ls = 1.35 * len, pts = [V(x, Y0 + 0.01, z0), V(x * 1.4, Y0 - 0.02 - dy * 0.5, z0 - Ls * 0.3), V(x * 1.8, Y0 - 0.1 - dy, z0 - Ls * 0.62), V(x * 2.1, Y0 - 0.12 - dy, z0 - Ls)];
+          S.tube(pts, (t) => [lerp(0.045, 0.012, t), 0.008], 5, hull ? 4 : S.n(12, 6), { side: V(1, 0, 0), skin: TAIL, col: (_p, _u, v) => mix(mix(0xdfe4fa, 0xa8b2e6, sstep(0.1, 0.8, v)), hot(L.wingTip, 0.2), sstep(0.9, 1, v)) });
+        }
 
         // ---- feet: the gull's webbed and trailing, the hawk's taloned
         for (const sd of [1, -1]) {
@@ -206,17 +244,19 @@ export function flyer(lookKey: string, rare: boolean): Creature {
           wing(V(sd * 0.1, Y0 + 0.05, -0.04), V(sd * 0.7, 0, -0.72), Lw * 0.66, 0.56, W1(sd), 0.62, 0, 0.1 * L.span);
         }
       }
-      return S.build();
+      const g = S.build();
+      if (K !== 1) g.scale(K, K, K);
+      return g;
     };
-    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, Y0, -0.05), 0.2 + Lw), reach: 0.3, phoneQ: 0.6, farQ: 0.35 });
+    const built = sculptRig(rb, make, { bounds: new THREE.Sphere(V(0, Y0 * K, -0.05 * K), (0.2 + Lw + (gale ? 0.4 : 0)) * K), reach: 0.3 * K, phoneQ: 0.6, farQ: 0.35, farAt: 18 * Math.sqrt(K), outlineTo: 16 * Math.sqrt(K) });
     cache.set(key, built);
     rig = built.clone();
   }
 
-  const B = rig.bones, glow = glowOf(rig), moth = !bird, groundY = L.tall * 0.5 - L.rad * 0.6;
+  const B = rig.bones, glow = glowOf(rig), moth = !bird, groundY = L.tall * 0.5 * K - L.rad * 0.6;
   let ph = 0, gk = 0;
   return {
-    rig, root: rig.root, height: 0.9, span: (0.12 + Lw) * 2.05,
+    rig, root: rig.root, height: 0.9 * K, span: (0.12 + Lw) * 2.05 * K,
     update(dt, s) {
       const d = drive(s), t = s.time, alive = s.dead < 0;
       gk = toward(gk, s.sp === 'grounded' && alive ? 1 : 0, 7, dt);
@@ -229,7 +269,7 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         else { base = w * 1.0; amp *= 1 + w; pitch -= w * 0.4; }
       }
       if (s.stagger && gk === 0) { amp *= 0.3; base = -0.5; }
-      let roll = -s.turn * 0.25, y = Y0 + Math.sin(ph) * -0.04;
+      let roll = -s.turn * 0.25, y = (Y0 + Math.sin(ph) * -0.04) * K;
       if (gk > 0) {
         // knocked out of the air: down on its breast, wings fallen half open and trembling, head rolling
         const k = ease(gk);

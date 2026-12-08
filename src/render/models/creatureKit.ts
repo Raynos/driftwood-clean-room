@@ -23,6 +23,8 @@ export interface KitOpts {
   outlineTo?: number;
   /** detail of the phone's near body and of the far body (defaults 0.6 and 0.4) */
   phoneQ?: number; farQ?: number;
+  /** detail of the ink line's hull (default 0.6, phone 0.4 or less): a big body with many parts can take less */
+  hullQ?: number;
   /** a glass body: how much shows through where it faces the lens (see `glassy`); blended, so only where GLASS is on */
   glass?: number;
 }
@@ -43,7 +45,7 @@ export function drawLast(S: Sculpt, from: number, to: number): void {
 /** detail by body: near 1 (phone 0.6), far 0.4, hull 0.6 (phone 0.4) */
 export function sculptRig(rb: RigBuilder, make: (q: number, lod: Lod) => THREE.BufferGeometry, o: KitOpts): Rig {
   const phone = pageTier().name === 'phone';
-  const near = make(phone ? o.phoneQ ?? 0.6 : 1, 'near'), far = make(o.farQ ?? 0.4, 'far'), hull = make(phone ? Math.min(0.4, o.phoneQ ?? 0.4) : 0.6, 'hull');
+  const near = make(phone ? o.phoneQ ?? 0.6 : 1, 'near'), far = make(o.farQ ?? 0.4, 'far'), hull = make(phone ? Math.min(0.4, o.phoneQ ?? 0.4, (o.hullQ ?? 0.6) * 0.67) : o.hullQ ?? 0.6, 'hull');
   const reach = o.reach ?? 0.25;
   if (typeof document === 'undefined') { new BakeJob(near); new BakeJob(far); }
   else { bakeLater(near, { rays: phone ? 10 : 16, reach }); bakeLater(far, { rays: 8, reach }); }

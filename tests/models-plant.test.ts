@@ -26,10 +26,41 @@ describe('the Snapvine', () => {
     }
   });
 
-  it('is what the game builds for the vine, and the Greatmaw keeps the old body', () => {
+  it('is what the game builds for the vine and the Greatmaw', () => {
     expect(makeCreature('plant', 'vine', false)!.rig.bones.ring).toBeDefined();
-    expect(makeCreature('plant', 'greatmaw', false)!.rig.bones.ring).toBeUndefined();
-    expect(Object.keys(PLANTS)).toEqual(['vine']);
+    expect(makeCreature('plant', 'greatmaw', false)!.rig.bones.uL2).toBeDefined();
+    expect(Object.keys(PLANTS)).toEqual(['vine', 'greatmaw']);
+  });
+
+  it('the Greatmaw: the Snapvine 1.75 times over on the old joints, two more arms, inside its budget', () => {
+    for (const rare of [false, true]) {
+      const c = plant('greatmaw', rare), g = c.rig.geometry, w = g.getAttribute('skinWeight');
+      for (const b of ['root', 's0', 's1', 's2', 'head', 'jaw', 'top', 'leafL', 'leafR', 'wL1', 'wL2', 'wR1', 'wR2', 'cup', 'ring', 'uL1', 'uL2', 'uR1', 'uR2']) expect(c.rig.bones[b], b).toBeDefined();
+      let worst = 0;
+      for (let i = 0; i < w.count; i++) worst = Math.max(worst, Math.abs(w.getX(i) + w.getY(i) - 1));
+      expect(worst).toBeLessThan(1e-5);
+      expect(g.index!.count / 3 + c.rig.hull!.geometry.index!.count / 3).toBeLessThan(10000);
+      expect(c.rig.bones.s1.position.y).toBeCloseTo(0.5 * 1.75, 5);
+      expect(c.rig.bones.head.position.y).toBeCloseTo(0.45 * 1.75, 5);
+      g.computeBoundingBox();
+      expect(g.boundingBox!.max.y).toBeGreaterThan(3);
+      expect(g.boundingBox!.min.y).toBeGreaterThan(-0.05);
+    }
+  });
+
+  it('the Greatmaw bites with its chomp, lashes with every arm ahead and bursts its thorns wide', () => {
+    const c = plant('greatmaw', false), s = IN(), B = c.rig.bones;
+    s.aggro = true; s.atk = 'heavy'; s.atkPhase = 1; s.atkU = 0.6; run(c, s, 0.1);
+    expect(B.s0.rotation.x).toBeGreaterThan(0.3);
+    s.atk = 'slam'; s.atkPhase = 0; s.atkU = 0.95; run(c, s, 0.1);
+    expect(B.leafL.rotation.z).toBeGreaterThan(0.7);
+    expect(B.uL1.rotation.z).toBeGreaterThan(0.5);
+    s.atkPhase = 1; s.atkU = 0.7; run(c, s, 0.1);
+    expect(B.leafL.rotation.z).toBeLessThan(-0.7);
+    expect(B.leafR.rotation.z).toBeGreaterThan(0.7);
+    s.atk = 'burst'; s.atkPhase = 1; s.atkU = 0.7; run(c, s, 0.1);
+    expect(B.ring.scale.x).toBeGreaterThan(1.2);
+    expect(-B.top.rotation.x).toBeGreaterThan(0.8);
   });
 
   it('spits: rears back with its mouth shut, then throws its head forward, open', () => {

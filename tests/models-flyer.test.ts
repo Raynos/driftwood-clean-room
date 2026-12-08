@@ -28,11 +28,17 @@ describe('the flyers', () => {
     }
   });
 
-  it('are what the game builds for the three kinds; the Gale-Rider keeps its old body', () => {
+  it('are what the game builds for the three kinds and the Gale-Rider', () => {
     for (const key of Object.keys(FLYERS)) expect(makeCreature('flyer', key, false)!.rig.bones.feet, key).toBeDefined();
-    const boss = makeCreature('flyer', 'galerider', false)!;
-    expect(boss).toBeTruthy();
-    expect(boss.rig.bones.feet).toBeUndefined();
+    expect(Object.keys(FLYERS)).toContain('galerider');
+  });
+
+  it('the Gale-Rider is the hawk 1.75 times over, its old joints scaled with it', () => {
+    const c = flyer('galerider', false), h = flyer('hawk', false);
+    expect(c.rig.bones.head.position.z).toBeCloseTo(h.rig.bones.head.position.z * 1.75, 5);
+    expect(c.rig.bones.w2L.position.x).toBeCloseTo(0.5 * FLYERS.galerider.span * 1.75, 5);
+    c.rig.geometry.computeBoundingBox();
+    expect(c.rig.geometry.boundingBox!.max.x).toBeGreaterThan(2.2);
   });
 
   it('beat their wings, a moth faster than a bird', () => {
@@ -64,7 +70,7 @@ describe('the flyers', () => {
       expect(c.rig.bones.body.position.y).toBeGreaterThan(0.2);
       s.sp = 'grounded'; s.spT = 0; run(c, s, 0.6);
       // the sim holds its origin 0.6 of its radius over the ground: the belly comes to the ground
-      expect(c.rig.bones.body.position.y - L.tall * 0.5 + L.rad * 0.6, key).toBeCloseTo(0, 2);
+      expect(c.rig.bones.body.position.y - L.tall * 0.5 * (L.big ?? 1) + L.rad * 0.6, key).toBeCloseTo(0, 2);
       let lo = 9, hi = -9, flap = 0;
       for (let i = 0; i < 90; i++) { run(c, s, 1 / 60); const r = c.rig.bones.head.rotation.z; lo = Math.min(lo, r); hi = Math.max(hi, r); flap = Math.max(flap, Math.abs(c.rig.bones.w1L.rotation.z)); }
       expect(hi - lo, key).toBeGreaterThan(0.6);

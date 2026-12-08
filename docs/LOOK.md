@@ -1021,6 +1021,25 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | once the boss is down)      | pincers .8; hound: tail      |
 |       |                             | -1.4, head turns +-.55;      |
 |       |                             | jelly: .86 wide, tipped .4   |
+| boss  | the Greatmaw: the Snapvine  | K 1.75 on bones, body, reach;|
+|       | grown, twisted trunk, two   | arms uL1-2, uR1-2 on s1; 12  |
+|       | more thorned arms, horns,   | roots; head x1.22; hull q .42|
+|       | sap, a root skirt           | (phone .28), near phone .46  |
+|       | its attacks: chomp, a lash  | heavy lunge; slam: arms      |
+|       | of every arm, thorn burst   | swung +-.8; burst: ring 1.2+ |
+|       | the Gale-Rider: the hawk    | K 1.75; chord x1.35, taper   |
+|       | grown, slate head, white    | .55; ribbon zigzag both      |
+|       | mask, crest, lightning on   | faces; 7 plumes, 5 tail      |
+|       | the wings, gold tips        | streamers; ground .5 tall K  |
+|       | the Pearl Warden: spear     | len 5.6, tall 1.9; 9 shells; |
+|       | snout, pearl brow in gold,  | crest 4 faces; banners on    |
+|       | shell ruff, crystal crest,  | pecs, pelvics, back, belly;  |
+|       | pearl plates, banners       | tail set .3 into the body    |
+|       | Old Hunger: whale-size maw, | len 16, 5 segs, 8 uneven     |
+|       | three eyes a side, lures,   | teeth; lure on the side + 4; |
+|       | spines, barnacles, scars    | 7 barnacle sites a side      |
+|       | all four, budget            | under 10k near + ink, 6k     |
+|       |                             | phone; 2 draws; far 5 x len  |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

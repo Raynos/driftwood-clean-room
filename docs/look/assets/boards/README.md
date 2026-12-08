@@ -75,6 +75,27 @@ A foe's death puffs it away within a second: the dead frames are taken
 0.45 s after the kill. A wall daze reaches a model as a stagger that lasts
 (no `sp`): beasts now show their dazed pose for it.
 
+## The bosses on the creature builders
+
+The Greatmaw (`mossKing`), the Gale-Rider, the Pearl Warden and Old Hunger
+(`oldHunger`) are built on the Snapvine, hawk and fish builders, 1.75 times
+over for the first two, on their old joints. Their boards add states:
+chomp, lash, thorns and dead; dive, grounded and cast; bite and dead. The
+four concept sheets are not yet in git: the boards' bottom rows are from the
+sheets in the working tree.
+
+| Boss        | Score (before, now) | Still short of the sheet          |
+|-------------|---------------------|-----------------------------------|
+| Greatmaw    | 3.5, 5.8            | a longer braided trunk with the   |
+|             |                     | flowers at its middle             |
+| Gale-Rider  | 1.6, 3.9            | wings folded at rest: the sheet's |
+|             |                     | bird stands, ours flies           |
+| Pearl       | 1.4, 3.2            | the sheet is an upright knight    |
+| Warden      |                     | on two feet; ours swims           |
+| Old Hunger  | 2.1, 4.6            | a deeper, arched mouth            |
+
+Score pairs and `score.md`: `docs/look/assets/boards/bosses-score/`.
+
 ## Blind critic rounds
 
 `docs/look/assets/critic/creatures-rN/` holds one round each: the numbered

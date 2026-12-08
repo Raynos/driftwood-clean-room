@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { FISH, fish } from '../src/render/models/fish';
 import { makeCreature, type Creature, type CreatureInput } from '../src/render/models/creatures';
 
@@ -20,17 +21,36 @@ describe('the fish', () => {
     for (const [key, L] of Object.entries(FISH)) for (const rare of [false, true]) {
       const c = fish(key, rare);
       for (const b of ['root', 'body', 'jaw', 'finL', 'finR', 'tail', ...Array.from({ length: L.segs }, (_, i) => 's' + i)]) expect(c.rig.bones[b], `${key} ${b}`).toBeDefined();
-      expect(c.rig.bones.lure !== undefined, key).toBe(L.kind === 'angler');
-      whole(c, key, 8000);
+      expect(c.rig.bones.lure !== undefined, key).toBe(L.kind === 'angler' || L.kind === 'leviathan');
+      // (the bosses: near and ink line together under 10k, as the lineup counts them)
+      whole(c, key, L.kind === 'warden' || L.kind === 'leviathan' ? 9000 : 8000);
       // the lineup frames a long body by its length, its middle over the disc
       expect(c.span!, key).toBeGreaterThan(L.len * 0.9);
       expect(c.mid!, key).toBeLessThan(0);
     }
   });
 
-  it('are what the game builds for the six kinds; the two bosses keep their old bodies', () => {
+  it('are what the game builds for the six kinds and the two bosses', () => {
     for (const key of Object.keys(FISH)) expect(makeCreature('fish', key, false)!.rig.bones.tail, key).toBeDefined();
-    for (const key of ['warden', 'tideeater']) { const c = makeCreature('fish', key, false)!; expect(c, key).toBeTruthy(); expect(c.rig.bones.tail, key).toBeUndefined(); }
+    expect(Object.keys(FISH)).toEqual(expect.arrayContaining(['warden', 'tideeater']));
+  });
+
+  it('the bosses keep their size, and keep their near body and ink line far out', () => {
+    for (const [key, len] of [['warden', 5.6], ['tideeater', 16]] as const) {
+      const c = fish(key, false), g = c.rig.geometry;
+      g.computeBoundingBox();
+      const box = g.boundingBox!;
+      expect(box.max.z - box.min.z, key).toBeGreaterThan(len * 0.95);
+      const lod = c.rig.root.children.find((o) => (o as THREE.LOD).isLOD) as THREE.LOD;
+      expect(lod.levels[1].distance, key).toBeGreaterThanOrEqual(len * 5 - 1e-6);
+    }
+    // Old Hunger opens his maw to bite and sways his lures
+    const c = fish('tideeater', false), s = IN();
+    run(c, s, 0.3);
+    s.atk = 'heavy'; s.atkPhase = 0; s.atkU = 0.95; run(c, s, 0.2);
+    expect(c.rig.bones.jaw.rotation.x).toBeGreaterThan(0.6);
+    const l0 = c.rig.bones.lure.rotation.x; run(c, s, 0.4);
+    expect(Math.abs(c.rig.bones.lure.rotation.x - l0)).toBeGreaterThan(0.01);
   });
 
   it('open the jaw wide to bite and swim with the whole spine', () => {
