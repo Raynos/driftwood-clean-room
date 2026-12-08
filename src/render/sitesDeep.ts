@@ -492,19 +492,36 @@ export function shellDunes(g: G): Site {
   const fans: [number, number, number, number][] = [[-2, 148, 0.3, 1.0], [-30, 205, 2.6, 1.3], [36, 176, -1.4, 0.9]];
   for (const [x, z, yaw, k] of fans) {
     const M = T(x, g(x, z) - 0.6, z, -0.5, yaw, 0, k);
-    for (let i = -5; i <= 5; i++) { const a = i * 0.25, L = 9 - Math.abs(i) * 0.45; s.b.box(1.15, L, 0.5 + (i & 1) * 0.25, i & 1 ? 0xfff0d8 : 0xf0b890, M.clone().multiply(T(Math.sin(a) * L * 0.5, Math.cos(a) * L * 0.5, 0, 0, 0, -a)), { jitter: 0.05 }); }
-    s.b.box(3.2, 1.3, 1.0, 0xe09a78, M.clone().multiply(T(0, 0.3, 0)), { jitter: 0.05 });
+    // (kit: two fluted valves with a scalloped rim, the back one turned so its pearl shows; the boards cast for it)
+    s.piece('shell-scallop', M, () => {
+      for (let i = -5; i <= 5; i++) { const a = i * 0.25, L = 9 - Math.abs(i) * 0.45; s.b.box(1.15, L, 0.5 + (i & 1) * 0.25, i & 1 ? 0xfff0d8 : 0xf0b890, M.clone().multiply(T(Math.sin(a) * L * 0.5, Math.cos(a) * L * 0.5, 0, 0, 0, -a)), { jitter: 0.05 }); }
+      s.b.box(3.2, 1.3, 1.0, 0xe09a78, M.clone().multiply(T(0, 0.3, 0)), { jitter: 0.05 });
+    }, undefined, true);
     s.solid(9 * k, 7 * k, 1.4, T(x, g(x, z) + 2.6 * k, z, -0.5, yaw, 0));
   }
   {
-    const x = cx + 4, z = cz - 6 + 30, gy = g(x, z), M = T(x, gy + 4.6, z, 0, 0.6, Math.PI / 2);
-    let a = 0, r = 6.5;
-    for (let i = 0; i < 13; i++) { const rr = r * 0.34; s.b.ico(rr, 1, i & 1 ? 0xfff4e4 : 0xe88a5a, M.clone().multiply(T(Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, 0, 0, 0, 1, 0.62, 1)), { jitter: 0.05 }); a += 0.62; r *= 0.86; }
-    s.b.ico(0.7, 1, glowc(0xffd88a, 1.2), M.clone().multiply(T(0, 0, 0)));
-    s.solidCyl(4.4, 8.5, T(x, gy - 0.5, z), 8); s.light(x, gy + 5, z, 0xffd88a, 16, true);
+    // on the near dune's crest (it stood on the slope under it, where a shell sinks into the bank)
+    const x = -5.5, z = 203.5, gy = g(x, z), M = T(x, gy + 3.2, z, 0, 0.6, Math.PI / 2, 0.7);
+    // (kit: a pair of great valves leaning together, lavender before orange; without the kit, the old spiral)
+    s.piece('shell-fan', T(x - 0.8, gy - 0.3, z + 0.6, -0.22, 0.6, 0.18, 4.8), () => {
+      let a = 0, r = 6.5;
+      for (let i = 0; i < 13; i++) { const rr = r * 0.34; s.b.ico(rr, 1, i & 1 ? 0xfff4e4 : 0xe88a5a, M.clone().multiply(T(Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, 0, 0, 0, 1, 0.62, 1)), { jitter: 0.05 }); a += 0.62; r *= 0.86; }
+      s.b.ico(0.7, 1, glowc(0xffd88a, 1.2), M.clone().multiply(T(0, 0, 0)));
+    }, 0xe4d8ff);
+    s.piece('shell-fan', T(x + 1.5, gy - 0.3, z - 1.0, -0.15, 1.2, -0.22, 4.0), () => {}, 0xffbe84);
+    s.solidCyl(2.4, 4.4, T(x, gy - 0.5, z), 8); s.light(x, gy + 3, z, 0xffd88a, 14, true);
   }
   // smaller shells scattered like boulders
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 14 + (i % 6) * 6.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, gy = g(x, z), k = 0.5 + (i % 3) * 0.3; s.b.cone(1.2 * k, 2.8 * k, 7, stripe(0xfff0d8, i % 2 ? 0xf0a878 : 0xc8a0e0, 2.2), T(x, gy + 0.5 * k, z, 1.2 + (i % 3) * 0.2, a, 0.2), { jitter: 0.05 }); }
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 14 + (i % 6) * 6.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, gy = g(x, z), k = 0.5 + (i % 3) * 0.3; s.piece('shell-fan', T(x, gy - 0.12 * k, z, -0.3 - (i % 3) * 0.14, a * 1.7 + 0.4, ((i % 4) - 1.5) * 0.09, 1.9 + k * 1.5), () => s.b.cone(1.2 * k, 2.8 * k, 7, stripe(0xfff0d8, i % 2 ? 0xf0a878 : 0xc8a0e0, 2.2), T(x, gy + 0.5 * k, z, 1.2 + (i % 3) * 0.2, a, 0.2), { jitter: 0.05 }), [0xffd2a8, 0xe2d0ff, 0xfff0d8, 0xffc09a][i % 4]); }
+  // the open clam on the near dune, its pearl lit (kit; without it, two valves and a pearl of plain shapes)
+  {
+    const x = 6.6, z = 219.5, gy = g(x, z);
+    s.piece('pearl-clam', T(x, gy - 0.1, z, 0, 0.65, 0), () => {
+      s.b.ico(2.4, 1, 0xf8ecf4, T(x, gy + 0.3, z, 0, 0.8, 0, 1, 0.3, 0.9), { jitter: 0.05 }).ico(2.4, 1, 0xf0b2c2, T(x, gy + 2.0, z - 1.2, -0.9, 0.8, 0, 1, 0.28, 0.9), { jitter: 0.05 });
+      s.b.ico(0.75, 1, glowc(0xfff6ea, 1.1), T(x, gy + 1.0, z));
+    });
+    s.solidCyl(2.1, 1.2, T(x, gy - 0.3, z), 8); s.light(x, gy + 1.6, z, 0xffe6d0, 12, false);
+  }
   return s;
 }
 
