@@ -236,6 +236,8 @@ export class Systems {
     this.storage = deps.storage === undefined ? defaultStorage() : deps.storage;
     forgetOldSaves(this.storage);
     this.stamp = deps.stamp ?? worldStamp(deps.physics.world, { skip: notWorld });
+    // with no open ground in reach and no safe spot, UNSTICK sends the hero to the quest's respawn
+    this.player.home = () => this.quests.respawnPoint();
     this.breath = this.breathMax;
     const bus = this.bus;
     this.offs.push(
@@ -719,9 +721,12 @@ export class Systems {
         const o = P.findOpenGround(q.x, q.y, q.z);
         return o !== null && Math.hypot(o.x - q.x, o.z - q.z) < 0.05 && Math.abs(o.y - q.y) < 0.7;
       };
+      // a save from a newer build is left alone (several builds share one origin): this one never writes over it
+      if (this.newerSave()) return false;
       if (!this.dead && P.alive) {
-        if (P.mode === 'ground' && !P.platform && open(P.pos)) { x = P.pos.x; y = P.pos.y; z = P.pos.z; yaw = P.yaw; }
-        else if (P.lastSafe.lengthSq() > 0 && open(P.lastSafe)) { x = P.lastSafe.x; y = P.lastSafe.y; z = P.lastSafe.z; yaw = P.yaw; }
+        // (never a spot the hero is going nowhere on, or has its feet in a solid: unstuck.ts)
+        if (P.mode === 'ground' && !P.platform && !P.suspect && open(P.pos)) { x = P.pos.x; y = P.pos.y; z = P.pos.z; yaw = P.yaw; }
+        else if (P.safeSpot && open(P.safeSpot)) { x = P.safeSpot.x; y = P.safeSpot.y; z = P.safeSpot.z; yaw = P.yaw; }
       }
       const blob: SaveBlob = {
         v: SAVE_VERSION,
@@ -754,7 +759,9 @@ export class Systems {
       if (!raw) return false;
       d = JSON.parse(raw) as Partial<SaveBlob>;
     } catch { this.reset(); return false; }
-    // no migrations yet: any other schema is dropped whole, never half-loaded
+    // a newer build's save: left alone, untouched (an older build cached on the shared origin must not eat it)
+    if (d && typeof d === 'object' && typeof d.v === 'number' && d.v > SAVE_VERSION) return false;
+    // no migrations yet: an older schema is dropped whole, never half-loaded
     if (!d || typeof d !== 'object' || d.v !== SAVE_VERSION || !d.progress || typeof d.progress !== 'object' || !d.quests || typeof d.quests !== 'object') { this.reset(); return false; }
     const sameWorld = d.world === this.stamp;
     try {
@@ -793,15 +800,25 @@ export class Systems {
     } catch { return false; }
   }
 
-  /** Forget the save. */
+  /** Forget the save (never a newer build's: that one is left alone). */
   reset(): void {
-    try { this.storage?.removeItem(SAVE_KEY); } catch { /* storage blocked */ }
+    try { if (!this.newerSave()) this.storage?.removeItem(SAVE_KEY); } catch { /* storage blocked */ }
     this.pendingSave = false;
     this.autosaveT = 0;
   }
 
-  /** a save exists (for a "Continue" button) */
+  /** a save this build can load exists (for a "Continue" button): a newer build's does not count */
   hasSave(): boolean {
-    try { return !!this.storage?.getItem(SAVE_KEY); } catch { return false; }
+    try { return !!this.storage?.getItem(SAVE_KEY) && !this.newerSave(); } catch { return false; }
+  }
+
+  /** The save under SAVE_KEY was written by a newer build (a higher SAVE_VERSION). */
+  private newerSave(): boolean {
+    try {
+      const raw = this.storage?.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const v = (JSON.parse(raw) as { v?: unknown })?.v;
+      return typeof v === 'number' && v > SAVE_VERSION;
+    } catch { return false; }
   }
 }

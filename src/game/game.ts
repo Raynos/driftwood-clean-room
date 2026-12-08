@@ -13,6 +13,7 @@ import { Gfx, type WorldMeshes } from '../render/gfx';
 import { buildTerrainMeshes } from '../render/terrainMesh';
 import { buildSites } from '../render/sites';
 import { loadKit } from '../render/kit/pieces';
+import { placeSolids } from './solids';
 import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
@@ -129,9 +130,7 @@ export class Game {
     const scatter = new Scatter(world.terrain);
     await stage('reefs');
     const physics = new Physics(world.terrain);
-    for (const s of sites) if (s.collision) physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
-    for (const c of scatter.colliders) physics.addScatter(c);
-    physics.sync();
+    placeSolids(physics, sites, scatter);
     await stage('folk');
     return new Game(canvas, ui, world, physics, { terrain, sites, scatter });
   }

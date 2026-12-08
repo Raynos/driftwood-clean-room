@@ -572,7 +572,8 @@ describe('wedged (UNSTICK)', () => {
     const h = physics.addMesh(new Float32Array(v));
     physics.sync();
     try {
-      r.p.teleport(CAMP.x + 6, g + 0.05, CAMP.z, 0);
+      // (a teleport goes through open ground now: the pillar grows round a body already standing there)
+      r.p.placeUnchecked(CAMP.x + 6, g + 0.05, CAMP.z);
       const at = r.p.pos.clone();
       const t = r.run(UNSTICK.buried + 1.5, {}, () => r.has('fallReset'));
       expect(t).toBeGreaterThan(UNSTICK.buried - 0.1);
@@ -580,7 +581,7 @@ describe('wedged (UNSTICK)', () => {
       expect(Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z)).toBeGreaterThan(0.5);
       // and pushed, the same
       r.events.length = 0; r.bus_log.length = 0;
-      r.p.teleport(CAMP.x + 6, g + 0.05, CAMP.z, 0);
+      r.p.placeUnchecked(CAMP.x + 6, g + 0.05, CAMP.z);
       expect(r.run(UNSTICK.buried + 1.5, { moveZ: 1 }, () => r.has('fallReset'))).toBeLessThan(UNSTICK.buried + 1);
       // free again: it walks
       const out = r.p.pos.clone();
@@ -602,6 +603,8 @@ describe('wedged (UNSTICK)', () => {
     ];
     const h = physics.addMesh(new Float32Array(v));
     physics.sync();
+    // (the quest's respawn, which Systems gives the game's hero: here the camp)
+    r.p.home = () => ({ x: CAMP.x, y: campY() + 0.05, z: CAMP.z });
     try {
       r.p.teleport(203, Y + 0.3, Z, 0);
       r.run(1);
@@ -612,7 +615,7 @@ describe('wedged (UNSTICK)', () => {
       const t = r.run(UNSTICK.crease + 1.5, { moveX: 1 }, () => r.has('fallReset'));
       expect(t).toBeGreaterThan(UNSTICK.crease - 1.1);
       expect(r.has('fallReset')).toBe(true);
-      // nothing open round a trough in the sky: back to the last ground stood on (not the crease)
+      // nothing open round a trough in the sky, and the teleport cleared the last safe spot: the quest's respawn
       expect(Math.hypot(r.p.pos.x - CAMP.x, r.p.pos.z - CAMP.z)).toBeLessThan(2);
       // standing in it with the stick let go is no reason to move the body
       r.p.teleport(203, Y + 0.3, Z, 0);

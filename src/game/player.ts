@@ -9,6 +9,7 @@ import type { Bus, DamageKind, PlayerApi, PlayerMode, ProgressApi, SfxName } fro
 import type { GameWorld } from '../world/world';
 import { CEIL, EXTENT } from '../world/layout';
 import { newMoveResult, type CharacterMover, type Physics, type Platform } from './physics';
+import { NO_PROGRESS, NoProgressWatch } from './unstuck';
 
 // ---- tuning ------------------------------------------------------------------------------
 export const PLAYER_TUNING = {
@@ -84,14 +85,20 @@ export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
  * Buried: a body standing (or swimming) inside a solid, no room at the feet nor the chest (a teleport, or a
  * save from before the world stamp, into what the world has since grown: a rock, a slab); held there
  * `buried` seconds, stick or no stick, it is set free the same way.
- * Boxed: a body on foot or swimming, pushed by the stick for `boxed` seconds without going anywhere, with
- * solid within `boxReach` of the body every way it could turn (a ring of rock, a pillar cage, the inside of
- * a hollow mesh): set free the same way. A wall on one side is not boxed; the stick can turn away.
+ * Buried also counts a body inside a closed mesh (unstuck.ts insideMesh) and one more than `underLand` m under
+ * the land. Feet sunk: a ball of `feetR` m `feetUp` m over the feet (well inside the capsule) in a solid, the
+ * chest clear (a stair or a step grown round the feet): held there `buried` seconds, set free the same way.
+ * No progress (unstuck.ts NoProgressWatch): pushed `NO_PROGRESS.hold` seconds going nowhere, and either pushed
+ * two ways far apart or jumped (a wall lets you go back or along it; a trap does not), or the feet in a solid,
+ * or solid within `boxReach` every way round (boxed): set free the same way. One push into a wall never is.
+ * Set free means the nearest open ground the body can reach (no wall or gate between: `reachLow`, `reachHigh`),
+ * else the last safe spot, else the quest's respawn (`home`). The last safe spot is open ground only, never
+ * taken while going nowhere; a teleport resets it.
  * The player's own escape is Unstuck in the menu (PlayerController.unstuckNow): the nearest open ground,
  * or the quest's respawn when pressed again within `again` seconds or when none is in reach.
  * docs/SAVES.md has the whole list, and the load-time rule that keeps a save off a solid.
  */
-export const UNSTICK = { wait: 0.5, crease: 2, buried: 0.5, boxed: 1.5, boxReach: 0.5, again: 20, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
+export const UNSTICK = { wait: 0.5, crease: 2, buried: 0.5, boxed: 1.5, boxReach: 0.5, again: 20, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6, feetR: 0.2, feetUp: 0.25, underLand: 0.3, reachLow: 0.6, reachHigh: 1.4, safeEvery: 0.25, safeLeave: 0.5, near: 0.9 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -189,6 +196,8 @@ export class PlayerController implements PlayerApi {
   platform: Platform | null = null;
   /** last solid, dry ground position (respawn fallback) */
   readonly lastSafe = new Vector3();
+  /** the quest's respawn, for a body with no open ground in reach and no safe spot (Systems sets it) */
+  home: (() => { x: number; y: number; z: number }) | null = null;
 
   private _mode: PlayerMode = 'air';
   private _alive = true;
@@ -221,8 +230,16 @@ export class PlayerController implements PlayerApi {
   private unstuckT = Infinity;
   /** UNSTICK buried: seconds inside a solid; boxed: seconds pushed without moving, from where */
   private buriedT = 0;
-  private boxT = 0;
-  private readonly boxAt = new Vector3();
+  /** seconds with the feet in a solid (UNSTICK feet sunk) */
+  private sunkT = 0;
+  /** going nowhere while pushed (unstuck.ts) */
+  private readonly watch = new NoProgressWatch();
+  /** lastSafe is open ground this body stood on, and walked off, since its last teleport */
+  private safeOk = false;
+  private safeT = 0;
+  /** open ground stood on: the last safe spot once the body walks UNSTICK.safeLeave m off it (a trap no test sees is never left) */
+  private readonly pending = new Vector3();
+  private pendingOk = false;
   /** seconds since the player last pressed Unstuck */
   private escapeT = Infinity;
   /** seconds on the ground without a break */
@@ -321,7 +338,56 @@ export class PlayerController implements PlayerApi {
     this.dodgeT = -1; this.lng.t = 0; this.platform = null;
     this.gliding = this.glideDiving = false;
     this.mover.setFeet(this.pos);
+    if (this._alive && !this.scripted) { this.settle(); this.resolveMode(); }
+  }
+
+  /**
+   * Put the body here as it is, with no open-ground check: what a solid growing round the hero, a platform
+   * carrying it into rock or an old build's save does. For tests and tools; the game teleports.
+   */
+  placeUnchecked(x: number, y: number, z: number): void {
+    this.pos.set(x, y, z);
+    this.vel.set(0, 0, 0);
+    this.mountRef = null; this.platform = null;
+    this.mover.setFeet(this.pos);
+    this.pendingOk = false;
     if (this._alive && !this.scripted) this.resolveMode();
+  }
+
+  /** going nowhere, buried or with the feet in a solid: this spot is neither kept as safe nor saved */
+  get suspect(): boolean { return this.watch.suspect || this.buriedT > 0 || this.sunkT > 0; }
+
+  /**
+   * Every spot the hero is put on goes through open ground (docs/SAVES.md): a teleport, a respawn, a dismount,
+   * the end of a scripted move. Put in a solid (buried, the feet in one, under the land), the body goes to the
+   * nearest open ground it can reach. The last safe spot is this spot when it is open ground, else none.
+   */
+  private settle(): void {
+    const p = this.pos;
+    this.stuckT = 0; this.buriedT = 0; this.sunkT = 0;
+    if (this.embeddedAt(p.x, p.y, p.z)) {
+      const o = this.openGround(1, p) ?? this.openGround(2, p);
+      if (o) { p.copy(o); this.mover.setFeet(p); }
+    }
+    this.watch.reset(p);
+    this.safeOk = false; this.pendingOk = false;
+    this.markSafe();
+  }
+
+  /** the last safe spot (open ground walked off since the last teleport), or null */
+  get safeSpot(): Vector3 | null { return this.safeOk ? this.lastSafe : null; }
+
+  /**
+   * The last safe spot, kept 4 times a second on foot: the open ground stood on last time becomes it once the
+   * body has walked UNSTICK.safeLeave m off it (so a trap that no test sees, which is never left, never does);
+   * the feet's spot now, if it is open ground on dry land, waits its turn.
+   */
+  private markSafe(): void {
+    const p = this.pos, q = this.pending;
+    if (this.pendingOk && Math.hypot(p.x - q.x, p.z - q.z) > UNSTICK.safeLeave) { this.lastSafe.copy(q); this.safeOk = true; this.pendingOk = false; }
+    const g = this.physics.groundAt(p.x, p.z, p.y + 0.3);
+    if (g === null || p.y - g > 0.3 || this.world.inWater(p.x, g + 0.3, p.z) || !this.isOpenAt(p.x, p.z, g)) return;
+    q.set(p.x, g + 0.05, p.z); this.pendingOk = true;
   }
 
   // ---- game-facing controls -----------------------------------------------------------
@@ -339,7 +405,7 @@ export class PlayerController implements PlayerApi {
     if (on === this.scripted) return;
     this.scripted = on;
     if (on) { this._mode = 'scripted'; this.vel.set(0, 0, 0); this.dodgeT = -1; this.lng.t = 0; }
-    else if (this._alive) { this.mover.setFeet(this.pos); this.resolveMode(); }
+    else if (this._alive) { this.mover.setFeet(this.pos); this.settle(); this.resolveMode(); }
   }
 
   addUpdraft(u: Updraft): Required<Updraft> {
@@ -372,6 +438,7 @@ export class PlayerController implements PlayerApi {
     if (exitPos) this.pos.copy(exitPos); else this.pos.y += 0.5;
     this.vel.set(0, 0, 0);
     this.mover.setFeet(this.pos);
+    if (this._alive && !this.scripted) this.settle();
     this.event('dismount', 0);
     this.resolveMode();
   }
@@ -475,7 +542,7 @@ export class PlayerController implements PlayerApi {
     if (du) this.lastDraft = du;
     if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
-    this.trapCheck(dt, I, draft);
+    this.trapCheck(dt, I, draft, edges && I.jumpPressed);
     this.safety();
   }
 
@@ -656,7 +723,8 @@ export class PlayerController implements PlayerApi {
       this.grounded = true;
       this.platform = r.platform;
       this._mode = 'ground';
-      if (this.waterDepth <= 0.05 && !r.platform && !r.crease && !buried) this.lastSafe.copy(this.pos);
+      // the last safe spot: open ground only (markSafe), never while going nowhere or in a solid
+      if ((this.safeT -= dt) <= 0 && this.waterDepth <= 0.05 && !r.platform && !r.crease && !buried && !this.suspect) { this.safeT = UNSTICK.safeEvery; this.markSafe(); }
       // footsteps
       const hs = Math.hypot(r.dx, r.dz);
       this.stepDist += hs;
@@ -681,7 +749,7 @@ export class PlayerController implements PlayerApi {
     // (buried and boxed bodies: trapCheck, after every land or swim tick)
     if ((creased || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
       if (Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.stuckT = 0; }
-      else if ((this.stuckT += dt) >= (creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
+      else if ((this.stuckT += dt) >= (creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick(true);
     } else { this.stuckT = 0; at.copy(q); }
 
     // ---- environment transitions
@@ -1103,10 +1171,50 @@ export class PlayerController implements PlayerApi {
     this.coyoteT = 0;
   }
 
-  /** The body stands inside a solid: no room at the feet nor at the chest (UNSTICK, buried). */
-  private buried(): boolean {
-    const p = this.pos, r = K.radius - 0.1;
-    return this.physics.overlapSphere(p.x, p.y + K.radius + 0.08, p.z, r) && this.physics.overlapSphere(p.x, p.y + 1.4, p.z, r);
+  /** The body stands inside a solid (UNSTICK, buried). */
+  private buried(): boolean { return this.buriedAt(this.pos.x, this.pos.y, this.pos.z); }
+  /** The body's feet are in a solid, its chest maybe not (UNSTICK, feet sunk). */
+  private feetSunk(): boolean { return this.feetSunkAt(this.pos.x, this.pos.y, this.pos.z); }
+
+  /** A body with its feet at (x, y, z) would be in a solid: buried, or its feet in one. */
+  embeddedAt(x: number, y: number, z: number): boolean { return this.buriedAt(x, y, z) || this.feetSunkAt(x, y, z); }
+
+  /** No room at the feet nor at the chest; or inside a closed mesh (Rapier sees only its skin); or under the land. */
+  private buriedAt(x: number, y: number, z: number): boolean {
+    const P = this.physics, r = K.radius - 0.1;
+    return (P.overlapSphere(x, y + K.radius + 0.08, z, r) && P.overlapSphere(x, y + 1.4, z, r)) || this.underLand(x, y, z) || P.insideMesh(x, y + 1.0, z) !== null;
+  }
+
+  /** The feet ball (UNSTICK feetR, feetUp over the feet: inside the capsule by 5 cm) touches a solid. */
+  private feetSunkAt(x: number, y: number, z: number): boolean { return this.physics.overlapSphere(x, y + UNSTICK.feetUp, z, UNSTICK.feetR); }
+
+  /** Feet more than UNSTICK.underLand under the island's top (above its root), or under the Deep's floor. */
+  private underLand(x: number, y: number, z: number): boolean {
+    const T = this.world.terrain, u = T.upperAt(x, z);
+    if (u > -Infinity && y < u - UNSTICK.underLand && y > T.rootAt(x, z) + 0.2) return true;
+    return y < T.lowerAt(x, z) - UNSTICK.underLand;
+  }
+
+  /** The solids a body at `from` stands in: a way out of them is no wall (the reach test leaves them out). */
+  private embeddingOf(from: Vector3): Set<number> {
+    const P = this.physics, s = new Set<number>(), r = K.radius - 0.02;
+    P.overlapsInto(from.x, from.y + UNSTICK.feetUp, from.z, UNSTICK.feetR, s);
+    P.overlapsInto(from.x, from.y + K.radius + 0.08, from.z, r, s);
+    P.overlapsInto(from.x, from.y + 1.4, from.z, r, s);
+    const m = P.insideMesh(from.x, from.y + 1.0, from.z);
+    if (m !== null) s.add(m);
+    return s;
+  }
+
+  /** A body at `from` can get to `to` (both feet): no wall, gate, door or shell on the way, at the knees or the chest, but the solids it stands in. */
+  private reach(from: Vector3, to: Vector3, skip: ReadonlySet<number>): boolean {
+    // (a spot within UNSTICK.near m cannot be past a wall: the body needs its radius on both sides of one)
+    if (Math.hypot(to.x - from.x, to.z - from.z) <= UNSTICK.near) return true;
+    const P = this.physics;
+    for (const h of [UNSTICK.reachLow, UNSTICK.reachHigh]) {
+      if (!P.lineClear({ x: from.x, y: from.y + h, z: from.z }, { x: to.x, y: to.y + h, z: to.z }, skip)) return false;
+    }
+    return true;
   }
 
   /** Solid within UNSTICK.boxReach of the body every way it could turn, at the knees or the chest (UNSTICK, boxed). */
@@ -1120,20 +1228,22 @@ export class PlayerController implements PlayerApi {
   }
 
   /**
-   * UNSTICK buried and boxed, on foot, in the air and in the water: a body held inside a solid (stick or
-   * not), or pushed and going nowhere with solid every way round it, is set on the nearest open ground.
+   * UNSTICK buried, feet sunk and no progress, on foot, in the air and in the water: a body held inside a solid
+   * (stick or not), with its feet in one, or pushed and going nowhere in a trap (not at a wall), is set free.
    */
-  private trapCheck(dt: number, I: PlayerIntent, draft: boolean): void {
-    const m = this._mode, q = this.pos, at = this.boxAt;
-    if ((m !== 'ground' && m !== 'air' && m !== 'swim') || draft || this.gliding || this.glideDiving || this.dodgeT >= 0) { this.buriedT = this.boxT = 0; at.copy(q); return; }
+  private trapCheck(dt: number, I: PlayerIntent, draft: boolean, jumped: boolean): void {
+    const m = this._mode, q = this.pos, W = this.watch;
+    const free = (m === 'ground' || m === 'air' || m === 'swim') && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0;
+    const held = this.rootT > 0 || this.plantT > 0 || this.lng.t > 0;
+    W.step(dt, q, free && !held, I.moveX, I.moveZ, jumped, m === 'air' && this.vel.y <= 0);
+    if (!free) { this.buriedT = this.sunkT = 0; return; }
     // buried: inside a solid for UNSTICK.buried, sliding about in it or not
-    if (this.buried()) {
-      if ((this.buriedT += dt) >= UNSTICK.buried) { this.buriedT = this.boxT = 0; this.unstick(); at.copy(q); return; }
-    } else this.buriedT = 0;
-    // boxed: pushed, going nowhere, solid every way round
-    const pushed = Math.hypot(I.moveX, I.moveZ) > 0.3 && this.rootT <= 0 && this.plantT <= 0;
-    if (!pushed || Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.boxT = 0; return; }
-    if ((this.boxT += dt) >= UNSTICK.boxed && this.boxed()) { this.boxT = 0; this.unstick(); at.copy(q); }
+    if (this.buried()) { if ((this.buriedT += dt) >= UNSTICK.buried) { this.unstick(); return; } } else this.buriedT = 0;
+    // feet sunk: the feet in a solid, going nowhere, for UNSTICK.buried
+    this.sunkT = this.feetSunk() ? this.sunkT + dt : 0;
+    if (this.sunkT >= UNSTICK.buried && W.still >= UNSTICK.buried) { this.unstick(); return; }
+    // no progress: pushed going nowhere, and a trap: tried another way, or the feet in a solid, or boxed in
+    if (W.held >= NO_PROGRESS.hold && W.trapped(this.sunkT > 0 || this.boxed())) this.unstick();
   }
 
   /** Room for the body standing at (x, g, z), g the ground: walkable under the feet and round them, nothing solid in the body. */
@@ -1146,7 +1256,9 @@ export class PlayerController implements PlayerApi {
       const e = P.raycast(ox, g + 0.6, oz, 0, -1, 0, 1.2);
       if (!e || e.ny < flat) return false;
     }
-    return !P.overlapSphere(x, g + K.radius + 0.08, z, K.radius - 0.02) && !P.overlapSphere(x, g + 1.4, z, K.radius - 0.02);
+    if (P.overlapSphere(x, g + K.radius + 0.08, z, K.radius - 0.02) || P.overlapSphere(x, g + 1.4, z, K.radius - 0.02)) return false;
+    // (the body stands at g + 0.05: its feet ball, the land over it, the inside of a closed mesh)
+    return !this.feetSunkAt(x, g + 0.05, z) && !this.underLand(x, g + 0.05, z) && P.insideMesh(x, g + 1.05, z) === null;
   }
 
   /**
@@ -1188,26 +1300,39 @@ export class PlayerController implements PlayerApi {
     return 'respawn';
   }
 
-  /** Set a wedged body on the nearest open ground (UNSTICK). */
-  private unstick(): void {
-    const p = this.pos, U = UNSTICK;
-    this.stuckT = 0;
+  /** Set a wedged, buried or trapped body on the nearest open ground it can reach (UNSTICK). */
+  private unstick(wedged = false): void {
+    const p = this.pos;
+    this.stuckT = 0; this.buriedT = 0; this.sunkT = 0;
     // twice in quick succession: the ground the rings found did not hold, so back to the last safe spot
-    // (unless that is where the body is held); nothing in reach: look twice as far, then go back
-    const back = this.unstuckT < 2 && p.distanceTo(this.lastSafe) > 1;
-    const to = (back ? null : this.openGround(1) ?? this.openGround(2)) ?? this.lastSafe;
+    // (unless that is where the body is held); nothing in reach: look twice as far, then the last safe
+    // spot (open ground this body stood on since its last teleport), then the quest's respawn. A body
+    // wedged in the air (held off the ground by steep faces, not in a trap) may go back to the open ground
+    // it stood on last, even one it has not walked off yet.
+    const ls = this.lastSafe, back = this.unstuckT < 2 && p.distanceTo(ls) > 1;
+    const safe = this.safeOk && p.distanceTo(ls) > 0.5 && !this.embeddedAt(ls.x, ls.y, ls.z) ? ls : null;
+    const pd = this.pending, last = wedged && this.pendingOk && !this.embeddedAt(pd.x, pd.y, pd.z) ? pd : null;
+    const home = this.home?.();
+    const near = () => this.openGround(1) ?? this.openGround(2);
+    const to = (back ? null : near()) ?? last ?? safe ?? (home ? _v.set(home.x, home.y, home.z) : null) ?? (back ? near() : null);
     this.event('fallReset', 2);
-    p.copy(to);
+    // (nowhere at all, and no respawn to go to: a bare body in a test rig, never the game; it stays)
+    if (to) p.copy(to);
     this.vel.set(0, 0, 0);
     this.mover.setFeet(p);
     this.stuckAt.copy(p);
+    this.watch.reset(p);
+    // (the spot it was held on, if it was taken for open ground, is never kept)
+    this.pendingOk = false;
     this.unstuckT = 0;
   }
 
   /** The nearest open ground round the feet (or round `from`) for UNSTICK, with its reach and climb scaled by `k`. */
   private openGround(k: number, from: Vector3 = this.pos): Vector3 | null {
-    const p = from, P = this.physics, U = UNSTICK, flat = U.flatNy - 0.1 * (k - 1);
-    const open = (x: number, z: number, g: number): boolean => this.isOpenAt(x, z, g, flat);
+    const p = from.clone(), P = this.physics, U = UNSTICK, flat = U.flatNy - 0.1 * (k - 1);
+    const skip = this.embeddingOf(p), at = new Vector3();
+    // open ground, and reachable from here: a rescue never crosses a closed gate or a wall, nor lands in a shell
+    const open = (x: number, z: number, g: number): boolean => this.isOpenAt(x, z, g, flat) && this.reach(p, at.set(x, g + 0.05, z), skip);
     for (let r = U.ring; r <= U.reach * k; r += U.ring) {
       const steps = Math.max(8, Math.round((2 * Math.PI * r) / U.ring));
       let best = Infinity;
@@ -1226,7 +1351,8 @@ export class PlayerController implements PlayerApi {
   private safety(): void {
     const p = this.pos;
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
-      p.copy(this.lastSafe); this.vel.set(0, 0, 0); this.mover.setFeet(p); return;
+      const home = this.safeOk ? null : this.home?.();
+      p.copy(home ? _v.set(home.x, home.y, home.z) : this.lastSafe); this.vel.set(0, 0, 0); this.mover.setFeet(p); this.watch.reset(p); return;
     }
     const lim = EXTENT - 4;
     let moved = false;

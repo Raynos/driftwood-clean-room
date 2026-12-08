@@ -12,6 +12,7 @@ import type { RayHit } from '../sim/api';
 import type { SolidQuery } from '../world/world';
 import { CEIL, CELL, EXTENT } from '../world/layout';
 import type { Terrain } from '../world/terrain';
+import { insideMesh, lineClear, overlapsInto, type P3 } from './unstuck';
 
 let ready: Promise<void> | null = null;
 /** Load the Rapier WASM once. Safe to call repeatedly. */
@@ -515,6 +516,12 @@ export class Physics implements SolidQuery {
     return this.add(RAPIER.ColliderDesc.roundCylinder((h + sink) / 2 - b, c.r - b, b).setTranslation(c.x, yBase - sink + (h + sink) / 2, c.z));
   }
 
+  /** A convex hull of the points (xyz triples): solid all through (a site's box or column, models/kit.ts Site.solids). */
+  addHull(points: Float32Array): ColliderHandle | null {
+    const d = RAPIER.ColliderDesc.convexHull(points);
+    return d ? this.add(d) : null;
+  }
+
   addBall(x: number, y: number, z: number, r: number): ColliderHandle {
     return this.add(RAPIER.ColliderDesc.ball(r).setTranslation(x, y, z));
   }
@@ -656,7 +663,8 @@ export class Physics implements SolidQuery {
     const h = this.world.castShape(p, this.ident, v, this.ball, 0, maxDist, stopAtPenetration, undefined, Q_SOLID, undefined, undefined, skipThin ? this.notThin : undefined);
     if (!h) return null;
     const st = h.collider.shapeType();
-    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z, prim: st !== RAPIER.ShapeType.TriMesh && st !== RAPIER.ShapeType.HeightField };
+    // (a site's walls are hulls now: still a mesh to the camera, not a primitive)
+    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z, prim: st !== RAPIER.ShapeType.TriMesh && st !== RAPIER.ShapeType.HeightField && st !== RAPIER.ShapeType.ConvexPolyhedron };
   }
 
   /** false for a thin round solid (a trunk, a post, a pebble: THIN_R round at most) */
@@ -671,6 +679,27 @@ export class Physics implements SolidQuery {
     this.ball.radius = r;
     const p = this.tmpV; p.x = x; p.y = y; p.z = z;
     return this.world.intersectionWithShape(p, this.ident, this.ball, undefined, Q_SOLID) !== null;
+  }
+
+  /**
+   * The structure trimesh (x, y, z) stands inside, or null (unstuck.ts insideMesh: ray-crossing parity; Rapier's
+   * overlap tests see only a trimesh's surface). The terrain's sheets are left out: the land has its own test.
+   */
+  insideMesh(x: number, y: number, z: number): ColliderHandle | null {
+    this.sync();
+    return insideMesh(RAPIER, this.world, x, y, z, groups(0xffff, G_STRUCT))?.handle ?? null;
+  }
+
+  /** Add to `out` every solid a ball at (x, y, z) overlaps. */
+  overlapsInto(x: number, y: number, z: number, r: number, out: Set<ColliderHandle>): Set<ColliderHandle> {
+    this.sync();
+    return overlapsInto(RAPIER, this.world, x, y, z, r, Q_SOLID, out);
+  }
+
+  /** No structure or platform on the line from a to b but the ones in `skip` (the land is left out: unstuck's reach test is about walls and gates). */
+  lineClear(a: P3, b: P3, skip: ReadonlySet<ColliderHandle>): boolean {
+    this.sync();
+    return lineClear(RAPIER, this.world, a, b, Q_STRUCT, skip);
   }
 
   createMover(radius: number, height: number, opts?: { step?: number; maxSlopeDeg?: number; snap?: number }): CharacterMover {

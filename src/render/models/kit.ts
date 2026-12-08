@@ -24,6 +24,8 @@ export class Site {
   /** every stair, foot and top in world space (the route graph climbs them; tests hold each foot to the ground) */
   readonly flights: Flight[] = [];
   private hasCol = false;
+  /** where each solid box or cylinder sits in `col.pos` ([start, end)): physics builds each as a convex hull */
+  private readonly hullRanges: [number, number][] = [];
   /** Blender kit pieces placed here (render/kit/pieces.ts), merged into the mesh at build */
   private readonly kit: KitPlace[] = [];
   /** what the code drew for pieces placed with a shadow proxy: it casts in their place (see `piece`) */
@@ -39,11 +41,15 @@ export class Site {
   }
   /** Collider only. */
   solid(w: number, h: number, d: number, m: THREE.Matrix4): this {
+    const a = this.col.pos.length;
     this.col.box(w, h, d, 0xffffff, m); this.hasCol = true;
+    this.hullRanges.push([a, this.col.pos.length]);
     return this;
   }
   solidCyl(r: number, h: number, m: THREE.Matrix4, seg = 8): this {
+    const a = this.col.pos.length;
     this.col.cyl(r, r, h, seg, 0xffffff, m); this.hasCol = true;
+    this.hullRanges.push([a, this.col.pos.length]);
     return this;
   }
   light(x: number, y: number, z: number, color = 0xffc878, r = 9, flicker = true): this {
@@ -327,7 +333,7 @@ export class Site {
   }
 
   /** Finished meshes. */
-  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null; /** builds the same site for the distance, once the far kit is loaded (render/sites.ts); nothing where it would not save enough to be worth its memory */ far?: () => THREE.BufferGeometry | undefined } {
+  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null; solids: SiteSolids; /** builds the same site for the distance, once the far kit is loaded (render/sites.ts); nothing where it would not save enough to be worth its memory */ far?: () => THREE.BufferGeometry | undefined } {
     const proxied = this.kit.some((k) => k.proxy && hasKit(k.name));
     let base = this.b.build();
     const codeVerts = base.getAttribute('position').count;
@@ -364,8 +370,27 @@ export class Site {
       geometry.userData.codeVerts = shadowOnly + codeVerts;
       geometry.userData.castTo ??= geometry.getAttribute('position').count;
     }
-    return { geometry, collision: this.hasCol ? this.col.build() : null, far };
+    return { geometry, collision: this.hasCol ? this.col.build() : null, solids: this.solids(), far };
+  }
+
+  /**
+   * The colliders the physics builds (docs/SAVES.md): every solid box and cylinder as a convex hull of its own,
+   * and the rest of `col` (roof and tread sheets: open surfaces) as one trimesh. A closed volume merged into a
+   * trimesh is hollow to Rapier (a point inside it reads as open ground); a hull is solid all through.
+   */
+  private solids(): SiteSolids {
+    const P = this.col.pos, hulls: Float32Array[] = [], sheet: number[] = [];
+    let at = 0;
+    for (const [a, b] of this.hullRanges) {
+      for (let i = at; i < a; i++) sheet.push(P[i]);
+      hulls.push(new Float32Array(P.slice(a, b)));
+      at = b;
+    }
+    for (let i = at; i < P.length; i++) sheet.push(P[i]);
+    return { hulls, sheets: sheet.length ? new Float32Array(sheet) : null };
   }
 }
+/** a site's colliders for the physics (Site.solids): convex hulls, and the open sheets as one trimesh */
+export interface SiteSolids { hulls: Float32Array[]; sheets: Float32Array | null }
 /** a far geometry is kept when it saves at least this many triangles (and 15% of the site) */
 const FAR_WORTH = 4000;

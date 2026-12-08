@@ -160,6 +160,18 @@ const WHITE = new THREE.Color(1, 1, 1);
 
 export function hasKit(name: string): boolean { return pieces.has(name); }
 
+/** the kit's sets (public/models/kit/<set>.glb), for the tests that read their piece names */
+export function kitSets(): readonly string[] { return SETS; }
+
+/**
+ * For headless tests: mark these pieces loaded, with no geometry. The sites lay some colliders only with the
+ * kit (the Throne's tiers, the skull's snout), so a test world built this way has the browser's solids
+ * (docs/SAVES.md). Nothing is drawn for them.
+ */
+export function markKitLoaded(names: Iterable<string>): void {
+  for (const n of names) if (!pieces.has(n)) pieces.set(n, { pos: new Float32Array(0), nor: new Float32Array(0), col: new Float32Array(0), tile: new Uint8Array(0), kit: null, tris: 0, used: 0, r: 0, lit: false });
+}
+
 /** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
  *  a stall's stripes), so one house serves every roof colour. */
 export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** casts from a shadow proxy the site keeps, not from itself (models/kit.ts Site.piece) */ proxy?: boolean }

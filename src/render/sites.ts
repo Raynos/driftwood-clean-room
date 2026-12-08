@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { T, mixc } from './geo';
-import { Site, WOOD, STONE, type Flight, type LightPoint } from './models/kit';
+import { Site, WOOD, STONE, type Flight, type LightPoint, type SiteSolids } from './models/kit';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
@@ -145,7 +145,7 @@ function channel(terrain: Terrain): Site {
   return s;
 }
 
-export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.BufferGeometry | null; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; flights: Flight[]; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
+export interface BuiltSite { name: string; mesh: THREE.Mesh; /** every collider triangle (route graphs, bakes); the physics builds from `solids` */ collision: THREE.BufferGeometry | null; solids: SiteSolids; lights: LightPoint[]; anchors: Record<string, THREE.Vector3>; flights: Flight[]; layer: 'upper' | 'lower'; center: THREE.Vector3; radius: number }
 
 /**
  * A site a long way off draws from its far geometry (models/kit.ts Site.build: the kit's phone LODs, the smallest
@@ -207,7 +207,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   const todo: Parameters<typeof farSites>[0] = [];
   const built = list.map(([s, layer]) => {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
-    const { geometry, collision, far } = s.build();
+    const { geometry, collision, solids, far } = s.build();
     tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, mat);
@@ -223,7 +223,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     const bs = geometry.boundingSphere!;
     // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
     if (far && bs.radius < 150) todo.push({ mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
-    return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
+    return { name: s.name, mesh, collision, solids, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });
   if (wantFarKit()) farSites(todo);
   return built;

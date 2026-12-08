@@ -40,17 +40,36 @@ and preferences that are not progress: `driftwood-settings-v1`, `driftwood-tips-
    bumps it by hand. A save whose `world` differs (or is missing) loads its progress, but the hero
    starts at the quest's respawn (`quests.respawnPoint()`), on foot, and the boat stays at its home.
 2. **Change the save's shape, bump `SAVE_VERSION`** and either migrate the old blob in `load()` or
-   let it drop. A save of any other version is removed whole, never half-loaded.
+   let it drop. A save of an older version is removed whole, never half-loaded. A save of a NEWER
+   version is left alone: not loaded, not removed, never written over, and Continue does not offer it
+   (several builds share one origin; an older build cached in a tab must not eat a newer save).
 3. **A spot is loaded only if it is open ground**, even under the same stamp
-   (`PlayerController.findOpenGround`): walkable ground under the feet and round them, room for the
-   body at the feet and the chest, dry. Otherwise the nearest open ground within 20 m, otherwise
-   the respawn. `save()` writes the same test: the spot itself, else the last safe spot, else the
-   respawn.
-4. **Old saves are forgotten.** `LEGACY_KEYS` (`driftwood-save-v1`, `driftwood-fog-v1`,
+   (`PlayerController.findOpenGround`, `isOpenAt`): walkable ground under the feet and round them,
+   room for the body at the feet and the chest, the feet ball (0.2 m, 0.25 m over the feet) clear, the
+   feet no more than 0.3 m under the land, not inside a closed mesh (`unstuck.ts insideMesh`: Rapier
+   sees only a trimesh's skin, so a point inside one is tested by ray-crossing parity), dry. Otherwise
+   the nearest open ground within 20 m that the hero can reach from the spot (no wall, gate or shell
+   between, `reach`), otherwise the respawn. `save()` writes the same test: the spot itself (never
+   one the hero is going nowhere on: `suspect`), else the last safe spot, else the respawn.
+4. **Every teleport goes through open ground.** `teleport`, `respawn`, `dismount` and the end of a
+   scripted move (`setScripted(false)`) call `settle()`: a spot in a solid (buried, the feet in one,
+   under the land) is moved to the nearest open ground the hero can reach. Never place the hero by
+   setting `pos`; `placeUnchecked` is for tests that need a hero inside a solid.
+5. **The site solids are convex hulls.** Each `Site.solid` box and `solidCyl` column is its own
+   convex hull (`Site.solids`, `game/solids.ts placeSolids`), solid all through; only the open sheets
+   (roofs, treads) stay one trimesh. A closed volume merged into a trimesh is hollow to Rapier: the
+   V2 world had 5,201 "open" spots inside site solids that way. Add a closed mesh only as a hull.
+6. **Old saves are forgotten.** `LEGACY_KEYS` (`driftwood-save-v1`, `driftwood-fog-v1`,
    `driftwood-front-v1`) are removed every boot, so the saves from before the stamp are gone for
    every player. When the key itself changes again, add the old one there.
-5. **Every designed respawn must be open ground**: `tests/saves.test.ts` checks each `SAFE_SPOTS`
-   entry and the Throne rim. A remaster that drops a rock on a camp fails there.
+7. **Every designed spot is open ground at the exact height the hero is put there**:
+   `tests/saves.test.ts` checks each `SAFE_SPOTS` respawn and every lift's ends at their own y (not
+   the ground within a few metres), and `tests/unstuck.test.ts` drives every lift, zipline and the
+   boat's disembark and checks where the hero ends. A remaster that drops a rock on a camp, or raises
+   the land over a spot, fails there. Add every new respawn, checkpoint, travel or exit spot to them.
+8. **Tests build the browser's world**: `tests/world-solids.ts browserSolids` marks the shipped kit's
+   pieces loaded (the sites lay some colliders only with the kit) and places every solid through
+   `placeSolids`, Game.create's own order. Build a test world any other way and it is not the game's.
 
 ## Never stuck: UNSTICK (player.ts)
 
@@ -62,18 +81,32 @@ and preferences that are not progress: `driftwood-settings-v1`, `driftwood-tips-
 | inside an island's rock | popped out on top |
 | wedged in the air | nearest open ground, after 0.5 s |
 | crease too narrow to turn | nearest open ground, after 2 s |
-| buried in a solid | nearest open ground, 0.5 s, any input |
-| boxed in, every way | nearest open ground, 1.5 s pushed |
+| buried: in a solid, a mesh, 0.3 m under land | open ground, 0.5 s, any input |
+| feet in a solid, chest clear (a stair) | open ground, 0.5 s still |
+| no progress: a trap (below) | open ground, 1.5 s pushed |
 | drowning | breath runs out, death, respawn |
 
-Buried and boxed run on foot, in the air and swimming. The last safe spot is never taken while
-buried, on a platform, in a crease or in water. The player's own way out is **Unstuck** in the menu:
-off the boat if aboard, then the nearest open ground; pressed again within 20 s (or with none in
-reach), back to camp (the quest's respawn).
+**No progress** (`unstuck.ts NoProgressWatch`) looks at no geometry: a body pushed (or jumping) that
+stays within 0.2 m of where it began for 1.5 s. A wall stops a body too, so that alone moves nobody.
+A trap is told from a wall by what a wall allows: a push is dead when 0.25 s of it moves the body
+under 5 cm, a jump is dead when the body rises under 5 cm. Dead pushes 135 degrees or more apart (one
+way, then back) or a dead jump mean a trap; so do the feet in a solid, or solid all round (boxed). A
+player pushing into a wall, a fence or a corner for any time has dead pushes within 90 degrees and is
+never moved; the way back or along walks out of the 0.2 m.
+
+Set free means: the nearest open ground the hero can reach (lines at the knees and the chest to it,
+leaving out only the solids the hero stands in, so it never crosses a wall or a closed gate; a spot
+within 0.9 m is always reachable), else the last safe spot, else the quest's respawn. The last safe
+spot is open ground the hero stood on and then walked 0.5 m off (a trap no test sees is never left,
+so it is never kept), cleared by every teleport; never (0, 0, 0). A spot the hero is going nowhere
+on is neither kept nor saved. These run on foot, in the air and swimming. The player's own way out is
+**Unstuck** in the menu: off the boat if aboard, then the nearest open ground it can reach; pressed
+again within 20 s (or with none in reach), back to camp (the quest's respawn).
 
 ## Testing a save by hand
 
 The bot fixtures in `tools/bots/saves/` are v2 blobs without a stamp: their progress loads and
-the hero starts at the quest's respawn. The headless world in tests lacks the kit pieces `loadKit()`
-adds to two sites in the browser, so the stamp in a test differs from the game's. That is expected:
-the stamp is compared only within one build.
+the hero starts at the quest's respawn. The headless world in tests marks the kit loaded
+(`tests/world-solids.ts`), so its solids are the browser's; the stamp is still compared only within
+one build. Known: a kit set that fails to download lays fewer colliders (the Throne's tiers), so its
+stamp differs and a saved spot goes to the respawn once. Never stuck, only a needless respawn.

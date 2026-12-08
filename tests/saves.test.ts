@@ -16,25 +16,20 @@ import { SAFE_SPOTS } from '../src/sim/quests/content/world';
 import { Env } from '../src/world/env';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
-import { buildSites } from '../src/render/sites';
 import { Scatter } from '../src/render/scatter';
+import { LIFTS } from '../src/game/traversal';
+import { browserSolids } from './world-solids';
 
 const DT = 1 / 60;
 const T = getTerrain();
-/** every static solid, placed the way Game.create places them */
-function buildSolids(): Physics {
-  const p = new Physics(T);
-  for (const s of buildSites(T)) if (s.collision) p.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
-  for (const c of new Scatter(T).colliders) p.addScatter(c);
-  p.sync();
-  return p;
-}
+/** every static solid, placed the way Game.create places them (tests/world-solids.ts: the kit's colliders too) */
+async function buildSolids(): Promise<Physics> { return (await browserSolids(T)).physics; }
 let physics: Physics;
 let STAMP: string;
 
 beforeAll(async () => {
   await initPhysics();
-  physics = buildSolids();
+  physics = await buildSolids();
   STAMP = worldStamp(physics.world, { skip: notWorld });
 }, 120000);
 
@@ -98,9 +93,9 @@ function blob(over: Record<string, unknown> = {}): string {
 }
 
 describe('the world stamp', () => {
-  it('is the same for the same world, built twice, and changes when a static solid is added or moved', () => {
+  it('is the same for the same world, built twice, and changes when a static solid is added or moved', async () => {
     expect(STAMP).toMatch(/^[0-9a-f]{16}$/);
-    const again = buildSolids();
+    const again = await buildSolids();
     expect(worldStamp(again.world, { skip: notWorld })).toBe(STAMP);
     const h = again.addBox(10, 5, 10, 1, 1, 1);
     const moved = worldStamp(again.world, { skip: notWorld });
@@ -111,8 +106,8 @@ describe('the world stamp', () => {
     expect(worldStamp(again.world, { skip: notWorld })).not.toBe(moved);
   });
 
-  it('ignores what moves (a platform, the hero) and sensors', () => {
-    const again = buildSolids();
+  it('ignores what moves (a platform, the hero) and sensors', async () => {
+    const again = await buildSolids();
     again.addPlatform({ boxes: [{ hx: 2, hy: 0.2, hz: 2 }], hulls: [] } as never);
     new PlayerController({ world: new GameWorld(new Env(), T), physics: again, bus: new EventBus(), progress: createProgress({ bus: new EventBus() } as unknown as SimContext) });
     again.world.createCollider(RAPIER.ColliderDesc.ball(3).setSensor(true).setTranslation(0, 10, 0));
@@ -123,28 +118,41 @@ describe('the world stamp', () => {
   });
 });
 
-describe('every designed respawn is open ground in this world', () => {
-  // a remaster that drops a rock on a camp fails here, before any player meets it
-  const spots = () => ({ ...SAFE_SPOTS, throneRim: { x: 0, y: -204.4, z: 56, yaw: Math.PI } });
-  for (const id of ['camp', 'stiltwick', 'port', 'lanternroot', 'throneRim']) {
+describe('every designed spot is open ground in this world, at the exact height the hero is put there', () => {
+  // a remaster that drops a rock on a camp, or raises the land over a spot, fails here before any player meets it.
+  // The hero is put at the spot's own y (no settling), as respawnPoint() and the lifts put it.
+  const spots: [string, { x: number; y: number; z: number }][] = [
+    ...(['camp', 'stiltwick', 'port', 'lanternroot'] as const).map((id) => [`respawn ${id}`, SAFE_SPOTS[id]!] as [string, { x: number; y: number; z: number }]),
+    ...LIFTS.flatMap((l) => [[`lift ${l.id} bottom`, l.path[0]], [`lift ${l.id} top`, l.path[l.path.length - 1]]] as [string, { x: number; y: number; z: number }][]),
+  ];
+  for (const [id, s] of spots) {
     it(id, () => {
-      const s = (spots() as Record<string, { x: number; y: number; z: number }>)[id]!;
       const r = rig();
-      const g = physics.groundAt(s.x, s.z, s.y + 3);
+      expect(r.p.embeddedAt(s.x, s.y, s.z), `${id}: the body at its y is in no solid`).toBe(false);
+      const g = physics.groundAt(s.x, s.z, s.y + 0.3);
       expect(g, `${id}: ground under the spot`).not.toBeNull();
-      expect(Math.abs(g! - s.y), `${id}: ground within 3 m of the designed height`).toBeLessThan(3);
-      // (the Throne's rim spot stands at the rim's edge on purpose: open ground within a step of it is enough)
-      if (id === 'throneRim') {
-        const o = r.p.findOpenGround(s.x, g!, s.z);
-        expect(o && Math.hypot(o.x - s.x, o.z - s.z), `${id}: open ground within 2 m`).toBeLessThan(2);
-      } else expect(r.p.isOpenAt(s.x, s.z, g!), `${id}: open ground`).toBe(true);
-      // and the hero set down there stands and walks
-      r.p.respawn(s.x, g! + 0.05, s.z, 0);
-      r.run(0.5);
-      expect(buried(r.p)).toBe(false);
-      expect(r.resets).toEqual([]);
+      expect(s.y - g!, `${id}: the feet no more than 5 cm under the ground, and no more than 1.5 m over it`).toBeGreaterThan(-0.05);
+      expect(s.y - g!).toBeLessThan(1.5);
+      // and the hero set down there exactly stands, never needs freeing, and walks off
+      r.p.placeUnchecked(s.x, s.y, s.z);
+      r.run(0.6);
+      expect(r.p.embeddedAt(r.p.pos.x, r.p.pos.y, r.p.pos.z)).toBe(false);
+      expect(r.resets, `${id}: no UNSTICK`).toEqual([]);
+      const at = r.p.pos.clone();
+      let best = 0;
+      for (const [mx, mz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        r.p.placeUnchecked(at.x, at.y, at.z); r.run(1, { moveX: mx, moveZ: mz });
+        best = Math.max(best, Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z));
+      }
+      expect(best, `${id}: walks off`).toBeGreaterThan(1.5);
     });
   }
+  it('the Throne rim: open ground within 2 m of the spot', () => {
+    const s = { x: 0, y: -204.4, z: 56 }, r = rig();
+    const o = r.p.findOpenGround(s.x, s.y, s.z);
+    expect(o && Math.hypot(o.x - s.x, o.z - s.z)).toBeLessThan(2);
+    expect(r.p.embeddedAt(s.x, s.y, s.z)).toBe(false);
+  });
 });
 
 describe('load', () => {
@@ -233,10 +241,10 @@ describe('save', () => {
     const r = rig();
     const g = physics.groundAt(-90, 110, 300)!;
     r.p.teleport(-90, g + 0.05, 110, 0);
-    r.run(0.5);
-    const safe = r.p.lastSafe.clone();
+    r.run(0.5, { moveX: 1 });
+    const safe = r.p.safeSpot!.clone();
     const s = buriedSpot();
-    r.p.teleport(s.x, s.y, s.z, 0);
+    r.p.placeUnchecked(s.x, s.y, s.z);
     expect(r.sys.save()).toBe(true);
     const b = JSON.parse(r.storage.getItem(SAVE_KEY)!);
     expect(b.v).toBe(SAVE_VERSION);
@@ -250,7 +258,7 @@ describe('runtime UNSTICK', () => {
   it('buried, with no stick at all: set free within UNSTICK.buried and a little', () => {
     const r = rig();
     const s = buriedSpot();
-    r.p.teleport(s.x, s.y, s.z, 0);
+    r.p.placeUnchecked(s.x, s.y, s.z);
     const t = r.run(2, {}, () => r.resets.length > 0);
     expect(t).toBeLessThan(UNSTICK.buried + 0.6);
     expect(buried(r.p)).toBe(false);
@@ -301,7 +309,7 @@ describe('the menu\'s Unstuck', () => {
   it('first the nearest open ground, pressed again soon after the respawn', () => {
     const r = rig();
     const s = buriedSpot();
-    r.p.teleport(s.x, s.y, s.z, 0);
+    r.p.placeUnchecked(s.x, s.y, s.z);
     expect(r.sys.unstuck()).toBe('near');
     expect(buried(r.p)).toBe(false);
     expect(r.sys.unstuck()).toBe('respawn');
