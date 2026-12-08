@@ -33,6 +33,8 @@ export type ColliderHandle = number;
 
 /** tallest step the feet climb without a jump: 0.5 m, with a little over for a capsule's offset */
 export const STEP_UP = 0.52;
+/** the rounding of a scatter collider's rims on the Dry Deep's floor (m; Physics.addScatter) */
+export const SCATTER_ROUND = 0.15;
 
 export interface PlatformBox { hx: number; hy: number; hz: number; x?: number; y?: number; z?: number; yaw?: number }
 /** Shape of a kinematic platform, in its local frame (origin = the pose you pass to setPose). */
@@ -464,6 +466,20 @@ export class Physics implements SolidQuery {
   addCylinder(x: number, yBase: number, z: number, r: number, h: number): ColliderHandle {
     const sink = Math.min(r, 1.5);
     return this.add(RAPIER.ColliderDesc.cylinder((h + sink) / 2, r).setTranslation(x, yBase - sink + (h + sink) / 2, z));
+  }
+
+  /**
+   * A scatter piece's collider (render/scatter.ts ScatterCollider: base y sunk into the land, height h,
+   * radius r): an upright cylinder, as addCylinder. On the Dry Deep's floor its rims are rounded
+   * (SCATTER_ROUND m): there a rock or a stalagmite stands every few metres (three times as many since
+   * 475cad9), and a capsule that met a square rim, or started a step touching a side, stuck there (the
+   * snag audit's stops at 89.7,-231.9, -145.3,-215.8 and 80,-192). The islands keep square rims: rounded,
+   * two trunks there caught the walker instead.
+   */
+  addScatter(c: { x: number; y: number; z: number; r: number; h: number }): ColliderHandle {
+    if (c.y >= CEIL) return this.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3);
+    const yBase = c.y - 0.3, h = c.h + 0.3, sink = Math.min(c.r, 1.5), b = Math.min(SCATTER_ROUND, c.r * 0.3);
+    return this.add(RAPIER.ColliderDesc.roundCylinder((h + sink) / 2 - b, c.r - b, b).setTranslation(c.x, yBase - sink + (h + sink) / 2, c.z));
   }
 
   addBall(x: number, y: number, z: number, r: number): ColliderHandle {

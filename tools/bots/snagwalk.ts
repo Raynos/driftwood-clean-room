@@ -57,7 +57,7 @@ export async function buildSnagWorld(): Promise<SnagWorld> {
     if (!s.collision) continue;
     label.set(physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null), `site ${s.name}`);
   }
-  for (const c of new Scatter(T).colliders) label.set(physics.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3), `scatter r${c.r.toFixed(2)} at ${c.x.toFixed(1)},${c.z.toFixed(1)}`);
+  for (const c of new Scatter(T).colliders) label.set(physics.addScatter(c), `scatter r${c.r.toFixed(2)} at ${c.x.toFixed(1)},${c.z.toFixed(1)}`);
   physics.sync();
   world.solids = physics;
   const bus = new EventBus();

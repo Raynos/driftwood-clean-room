@@ -128,7 +128,7 @@ export class Game {
     await stage('reefs');
     const physics = new Physics(world.terrain);
     for (const s of sites) if (s.collision) physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null);
-    for (const c of scatter.colliders) physics.addCylinder(c.x, c.y - 0.3, c.z, c.r, c.h + 0.3);
+    for (const c of scatter.colliders) physics.addScatter(c);
     physics.sync();
     await stage('folk');
     return new Game(canvas, ui, world, physics, { terrain, sites, scatter });
