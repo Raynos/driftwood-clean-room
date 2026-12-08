@@ -540,6 +540,24 @@ def root_leg(P):
     P.box(0.3, 0.3, 1.0, at=(0, 0, -0.5), mat='root', bevel=0.04, ends='z')
 
 
+def climb_ladder(P):
+    """three metres of the ladder up a zipline's mast (render/traversalFx.ts stacks them, stretched to fit): the
+    mast, two rails stood off it on iron bands, eight rungs. The front (-Y) is the side you climb."""
+    P.floor = False
+    P.grime = None
+    P.ao_dist = 0.3
+    P.cyl(0.17, 0.17, 3.0, 6 if P.lod else 8, at=(0, 0, 0), mat='wood_dark', bevel=0, ends=False)
+    for sx in (-1, 1):
+        P.box(0.07, 0.05, 3.0, at=(sx * 0.27, -0.34, 1.5), mat='timber', bevel=0)
+    for k in range(8):
+        P.box(0.5, 0.045, 0.045, at=(0, -0.34, 0.19 + k * 0.375), mat='wood_b' if k % 2 else 'wood_pale', bevel=0)
+    for z in ((1.5,) if P.lod else (0.75, 2.25)):
+        P.torus(0.19, 0.03, at=(0, 0, z), mat='iron', n=6 if P.lod else 8, tube=3)
+        P.box(0.6, 0.04, 0.05, at=(0, -0.3, z), mat='iron', bevel=0)
+        for sx in (-1, 1):
+            P.box(0.04, 0.2, 0.05, at=(sx * 0.12, -0.22, z), mat='iron', bevel=0)
+
+
 SET = {
     'log-seat': log_seat,
     'crate': crate_piece,
@@ -561,6 +579,7 @@ SET = {
     'root-arch': root_arch,
     'root-arch-lantern': root_arch_lantern,
     'root-leg': root_leg,
+    'climb-ladder': climb_ladder,
 }
 
 if __name__ == '__main__':  # (sets/port.py borrows pieces from here)

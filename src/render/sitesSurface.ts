@@ -99,14 +99,16 @@ export function lighthouse(g: G): Site {
     s.b.lathe(prof, 10, (p) => (Math.floor(((p.y - (y + 0.6)) / H) * bands + 0.5) % 2 === 1 ? 0xe8483a : 0xf7f1e4), T(x, y + 0.6, z), { jitter: 0.04 });
     s.solidCyl(3.4, H, T(x, y + 0.6, z), 10);
   }
-  // gallery, lamp room, cap
-  s.b.cyl(4.1, 3.6, 0.5, 10, STONE.dark, T(x, y + 21.6, z), { jitter: 0.06 }); s.solidCyl(4.0, 0.5, T(x, y + 21.6, z), 10);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; s.b.box(0.1, 1.0, 0.1, 0x3a3a48, T(x + Math.cos(a) * 3.9, y + 22.6, z + Math.sin(a) * 3.9)); }
-  s.b.lathe([[3.95, 23.05], [4.0, 23.15], [3.95, 23.25]], 10, 0x3a3a48, T(x, y, z));
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; s.b.box(0.14, 3.2, 0.14, 0x3a3a48, T(x + Math.cos(a) * 2.2, y + 23.7, z + Math.sin(a) * 2.2)); }
-  s.b.cyl(2.25, 2.25, 0.25, 8, 0x3a3a48, T(x, y + 22.1, z));
-  s.roofCone(2.9, 2.6, T(x, y + 25.3, z), 0xe8483a, 8);
-  s.b.ico(0.3, 0, 0xffd24a, T(x, y + 28.1, z));
+  // gallery, lamp room, cap (kit: a cornice on struts, a railed gallery, glazed panes in brass, a ribbed roof)
+  s.piece('lighthouse-lantern', T(x, y + 21.6, z), () => {
+    s.b.cyl(4.1, 3.6, 0.5, 10, STONE.dark, T(x, y + 21.6, z), { jitter: 0.06 }); s.solidCyl(4.0, 0.5, T(x, y + 21.6, z), 10);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; s.b.box(0.1, 1.0, 0.1, 0x3a3a48, T(x + Math.cos(a) * 3.9, y + 22.6, z + Math.sin(a) * 3.9)); }
+    s.b.lathe([[3.95, 23.05], [4.0, 23.15], [3.95, 23.25]], 10, 0x3a3a48, T(x, y, z));
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; s.b.box(0.14, 3.2, 0.14, 0x3a3a48, T(x + Math.cos(a) * 2.2, y + 23.7, z + Math.sin(a) * 2.2)); }
+    s.b.cyl(2.25, 2.25, 0.25, 8, 0x3a3a48, T(x, y + 22.1, z));
+    s.roofCone(2.9, 2.6, T(x, y + 25.3, z), 0xe8483a, 8);
+    s.b.ico(0.3, 0, 0xffd24a, T(x, y + 28.1, z));
+  }, undefined, true);
   // door, windows up the shaft
   s.b.box(1.3, 2.3, 0.3, 0x3a2a24, T(x, y + 1.7, z + 3.75)).box(1.7, 0.25, 0.4, STONE.dark, T(x, y + 3.0, z + 3.75));
   for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.5, r = 3.3 - i * 0.14; s.b.box(0.6, 0.9, 0.2, glowc(0xffd88a, 0.5), T(x + Math.sin(a) * r, y + 5.5 + i * 4, z + Math.cos(a) * r, 0, a, 0)); }
@@ -380,7 +382,10 @@ export function corners(g: G): Site {
   const s = new Site('corners', 211);
   // Stormwatch: a lightning spire of dark stone and copper, 60 m tall
   { const x = -212, z = -212, y = g(x, z);
-    s.tower(4.2, 16, T(x, y - 1, z), STONE.keep, null, 8); s.tower(3.0, 18, T(x, y + 15, z), STONE.keep2, 0x3f9a9a, 8); s.tower(1.9, 16, T(x, y + 33, z), STONE.keep, null, 7);
+    // (kit: each stage is courses of dressed blocks, tinted slate, teal, slate; the code tower casts for it)
+    s.piece('storm-stage', T(x, y - 1, z, 0, 0, 0, 4.2, 16, 4.2), () => s.tower(4.2, 16, T(x, y - 1, z), STONE.keep, null, 8), STONE.keep, true);
+    s.piece('storm-stage', T(x, y + 15, z, 0, 0.3, 0, 3.0, 18, 3.0), () => s.tower(3.0, 18, T(x, y + 15, z), STONE.keep2, 0x3f9a9a, 8), 0x3f9a9a, true);
+    s.piece('storm-stage', T(x, y + 33, z, 0, 0.7, 0, 1.9, 16, 1.9), () => s.tower(1.9, 16, T(x, y + 33, z), STONE.keep, null, 7), STONE.keep, true);
     s.piece('storm-collar', T(x, y + 15, z, 0, 0, 0, 3.6, 1, 3.6), () => s.b.cyl(4.0, 3.4, 0.5, 8, STONE.dark, T(x, y + 15, z))); s.piece('storm-collar', T(x, y + 33, z, 0, 0, 0, 2.6, 1, 2.6), () => s.b.cyl(2.9, 2.5, 0.5, 8, STONE.dark, T(x, y + 33, z)));
     s.b.cone(1.9, 5, 7, 0xd98a4a, T(x, y + 49, z), { jitter: 0.06 }).cyl(0.07, 0.12, 9, 4, 0xd98a4a, T(x, y + 53, z)).octa(0.7, glowc(0xbfe8ff, 1.6), T(x, y + 62.5, z, 0, 0, 0, 1, 1.5, 1));
     for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.4; s.b.tube([V(x + Math.cos(a) * 1.9, y + 49, z + Math.sin(a) * 1.9), V(x + Math.cos(a) * 5.5, y + 44, z + Math.sin(a) * 5.5), V(x + Math.cos(a) * 6.5, y + 46.5, z + Math.sin(a) * 6.5)], 0.1, 0.05, 4, 0xd98a4a); s.b.octa(0.3, glowc(0xbfe8ff, 1.4), T(x + Math.cos(a) * 6.5, y + 47, z + Math.sin(a) * 6.5)); }

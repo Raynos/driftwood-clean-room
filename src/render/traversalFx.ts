@@ -99,8 +99,14 @@ export class TraversalFx {
           if (Math.abs(d.y) > len * 0.8) {
             // a pole with pegs, like a ship's mast
             const y0 = i === 0 ? this.ground(p.x, p.z) - 0.5 : p.y, h = q.y + 2.6 - y0;
-            st.cyl(0.16, 0.3, h, 7, WOOD.dark, T(p.x - 0.42, y0, p.z, 0, 0, 0), { jitter: 0.03 });
-            for (let y = y0 + 0.8, k = 0; y < q.y + 1; y += 0.75, k++) st.box(0.62, 0.07, 0.09, k % 4 ? WOOD.drift : WOOD.pale, T(p.x - 0.12, y, p.z, 0, k * 0.9, 0));
+            if (hasKit('climb-ladder')) {
+              // (kit: a ladder on the mast, in three-metre lengths stretched to fit; its rungs face the climber)
+              const n = Math.max(1, Math.round(h / 3));
+              for (let k = 0; k < n; k++) kit.push({ name: 'climb-ladder', m: T(p.x - 0.42, y0 + (h / n) * k, p.z, 0, Math.PI / 2, 0, 1, h / n / 3, 1) });
+            } else {
+              st.cyl(0.16, 0.3, h, 7, WOOD.dark, T(p.x - 0.42, y0, p.z, 0, 0, 0), { jitter: 0.03 });
+              for (let y = y0 + 0.8, k = 0; y < q.y + 1; y += 0.75, k++) st.box(0.62, 0.07, 0.09, k % 4 ? WOOD.drift : WOOD.pale, T(p.x - 0.12, y, p.z, 0, k * 0.9, 0));
+            }
             for (let y = y0 + 8; y < q.y; y += 12) st.lathe([[0.36, 0], [0.4, 0.12], [0.36, 0.24]], 7, 0xd9a03a, T(p.x - 0.42, y, p.z));
           } else st.tube([V(p.x - 0.42, p.y + 2.5, p.z), V(q.x, q.y + 2.3, q.z)], 0.2, 0.14, 6, WOOD.dark);
         }

@@ -1146,6 +1146,90 @@ def storm_collar(P):
         P.box(0.05, 0.1, 0.34, at=(math.cos(a) * 1.0, math.sin(a) * 1.0, -0.16), rot=(0, 0, a + PI / 2), mat='copper_dark', bevel=0)
 
 
+# ---------------------------------------------------------------- tower masonry, the lighthouse's lantern room
+
+def storm_stage(P):
+    """one stage of Stormwatch at radius 1 and height 1 (the game stretches it to each stage's size): courses of
+    dressed blocks, butted, each a touch proud or shy of its neighbours, in three tones of the tint the game
+    gives it (slate for the foot and the top stage, teal for the middle one). The foot flares as the code
+    tower's does: radius 1.12 at the ground, 1 at 0.12, 0.82 at the top."""
+    P.ao_dist = 0.05
+    P.floor = False
+    P.grime = None
+    rng = P.rng
+
+    def rad(z):
+        return 1.12 - z if z < 0.12 else 1.0 - 0.18 * (z - 0.12) / 0.88
+    C, N = (8, 10) if P.lod else (16, 14)
+    for c in range(C):
+        z0, z1 = c / C, (c + 1) / C
+        for i in range(N):
+            a0 = 2 * PI * (i + 0.5 * (c % 2)) / N
+            a1 = a0 + 2 * PI / N
+            d = 0.0 if P.lod else (rng.random() - 0.5) * 0.026
+            r0, r1 = rad(z0) + d, rad(z1) + d
+            ri = min(r0, r1) - 0.07
+            bm = bmesh.new()
+            vs = [bm.verts.new((math.cos(a) * r, math.sin(a) * r, z)) for (a, r, z) in
+                  ((a0, r0, z0), (a1, r0, z0), (a1, r1, z1), (a0, r1, z1), (a0, ri, z0), (a1, ri, z0), (a1, ri, z1), (a0, ri, z1))]
+            for q in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+                bm.faces.new([vs[k] for k in q])
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            k = rng.random()
+            P.add_bm(bm, None, 'rtile' if k > 0.45 else ('rtile_alt' if k > 0.15 else 'rtile_dark'))
+
+
+def lighthouse_lantern(P):
+    """the head of the lighthouse, from the gallery's underside up (origin at the gallery's foot, the shaft's top,
+    radius 2.9): a moulded cornice on struts, a boarded gallery with an iron rail on stanchions, the lantern
+    room on a low wall: eight panes of lit glass between brass bars and two transoms, a cornice, an
+    eight-sided red roof with ribs down its hips, a brass ball and a rod. The lamp's beam is the game's."""
+    P.ao_dist = 0.8
+    P.floor = False
+    P.grime = None
+    lod = P.lod
+    n = 10 if lod else 20
+    P.lathe([(2.92, -1.0), (3.05, -0.92), (3.05, -0.7), (3.3, -0.45), (3.3, -0.3), (3.95, -0.05), (4.1, 0.0)], n=n, mat='cream')
+    nb = 8 if lod else 16
+    for i in range(nb):
+        a = 2 * PI * i / nb
+        c, s_ = math.cos(a), math.sin(a)
+        P.plank(V(c * 3.0, s_ * 3.0, -1.5), V(c * 3.98, s_ * 3.98, -0.1), 0.13, 0.13, up=(-s_, c, 0), mat='timber_dark', bevel=0)
+    # the gallery: a boarded deck, its edge a dark band; the rail
+    P.lathe([(4.1, 0.0), (4.2, 0.08), (4.2, 0.42), (4.1, 0.5)], n=n, mat='timber_dark')
+    P.lathe([(4.1, 0.5), (3.2, 0.5), (2.3, 0.5)], n=n, mat='wood_b')
+    ns = 10 if lod else 20
+    for i in range(ns):
+        a = 2 * PI * (i + 0.5) / ns
+        P.cyl(0.05, 0.045, 1.12, 5, at=(math.cos(a) * 3.9, math.sin(a) * 3.9, 0.5), mat='iron', bevel=0, ends=False)
+        if not lod:
+            P.ico(0.08, at=(math.cos(a) * 3.9, math.sin(a) * 3.9, 1.68), sub=1, mat='brass')
+    P.torus(3.9, 0.06, at=(0, 0, 1.6), mat='iron', n=ns, tube=4)
+    P.torus(3.9, 0.035, at=(0, 0, 1.08), mat='iron', n=ns, tube=3)
+    # the lantern room: a low wall, panes between the bars, transoms, a cornice
+    P.lathe([(2.3, 0.5), (2.3, 1.1), (2.42, 1.14), (2.42, 1.24), (2.25, 1.28)], n=8, mat='cream')
+    P.lathe([(2.18, 1.28), (2.18, 3.62)], n=8, mat='pane', glow=0.45)
+    apo = 2.2 * math.cos(PI / 8)   # (the middle of a pane, between two bars)
+    for i in range(8):
+        a = 2 * PI * i / 8
+        P.box(0.16, 0.16, 2.36, at=(math.cos(a) * 2.2, math.sin(a) * 2.2, 2.45), rot=(0, 0, a), mat='brass', bevel=0)
+        if not lod:   # a glazing bar down the middle of each pane
+            b = a + PI / 8
+            P.box(0.05, 0.05, 2.34, at=(math.cos(b) * apo, math.sin(b) * apo, 2.45), rot=(0, 0, b), mat='brass', bevel=0)
+    for z in (2.02, 2.84):
+        P.lathe([(2.2, z), (2.25, z + 0.02), (2.25, z + 0.08), (2.2, z + 0.1)], n=8, mat='brass')
+    P.lathe([(2.2, 3.6), (2.5, 3.66), (2.98, 3.72), (2.98, 3.86), (2.6, 3.92)], n=8, mat='cream')
+    # the roof, its hips, the ball and rod
+    roof = [(2.98, 3.84), (2.55, 4.3), (1.6, 5.3), (0.55, 6.1), (0.16, 6.32)]
+    P.lathe(roof, n=8, mat='red')
+    for i in range(8):
+        a = 2 * PI * i / 8
+        P.tube([V(math.cos(a) * r, math.sin(a) * r, z + 0.03) for (r, z) in roof], 0.07, mat='red_dark', n=4, twist=False)
+    P.cyl(0.2, 0.14, 0.2, 8, at=(0, 0, 6.3), mat='brass', bevel=0)
+    P.ico(0.3, at=(0, 0, 6.72), sub=1 if lod else 2, mat='brass')
+    P.cyl(0.03, 0.01, 1.1, 4, at=(0, 0, 6.95), mat='iron', bevel=0, ends=False)
+
+
 # ---------------------------------------------------------------- the Marigold (the wreck on Wrecker's Teeth)
 
 MG_L, MG_B, MG_DECK, MG_QUARTER, MG_FORE = 26.0, 7.6, 2.1, 3.7, 3.1
@@ -1519,6 +1603,8 @@ SET = {
     'bell-plinth': bell_plinth,
     'storm-collar': storm_collar,
     'marigold-hull': marigold_hull,
+    'storm-stage': storm_stage,
+    'lighthouse-lantern': lighthouse_lantern,
 }
 
 if __name__ == '__main__':

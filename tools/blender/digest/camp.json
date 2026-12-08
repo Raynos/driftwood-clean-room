@@ -118,7 +118,7 @@
     4.986,
     3.174
    ],
-   "hash": "7cc7dc5f3ef93671"
+   "hash": "8506c85cf6c29f37"
   },
   "stall-awning": {
    "verts": 3981,
@@ -133,7 +133,7 @@
     2.62,
     1.537
    ],
-   "hash": "bbd8beceef79f104"
+   "hash": "6a1e5e99e8a6344a"
   },
   "tent-teal": {
    "verts": 3093,
@@ -148,7 +148,7 @@
     1.95,
     2.578
    ],
-   "hash": "cc77dfc2e43d33cf"
+   "hash": "6ea0df450f24f8a3"
   },
   "tent-amber": {
    "verts": 3088,
@@ -163,7 +163,7 @@
     1.85,
     2.478
    ],
-   "hash": "25bd793d71879053"
+   "hash": "d096f2e46b72945b"
   },
   "bounty-board": {
    "verts": 3032,
@@ -223,7 +223,7 @@
     7.16,
     0.389
    ],
-   "hash": "c40763b81fbe3e03"
+   "hash": "4880e91701fd2343"
   },
   "camp-dock": {
    "verts": 13662,
@@ -299,6 +299,21 @@
     0.15
    ],
    "hash": "9e66801ab468c532"
+  },
+  "climb-ladder": {
+   "verts": 619,
+   "tris": 316,
+   "min": [
+    -0.305,
+    0,
+    -0.22
+   ],
+   "max": [
+    0.305,
+    3,
+    0.365
+   ],
+   "hash": "855f67079a4de526"
   }
  },
  "camp.phone.glb": {
@@ -420,7 +435,7 @@
     4.994,
     3.178
    ],
-   "hash": "ae77f6855c8b7ef8"
+   "hash": "02ac253b9dca7b1f"
   },
   "stall-awning": {
    "verts": 2753,
@@ -435,7 +450,7 @@
     2.62,
     1.533
    ],
-   "hash": "2d7c7fc833ec0abc"
+   "hash": "5ff8a14f0352a041"
   },
   "tent-teal": {
    "verts": 1669,
@@ -450,7 +465,7 @@
     1.95,
     2.581
    ],
-   "hash": "493461777e3c8cb0"
+   "hash": "de87da71498977de"
   },
   "tent-amber": {
    "verts": 1673,
@@ -465,7 +480,7 @@
     1.85,
     2.481
    ],
-   "hash": "f55c8c0191f49def"
+   "hash": "ff5b923cd91fdd32"
   },
   "bounty-board": {
    "verts": 1645,
@@ -525,7 +540,7 @@
     7.16,
     0.379
    ],
-   "hash": "daf68bf36fd70140"
+   "hash": "891e9336470c2eb0"
   },
   "camp-dock": {
    "verts": 7314,
@@ -601,6 +616,21 @@
     0.15
    ],
    "hash": "c8568c70ccb0d333"
+  },
+  "climb-ladder": {
+   "verts": 428,
+   "tris": 212,
+   "min": [
+    -0.305,
+    0,
+    -0.191
+   ],
+   "max": [
+    0.305,
+    3,
+    0.365
+   ],
+   "hash": "242b6dbe917c3c8b"
   }
  }
 }
