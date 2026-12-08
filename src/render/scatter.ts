@@ -170,13 +170,14 @@ const RULES: Rule[] = [
   { type: 'clam', layer: 'upper', isles: SHELVES, density: 0.2, h: [-30, -5], slope: 0.4, scale: [0.8, 1.6] },
   { type: 'starfish', layer: 'upper', isles: SHELVES, density: 0.5, h: [-22, -3.5], slope: 0.4, scale: [1, 2], colors: [0xff8a3a, 0xff5a5a, 0xc070ff, 0xffc83a] },
   // ================= the Coral Gardens (Halo Atoll's shelf and lagoon) =================
-  { type: 'coralBranch', layer: 'upper', isles: ['atoll'], density: 7, h: [-27, -3.6], slope: 0.7, scale: [0.8, 2.4], colors: CORAL },
-  { type: 'coralBrain', layer: 'upper', isles: ['atoll'], density: 3.2, h: [-27, -3.6], slope: 0.7, scale: [0.7, 2.2], colors: CORAL },
-  { type: 'coralFan', layer: 'upper', isles: ['atoll'], density: 3.2, h: [-27, -5], slope: 0.8, scale: [0.8, 2.2], colors: CORAL },
-  { type: 'coralTube', layer: 'upper', isles: ['atoll'], density: 3, h: [-27, -3.6], slope: 0.7, scale: [0.8, 2.0], colors: CORAL },
-  { type: 'coralTable', layer: 'upper', isles: ['atoll'], density: 1.6, h: [-27, -6], slope: 0.5, scale: [1, 2.6], colors: CORAL },
-  { type: 'anemone', layer: 'upper', isles: ['atoll'], density: 4, h: [-27, -3.6], slope: 0.6, scale: [0.7, 1.6], colors: CORAL },
-  { type: 'seagrass', layer: 'upper', isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 0.5, scale: [0.7, 1.4] },
+  // (the cel look sows none of this even sprinkle: its coral stands in colonies, celRules below)
+  { type: 'coralBranch', layer: 'upper', isles: ['atoll'], density: 7, h: [-27, -3.6], slope: 0.7, scale: [0.8, 2.4], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'coralBrain', layer: 'upper', isles: ['atoll'], density: 3.2, h: [-27, -3.6], slope: 0.7, scale: [0.7, 2.2], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'coralFan', layer: 'upper', isles: ['atoll'], density: 3.2, h: [-27, -5], slope: 0.8, scale: [0.8, 2.2], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'coralTube', layer: 'upper', isles: ['atoll'], density: 3, h: [-27, -3.6], slope: 0.7, scale: [0.8, 2.0], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'coralTable', layer: 'upper', isles: ['atoll'], density: 1.6, h: [-27, -6], slope: 0.5, scale: [1, 2.6], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'anemone', layer: 'upper', isles: ['atoll'], density: 4, h: [-27, -3.6], slope: 0.6, scale: [0.7, 1.6], colors: CORAL, ...v2({ density: 0 }) },
+  { type: 'seagrass', layer: 'upper', isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 0.5, scale: [0.7, 1.4], ...v2({ density: 0 }) },
   { type: 'clam', layer: 'upper', isles: ['atoll'], density: 0.5, h: [-27, -4], slope: 0.4, scale: [0.8, 1.8] },
   { type: 'kelp', layer: 'upper', isles: ['atoll'], density: 0.6, h: [-27, -14], slope: 0.7, scale: [1.5, 2.2], yScale: [4, 7] },
   // ================= Kelpwood Shelf (the trench massif top, in the sea) =================
@@ -269,13 +270,13 @@ function celRules(): Rule[] {
     // ---- the Coral Gardens (bible §6.2): the reef's steep faces were bare (the old rules stop at a gentle slope).
     // Coral stands in gardens at several scales, one noise for all of them so a garden mixes its kinds: a table or a
     // brain with branch coral and sponges about it, fans on the edges, seagrass in beds between, bare sand between
-    { type: 'coralBranch', layer: U, isles: ['atoll'], density: 9, h: [-27, -3.6], slope: 1.15, scale: [0.8, 2.8], colors: CORAL, cluster: [9, 0.0, 91], clump: [4, 1.7] },
-    { type: 'coralBrain', layer: U, isles: ['atoll'], density: 3.5, h: [-27, -3.6], slope: 1.0, scale: [0.8, 2.8], colors: CORAL, cluster: [9, 0.08, 91] },
-    { type: 'coralTube', layer: U, isles: ['atoll'], density: 7, h: [-27, -3.6], slope: 1.15, scale: [0.8, 2.4], colors: CORAL, cluster: [9, 0.05, 91], clump: [5, 1.0] },
-    { type: 'coralFan', layer: U, isles: ['atoll'], density: 5, h: [-27, -4.5], slope: 1.25, scale: [0.9, 2.6], colors: CORAL, cluster: [9, -0.08, 91], clump: [3, 1.3] },
-    { type: 'coralTable', layer: U, isles: ['atoll'], density: 1.2, h: [-27, -6], slope: 0.9, scale: [1.2, 3.0], colors: CORAL, cluster: [9, 0.12, 91] },
-    { type: 'anemone', layer: U, isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 1.0, scale: [0.7, 1.7], colors: CORAL, cluster: [9, 0.0, 91], clump: [4, 0.8] },
-    { type: 'seagrass', layer: U, isles: ['atoll'], density: 26, h: [-27, -3.6], slope: 1.0, scale: [0.8, 1.7], cluster: [11, -0.05, 93], clump: [8, 1.5] },
+    { type: 'coralBranch', layer: U, isles: ['atoll'], density: 8, h: [-27, -3.6], slope: 1.15, scale: [0.6, 1.6], colors: CORAL, cluster: [9, 0.2, 91], clump: [4, 1.4] },
+    { type: 'coralBrain', layer: U, isles: ['atoll'], density: 2.2, h: [-27, -3.6], slope: 1.0, scale: [0.8, 2.2], colors: CORAL, cluster: [9, 0.24, 91] },
+    { type: 'coralTube', layer: U, isles: ['atoll'], density: 5, h: [-27, -3.6], slope: 1.15, scale: [0.7, 1.8], colors: CORAL, cluster: [9, 0.22, 91], clump: [5, 0.9] },
+    { type: 'coralFan', layer: U, isles: ['atoll'], density: 3.5, h: [-27, -4.5], slope: 1.25, scale: [0.5, 1.3], colors: CORAL, cluster: [9, 0.16, 91], clump: [3, 1.1] },
+    { type: 'coralTable', layer: U, isles: ['atoll'], density: 0.5, h: [-27, -6], slope: 0.9, scale: [1.2, 2.4], colors: CORAL, cluster: [9, 0.28, 91] },
+    { type: 'anemone', layer: U, isles: ['atoll'], density: 3, h: [-27, -3.6], slope: 1.0, scale: [0.7, 1.5], colors: CORAL, cluster: [9, 0.2, 91], clump: [4, 0.8] },
+    { type: 'seagrass', layer: U, isles: ['atoll'], density: 5, h: [-27, -3.6], slope: 1.0, scale: [0.7, 1.3], cluster: [9, 0.14, 91], clump: [6, 1.2] },
     // ---- round 2: Lighthouse Rock's meadow and Port Barnacle's scrub (sparse beside their targets)
     { type: 'meadow', layer: U, isles: ['lighthouse'], density: 46, h: [3, 60], slope: 0.85, scale: [0.9, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], turf: true },
     { type: 'flowerBed', layer: U, isles: ['lighthouse'], density: 8, h: [3, 60], slope: 0.75, scale: [0.9, 1.6], cluster: [7, 0.02, 71], clump: [3, 1.6] },
@@ -709,13 +710,13 @@ export class Scatter {
           }
         }
         // the foot of the face: a band along the shelf, a stride or two out from under its lip
-        const n = Math.round(t.r * 4.5);
+        const n = Math.round(t.r * 3);
         for (let i = 0; i < n; i++) {
           const u = (r() - 0.5) * 2 * t.r * 1.15, v = t.r * 0.75 + 0.6 + r() * 1.8;
           const x = t.x + ax * u + dx * v, z = t.z + az * u + dz * v, y = land(x, z);
           if (y === -Infinity || y > t.y - 0.5) continue;
           const type = FOOT[i % FOOT.length];
-          put(type, x, y - 0.04, z, type === 'seagrass' ? 0.9 + r() * 0.8 : 0.9 + r() * 1.3, type === 'seagrass' ? 0xffffff : hue(), r);
+          put(type, x, y - 0.04, z, type === 'seagrass' ? 0.8 + r() * 0.5 : 0.7 + r() * 0.8, type === 'seagrass' ? 0xffffff : hue(), r);
         }
       });
     }
