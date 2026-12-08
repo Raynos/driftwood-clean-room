@@ -90,6 +90,7 @@ export class Game {
   private readonly camWarn = new THREE.Vector3();
   private camWarnT = -1;
   private thumbKey = '';
+  private gazeAt = new THREE.Vector3(); private handAt = new THREE.Vector3(); private rideIn = { roll: 0, pitch: 0, steer: 0 };
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
   private heroLamp = false;
@@ -214,6 +215,27 @@ export class Game {
   }
 
   /** Material under the hero's feet, for footsteps. */
+  /** what the hero's body does on top of its pose (render/motion.ts): the slope underfoot, the craft it rides, whom it looks at */
+  private motionIn(state: string): { slope: number; ride: { roll: number; pitch: number; steer: number } | null; gaze: THREE.Vector3 | null } {
+    const p = this.rpos, y = this.player.yaw, sx = Math.sin(y) * 0.7, sz = Math.cos(y) * 0.7;
+    let slope = 0;
+    if (state === 'run' || state === 'sprint' || state === 'idle') {
+      const a = this.world.groundAt(p.x + sx, p.z + sz, p.y + 1.5), b = this.world.groundAt(p.x - sx, p.z - sz, p.y + 1.5);
+      if (Math.abs(a - p.y) < 1.2 && Math.abs(b - p.y) < 1.2) slope = (a - b) / 1.4;
+    }
+    let ride: { roll: number; pitch: number; steer: number } | null = null;
+    const bt = this.systems.boat;
+    if (state === 'sail' && bt) { ride = this.rideIn; ride.roll = bt.roll; ride.pitch = bt.pitch; ride.steer = this.systems.boatInput.steer; }
+    else if (state === 'ride') { const m = this.traversal.manta; ride = this.rideIn; ride.roll = m.roll; ride.pitch = m.pitch; ride.steer = 0; }
+    // the head turns to whoever is speaking (or offering to), else to the foe that is after the hero
+    let gaze: THREE.Vector3 | null = null;
+    const pr = this.systems.prompt;
+    const talk = this.quests.dialog?.npcId ?? (pr && pr.kind === 'talk' ? pr.id : null), npc = talk ? this.quests.npcs.find((n) => n.id === talk) : null;
+    if (npc && npc.pos.distanceTo(p) < 9) gaze = this.gazeAt.copy(npc.pos).setY(npc.pos.y + 1.45);
+    else if (this.cam.fight.foe && this.cam.fight.foe.distanceTo(p) < 9) gaze = this.gazeAt.copy(this.cam.fight.foe).setY(this.cam.fight.foe.y + 0.6);
+    return { slope, ride, gaze };
+  }
+
   groundKind(): 'sand' | 'grass' | 'wood' | 'stone' | 'water' {
     const p = this.player.pos;
     if (this.player.anim.waterDepth > 0.08) return 'water';
@@ -290,6 +312,7 @@ export class Game {
       move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden, ground: this.groundKind(),
+      ...this.motionIn(a.state),
     });
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }
     this.hero.setWeapons(this.progress.melee, this.progress.swordTier, this.progress.ranged, this.heroHand);
@@ -321,7 +344,7 @@ export class Game {
       this.seaLife.update(raw, b ? b.pos : this.player.pos, b ? b.vel.x : this.player.vel.x, b ? b.vel.z : this.player.vel.z, !!b, this.gfx.camera);
     }
     this.boatView.lanternOn = this.progress.has('boatLantern');
-    this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing);
+    this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing, this.systems.sailing && player.mode === 'sail' ? this.hero.handR(this.handAt) : null);
     this.actors.update(raw, this.rpos, this.gfx.camera.position);
     // a save made mid-finale has no beast in it: wake Old Hunger again when the hero walks back into the arena
     if ((this.finaleCheck -= raw) < 0) {

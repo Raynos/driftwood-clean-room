@@ -49,9 +49,8 @@ function hullGeo(): THREE.BufferGeometry {
   // bowsprit and figurehead bird
   b.cyl(0.04, 0.055, 1.3, 5, TRIM, T(0, 0.92, 2.5, 1.25, 0, 0));
   b.octa(0.16, 0xfff8e8, T(0, 1.32, 3.62, 0, 0, 0, 0.8, 0.9, 1.4)).cone(0.05, 0.22, 4, 0xffa23a, T(0, 1.34, 3.8, Math.PI / 2, 0, 0));
-  // rudder and tiller
-  b.box(0.06, 0.95, 0.42, TRIM, T(0, 0.05, -2.62, 0.08, 0, 0));
-  b.cyl(0.03, 0.035, 1.0, 5, 0x9a6a44, T(0, 0.74, -2.5, 1.45, 0, 0));
+  // the rudder post; the blade and the tiller swing on it (BoatView.helm)
+  b.cyl(0.045, 0.045, 0.3, 5, TRIM, T(0, 0.62, -2.62));
   // cargo: crate, barrel, coiled rope, oar
   b.box(0.42, 0.36, 0.42, 0xc9955f, T(0.42, 0.63, 0.0, 0, 0.3, 0), { jitter: 0.07 }).box(0.44, 0.05, 0.44, TRIM, T(0.42, 0.72, 0.0, 0, 0.3, 0));
   b.cyl(0.19, 0.19, 0.42, 7, 0xa8703c, T(-0.5, 0.45, 0.25), { jitter: 0.07 }).cyl(0.2, 0.2, 0.05, 7, 0x5a6478, T(-0.5, 0.58, 0.25)).cyl(0.2, 0.2, 0.05, 7, 0x5a6478, T(-0.5, 0.74, 0.25));
@@ -61,6 +60,14 @@ function hullGeo(): THREE.BufferGeometry {
   for (const sx of [1, -1]) b.tube([V(0, 5.5, 0.55), V(sx * 0.95, 0.6, -0.1)], 0.012, 0.012, 3, 0xe8dcc0);
   b.tube([V(0, 5.5, 0.55), V(0, 1.05, 3.1)], 0.012, 0.012, 3, 0xe8dcc0);
   return b.build();
+}
+
+/** the rudder blade and the tiller, built about the rudder head (0, 0.72, -2.62): the tiller runs forward along +z, 1 m */
+function helmGeo(): { rudder: THREE.BufferGeometry; tiller: THREE.BufferGeometry } {
+  const r = new Builder(305), t = new Builder(306);
+  r.box(0.06, 0.95, 0.42, 0x7a5236, T(0, -0.67, -0.02, 0.08, 0, 0));
+  t.cyl(0.03, 0.036, 1.0, 5, 0x9a6a44, T(0, 0, 0.5, Math.PI / 2, 0, 0)).octa(0.05, 0x7a5236, T(0, 0, 1.0));
+  return { rudder: r.build(), tiller: t.build() };
 }
 
 function sailGeo(big: boolean): THREE.BufferGeometry {
@@ -101,8 +108,12 @@ export class BoatView {
   private sail: THREE.Mesh; private jib: THREE.Mesh; private flag: THREE.Mesh; private lantern: THREE.Mesh;
   private big = false;
   private tack = 1; private swing = 0; private fill = 0;
+  /** the sails on damped springs (bible §8.4 secondary motion): the boom's swing, the belly's breath, the flag's throw */
+  private swingV = 0; private belly = 0; private bellyV = 0; private flagA = 0; private flagV = 0; private lastSpeed = 0; private lastYaw = 0;
   private t = 0; private wakeT = 0;
   private a = new THREE.Vector3(); private b = new THREE.Vector3();
+  /** the helm: the rudder blade swings on its post, and the tiller reaches to the helmsman's hand */
+  private helm = new THREE.Group(); private rudder: THREE.Mesh; private tiller: THREE.Mesh; private helmYaw = 0; private helmPitch = 0; private helmLen = 1;
   private mat = toonMaterial({ rim: 0.55, side: THREE.DoubleSide });
   lanternOn = false;
 
@@ -122,11 +133,18 @@ export class BoatView {
     this.flag.position.set(0, 5.82, 0.55);
     const lb = new Builder(305).cyl(0.03, 0.03, 0.7, 4, 0x3a3a48, T(0, 0.9, 2.55)).box(0.2, 0.26, 0.2, glowc(0xffd88a, 1.5), T(0, 1.55, 2.55)).cone(0.18, 0.14, 4, 0x3a3a48, T(0, 1.68, 2.55, 0, Math.PI / 4, 0));
     this.lantern = new THREE.Mesh(lb.build(), this.mat); this.lantern.visible = false;
+    const hg = helmGeo();
+    this.rudder = new THREE.Mesh(hg.rudder, this.mat); this.tiller = new THREE.Mesh(hg.tiller, this.mat);
+    this.rudder.castShadow = this.tiller.castShadow = true;
+    this.helm.position.set(0, 0.72, -2.62);
+    this.root.add(this.helm, this.rudder);
+    this.rudder.position.copy(this.helm.position);
+    this.helm.add(this.tiller);
     this.root.add(hull, this.rig, this.jib, this.flag, this.lantern);
     this.root.visible = false;
   }
 
-  update(dt: number, boat: BoatLike | null, steer: number, manned: boolean): void {
+  update(dt: number, boat: BoatLike | null, steer: number, manned: boolean, hand?: THREE.Vector3 | null): void {
     if (!boat) { this.root.visible = false; return; }
     this.root.visible = true;
     this.t += dt;
@@ -134,18 +152,36 @@ export class BoatView {
     this.lantern.visible = this.lanternOn;
     this.root.position.copy(boat.pos);
     this.root.quaternion.copy(boat.quat);
+    // the tiller goes where the helmsman's hand is (it is laid after the hero's pose), else it lies amidships with the helm
+    let yaw = -steer * 0.45, pitch = 0.12, len = 1;
+    if (manned && hand) {
+      this.root.updateMatrixWorld();
+      const d = this.root.worldToLocal(this.a.copy(hand)).sub(this.helm.position), flat = Math.hypot(d.x, d.z);
+      if (d.z > 0.3 && flat < 2.4) { yaw = Math.atan2(d.x, d.z); pitch = -Math.atan2(d.y - 0.02, flat); len = Math.min(2.0, Math.max(0.8, d.length() - 0.03)); }
+    }
+    const k = Math.min(1, dt * 18);
+    this.helmYaw += (Math.max(-0.7, Math.min(0.7, yaw)) - this.helmYaw) * k; this.helmPitch += (pitch - this.helmPitch) * k; this.helmLen += (len - this.helmLen) * k;
+    this.helm.rotation.set(this.helmPitch, this.helmYaw, 0, 'YXZ');
+    this.tiller.scale.set(1, 1, this.helmLen);
+    this.rudder.rotation.y = this.helmYaw;
     // the sail fills as the boat gathers way and swings to the leeward side of a turn
     const want = manned ? Math.max(0.25, boat.sailAmount) : 0.12;
     this.fill += (want - this.fill) * Math.min(1, dt * 3);
     if (Math.abs(steer) > 0.25) this.tack = steer > 0 ? 1 : -1;
-    const sw = this.tack * (0.32 + this.fill * 0.22) + Math.sin(this.t * 1.3) * 0.03;
-    this.swing += (sw - this.swing) * Math.min(1, dt * 2.6);
+    // the boat's turn and its change of speed throw the boom and the sail's belly about; springs bring them back
+    const yawRate = dt > 0 ? Math.atan2(Math.sin(boat.yaw - this.lastYaw), Math.cos(boat.yaw - this.lastYaw)) / dt : 0;
+    const acc = dt > 0 ? (boat.speed - this.lastSpeed) / dt : 0;
+    this.lastYaw = boat.yaw; this.lastSpeed = boat.speed;
+    const sw = this.tack * (0.32 + this.fill * 0.22) + Math.sin(this.t * 1.3) * 0.03 - Math.max(-1.2, Math.min(1.2, yawRate)) * 0.12;
+    this.swingV += ((sw - this.swing) * 9 - this.swingV * 3.2) * dt; this.swing += this.swingV * dt;
     this.rig.rotation.y = this.swing;
-    const luff = 1 + Math.sin(this.t * 7) * 0.05 * (1 - this.fill);
+    this.bellyV += ((Math.max(-6, Math.min(6, acc)) * 0.025 - this.belly) * 40 - this.bellyV * 5) * dt; this.belly += this.bellyV * dt;
+    const luff = 1 + Math.sin(this.t * 7) * 0.05 * (1 - this.fill) + this.belly;
     this.sail.scale.set(this.tack * (0.25 + this.fill * 0.9) * luff, 0.3 + this.fill * 0.7, 1);
-    this.jib.scale.set(this.tack * (0.3 + this.fill * 0.9), 1, 1);
+    this.jib.scale.set(this.tack * (0.3 + this.fill * 0.9) * (1 + this.belly * 1.4), 1, 1);
     this.jib.visible = this.fill > 0.2;
-    this.flag.rotation.y = -this.swing * 0.5;
+    this.flagV += ((-this.swing * 0.5 - Math.max(-1.2, Math.min(1.2, yawRate)) * 0.35 - this.flagA) * 30 - this.flagV * 4) * dt; this.flagA += this.flagV * dt;
+    this.flag.rotation.y = this.flagA;
 
     // ---- wake and spray
     const sp = Math.abs(boat.speed);

@@ -12,6 +12,8 @@ import { Site, WOOD } from './models/kit';
 import { weaponModel } from './models/weapons';
 import { glowMaterial, markFigure, toonMaterial, U } from './toon';
 import { PT, type Vfx } from './vfx';
+import { addScreenDoor, doorCutAt } from './screenDoor';
+import { BodyMotion } from './motion';
 import { ContactDiscs } from './contact';
 import { LOOK_NEW } from './look';
 
@@ -36,7 +38,7 @@ interface EnemyView {
   height: number;
   water: boolean;
 }
-interface NpcView { n: NpcState; h: Humanoid; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string }
+interface NpcView { n: NpcState; h: Humanoid; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
 interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
 interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }
 
@@ -402,11 +404,13 @@ export class Actors {
         markFigure(h.root);
         if (d.weapon) { const w = weaponModel(d.weapon).mesh; if (d.weapon === 'staff') h.handR.add(w); else { h.back.add(w); w.position.set(0.1, 0.4, -0.05); w.rotation.set(-Math.PI / 2 - 0.25, 0, 0.5); } }
         if (d.tint) h.rig.setTint(d.tint[0], d.tint[1]);
+        // folk between the lens and the hero dissolve like props (screenDoor.ts); foes stay whole
+        addScreenDoor(h.rig.material);
         h.root.scale.setScalar(d.scale ?? 1);
         h.params.time = Math.random() * 10;
         const marker = markerMesh('talk');
         this.group.add(h.root, marker);
-        v = { n, h, marker, yaw: n.yaw, baseScale: d.scale ?? 1, markerKind: 'talk' };
+        v = { n, h, marker, yaw: n.yaw, baseScale: d.scale ?? 1, markerKind: 'talk', motion: new BodyMotion(h), turn: 0 };
         this.npcs.set(n.id, v);
       }
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
@@ -418,12 +422,19 @@ export class Actors {
       const life = n as NpcState & { anim?: Parameters<Humanoid['setMove']>[0]; speed?: number };
       const hd = Math.hypot(hero.x - p.x, hero.z - p.z);
       const want = hd < 7 && Math.abs(hero.y - p.y) < 3 && !life.speed ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
-      v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
+      const dy = Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
+      v.yaw += dy;
+      v.turn += ((dt > 0 ? dy / dt : 0) * 0.12 - v.turn) * Math.min(1, dt * 8);
       v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw;
       this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
       v.h.params.speed = life.speed ?? 0;
       v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : life.anim ?? 'idle', 0.25);
       v.h.update(dt);
+      // weight over one leg and back, a lean into the turn (motion.ts)
+      v.motion.apply(dt, { move: v.h.move, speed: life.speed ?? 0, vy: 0, turn: Math.max(-1, Math.min(1, v.turn)) });
+      // the ink hull is not cut: it goes while most of the body is
+      const hull = v.h.rig.hull?.parent;
+      if (hull) hull.visible = !v.h.rig.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1 * v.baseScale, p.z), cam) < 0.5;
       if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
       v.marker.position.set(p.x, p.y + 2.25 * v.baseScale + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
       v.marker.rotation.y = this.time * 1.6;

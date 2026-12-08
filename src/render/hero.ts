@@ -5,13 +5,18 @@ import { Humanoid, type AttackName, type MoveAnim } from './models/humanoid';
 import { HERO_LOOK } from './models/looks';
 import { weaponModel, type WeaponModel } from './models/weapons';
 import { Trail, type Vfx } from './vfx';
+import { BodyMotion, type MotionIn } from './motion';
 import { markFigure } from './toon';
 
 const TRAIL_COLORS: Record<string, number> = { driftSword: 0xfff0c8, anchor: 0xa8c8ff, trident: 0x9fe8ff };
 
 export class HeroView {
   readonly body = new Humanoid(HERO_LOOK);
+  /** the right hand's grip, in the world (the tiller reaches for it) */
+  handR(out: THREE.Vector3): THREE.Vector3 { const h = this.body.rig.bones.handR; h.updateWorldMatrix(true, false); return out.setFromMatrixPosition(h.matrixWorld); }
   readonly root: THREE.Group;
+  /** what the body does on top of its pose (motion.ts) */
+  readonly motion: BodyMotion;
   readonly trail = new Trail();
   private melee: WeaponModel | null = null; private meleeKey = '';
   private ranged: WeaponModel | null = null; private rangedKey = '';
@@ -25,6 +30,7 @@ export class HeroView {
 
   constructor(scene: THREE.Scene, private vfx: Vfx) {
     this.root = this.body.root;
+    this.motion = new BodyMotion(this.body);
     markFigure(this.root);
     scene.add(this.root, this.trail.mesh);
   }
@@ -55,7 +61,7 @@ export class HeroView {
   update(dt: number, now: number, s: {
     x: number; y: number; z: number; yaw: number; move: MoveAnim; speed: number; vy: number; pitch: number; turn: number; armed: boolean;
     attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean; trail: boolean; visible: boolean; ground: 'sand' | 'grass' | 'wood' | 'stone' | 'water';
-  }): number {
+  } & Pick<MotionIn, 'slope' | 'ride' | 'gaze'>): number {
     const b = this.body;
     this.root.position.set(s.x, s.y, s.z);
     this.root.rotation.y = s.yaw;
@@ -64,6 +70,7 @@ export class HeroView {
     b.params.speed = s.speed; b.params.vy = s.vy; b.params.pitch = s.pitch; b.params.lean = s.turn; b.params.armed = s.armed;
     if (s.attack) b.setAttack(s.attack, s.atkPhase, s.atkU, s.atkFull); else b.clearAttack();
     b.update(dt);
+    this.motion.apply(dt, { move: s.move, speed: s.speed, vy: s.vy, turn: s.turn, slope: s.slope, ride: s.ride, gaze: s.gaze });
     // blade trail
     let footfall = 0;
     if (this.melee && this.inHand === 'melee') {

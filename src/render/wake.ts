@@ -62,23 +62,27 @@ export class Wake {
     if (active && k > 0.05) {
       const d = Math.hypot(x - this.lastX, z - this.lastZ);
       if (d > 30) S.length = 0;
-      if (d > 0.55) { S.unshift({ x, z, rx: Math.cos(yaw), rz: -Math.sin(yaw), born: this.t, k }); this.lastX = x; this.lastZ = z; if (S.length > N - 1) S.length = N - 1; }
+      if (d > 0.55 * (1 + k * 1.6)) { S.unshift({ x, z, rx: Math.cos(yaw), rz: -Math.sin(yaw), born: this.t, k }); this.lastX = x; this.lastZ = z; if (S.length > N - 1) S.length = N - 1; }
     }
-    while (S.length && this.t - S[S.length - 1].born > this.life) S.pop();
+    while (S.length && this.t - S[S.length - 1].born > this.life * (1 + 0.6 * S[S.length - 1].k ** 2)) S.pop();
     const P = this.pos, A = this.al;
     const live = active && k > 0.05 ? 1 : 0;
     // first row sits at the hull itself so the wake stays attached between samples
+    // at speed the wake grows: the V opens faster and lasts longer, its arms broaden, and their outer edge
+    // stands up in a curling lip that rolls outward and lies down as it ages
     const put = (row: number, sx: number, sz: number, rx: number, rz: number, age: number, kk: number) => {
-      const f = Math.max(0, 1 - age / this.life), w = this.half + age * this.spread, bw = 0.2 + age * 0.26;
+      const fast = kk * kk, life = this.life * (1 + 0.6 * fast);
+      const f = Math.max(0, 1 - age / life), w = this.half * (1 + 0.5 * fast) + age * this.spread * (1 + 0.9 * fast), bw = (0.2 + age * 0.26) * (1 + 1.2 * fast);
       const a = f * f * kk * Math.min(1, age * 5 + 0.25);
+      const lip = fast * 0.32 * Math.sin(Math.PI * Math.min(1, age / 1.1)) * f, roll = fast * 0.45 * Math.min(1, age / 0.9);
       for (let s = 0; s < 3; s++) {
         const o = (s * N + row) * 2;
         let x0: number, x1: number;
-        if (s === 2) { const cw = this.half * (0.75 + age * 0.5); x0 = -cw; x1 = cw; } else { const sg = s === 0 ? 1 : -1; x0 = sg * (w - bw); x1 = sg * w; }
+        if (s === 2) { const cw = this.half * (0.75 + age * 0.5) * (1 + 0.4 * fast); x0 = -cw; x1 = cw; } else { const sg = s === 0 ? 1 : -1; x0 = sg * (w - bw); x1 = sg * (w + roll); }
         for (let e = 0; e < 2; e++) {
           const xo = e ? x1 : x0, px = sx + rx * xo, pz = sz + rz * xo, i = (o + e) * 3;
-          P[i] = px; P[i + 1] = this.surface(px, pz) + 0.07; P[i + 2] = pz;
-          A[o + e] = s === 2 ? a * 0.36 * Math.max(0, 1 - age / (this.life * 0.35)) : a * (e ? 0.9 : 0.45);
+          P[i] = px; P[i + 1] = this.surface(px, pz) + 0.07 + (s < 2 && e ? lip : 0); P[i + 2] = pz;
+          A[o + e] = s === 2 ? a * 0.36 * Math.max(0, 1 - age / (life * 0.35)) : a * (e ? 0.9 + 0.1 * fast : 0.45);
         }
       }
     };

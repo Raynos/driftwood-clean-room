@@ -11,7 +11,8 @@
  * past the lens and ends 0.9 to 0.45 m before the chest (playtest 1, #1: a camp stall swallowed the
  * fight camera). Anything within 1.2 m of the lens goes, and back by 2.2 m, wherever it stands in the
  * frame: a trunk the boom came to rest beside no longer fills half the screen (combat strip p1,
- * Mossback). Hero 2 to 15 m off.
+ * Mossback). Hero 2 to 15 m off. The bodies of folk take it too (addScreenDoor); a foe's and the
+ * hero's never.
  */
 import * as THREE from 'three';
 
@@ -48,3 +49,45 @@ export const SCREEN_DOOR_CUT = /* glsl */ `
 }
 #endif
 `;
+
+/**
+ * Give a built toon material (a character's: charMaterial wraps toonMaterial) the cut after the fact: its
+ * own compile runs first, then the uniform, the head and the discard go in at the same points toon.ts
+ * uses. For the bodies of folk, who stand in the lens's way like props; never a foe's or the hero's.
+ */
+export function addScreenDoor(m: THREE.Material): void {
+  if (m.userData.doorAdded) return;
+  m.userData.doorAdded = m.userData.screenDoor = true;
+  // userData.screenDoor = false (then needsUpdate) takes the cut off again
+  const base = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + (m.userData.screenDoor ? ':door' : '');
+  m.onBeforeCompile = (sh, r) => {
+    base(sh, r);
+    if (!m.userData.screenDoor) return;
+    Object.assign(sh.uniforms, SCREEN_DOOR);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${SCREEN_DOOR_PARS}`)
+      .replace('#include <clipping_planes_fragment>', SCREEN_DOOR_CUT + '#include <clipping_planes_fragment>');
+  };
+  m.needsUpdate = true;
+}
+
+const _h = new THREE.Vector3(), _r = new THREE.Vector3();
+/**
+ * How much of the cut falls on a point (0..1), the shader's sums on the CPU: for what the shader cannot
+ * cut, such as a body's ink hull, which is hidden while its body is mostly gone.
+ */
+export function doorCutAt(p: THREE.Vector3, lens: THREE.Vector3): number {
+  const u = SCREEN_DOOR.uDoorHero.value;
+  _h.set(u.x, u.y, u.z).sub(lens);
+  const hl = _h.length();
+  if (!(u.w > 0) || hl <= 2 || hl >= 15) return 0;
+  _h.divideScalar(hl);
+  _r.copy(p).sub(lens);
+  const along = _r.dot(_h), off = Math.sqrt(Math.max(0, _r.lengthSq() - along * along));
+  const band = sstep(0, 0.3, along) * (1 - sstep(hl - 0.9, hl - 0.45, along));
+  const rad = 1.6 + (0.6 - 1.6) * Math.min(1, Math.max(0, along / hl));
+  const cut = Math.max(band * (1 - sstep(rad * 0.7, rad, off)), 1 - sstep(1.2, 2.2, _r.length()));
+  return cut * u.w;
+}
+const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
