@@ -80,6 +80,18 @@ describe('the flyers', () => {
     }
   });
 
+  it('the Gale-Rider perches with its wings folded and lifts off with them thrown up and wide', () => {
+    const c = flyer('galerider', false), s = IN(), B = c.rig.bones, L = FLYERS.galerider;
+    s.sp = 'perch'; s.spT = 0; run(c, s, 1.2);
+    // standing on its feet where the sim holds a perched flyer (max(0.5, 0.8 radius) over its spot)
+    expect(B.body.position.y).toBeCloseTo((L.tall * 0.5 + 0.16) * 1.75 - Math.max(0.5, L.rad * 0.8), 2);
+    expect(B.w1L.rotation.z).toBeLessThan(-1.2);
+    expect(B.w1R.rotation.z).toBeGreaterThan(1.2);
+    s.sp = 'lift'; s.spT = 0; s.aggro = true; run(c, s, 0.1); s.spT = 0.1;
+    expect(B.w1L.rotation.z).toBeGreaterThan(0.6);
+    expect(Math.abs(B.w1L.rotation.y)).toBeLessThan(0.3);
+  });
+
   it('a dead flyer tumbles with its wings up', () => {
     const c = flyer('gull', false), s = IN();
     s.dead = 0.2; run(c, s, 0.05);

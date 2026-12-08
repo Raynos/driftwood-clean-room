@@ -36,7 +36,7 @@ import type { WeaponId } from '../../data/items';
 import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { dealtMod, enemyDamage, takenMod } from '../../data/balance';
 import { Enemy } from './enemy';
-import { stepEnemy, toReturn } from './ai';
+import { PERCH_LIFT, stepEnemy, toReturn } from './ai';
 import { airBase } from './move';
 import { cancelAttack, REACH_IN, stepsIn } from './attacks';
 import { makeBossScript } from './bosses';
@@ -350,8 +350,11 @@ export class Combat implements CombatApi, CombatExtras {
     e.stuckT = 0;
     e.vars.camo = 0;
     if (e.ai === 'idle' || e.ai === 'wander' || e.ai === 'return' || e.ai === 'alert') {
-      const beat = this.noticeBeat(e, alert);
+      // (a perched flyer takes its lift-off as the beat, however it was woken)
+      const perched = !!e.def.perch && e.sp === 'perch';
+      const beat = perched ? Math.max(PERCH_LIFT, this.noticeBeat(e, alert)) : this.noticeBeat(e, alert);
       e.ai = beat > 0 ? 'alert' : 'chase'; e.aiT = 0; e.invuln = false; e.noticeT = beat;
+      if (perched) { e.sp = 'lift'; e.spT = 0; }
     }
     this.emit('enemy:aggro', { id: e.id });
     this.emit('sfx', { name: 'enemy_alert', pos: e.pos.clone() });

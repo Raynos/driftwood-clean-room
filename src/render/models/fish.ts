@@ -71,6 +71,15 @@ export const FISH: Record<string, FishLook> = {
     snout: 0, hinge: 0.33, mouthY: 0.02, jut: 0.03, teeth: 8, tooth: 0.085, lower: 1.0, eye: 0xf2ead0, eyeR: 0.095, eyeS: 0.1, brow: 0.9, glow: 0x6af0b0 },
 };
 
+/** how far the Pearl Warden leans back from level (rad, nose up): upright, but tipped level and a little down through its charge */
+export const WARDEN_UPRIGHT = 0.95;
+export function wardenLean(atk: string | null, phase: number, u: number): number {
+  if (atk !== 'charge') return WARDEN_UPRIGHT;
+  if (phase === 0) return lerp(WARDEN_UPRIGHT, -0.12, sstep(0.3, 1, u));
+  if (phase === 1) return -0.12;
+  return lerp(-0.12, WARDEN_UPRIGHT, sstep(0.15, 1, u));
+}
+
 export function fish(lookKey: string, rare: boolean): Creature {
   const L0 = FISH[lookKey] ?? FISH.snapper;
   const L: FishLook = rare ? { ...L0, a: 0xffd24a, b: 0xe0a020, fin: 0xf0b030, fin2: 0xfff0a0, glow: L0.glow ?? 0xffe07a } : L0;
@@ -386,9 +395,13 @@ export function fish(lookKey: string, rare: boolean): Creature {
   }
 
   const B = rig.bones, glow = glowOf(rig), eel = kind === 'eel', fore = kind === 'angler' ? L.tall * 0.4 : L.jut > 0 ? L.jut : 0;
+  // the Warden swims upright like a seahorse: its head level, its body curled down under it from behind the
+  // head, so its brow (the pearl, the sim's weak point) only moves with the swim pitch
+  const brow = warden ? V(0, UP(0.1) + L.tall * 0.04, zAt(0.1)) : undefined, CURL = [0.34, 0.3, 0.22, 0.14];
+  let curl = 0;
   let ph = 0, puff = 0, flopK = 0, hopK = 0;
   return {
-    rig, root: rig.root, height: L.tall * 0.8, span: (zN + fore - zT + tailLen) * 1.2, mid: (zN + fore + zT - tailLen) / 2, faceSpan: Math.max(L.tall * 1.8, (L.wide + pec * 1.2) * 1.05),
+    rig, root: rig.root, brow, height: L.tall * 0.8, span: (zN + fore - zT + tailLen) * 1.2, mid: (zN + fore + zT - tailLen) / 2, faceSpan: Math.max(L.tall * 1.8, (L.wide + pec * 1.2) * 1.05),
     update(dt, s) {
       const d = drive(s), t = s.time, alive = s.dead < 0;
       ph += dt * (3 + s.speed * 1.6);
@@ -424,12 +437,15 @@ export function fish(lookKey: string, rare: boolean): Creature {
       }
       if (!alive) { roll = ease(sat(s.dead / 0.6)) * Math.PI; jaw = 0.5; amp *= 0.2; }
       B.body.position.set(0, y, zoff);
+      // (upright, straightened through the charge's windup into a level lunge, curled again in the recover)
+      if (brow) { curl = alive ? wardenLean(s.atk, s.atkPhase, s.atkU) : 0; amp *= 1 - 0.6 * sat(curl); }
       B.body.rotation.set(pitch, yaw + Math.sin(ph) * amp * 0.25, roll, 'YXZ');
       B.jaw.rotation.x = jaw;
       const fl = flopK > 0 ? Math.sin(t * 13) * 0.6 * flopK : 0;
       B.finL.rotation.set(0, Math.sin(ph * 0.8 + 1) * 0.15, Math.sin(ph * 0.8) * 0.3 - 0.1 + fl);
       B.finR.rotation.set(0, -Math.sin(ph * 0.8 + 1) * 0.15, -Math.sin(ph * 0.8) * 0.3 + 0.1 + fl);
       for (let i = 0; i < N; i++) B['s' + i].rotation.y = Math.sin(ph - (i + 1) * wave) * amp + bend * (i % 2 ? -1 : 1) * (N > 1 ? 1 : 0.5);
+      if (brow) for (let i = 0; i < N; i++) B['s' + i].rotation.x = -curl * 1.75 * (CURL[i] ?? 0.1);
       // an eel is never straight: a slow wave rides down it in its own height too, so its side view is a curve
       if (eel) for (let i = 0; i < N; i++) B['s' + i].rotation.x = alive && flopK === 0 ? Math.sin(t * 1.3 - i * 1.25) * 0.2 : 0;
       B.tail.rotation.y = Math.sin(ph - (N + 1) * wave) * amp * 1.3;

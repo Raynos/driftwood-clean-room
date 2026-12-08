@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { WARDEN_BROW } from '../src/sim/combat/bosses';
 import { FISH, fish } from '../src/render/models/fish';
 import { makeCreature, type Creature, type CreatureInput } from '../src/render/models/creatures';
 
@@ -33,6 +34,23 @@ describe('the fish', () => {
   it('are what the game builds for the six kinds and the two bosses', () => {
     for (const key of Object.keys(FISH)) expect(makeCreature('fish', key, false)!.rig.bones.tail, key).toBeDefined();
     expect(Object.keys(FISH)).toEqual(expect.arrayContaining(['warden', 'tideeater']));
+  });
+
+  it('the Pearl Warden swims upright, curled under a level head, and straightens into its charge; the sim\'s pearl is on that brow', () => {
+    const c = fish('warden', false), s = IN(), B = c.rig.bones, brow = c.brow!;
+    expect(brow.y).toBeCloseTo(WARDEN_BROW.up, 1);
+    expect(brow.z).toBeCloseTo(WARDEN_BROW.fwd, 1);
+    const at = (): THREE.Vector3 => { B.body.updateMatrix(); return brow.clone().applyMatrix4(B.body.matrix); };
+    s.aggro = true; run(c, s, 0.5);
+    // (the body curls down under a level head: the spine's joints together bend it most of a right angle)
+    expect(B.s0.rotation.x + B.s1.rotation.x + B.s2.rotation.x + B.s3.rotation.x).toBeLessThan(-1.4);
+    expect(at().distanceTo(brow)).toBeLessThan(0.08);
+    s.atk = 'charge'; s.atkPhase = 0; s.atkU = 0.2; run(c, s, 0.05);
+    expect(B.s0.rotation.x).toBeLessThan(-0.4);
+    s.atkPhase = 1; s.atkU = 0.5; run(c, s, 0.05);
+    expect(Math.abs(B.s0.rotation.x + B.s1.rotation.x + B.s2.rotation.x + B.s3.rotation.x)).toBeLessThan(0.3);
+    // (the dash throws the body forward a little: the brow goes with it)
+    expect(at().distanceTo(brow)).toBeLessThan(0.5);
   });
 
   it('the bosses keep their size, and keep their near body and ink line far out', () => {

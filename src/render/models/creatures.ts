@@ -59,6 +59,8 @@ export interface Creature {
   faceSpan?: number;
   /** how high its face is, where that is not near half its height (a hound's head on its neck) */
   faceY?: number;
+  /** the Pearl Warden: its brow (the pearl), in the rest pose, which the sim's weak point follows */
+  brow?: THREE.Vector3;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);

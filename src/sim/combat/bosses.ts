@@ -516,6 +516,13 @@ class Admiral extends BossBase {
 
 // ---------------------------------------------------------------- The Pearl Warden
 
+/**
+ * Where the Warden's pearl sits on its model: its brow, metres up and forward of its origin. The model
+ * stands upright about this point and tips forward into the charge about it, so the brow only moves with
+ * the swim pitch (tests/models-fish checks the model's brow is here).
+ */
+export const WARDEN_BROW = { up: 0.7, fwd: 0.94 };
+
 class Warden extends BossBase {
   ang = 0;
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
@@ -540,8 +547,10 @@ class Warden extends BossBase {
   syncPearl(e: Enemy): void {
     const p = e.parts[0];
     if (!p) return;
-    const cp = Math.cos(e.pitch);
-    p.pos.set(e.pos.x + Math.sin(e.yaw) * cp * e.radius * 1.1, e.pos.y + Math.sin(e.pitch) * e.radius + 0.6, e.pos.z + Math.cos(e.yaw) * cp * e.radius * 1.1);
+    // the brow, turned by the swim pitch (nose up is positive) and the heading
+    const cp = Math.cos(e.pitch), sp = Math.sin(e.pitch), B = WARDEN_BROW;
+    const up = B.up * cp + B.fwd * sp, fwd = B.fwd * cp - B.up * sp;
+    p.pos.set(e.pos.x + Math.sin(e.yaw) * fwd, e.pos.y + up, e.pos.z + Math.cos(e.yaw) * fwd);
     p.hp = e.hp; p.maxHp = e.maxHp; p.alive = e.alive;
   }
 

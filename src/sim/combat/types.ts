@@ -133,6 +133,8 @@ export interface EnemyDef {
   kite: [number, number];
   /** flyers: altitude band above ground or water */
   alt: [number, number];
+  /** flyers: out of a fight it sits on its home spot, wings folded, and lifts off with a tell when it aggroes */
+  perch?: boolean;
   /** knock (m/s) needed to stagger; Infinity = never */
   poise: number;
   staggerT: number;

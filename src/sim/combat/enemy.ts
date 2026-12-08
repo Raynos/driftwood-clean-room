@@ -35,7 +35,7 @@ export interface BossScript {
 }
 
 export type Special =
-  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'shut' | 'despawn' | 'dazed' | 'hopback' | 'rout';
+  | '' | 'burrow' | 'dodge' | 'blink' | 'duck' | 'backoff' | 'taunt' | 'fade' | 'flop' | 'reel' | 'grounded' | 'phase' | 'tuck' | 'shut' | 'despawn' | 'dazed' | 'hopback' | 'rout' | 'perch' | 'lift';
 
 let NEXT_ID = 1;
 

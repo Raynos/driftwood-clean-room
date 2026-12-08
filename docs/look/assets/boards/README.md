@@ -88,16 +88,17 @@ sheets in the working tree.
 |-------------|---------------------|-----------------------------------|
 | Greatmaw    | 3.5, 5.8            | a longer braided trunk with the   |
 |             |                     | flowers at its middle             |
-| Gale-Rider  | 1.6, 3.9            | wings folded at rest: the sheet's |
-|             |                     | bird stands, ours flies           |
-| Pearl       | 1.4, 3.2; dressed:  | the sheet is an upright knight;   |
-| Warden      | 2.1, 2.5            | ours swims (its fight is in the   |
-|             |                     | water), so it wears the visor,    |
-|             |                     | chest plate and clawed arms       |
+| Gale-Rider  | 1.6, 3.9; perched:  | it perches out of a fight now,    |
+|             | 3.0, 4.1            | wings folded down its flanks;     |
+|             |                     | the sheet's feather rows          |
+| Pearl       | 1.4, 3.2; dressed:  | it swims upright now, its body    |
+| Warden      | 2.1, 2.5; upright:  | curled under a level head; the    |
+|             | 2.3, 2.8            | sheet's plated thighs and feet    |
 | Old Hunger  | 2.1, 4.6            | a deeper, arched mouth            |
 
 Score pairs and `score.md`: `docs/look/assets/boards/bosses-score/` (the
-Warden's second round in `warden-score/`).
+Warden's second round in `warden-score/`, the upright Warden and the
+perched Gale-Rider in `stance-score/`).
 
 ## Blind critic rounds
 

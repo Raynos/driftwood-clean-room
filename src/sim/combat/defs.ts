@@ -198,7 +198,7 @@ const list: EnemyDef[] = [
     A('web', 'ranged', 0.8, 0.1, 0.6, 14, line(15, 1.2), 'poison', 'proj', 0.6, 6, { minRange: 4, count: 3, spread: 0.25, follow: true, track: 2, proj: WEB }),
     A('leap', 'lunge', 0.85, 0.55, 0.8, 11, circle(2.4), 'pierce', 'leap', 1.8, 5, { minRange: 3.5, atTarget: true }),
   ]),
-  D('galeRider', { hpMul: 1.5, dmgMul: 1.4, walk: 6, run: 11, turn: 2.6, aggro: 40, leash: 120, style: 'flyer', orbitR: 12, alt: [10, 16], poise: Infinity }, [
+  D('galeRider', { hpMul: 1.5, dmgMul: 1.4, walk: 6, run: 11, turn: 2.6, aggro: 40, leash: 120, style: 'flyer', orbitR: 12, alt: [10, 16], poise: Infinity, perch: true }, [
     A('stormDive', 'charge', 1.0, 1.0, 0.6, 18, line(20, 2.4), 'shock', 'dash', 1.5, 4.5, { speed: 20, follow: true, track: 2 }),
     A('bolts', 'cast', 1.1, 0.2, 0.8, 30, circle(2.6), 'shock', 'strike', 1.4, 5, { atTarget: true, count: 4, spread: 6 }),
     A('gale', 'burst', 1.2, 1.4, 1.0, 14, ring(2, 16), 'blunt', 'ring', 1.1, 8),

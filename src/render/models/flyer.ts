@@ -256,12 +256,17 @@ export function flyer(lookKey: string, rare: boolean): Creature {
   }
 
   const B = rig.bones, glow = glowOf(rig), moth = !bird, groundY = L.tall * 0.5 * K - L.rad * 0.6;
-  let ph = 0, gk = 0;
+  // perched, the sim holds its origin max(0.5, 0.8 radius) over its spot: the body stands its feet there
+  const perchY = (L.tall * 0.5 + 0.16) * K - Math.max(0.5, L.rad * 0.8);
+  let ph = 0, gk = 0, pk = 0;
   return {
     rig, root: rig.root, height: 0.9 * K, span: (0.12 + Lw) * 2.05 * K,
     update(dt, s) {
       const d = drive(s), t = s.time, alive = s.dead < 0;
       gk = toward(gk, s.sp === 'grounded' && alive ? 1 : 0, 7, dt);
+      // perched, or the first beat of its take-off (the screech): standing on its spot
+      const lift = s.sp === 'lift' ? (s.spT ?? 0) : -1, scream = lift >= 0 ? 1 - sstep(0.16, 0.3, lift) : 0;
+      pk = toward(pk, (s.sp === 'perch' || (lift >= 0 && lift < 0.24)) && alive ? 1 : 0, lift >= 0 ? 9 : 4, dt);
       ph += dt * (moth ? 16 : 7 + s.speed * 0.5) * (1 - gk * 0.9);
       let flap = Math.sin(ph), amp = moth ? 0.9 : 0.6, base = 0.1, pitch = -s.pitch, fold = 0, feet = moth ? 0 : 0.5, headX = 0, headZ = 0, tail = Math.sin(ph) * 0.15 - 0.1;
       if (s.atk) {
@@ -279,14 +284,33 @@ export function flyer(lookKey: string, rare: boolean): Creature {
         base = lerp(base, -0.1, k); amp = lerp(amp, 0.05, k); flap = lerp(flap, Math.sin(t * 19), k); fold = lerp(fold, moth ? 0.1 : 0.32, k);
         headX = (0.2 + Math.cos(t * 4.2) * 0.16) * k; headZ = Math.sin(t * 4.2) * 0.42 * k; feet = lerp(feet, moth ? 0.9 : 1.2, k); tail = lerp(tail, 0.35, k);
       }
+      let headY = 0;
+      if (pk > 0) {
+        // perched: upright on its feet, wings folded down its sides, looking about
+        const k = ease(pk);
+        y = lerp(y, perchY, k); pitch = lerp(pitch, -0.45, k); roll = lerp(roll, 0, k);
+        amp = lerp(amp, 0, k); fold = lerp(fold, 0, k); feet = lerp(feet, 0.45, k); tail = lerp(tail, 0.06, k);
+        headY = Math.sin(t * 0.55) * 0.6 * k * (1 - scream); headX = Math.sin(t * 0.9) * 0.08 * k;
+      }
+      if (lift >= 0) {
+        // the take-off tell: wings thrown up and wide, head flung back, a screech; then hard beats up
+        base = lerp(base, 1.1, scream); fold *= 1 - scream; amp = lerp(amp * 1.5, 0.15, scream); headX -= 0.55 * scream; tail = lerp(tail, -0.3, scream);
+      }
       if (!alive) { amp = 0; base = 0.9; fold = 0.6; roll = s.dead * 9; pitch = 0.6; headZ = 0.5; }
       B.body.position.y = y; B.body.rotation.set(pitch, 0, roll, 'YXZ');
-      B.head.rotation.set(-pitch * 0.6 + Math.sin(t * 1.7) * 0.06 + headX, 0, headZ);
+      B.head.rotation.set(-pitch * 0.6 + Math.sin(t * 1.7) * 0.06 + headX, headY, headZ);
       B.tail.rotation.x = tail;
       B.feet.rotation.x = feet + (moth ? Math.sin(t * 3.1) * 0.08 : 0);
       const a1 = base + flap * amp, a2 = Math.sin(ph - 0.9) * amp * 0.8 * (1 - gk) - fold * 1.6 * (1 - gk * 0.7);
       B.w1L.rotation.set(0, -fold * 0.9, a1); B.w1R.rotation.set(0, fold * 0.9, -a1);
       B.w2L.rotation.set(0, -fold * 0.8, a2); B.w2R.rotation.set(0, fold * 0.8, -a2);
+      if (pk > 0) {
+        // perched, the wings hang folded down its flanks, the hands reaching back toward the talons
+        const k = ease(pk) * (alive && lift < 0 ? 1 : 0), lr = (r: THREE.Euler, x: number, y: number, z: number): void => { r.set(lerp(r.x, x, k), lerp(r.y, y, k), lerp(r.z, z, k)); };
+        // (turned down the flank with its top, and its marking, facing out, then swept back toward the talons)
+        lr(B.w1L.rotation, 1.1, 0, -1.25); lr(B.w1R.rotation, 1.1, 0, 1.25);
+        lr(B.w2L.rotation, 0.12, 0, 0.1); lr(B.w2R.rotation, 0.12, 0, -0.1);
+      }
       affixGlow(glow, s);
       rig.update(dt);
     },

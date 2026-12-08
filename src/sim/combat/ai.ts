@@ -121,11 +121,27 @@ function perceive(c: Combat, e: Enemy, dt: number): boolean {
 
 // ---------------------------------------------------------------- states
 
+/** seconds a perched flyer takes to lift off once it aggroes: a screech with its wings spread, then the climb (no attack in it) */
+export const PERCH_LIFT = 0.6;
+
+/** the height a perched flyer sits at: its feet on its home spot (the lowest the air lets a flyer go) */
+export function perchY(c: Combat, e: Enemy): number {
+  return airBase(c.ctx.world, e, e.home.x, e.home.z) + Math.max(0.5, e.radius * 0.8);
+}
+
 function idle(c: Combat, e: Enemy, dt: number): void {
   if (perceive(c, e, dt)) return;
   const d = e.def;
   if (d.camo) e.vars.camo = 1;
   if (d.lure) e.vars.lure = 1;
+  if (e.flyer && d.perch) {
+    // out of a fight it flies home and sits there, wings folded
+    // (perched it settles onto its spot: the air's floor holds it there)
+    if (e.sp === 'perch') { e.dv.set(0, -2, 0); e.vel.x = 0; e.vel.z = 0; e.spT += dt; return; }
+    if (steerTo(e, e.home.x, perchY(c, e), e.home.z, d.walk, 0.4)) { e.sp = 'perch'; e.spT = 0; e.dv.set(0, 0, 0); e.vel.set(0, 0, 0); }
+    e.ai = 'wander';
+    return;
+  }
   if (e.flyer) {
     const ang = c.time * 0.35 + e.spreadAng;
     const R = d.orbitR * 1.2 + 2;
@@ -152,9 +168,14 @@ function idle(c: Combat, e: Enemy, dt: number): void {
 }
 
 /** The notice beat (length set by Combat.noticeBeat when it aggroed). */
-function alert(c: Combat, e: Enemy): void {
+function alert(c: Combat, e: Enemy, dt: number): void {
   e.dv.set(0, 0, 0);
-  if (e.aiT >= e.noticeT) { e.ai = 'chase'; e.aiT = 0; e.vars.camo = 0; }
+  if (e.sp === 'lift') {
+    // the take-off: it screeches with its wings spread, then climbs toward its band
+    e.spT += dt;
+    if (e.spT > PERCH_LIFT * 0.4) e.dv.y = clamp((flyY(c, e) - e.pos.y) * 2, 0, e.def.run);
+  }
+  if (e.aiT >= e.noticeT) { e.ai = 'chase'; e.aiT = 0; e.vars.camo = 0; if (e.sp === 'lift') e.sp = ''; }
 }
 
 /** Returns true when the enemy should face the player. */
@@ -525,7 +546,7 @@ export function stepEnemy(c: Combat, e: Enemy, dt: number): void {
   let moved = false, face = false;
   switch (e.ai) {
     case 'idle': case 'wander': idle(c, e, dt); break;
-    case 'alert': alert(c, e); face = true; break;
+    case 'alert': alert(c, e, dt); face = true; break;
     case 'chase': case 'circle': face = chase(c, e, dt); break;
     case 'windup': case 'attack': case 'recover': moved = stepAttack(c, e, dt); break;
     case 'stagger': stagger(c, e, dt); break;

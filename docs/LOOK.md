@@ -1159,6 +1159,15 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | gold-rimmed visor, a shell  | chest plate s .13-.36 round  |
 |       | chest plate, two clawed     | the belly +-.95; arms .09 to |
 |       | arms hanging under it       | .06 tall thick, 3 claws      |
+| boss  | the Warden swims upright,   | spine s0-3 bent x -(.34, .3, |
+|       | head level, body curled     | .22, .14) x 1.75 x lean .95; |
+|       | under it; level in the dash | level by .3-1 of the windup, |
+|       | (sim pearl on its brow)     | -.12 in it; brow .7 up .94 on|
+|       | the Gale-Rider perches out  | wings x 1.1, z -+1.25 (down  |
+|       | of a fight, wings hung down | the flank, top out), hands   |
+|       | its flanks; on aggro it     | x .12; lift .6 s: screech to |
+|       | screeches, wings flung up   | .16-.3, wings base 1.1, then |
+|       | and wide, then climbs       | climbs (no attack in it)     |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
