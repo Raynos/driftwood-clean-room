@@ -33,6 +33,7 @@ import { TraversalFx } from '../render/traversalFx';
 import { SetpieceFx } from '../render/setpieceFx';
 import { BossFx } from '../render/bossFx';
 import { U as TOON_U } from '../render/toon';
+import { PERFECT_SLOW } from './combat/feel';
 
 const STEP = 1 / 60;
 
@@ -147,6 +148,9 @@ export class Game {
     this.cam.touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
     // fight framing: the last warning laid on the ground, kept in frame while it stands
     this.bus.on('enemy:telegraph', (e) => { this.camWarn.copy(e.pos); this.camWarnT = this.vfx.now + e.duration; });
+    // a boss showing itself holds the frame for its entrance; a perfect dodge pushes in through the slow
+    this.bus.on('boss:intro', (b) => { const e = this.combat.get(b.id); if (e) this.cam.beat(e.pos, e.height, b.secs); });
+    this.bus.on('player:perfect', () => this.cam.push(0.14, PERFECT_SLOW.secs + 0.25));
     this.gfx.scene.add(this.vfx.group);
     this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
     this.hero = new HeroView(this.gfx.scene, this.vfx);

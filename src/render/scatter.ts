@@ -308,7 +308,7 @@ export class Scatter {
     const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11 };
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45, screenDoor: true }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
-      sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide }),
+      sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true }), // tree trunks and crowns too
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide }),
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
     };

@@ -153,3 +153,69 @@ describe('talk shots', () => {
     expect(Math.hypot(shot.pos.x, shot.pos.z)).toBeLessThan(2);
   });
 });
+
+describe('beats', () => {
+  it("a boss's entrance swings the frame round onto it, whole, though the thumb is on the pad, then hands back", () => {
+    const { cam, r, tg, run, ndc } = rig(402, 874, true);
+    run(1);
+    // a boss 9 m off to the hero's back left, 4 m tall
+    const boss = tg.pos.clone().add(new THREE.Vector3(-6, 0, -7));
+    r.beat(boss, 4, 2.5);
+    for (let i = 0; i < 1.6 * 60; i++) r.update(1 / 60, tg, 0, false); // a thumb on the look pad all along
+    cam.updateMatrixWorld();
+    for (const p of [boss, boss.clone().setY(4), tg.pos, tg.pos.clone().setY(1.8)]) {
+      const q = ndc(p);
+      expect(Math.abs(q.x), `x of ${p.toArray()}`).toBeLessThan(1);
+      expect(Math.abs(q.y), `y of ${p.toArray()}`).toBeLessThan(1);
+    }
+    const yaw = r.yaw;
+    run(1.5, 0);
+    expect(r.beats().beat).toBe(0);
+    expect(r.yaw).toBeCloseTo(yaw, 1);
+  });
+
+  it('a perfect dodge pushes in a little and slowly, then eases back out', () => {
+    const { cam, r, tg, run } = rig(402, 874, true);
+    run(2);
+    const d0 = cam.position.distanceTo(tg.pos), fov0 = cam.fov;
+    r.push(0.14, 0.8);
+    run(0.4);
+    const d1 = cam.position.distanceTo(tg.pos);
+    expect(d1).toBeLessThan(d0 * 0.93);
+    expect(d1).toBeGreaterThan(d0 * 0.8);
+    expect(cam.fov).toBeLessThan(fov0 - 2);
+    run(1.5);
+    expect(cam.position.distanceTo(tg.pos)).toBeCloseTo(d0, 1);
+    expect(cam.fov).toBeCloseTo(fov0, 0);
+  });
+});
+
+describe('walls beside the lens', () => {
+  it('a cliff alongside the lens turns the boom away from it while the thumb is off the pad', () => {
+    // a wall standing at x = 9.2, the lens a little to its east, looking north up it
+    const wallX = 9.2;
+    const walled = {
+      raycast: (ox: number, oy: number, oz: number, dx: number, _dy: number, _dz: number, max: number) => {
+        if (ox <= wallX || dx >= 0) return null;
+        const t = (ox - wallX) / -dx;
+        return t <= max ? { dist: t, x: wallX, y: oy, z: oz, nx: 1, ny: 0, nz: 0 } : null;
+      },
+      terrain: { groundAt: () => 0 },
+      sea: { surfaceAt: () => -1e6 },
+    } as unknown as World;
+    const cam = new THREE.PerspectiveCamera(60, 402 / 874, 0.1, 1000);
+    const r = new CameraRig(cam, walled);
+    r.touch = true;
+    const tg: CamTarget = { pos: new THREE.Vector3(10, 0, 20), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
+    r.snapBehind(0);
+    r.update(1 / 60, tg, 5, false);
+    const gap0 = cam.position.x - wallX;
+    expect(gap0).toBeLessThan(1.2);
+    for (let i = 0; i < 120; i++) r.update(1 / 60, tg, 5, false);
+    expect(cam.position.x - wallX).toBeGreaterThan(gap0 + 0.8);
+    // a thumb on the pad holds the yaw where it is
+    const yaw = r.yaw;
+    for (let i = 0; i < 60; i++) r.update(1 / 60, tg, 0, false);
+    expect(r.yaw).toBeCloseTo(yaw, 5);
+  });
+});

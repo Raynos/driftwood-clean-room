@@ -8,9 +8,10 @@
  * The cut is a cone on the lens-to-chest line: 1.6 m round at the lens, narrowing to the Western room's
  * timber-only 0.6 m at the hero (gone inside 70% of that, back by the edge), so a tent wall the boom
  * swung in behind goes whole, and a post by the hero leaves a hero-sized window. The band starts just
- * past the lens and ends 0.9 to 0.45 m before the chest; anything within 0.5 to 1.0 m of the lens goes
- * at any distance from the hero (playtest 1, #1: a camp stall swallowed the fight camera). Hero 2 to
- * 15 m off.
+ * past the lens and ends 0.9 to 0.45 m before the chest (playtest 1, #1: a camp stall swallowed the
+ * fight camera). Anything within 1.2 m of the lens goes, and back by 2.2 m, wherever it stands in the
+ * frame: a trunk the boom came to rest beside no longer fills half the screen (combat strip p1,
+ * Mossback). Hero 2 to 15 m off.
  */
 import * as THREE from 'three';
 
@@ -41,7 +42,7 @@ export const SCREEN_DOOR_CUT = /* glsl */ `
     float band = smoothstep(0.0, 0.3, along) * (1.0 - smoothstep(hl - 0.9, hl - 0.45, along));
     float r = mix(1.6, 0.6, clamp(along / hl, 0.0, 1.0));
     float cut = band * (1.0 - smoothstep(r * 0.7, r, off));
-    cut = max(cut, 1.0 - smoothstep(0.5, 1.0, length(rel)));
+    cut = max(cut, 1.0 - smoothstep(1.2, 2.2, length(rel)));
     if (cut * uDoorHero.w > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
   }
 }

@@ -11,6 +11,8 @@ import { getTerrain, type Terrain } from './terrain';
 export interface SolidQuery {
   groundAt(x: number, z: number, y: number): number | null;
   raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number): RayHit | null;
+  /** sweep a ball (the camera's boom: a lens that never grazes a trunk or a cliff) */
+  sphereCast?(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration?: boolean): RayHit | null;
 }
 
 export class GameWorld implements World {
