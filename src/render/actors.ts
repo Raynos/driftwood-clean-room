@@ -10,7 +10,7 @@ import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
 import { weaponModel } from './models/weapons';
-import { glowMaterial, toonMaterial } from './toon';
+import { glowMaterial, toonMaterial, U } from './toon';
 import { PT, type Vfx } from './vfx';
 import { ContactDiscs } from './contact';
 import { LOOK_NEW } from './look';
@@ -475,8 +475,23 @@ export class Actors {
     return out.set(v.e.pos.x, v.e.pos.y + (v.height + 0.3) * v.e.scale, v.e.pos.z);
   }
 
+  /** §6.4: grass lies down round the hero and round the foes near him, so nothing that bites hides in it (U.uTread) */
+  private tread(hero: THREE.Vector3): void {
+    const t = U.uTread.value;
+    t[0].set(hero.x, hero.z, 1.5, hero.y);
+    let n = 1;
+    for (const v of this.enemies.values()) {
+      if (n >= t.length) break;
+      const e = v.e;
+      if (!e.alive || e.pos.distanceToSquared(hero) > 26 * 26) continue;
+      t[n++].set(e.pos.x, e.pos.z, e.radius + 1.3, e.pos.y);
+    }
+    for (; n < t.length; n++) t[n].set(1e6, 1e6, 0.001, 0);
+  }
+
   update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
     this.time += dt;
+    if (LOOK_NEW) this.tread(hero);
     if (this.discs) {
       this.discs.begin();
       if (!this.world.inWater(hero.x, hero.y + 0.6, hero.z)) this.discs.add(this.discs, hero.x, hero.y, hero.z, 0.34, discFar(hero.distanceToSquared(cam)));

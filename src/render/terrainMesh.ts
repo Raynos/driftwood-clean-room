@@ -373,6 +373,12 @@ const GROUND_PAINT = /* glsl */ `
     vec3 gpStone = vRock.rgb * gpTone;
     // turf and sand in broad soft patches, light and dark
     vec3 gpGround = diffuseColor.rgb * (0.94 + 0.12 * smoothstep(0.38, 0.62, gpN.g));
+    // turf is painted as grass (§6.1, the painted room: three values, combed): short strokes of lit blade and of
+    // the shade between tufts, all lying one way, so the carpet reads between the tufts that stand on it
+    float gpTurf = smoothstep(0.05, 0.16, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * (1.0 - smoothstep(45.0, 120.0, length(cameraPosition - vWPos)));
+    vec2 gpC = vec2(dot(vWPos.xz, vec2(0.8, 0.6)) * 0.31, dot(vWPos.xz, vec2(-0.6, 0.8)) * 0.085 + vWPos.y * 0.05);
+    float gpB = texture2D(uNoiseTex, gpC).b, gpB2 = texture2D(uNoiseTex, gpC * 0.47 + 0.37).b;
+    gpGround *= 1.0 + gpTurf * (vec3(0.16, 0.12, 0.04) * smoothstep(0.56, 0.6, gpB) - 0.13 * smoothstep(0.45, 0.41, gpB2));
     diffuseColor.rgb = mix(gpGround, gpStone, gpRock);
   }`;
 

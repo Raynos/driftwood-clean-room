@@ -54,6 +54,45 @@ export const GLOW_BOUND = lk(/* glsl */ `
 export const CAUSTIC_NET = /* glsl */ `
     tC = smoothstep(0.5, 0.68, tC) * 0.7 + tC * 0.3;`;
 
+/** §6.5: foliage breaks the light step into dabs: clumps of leaf catch the sun past the edge and fall into
+ *  shade before it, so a crown's terminator is leafy, not a ruled line. Defined by leaf materials only. */
+export const LEAF_PARS = /* glsl */ `
+#define TOON_DAB ((texture2D(uNoiseTex, vWPos.xz * 0.37 + vWPos.y * vec2(0.29, 0.33)).r - 0.5) * 0.9)`;
+/** Plants built with chosen normals (veg.ts) keep them on both faces of a leaf. */
+export const LEAF_NORMAL = /* glsl */ `
+  normal *= faceDirection;`;
+
+/** §6.4: wind by height squared, in world metres, the same way for every plant whichever way it was turned:
+ *  a slow gust front and a quick flutter. `wind` is metres of sway per metre of height squared. `tread` lays
+ *  blades down before the lens and round the hero and the foes near him (uTread), so a fight reads; `duck`
+ *  drops a whole clump out of the line from the lens to the hero. */
+export const WIND_PARS = /* glsl */ `
+uniform vec4 uTread[6];`;
+export const windGlsl = (wind: number, tread: boolean, duck: boolean): string => /* glsl */ `{
+          vec3 ip = vec3(0.0); vec3 iy = vec3(0.0, 1.0, 0.0); mat3 im = mat3(1.0);
+          #ifdef USE_INSTANCING
+            ip = instanceMatrix[3].xyz; iy = instanceMatrix[1].xyz; im = mat3(instanceMatrix);
+          #endif
+          float sc = length(iy);
+          ${tread ? /* glsl */ `vec3 cd = cameraPosition - ip;
+          float lie = smoothstep(0.9, 3.4, length(cd.xz) + max(0.0, cd.y - 2.0) * 0.6);
+          for (int i = 0; i < 6; i++) lie = min(lie, 0.22 + 0.78 * smoothstep(uTread[i].z * 0.55, uTread[i].z, length(ip.xz - uTread[i].xy) + abs(ip.y - uTread[i].w) * 0.5));
+          transformed.y *= lie;` : ''}
+          ${duck ? /* glsl */ `// §9.4: a clump that stands between the lens and the hero drops whole into its root; foliage is never dithered
+          vec3 dh = vec3(uTread[0].x, uTread[0].w + 1.0, uTread[0].y) - cameraPosition;
+          float dl = length(dh);
+          vec3 dp = ip + vec3(0.0, 0.5 * sc, 0.0) - cameraPosition;
+          float da = dot(dp, dh / dl);
+          transformed *= (da > 0.0 && da < dl - 0.5) ? smoothstep(0.35 + 0.45 * sc, 0.8 + 0.7 * sc, length(dp - dh / dl * da)) : 1.0;` : ''}
+          float h = max(transformed.y, 0.0) * sc;
+          float ph = ip.x * 0.13 + ip.z * 0.17;
+          float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.9 + ph * 1.7) * 0.4;
+          float flutter = sin(uTime * 7.0 + (ip.x + position.x) * 2.1 + (ip.z + position.z) * 1.7) * 0.12;
+          float amt = ${wind.toFixed(4)} * h * h;
+          vec3 push = vec3((gust + flutter) * amt * 0.8, 0.0, -(gust * 0.6 + flutter) * amt * 0.5);
+          transformed += (push * im) / (sc * sc);
+        }`;
+
 export const HAZE_PARS = /* glsl */ `
 float hazeAmount(float dist, float camY, float y, float cap) {
   float d = dist * dist / (dist + 160.0);
@@ -67,6 +106,9 @@ float hazeAmount(float dist, float camY, float y, float cap) {
 
 /** one hard light step, its edge about two pixels soft at any distance; TOON_WRAP moves the step round the form (leaves, cloth) */
 export const CEL_RAMP = lk(/* glsl */ `
+  #ifdef TOON_DAB
+    tNdl += TOON_DAB;
+  #endif
   float tE = clamp(fwidth(tNdl) * 1.5, 0.018, 0.1);
   float tBand = smoothstep(TOON_WRAP - tE, TOON_WRAP + tE, tNdl);
   float tLit = tBand * tShadow * (0.8 + 0.2 * smoothstep(0.05, 0.85, tNdl));`, /* glsl */ `

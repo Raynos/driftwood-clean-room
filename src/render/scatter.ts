@@ -6,10 +6,12 @@ import { CEIL, HALF, ISLE_LIST, PADS, PLACES, TRENCH, trailClear } from '../worl
 import { fbm, hash2, rng, smoothstep } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
+import * as VG from './veg';
+import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 
 type LayerKey = 'upper' | 'lower' | 'root';
-type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea';
+type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafLow' | 'blade';
 
 interface TypeDef {
   geos: THREE.BufferGeometry[];
@@ -44,7 +46,12 @@ interface Rule {
   sink?: number;
   /** in the trench massif only (lower) / never */
   trench?: boolean;
+  /** cel look, §6.2: thick and bare patches a few strides across: [patch size in metres, seed] */
+  patch?: [number, number];
 }
+
+/** The cel look gathers plants into drifts (§6.1 trap: clump, do not thin a jittered grid): a rule's `v2` fields replace its own. */
+const v2 = <T extends object>(o: T): T | Record<string, never> => (LOOK_NEW ? o : {});
 
 const idx = (id: string) => ISLE_LIST.findIndex((i) => i.id === id);
 
@@ -63,9 +70,9 @@ const RULES: Rule[] = [
   // ================= Driftwood Isle =================
   { type: 'palm', layer: 'upper', isles: ['driftwood'], density: 4.2, h: [1.6, 11], slope: 0.45, scale: [0.8, 1.3], cluster: [14, -0.3, 1] },
   { type: 'tree0', layer: 'upper', isles: ['driftwood'], density: 1.3, h: [6, 40], slope: 0.5, scale: [0.8, 1.4] },
-  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5] },
-  { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS },
-  { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN },
+  { type: 'bush', layer: 'upper', isles: ['driftwood'], density: 3.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.5], ...v2({ density: 5.5, cluster: [9, 0.02, 41] as [number, number, number] }) },
+  { type: 'bushFlower', layer: 'upper', isles: ['driftwood'], density: 0.6, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 3.4, scale: [0.8, 1.5] as [number, number], cluster: [9, 0.12, 41] as [number, number, number] }) },
+  { type: 'grass', layer: 'upper', isles: ['driftwood'], density: 120, h: [2.9, 60], slope: 0.75, scale: [1.1, 2.3], colors: GREEN, ...v2({ patch: [6.5, 3] as [number, number] }) },
   { type: 'grass', layer: 'upper', isles: ['driftwood', 'atoll', 'twinpalms', 'hermit', 'lastlight'], density: 9, h: [1.9, 3.2], slope: 0.4, scale: [0.9, 1.6], colors: [0xf0e8a0, 0xd8d890], cluster: [9, 0.0, 2] },
   { type: 'flower', layer: 'upper', isles: ['driftwood'], density: 14, h: [3, 40], slope: 0.6, scale: [0.8, 1.4], colors: FLOWERS, cluster: [11, 0.12, 3] },
   { type: 'fern', layer: 'upper', isles: ['driftwood'], density: 2.2, h: [3, 40], slope: 0.7, scale: [0.8, 1.4] },
@@ -76,21 +83,21 @@ const RULES: Rule[] = [
   // ================= small isles =================
   { type: 'palm', layer: 'upper', isles: ['twinpalms', 'hermit', 'lastlight', 'shoals', 'turtle'], density: 0.9, h: [1.5, 9], slope: 0.4, scale: [0.8, 1.2] },
   { type: 'rock', layer: 'upper', isles: SMALL, density: 1.6, h: [0.2, 60], scale: [0.4, 1.8], colors: [0x8a8698, 0x767288, 0xa09aa8], sink: 0.25 },
-  { type: 'grass', layer: 'upper', isles: SMALL, density: 30, h: [2.8, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN },
+  { type: 'grass', layer: 'upper', isles: SMALL, density: 30, h: [2.8, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ patch: [5, 4] as [number, number] }) },
   { type: 'bush', layer: 'upper', isles: SMALL, density: 0.9, h: [3, 60], slope: 0.6, scale: [0.6, 1.2] },
   { type: 'deadTree', layer: 'upper', isles: ['skull', 'teeth', 'stormwatch'], density: 0.6, h: [3, 60], slope: 0.6, scale: [0.7, 1.2] },
   { type: 'flower', layer: 'upper', isles: ['hermit', 'turtle', 'stiltwick'], density: 5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], colors: FLOWERS, cluster: [9, 0.1, 4] },
   // ================= Lighthouse Rock: a wildflower meadow on chalk =================
-  { type: 'grass', layer: 'upper', isles: ['lighthouse'], density: 90, h: [2.8, 60], slope: 0.75, scale: [0.8, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0] },
+  { type: 'grass', layer: 'upper', isles: ['lighthouse'], density: 90, h: [2.8, 60], slope: 0.75, scale: [0.8, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], ...v2({ patch: [6, 5] as [number, number] }) },
   { type: 'flower', layer: 'upper', isles: ['lighthouse'], density: 34, h: [3, 60], slope: 0.7, scale: [0.9, 1.6], colors: FLOWERS },
   { type: 'tree2', layer: 'upper', isles: ['lighthouse'], density: 0.35, h: [5, 30], slope: 0.5, scale: [0.8, 1.2] },
   { type: 'rock', layer: 'upper', isles: ['lighthouse'], density: 1.0, h: [0.3, 60], scale: [0.4, 1.6], colors: [0xf0ece0, 0xdcd6c8], sink: 0.25 },
-  { type: 'bushFlower', layer: 'upper', isles: ['lighthouse'], density: 0.9, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS },
+  { type: 'bushFlower', layer: 'upper', isles: ['lighthouse'], density: 0.9, h: [3, 40], slope: 0.6, scale: [0.7, 1.2], colors: FLOWERS, ...v2({ density: 2.6, cluster: [8, 0.1, 42] as [number, number, number] }) },
   // ================= Port Barnacle =================
   { type: 'palm', layer: 'upper', isles: ['port'], density: 0.7, h: [1.8, 8], slope: 0.3, scale: [0.9, 1.3], cluster: [14, 0.05, 5] },
   { type: 'tree2', layer: 'upper', isles: ['port'], density: 0.6, h: [10, 40], slope: 0.5, scale: [0.9, 1.4] },
   { type: 'bush', layer: 'upper', isles: ['port'], density: 1.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.3] },
-  { type: 'grass', layer: 'upper', isles: ['port'], density: 34, h: [11, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN },
+  { type: 'grass', layer: 'upper', isles: ['port'], density: 34, h: [11, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ patch: [6, 6] as [number, number] }) },
   { type: 'rock', layer: 'upper', isles: ['port'], density: 0.6, h: [0.3, 60], scale: [0.4, 1.5], colors: [0xc8a888, 0xb09880], sink: 0.25 },
   // ================= Mossback: the jungle =================
   { type: 'palm', layer: 'upper', isles: ['mossback'], density: 1.5, h: [1.7, 6], slope: 0.4, scale: [0.9, 1.35] },
@@ -101,14 +108,14 @@ const RULES: Rule[] = [
   { type: 'fern', layer: 'upper', isles: ['mossback'], density: 6, h: [3.2, 90], slope: 0.8, scale: [0.8, 1.5] },
   { type: 'bush', layer: 'upper', isles: ['mossback'], density: 2.6, h: [3.2, 90], slope: 0.7, scale: [0.8, 1.6], colors: JUNGLE },
   { type: 'flower', layer: 'upper', isles: ['mossback'], density: 8, h: [3.2, 60], slope: 0.6, scale: [1.0, 1.8], colors: [0xff4a5a, 0xff8a3a, 0xffffff, 0xffd84a], cluster: [10, 0.05, 6] },
-  { type: 'grass', layer: 'upper', isles: ['mossback'], density: 45, h: [3, 90], slope: 0.75, scale: [0.9, 1.7], colors: JUNGLE },
+  { type: 'grass', layer: 'upper', isles: ['mossback'], density: 45, h: [3, 90], slope: 0.75, scale: [0.9, 1.7], colors: JUNGLE, ...v2({ patch: [6.5, 7] as [number, number] }) },
   { type: 'rock', layer: 'upper', isles: ['mossback'], density: 1.1, h: [0.3, 90], scale: [0.5, 2.2], colors: [0x7f9a70, 0x8a8a7a, 0x6a8a68], sink: 0.25 },
   // ================= Emberpeak =================
   { type: 'palm', layer: 'upper', isles: ['ember'], density: 1.1, h: [1.7, 9], slope: 0.4, scale: [0.9, 1.3] },
   { type: 'tree1', layer: 'upper', isles: ['ember'], density: 1.0, h: [6, 40], slope: 0.7, scale: [0.7, 1.3] },
   { type: 'banana', layer: 'upper', isles: ['ember'], density: 1.0, h: [4, 36], slope: 0.6, scale: [0.7, 1.2] },
   { type: 'fernBig', layer: 'upper', isles: ['ember'], density: 3, h: [4, 42], slope: 0.8, scale: [0.7, 1.3] },
-  { type: 'grass', layer: 'upper', isles: ['ember'], density: 30, h: [3.5, 46], slope: 0.75, scale: [0.9, 1.5], colors: JUNGLE },
+  { type: 'grass', layer: 'upper', isles: ['ember'], density: 30, h: [3.5, 46], slope: 0.75, scale: [0.9, 1.5], colors: JUNGLE, ...v2({ patch: [6, 8] as [number, number] }) },
   { type: 'deadTree', layer: 'upper', isles: ['ember'], density: 0.8, h: [42, 135], slope: 0.9, scale: [0.7, 1.3] },
   { type: 'rock', layer: 'upper', isles: ['ember'], density: 1.6, h: [0.3, 240], scale: [0.5, 2.4], colors: [0x4a3c40, 0x3a3036, 0x6a4a40], sink: 0.25 },
   { type: 'crystal', layer: 'upper', isles: ['ember'], density: 0.5, h: [120, 240], scale: [0.6, 1.6], colors: [0xff7a2a, 0xffa23a] },
@@ -181,10 +188,29 @@ const RULES: Rule[] = [
   { type: 'crystalDown', layer: 'root', density: 0.5, h: [-250, CEIL - 6], scale: [1, 4], colors: [0x5ff0ff, 0x9f8aff] },
 ];
 
+/** The cel look's plants (veg.ts) in place of the faceted ones: same names, same footprints, same colliders. */
+function celTypes(many: <T>(n: number, f: (i: number) => T) => T[]): Record<string, TypeDef> {
+  return {
+    palm: { geos: many(4, (i) => VG.palm(11 + i, 6.5 + i * 0.9, 0.5 + i * 0.35)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 6] },
+    tree0: { geos: many(3, (i) => VG.tree(21 + i, 0)), mat: 'leaf', cast: true, cull: 420, collide: [0.35, 5] },
+    tree1: { geos: many(3, (i) => VG.tree(31 + i, 1)), mat: 'leaf', cast: true, cull: 420, collide: [0.55, 8] },
+    tree2: { geos: many(2, (i) => VG.tree(41 + i, 2)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5] },
+    banana: { geos: many(2, (i) => F.bananaPlant(61 + i)), mat: 'leaf', cast: true, cull: 200 },
+    bush: { geos: many(2, (i) => VG.bush(71 + i)), mat: 'leafLow', cast: true, cull: 220 },
+    // each variant flowers in its own colour, baked in: the rule's tint would dye the leaves
+    bushFlower: { geos: many(3, (i) => VG.bush(81 + i, i)), mat: 'leafLow', cast: true, cull: 220 },
+    fern: { geos: many(2, (i) => VG.fern(91 + i)), mat: 'blade', cast: false, cull: 110 },
+    fernBig: { geos: many(2, (i) => VG.fern(95 + i, true)), mat: 'blade', cast: false, cull: 160 },
+    // a low wide rosette, a tuft, a tall thin tuft
+    grass: { geos: [VG.grassTuft(101, 10, 0.36, 0.7), VG.grassTuft(102, 9, 0.5, 0.42), VG.grassTuft(103, 8, 0.66, 0.3)], mat: 'blade', cast: false, cull: 75 },
+    flower: { geos: many(2, (i) => VG.flower(111 + i)), mat: 'blade', cast: false, cull: 75 },
+  };
+}
+
 function buildTypes(): Record<string, TypeDef> {
   const many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
   const down = (g: THREE.BufferGeometry) => { g.rotateX(Math.PI); return g; };
-  return {
+  const types: Record<string, TypeDef> = {
     palm: { geos: many(4, (i) => F.palm(11 + i, 6.5 + i * 0.9, 0.5 + i * 0.35)), mat: 'sway', cast: true, cull: 420, collide: [0.3, 6] },
     tree0: { geos: many(3, (i) => F.tree(21 + i, 0)), mat: 'sway', cast: true, cull: 420, collide: [0.35, 5] },
     tree1: { geos: many(3, (i) => F.tree(31 + i, 1)), mat: 'sway', cast: true, cull: 420, collide: [0.55, 8] },
@@ -222,6 +248,7 @@ function buildTypes(): Record<string, TypeDef> {
     tubeWorm: { geos: many(2, (i) => F.tubeWorm(341 + i)), mat: 'swaySea', cast: false, cull: 170 },
     glowGrass: { geos: many(3, (i) => F.glowGrass(351 + i)), mat: 'swayGrass', cast: false, cull: 85 },
   };
+  return LOOK_NEW ? Object.assign(types, celTypes(many)) : types;
 }
 
 export interface ScatterCollider { x: number; y: number; z: number; r: number; h: number }
@@ -237,13 +264,15 @@ interface DeepChunk {
 }
 
 /** Positions used by the toon vertex shader, including wind and flattening near the lens. */
-function scatterBounds(geometry: THREE.BufferGeometry, sway: number): THREE.Sphere {
-  if (!sway) return geometry.boundingSphere!;
+function scatterBounds(geometry: THREE.BufferGeometry, sway: number, wind = 0): THREE.Sphere {
+  if (!sway && !wind) return geometry.boundingSphere!;
   geometry.computeBoundingBox();
   const box = geometry.boundingBox!.clone();
   const height = Math.max(0, box.max.y);
-  box.expandByVector(new THREE.Vector3(height * sway, 0, height * sway * 0.6));
-  if (sway >= 0.1) {
+  // the look's wind (look.ts windGlsl) goes with world height squared: allow an instance three times the model's size
+  const reach = height * sway + height * height * wind * 3 * 1.2;
+  box.expandByVector(new THREE.Vector3(reach, 0, wind ? reach : height * sway * 0.6));
+  if (sway >= 0.1 || wind >= 0.1) {
     box.min.y = Math.min(box.min.y, 0);
     box.max.y = Math.max(box.max.y, 0);
   }
@@ -305,12 +334,18 @@ export class Scatter {
 
   constructor(T: Terrain, keepOut: { x: number; z: number; r: number; layer: 'upper' | 'lower' }[] = []) {
     const types = buildTypes();
-    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11 };
+    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafLow: 0, blade: 0 };
+    // §6.4: each plant size its own amount, metres per metre of height squared: a palm's head moves a hand's width, a tuft's tip a finger's
+    const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafLow: 0.03, blade: 0.16 };
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45, screenDoor: true }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
       sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true }), // tree trunks and crowns too
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide }),
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
+      // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
+      leaf: toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }),
+      leafLow: toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide }),
+      blade: toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide }),
     };
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);
@@ -361,6 +396,7 @@ export class Scatter {
             if (g > rule.slope) continue;
           }
           if (rule.cluster && fbm(x / rule.cluster[0], z / rule.cluster[0], 2, rule.cluster[2]) < rule.cluster[1]) continue;
+          if (rule.patch && hash2(Math.floor(x * 9), Math.floor(z * 9), ri + 77) > 0.38 + 0.62 * smoothstep(-0.22, 0.25, fbm(x / rule.patch[0], z / rule.patch[0], 2, rule.patch[1]))) continue;
           if (place) {
             const w = 1 - smoothstep(place.r * 0.75, place.r * 1.12, Math.hypot(x - place.x, z - place.z));
             if (hash2(Math.floor(x * 7), Math.floor(z * 7), ri) > w) continue;
@@ -379,12 +415,13 @@ export class Scatter {
           pos.set(x, y - (rule.sink ?? 0.04) * s, z);
           eul.set(big || rule.layer === 'root' ? 0 : (r() - 0.5) * 0.16, rr * Math.PI * 2, big || rule.layer === 'root' ? 0 : (r() - 0.5) * 0.16);
           quat.setFromEuler(eul);
-          scl.set(s, s * sy, s);
+          // the look's grass is a low carpet: big tufts spread wider, not taller, so a crab is never lost in it
+          scl.set(s, LOOK_NEW && rule.type === 'grass' ? Math.pow(s, 0.7) : s * sy, s);
           const key = `${rule.type}|${variant}|${rule.layer}|${ci}|${cj}`;
           let L = lists.get(key);
           if (!L) lists.set(key, (L = { m: [], c: [], type: rule.type, variant, layer: rule.layer, cx: x0 + CH / 2, cz: z0 + CH / 2 }));
           L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
-          if (rule.colors) col.set(rule.colors[Math.floor(rc * rule.colors.length) % rule.colors.length]); else col.set(0xffffff);
+          if (rule.colors && !(LOOK_NEW && rule.type === 'bushFlower')) col.set(rule.colors[Math.floor(rc * rule.colors.length) % rule.colors.length]); else col.set(0xffffff);
           const j = 0.9 + 0.2 * r();
           L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
           if (td.collide && s * td.collide[0] > 0.18) this.colliders.push({ x, y, z, r: td.collide[0] * s, h: td.collide[1] * s * sy });
@@ -422,7 +459,7 @@ export class Scatter {
       if (cullDeep && L.layer !== 'upper') {
         let local = localBounds.get(im.geometry);
         if (!local) {
-          local = scatterBounds(im.geometry, sway[td.mat]);
+          local = scatterBounds(im.geometry, sway[td.mat], wind[td.mat]);
           localBounds.set(im.geometry, local);
         }
         const instances: THREE.Sphere[] = [];

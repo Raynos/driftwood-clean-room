@@ -171,6 +171,35 @@ Session 2, the cel core and after (the look is anime cel now):
 | 6.7   | shore: scalloped band on    | edge .26-.68 m deep, lace to |
 |       | the bed depth, lace behind, | +.5 m, wash at 0.5-2.6 m;    |
 |       | one wash line; wake in lace | holes from the shared noise  |
+| 6.3   | `veg.ts` crowns: lobes of   | 3-5 big lobes .58-.78 R,     |
+|       | icosphere (detail 1) round  | squash .74, 4-7 small on     |
+|       | a heart; normals lean to    | top; lean .45 big, .3 small; |
+|       | the crown's outward         | three greens up the crown    |
+| 6.3   | fronds (palm, fern): one    | palm 13 fronds, 11-14 pairs; |
+|       | triangle a leaflet, feet    | leaflet .27 L; one normal a  |
+|       | overlapped under the rib    | side, sky .8 + outward .5    |
+| 6.3   | bushes: mound of lobes,     | 4-5 lobes, 9 leaves, blooms  |
+|       | leaves out of it, blooms in | in 4 clumps of 2-4, 5 petals |
+|       | clumps; sown in drifts      | .10-.145 m; `cluster` 9 m    |
+| 6.1   | tufts: 3 kinds, 8-10 bent   | tall .36/.5/.66 m, instance  |
+|       | blades of 3 triangles, sky  | height s^.7; foot 4aa03e,    |
+|       | normals; sown in patches    | tip f4ffa6; `patch` 5-6.5 m  |
+| 6.1   | turf painted in the ground  | strokes 3.6:1, lit +16% and  |
+|       | shader: combed strokes of   | shade -13%, gone by 120 m    |
+|       | lit blade and shade         |                              |
+| 6.4   | `windGlsl()` in look.ts:    | m per m of height squared:   |
+|       | world height squared, one   | leaf .002, bush .03, blade   |
+|       | world direction, gust +     | .16; gust 1.3 and 2.9 rad/s, |
+|       | flutter                     | flutter 7 rad/s x.12         |
+| 6.4   | `uTread[6]`: blades lie at  | to 22% height inside r:      |
+|       | the lens, the hero and foes | hero 1.5 m, foe radius + 1.3 |
+|       | within 26 m (actors.ts)     | m; lens .9 to 3.4 m          |
+| 9.4   | `duck`: a bush or fern on   | corridor .35 + .45 s to .8 + |
+|       | the lens-to-hero line drops | .7 s (s the plant's scale);  |
+|       | whole into its root         | trees keep lane C's door     |
+| 6.5   | leaf materials: wrap, and   | wrap -.25 leaves, -.6        |
+|       | the light step broken into  | blades; dab +-.45 of N.L at  |
+|       | dabs by the shared noise    | .37/m; rim .3 and .2         |
 
 ## Faults named three times (law 2)
 
