@@ -1,0 +1,5 @@
+1	docs/look/v/deep2/after/golden/throne-of-tides-d.jpg
+2	docs/look/v/deep2/after/golden/lanternroot-d.jpg
+3	docs/look/v/deep2/after/golden/glasswater-falls-d.jpg
+4	docs/look/v/deep2/after/golden/dry-deep-ceiling-d.jpg
+5	docs/look/v/deep2/after/golden/bonefields-d.jpg

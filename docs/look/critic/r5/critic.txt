@@ -1,0 +1,36 @@
+A. Five worst faults. Positions are measured from each tile’s top left.
+
+1. Tile 5, x31–48%, y0–66%. Parallel white strips run from the ceiling to the foreground and end in a sharp white crescent on the rock. The light reads as a solid object. Read 1 fails (explained light). Hunt list: yes, light whites out a surface. Severity 3.
+2. Tile 4, x20–90%, y25–95%. Broad white loops stay crisp across the cyan opening, from the near rock lip to the far side. The water ceiling reads as a flat patterned sheet. Read 3 fails (depth). Hunt list: yes, flat sky. Severity 3.
+3. Tile 3, x0–32% and x65–100%, y55–98%. Pale branching lines cover both the near boulders and the shelves behind them. The lines are easier to follow than the ledges themselves. Read 2 fails (form at different scales). Hunt list: yes, surface noise of one scale. Severity 2.
+4. Tile 1, x19–30%, y47–70%. Two tall cyan pillars meet the bright arena floor with almost no darkening at either foot. Their bases look pasted onto the ripple pattern. Read 4 fails (weight). Hunt list: yes, missing ground contact. Severity 2.
+5. Tile 2, x15–36% and x67–86%, y53–81%. The yellow and pink mushroom houses have broad, blank lower shells. At this distance I can see the spots on their caps more clearly than any entrance. Read 2 fails (middle-distance form). Hunt list: yes, a landmark’s intended shape is unclear. Severity 2.
+
+B. Best two
+
+- Tile 3. The gold posts under the dark pavilion roof give the eye a precise destination across the ravine.
+- Tile 2. The ring of mushroom caps leaves a clear sightline into the village square.
+
+C. Weakest two
+
+- Tile 5. Give the main shaft a soft density falloff through its sides and base so the rock stays legible through it.
+- Tile 4. Make the underside ripples narrow and lose contrast toward the far lip so the ceiling recedes.
+tokens used
+10,631
+A. Five worst faults. Positions are measured from each tile’s top left.
+
+1. Tile 5, x31–48%, y0–66%. Parallel white strips run from the ceiling to the foreground and end in a sharp white crescent on the rock. The light reads as a solid object. Read 1 fails (explained light). Hunt list: yes, light whites out a surface. Severity 3.
+2. Tile 4, x20–90%, y25–95%. Broad white loops stay crisp across the cyan opening, from the near rock lip to the far side. The water ceiling reads as a flat patterned sheet. Read 3 fails (depth). Hunt list: yes, flat sky. Severity 3.
+3. Tile 3, x0–32% and x65–100%, y55–98%. Pale branching lines cover both the near boulders and the shelves behind them. The lines are easier to follow than the ledges themselves. Read 2 fails (form at different scales). Hunt list: yes, surface noise of one scale. Severity 2.
+4. Tile 1, x19–30%, y47–70%. Two tall cyan pillars meet the bright arena floor with almost no darkening at either foot. Their bases look pasted onto the ripple pattern. Read 4 fails (weight). Hunt list: yes, missing ground contact. Severity 2.
+5. Tile 2, x15–36% and x67–86%, y53–81%. The yellow and pink mushroom houses have broad, blank lower shells. At this distance I can see the spots on their caps more clearly than any entrance. Read 2 fails (middle-distance form). Hunt list: yes, a landmark’s intended shape is unclear. Severity 2.
+
+B. Best two
+
+- Tile 3. The gold posts under the dark pavilion roof give the eye a precise destination across the ravine.
+- Tile 2. The ring of mushroom caps leaves a clear sightline into the village square.
+
+C. Weakest two
+
+- Tile 5. Give the main shaft a soft density falloff through its sides and base so the rock stays legible through it.
+- Tile 4. Make the underside ripples narrow and lose contrast toward the far lip so the ceiling recedes.
