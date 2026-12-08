@@ -768,6 +768,17 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | fins, tails, moth wings     | moth wing: spot at r .66     |
 | 4c    | lineup view `top` (60 deg   | `--views top`; cin `lift`    |
 | tool  | up, yaw -30); cin `lift`    | .33 for a grounded flyer     |
+| 4c    | `beast.ts` `beast()`: skink | two looks in `BEASTS`; near  |
+| beast | (moss mound, ferns, mushroom, | 7.2k / 9.3k tris; old bones  |
+|       | cream jaw, blue tongue) and | (the hound's head bone is    |
+|       | hound (skull mask, 5 ribs a | .2 higher, on its neck);     |
+|       | side, vertebrae, tall ears) | leg x .32 / .17              |
+| 4c    | `sp` 'dazed': legs spread,  | splay .5 rad, sway .12 at    |
+| beast | body swaying, head hanging  | 2.6 rad/s, head roll .4 at   |
+|       | and rolling; the howl       | 4.4; howl head -1.0 rad;     |
+|       | (`cast`); the charge        | charge head +.4              |
+| 4c    | lineup: `Creature.faceY`;   | the face view looks at that  |
+| tool  | `--rare`                    | height; the rare of each     |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

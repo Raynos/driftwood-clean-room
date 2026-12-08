@@ -1,0 +1,14 @@
+{
+ "mossSkink": {
+  "tris": 4742,
+  "draws": 2,
+  "bones": 11,
+  "verts": 3336
+ },
+ "boneHound": {
+  "tris": 5612,
+  "draws": 2,
+  "bones": 11,
+  "verts": 4118
+ }
+}

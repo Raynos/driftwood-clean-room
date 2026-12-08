@@ -11,6 +11,7 @@ import { crab } from './crab';
 import { blob, jelly } from './jelly';
 import { FISH as SCULPTED_FISH, fish } from './fish';
 import { FLYERS as SCULPTED_FLYERS, flyer } from './flyer';
+import { BEASTS as SCULPTED_BEASTS, beast } from './beast';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -503,7 +504,7 @@ function plant(lookKey: string, rare: boolean): Creature {
 // =====================================================================================
 // beast (quadruped)
 // =====================================================================================
-function beast(lookKey: string, rare: boolean): Creature {
+function beastOld(lookKey: string, rare: boolean): Creature {
   const hound = lookKey === 'hound';
   const P = rare ? { a: 0x5fd8b0, b: 0x2f9a8a, belly: 0xdffff0, g: 0x9affe0 } : hound ? { a: 0xe0dcec, b: 0xb0a8c8, belly: 0x2a2440, g: 0x8a7aff } : { a: 0x5aa84a, b: 0x3a7a3a, belly: 0xe8e0a0, g: 0xffe07a };
   const legH = hound ? 0.55 : 0.28, len = hound ? 1.1 : 1.3;
@@ -576,7 +577,7 @@ export function makeCreature(archetype: string, look: string, rare: boolean): Cr
     case 'fish': return LOOK_NEW && SCULPTED_FISH[look] ? fish(look, rare) : fishOld(look, rare);
     case 'jelly': return LOOK_NEW ? jelly(look, rare) : jellyOld(look, rare);
     case 'plant': return plant(look, rare);
-    case 'beast': return beast(look, rare);
+    case 'beast': return LOOK_NEW && SCULPTED_BEASTS[look] ? beast(look, rare) : beastOld(look, rare);
     default: return null;
   }
 }
