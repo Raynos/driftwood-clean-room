@@ -1,0 +1,131 @@
+// The snag audit (tools/bots/snagwalk.ts): the game's own hero, with the stick held and never a jump,
+// on the real land and every collider the game builds. Steps up to 0.5 m and slopes up to 45 degrees
+// need no jump; the ways the quests send a player must walk end to end; and the count of snags over
+// the whole walkable grid has a ceiling that only goes down (docs/look/snags.md, tools/bots/snags.sh).
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildSnagWorld, fmt, gridAudit, standAt, walkLine, type SnagWorld, type XZ } from '../tools/bots/snagwalk';
+import { buildSites } from '../src/render/sites';
+import { trailAt } from '../src/world/terrain';
+import { TRAILS } from '../src/world/layout';
+import { NPCS } from '../src/sim/quests/content/npcs';
+
+/** Ceilings: lower them when the count drops, never raise them. */
+export const SNAG_CEILING = { upper: 7, lower: 9 } as const;
+const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+
+let w: SnagWorld;
+beforeAll(async () => { w = await buildSnagWorld(); }, 30_000);
+
+describe('the feet', () => {
+  // the flat floor of the Throne of Tides, with a test kerb and a test ramp set on it
+  const Y = -212;
+  it('climb a step up to half a metre without a jump, and not one of 0.65 m', () => {
+    for (const [h, ok] of [[0.2, true], [0.3, true], [0.4, true], [0.5, true], [0.65, false]] as const) {
+      for (const depth of [0.5, 2]) {
+        const box = w.physics.addBox(14, Y + h / 2 - 0.25, 10, depth / 2, h / 2 + 0.25, 3);
+        const r = walkLine(w, `kerb ${h}`, [[10, 10], [14, 10]], { skip: 0, startY: Y + 1, arrive: 0.3, maxSeconds: 4 });
+        w.physics.remove(box);
+        expect(r.arrived && w.player.pos.y > Y + h - 0.05, `a ${h} m kerb ${depth} m deep`).toBe(ok);
+      }
+    }
+  });
+
+  it('walk up a slope of 45 degrees without a jump', () => {
+    for (const deg of [20, 35, 45]) {
+      const a = (deg * Math.PI) / 180, L = 6, x1 = 14 + Math.cos(a) * L, y1 = Y + Math.sin(a) * L;
+      const ramp = w.physics.addMesh(new Float32Array([14, Y + 0.01, 8, x1, y1, 8, x1, y1, 12, 14, Y + 0.01, 12]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+      const r = walkLine(w, `ramp ${deg}`, [[10, 10], [x1 - 0.5, 10]], { skip: 0, startY: Y + 1, arrive: 0.3, maxSeconds: 5 });
+      w.physics.remove(ramp);
+      expect(r.arrived, `a ${deg} degree ramp: ${r.snags.map(fmt).join(' | ')}`).toBe(true);
+    }
+  });
+});
+
+describe('the ways the quests send you', () => {
+  const routes: [string, XZ[]][] = [
+    // mq01: from Nana's fire up the meadow stair to the Sand Scuttlers
+    ['camp to the crab meadow', [[-70, 103], [-71, 96], [-78.5, 82], [-84, 88]]],
+    // mq02: the gull's nest on the lookout
+    ['up the lookout stair to the nest', [[-93, 94], [-93, 81]]],
+    // mq03: from the south beach of Lighthouse Rock up the keeper's path to Keeper Fitch
+    ['beach to Keeper Fitch', [[-125, -90], [-125, -110], [-118, -118.5], [-132.5, -124.5], [-134, -126.5], [-119, -132.5], [-120, -136]]],
+    // Port Barnacle: off the boat, along a pier, up its stair and up the grand stair to the town
+    ['pier to the upper town', [[9, -172], [9, -184], [9, -188.5], [0, -200], [0, -204], [0, -218], [0, -221]]],
+  ];
+  for (const [name, pts] of routes) {
+    it(`${name} walks end to end`, () => {
+      for (const way of [pts, [...pts].reverse()]) {
+        const r = walkLine(w, name, way, { skip: 2 });
+        expect(r.snags.map(fmt), name).toEqual([]);
+        expect(r.arrived, name).toBe(true);
+      }
+    });
+  }
+
+  it('the first waypoint, from the camp, points up the meadow stair and not into the bank', () => {
+    const stair = w.T.trailLine(TRAILS.find((t) => t.id === 'meadow_stair')!);
+    // the straight line from Nana to the crab meadow's mark stays within 3.5 m of the stair
+    const a = [-71, 101], b = [-80, 83];
+    for (let k = 0.25; k <= 0.85; k += 0.05) {
+      const x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k;
+      expect(trailAt(stair, x, z).d, `${x.toFixed(1)},${z.toFixed(1)}`).toBeLessThan(3.5);
+    }
+  });
+
+  it('every trail stays under 36 degrees and meets the land at its ends', () => {
+    for (const t of TRAILS) {
+      const line = w.T.trailLine(t);
+      for (let i = 0; i < line.length - 1; i++) {
+        const [ax, az, ay] = line[i], [bx, bz, by] = line[i + 1];
+        expect((Math.atan2(Math.abs(by - ay), Math.hypot(bx - ax, bz - az)) * 180) / Math.PI, `${t.id} leg ${i}`).toBeLessThan(36);
+      }
+      for (const [x, z, y] of [line[0], line[line.length - 1]]) expect(Math.abs(w.T.upperAt(x, z) - y), `${t.id} end ${x},${z}`).toBeLessThan(0.3);
+    }
+  });
+
+  it('every stair on land starts on the ground and walks from foot to top', () => {
+    for (const s of buildSites(w.T)) {
+      if (s.name === 'fleet' || s.name === 'wreck') continue; // ships' own deck stairs, on decks that lie where they sank
+      for (const f of s.flights) {
+        const dx = f.top.x - f.foot.x, dz = f.top.z - f.foot.z, l = Math.hypot(dx, dz);
+        const out = (d: number): [number, number] => [f.foot.x - (dx / l) * d, f.foot.z - (dz / l) * d];
+        const g = standAt(w, ...out(0.5), f.foot.y + 0.3);
+        expect(f.foot.y - g, `${s.name} stair foot at ${f.foot.x.toFixed(1)},${f.foot.z.toFixed(1)}`).toBeLessThan(0.4);
+        const r = walkLine(w, `${s.name} stair`, [out(2), [f.top.x + (dx / l) * 0.8, f.top.z + (dz / l) * 0.8]], { skip: 0, startY: f.foot.y + 0.5, arrive: 0.4 });
+        expect(r.arrived, `${s.name} stair at ${f.foot.x.toFixed(1)},${f.foot.z.toFixed(1)}: ${r.snags.map(fmt).join(' | ')}`).toBe(true);
+      }
+    }
+  });
+
+  it('every speaker on land can be walked up to from somewhere close', () => {
+    for (const n of NPCS) {
+      const [x, z, kind] = n.at;
+      if (kind !== 'land' && kind !== 'deep') continue;
+      let ok = 0;
+      for (let k = 0; k < 8 && !ok; k++) {
+        const a = (k / 8) * Math.PI * 2, sx = x + Math.cos(a) * 6, sz = z + Math.sin(a) * 6;
+        const g = standAt(w, sx, sz, kind === 'deep' ? -100 : 400);
+        if (kind === 'deep' && g > -80) continue;
+        if (walkLine(w, n.id, [[sx, sz], [x, z]], { skip: 0, startY: g + 1, arrive: 1.4, maxSeconds: 5 }).arrived) ok++;
+      }
+      expect(ok, n.id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the whole walkable grid', () => {
+  it(`snags on the islands stay at or under ${SNAG_CEILING.upper}`, () => {
+    const a = gridAudit(w, { layer: 'upper', step: 4, dirs: 4 });
+    if (ENV.SNAGS) for (const s of a.spots) console.log(`SNAG| ${fmt(s)}`);
+    if (ENV.SNAGS) console.log(`SNAG| upper: ${a.legs} legs, ${a.judged} judged, ${a.spots.length} snags`);
+    expect(a.spots.length, a.spots.map(fmt).join('\n')).toBeLessThanOrEqual(SNAG_CEILING.upper);
+  }, 60_000);
+
+  // the Dry Deep floor is big: 25 s; run with SNAGS=1 (tools/bots/snags.sh)
+  it.skipIf(!ENV.SNAGS)(`snags on the floor of the Dry Deep stay at or under ${SNAG_CEILING.lower}`, () => {
+    const a = gridAudit(w, { layer: 'lower', step: 8, dirs: 4 });
+    for (const s of a.spots) console.log(`SNAG| ${fmt(s)}`);
+    console.log(`SNAG| lower: ${a.legs} legs, ${a.judged} judged, ${a.spots.length} snags`);
+    expect(a.spots.length, a.spots.map(fmt).join('\n')).toBeLessThanOrEqual(SNAG_CEILING.lower);
+  }, 120_000);
+});
