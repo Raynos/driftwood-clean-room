@@ -27,7 +27,7 @@ export class Panels {
   private mapLower = false;
   private sig = '';
   private note: HTMLElement | null = null;
-  settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3 };
+  settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3, lefty: 0 };
   /** Save & Quit to the title (src/front/front.ts sets it) */
   onQuit: (() => void) | null = null;
 
@@ -51,6 +51,7 @@ export class Panels {
     const s = this.settings, g = this.g;
     g.audio?.setVolume(s.master / 5, s.music / 5, s.sfx / 5);
     g.input.sens = 0.55 + s.sens * 0.15;
+    this.hud.lefty = s.lefty === 1;
     const rs = s.quality >= 3 ? 1 : s.quality === 2 ? 0.85 : 0.68;
     if (g.gfx.resScale !== rs) { g.gfx.resScale = rs; g.gfx.resize(); }
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* private mode */ }
@@ -340,6 +341,17 @@ export class Panels {
     leg.textContent = `${this.mapZoom > 1 ? 'Tap to zoom out' : 'Tap to zoom in'} · ${env.isNight ? 'Night' : 'Day'} · tide ${env.lowness > 0.7 ? 'low' : env.lowness < 0.3 ? 'high' : 'turning'}${q?.marker && !here(q.marker.y) ? ` · your quest is ${lower ? 'above' : 'below'} the sea` : ''}`;
   }
 
+  /** Settings: which hand holds the buttons (the left-handed mirror of every layout, src/ui/layout.ts). */
+  private handRow(parent: HTMLElement): void {
+    const s = this.settings;
+    const o = h('opt', '<span>Buttons on the</span><div class="seg"></div>', parent), seg = o.querySelector('.seg') as HTMLElement;
+    (['Left', 'Right'] as const).forEach((name, i) => {
+      const on = (s.lefty === 1) === (i === 0);
+      const b = h('sbtn' + (on ? '' : ' alt'), name, seg);
+      onTap(b, () => { s.lefty = i === 0 ? 1 : 0; this.applySettings(); this.render(); });
+    });
+  }
+
   private renderMenu(): void {
     const g = this.g, s = this.settings;
     const { body } = this.frame('Driftwood Isle', []);
@@ -349,6 +361,7 @@ export class Panels {
       for (let i = 1; i <= max; i++) { const e = h(i <= s[key] ? 'f' : '', '', p, 'i'); onTap(e, () => { s[key] = s[key] === i && i === 1 ? 0 : i; this.applySettings(); this.render(); }); }
     };
     opt('Master volume', 'master'); opt('Music', 'music'); opt('Sound effects', 'sfx'); opt('Look sensitivity', 'sens'); opt('Graphics detail', 'quality', 3);
+    this.handRow(sc);
     const acts = h('acts', '', sc); acts.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:14px 0';
     const b = (label: string, fn: () => void, alt = true) => { const e = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(e, fn); };
     b('Back to the game', () => this.close(), false);

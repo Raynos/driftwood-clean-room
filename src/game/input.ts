@@ -27,6 +27,8 @@ export class Input {
   device: 'touch' | 'mouse' | 'pad' = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
   /** look sensitivity multipliers (settings) */
   sens = 1;
+  /** the left-handed mirror (Settings): the stick lives on the right, the buttons on the left */
+  stickRight = false;
   /** set by the game: first-person aiming scales look speed and enables fine control */
   aiming = false;
   /** when true (a menu is open) gameplay input is swallowed */
@@ -110,7 +112,7 @@ export class Input {
     if (el.closest('[data-ui]')) return; // a menu or panel: let the DOM handle it
     if (this.blocked) return;
     const w = innerWidth, h = innerHeight;
-    const leftZone = e.clientX < w * 0.45 && e.clientY > h * 0.3;
+    const leftZone = (this.stickRight ? e.clientX > w * 0.55 : e.clientX < w * 0.45) && e.clientY > h * 0.3;
     if (leftZone && this.stickId < 0) {
       this.stickId = e.pointerId; this.stickOX = e.clientX; this.stickOY = e.clientY; this.stickX = this.stickY = 0;
       if (this.stickEl) { this.stickEl.style.left = e.clientX + 'px'; this.stickEl.style.top = e.clientY + 'px'; this.stickEl.classList.add('on'); }

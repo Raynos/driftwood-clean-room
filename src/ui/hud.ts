@@ -1,6 +1,7 @@
 // In-play HUD: one DOM tree, three layouts (touch portrait, touch landscape, desktop).
 // Pure presentation: reads the game every frame, listens to the bus for one-shot feedback.
 
+import './theme.css';
 import './hud.css';
 import * as THREE from 'three';
 import type { Game } from '../game/game';
@@ -13,6 +14,7 @@ import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
+import { DESK_BAR, SLOTS, barPick, formFor, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -47,6 +49,14 @@ export class Hud {
   readonly root: HTMLElement;
   private pf: HTMLElement; private lv: HTMLElement; private hpB: HTMLElement; private hpU: HTMLElement; private hpT: HTMLElement; private brBar: HTMLElement; private brB: HTMLElement; private money: HTMLElement;
   private tr: HTMLElement; private trSig = '';
+  private buffs: HTMLElement; private party: HTMLElement; private xpb: HTMLElement;
+  // ---- the slot tables (src/ui/layout.ts)
+  private slotEl: Record<SlotId, HTMLElement>;
+  private form: Form = 'portrait'; private slotSig = ''; private seatSig = '';
+  /** the left-handed mirror (Settings) */
+  lefty = false;
+  /** the stance the thumbs are seated for */
+  stance: Stance = 'explore';
   private mm: HTMLElement; private mmC: HTMLCanvasElement; private mmX: CanvasRenderingContext2D; private pn: HTMLElement; private tide: HTMLElement; private mmT = 0;
   private tg: HTMLElement; private tgN: HTMLElement; private tgB: HTMLElement; private tgU: HTMLElement; private tgE: EnemyState | null = null; private tgLv = -1;
   private boss: HTMLElement; private bossN: HTMLElement; private bossB: HTMLElement; private bossU: HTMLElement;
@@ -97,6 +107,10 @@ export class Hud {
     this.hpB = this.pf.querySelector('.bar b') as HTMLElement; this.hpU = this.pf.querySelector('.bar u') as HTMLElement; this.hpT = this.pf.querySelector('.bar span') as HTMLElement;
     this.brBar = this.pf.querySelector('.breath') as HTMLElement; this.brB = this.brBar.querySelector('b') as HTMLElement;
     this.money = this.pf.querySelector('.money span') as HTMLElement;
+    // ---- buffs, the crew, experience (src/ui/frames.ts)
+    this.buffs = h('h buffs', '', ui);
+    this.party = h('h party', '', ui);
+    this.xpb = h('h xpb', '<b></b><span class="sh"></span>', ui);
     // ---- tracker
     this.tr = h('h tr sh', '', ui); this.tr.dataset.ui = '';
     onTap(this.tr, () => this.onMenu?.('journal'));
@@ -132,7 +146,7 @@ export class Hud {
     g.input.setStick(this.stick, this.stick.firstElementChild as HTMLElement);
     this.pad = h('h pad', '', ui);
     const B = (name: string, btn: string, ic: string, cls = '', key = '', look = false, cd = false, n = false) => {
-      const e = h(`ab b-${name} ${cls}`, `<div class="bi">${icon(ic)}</div>${cd ? '<div class="cd"></div>' : ''}${n ? '<div class="n"></div>' : ''}${key ? `<div class="key">${key}</div>` : ''}`, this.pad);
+      const e = h(`ab b-${name} ${cls}`, `<div class="bi">${icon(ic)}</div>${cd ? '<div class="cd"></div>' : ''}${n ? '<div class="n"></div>' : ''}<div class="key">${key}</div>`, this.pad);
       e.dataset.btn = btn; if (look) e.dataset.look = '';
       this.btn[name] = { el: e, ic: e.querySelector('.bi') as HTMLElement, cd: e.querySelector('.cd'), n: e.querySelector('.n'), key };
       return e;
@@ -150,10 +164,11 @@ export class Hud {
     B('down', 'down', 'ui-down');
     B('barrel', 'barrel', 'ui-barrel-air', '', 'G');
     B('boost', 'sprint', 'ui-sail');
-    const f2 = h('ab fire fire2', `<div class="bi">${icon('ui-fire')}</div>`, ui); f2.dataset.btn = 'fire'; f2.dataset.look = '';
-    f2.style.position = 'absolute'; f2.style.bottom = 'calc(var(--sb) + var(--s) * var(--b))';
+    B('heavy', 'heavy', 'heavy', '', 'V');
+    B('fire2', 'fire', 'ui-fire', 'fire', '', true);
     this.btn.skill.el.insertAdjacentHTML('beforeend', '<div class="pips"></div>');
     this.prompt = h('h prompt hide', '', ui); this.prompt.dataset.btn = 'interact';
+    this.slotEl = { pf: this.pf, buffs: this.buffs, party: this.party, tr: this.tr, mm: this.mm, mb, tg: this.tg, boss: this.boss, lane: this.toasts, loot: this.loot, prompt: this.prompt, xpb: this.xpb, bar: this.pad };
     this.click = h('h click sh hide', 'Click to play', ui);
     this.fade = h('h fade', '', ui);
 
@@ -172,6 +187,55 @@ export class Hud {
     this.root.style.setProperty('--s', s.toFixed(3));
     const m = (touch ? 'touch ' : 'desk ') + (port ? 'port' : 'land');
     if (m !== this.mode) { for (const c of ['touch', 'desk', 'port', 'land']) this.root.classList.toggle(c, m.includes(c)); this.mode = m; }
+    this.form = formFor(w, hh, touch);
+    const sig = this.form + (this.lefty ? ' lefty' : '');
+    if (sig !== this.slotSig) {
+      this.slotSig = sig; this.seatSig = '';
+      this.root.classList.toggle('lefty', this.lefty);
+      this.g.input.stickRight = this.lefty;
+      const table = SLOTS[this.form];
+      for (const [id, el] of Object.entries(this.slotEl) as [SlotId, HTMLElement][]) {
+        const p = mirror(table[id], this.lefty);
+        Object.assign(el.style, slotStyle(p));
+        el.dataset.at = p.at;
+        el.classList.remove(...[...el.classList].filter((c) => c.startsWith('sl-')));
+        if (p.cls) el.classList.add(...p.cls.split(' ').map((c) => 'sl-' + c));
+      }
+      // the bar is the pad on a desk; on a phone the pad spans the bottom edge and seats its buttons
+      if (this.form !== 'desktop') Object.assign(this.pad.style, { left: 'var(--sl)', right: 'var(--sr)', top: 'auto', bottom: 'var(--sb)', translate: 'none', width: '', display: '' });
+    }
+  }
+
+  /** Seat the thumbs for the stance (touch), or fill the action bar (desktop): src/ui/layout.ts. */
+  private seat(avail: Set<BtnId>, promptUp: boolean): void {
+    const sig = this.form + this.stance + [...avail].join() + promptUp;
+    if (sig === this.seatSig) return;
+    this.seatSig = sig;
+    for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off'); }
+    if (this.form === 'desktop') {
+      DESK_BAR.forEach((slot, i) => {
+        const id = barPick(slot, this.stance), b = this.btn[id];
+        if (!b) return;
+        b.el.classList.remove('unseat');
+        b.el.style.order = String(i);
+        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = slot.name;
+        b.el.classList.toggle('off', !avail.has(id));
+        b.el.style.width = b.el.style.height = b.el.style.left = b.el.style.right = b.el.style.bottom = '';
+      });
+      return;
+    }
+    const thumbSide = this.lefty ? 'left' : 'right', farSide = this.lefty ? 'right' : 'left';
+    for (const p of seatsFor(this.form, this.stance, avail, promptUp)) {
+      const b = this.btn[p.id];
+      if (!b) continue;
+      const side = p.far ? farSide : thumbSide, other = p.far ? thumbSide : farSide;
+      b.el.classList.remove('unseat');
+      b.el.style.width = b.el.style.height = `max(44px, calc(var(--s) * ${p.d}px))`;
+      b.el.style.setProperty(side, `calc(var(--s) * ${p.x}px)`);
+      b.el.style.setProperty(other, 'auto');
+      b.el.style.bottom = `calc(var(--s) * ${p.y}px)`;
+      b.el.style.order = '';
+    }
   }
 
   // ---- bus -----------------------------------------------------------------------------
@@ -255,7 +319,7 @@ export class Hud {
     if (!n) return;
     let e: HTMLElement;
     if (n.kind === 'head') {
-      e = h('h banner sh' + (n.gold ? ' lvl' : '') + (n.minor ? ' minor' : ''), `<div class="k">${n.small}</div><div class="t c">${n.text}</div>${n.em && !n.minor ? `<div class="d">${n.em}</div>` : ''}`, this.root);
+      e = h('banner sh' + (n.gold ? ' lvl' : '') + (n.minor ? ' minor' : ''), `<div class="k">${n.small}</div><div class="t c">${n.text}</div>${n.em && !n.minor ? `<div class="d">${n.em}</div>` : ''}`, this.toasts);
     } else if (n.kind === 'tip') {
       e = h('toast tip sh', `<b>${n.small}</b><span class="c">${n.text}</span>`, this.toasts);
     } else {
@@ -499,12 +563,15 @@ export class Hud {
     this.tw.classList.toggle('qz', !twOn);
     this.tTide += dt;
     for (const k of ['tHp', 'tXp', 'tMoney', 'tQuest', 'tPlace', 'fightT'] as const) this[k] += dt;
-    const sig = qsig + '|' + rs.tracker;
+    // a phone upright has room for the chip only; on any phone the target frame takes the chip's place in a fight
+    const trMode = this.form === 'portrait' ? 'line' : rs.tracker;
+    this.tr.classList.toggle('qz-tg', this.form !== 'desktop' && (!!g.combat.activeBoss || !!g.actors.focus));
+    const sig = qsig + '|' + trMode;
     if (sig !== this.trSig) {
       this.trSig = sig;
-      this.trMode = rs.tracker;
+      this.trMode = trMode;
       this.tr.classList.toggle('side', !!q && q.kind !== 'main');
-      if (q && rs.tracker === 'line') {
+      if (q && trMode === 'line') {
         const line = chipLine(q);
         this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '');
       } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : '';
@@ -566,11 +633,22 @@ export class Hud {
     this.btn.potion.el.style.setProperty('--cd', String((P as unknown as { cooldownOf(id: string): number }).cooldownOf(pid)));
     const ric = A.aimMode ? 'ui-holster' : P.ranged ?? 'ui-aim';
     if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
-    this.btn.ranged.el.classList.toggle('hide', !P.ranged);
-    this.btn.swap.el.classList.toggle('hide', P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length < 2);
-    this.btn.whistle.el.classList.toggle('hide', pl.mode === 'sail' || pl.mode === 'ride' || (pl.mode === 'swim' ? !P.has('mantaWhistle') : !P.has('boat')));
-    this.btn.dive.el.classList.toggle('hide', !g.traversal.canBell);
-    this.btn.barrel.el.classList.toggle('hide', P.ranged !== 'flintlock');
+    // ---- the stance and what can be pressed in it: the slot tables seat the rest (src/ui/layout.ts)
+    this.stance = stanceFor({ mode: pl.mode, aim: A.aimMode, fight: fightNow || this.fightT < 1.5 });
+    const st = this.stance, onFoot = st === 'explore' || st === 'fight', av = new Set<BtnId>();
+    if (st === 'aim') av.add('fire').add('fire2');
+    else if (st === 'sail' || st === 'ride') av.add('boost');
+    else av.add('attack');
+    if (st !== 'sail' && st !== 'ride') av.add('dodge').add('jump').add(st === 'swim' ? 'down' : 'skill');
+    if (onFoot) av.add('heavy');
+    if (P.ranged) av.add('ranged');
+    if (st === 'aim' && P.ranged === 'flintlock') av.add('barrel');
+    const hurt = S.hp < S.maxHp;
+    if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || this.form === 'desktop' : st === 'fight') av.add('potion');
+    if (st !== 'sail' && st !== 'ride' && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
+    if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (pl.mode === 'swim' ? P.has('mantaWhistle') : P.has('boat'))) av.add('whistle');
+    if (g.traversal.canBell) av.add('dive');
+    this.seat(av, !!pr && this.form !== 'desktop');
     if (A.aimMode) {
       const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
       if (this.btn.barrel.el.dataset.ic !== bic) { this.btn.barrel.el.dataset.ic = bic; this.btn.barrel.ic.innerHTML = icon(bic); }

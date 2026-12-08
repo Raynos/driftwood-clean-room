@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barPick, formFor, gap, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
+  type BtnId, type SeatId,
+} from '../src/ui/layout';
+
+const ALL = new Set<BtnId>(['attack', 'fire', 'boost', 'dodge', 'jump', 'skill', 'barrel', 'down', 'ranged', 'potion', 'swap', 'whistle', 'dive', 'heavy', 'fire2']);
+const VIEWS = { portrait: [402, 874], landscape: [874, 402] } as const;
+
+describe('the slot tables: one system, three forms', () => {
+  it('a mouse is the desktop; a touch screen is portrait or landscape by its shape', () => {
+    expect(formFor(1440, 900, false)).toBe('desktop');
+    expect(formFor(402, 874, true)).toBe('portrait');
+    expect(formFor(874, 402, true)).toBe('landscape');
+  });
+
+  it('the stance follows the hero: at sea, astride, aiming, swimming, fighting, or exploring', () => {
+    expect(stanceFor({ mode: 'sail', aim: true, fight: true })).toBe('sail');
+    expect(stanceFor({ mode: 'ride', aim: false, fight: false })).toBe('ride');
+    expect(stanceFor({ mode: 'ground', aim: true, fight: true })).toBe('aim');
+    expect(stanceFor({ mode: 'swim', aim: false, fight: true })).toBe('swim');
+    expect(stanceFor({ mode: 'ground', aim: false, fight: true })).toBe('fight');
+    expect(stanceFor({ mode: 'air', aim: false, fight: false })).toBe('explore');
+  });
+
+  for (const form of ['portrait', 'landscape'] as const) {
+    const [w, h] = VIEWS[form], s = touchScale(w, h);
+    describe(form, () => {
+      it(`never more than ${MAX_THUMBS} thumb buttons, with or without the prompt`, () => {
+        for (const st of STANCES) {
+          expect(seatsFor(form, st, ALL).length).toBeLessThanOrEqual(MAX_THUMBS);
+          expect(seatsFor(form, st, ALL, true).length).toBeLessThanOrEqual(MAX_THUMBS - 1);
+        }
+      });
+
+      it('a button keeps one seat in every stance: nothing moves when a fight starts', () => {
+        const seatOf = new Map<BtnId, SeatId>();
+        for (const st of STANCES) for (const p of seatsFor(form, st, ALL)) {
+          const was = seatOf.get(p.id);
+          if (was) expect(`${p.id} in ${st}: ${p.seat}`).toBe(`${p.id} in ${st}: ${was}`);
+          seatOf.set(p.id, p.seat);
+        }
+        // explore and fight seat the same buttons in the same places
+        const at = (st: 'explore' | 'fight') => Object.fromEntries(seatsFor(form, st, ALL).map((p) => [p.id, [p.x, p.y, p.d]]));
+        const ex = at('explore'), fi = at('fight');
+        for (const id of Object.keys(fi)) if (ex[id]) expect(ex[id]).toEqual(fi[id]);
+      });
+
+      it(`every seat is ${MIN_TARGET} px or more and no two cross (8 px apart at least)`, () => {
+        const seats = Object.entries(SEATS[form]) as [SeatId, (typeof SEATS)['portrait']['primary']][];
+        for (const [, a] of seats) expect(a.d * s).toBeGreaterThanOrEqual(MIN_TARGET);
+        const near = seats.filter(([k]) => k !== 'far');
+        for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+          expect(gap(near[i][1], near[j][1]), `${near[i][0]} and ${near[j][0]}`).toBeGreaterThanOrEqual(8);
+        }
+      });
+
+      it('the primary is the biggest seat; in landscape about 18% of the height', () => {
+        const P = SEATS[form].primary;
+        for (const [k, v] of Object.entries(SEATS[form])) if (k !== 'primary') expect(v.d).toBeLessThan(P.d);
+        if (form === 'landscape') expect(Math.abs((P.d * s) / h - PRIMARY_SHARE)).toBeLessThan(0.01);
+      });
+
+      it('no seat crosses the clear middle', () => {
+        for (const [k, v] of Object.entries(SEATS[form])) expect(seatInMiddle(v, k === 'far', w, h, s), k).toBe(false);
+      });
+    });
+  }
+
+  it('the prompt takes the context seat\'s turn first', () => {
+    const with7 = seatsFor('landscape', 'explore', ALL);
+    expect(with7.map((p) => p.seat)).toContain('ctx');
+    expect(seatsFor('landscape', 'explore', ALL, true).map((p) => p.seat)).not.toContain('ctx');
+  });
+
+  it('the context seat takes turns: the bell where it can go down, else the whistle, else the next weapon', () => {
+    const ctx = (avail: BtnId[]) => seatsFor('portrait', 'explore', new Set(avail)).find((p) => p.seat === 'ctx')?.id;
+    expect(ctx(['dive', 'whistle', 'swap'])).toBe('dive');
+    expect(ctx(['whistle', 'swap'])).toBe('whistle');
+    expect(ctx(['swap'])).toBe('swap');
+    expect(ctx([])).toBeUndefined();
+  });
+
+  it('the desktop bar is always whole, in one order, a key on every slot', () => {
+    expect(DESK_BAR.length).toBeGreaterThanOrEqual(8);
+    for (const slot of DESK_BAR) expect(slot.key).toBeTruthy();
+    expect(new Set(DESK_BAR.map((b) => b.key)).size).toBe(DESK_BAR.length);
+    expect(barPick(DESK_BAR[0], 'aim')).toBe('fire');
+    expect(barPick(DESK_BAR[0], 'sail')).toBe('boost');
+    expect(barPick(DESK_BAR[0], 'fight')).toBe('attack');
+  });
+
+  it('every stance names only seats a form has', () => {
+    for (const st of STANCES) for (const k of Object.keys(STANCE_SEATS[st])) expect(SEATS.portrait).toHaveProperty(k);
+  });
+
+  it('the left-handed mirror swaps the sides and keeps the numbers; centres stay', () => {
+    expect(mirror({ at: 'tl', x: 10, y: 4 }, true)).toEqual({ at: 'tr', x: 10, y: 4 });
+    expect(mirror({ at: 'br', x: 3 }, true)).toEqual({ at: 'bl', x: 3 });
+    expect(mirror({ at: 'tc', y: 8 }, true)).toEqual({ at: 'tc', y: 8 });
+    expect(mirror({ at: 'tl', x: 10 }, false)).toEqual({ at: 'tl', x: 10 });
+  });
+
+  it('slot styles hang from the safe-area edges', () => {
+    const st = slotStyle({ at: 'tr', x: 16, y: 206, w: 270 });
+    expect(st.right).toContain('var(--sr)'); expect(st.top).toContain('206px'); expect(st.left).toBe('auto'); expect(st.width).toContain('270px');
+    expect(slotStyle({ at: 'bc', y: 30 }).translate).toBe('-50% 0');
+    expect(slotStyle({ at: 'tl', hide: true }).display).toBe('none');
+  });
+
+  it('every form places every slot, and the top bands of a phone keep out of the middle', () => {
+    for (const f of ['portrait', 'landscape', 'desktop'] as const) for (const k of Object.keys(SLOTS.desktop)) expect(SLOTS[f]).toHaveProperty(k);
+    // portrait: the left column's lane starts above 22% of 874 px
+    expect(SLOTS.portrait.lane.y!).toBeLessThan(874 * 0.22 - 60);
+    // landscape: the lane sits right of the middle (70% of 874 px)
+    const L = SLOTS.landscape.lane;
+    expect(874 - (L.x! + L.w!) * touchScale(874, 402)).toBeGreaterThanOrEqual(874 * 0.7);
+  });
+});

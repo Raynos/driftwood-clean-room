@@ -1,0 +1,38 @@
+/* The interface's look in one place: the type family and every colour the HUD, the panels, the
+   title and the chat dock use. A restyle (an art direction from docs/look/) is an edit here.
+   Nunito (SIL Open Font License 1.1, public/fonts/OFL-nunito.txt): one variable file, weights 200-1000, Latin. */
+
+@font-face {
+  font-family: "Driftwood UI";
+  src: url("/fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font: "Driftwood UI", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* ink and paper */
+  --ink: #141a36;
+  --cream: #fff4d6;
+  --text: #f4f6ff;
+  --text-2: #c8d0f0;
+  --muted: #aab4dc;
+  /* the one accent, and its partners */
+  --gold: #ffc83a;
+  --gold-2: #f0a02a;
+  --sea: #3fd0c9;
+  --red: #ff5a4a;
+  --green: #9aff8a;
+  --xp: #c8b8ff;
+  /* surfaces */
+  --panel: rgba(18, 24, 52, 0.74);
+  --panel-solid: #1a224c;
+  --line: rgba(255, 244, 214, 0.5);
+  --line-2: rgba(255, 244, 214, 0.16);
+  --shade: rgba(10, 14, 36, 0.9);
+  /* bars */
+  --hp: linear-gradient(#ff8a6a, #f0463a 55%, #c4302e);
+  --hp-ally: linear-gradient(#a6f08a, #4cc04a 55%, #2a8a3a);
+  --cast: linear-gradient(#ffd86a, #f08a2a);
+}
