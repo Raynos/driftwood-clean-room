@@ -12,9 +12,13 @@ import { Site, WOOD } from './models/kit';
 import { weaponModel } from './models/weapons';
 import { glowMaterial, toonMaterial } from './toon';
 import { PT, type Vfx } from './vfx';
+import { ContactDiscs } from './contact';
+import { LOOK_NEW } from './look';
 
 const HUMAN_ATK: Record<string, AttackName> = { quick: 'slash1', heavy: 'slam', lunge: 'thrust', ranged: 'shoot', slam: 'slam', spin: 'spin', cast: 'cast', charge: 'thrust', burst: 'cast', special1: 'slash3', special2: 'cast', special3: 'cast' };
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+/** a contact disc thins from 55 m and is gone by 90 m (d2: squared distance to the lens) */
+const discFar = (d2: number) => sat((90 - Math.sqrt(d2)) / 35);
 
 interface EnemyView {
   e: EnemyState;
@@ -209,6 +213,8 @@ export class Actors {
   private time = 0;
   private hazT = 0;
   private v = new THREE.Vector3();
+  /** §2.4: a contact disc under every figure (one draw); none under `?look=old` */
+  private discs: ContactDiscs | null = null;
   /** ids whose props are part of a static site already */
   readonly staticIds = new Set<string>(['board_camp', 'campfire_camp']);
   /** the enemy the hero last hit or is facing (HUD target frame) */
@@ -216,6 +222,7 @@ export class Actors {
 
   constructor(private combat: CombatApi & { hazards: readonly HazardLike[]; shockwaves: readonly RingLike[] }, private quests: QuestApi, private world: World, private vfx: Vfx, bus: Bus) {
     this.group.add(this.bars.mesh);
+    if (LOOK_NEW) { this.discs = new ContactDiscs((x, z, y) => this.world.groundAt(x, z, y)); this.group.add(this.discs.mesh); }
     bus.on('hit', (h) => {
       const v = this.enemies.get(h.targetId);
       if (!v) return;
@@ -298,6 +305,7 @@ export class Actors {
       s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * Math.min(1, dt * 6);
       v.knock.multiplyScalar(Math.max(0, 1 - dt * 9));
       v.root.position.set(e.pos.x + v.knock.x, e.pos.y + v.yOff * e.scale, e.pos.z + v.knock.z);
+      if (this.discs && !v.water) this.discs.add(v, e.pos.x + v.knock.x, e.pos.y, e.pos.z + v.knock.z, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.rotation.y = e.yaw;
       let sc = e.scale * pop;
       if (!e.alive && e.deadT > 0.75) {
@@ -408,6 +416,7 @@ export class Actors {
       const want = hd < 7 && Math.abs(hero.y - p.y) < 3 ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
       v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
       v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw;
+      this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
       v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : 'idle', 0.25);
       v.h.update(dt);
       if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
@@ -465,11 +474,16 @@ export class Actors {
 
   update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
     this.time += dt;
+    if (this.discs) {
+      this.discs.begin();
+      if (!this.world.inWater(hero.x, hero.y + 0.6, hero.z)) this.discs.add(this.discs, hero.x, hero.y, hero.z, 0.34, discFar(hero.distanceToSquared(cam)));
+    }
     this.syncEnemies(dt, cam);
     this.syncProjectiles(dt);
     this.syncHazards(dt);
     this.syncNpcs(dt, hero, cam);
     this.syncItems(dt, cam);
+    this.discs?.end();
   }
 }
 void (0 as unknown as World);

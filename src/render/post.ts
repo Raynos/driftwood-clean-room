@@ -83,8 +83,8 @@ export class Post {
     const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
     void gl;
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, { type, samples, depthBuffer: true, stencilBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
-    // the phone's FXAA pass is paid for with one bloom mip (two draws): the glow is tight anyway (§10.5)
-    for (let i = 0, n = LOOK_NEW && fxaa ? 3 : 4; i < n; i++) {
+    // three mips, not four: the glow is tight (§10.5), and the two draws saved pay for the phone's FXAA pass and the contact discs
+    for (let i = 0, n = LOOK_NEW ? 3 : 4; i < n; i++) {
       this.mips.push(new THREE.WebGLRenderTarget(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)), { type, depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace }));
     }
     const geo = new THREE.BufferGeometry();
