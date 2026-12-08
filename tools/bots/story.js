@@ -166,8 +166,7 @@
   function swimVert(dy, flat) {
     const up = dy > 1, down = dy < -1.5;
     IN.hold('jump', up);
-    if (LAYOUT === 'desktop') { if (down || P.mode === 'swim') IN.tilt(down ? -Math.min(1.2, Math.atan2(-dy, Math.max(flat, 1)) + 0.3) : up ? 0.2 : -0.1); }
-    else IN.hold('down', down);
+    IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', down && P.mode === 'swim'); // desktop: Z dives while swimming
   }
   const SEA = D.world.sea, TER = D.world.terrain;
   /** a point in open water: under the surface, or on the sea with no land under it */
@@ -431,7 +430,11 @@
       R.sm = R.sm || { p: P.pos.clone(), t: 0 };
       R.sm.t += TICK;
       if (R.sm.t > 5) { const moved = P.pos.distanceTo(R.sm.p); R.sm.p.copy(P.pos); R.sm.t = 0; if (moved < 1.5) { say('the Sandpiper is aground; wading out to whistle her off'); R.aground = { x: land1.x, z: land1.z, until: g.time + 25 }; R.sail = ''; IN.stick(0, 0); IN.tap('interact'); useT = 1.5; return; } }
-      steer(land1.x, land1.z, { r: 6 });
+      // follow the lane's own turns (it keeps to water deep enough at low tide), then the landing
+      if (R.spLeg !== leg) { R.spLeg = leg; R.spi = 2; }
+      while (R.spi < path.length - 2 && Math.hypot(P.pos.x - path[R.spi].x, P.pos.z - path[R.spi].z) < 10) R.spi++;
+      const w = R.spi < path.length - 2 ? path[R.spi] : land1;
+      steer(w.x, w.z, { r: 6 });
       return;
     }
     R.sm = null;
@@ -738,13 +741,13 @@
       return false;
     }
     if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return true; }
-    if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; if (LAYOUT === 'desktop') { IN.tilt(-1.3); IN.stick(0, 0.5); } else { IN.stick(0, 0); IN.hold('down', true); } return true; }
+    if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return true; }
     if (!R.dive2 || R.dive2.key !== `${Math.round(t.x)},${Math.round(t.z)}`) { const d = diveSpot(t.x, t.z); R.dive2 = d && { ...d, key: `${Math.round(t.x)},${Math.round(t.z)}` }; say(`dive spot for ${Math.round(t.x)},${Math.round(t.z)}: ${d && [Math.round(d.x), Math.round(d.z)]}`); }
     const d = R.dive2; if (!d) return false;
     const flat = Math.hypot(d.x - P.pos.x, d.z - P.pos.z);
     if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: d.x, y: SEA.level - 0.5, z: d.z }, 6); return true; }
     SR.state = `diving ${Math.round(P.pos.y)}m`;
-    if (LAYOUT === 'desktop') { IN.tilt(-1.25); IN.stick(0, 0.5); IN.hold('jump', false); } else { IN.stick(0, 0); IN.hold('down', true); }
+    IN.stick(0, 0); IN.hold('jump', false); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true);
     return true;
   }
   function diveSpot(x, z) {
@@ -786,13 +789,13 @@
     // down through the floor of the sea: out over open water, then down until the water lets go
     'mq07_below#0': () => {
       if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
-      if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; if (LAYOUT === 'desktop') { IN.tilt(-1.3); IN.stick(0, 0.5); } else { IN.stick(0, 0); IN.hold('down', true); } return; }
+      if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return; }
       if (!R.dive) { const l = npcPos('lumen'); R.dive = diveSpot(l.x, l.z); say(`dive spot ${R.dive && [Math.round(R.dive.x), Math.round(R.dive.z)]}`); }
       const t = R.dive, flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
       if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: t.x, y: SEA.level - 0.5, z: t.z }, 6); return; }
       SR.state = `diving ${Math.round(P.pos.y)}m`;
       IN.stick(0, 0);
-      if (LAYOUT === 'desktop') { IN.tilt(-1.25); IN.stick(0, 0.5); IN.hold('jump', false); } else IN.hold('down', true);
+      IN.stick(0, 0); IN.hold('jump', false); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true);
     },
     // low tide: wait on the Stepping Sands for the sea to drain
     'mq04_wreck#1': () => { const sp = place('sands'); if (d2(sp, P.pos) > 14) return goTo({ x: sp.x, y: 1, z: sp.z }, { r: 6 }); SR.state = 'waiting for the tide'; IN.stick(0, 0); },
@@ -814,7 +817,7 @@
       SR.dieNow = true;
       if (P.mode !== 'swim') { SR.state = 'out to sea (to drown once)'; steer(-50, 123, { r: 1 }); return; }
       SR.state = `under, holding breath ${Math.round(S.breath ?? 0)}`;
-      if (LAYOUT === 'desktop') { IN.tilt(-1.2); IN.stick(0, 0.4); } else { IN.stick(0, 0); IN.hold('down', true); }
+      IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true);
     },
   };
 

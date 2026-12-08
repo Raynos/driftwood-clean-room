@@ -55,6 +55,11 @@ from the run's own save after each browser loss and two driver restarts):
   and 9).
 - desktop: mq01 to mq06 in 23 min wall, same beats by keyboard and mouse;
   mq07's dive drowned once at Halo Atoll, then on.
+- After lane C's fixes (9b897eb): desktop went on through mq08, mq09
+  (Scuttle boarded by input and won first try, 25 s, 8 rolls of 17
+  warnings) and mq10 (Maw: one death, won the second, 32 s), and is in
+  mq11. Trial from a forged save on Emberpeak's landing: vents,
+  Cindermaw, the Ember Heart and the forge all by input in under 2 min.
 - Neither reached the ending card yet. The lab got past mq09 (Scuttle,
   boarded by input: 1 death in 3 tries at skill 0.6, won the third in
   31 s with 219/386 HP) and mq10 (Maw, won first try in 60 s, 23 rolls of
@@ -152,6 +157,16 @@ L src/game/life; V src/render; A src/render/models.
   calls climbable (under 50 degrees in 2 m cells) but the body cannot
   climb; a bone hound stands on the rim. Together with finding 1 the Deep
   floor's collision is rougher than `terrain.lowerAt` says. Owner C.
+
+### 11. The Pearl Warden outlasts a fair player at L18 (F2)
+
+- Step: mq12_palace, trial from a forged save at L17-18 (quest level 18),
+  wearing the anchor, phone, skill 0.6.
+- With the swim-dash dodge on: 0 wins in 2 (lost after 55 s, 25
+  warnings, 13 rolls; after 31 s, 13 warnings, 11 rolls). Before the bot
+  dodged in the water: 0 in 6. The killing blow is "Charge Through".
+  Scuttle (0.6) and Maw went down in 1-3 tries at their levels.
+- Owner F2 (balance), or a stronger weapon on the way to the palace.
 
 ### 10. Browsers go blank about once a minute (tooling, not the game)
 
