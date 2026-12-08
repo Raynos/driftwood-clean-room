@@ -88,9 +88,11 @@ export class Game {
   private mv = { x: 0, z: 0 };
   private prev = new THREE.Vector3(); private cur = new THREE.Vector3(); private rpos = new THREE.Vector3();
   private prevYaw = 0; private turn = 0;
-  private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
+  private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0, air: false };
   private readonly camWarn = new THREE.Vector3();
   private camWarnT = -1;
+  /** when the hero last struck a foe or was struck (vfx clock) */
+  private struckAt = -Infinity;
   private thumbKey = '';
   private doorFoes: { x: number; y: number; z: number; r: number; d: number }[] = [];
   private gazeAt = new THREE.Vector3(); private handAt = new THREE.Vector3(); private rideIn = { roll: 0, pitch: 0, steer: 0 };
@@ -157,6 +159,9 @@ export class Game {
     // a boss showing itself holds the frame for its entrance; a perfect dodge pushes in through the slow
     this.bus.on('boss:intro', (b) => { const e = this.combat.get(b.id); if (e) this.cam.beat(e.pos, e.height, b.secs); });
     this.bus.on('player:perfect', () => this.cam.push(0.14, PERFECT_SLOW.secs + 0.25));
+    // fight framing holds a foe while the hero is at it: a blow either way counts (camera.ts FIGHT_HOLD)
+    this.bus.on('player:damaged', () => { this.struckAt = this.vfx.now; });
+    this.bus.on('hit', () => { this.struckAt = this.vfx.now; });
     this.gfx.scene.add(this.vfx.group);
     this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
     this.hero = new HeroView(this.gfx.scene, this.vfx);
@@ -323,6 +328,7 @@ export class Game {
 
     const ct = this.camTarget;
     ct.pos.copy(this.rpos); ct.eye = 1.6; ct.speed = a.speed; ct.moveYaw = a.moveYaw;
+    ct.air = player.mode === 'air' || player.mode === 'zip' || player.mode === 'grapple';
     ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 1.3 : player.mode === 'ride' ? -0.6 : 0;
     cam.keepUnder = player.mode === 'ride' && !this.traversal.manta.airborne;
     cam.keepAbove = player.mode === 'sail' && this.traversal.bell.phase === 'idle' && this.setPieces.maelstrom.phase === 'idle' && this.rpos.y > -6;
@@ -332,6 +338,7 @@ export class Game {
       let foe: THREE.Vector3 | null = null, bd = 14;
       for (const e of this.combat.enemies) if (e.alive && e.aggro) { const d = e.pos.distanceTo(this.rpos); if (d < bd) { bd = d; foe = e.pos; } }
       cam.fight.foe = foe;
+      cam.fight.since = this.heroAttack ? 0 : this.vfx.now - this.struckAt;
       cam.fight.warn = foe && this.camWarnT > this.vfx.now ? this.camWarn : null;
       // the screen-door cut opens toward the foe in the target frame and any after the hero within 6 m (screenDoor.ts)
       const fs = this.doorFoes; fs.length = 0;

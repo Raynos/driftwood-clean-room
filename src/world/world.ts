@@ -13,6 +13,8 @@ export interface SolidQuery {
   raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number): RayHit | null;
   /** sweep a ball (the camera's boom: a lens that never grazes a trunk or a cliff) */
   sphereCast?(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration?: boolean): RayHit | null;
+  /** whether a ball overlaps anything solid */
+  overlapSphere?(x: number, y: number, z: number, r: number): boolean;
 }
 
 export class GameWorld implements World {

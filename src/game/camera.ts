@@ -32,6 +32,20 @@ export const NEAR_CLEAR = 1.6;
 const UP = new THREE.Vector3(0, 1, 0);
 /** the composed tilt eases at most this fast (rad/s, §9.5b) */
 const TILT_RATE = 2.5;
+/** After the player turns the view, nothing turns it for them for this long (s): the auto-follow behind the
+ *  run, the swing round to a foe and the swing off a wall all wait (Jake: the camera fights my control). */
+export const LOOK_GRACE = 2.5;
+/**
+ * Fight framing holds a foe only while the hero is at it: within `level` m of the hero's height, in plain
+ * sight of the hero, and not while the hero heads more than `away` rad off the bearing to it (unless struck
+ * or striking under `hot` s ago: a knockback or a lunge is not a walk away). Jake: "it's trying to snap to
+ * enemies, but I'm trying to walk away"; "it goes too close to me ... up the little watch tower".
+ */
+export const FIGHT_HOLD = { level: 4, away: (100 * Math.PI) / 180, hot: 0.6 } as const;
+/** in the air the boom passes through anything thinner than this (m) along it (CameraRig.thinAt) */
+const THIN = 1.5;
+/** a mode's boom (gliding, a zip) eases in on a critically damped spring of this rate (1/s): about 0.5 s */
+const BOOM_W = 8;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 export function angDiff(a: number, b: number): number { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
@@ -109,6 +123,8 @@ export interface CamTarget {
   moveYaw: number;
   /** vertical framing nudge (swimming flat, riding) */
   lift: number;
+  /** off the ground: a jump, a fall, a glide, an updraft, a zip or a grapple */
+  air?: boolean;
 }
 
 export class CameraRig {
@@ -159,7 +175,13 @@ export class CameraRig {
   /** a touch screen: a wide screen frames as a phone held sideways, not a desktop */
   touch = false;
   /** set by the game in a fight: the foe to keep in frame and the warning on the ground (null when none) */
-  readonly fight: { foe: THREE.Vector3 | null; warn: THREE.Vector3 | null } = { foe: null, warn: null };
+  readonly fight: { foe: THREE.Vector3 | null; warn: THREE.Vector3 | null; since: number } = { foe: null, warn: null, since: Infinity };
+  /** the foe fight framing holds this frame (null: none, or the hero is not at it; FIGHT_HOLD) */
+  framed: THREE.Vector3 | null = null;
+  /** the last line-of-sight check to the foe: when, where the foe stood, and whether it was clear */
+  private seenT = -1; private seenAt = new THREE.Vector3(); private seen = false;
+  /** the mode boom's rate of change (BOOM_W) */
+  private boomV = 0;
   /** the look pitch the frame is composed with (third person), eased at most TILT_RATE */
   private aim = NaN;
   private fightK = 0;
@@ -209,13 +231,35 @@ export class CameraRig {
     return { beat: ease(this.beatT, this.beatLen, 0.45, 0.6), push: ease(this.pushT, this.pushLen, 0.15, 0.3) };
   }
 
-  snapBehind(yaw: number): void { this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN; }
+  snapBehind(yaw: number): void {
+    this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN;
+    // a new heading: no wall swing is held or under way (one kept across a teleport swung the view round)
+    this.heldY = this.heldP = 0; this.going = false; this.from = null;
+  }
+  /** off the ground last frame (a swing under way at take-off is dropped) */
+  private wasAir = false;
+
+  /** Whether the hero is at `foe` (FIGHT_HOLD): level with it, in sight of it, not walking off from it. */
+  private engaged(foe: THREE.Vector3, tg: CamTarget): boolean {
+    const P = tg.pos;
+    if (Math.abs(foe.y - P.y) > FIGHT_HOLD.level) return false;
+    const bearing = Math.atan2(foe.x - P.x, foe.z - P.z);
+    if (tg.speed > 1.5 && Math.abs(angDiff(tg.moveYaw, bearing)) > FIGHT_HOLD.away && this.fight.since > FIGHT_HOLD.hot) return false;
+    // a clear line from the hero's chest to the foe's (rechecked every 0.15 s or when the foe moves)
+    if (this.t - this.seenT > 0.15 || this.seenAt.distanceToSquared(foe) > 0.25) {
+      this.seenT = this.t; this.seenAt.copy(foe);
+      const ax = P.x, ay = P.y + 1.2, az = P.z, dx = foe.x - ax, dy = foe.y + 0.5 - ay, dz = foe.z - az, L = Math.hypot(dx, dy, dz);
+      this.seen = L < 1 || !this.world.raycast(ax, ay, az, dx / L, dy / L, dz / L, L - 0.6);
+    }
+    return this.seen;
+  }
 
   update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
     const cam = this.camera;
     // a held mouse-look reads as the hand still on the look until it has rested holdLook seconds
     const held = this.holdLook > 0;
-    if (held) lookIdle = lookIdle < this.holdLook ? 0 : lookIdle - this.holdLook + 1.2;
+    if (held) lookIdle = lookIdle < this.holdLook ? 0 : lookIdle - this.holdLook + LOOK_GRACE + 0.1;
+    const air = !!tg.air;
     this.t += dt;
     const aspect = cam.aspect, portrait = smooth((1.25 - aspect) / 0.7);
     const wide = FRAMING[this.touch ? 'landscape' : 'desktop'], tall = FRAMING.portrait;
@@ -224,8 +268,11 @@ export class CameraRig {
     const { beat, push } = this.beats();
     this.beatT = Math.max(0, this.beatT - dt); this.pushT = Math.max(0, this.pushT - dt);
     // a fight: the foe within reach of the frame (in a beat, the boss showing itself)
-    const foe = beat > 0.01 ? this.beatAt : this.fight.foe && this.fight.foe.distanceTo(tg.pos) < 18 ? this.fight.foe : null;
-    this.fightK = damp(this.fightK, foe ? 1 : 0, foe ? 3 : 1.2, dt);
+    const near = this.fight.foe && this.fight.foe.distanceTo(tg.pos) < 18 ? this.fight.foe : null;
+    const foe = beat > 0.01 ? this.beatAt : near && this.engaged(near, tg) ? near : null;
+    this.framed = foe;
+    // let go faster when the hero turns from a foe still there (no slow drift after the walk away)
+    this.fightK = damp(this.fightK, foe ? 1 : 0, foe ? 3 : near ? 3 : 1.2, dt);
     // recoil settles back
     const rp = this.recoilP * Math.min(1, dt * 14), ry = this.recoilY * Math.min(1, dt * 14);
     this.pitch = Math.min(1.25, this.pitch + rp); this.yaw += ry; this.recoilP -= rp; this.recoilY -= ry;
@@ -233,34 +280,41 @@ export class CameraRig {
     const f = smooth(this.fp);
 
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
-    if (this.autoFollow && !this.wantFp && lookIdle > 1.1 && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
+    if (this.autoFollow && !this.wantFp && lookIdle > LOOK_GRACE && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
       const d = angDiff(this.yaw, tg.moveYaw);
-      if (Math.abs(d) < (held ? 0.9 : 2.4)) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
-      this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
+      if (Math.abs(d) < (held ? 0.9 : 2.4)) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - LOOK_GRACE) * 1.2));
+      this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - LOOK_GRACE), dt);
     }
-    // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side
-    if (foe && !this.wantFp && (lookIdle > 0.4 || beat > 0.01)) {
+    // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side;
+    // never in the air, never inside the grace after a look, and never round onto a shorter boom
+    if (foe && !this.wantFp && (beat > 0.01 || (lookIdle > LOOK_GRACE && !air))) {
       const w = beat > 0.01 ? null : this.fight.warn;
       const fx = w ? (foe.x + w.x) / 2 : foe.x, fz = w ? (foe.z + w.z) / 2 : foe.z;
       const d = angDiff(this.yaw, Math.atan2(fx - tg.pos.x, fz - tg.pos.z));
       const half = Math.atan(Math.tan(((54 + portrait * 22) * Math.PI) / 360) * aspect) * FIGHT_BAND.x;
       // a beat swings all the way round (the boss square behind the hero); a fight only far enough
       if (beat > 0.01) this.yaw += d * Math.min(1, dt * 3.2 * beat);
-      else if (Math.abs(d) > half * 0.7 && Math.abs(d) < 2.9) this.yaw += (d - Math.sign(d) * half * 0.5) * Math.min(1, dt * 2.5);
+      else if (Math.abs(d) > half * 0.7 && Math.abs(d) < 2.9) {
+        const step = (d - Math.sign(d) * half * 0.5) * Math.min(1, dt * 2.5);
+        if (this.reachAt(this.yaw + step) >= Math.min(this.reachAt(this.yaw), this.distGoal || Infinity) - 0.05) this.yaw += step;
+      }
     }
 
-    // pivot follows the player with a little lag on y so jumps read
     const pivotH = 1.5 + portrait * 0.4 + tg.lift;
     if (this.first) { this.pivot.set(tg.pos.x, tg.pos.y + pivotH, tg.pos.z); this.first = false; }
     this.pivot.x = tg.pos.x; this.pivot.z = tg.pos.z;
-    this.pivot.y = damp(this.pivot.y, tg.pos.y + pivotH, this.riding ? 3 : 16, dt);
-    if (Math.abs(this.pivot.y - (tg.pos.y + pivotH)) > (this.riding ? 4.5 : 3)) this.pivot.y = tg.pos.y + pivotH;
+    // pivot follows the hero's height with a little lag so jumps read; at the helm and swimming, the swell's
+    // slow follow. A step down a ledge snaps it (3 m); in the air never (a dive or a rise is followed
+    // through, where it jumped 3 m mid-flight), only a teleport does
+    const ty = tg.pos.y + pivotH;
+    this.pivot.y = damp(this.pivot.y, ty, this.riding ? 3 : 16, dt);
+    if (Math.abs(this.pivot.y - ty) > (this.riding ? 4.5 : air ? 25 : 3)) this.pivot.y = ty;
 
     // a near wall filling the frame: swing away toward the open side, and rise if that is not enough;
     // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
     if (this.clearView && f < 0.5 && !this.shot && !this.keepUnder && !this.keepAbove) {
       const fightBoom0 = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
-      this.steerClear(dt, lookIdle, tg, { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect });
+      this.steerClear(dt, lookIdle, air, tg, { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect });
     }
 
     // a hillside or wall close behind: rather than jam the lens into the hero's hair, swing the boom up and look down over them
@@ -274,12 +328,16 @@ export class CameraRig {
     this.forward.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
 
     // third-person boom with collision
-    this.boomK = damp(this.boomK, this.boom, 2.2, dt);
+    {
+      // a mode's boom (a glide, a zip) eases in and out over about half a second, never with a jolt
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) { this.boomV += (BOOM_W * BOOM_W * (this.boom - this.boomK) - 2 * BOOM_W * this.boomV) * h; this.boomK += this.boomV * h; }
+    }
     // the boom: the layout's travel length, out a little more for a fight with the foe some way off
     const fightBoom = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
     const want = boom0 * this.zoom * this.boomK * fightBoom * (1 + Math.max(0, -this.pitch) * 0.25) * (1 + 0.25 * beat) * (1 - this.pushAmt * push);
     this.dir.copy(this.forward).multiplyScalar(-1);
-    const d = Math.max(0.6, Math.min(want, this.boomReach(want)));
+    const d = Math.max(0.6, Math.min(want, this.boomReach(want, this.dir, air)));
     this.distGoal = d;
     this.curDist = d < this.curDist ? damp(this.curDist, d, 30, dt) : damp(this.curDist, d, 4, dt);
     this.dist = this.curDist;
@@ -309,7 +367,7 @@ export class CameraRig {
 
     // the shoulder and the lifts moved the lens off the swept line: sweep pivot to lens once more, so a cliff
     // face or a trunk beside or above that line holds it off too
-    if (f < 0.5) this.settleLens();
+    if (f < 0.5) this.settleLens(air);
 
     // first-person eye
     this.eyeP.set(tg.pos.x + Math.sin(this.yaw) * 0.12, tg.pos.y + tg.eye, tg.pos.z + Math.cos(this.yaw) * 0.12);
@@ -388,19 +446,49 @@ export class CameraRig {
    * it sweeps a BOOM_R ball, so a tree trunk or a cliff face beside the line (not only on it) holds the lens
    * off and nothing fills the near plane (combat strip p1, Mossback); headless, a ray kept 0.45 m short.
    */
-  private boomReach(want: number, D: THREE.Vector3 = this.dir): number {
+  private boomReach(want: number, D: THREE.Vector3 = this.dir, thin = false): number {
     const P = this.pivot;
     const solids = (this.world as { solids?: SolidQuery | null }).solids;
     if (solids?.sphereCast) {
       const h = solids.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, BOOM_R, want + 0.5, false);
+      if (h && thin && this.thinAt(solids, P, D, want, h.dist)) return want;
       return h ? h.dist - 0.05 : want;
     }
     const hit = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, want + 0.5);
     return hit ? hit.dist - 0.45 : want;
   }
 
-  private steerClear(dt: number, lookIdle: number, tg: CamTarget, k: PoseK): void {
-    const limit = lookIdle > 0.6 ? VIEW_NEAR.idle : VIEW_NEAR.steer;
+  /** How far the boom reaches back at this yaw (the current pitch and tilt). */
+  private reachAt(yaw: number): number {
+    const p = Math.max(-1.25, this.pitch - this.tilt), c = Math.cos(p), D = this.tmp2.set(-Math.sin(yaw) * c, -Math.sin(p), -Math.cos(yaw) * c);
+    return this.boomReach(30, D);
+  }
+  private tmp2 = new THREE.Vector3();
+
+  /**
+   * In the air, what the boom swept into is passed for a moment if it is thin (a post, a palm trunk, a
+   * cable: under THIN m through along the boom) and the lens's own spot is clear: a zip past a palm or the
+   * lookout's legs no longer yanks the lens in 6 m and lets it out over a second (the trace in
+   * docs/look/camera/); the screen-door cut shows the hero through it.
+   */
+  private thinAt(solids: SolidQuery, P: THREE.Vector3, D: THREE.Vector3, L: number, hit: number): boolean {
+    if (!solids.overlapSphere) return false;
+    const ex = P.x + D.x * L, ey = P.y + D.y * L, ez = P.z + D.z * L;
+    if (solids.overlapSphere(ex, ey, ez, BOOM_R)) return false;
+    const back = solids.sphereCast!(ex, ey, ez, -D.x, -D.y, -D.z, BOOM_R, L, true);
+    return !!back && L - back.dist - hit < THIN;
+  }
+
+  private steerClear(dt: number, lookIdle: number, air: boolean, tg: CamTarget, k: PoseK): void {
+    // in the air only what is truly in the way moves the lens: the near share at the steering limit, no wall
+    // alongside and no swing back (a glide past a cliff no longer swings the view off and back)
+    if (air) {
+      lookIdle = 0;
+      // a swing under way at take-off stops where it is: a wall beside the run-up is no reason to turn a jump
+      if (!this.wasAir) { this.going = false; this.from = null; }
+    }
+    this.wasAir = air;
+    const limit = lookIdle > LOOK_GRACE ? VIEW_NEAR.idle : VIEW_NEAR.steer;
     this.viewT -= dt; this.lockT -= dt;
     // A hero standing still: look only once the lens has come to rest (the boom's length and tilt at what they
     // head for). A look at a lens still easing out after a swing or a teleport read a frame that depended on
@@ -411,7 +499,7 @@ export class CameraRig {
       this.viewT = 0.2;
       // the frame as it stands (last frame's lens and look); the tries below are predictions, and the next
       // look measures where they landed
-      const idle = lookIdle > 0.6;
+      const idle = lookIdle > LOOK_GRACE;
       const nowS = this.frameShares(this.camera.position, this.lookDir, k.fov, k.aspect, 8, 16);
       const now = this.viewNear = nowS.near;
       const nowS0 = { ...nowS, boom: this.camera.position.distanceTo(this.pivot) / Math.max(0.1, k.boom * (1 + Math.max(0, -this.pitch) * 0.25)) };
@@ -443,7 +531,7 @@ export class CameraRig {
           this.from = { y: this.yaw, p: this.pitch, share: score(nowS0) };
           this.goY = this.yaw + best.dy; this.goP = this.pitch + best.dp; this.going = true;
         } else this.lockT = 1;
-      } else if (!this.going && lookIdle > 0.6 && (Math.abs(this.heldY) > 0.02 || Math.abs(this.heldP) > 0.02)) {
+      } else if (!this.going && lookIdle > LOOK_GRACE && (Math.abs(this.heldY) > 0.02 || Math.abs(this.heldP) > 0.02)) {
         // the wall is behind us: go back to the frame the player had, if that one is clear now
         // (with the boom long there too, by more than a swing asks: a wall that crushed the boom onto the hero's
         // back is not behind us, and going back to it swung the view off and back again every 0.7 s)
@@ -456,9 +544,9 @@ export class CameraRig {
     if (this.going) {
       const dy = angDiff(this.yaw, this.goY), dp = this.goP - this.pitch;
       const sy = Math.sign(dy) * Math.min(Math.abs(dy), 1.6 * dt * (0.35 + Math.min(1, Math.abs(dy) * 2))), sp = Math.sign(dp) * Math.min(Math.abs(dp), 1.0 * dt);
-      this.yaw += sy; this.pitch += sp; this.heldY += sy; this.heldP += sp;
+      this.yaw += sy; this.pitch += sp; this.heldY = angDiff(0, this.heldY + sy); this.heldP += sp;
       // arrived: exactly where it was headed, whatever the frame's length
-      if (Math.abs(dy - sy) < 0.01 && Math.abs(dp - sp) < 0.01) { this.yaw += dy - sy; this.pitch += dp - sp; this.heldY += dy - sy; this.heldP += dp - sp; this.going = false; }
+      if (Math.abs(dy - sy) < 0.01 && Math.abs(dp - sp) < 0.01) { this.yaw += dy - sy; this.pitch += dp - sp; this.heldY = angDiff(0, this.heldY + dy - sy); this.heldP += dp - sp; this.going = false; }
     }
   }
 
@@ -543,14 +631,15 @@ export class CameraRig {
   }
 
   /** Pull the lens in along its line from the pivot to where a BOOM_R ball first touches something solid. */
-  private settleLens(): void { this.settle(this.tpP); }
-  private settle(lens: THREE.Vector3): void {
+  private settleLens(thin = false): void { this.settle(this.tpP, thin); }
+  private settle(lens: THREE.Vector3, thin = false): void {
     const solids = (this.world as { solids?: SolidQuery | null }).solids;
     if (!solids?.sphereCast) return;
     const P = this.pivot, d = this.tmp.copy(lens).sub(P), L = d.length();
     if (L < 0.7) return;
     d.divideScalar(L);
     const h = solids.sphereCast(P.x, P.y, P.z, d.x, d.y, d.z, BOOM_R, L, false);
+    if (h && thin && this.thinAt(solids, P, d, L, h.dist)) return;
     if (h && h.dist - 0.05 < L) lens.copy(P).addScaledVector(d, Math.max(0.6, h.dist - 0.05));
   }
 
