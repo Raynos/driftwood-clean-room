@@ -35,6 +35,8 @@ PAL = {
     'ashlar': 0xe8d6b4, 'ashlar_warm': 0xdfc9a4, 'ashlar_pale': 0xe9e2d2,
     # (lane KF) the Shell Dunes: a scallop's ridges and grooves, mother of pearl inside, a clam's pink, a pearl
     'shell': 0xfff0d8, 'shell_peach': 0xf8c690, 'shell_in': 0xffd2d6, 'shell_w': 0xf8ecf4, 'shell_rose': 0xf0b2c2, 'pearl': 0xfff6ea,
+    # (lane KF) the Crown Stones: the obelisks' stone and their pale arrises, the lit rune
+    'stone_crown': 0x989ba6, 'stone_crown_pale': 0xe2e5ee, 'rune': 0x7ffff0,
     # amber daub (a Glimmerfolk wall) and the lamplight that lies on it round a window or a door
     'daub': 0xf3bf74, 'spill': 0xffc070, 'sail_amber': 0xf2b644, 'root': 0x7a4a2c, 'copper': 0xd98a4a,
     # the Marigold: weathered planking, her faded red paint, her old sail

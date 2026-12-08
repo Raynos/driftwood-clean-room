@@ -418,10 +418,14 @@ export function crownStones(g: G): Site {
     const a = (i / 9) * 6.283, x = Math.sin(a) * R, z = Math.cos(a) * R;
     const gy = Math.max(-32, g(x, z)), hh = 15 + (i % 3) * 2.5, base = gy - 2;
     const M = T(x, base, z, Math.cos(a) * 0.05, -a, Math.sin(i * 2.1) * 0.05);
-    s.b.cyl(1.5, 2.6, hh - base + 1, 6, (p) => mixc(0x6c7488, 0x8a94ac, Math.max(0, Math.min(1, p.y / 14))), M, { jitter: 0.08, wobble: 0.35 });
-    s.b.cone(1.55, 3.2, 6, 0x8a94ac, M.clone().multiply(T(0, hh - base + 1, 0, 0, 0, 0)), { jitter: 0.08, wobble: 0.25 });
-    s.b.box(0.9, 2.2, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 4, -1.72, 0.03, 0, 0)));
-    s.b.box(1.5, 0.14, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 3.4 + (i % 3) * 0.5, -1.72)));
+    // (kit: four dressed faces with pale chipped arrises, a diamond rune cut into the face toward the ring and the
+    // one away from it, moss and a vine where the tide reaches; the piece hangs from the shaft's shoulder)
+    s.piece('crown-obelisk', M.clone().multiply(T(0, hh - base + 1, 0)), () => {
+      s.b.cyl(1.5, 2.6, hh - base + 1, 6, (p) => mixc(0x6c7488, 0x8a94ac, Math.max(0, Math.min(1, p.y / 14))), M, { jitter: 0.08, wobble: 0.35 });
+      s.b.cone(1.55, 3.2, 6, 0x8a94ac, M.clone().multiply(T(0, hh - base + 1, 0, 0, 0, 0)), { jitter: 0.08, wobble: 0.25 });
+      s.b.box(0.9, 2.2, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 4, -1.72, 0.03, 0, 0)));
+      s.b.box(1.5, 0.14, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 3.4 + (i % 3) * 0.5, -1.72)));
+    }, undefined, true);
     s.solidCyl(2.0, hh - base + 3, T(x, base, z), 6);
     const p = V(0, hh - base - 4, -2.2).applyMatrix4(M); s.light(p.x, p.y, p.z, 0x7ffff0, 12, false);
   }

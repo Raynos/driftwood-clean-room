@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import bmesh  # noqa: E402
-from mathutils import Matrix  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 from lib import boat  # noqa: E402
 from lib.kit import M, V, along, barrel, crate, deck_boards, stone_block  # noqa: E402
@@ -1230,6 +1230,154 @@ def lighthouse_lantern(P):
     P.cyl(0.03, 0.01, 1.1, 4, at=(0, 0, 6.95), mat='iron', bevel=0, ends=False)
 
 
+# ---------------------------------------------------------------- the Crown Stones' obelisks
+
+def crown_obelisk(P):
+    """a standing stone of the Crown Stones from its shoulder (the origin, where the code's shaft ends) down 32 m
+    into the sea, and its point above: four dressed faces tapering upward, the arrises between them bevelled
+    pale and chipped, a diamond rune cut into the face toward the ring and the face away from it (a lit
+    diamond groove round a stone boss, a lit slot above and below), and moss, a vine and flowers where the
+    tide reaches (the stones stand 16 to 21 m out of the water, so the growth runs from 24 m down to 9)."""
+    P.ao_dist = 0.5
+    P.floor = False
+    P.grime = None
+    rng = P.rng
+    lod = P.lod
+    DEPTH = 32.0
+
+    def half(z):   # the half width of a face at z (0 at the shoulder, negative down)
+        return 1.28 + 0.9 * (-z / DEPTH)
+    CH = 0.2       # the bevel's width at an arris
+    dirs = [(Vector((0, -1, 0)), Vector((1, 0, 0))), (Vector((1, 0, 0)), Vector((0, 1, 0))),
+            (Vector((0, 1, 0)), Vector((-1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, -1, 0)))]
+    up = Vector((0, 0, 1))
+
+    def pt(f, u, z, d=0.0):   # a point on face f: u across it (-1..1 between the bevels), z down the shaft, d into the stone
+        n, t = dirs[f]
+        w = half(z)
+        return n * (w - d) + t * (u * (w - CH)) + up * z
+
+    def quad(bm, vs, f, lay=None, mat=0):
+        fc = bm.faces.new(vs)
+        fc.normal_update()
+        if fc.normal.dot(dirs[f][0]) < 0:
+            fc.normal_flip()
+        if lay is not None:
+            fc[lay] = mat
+        return fc
+    # where the rune sits: 5 m under the shoulder (the code's rune and its light)
+    ZR, A, B = -5.0, 0.52, 0.92     # the diamond's middle, half width (as u), half height
+    SL = 0.075                      # a slot's half width (as u)
+    bands = [0.0, ZR + B + 1.9, ZR + B + 0.5, ZR + B + 0.22, ZR - B - 0.22, ZR - B - 0.5, ZR - B - 1.9]
+    rest = [-10.0, -13.0, -16.5, -20.0, -24.0, -28.0, -DEPTH] if not lod else [-14.0, -22.0, -DEPTH]
+    stone = bmesh.new()
+    glowm = bmesh.new()
+    for f in range(4):
+        runed = f in (0, 2)
+        zs = (bands if runed else [0.0, -4.0, -8.0]) + rest
+        for i, (z0, z1) in enumerate(zip(zs, zs[1:])):
+            if runed and i in (1, 5):       # a slot above or below the diamond
+                quad(stone, [stone.verts.new(pt(f, u, z)) for (u, z) in ((-1, z0), (-SL, z0), (-SL, z1), (-1, z1))], f)
+                quad(stone, [stone.verts.new(pt(f, u, z)) for (u, z) in ((SL, z0), (1, z0), (1, z1), (SL, z1))], f)
+                quad(glowm, [glowm.verts.new(pt(f, u, z, 0.09)) for (u, z) in ((-SL, z0), (SL, z0), (SL, z1), (-SL, z1))], f)
+                for su in (-1, 1):          # the slot's cheeks
+                    fc = stone.faces.new([stone.verts.new(pt(f, su * SL, z, d)) for (z, d) in ((z0, 0), (z1, 0), (z1, 0.09), (z0, 0.09))])
+                    fc.normal_update()
+                    if fc.normal.dot(dirs[f][1]) * su > 0:
+                        fc.normal_flip()
+            elif runed and i == 3:          # the diamond: four corners of face round it, its walls, its lit floor, a boss
+                top, bot, lft, rgt = (0, ZR + B), (0, ZR - B), (-A, ZR), (A, ZR)
+                for poly in ([top, (0, z0), (1, z0), (1, ZR), rgt], [rgt, (1, ZR), (1, z1), (0, z1), bot],
+                             [bot, (0, z1), (-1, z1), (-1, ZR), lft], [lft, (-1, ZR), (-1, z0), (0, z0), top]):
+                    quad(stone, [stone.verts.new(pt(f, u, z)) for (u, z) in poly], f)
+                ring = [top, rgt, bot, lft]
+                for a, b in zip(ring, ring[1:] + ring[:1]):
+                    fc = stone.faces.new([stone.verts.new(pt(f, u, z, d)) for (u, z, d) in ((a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], 0.12), (a[0], a[1], 0.12))])
+                    fc.normal_update()
+                    mid = pt(f, 0, ZR, 0.06)
+                    if fc.normal.dot(mid - fc.calc_center_median()) < 0:
+                        fc.normal_flip()
+                quad(glowm, [glowm.verts.new(pt(f, u, z, 0.12)) for (u, z) in ring], f)
+                k = 0.52
+                boss = [(u * k, ZR + (z - ZR) * k) for (u, z) in ring]
+                quad(stone, [stone.verts.new(pt(f, u, z, 0.02)) for (u, z) in boss], f)
+                for a, b in zip(boss, boss[1:] + boss[:1]):
+                    fc = stone.faces.new([stone.verts.new(pt(f, u, z, d)) for (u, z, d) in ((a[0], a[1], 0.02), (b[0], b[1], 0.02), (b[0], b[1], 0.12), (a[0], a[1], 0.12))])
+                    fc.normal_update()
+                    mid = pt(f, 0, ZR, 0.06)
+                    if fc.normal.dot(fc.calc_center_median() - mid) < 0:
+                        fc.normal_flip()
+            else:
+                quad(stone, [stone.verts.new(pt(f, u, z)) for (u, z) in ((-1, z0), (1, z0), (1, z1), (-1, z1))], f)
+    P.add_bm(stone, None, 'stone_crown')
+    P.add_bm(glowm, None, 'rune', glow=0.9)
+    # the arrises: a pale bevel down each corner, in lengths, here and there chipped wider
+    arr = bmesh.new()
+    zs = [0.0] + [-(i + 1) * (1.6 if not lod else 5.3) for i in range(int(DEPTH / (1.6 if not lod else 5.3)))]
+    zs[-1] = -DEPTH
+    for f in range(4):
+        g = (f + 1) % 4
+        prev = None
+        for z in zs:
+            chip = 0.0 if lod or rng.random() > 0.3 or z in (0.0, -DEPTH) else rng.uniform(0.05, 0.16)
+            a = arr.verts.new(pt(f, 1.0, z) - dirs[f][1] * chip * 0.0 - dirs[f][0] * chip * 0.5 - dirs[f][1] * chip)
+            b = arr.verts.new(pt(g, -1.0, z) - dirs[g][0] * chip * 0.5 + dirs[g][1] * chip)
+            if prev:
+                fc = arr.faces.new((prev[0], prev[1], b, a))
+                fc.normal_update()
+                if fc.normal.dot(dirs[f][0] + dirs[g][0]) < 0:
+                    fc.normal_flip()
+            prev = (a, b)
+    P.add_bm(arr, None, 'stone_crown_pale')
+    # the point: a low shoulder, then four faces and their pale arrises to the tip
+    cap = bmesh.new()
+    lay = cap.faces.layers.int.new('mat')
+    tip = cap.verts.new((0, 0, 3.3))
+    w0 = half(0.0)
+    for f in range(4):
+        g = (f + 1) % 4
+        n, t = dirs[f]
+        a0, a1 = cap.verts.new(pt(f, -1.0, 0.0)), cap.verts.new(pt(f, 1.0, 0.0))
+        s0, s1 = cap.verts.new(n * (w0 + 0.1) + t * -(w0 - CH + 0.1) + up * 0.28), cap.verts.new(n * (w0 + 0.1) + t * (w0 - CH + 0.1) + up * 0.28)
+        quad(cap, (a0, a1, s1, s0), f, lay, 1)
+        quad(cap, (s0, s1, tip), f, lay, 0)
+        b0 = cap.verts.new(pt(g, -1.0, 0.0))
+        c0 = cap.verts.new(dirs[g][0] * (w0 + 0.1) + dirs[g][1] * -(w0 - CH + 0.1) + up * 0.28)
+        for vs in ((a1, b0, c0, s1), (s1, c0, tip)):
+            fc = cap.faces.new(vs)
+            fc.normal_update()
+            if fc.normal.dot(dirs[f][0] + dirs[g][0]) < 0:
+                fc.normal_flip()
+            fc[lay] = 1
+    P.add_bm(cap, None, ['stone_crown', 'stone_crown_pale'])
+    # growth where the tide reaches: moss lying on the faces, thicker low down; a vine up one arris with leaves and flowers
+    for part, mat in enumerate(('leaf', 'moss')):
+        moss = bmesh.new()
+        for i in range((5 if lod else 14) if part == 0 else (4 if lod else 10)):
+            f = rng.randrange(4)
+            z = -24.0 + 14.0 * rng.random() ** (1.4 if part == 0 else 2.2)
+            u = rng.choice((-1, 1)) * rng.uniform(0.45, 0.92)     # (it grows from the arrises in)
+            r = rng.uniform(0.3, 0.6) * (1.3 if z < -19 else 1.0)
+            n, t = dirs[f]
+            c = pt(f, u, z, -0.035)
+            ring = []
+            k = 5 if lod else 7
+            for j in range(k):
+                a = 2 * PI * j / k
+                rr = r * rng.uniform(0.55, 1.0)
+                ring.append(moss.verts.new(c + t * math.cos(a) * rr * 0.6 + up * math.sin(a) * rr * 1.9))
+            quad(moss, ring, f)
+        P.add_bm(moss, None, mat)
+    if not lod:
+        f = 0
+        pts = [pt(f, 0.95 + 0.25 * math.sin(i * 1.3), -24.0 + i * 1.0, -0.07) + dirs[f][1] * 0.1 for i in range(15)]
+        P.tube(pts, 0.05, mat='leaf_dark', n=4, twist=False)
+        for i, q in enumerate(pts[2:]):
+            P.ico(0.2, at=tuple(q + dirs[f][0] * 0.05 + dirs[f][1] * (0.2 if i % 2 else -0.2)), sub=1, mat='leaf', scale=(1, 0.5, 1.3))
+            if i % 4 == 1:
+                P.ico(0.11, at=tuple(q + dirs[f][0] * 0.14 + up * 0.25), sub=1, mat='flower_a', glow=0.1)
+
+
 # ---------------------------------------------------------------- the Marigold (the wreck on Wrecker's Teeth)
 
 MG_L, MG_B, MG_DECK, MG_QUARTER, MG_FORE = 26.0, 7.6, 2.1, 3.7, 3.1
@@ -1605,6 +1753,7 @@ SET = {
     'marigold-hull': marigold_hull,
     'storm-stage': storm_stage,
     'lighthouse-lantern': lighthouse_lantern,
+    'crown-obelisk': crown_obelisk,
 }
 
 if __name__ == '__main__':
