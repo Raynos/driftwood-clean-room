@@ -81,10 +81,17 @@ export const ROLL_SLOPE = { slope: 0.35, edge: 0.15, minK: 0.3 } as const;
  * nearest open ground found in rings `ring` metres apart out to `reach`: walkable under the feet and
  * round them (normal y at least `flatNy`), room for the body, no lower than `below` under the feet and
  * no more than `climb` over them. Nothing found: back to the last safe spot.
- * Buried: a body standing inside a solid (a save, or a teleport, into what the world has since grown: a rock,
- * a slab) where the stick moves it nowhere; after `buried` seconds of pushing it is set free the same way.
+ * Buried: a body standing (or swimming) inside a solid, no room at the feet nor the chest (a teleport, or a
+ * save from before the world stamp, into what the world has since grown: a rock, a slab); held there
+ * `buried` seconds, stick or no stick, it is set free the same way.
+ * Boxed: a body on foot or swimming, pushed by the stick for `boxed` seconds without going anywhere, with
+ * solid within `boxReach` of the body every way it could turn (a ring of rock, a pillar cage, the inside of
+ * a hollow mesh): set free the same way. A wall on one side is not boxed; the stick can turn away.
+ * The player's own escape is Unstuck in the menu (PlayerController.unstuckNow): the nearest open ground,
+ * or the quest's respawn when pressed again within `again` seconds or when none is in reach.
+ * docs/SAVES.md has the whole list, and the load-time rule that keeps a save off a solid.
  */
-export const UNSTICK = { wait: 0.5, crease: 2, buried: 0.5, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
+export const UNSTICK = { wait: 0.5, crease: 2, buried: 0.5, boxed: 1.5, boxReach: 0.5, again: 20, still: 0.15, foot: 0.2, ring: 0.8, reach: 10, flatNy: 0.8, below: 0.25, climb: 6 } as const;
 const dodgeV = (dist: number, t: number) => (dist / (0.8 * K.dodgeTime)) * (1 - 0.6 * (t / K.dodgeTime) ** 2);
 
 export interface PlayerIntent {
@@ -212,6 +219,12 @@ export class PlayerController implements PlayerApi {
   private stuckT = 0;
   private readonly stuckAt = new Vector3();
   private unstuckT = Infinity;
+  /** UNSTICK buried: seconds inside a solid; boxed: seconds pushed without moving, from where */
+  private buriedT = 0;
+  private boxT = 0;
+  private readonly boxAt = new Vector3();
+  /** seconds since the player last pressed Unstuck */
+  private escapeT = Infinity;
   /** seconds on the ground without a break */
   private footT = 0;
   private airDashUsed = false;
@@ -433,7 +446,7 @@ export class PlayerController implements PlayerApi {
     this.dodgeCd -= dt; this.rootT = Math.max(0, this.rootT - dt); this.plantT = Math.max(0, this.plantT - dt); this.hurtT -= dt; this.graceT -= dt;
     this.dodgeBufT -= dt;
     this.coyoteT -= dt; this.jumpBufT -= dt; this.landT += dt; this.airT += dt;
-    this.unstuckT += dt;
+    this.unstuckT += dt; this.escapeT += dt;
     if (edges && I.jumpPressed) this.jumpBufT = K.jumpBuffer;
     if (edges && I.dodgePressed) this.dodgeBufT = K.dodgeBuffer;
 
@@ -462,6 +475,7 @@ export class PlayerController implements PlayerApi {
     if (du) this.lastDraft = du;
     if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
+    this.trapCheck(dt, I, draft);
     this.safety();
   }
 
@@ -664,11 +678,10 @@ export class PlayerController implements PlayerApi {
     const q = this.pos, at = this.stuckAt;
     // (and one stood in a crease that the stick cannot move on: the end of a V too narrow to turn in)
     const creased = nowGrounded && this.footT >= UNSTICK.foot && r.crease && Math.hypot(mx, mz) > 0.3;
-    // (and one buried in a solid that the stick cannot move at all)
-    const dug = buried && Math.hypot(mx, mz) > 0.3;
-    if ((creased || dug || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
+    // (buried and boxed bodies: trapCheck, after every land or swim tick)
+    if ((creased || ((!nowGrounded || this.footT < UNSTICK.foot) && dy < 0)) && !draft && !this.gliding && !this.glideDiving && this.dodgeT < 0) {
       if (Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.stuckT = 0; }
-      else if ((this.stuckT += dt) >= (dug ? UNSTICK.buried : creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
+      else if ((this.stuckT += dt) >= (creased ? UNSTICK.crease : UNSTICK.wait)) this.unstick();
     } else { this.stuckT = 0; at.copy(q); }
 
     // ---- environment transitions
@@ -1096,6 +1109,85 @@ export class PlayerController implements PlayerApi {
     return this.physics.overlapSphere(p.x, p.y + K.radius + 0.08, p.z, r) && this.physics.overlapSphere(p.x, p.y + 1.4, p.z, r);
   }
 
+  /** Solid within UNSTICK.boxReach of the body every way it could turn, at the knees or the chest (UNSTICK, boxed). */
+  private boxed(): boolean {
+    const p = this.pos, P = this.physics, d = K.radius + UNSTICK.boxReach;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4, sx = Math.sin(a), cz = Math.cos(a);
+      if (!P.raycast(p.x, p.y + 0.5, p.z, sx, 0, cz, d) && !P.raycast(p.x, p.y + 1.2, p.z, sx, 0, cz, d)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * UNSTICK buried and boxed, on foot, in the air and in the water: a body held inside a solid (stick or
+   * not), or pushed and going nowhere with solid every way round it, is set on the nearest open ground.
+   */
+  private trapCheck(dt: number, I: PlayerIntent, draft: boolean): void {
+    const m = this._mode, q = this.pos, at = this.boxAt;
+    if ((m !== 'ground' && m !== 'air' && m !== 'swim') || draft || this.gliding || this.glideDiving || this.dodgeT >= 0) { this.buriedT = this.boxT = 0; at.copy(q); return; }
+    // buried: inside a solid for UNSTICK.buried, sliding about in it or not
+    if (this.buried()) {
+      if ((this.buriedT += dt) >= UNSTICK.buried) { this.buriedT = this.boxT = 0; this.unstick(); at.copy(q); return; }
+    } else this.buriedT = 0;
+    // boxed: pushed, going nowhere, solid every way round
+    const pushed = Math.hypot(I.moveX, I.moveZ) > 0.3 && this.rootT <= 0 && this.plantT <= 0;
+    if (!pushed || Math.abs(q.y - at.y) > UNSTICK.still || Math.hypot(q.x - at.x, q.z - at.z) > 2 * UNSTICK.still) { at.copy(q); this.boxT = 0; return; }
+    if ((this.boxT += dt) >= UNSTICK.boxed && this.boxed()) { this.boxT = 0; this.unstick(); at.copy(q); }
+  }
+
+  /** Room for the body standing at (x, g, z), g the ground: walkable under the feet and round them, nothing solid in the body. */
+  isOpenAt(x: number, z: number, g: number, flat: number = UNSTICK.flatNy): boolean {
+    const P = this.physics;
+    const h = P.raycast(x, g + 0.5, z, 0, -1, 0, 1);
+    if (!h || h.ny < flat || Math.abs(h.y - g) > 0.1) return false;
+    for (let i = 0; i < 4; i++) {
+      const ox = x + K.radius * Math.sin(i * Math.PI / 2), oz = z + K.radius * Math.cos(i * Math.PI / 2);
+      const e = P.raycast(ox, g + 0.6, oz, 0, -1, 0, 1.2);
+      if (!e || e.ny < flat) return false;
+    }
+    return !P.overlapSphere(x, g + K.radius + 0.08, z, K.radius - 0.02) && !P.overlapSphere(x, g + 1.4, z, K.radius - 0.02);
+  }
+
+  /**
+   * Where a body put down at (x, y, z) can stand (a loaded save, a save about to be written, Unstuck): that
+   * spot itself when it is open ground on dry land, else the nearest open ground in reach (UNSTICK rings,
+   * reach doubled), else null. Returns feet coordinates in a scratch vector: copy it.
+   */
+  findOpenGround(x: number, y: number, z: number): Vector3 | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+    const lim = EXTENT - 4;
+    if (Math.abs(x) > lim || Math.abs(z) > lim) return null;
+    const dry = (gx: number, gy: number, gz: number) => !this.world.inWater(gx, gy + 0.3, gz);
+    const g = this.physics.groundAt(x, z, y + 0.6);
+    if (g !== null && g > y - 1.5 && g < y + 0.65 && this.isOpenAt(x, z, g) && dry(x, g, z)) return _u.set(x, g + 0.05, z);
+    _v2.set(x, y, z);
+    for (const k of [1, 2]) {
+      const o = this.openGround(k, _v2);
+      if (o && dry(o.x, o.y, o.z)) return o;
+    }
+    return null;
+  }
+
+  /**
+   * The menu's Unstuck: off any mount, onto the nearest open ground; pressed again within UNSTICK.again
+   * seconds (that ground was no better), or with no open ground in reach, to `fallback` (the quest's respawn).
+   */
+  unstuckNow(fallback: { x: number; y: number; z: number; yaw: number }): 'near' | 'respawn' {
+    const again = this.escapeT < UNSTICK.again;
+    this.escapeT = 0;
+    if (this.mountRef) this.dismount();
+    const near = again || !this._alive ? null : this.findOpenGround(this.pos.x, this.pos.y, this.pos.z);
+    if (near && near.distanceTo(this.pos) > 0.3) {
+      const n = near.clone();
+      this.teleport(n.x, n.y, n.z, this.yaw);
+      this.event('fallReset', 3);
+      return 'near';
+    }
+    this.respawn(fallback.x, fallback.y, fallback.z, fallback.yaw);
+    return 'respawn';
+  }
+
   /** Set a wedged body on the nearest open ground (UNSTICK). */
   private unstick(): void {
     const p = this.pos, U = UNSTICK;
@@ -1112,19 +1204,10 @@ export class PlayerController implements PlayerApi {
     this.unstuckT = 0;
   }
 
-  /** The nearest open ground round the feet for UNSTICK, with its reach and climb scaled by `k`. */
-  private openGround(k: number): Vector3 | null {
-    const p = this.pos, P = this.physics, U = UNSTICK, flat = U.flatNy - 0.1 * (k - 1);
-    const open = (x: number, z: number, g: number): boolean => {
-      const h = P.raycast(x, g + 0.5, z, 0, -1, 0, 1);
-      if (!h || h.ny < flat || Math.abs(h.y - g) > 0.1) return false;
-      for (let i = 0; i < 4; i++) {
-        const ox = x + K.radius * Math.sin(i * Math.PI / 2), oz = z + K.radius * Math.cos(i * Math.PI / 2);
-        const e = P.raycast(ox, g + 0.6, oz, 0, -1, 0, 1.2);
-        if (!e || e.ny < flat) return false;
-      }
-      return !P.overlapSphere(x, g + K.radius + 0.08, z, K.radius - 0.02) && !P.overlapSphere(x, g + 1.4, z, K.radius - 0.02);
-    };
+  /** The nearest open ground round the feet (or round `from`) for UNSTICK, with its reach and climb scaled by `k`. */
+  private openGround(k: number, from: Vector3 = this.pos): Vector3 | null {
+    const p = from, P = this.physics, U = UNSTICK, flat = U.flatNy - 0.1 * (k - 1);
+    const open = (x: number, z: number, g: number): boolean => this.isOpenAt(x, z, g, flat);
     for (let r = U.ring; r <= U.reach * k; r += U.ring) {
       const steps = Math.max(8, Math.round((2 * Math.PI * r) / U.ring));
       let best = Infinity;

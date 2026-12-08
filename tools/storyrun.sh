@@ -92,13 +92,13 @@ open_game() { # $1 = fresh | continue
   if [ "$1" = fresh ]; then abv "localStorage.clear(); sessionStorage.clear(); setTimeout(()=>location.reload(),30); 'cleared'" >/dev/null; sleep 2; fi
   # a lost browser takes recent storage with it: put back the run's own last save, copied out as it played
   if [ "$1" = continue ] && [ -s "$SAVE" ]; then
-    abv "localStorage.setItem('driftwood-save-v1', $(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' "$SAVE")); setTimeout(()=>location.reload(),30); 'restored'" >/dev/null; sleep 2
+    abv "localStorage.setItem('driftwood-save-v2', $(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' "$SAVE")); setTimeout(()=>location.reload(),30); 'restored'" >/dev/null; sleep 2
   fi
   local n=0
   until [ "$(abv "document.querySelector('.play')&&document.querySelector('.play').offsetParent?1:0")" = "1" ] || [ $n -gt 120 ]; do sleep 1; n=$((n + 1)); done
   [ $n -gt 120 ] && { say "FAIL: the title never showed its play button"; return 1; }
   # continuing: the title must hold the run's own save, or its button starts a new game
-  local have; have=$(abv "(localStorage.getItem('driftwood-save-v1')||'').length" | tr -dc '0-9')
+  local have; have=$(abv "(localStorage.getItem('driftwood-save-v2')||'').length" | tr -dc '0-9')
   if [ "$1" = continue ] && [ -s "$SAVE" ] && [ "${have:-0}" -lt 100 ]; then
     say "FAIL: the run's save did not reach the page; not starting a new game"; return 1
   fi
@@ -134,7 +134,7 @@ while :; do
   if [ -n "$REQ0" ]; then shot "$REQ0"; abv "__sr.shotReq=null; 1" >/dev/null; fi
   # copy the game's own autosave and the player's tally out of the browser every ~15 s
   if [ $((NOW - SAVED)) -ge 15 ] && [ "$ST" != '"none"' ] && [ -n "$ST" ]; then
-    SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,wedges:__sr.R.wedges,badWhistle:__sr.R.badWhistle})])")
+    SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v2'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,wedges:__sr.R.wedges,badWhistle:__sr.R.badWhistle})])")
     printf '%s' "$SV" | python3 -c 'import json,sys
 v=json.loads(json.loads(sys.stdin.read()))
 # never step back: a save with fewer main quests done (a fresh game after a failed restore) is not kept

@@ -171,6 +171,7 @@ export class Game {
     this.player.emitSfx = false;
     this.actions = new Actions(this);
 
+    // Systems takes the world stamp here (world-stamp.ts): every static solid is placed (Game.create), the save not yet applied
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
     const deps = { world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests, systems: this.systems };

@@ -19,9 +19,29 @@ import type { GameWorld } from '../world/world';
 import { Boat, type BoatInput } from './boat';
 import type { Physics } from './physics';
 import type { PlayerController } from './player';
+import { G_CHAR } from './physics';
+import { worldStamp, type StampCollider } from './world-stamp';
 
-export const SAVE_KEY = 'driftwood-save-v1';
-export const SAVE_VERSION = 1;
+/** the hero's and the crabs' controller colliders have no body (they are moved by hand): not the world */
+export const notWorld = (c: StampCollider): boolean => ((c.collisionGroups() >>> 16) & G_CHAR) !== 0;
+
+// The save (docs/SAVES.md). v2 carries the world stamp: a position saved in another world (a remaster
+// grew a rock where the hero stood: Jake's iPhone, 2026-12-08) is never trusted.
+export const SAVE_KEY = 'driftwood-save-v2';
+/** the save's schema: bump it when the blob's shape or meaning changes, and migrate or drop the old one in load() */
+export const SAVE_VERSION = 2;
+/**
+ * Keys the builds before the world stamp wrote: their positions came from worlds that may no longer
+ * exist and their progress went with them, so every one is forgotten on boot, once and for all.
+ * Preferences (settings, tips seen, the skip-run best) are kept.
+ */
+export const LEGACY_KEYS = ['driftwood-save-v1', 'driftwood-fog-v1', 'driftwood-front-v1'] as const;
+
+/** Forget every save from before the world stamp (LEGACY_KEYS). Safe to call any number of times. */
+export function forgetOldSaves(storage: SaveStorage | null): void {
+  if (!storage) return;
+  for (const k of LEGACY_KEYS) { try { storage.removeItem(k); } catch { /* storage blocked */ } }
+}
 
 export const SYSTEMS_TUNING = {
   /** a place stays current until you are this far past its radius (border hysteresis) */
@@ -80,6 +100,8 @@ export interface SystemsDeps {
   quests: QuestApi;
   /** defaults to globalThis.localStorage when available; null disables saving */
   storage?: SaveStorage | null;
+  /** the world stamp (world-stamp.ts), taken once the world's solids are all placed; computed here when left out */
+  stamp?: string;
 }
 
 export type PromptKind = 'talk' | 'use' | 'board' | 'disembark';
@@ -87,11 +109,14 @@ export interface Prompt { kind: PromptKind; id: string; verb: string; label: str
 
 interface SaveBlob {
   v: number;
+  /** the world stamp this save's positions belong to */
+  world: string;
   savedAt: number;
   progress: unknown;
   quests: unknown;
   player: { x: number; y: number; z: number; yaw: number };
   env: { time: number; dayPhase: number; tidePhase: number };
+  /** where the Sandpiper floats; `mounted` is written for the record but never restored (the hero loads on foot) */
   boat: { x: number; z: number; yaw: number; mounted: boolean } | null;
   milestones: { tideLow: boolean };
 }
@@ -156,6 +181,10 @@ export class Systems {
   private bossLossT = -99;
   private fellToBoss = false;
   private readonly storage: SaveStorage | null;
+  /** the world stamp of the world just built (SAVE_KEY's positions are trusted only under the same one) */
+  readonly stamp: string;
+  /** how the last load() placed the hero: the saved spot, open ground near it, or the quest's respawn */
+  loadedAt: 'saved' | 'near' | 'respawn' | null = null;
   private readonly offs: (() => void)[] = [];
 
   private sailing_ = false;
@@ -198,6 +227,8 @@ export class Systems {
     this.combat = deps.combat;
     this.quests = deps.quests;
     this.storage = deps.storage === undefined ? defaultStorage() : deps.storage;
+    forgetOldSaves(this.storage);
+    this.stamp = deps.stamp ?? worldStamp(deps.physics.world, { skip: notWorld });
     this.breath = this.breathMax;
     const bus = this.bus;
     this.offs.push(
@@ -552,6 +583,20 @@ export class Systems {
     return this.sailing_;
   }
 
+  /**
+   * The menu's Unstuck (docs/SAVES.md): off the boat if aboard, then the nearest open ground; pressed again
+   * soon after, or with none in reach, the quest's respawn. Null while dead (the respawn is coming anyway).
+   */
+  unstuck(): 'near' | 'respawn' | null {
+    if (this.dead || !this.player.alive) return null;
+    if (this.sailing_) {
+      this.sailing_ = false;
+      this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false;
+      this.pivoting = false; this.stuckT = 0;
+    }
+    return this.player.unstuckNow(this.quests.respawnPoint());
+  }
+
   private disembark(): boolean {
     const b = this.boat, P = this.player;
     if (!b || P.mounted !== b) return false;
@@ -662,12 +707,18 @@ export class Systems {
       const P = this.player, env = this.world.env, b = this.boat;
       const sp = this.quests.respawnPoint();
       let x = sp.x, y = sp.y, z = sp.z, yaw = sp.yaw;
+      // only ever open ground: the spot itself, else the last safe one, else the respawn
+      const open = (q: { x: number; y: number; z: number }) => {
+        const o = P.findOpenGround(q.x, q.y, q.z);
+        return o !== null && Math.hypot(o.x - q.x, o.z - q.z) < 0.05 && Math.abs(o.y - q.y) < 0.7;
+      };
       if (!this.dead && P.alive) {
-        if (P.mode === 'ground' && !P.platform) { x = P.pos.x; y = P.pos.y; z = P.pos.z; yaw = P.yaw; }
-        else if (P.lastSafe.lengthSq() > 0) { x = P.lastSafe.x; y = P.lastSafe.y; z = P.lastSafe.z; yaw = P.yaw; }
+        if (P.mode === 'ground' && !P.platform && open(P.pos)) { x = P.pos.x; y = P.pos.y; z = P.pos.z; yaw = P.yaw; }
+        else if (P.lastSafe.lengthSq() > 0 && open(P.lastSafe)) { x = P.lastSafe.x; y = P.lastSafe.y; z = P.lastSafe.z; yaw = P.yaw; }
       }
       const blob: SaveBlob = {
         v: SAVE_VERSION,
+        world: this.stamp,
         savedAt: Date.now(),
         progress: this.progress.serialize(),
         quests: this.quests.serialize(),
@@ -681,16 +732,24 @@ export class Systems {
     } catch { return false; }
   }
 
-  /** Restore the saved game. False when there is no usable save (missing, corrupt, wrong version). */
+  /**
+   * Restore the saved game. False when there is no usable save (missing, corrupt, another schema: those
+   * are dropped). The progress always loads; the saved spot only when the save's world stamp is this
+   * world's and the spot is open ground (else the nearest open ground, else the quest's respawn). The
+   * boat goes back to its spot only in the same world, and the hero always loads on foot.
+   */
   load(): boolean {
+    this.loadedAt = null;
     if (!this.storage) return false;
     let d: Partial<SaveBlob>;
     try {
       const raw = this.storage.getItem(SAVE_KEY);
       if (!raw) return false;
       d = JSON.parse(raw) as Partial<SaveBlob>;
-    } catch { return false; }
-    if (!d || typeof d !== 'object' || d.v !== SAVE_VERSION || !d.progress || typeof d.progress !== 'object' || !d.quests || typeof d.quests !== 'object') return false;
+    } catch { this.reset(); return false; }
+    // no migrations yet: any other schema is dropped whole, never half-loaded
+    if (!d || typeof d !== 'object' || d.v !== SAVE_VERSION || !d.progress || typeof d.progress !== 'object' || !d.quests || typeof d.quests !== 'object') { this.reset(); return false; }
+    const sameWorld = d.world === this.stamp;
     try {
       this.progress.deserialize(d.progress);
       this.quests.deserialize(d.quests);
@@ -704,14 +763,18 @@ export class Systems {
       if (this.boat && !(this.progress.has('boat') || this.quests.flag('boat_ready'))) this.boat = null;
       this.ensureBoat();
       const bs = d.boat, b = this.boat as Boat | null;
-      if (b && bs && fin(bs.x) && fin(bs.z) && fin(bs.yaw) && Math.abs(bs.x) < HALF && Math.abs(bs.z) < HALF) b.place(bs.x, bs.z, bs.yaw);
+      if (sameWorld && b && bs && fin(bs.x) && fin(bs.z) && fin(bs.yaw) && Math.abs(bs.x) < HALF && Math.abs(bs.z) < HALF) b.place(bs.x, bs.z, bs.yaw);
       const P = this.player, sp = this.quests.respawnPoint(), pp = d.player;
-      const ok = pp && fin(pp.x) && fin(pp.y) && fin(pp.z) && Math.abs(pp.x) < HALF + 30 && Math.abs(pp.z) < HALF + 30 && Math.abs(pp.y) < HALF;
-      const x = ok ? pp.x : sp.x, y = ok ? pp.y : sp.y, z = ok ? pp.z : sp.z, yaw = ok && fin(pp.yaw) ? pp.yaw : sp.yaw;
+      const ok = sameWorld && pp && fin(pp.x) && fin(pp.y) && fin(pp.z) && Math.abs(pp.x) < HALF + 30 && Math.abs(pp.z) < HALF + 30 && Math.abs(pp.y) < HALF;
+      if (P.mounted) P.dismount();
+      // the saved spot, checked: open ground there, else the nearest, else the quest's respawn
+      const at = ok ? P.findOpenGround(pp.x, pp.y, pp.z) : null;
+      const near = at !== null && ok && Math.hypot(at.x - pp.x, at.z - pp.z) > 0.05;
+      const x = at ? at.x : sp.x, y = at ? at.y : sp.y, z = at ? at.z : sp.z, yaw = at && ok && fin(pp.yaw) ? pp.yaw : sp.yaw;
+      this.loadedAt = at ? (near ? 'near' : 'saved') : 'respawn';
       if (P.alive) P.teleport(x, y, z, yaw);
       else { const frac = this.progress.sheet.hp / this.progress.sheet.maxHp; P.respawn(x, y, z, yaw); this.progress.sheet.hp = this.progress.sheet.maxHp * (frac > 0 ? frac : 1); }
-      if (b && bs?.mounted) P.mount(b);
-      this.sailing_ = !!b && P.mounted === b;
+      this.sailing_ = false;
       // fresh trackers: the place re-announces itself, breath is full, nobody is dead
       this.dead = false; this.deathT = 0; this.diedSailing = false;
       this.place = null; this.layerInit = false; this.layerHoldT = 0; this.placeTick = 0;

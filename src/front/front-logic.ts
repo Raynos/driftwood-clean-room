@@ -188,7 +188,7 @@ export function isFresh(level: number, firstQuestStep: number, firstQuestState: 
 
 // ------------------------------------------------------------------ playtime, kept beside the save
 
-export const FRONT_KEY = 'driftwood-front-v1';
+export const FRONT_KEY = 'driftwood-front-v2'; // v1 went with the saves before the world stamp (systems.ts LEGACY_KEYS)
 
 export interface FrontStore { play: number }
 

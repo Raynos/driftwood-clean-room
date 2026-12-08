@@ -11,6 +11,7 @@ import { showTitle, titleCamera, type TitleScreen } from '../ui/title';
 import { playIntro } from '../ui/intro';
 import { MAIN_QUESTS } from '../sim/quests/content/main';
 import { CEIL } from '../world/layout';
+import { SAVE_KEY } from '../game/systems';
 import { bootDone } from './boot';
 import { TIPS_KEY } from '../ui/tips';
 import { FOG_KEY } from '../ui/mapLogic';
@@ -148,7 +149,7 @@ export class Front {
   }
 
   private savedAt(): number | null {
-    try { const raw = localStorage.getItem('driftwood-save-v1'); const t = raw ? (JSON.parse(raw) as { savedAt?: number }).savedAt : null; return typeof t === 'number' ? t : null; } catch { return null; }
+    try { const raw = localStorage.getItem(SAVE_KEY); const t = raw ? (JSON.parse(raw) as { savedAt?: number }).savedAt : null; return typeof t === 'number' ? t : null; } catch { return null; }
   }
 
   private openTitle(cont: boolean): void {

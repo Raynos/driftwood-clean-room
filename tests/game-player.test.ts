@@ -554,7 +554,9 @@ describe('wedged (UNSTICK)', () => {
   // A save (or a teleport) inside what the world has since grown: V2's rocks and slabs stand where a V1
   // save left the hero. The touch stick showed and the hero walked nowhere (Jake, iPhone Safari,
   // 2026-12-08; a Private tab, with no save, walked).
-  it('a body buried in a solid is set free after UNSTICK.buried of pushing, and not before it pushes', () => {
+  // Stick or no stick: a body inside a solid is never a place to stand (a save restored there and left
+  // alone used to stay buried until the stick pushed: docs/SAVES.md).
+  it('a body buried in a solid is set free after UNSTICK.buried, pushed or not', () => {
     const r = rig();
     standAt(r, CAMP.x, CAMP.z);
     const g = physics.groundAt(CAMP.x + 6, CAMP.z, 300)!;
@@ -571,13 +573,15 @@ describe('wedged (UNSTICK)', () => {
     physics.sync();
     try {
       r.p.teleport(CAMP.x + 6, g + 0.05, CAMP.z, 0);
-      r.run(1);
-      expect(r.has('fallReset')).toBe(false);
       const at = r.p.pos.clone();
-      const t = r.run(UNSTICK.buried + 1.5, { moveZ: 1 }, () => r.has('fallReset'));
+      const t = r.run(UNSTICK.buried + 1.5, {}, () => r.has('fallReset'));
       expect(t).toBeGreaterThan(UNSTICK.buried - 0.1);
       expect(r.has('fallReset')).toBe(true);
       expect(Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z)).toBeGreaterThan(0.5);
+      // and pushed, the same
+      r.events.length = 0; r.bus_log.length = 0;
+      r.p.teleport(CAMP.x + 6, g + 0.05, CAMP.z, 0);
+      expect(r.run(UNSTICK.buried + 1.5, { moveZ: 1 }, () => r.has('fallReset'))).toBeLessThan(UNSTICK.buried + 1);
       // free again: it walks
       const out = r.p.pos.clone();
       r.run(1.5, { moveZ: 1 });

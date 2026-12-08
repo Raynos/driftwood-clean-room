@@ -12,10 +12,10 @@ export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-driftwood}"
 ab() { agent-browser "$@"; }
 SAVE=$1; SKILL=$2; WEAPON=$3; UNTIL=$4; CAP=${5:-240}
 if [ "$SAVE" = "fresh" ]; then
-  ab eval "(()=>{localStorage.removeItem('driftwood-save-v1'); setTimeout(()=>{location.href='/?touch&nt&v='+Date.now()},50); return 'fresh'})()" | tail -1
+  ab eval "(()=>{localStorage.removeItem('driftwood-save-v2'); setTimeout(()=>{location.href='/?touch&nt&v='+Date.now()},50); return 'fresh'})()" | tail -1
 else
   # a .raw file is the save as one quoted JSON string, exactly what localStorage holds
-  ab eval "(()=>{localStorage.setItem('driftwood-save-v1', $(cat "$HERE/$SAVE")); setTimeout(()=>{location.href='/?touch&nt&v='+Date.now()},50); return 'restored'})()" | tail -1
+  ab eval "(()=>{localStorage.setItem('driftwood-save-v2', $(cat "$HERE/$SAVE")); setTimeout(()=>{location.href='/?touch&nt&v='+Date.now()},50); return 'restored'})()" | tail -1
 fi
 ab wait 9000 >/dev/null
 ab eval "$(cat tools/playbot.js)" >/dev/null

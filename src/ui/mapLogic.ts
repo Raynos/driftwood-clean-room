@@ -6,7 +6,7 @@ export type Realm = 'surface' | 'sea' | 'deep';
 export const HALF = 250;
 
 // ---------------------------------------------------------------- the fog of discovery
-export const FOG_KEY = 'driftwood-fog-v1';
+export const FOG_KEY = 'driftwood-fog-v2'; // v1 went with the saves before the world stamp (systems.ts LEGACY_KEYS)
 /** cells across the charted cube (about 7.8 m each) */
 export const FOG_N = 64;
 /** how far round the hero the fog lifts as they go (m) */

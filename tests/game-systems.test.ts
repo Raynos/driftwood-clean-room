@@ -507,7 +507,8 @@ describe('save and load', () => {
     r.sys.boat!.place(-10, 80, 0.5);
     expect(r.sys.save()).toBe(true);
     const blob = JSON.parse(r.storage.getItem(SAVE_KEY)!);
-    expect(blob.v).toBe(1);
+    expect(blob.v).toBe(2);
+    expect(blob.world).toBe(r.sys.stamp);
     const disc = r.quests.discovered('driftwood');
 
     r.progress.take('pearl', 5);
@@ -539,8 +540,8 @@ describe('save and load', () => {
     expect(r.sys.load()).toBe(false);
     r.storage.setItem(SAVE_KEY, 'null');
     expect(r.sys.load()).toBe(false);
-    // garbage fields inside a v1 blob fall back to safe defaults
-    r.storage.setItem(SAVE_KEY, JSON.stringify({ v: 1, progress: { junk: true }, quests: { quests: 5 }, player: { x: 'a' }, env: { tidePhase: NaN }, boat: 7 }));
+    // garbage fields inside a v2 blob fall back to safe defaults
+    r.storage.setItem(SAVE_KEY, JSON.stringify({ v: 2, progress: { junk: true }, quests: { quests: 5 }, player: { x: 'a' }, env: { tidePhase: NaN }, boat: 7 }));
     expect(r.sys.load()).toBe(true);
     const sp = r.quests.respawnPoint();
     expect(Math.hypot(r.p.pos.x - sp.x, r.p.pos.z - sp.z)).toBeLessThan(0.1);

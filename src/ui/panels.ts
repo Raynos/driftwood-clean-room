@@ -45,7 +45,15 @@ export class Panels {
   onQuit: (() => void) | null = null;
 
   constructor(private g: Game, private hud: Hud) {
-    try { Object.assign(this.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')); } catch { /* defaults */ }
+    // only known keys, each a whole number in its range: a hand-edited or stale value never reaches the camera as NaN
+    try {
+      const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Record<string, unknown>;
+      const s = this.settings as Record<keyof typeof this.settings, number>, max: Record<string, number> = { quality: 3, lefty: 1 };
+      for (const k of Object.keys(s) as (keyof typeof s)[]) {
+        const v = raw?.[k];
+        if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.max(0, Math.min(max[k] ?? 5, Math.round(v)));
+      }
+    } catch { /* defaults */ }
     this.applySettings();
     hud.onMenu = (k) => this.toggle(k);
     hud.onShop = (id) => { this.shopId = id; this.open('shop'); };
@@ -748,7 +756,12 @@ export class Panels {
     const b = (label: string, fn: () => void, alt = true) => { const e = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(e, fn); };
     b('Back to the game', () => this.close(), false);
     b('Save now', () => { g.systems.save(); g.bus.emit('toast', { text: 'Saved.', kind: 'good' }); this.close(); });
-    b('Unstick me', () => { const sp = g.quests.respawnPoint(); g.player.respawn(sp.x, sp.y, sp.z, sp.yaw); this.close(); });
+    // stuck in the terrain: the nearest open ground; pressed again soon after, the quest's respawn (docs/SAVES.md)
+    b('Unstuck', () => {
+      const how = g.systems.unstuck();
+      if (how) g.bus.emit('toast', { text: how === 'near' ? 'Back on open ground. Still stuck? Unstuck again takes you to camp.' : 'Back to camp.', kind: 'good' });
+      this.close();
+    });
     // New game lives on the title now, behind a question
     if (this.onQuit) b('Save and quit to title', () => { this.close(true); this.onQuit?.(); });
     h('sub', 'How to play', sc);
