@@ -319,7 +319,8 @@ export function mossback(g: G): Site {
   const rx = 4, rz = 205, ry = 16;
   const moss = (c: number) => (p: THREE.Vector3) => mixc(c, 0x5a9a4a, Math.max(0, Math.min(0.7, 0.75 - (p.y - ry) * 0.16 + Math.sin(p.x * 2.3 + p.z * 1.7) * 0.25)));
   for (let k = 0; k < 4; k++) { const w = 13 - k * 2.8; s.box(w, 1.3, w, moss(k % 2 ? STONE.b : STONE.a), T(rx, ry + 0.65 + k * 1.3, rz + 3), 0.07); }
-  s.stairs(3.2, 5.2, 6.2, T(rx, ry, rz - 9.7, 0, 0, 0), STONE.warm);
+  // the stair climbs the tiers to the top one (it used to stand clear of them and end in the air)
+  s.stairs(3.2, 5.2, 6.2, T(rx, ry, rz - 5.5, 0, 0, 0), STONE.warm);
   // shrine on top: four pillars and a cracked roof slab, something glowing inside
   for (const [dx, dz] of [[1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) s.column(3.2, 0.3, T(rx + dx, ry + 5.2, rz + 3 + dz), STONE.white, false);
   s.box(4.6, 0.5, 4.6, moss(STONE.a), T(rx, ry + 8.95, rz + 3, 0.04, 0.3, 0.03), 0.07);

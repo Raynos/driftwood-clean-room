@@ -128,6 +128,8 @@ export const TRAILS: readonly TrailDef[] = [
   // Lighthouse Rock: the spine rises gently from the south beach; the lamp's plinth is a 7 m scarp.
   // Two legs zig-zag up it to Keeper Fitch's door
   // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee
+  // Mossback: from the landing beach up the bank to the ruins' terrace (the bank stopped every walker)
+  { id: 'mossback_steps', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
   { id: 'port_stair', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
   { id: 'keepers_path', verb: 'Climb', name: "the keeper's path", w: 1.4, blend: 1.4, pts: [[-118, -118.5], [-132.5, -124.5, 24.6], [-134, -126.5, 25.2], [-119, -132.5, 30], [-120.5, -135.5, 32]] },
 ];

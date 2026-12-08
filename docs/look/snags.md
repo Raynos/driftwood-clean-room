@@ -42,7 +42,7 @@ within 3 m of each other count as one spot.
 
 | Grid                       | HEAD 6cbdeb2 | Now |
 |----------------------------|-------------:|----:|
-| Islands, 4 m (9412 legs)   |           34 |   7 |
+| Islands, 4 m (9412 legs)   |           34 |   6 |
 | Dry Deep, 8 m (13736 legs) |           26 |   9 |
 
 Both columns were measured with the same audit, run on a
@@ -58,7 +58,6 @@ Both columns were measured with the same audit, run on a
 | Emberpeak 240,-53         | a 30 deg facet on a ridge             |
 | Stiltwick -208,0          | a stop on flat ground (stilt posts)   |
 | Driftwood -71,90          | a 54 deg facet below the meadow stair |
-| Mossback 5,185            | a 65 deg facet on the slope           |
 
 On the Dry Deep floor, the spots left are on the Throne's terraces, at the
 Fleet's hull feet, at one Standing Kelp root, at a Maelstrom Keep rock and
@@ -73,6 +72,9 @@ in `tests/snags.test.ts`.
   and rope posts.
 - Up the lookout stair to the gull nest. Its first step is 0.13 m.
 - Beach to Keeper Fitch: the keeper's path, a marked switchback.
+- Mossback's landing beach to the ruins: the jungle steps up the bank
+  (it stopped every walker at a 65 deg facet), then the temple stair,
+  which now meets the tiers instead of ending in the air.
 - Pier to the upper town: the quay stairs and the grand stair.
 - Every stair on land, from foot to top.
 - Every speaker on land, approached from within 6 m.

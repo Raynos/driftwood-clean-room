@@ -10,7 +10,7 @@ import { TRAILS } from '../src/world/layout';
 import { NPCS } from '../src/sim/quests/content/npcs';
 
 /** Ceilings: lower them when the count drops, never raise them. */
-export const SNAG_CEILING = { upper: 7, lower: 9 } as const;
+export const SNAG_CEILING = { upper: 6, lower: 9 } as const;
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 
 let w: SnagWorld;
@@ -49,6 +49,8 @@ describe('the ways the quests send you', () => {
     ['up the lookout stair to the nest', [[-93, 94], [-93, 81]]],
     // mq03: from the south beach of Lighthouse Rock up the keeper's path to Keeper Fitch
     ['beach to Keeper Fitch', [[-125, -90], [-125, -110], [-118, -118.5], [-132.5, -124.5], [-134, -126.5], [-119, -132.5], [-120, -136]]],
+    // Mossback: off the landing beach, up the jungle steps and the ruins' stair (the bank stopped every walker)
+    ['Mossback beach to the ruins', [[-3, 168], [1.5, 174.5], [4.5, 195], [4, 207.5]]],
     // Port Barnacle: off the boat, along a pier, up its stair and up the grand stair to the town
     ['pier to the upper town', [[9, -172], [9, -184], [9, -188.5], [0, -200], [0, -204], [0, -218], [0, -221]]],
   ];
