@@ -98,9 +98,32 @@ const MS = {
   async over(M, A, x, z, r, o = {}) {
     o = M.lens(o);
     const deep = !!o.deep, gy = MS.gy(A, x, z, deep);
-    const b = o.b ?? 0.6, d = r * (o.k ?? 1.3), cx = x + Math.sin(b) * d, cz = z + Math.cos(b) * d;
+    const d = r * (o.k ?? 1.3);
+    let b = o.b ?? 0.6, cx = x + Math.sin(b) * d, cz = z + Math.cos(b) * d;
     let cy = gy + (o.h ?? 22);
     if (deep) cy = Math.min(-84, cy);
+    // In the Dry Deep a bearing can put the lens inside the bowl wall (the Bonefields did, 90 m
+    // in): if the ground under the lens rises above it, swing to the nearest bearing that is clear.
+    // A pose is clear when the ground under the lens and under the sight line stays below it.
+    const ty = gy + (o.look ?? 2);
+    const clear = (px, pz) => {
+      if (MS.gy(A, px, pz, true) > cy - 6) return false;
+      for (let t = 0.15; t < 0.9; t += 0.15) {
+        if (MS.gy(A, px + (x - px) * t, pz + (z - pz) * t, true) > cy + (ty - cy) * t - 1.5) return false;
+      }
+      return true;
+    };
+    if (deep && o.b == null && !clear(cx, cz)) {
+      let found = false;
+      // first come closer on the same bearing, then try other bearings at each distance
+      for (let k = 1; k >= 0.4 && !found; k -= 0.1) {
+        for (let i = 0; i <= 24 && !found; i++) {
+          const nb = b + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12);
+          const nx = x + Math.sin(nb) * d * k, nz = z + Math.cos(nb) * d * k;
+          if (clear(nx, nz)) { b = nb; cx = nx; cz = nz; found = true; }
+        }
+      }
+    }
     await MS.lens(M, A, [cx, cy, cz], [x, gy + (o.look ?? 2), z], { hero: o.hero ?? [x, z], from: deep ? MS.DEEP : 400, fov: o.fov ?? 70, storm: o.storm, secs: o.secs });
   },
   /** a storm front sitting over (x, z) at full strength */
