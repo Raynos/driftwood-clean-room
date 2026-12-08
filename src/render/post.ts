@@ -57,7 +57,8 @@ export class Post {
     /** §10.5: tight and high, and only what is marked (look.ts MARK_GLOW) */
     bloom: LOOK_NEW ? 0.27 : 0.55,
     exposure: 1.0,
-    saturation: 1.12,
+    /** the cel look is vivid: the grade, once, at the end (law 3) */
+    saturation: LOOK_NEW ? 1.17 : 1.12,
     vignette: 0.28,
     /** 0..1 camera is under water */
     underwater: 0,
@@ -137,7 +138,7 @@ export class Post {
         c = mix(c, vec3(ld), over * 0.7);`)}
         float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(lum), c, uSat);
-        c = (c - 0.5) * 1.04 + 0.5;
+        c = (c - 0.5) * ${LOOK_NEW ? '1.08' : '1.04'} + 0.5;
         vec2 q = vUv - 0.5;
         q.x *= mix(1.0, uAspect, 0.5);
         float v = dot(q, q);

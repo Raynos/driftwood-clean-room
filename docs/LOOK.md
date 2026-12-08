@@ -121,6 +121,25 @@ hand-written shaders (§1.8b): every term is GLSL spliced from
 |       | (no GTAO: WebGL, own GLSL)  | r = half*1.3+.2 in .42-1.8;  |
 |       |                             | core 1-smoothstep(.04,.5,r)  |
 
+Session 2, the cel core and after (the look is anime cel now):
+
+| §     | API                         | Starting values              |
+|-------|-----------------------------|------------------------------|
+| 4.1   | `Builder.build` creased     | crease 66 deg, area weights; |
+|       | normals; terrain `normal`   | near colours blend at the    |
+|       | attribute (Int8) from grid  | corner; steep facets keep    |
+|       |                             | their plane (`facet` opt)    |
+| 10.13 | cel ramp splice, `toon.ts`  | one step at N.L .03, edge    |
+|       | (`CEL_RAMP`, `CEL_SUM`)     | fwidth*1.5 in .018-.1; lit   |
+|       |                             | .8-1; shade albedo^1.18      |
+| 2.10  | `wrap` option on a material | step at N.L -0.3 for leaves  |
+| 2.9   | day palette in `sky.ts`     | sun f6ecc4 x.86; sky fill    |
+|       |                             | b4aaff x.5; bounce x.34      |
+| 4.2   | ground paint splice: blocks | cells .37 .55 .37 per m,     |
+|       | and beds, rock by weight    | noise bend 1.3; tones .76    |
+|       | (`aRock`) cut by noise      | +.2 +.1; joints -20%         |
+| 10.3  | grade, once                 | saturation 1.17, pivot 1.08  |
+
 ## Faults named three times (law 2)
 
 None yet.

@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND } from './look';
+import { LOOK_NEW, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM } from './look';
+import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 
 /** Uniforms shared by every material. Mutate `.value`; never replace the objects. */
@@ -34,6 +35,8 @@ export const U = {
   /** §2.8: the baked lamp map (lampMap.ts), and how much of it shows on the surface (night) */
   uLampMap: { value: null as THREE.Texture | null },
   uLampK: { value: 1 },
+  /** the shared tiling noise (noiseTex.ts): ground paint, foliage tone */
+  uNoiseTex: { value: (LOOK_NEW ? noiseTex() : null) as THREE.Texture | null },
 };
 
 export const TOON_PARS = /* glsl */ `
@@ -129,9 +132,7 @@ const TOON_LIGHT = /* glsl */ `
   vec3 tV = normalize(cameraPosition - vWPos);
   float tNdl = dot(tNw, uSunDir);
   float tShadow = mix(1.0, smoothstep(0.3, 0.7, getShadowMask()), uShadowK);
-  // two-step toon ramp
-  float tBand = smoothstep(-0.04, 0.06, tNdl) * 0.78 + smoothstep(0.5, 0.62, tNdl) * 0.22;
-  float tLit = tBand * tShadow * (0.66 + 0.34 * smoothstep(0.05, 0.95, tNdl));
+  // the toon ramp${CEL_RAMP}
   // depth below the sea surface: sunlight thins and blues, caustics play
   float tUnder = 0.0;
   float tDepth = uSeaLevel - vWPos.y;
@@ -145,7 +146,7 @@ const TOON_LIGHT = /* glsl */ `
     float cDeep = caustic(vWPos.xz * 0.16, uTime * 0.6) * deepAir;
     tLit += (tC * cFade * 0.85 + cDeep * 0.5) * uCaustics * max(tNw.y, 0.0) * tShadow;
   #endif
-  vec3 tAmb = mix(uAmbGround, uAmbSky, tNw.y * 0.5 + 0.5);
+  // fill${CEL_FILL}
   vec3 tSun = uSunColor;
   #ifndef TOON_NO_WATER
     vec3 absorb = exp(-max(tDepth, 0.0) * vec3(0.045, 0.014, 0.008));
@@ -155,15 +156,13 @@ const TOON_LIGHT = /* glsl */ `
     float tSide = deepAir * (1.0 - abs(tNw.y));
     tAmb += tSide * vec3(0.17, 0.32, 0.46) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);
   #endif
-  vec3 tCol = diffuseColor.rgb * (tAmb + tSun * tLit);
+  // lit sum${CEL_SUM}
   // carried lamp
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
   float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
   tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}
-  // rim of light on every edge
-  float tRim = pow(1.0 - max(dot(tNw, tV), 0.0), 3.0) * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl)) * TOON_RIM;
-  tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);
+  // rim of light on every edge${CEL_RIM}
   vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));${GLOW_BOUND}
   #ifdef TOON_NO_FOG
     gl_FragColor = vec4(tCol + tGlow, diffuseColor.a);
@@ -177,9 +176,16 @@ const TOON_OPAQUE_TAIL = MARK_GLOW('tGlow');
 export interface ToonOpts {
   color?: THREE.ColorRepresentation;
   vertexColors?: boolean;
+  /** cel look: faceted normals from screen derivatives, as the old look had everywhere (default false: the mesh's own normals) */
   flat?: boolean;
   /** rim strength (default 0.5) */
   rim?: number;
+  /** cel look: where the light step sits on the form, as N.L (default 0.03; negative wraps light round leaves and cloth, bible §2.10) */
+  wrap?: number;
+  /** GLSL for the fragment shader's head (uniforms, varyings, functions) */
+  fragPars?: string;
+  /** GLSL run before the light: paint `diffuseColor.rgb` (the ground's rock and turf) */
+  fragColor?: string;
   emissive?: THREE.ColorRepresentation;
   emissiveIntensity?: number;
   /** wind sway amplitude in metres per metre of local height (plants, flags) */
@@ -204,7 +210,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({
     color: o.color ?? 0xffffff,
     vertexColors: o.vertexColors ?? true,
-    flatShading: o.flat ?? true,
+    flatShading: LOOK_NEW ? (o.flat ?? false) : (o.flat ?? true),
     side: o.side ?? THREE.FrontSide,
     transparent: o.transparent ?? false,
     opacity: o.opacity ?? 1,
@@ -214,7 +220,8 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
   if (o.emissive !== undefined) { m.emissive.set(o.emissive); m.emissiveIntensity = o.emissiveIntensity ?? 1; }
   const rim = (o.rim ?? 0.5).toFixed(3);
   const sway = o.sway ?? 0;
-  const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra ? ++matCount : 0}`;
+  const wrap = (o.wrap ?? 0.03).toFixed(3);
+  const key = `toon:${rim}:${sway}:${o.noWater ? 1 : 0}:${o.noFog ? 1 : 0}:${o.vertexExtra || o.fragColor ? ++matCount : 0}${LOOK_NEW ? ':' + wrap : ''}`;
   m.customProgramCacheKey = () => (LOOK_NEW && !m.transparent ? key + ':mark' : key);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms ?? {});
@@ -243,9 +250,9 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
           vWPos = (modelMatrix * wp4).xyz;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\n' : ''}${o.fragPars ?? ''}`)
       .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
-      .replace('#include <opaque_fragment>', m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL)
+      .replace('#include <opaque_fragment>', (o.fragColor ?? '') + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL))
       .replace('#include <fog_fragment>', '');
   };
   return m;

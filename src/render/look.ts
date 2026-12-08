@@ -45,3 +45,37 @@ export const LAMP_READ = lk(/* glsl */ `
 /** §4.10: an emitter is a lamp, not neon: its own light is bounded at a peak of 3 (a lantern reads about 3 : 2 : 1) */
 export const GLOW_BOUND = lk(/* glsl */ `
   tGlow *= min(1.0, 3.0 / max(max(tGlow.r, max(tGlow.g, tGlow.b)), 1e-3));`);
+
+// ---- the cel core (docs/LOOK.md "Shading"; bible §10.13, §2.10, §4.1). Smooth normals come from the
+// mesh (geo.ts creasedNormals, the terrain's own); these splices turn them into anime cel.
+
+/** one hard light step, its edge about two pixels soft at any distance; TOON_WRAP moves the step round the form (leaves, cloth) */
+export const CEL_RAMP = lk(/* glsl */ `
+  float tE = clamp(fwidth(tNdl) * 1.5, 0.018, 0.1);
+  float tBand = smoothstep(TOON_WRAP - tE, TOON_WRAP + tE, tNdl);
+  float tLit = tBand * tShadow * (0.8 + 0.2 * smoothstep(0.05, 0.85, tNdl));`, /* glsl */ `
+  float tBand = smoothstep(-0.04, 0.06, tNdl) * 0.78 + smoothstep(0.5, 0.62, tNdl) * 0.22;
+  float tLit = tBand * tShadow * (0.66 + 0.34 * smoothstep(0.05, 0.95, tNdl));`);
+
+/** shade is the sky's colour and nearly flat; what faces down takes the ground's warm bounce */
+export const CEL_FILL = lk(/* glsl */ `
+  vec3 tAmb = uAmbSky * (0.84 + 0.16 * tNw.y) + uAmbGround * (0.5 - 0.5 * tNw.y);`, /* glsl */ `
+  vec3 tAmb = mix(uAmbGround, uAmbSky, tNw.y * 0.5 + 0.5);`);
+
+/** the lit sum: a gradient inside each colour (warm where it faces up, cooler toward its base), and shade that keeps its chroma */
+export const CEL_SUM = lk(/* glsl */ `
+  vec3 tGrad = mix(vec3(0.94, 0.97, 1.05), vec3(1.04, 1.015, 0.95), tNw.y * 0.5 + 0.5);
+  float tInShade = 1.0 - clamp(tLit, 0.0, 1.0);
+  vec3 tAlb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.18)) * 1.06, tInShade);
+  vec3 tCol = tAlb * tGrad * (tAmb + tSun * tLit);`, /* glsl */ `
+  vec3 tCol = diffuseColor.rgb * (tAmb + tSun * tLit);`);
+
+/** a coloured rim: a crisp band on the sun side of every curved edge (flat ground at a grazing angle turns no normal, so it is no edge), over a faint soft one */
+export const CEL_RIM = lk(/* glsl */ `
+  float tFr = 1.0 - max(dot(tNw, tV), 0.0);
+  float tCurv = length(fwidth(tNw)) / max(length(fwidth(vWPos)), 1e-5);
+  float tEdge = smoothstep(0.6, 0.67, tFr) * smoothstep(0.04, 0.22, tCurv) * smoothstep(-0.15, 0.2, tNdl);
+  float tRim = (tEdge * 0.6 + pow(tFr, 3.0) * 0.2 * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl))) * TOON_RIM;
+  tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);`, /* glsl */ `
+  float tRim = pow(1.0 - max(dot(tNw, tV), 0.0), 3.0) * (0.25 + 0.75 * smoothstep(-0.3, 0.3, tNdl)) * TOON_RIM;
+  tCol += uRimColor * tRim * (0.3 + 0.7 * tShadow) * (0.35 + 0.65 * diffuseColor.rgb);`);

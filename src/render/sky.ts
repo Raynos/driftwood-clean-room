@@ -36,6 +36,12 @@ interface Pal { zenith: number; mid: number; horizon: number; sun: number; sunK:
 const DAY: Pal = { zenith: 0x1f74e6, mid: 0x55b2f5, horizon: 0xc8eefc, sun: 0xfff3d6, sunK: 0.8, ambSky: 0x7fa6ff, ambSkyK: 0.44, ambGround: 0xd6b890, ambGroundK: 0.3, fog: 0xbfe3f8, fogSun: 0xfff0d0, rim: 0xfff6dc, cloudLit: 0xffffff, cloudShade: 0x9fb4ee, glow: 0xfff2c8, seaZen: 0x2b7fe6, seaHor: 0xcdeffb };
 const GOLD: Pal = { zenith: 0x3f63cf, mid: 0xb089d8, horizon: 0xffb98a, sun: 0xffb469, sunK: 0.85, ambSky: 0x8d7fe6, ambSkyK: 0.44, ambGround: 0xe09a7a, ambGroundK: 0.3, fog: 0xf5c2a8, fogSun: 0xffd08a, rim: 0xffd9a0, cloudLit: 0xffd9b0, cloudShade: 0x9a78c8, glow: 0xff9c5a, seaZen: 0x5a6fd6, seaHor: 0xffc9a0 };
 const NIGHT: Pal = { zenith: 0x0a1650, mid: 0x18328a, horizon: 0x3a62c2, sun: 0x9fc0ff, sunK: 0.42, ambSky: 0x4a6ae0, ambSkyK: 0.5, ambGround: 0x2a3a80, ambGroundK: 0.4, fog: 0x27469c, fogSun: 0x5a80d8, rim: 0xa8c8ff, cloudLit: 0x6f8fe0, cloudShade: 0x243a8a, glow: 0x8fb0ff, seaZen: 0x122a78, seaHor: 0x4a72cc };
+// The cel look (bible §2.9): the colour goes into the sky's fill and the sun gives it up, so the two
+// still sum to a near-white lit side while shade is a light violet-blue, as in a painted cel.
+if (LOOK_NEW) {
+  Object.assign(DAY, { sun: 0xf6ecc4, sunK: 0.86, ambSky: 0xb4aaff, ambSkyK: 0.5, ambGround: 0xe0b888, ambGroundK: 0.34 });
+  Object.assign(GOLD, { sun: 0xffb469, sunK: 0.85, ambSky: 0xa58cf0, ambSkyK: 0.52 });
+}
 // the Dry Deep: light falls through the sea
 const DEEP = { sun: 0x9af0ea, sunK: 0.62, ambSky: 0x4a66d8, ambSkyK: 0.5, ambGround: 0x5a3a9a, ambGroundK: 0.45, fog: 0x14306e, rim: 0x8ff5ee };
 

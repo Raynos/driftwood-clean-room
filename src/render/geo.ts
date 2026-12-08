@@ -1,8 +1,11 @@
-// Low-poly geometry kit: build faceted, vertex-coloured meshes out of primitives.
-// Everything is non-indexed with one flat colour per face (jittered a little), which is the look.
+// Geometry kit: build vertex-coloured meshes out of primitives. Everything is non-indexed.
+// The V2 look (docs/LOOK.md) is smooth anime cel: build() gives faces that meet at less than the crease
+// angle a shared normal and a blended colour. Under `?look=old` it is the faceted kit it was: one flat
+// colour per face (jittered a little) and flat normals.
 
 import * as THREE from 'three';
 import { rng } from '../world/noise';
+import { LOOK_NEW } from './look';
 
 export type ColorFn = (p: THREE.Vector3, n: THREE.Vector3) => THREE.Color | number;
 export type ColorSpec = number | THREE.Color | ColorFn;
@@ -28,11 +31,18 @@ export interface AddOpts {
   wobble?: number;
   /** colour per vertex instead of per face (smooth gradients) */
   smooth?: boolean;
+  /** keep these faces as chiselled planes under the cel look (rock, crystal): no shared normals */
+  facet?: boolean;
 }
 
 export class Builder {
   pos: number[] = [];
   col: number[] = [];
+  /** triangles that keep their own flat normal (AddOpts.facet); sparse, by triangle index */
+  hard: boolean[] = [];
+  /** the cel look's crease angle, degrees: faces that meet at less share a normal and blend their colour.
+   * 66 rounds an icosahedron, a dodecahedron and a six-sided post; a box and an octahedron stay crisp. */
+  crease = 66;
   private rand: () => number;
   constructor(seed = 1) { this.rand = rng(seed); }
 
@@ -79,6 +89,7 @@ export class Builder {
         this.pos.push(v.x, v.y, v.z);
         this.col.push(_col.r * s, _col.g * s, _col.b * s);
       }
+      if (o.facet) this.hard[this.pos.length / 9 - 1] = true;
     }
     if (src !== g) src.dispose();
     return this;
@@ -142,6 +153,8 @@ export class Builder {
   }
 
   merge(other: Builder, m?: THREE.Matrix4): this {
+    const t0 = this.pos.length / 9;
+    other.hard.forEach((h, i) => { if (h) this.hard[t0 + i] = true; });
     if (!m) { this.pos.push(...other.pos); this.col.push(...other.col); return this; }
     for (let i = 0; i < other.pos.length; i += 3) {
       _a.set(other.pos[i], other.pos[i + 1], other.pos[i + 2]).applyMatrix4(m);
@@ -154,12 +167,76 @@ export class Builder {
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    if (LOOK_NEW) {
+      const col = new Float32Array(this.col);
+      g.setAttribute('normal', new THREE.BufferAttribute(creasedNormals(this.pos, col, this.hard, this.crease), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.computeBoundingSphere();
+      g.computeBoundingBox();
+      return g;
+    }
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.computeVertexNormals();
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
   }
+}
+
+/**
+ * The cel look's normals (bible §4.1) for a triangle soup: each corner takes the area-weighted normal of
+ * every face that shares its position and meets its own face at less than `creaseDeg`. The same faces
+ * blend their colour at that corner when the colours are near (a jittered flat tone becomes a soft
+ * gradient; a painted stripe stays crisp). `col` is changed in place. Faces marked `hard` stay flat.
+ */
+export function creasedNormals(pos: ArrayLike<number>, col: Float32Array, hard: ArrayLike<boolean | undefined>, creaseDeg: number): Float32Array {
+  const nv = pos.length / 3, nt = nv / 3;
+  const out = new Float32Array(nv * 3);
+  const fn = new Float32Array(nt * 3), fu = new Float32Array(nt * 3);
+  for (let t = 0; t < nt; t++) {
+    const o = t * 9;
+    const ux = pos[o + 3] - pos[o], uy = pos[o + 4] - pos[o + 1], uz = pos[o + 5] - pos[o + 2];
+    const vx = pos[o + 6] - pos[o], vy = pos[o + 7] - pos[o + 1], vz = pos[o + 8] - pos[o + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
+    fn[t * 3] = x; fn[t * 3 + 1] = y; fn[t * 3 + 2] = z;
+    fu[t * 3] = x / l; fu[t * 3 + 1] = y / l; fu[t * 3 + 2] = z / l;
+  }
+  // corners that share a place, chained through an open-addressed table of quantised positions
+  let size = 16;
+  while (size < nv * 2) size <<= 1;
+  const table = new Int32Array(size).fill(-1), next = new Int32Array(nv).fill(-1), head = new Int32Array(nv);
+  const Q = 4096, qx = new Int32Array(nv), qy = new Int32Array(nv), qz = new Int32Array(nv);
+  for (let i = 0; i < nv; i++) {
+    const x = (qx[i] = Math.round(pos[i * 3] * Q)), y = (qy[i] = Math.round(pos[i * 3 + 1] * Q)), z = (qz[i] = Math.round(pos[i * 3 + 2] * Q));
+    let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
+    for (;;) {
+      const r = table[h];
+      if (r < 0) { table[h] = i; head[i] = i; break; }
+      if (qx[r] === x && qy[r] === y && qz[r] === z) { head[i] = r; next[i] = next[r]; next[r] = i; break; }
+      h = (h + 1) & (size - 1);
+    }
+  }
+  const cosC = Math.cos((creaseDeg * Math.PI) / 180);
+  const src = col.slice();
+  for (let i = 0; i < nv; i++) {
+    const t = (i / 3) | 0, ax = fu[t * 3], ay = fu[t * 3 + 1], az = fu[t * 3 + 2];
+    let nx = fn[t * 3], ny = fn[t * 3 + 1], nz = fn[t * 3 + 2];
+    if (!hard[t]) {
+      const r0 = src[i * 3], g0 = src[i * 3 + 1], b0 = src[i * 3 + 2], tol = 0.17 * Math.max(r0, g0, b0) + 0.012;
+      let cr = r0, cg = g0, cb = b0, cn = 1;
+      for (let k = head[i]; k >= 0; k = next[k]) {
+        const u = (k / 3) | 0;
+        if (u === t || hard[u] || ax * fu[u * 3] + ay * fu[u * 3 + 1] + az * fu[u * 3 + 2] < cosC) continue;
+        nx += fn[u * 3]; ny += fn[u * 3 + 1]; nz += fn[u * 3 + 2];
+        const r1 = src[k * 3], g1 = src[k * 3 + 1], b1 = src[k * 3 + 2];
+        if (Math.abs(r1 - r0) < tol && Math.abs(g1 - g0) < tol && Math.abs(b1 - b0) < tol) { cr += r1; cg += g1; cb += b1; cn++; }
+      }
+      col[i * 3] = cr / cn; col[i * 3 + 1] = cg / cn; col[i * 3 + 2] = cb / cn;
+    }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    out[i * 3] = nx / l; out[i * 3 + 1] = ny / l; out[i * 3 + 2] = nz / l;
+  }
+  return out;
 }
 
 /** Mix two hex colours (in linear space), returns a Color. */

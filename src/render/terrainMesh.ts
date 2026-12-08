@@ -6,6 +6,7 @@ import { CEIL, CELL, EXTENT, ISLE_LIST, MAELSTROM, PLACES, THRONE, TRENCH } from
 import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
+import { LOOK_NEW } from './look';
 
 const c = (hex: number) => new THREE.Color(hex);
 const P = {
@@ -37,7 +38,7 @@ function mix3(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number): THRE
 }
 
 /** Rock colour for a steep upper-world face. */
-function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Color): THREE.Color {
+function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Color, unbedded = false): THREE.Color {
   const n1 = fbm(x / 23, z / 23, 3, 7);
   const n2 = vnoise(x / 6.5, z / 6.5, 9);
   let rockA = P.rock, rockB = P.rock2;
@@ -47,14 +48,16 @@ function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Col
   else if (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch) { rockA = P.slate; rockB = P.slate2; }
   else if (isle === IS.port) { rockA = P.rockWarm; rockB = P.rock; }
   else if (isle === IS.mossback) { rockA = P.rock2; rockB = P.moss; }
-  // crisp strata: light and dark beds
+  // crisp strata: light and dark beds (the cel look beds the stone in the shader, from one mid tone)
+  if (unbedded) return mix3(out, rockA, rockB, 0.38 + n2 * 0.2);
   const band = smoothstep(0.35, 0.65, Math.sin(h * 0.9 + n1 * 3) * 0.5 + 0.5);
   return mix3(out, rockA, rockB, band * 0.75 + n2 * 0.25);
 }
 
-function lowerRock(x: number, z: number, h: number, out: THREE.Color): THREE.Color {
+function lowerRock(x: number, z: number, h: number, out: THREE.Color, unbedded = false): THREE.Color {
   const n1 = fbm(x / 27, z / 27, 3, 71);
   if (h > CEIL) return out.copy(P.bedRock);
+  if (unbedded) return mix3(out, P.dRock, P.dRock2, 0.4 + n1 * 0.3);
   return mix3(out, P.dRock, P.dRock2, Math.sin(h * 0.4 + n1 * 5) * 0.5 + 0.5);
 }
 
@@ -167,17 +170,25 @@ const CHUNK = 40; // cells per chunk side
 
 export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial({ rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
   const X = (i: number) => T.origin + i * CELL;
 
+  // the cel look's own attributes, filled by tri() beside each pos array and taken by its flush
+  const extra = new WeakMap<number[], { nrm: number[]; rock: number[] }>();
+  const extraOf = (pos: number[]) => { let e = extra.get(pos); if (!e) extra.set(pos, (e = { nrm: [], rock: [] })); return e; };
   const flush = (pos: number[], cols: number[], group: THREE.Group, cast: boolean) => {
     if (!pos.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    if (LOOK_NEW) {
+      const e = extraOf(pos);
+      g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(e.nrm), 3, true));
+      g.setAttribute('aRock', new THREE.BufferAttribute(new Uint8Array(e.rock), 4, true));
+    }
     g.computeBoundingSphere();
     g.computeBoundingBox();
     const m = new THREE.Mesh(g, mat);
@@ -207,12 +218,76 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   };
   const colU = vcol(T.upper, 0), colR = vcol(T.root, 1), colL = vcol(T.lower, 2);
 
+  // ---- the cel look (bible §4.1): a rounded normal per grid vertex, so the land shades as one smooth form
+  const vnrm = (grid: Float32Array, floor: number, sign: number): Float32Array => {
+    const out = new Float32Array(n * n * 3);
+    const H = (i: number, j: number) => Math.max(grid[j * n + i], floor);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, n - 1), j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, n - 1);
+      const gx = (H(i1, j) - H(i0, j)) / ((i1 - i0) * CELL), gz = (H(i, j1) - H(i, j0)) / ((j1 - j0) * CELL);
+      const l = sign / Math.sqrt(1 + gx * gx + gz * gz), k = (j * n + i) * 3;
+      out[k] = -gx * l; out[k + 1] = l; out[k + 2] = -gz * l;
+    }
+    return out;
+  };
+  const nrmOf: (Float32Array | null)[] = LOOK_NEW ? [vnrm(T.upper, CEIL, 1), vnrm(T.root, -1e9, -1), vnrm(T.lower, -1e9, 1)] : [null, null, null];
+  // rock is painted in the shader from a weight per vertex (the steepest face that touches it) and a stone colour
+  const rockOf: (Uint8Array | null)[] = [null, null, null];
+  const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): number => {
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    const nx = uy * vz - uz * vy, nyv = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    return 1 - smoothstep(0.6, 0.7, Math.abs(nyv) / (Math.hypot(nx, nyv, nz) || 1));
+  };
+  if (LOOK_NEW) {
+    const stone = new THREE.Color();
+    for (const kind of [0, 2] as const) {
+      const grid = kind === 0 ? T.upper : T.lower, floor = kind === 0 ? CEIL : -1e9;
+      const w = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
+      const H = (k: number) => Math.max(grid[k], floor);
+      const face = (a: number, b: number, c2: number) => {
+        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0));
+        if (st > w[a]) w[a] = st;
+        if (st > w[b]) w[b] = st;
+        if (st > w[c2]) w[c2] = st;
+      };
+      for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+        const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+        if (Math.abs(H(a) - H(e)) <= Math.abs(H(b) - H(d))) { face(a, e, b); face(a, d, e); } else { face(a, d, b); face(b, d, e); }
+      }
+      for (let k = 0; k < n * n; k++) {
+        if (w[k] <= 0) continue;
+        const x = X(k % n), z = X((k / n) | 0);
+        if (kind === 0) upperRock(x, z, H(k), T.isle[k], stone, true); else lowerRock(x, z, H(k), stone, true);
+        out[k * 4] = Math.min(255, stone.r * 255); out[k * 4 + 1] = Math.min(255, stone.g * 255); out[k * 4 + 2] = Math.min(255, stone.b * 255); out[k * 4 + 3] = w[k] * 255;
+      }
+      rockOf[kind] = out;
+    }
+  }
+
   const rockC = new THREE.Color();
   const tri = (pos: number[], cols: number[], src: Float32Array, grid: Float32Array | null, ia: number, ib: number, ic: number, floor: number, kind: 0 | 1 | 2, isle: number) => {
     const ax = X(ia % n), az = X((ia / n) | 0), bx = X(ib % n), bz = X((ib / n) | 0), cx = X(ic % n), cz = X((ic / n) | 0);
     const g = grid!;
     const ay = Math.max(g[ia], floor), by = Math.max(g[ib], floor), cy = Math.max(g[ic], floor);
     pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    if (LOOK_NEW) {
+      // colour stays the ground's own; rock and its edge are the shader's (GROUND_PAINT). Steep faces keep
+      // their own plane as the normal: chiselled stone, lit in three values by GROUND_PAINT
+      const sn = nrmOf[kind]!, rk = rockOf[kind], { nrm, rock } = extraOf(pos);
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      let fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+      const fl = Math.hypot(fx, fy, fz) || 1;
+      fx /= fl; fy /= fl; fz /= fl;
+      const st = kind === 1 ? 0 : 1 - smoothstep(0.6, 0.72, Math.abs(fy));
+      for (const iv of [ia, ib, ic]) {
+        const x = sn[iv * 3] + (fx - sn[iv * 3]) * st, y = sn[iv * 3 + 1] + (fy - sn[iv * 3 + 1]) * st, z = sn[iv * 3 + 2] + (fz - sn[iv * 3 + 2]) * st;
+        const l = 127 / (Math.hypot(x, y, z) || 1);
+        nrm.push(Math.round(x * l), Math.round(y * l), Math.round(z * l));
+        if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else rock.push(0, 0, 0, 0);
+        cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
+      }
+      return;
+    }
     const j = 0.955 + 0.09 * hash2(ia + ib, ic * 7 + ib, 91);
     let r0 = src[ia * 3], g0 = src[ia * 3 + 1], b0 = src[ia * 3 + 2], r1 = src[ib * 3], g1 = src[ib * 3 + 1], b1 = src[ib * 3 + 2], r2 = src[ic * 3], g2 = src[ic * 3 + 1], b2 = src[ic * 3 + 2];
     if (kind !== 1) {
@@ -274,6 +349,32 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
 
   return { upper, roots, lower, heightTex, material: mat };
 }
+
+// ---- the cel look's ground paint (toonMaterial's fragColor splice). Law 1 holds: the cliff is in the
+// mesh; this only chooses stone or turf per pixel, so their meeting line is crisp and organic, not a
+// row of triangles (bible §4.1's harlequin trap), and beds the stone in two values (§4.2).
+const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock;`;
+const GROUND_VERT = /* glsl */ `vRock = aRock;`;
+const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;`;
+const GROUND_PAINT = /* glsl */ `
+  {
+    vec2 gpN = texture2D(uNoiseTex, vWPos.xz * 0.021 + vWPos.y * 0.013).rg;
+    float gpF = texture2D(uNoiseTex, vWPos.xz * 0.11 + vWPos.y * 0.07).r;
+    float gpRock = smoothstep(0.47, 0.53, vRock.a + (gpN.r - 0.5) * 0.5 + (gpF - 0.5) * 0.3);
+    // stone in blocks and beds (bible §4.2): cells of the world, wider than tall and bent by the noise, each
+    // with its own tilt to the sun, so a face reads as chiselled planes in three values with dark joints
+    vec3 gpNw = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
+    vec3 gpQ = vWPos * vec3(0.37, 0.55, 0.37) + vec3(gpN.r, gpF, gpN.g) * 1.3;
+    float gpH = fract(sin(dot(floor(gpQ), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float gpL = dot(normalize(gpNw + (vec3(gpH, fract(gpH * 7.13), fract(gpH * 13.7)) - 0.5) * 1.1), uSunDir);
+    vec3 gpJ = abs(fract(gpQ) - 0.5);
+    float gpTone = 0.76 + 0.2 * smoothstep(0.3, 0.36, gpL) + 0.1 * smoothstep(0.62, 0.68, gpL) + 0.06 * step(0.55, gpH);
+    gpTone *= 1.0 - 0.2 * smoothstep(0.455, 0.485, max(gpJ.x, max(gpJ.y, gpJ.z)));
+    vec3 gpStone = vRock.rgb * gpTone;
+    // turf and sand in broad soft patches, light and dark
+    vec3 gpGround = diffuseColor.rgb * (0.94 + 0.12 * smoothstep(0.38, 0.62, gpN.g));
+    diffuseColor.rgb = mix(gpGround, gpStone, gpRock);
+  }`;
 
 /** GLSL: world xz -> height-texture uv. */
 export const HEIGHT_UV_GLSL = /* glsl */ `
