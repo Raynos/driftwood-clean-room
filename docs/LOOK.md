@@ -704,6 +704,18 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | thin white seam; pleats     | tones by fold depth; sky.ts  |
 | 6.6   | roots: coiled blue strands  | `DEEP_UNDER`: 2 layers, warp |
 |       | lying over darker ones      | 14 rad, crown/body/crevice   |
+| 6.6   | ceiling seams are thin and  | water.ts `gat`: white core   |
+|       | pale; white gathers in a    | and glow only in patches     |
+|       | few patches (critic r7)     | (noise 0.0047, .54 to .72)   |
+| 6.7   | a riser tapers, has ragged  | worldFx.ts: top r 0.55, side |
+|       | soft sides, thins as it     | fade .08-.95, -80% by the    |
+|       | climbs, clears near the eye | top, clear under 2-16 m      |
+| 5.13  | Emberpeak's molten seam: a  | traversalFx.ts `SEAM_MAT`:   |
+|       | crusted channel, branching  | one ribbon mesh on the rock  |
+|       | cracks, a glow; 1 draw      | behind the 4 vents, unlit    |
+| 4.3   | the wet margin's edge is a  | `groundHSmooth`: cubic read  |
+|       | curve, not the grid's       | of the height texture, 4     |
+|       | polygon (Halo Atoll)        | taps within 3 m of the sea   |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

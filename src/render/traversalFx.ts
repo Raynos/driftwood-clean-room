@@ -8,11 +8,94 @@ import { Builder, T, mixc } from './geo';
 import { hasKit, placeKit, type KitPlace } from './kit/pieces';
 import { glowc } from './models/flora';
 import { WOOD } from './models/kit';
-import { toonMaterial } from './toon';
+import { TOON_PARS, U, toonMaterial } from './toon';
+import { LOOK_NEW } from './look';
+import { ISLES } from '../world/layout';
 import { PT, type Vfx } from './vfx';
 import { columnMat, type WorldFx } from './worldFx';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** Emberpeak's molten seam (gap list r2; the peak's focal point). Behind each vent the rock is split from the
+ *  vent's ledge to the next: a channel of molten rock lies on the face, white-yellow down its middle and orange
+ *  at its banks, with plates of dark crust riding up it, thin cracks branching off into the rock, and a glow on
+ *  the stone either side. One ribbon a vent, laid on the terrain (lane K3's fins leave this way bare), unlit:
+ *  it still hazes with distance, and its light carries. */
+const SEAM_MAT = (): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+  uniforms: { ...U },
+  transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  vertexShader: /* glsl */ `
+    attribute float aEnd;
+    varying vec2 vUv; varying vec3 vWPos; varying float vEnd;
+    void main() { vUv = uv; vEnd = aEnd; vec4 w = modelMatrix * vec4(position, 1.0); vWPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D uNoiseTex;
+    varying vec2 vUv; varying vec3 vWPos; varying float vEnd;
+    ${TOON_PARS}
+    void main() {
+      float u = vUv.x, v = vUv.y;
+      float wob = (texture2D(uNoiseTex, vec2(0.13, v * 0.011)).r - 0.5) * 0.7;
+      float d = abs(u - wob);
+      float wd = (0.2 + 0.2 * texture2D(uNoiseTex, vec2(0.61, v * 0.027)).g) * (0.45 + 0.55 * vEnd);
+      float ch = 1.0 - smoothstep(wd - 0.05, wd, d);
+      float core = 1.0 - smoothstep(wd * 0.2, wd * 0.62, d);
+      // cracks branch off the channel and die out in the rock
+      float bn = texture2D(uNoiseTex, vec2(u * 0.16 + 0.4, v * 0.019)).b;
+      float bn2 = texture2D(uNoiseTex, vec2(u * 0.11 + 0.9, v * 0.031 + 0.5)).r;
+      float reach = 1.0 - smoothstep(wd + 0.1, wd + 0.75, d);
+      float br = max(1.0 - smoothstep(0.008, 0.024, abs(bn - 0.5)), (1.0 - smoothstep(0.006, 0.018, abs(bn2 - 0.47))) * 0.8) * reach * vEnd;
+      // crust: dark plates that ride the flow, thicker toward the banks
+      float cn = texture2D(uNoiseTex, vec2(u * 0.55 + 0.2, v * 0.05 - uTime * 0.016)).r;
+      float cn2 = texture2D(uNoiseTex, vec2(u * 1.4, v * 0.13 - uTime * 0.016)).g;
+      float crust = smoothstep(0.5, 0.55, cn * 0.7 + cn2 * 0.3 + (d / max(wd, 0.01) - 0.6) * 0.22) * ch;
+      vec3 hot = mix(vec3(1.0, 0.2, 0.015), vec3(1.0, 0.6, 0.1), core);
+      float beat = 0.9 + 0.1 * sin(uTime * 1.3 + v * 0.21);
+      float halo = 1.0 - smoothstep(wd, wd + 0.8, d); halo *= halo * vEnd;
+      // the channel covers the rock (and hazes as a surface does); the cracks' and the halo's light is added to it
+      vec3 chC = applyAtmosphereGlow(vec3(0.07, 0.03, 0.025) * crust, hot * 2.3 * beat * (1.0 - crust) * (1.0 - uNight * 0.15), vWPos);
+      vec3 add = vec3(1.0, 0.36, 0.04) * br * 1.5 + vec3(1.0, 0.24, 0.02) * halo * 0.5;
+      float a = ch;
+      if (max(a, max(br, halo)) < 0.01) discard;
+      gl_FragColor = vec4(chC * ch + add * (1.0 - ch), a);
+    }`,
+});
+
+/** One ribbon up the face behind each vent: from the vent's foot it climbs the rock toward the peak's axis.
+ *  All of them are one geometry, so the seam is one draw. */
+function seamGeometry(T: { upperAt(x: number, z: number): number }, vents: readonly { x: number; z: number; y0: number; y1: number }[], cx: number, cz: number, half: number): THREE.BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], end: number[] = [], idx: number[] = [];
+  for (const v of vents) {
+  const base = pos.length / 3;
+  let dx = cx - v.x, dz = cz - v.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  const rows = Math.max(8, Math.round((v.y1 - v.y0) / 1.5));
+  const ds: number[] = [];
+  let d = 0;
+  for (let i = 0; i <= rows; i++) {
+    const y = v.y0 - 0.5 + ((v.y1 - v.y0) * i) / rows;
+    while (d < 26 && T.upperAt(v.x + dx * d, v.z + dz * d) < y) d += 0.2;
+    ds.push(d);
+  }
+  let run = base * 7.3, px = 0, py = 0, pz = 0;
+  for (let i = 0; i <= rows; i++) {
+    // the face is stepped where the grid is coarse: lay the ribbon on the mean of the rows round it
+    const dm = (ds[Math.max(0, i - 2)] + ds[Math.max(0, i - 1)] + ds[i] + ds[Math.min(rows, i + 1)] + ds[Math.min(rows, i + 2)]) / 5 - 0.5;
+    const x = v.x + dx * dm, z = v.z + dz * dm, y = v.y0 - 0.5 + ((v.y1 - v.y0) * i) / rows;
+    if (i > 0) run += Math.hypot(x - px, y - py, z - pz);
+    px = x; py = y; pz = z;
+    const e = Math.min(1, i / 3, (rows - i) / 3);
+    pos.push(x + dz * half, y, z - dx * half, x - dz * half, y, z + dx * half);
+    uv.push(-1, run, 1, run); end.push(e, e);
+    if (i < rows) idx.push(base + i * 2, base + i * 2 + 1, base + i * 2 + 2, base + i * 2 + 1, base + i * 2 + 3, base + i * 2 + 2);
+  }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 1));
+  g.setIndex(idx);
+  return g;
+}
 
 export class TraversalFx {
   readonly group = new THREE.Group();
@@ -39,6 +122,11 @@ export class TraversalFx {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(v.r * 0.75, v.r * 1.15, hh, 10, 1, true), m);
       mesh.position.set(v.x, v.y0 + hh / 2, v.z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
+    }
+    if (LOOK_NEW) {
+      const mesh = new THREE.Mesh(seamGeometry(world.terrain, trav.vents, ISLES.ember.x, ISLES.ember.z, 5.5), SEAM_MAT());
+      mesh.renderOrder = 11; mesh.name = 'ember-seam';
+      this.group.add(mesh);
     }
     const st = new Builder(81), kit: KitPlace[] = [];
     for (const v of trav.vents) {

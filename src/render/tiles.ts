@@ -284,6 +284,9 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       float tlPx = length(fwidth(vWPos));
       bool tlDeep = vWPos.y < ${f(CEIL - 0.5)};
       float tlSea = tlDeep ? 99.0 : vWPos.y - uSeaLevel;
+      // by the waterline the height is read as a curve (terrainMesh.ts groundHSmooth), so the wet margin's edge
+      // is not a polygon on the terrain's grid
+      if (!tlDeep && abs(tlSea) < 3.0) tlSea = mix(tlSea, groundHSmooth(vWPos.xz) - uSeaLevel, smoothstep(3.0, 2.2, abs(tlSea)));
       int tl;
       // the Throne's cut terraces and arena floor are dressed stone laid in rings; the Deep's other rock is rock
       bool tlThrone = tlDeep && length(vWPos.xz - vec2(${f(THRONE.x)}, ${f(THRONE.z)})) < 76.0;

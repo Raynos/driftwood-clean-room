@@ -2,7 +2,7 @@
 // roots, and the Dry Deep floor. One flat colour per triangle, painted by biome.
 
 import * as THREE from 'three';
-import { CEIL, CELL, EXTENT, ISLE_LIST, MAELSTROM, PLACES, THRONE, TRENCH } from '../world/layout';
+import { CEIL, CELL, EXTENT, GRID_N, ISLE_LIST, MAELSTROM, PLACES, THRONE, TRENCH } from '../world/layout';
 import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
@@ -190,7 +190,7 @@ const CHUNK = 40; // cells per chunk side
 
 export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: SHADE_U } : { rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U } } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -487,6 +487,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   heightTex.minFilter = THREE.LinearFilter;
   heightTex.wrapS = heightTex.wrapT = THREE.ClampToEdgeWrapping;
   heightTex.needsUpdate = true;
+  GROUND_H_U.uGroundH.value = heightTex;
 
   return { upper, roots, lower, heightTex, material: mat };
 }
@@ -496,7 +497,23 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
 // row of triangles (bible §4.1's harlequin trap), and beds the stone in two values (§4.2).
 const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock;`;
 const GROUND_VERT = /* glsl */ `vRock = aRock;`;
+/** The ground's height as a curve (lane T2's reading of Halo Atoll: the edge of the dry sand ran in straight
+ *  pieces 4 to 6 m long). A contour of the drawn mesh is a polygon on the 2 m grid, whatever is painted along
+ *  it; the same heights read from the height texture through a cubic B-spline (four bilinear taps) have curved
+ *  contours. The painted tiles (tiles.ts) read this for the shore's wet margin. */
+export const GROUND_H_U = { uGroundH: { value: null as THREE.Texture | null } };
 const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;
+uniform sampler2D uGroundH;
+float groundHSmooth(vec2 xz) {
+  vec2 st = (xz + ${EXTENT.toFixed(1)}) / ${CELL.toFixed(1)};
+  vec2 i = floor(st), f = st - i;
+  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0;
+  vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 p0 = (i - 0.5 + w1 / g0) / ${GRID_N.toFixed(1)}, p1 = (i + 1.5 + w3 / g1) / ${GRID_N.toFixed(1)};
+  return g0.y * (g0.x * texture2D(uGroundH, vec2(p0.x, p0.y)).r + g1.x * texture2D(uGroundH, vec2(p1.x, p0.y)).r)
+       + g1.y * (g0.x * texture2D(uGroundH, vec2(p0.x, p1.y)).r + g1.x * texture2D(uGroundH, vec2(p1.x, p1.y)).r);
+}
 ${SHADE_PARS}`;
 const GROUND_PAINT = /* glsl */ `
   float gpRockW = 0.0; // the stone's share, read by the painted tiles (toon.ts TILES)

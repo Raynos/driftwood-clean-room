@@ -160,20 +160,23 @@ export class Water {
             float ce = clamp(fwidth(cf) * 1.5, 0.008, 0.2);
             float s1 = smoothstep(0.58 - ce, 0.58 + ce, cf + jit);
             float s2 = smoothstep(0.66, 0.94, cf);
-            float s3 = smoothstep(0.925, 0.965, cf);
-            float core = smoothstep(mix(0.962, 0.972, rec) - ce, mix(0.974, 0.984, rec) + ce, cf) * mix(1.0, 0.4, rec);
-            float hot = smoothstep(0.986, 0.998, cf) * (1.0 - rec);
+            // critic r7: the white must not cover the net. Seams are thin pale lines in a quiet cyan field, and
+            // only here and there, in patches tens of metres wide, do they gather to white with a glow
+            float gat = smoothstep(0.54, 0.72, texture2D(uNoiseTex, vWPos.xz * 0.0047 + vec2(0.63, 0.18)).b);
+            float s3 = smoothstep(0.925, 0.965, cf) * gat;
+            float core = smoothstep(mix(0.972, 0.978, rec) - ce, mix(0.981, 0.987, rec) + ce, cf) * mix(1.0, 0.4, rec);
+            float hot = smoothstep(0.988, 0.998, cf) * (1.0 - rec) * gat;
             float sw = texture2D(uNoiseTex, vWPos.xz * 0.0035 + vec2(uSeaTime * 0.002, 0.0)).r;
             // pleats: soft streaks along the folds' length, crisp on one side, for the nearer ceiling
             float pn = texture2D(uNoiseTex, vec2(fl.x * 0.021, fl.y * 0.0016 + uSeaTime * 0.001)).g;
             float pl = (smoothstep(0.5, 0.56, pn) - smoothstep(0.56, 0.74, pn)) * (1.0 - s3) * (1.0 - smoothstep(120.0, 380.0, cd));
             vec3 dC = mix(vec3(0.0, 0.4, 0.68), vec3(0.01, 0.52, 0.76), smoothstep(0.3, 0.7, sw));
             dC = mix(dC, vec3(0.03, 0.66, 0.84), s1 * mix(1.0, 0.7, rec));
-            dC = mix(dC, vec3(0.16, 0.86, 0.92), s2 * mix(1.0, 0.6, rec));
+            dC = mix(dC, vec3(0.1, 0.78, 0.9), s2 * mix(0.55, 1.0, gat) * mix(1.0, 0.6, rec));
             dC = mix(dC, vec3(0.5, 0.96, 0.97), s3 * 0.7 * mix(1.0, 0.5, rec));
             dC *= 1.0 + 0.16 * pl;
             float net = core * 0.8;
-            colB = dC * (0.35 + 0.65 * day) + (lightC * (net * 0.3 + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * 0.4 + hot * 0.3)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
+            colB = dC * (0.35 + 0.65 * day) + (lightC * (net * mix(0.16, 0.3, gat) + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * mix(0.06, 0.42, gat) + hot * 0.3)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);

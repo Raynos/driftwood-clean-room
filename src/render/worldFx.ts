@@ -88,18 +88,20 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
       // down with it
       // (four lenses round the column, so two face the eye; a riser's are the same, running up)
       float bq = uCols > 12.0 ? 4.0 : 3.0;
-      float bu = vUv.x * bq + (n1 - 0.5) * 1.1, bv = vUv.y * uLen * (uDir < 0.0 ? 1.56 : 0.6) - run * 0.7 + (n2 - 0.5) * 0.7;
+      float bu = vUv.x * bq + (n1 - 0.5) * 1.1, bv = vUv.y * uLen * (uDir < 0.0 ? 1.56 : 1.15) - run * 0.7 + (n2 - 0.5) * (uDir < 0.0 ? 0.7 : 1.5);
       float ba = bu + bv, bb = bu - bv;
       float la = abs(fract(ba) - 0.5), lb = abs(fract(bb) - 0.5);
       float bw = clamp(fwidth(ba) * 1.2, 0.02, 0.2);
-      float strand = max((1.0 - smoothstep(0.03, 0.03 + bw, la)) * step(0.3, fract(floor(ba + 0.5) * 0.37 + floor(bv * 0.5) * 0.61)),
-                         (1.0 - smoothstep(0.03, 0.03 + bw, lb)) * step(0.3, fract(floor(bb + 0.5) * 0.43 + floor(bv * 0.5) * 0.29)));
+      float strand = max((1.0 - smoothstep(0.03, 0.03 + bw, la)) * step(uDir < 0.0 ? 0.3 : 0.62, fract(floor(ba + 0.5) * 0.37 + floor(bv * 0.5) * 0.61)),
+                         (1.0 - smoothstep(0.03, 0.03 + bw, lb)) * step(uDir < 0.0 ? 0.3 : 0.62, fract(floor(bb + 0.5) * 0.43 + floor(bv * 0.5) * 0.29)));
       float cell = fract(sin(dot(vec2(floor(ba + 0.5), floor(bb + 0.5)), vec2(12.99, 78.23))) * 43758.5);
       // whole and glassy at the lip, braided once it has fallen a little
       float torn = uDir < 0.0 ? smoothstep(0.02, 0.12, p) : 1.0;
       light = mix(light * 0.3, floor(cell * 3.0) * 0.5, torn);
       white = max(foot, strand * torn * (0.55 + 0.45 * smoothstep(0.35, 0.6, n2)));
-      sheet = uDir < 0.0 ? 0.44 : 0.26;
+      sheet = uDir < 0.0 ? 0.44 : 0.2;
+      // a riser's lenses are faint and its white strands few and short (critic r7: bright vertical stripes)
+      if (uDir > 0.0) { light *= 0.55; white *= 0.75; }
     }
     vec3 c = mix(mix(uA, mix(uA, uB, 0.55), light), uB, white);
     // critic r5 F1: a column of water is thick through its middle and thin at its sides: its density falls off
@@ -108,6 +110,10 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
     // and its side is not a ruled line: files of water stand out of it and fall short of it
     float rag = texture2D(uNoiseTex, vec2(vUv.x * k * 3.0, vUv.y * uLen * 0.07 - run * 0.02)).b;
     float body = smoothstep(0.0, 0.62, face + (rag - 0.5) * 0.5) * (gl_FrontFacing ? 1.0 : 0.45);
+    // critic r7: a riser stood in front of the ribs like a sheet of glass. Its sides fade over a third of its
+    // width and are ragged, it thins as it climbs and is nearly gone under the ceiling, and it clears when the
+    // eye is close to it
+    if (uDir > 0.0 && uCols > 11.0) body = smoothstep(0.08, 0.95, face + (rag - 0.5) * 0.9) * (gl_FrontFacing ? 1.0 : 0.3) * (1.0 - 0.8 * smoothstep(0.1, 0.9, p)) * smoothstep(2.0, 16.0, length(cameraPosition - vW));
     float base = uDir < 0.0 ? 1.0 - smoothstep(0.965, 1.0, p) : 1.0;
     // a riser is brightest and thickest where it leaves the floor
     float rise = uDir > 0.0 ? 1.0 - smoothstep(0.0, 0.07, p) : 0.0;
@@ -206,7 +212,7 @@ export class WorldFx {
     for (const r of list) {
       const hh = r.y1 - r.y0;
       const m = columnMat(0x7ffff0, 0xffffff, hh / (r.r * 4), 1, 12, 0.5);
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r * 1.25, hh, 12, 1, true), m); mesh.position.set(r.x, r.y0 + hh / 2, r.z); mesh.renderOrder = 12;
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r.r * (LOOK_NEW ? 0.55 : 1), r.r * 1.25, hh, 12, 1, true), m); mesh.position.set(r.x, r.y0 + hh / 2, r.z); mesh.renderOrder = 12;
       this.group.add(mesh); this.mats.push(m);
       // a ring of glow stones marks the foot (old look; in the cel look the column's own bright foot does, and
       // nothing ends in a white crescent where the ground slopes: critic r5 F1)
