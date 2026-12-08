@@ -60,8 +60,9 @@ browser.
 
 | File                  | What it does                               |
 |-----------------------|--------------------------------------------|
-| `capture.js`          | In-page canvas recorder, 30 fps            |
-| `card.js`             | The title card, stepped frame by frame     |
+| `capture.js`          | In-page canvas recorder, 30 fps; `screen`  |
+|                       | shots record the whole page, HUD and all   |
+| `card.js`             | Title cards (`card`, `card-<variant>`)     |
 | `shoot.mjs`           | Records shots and the card, `l`, `p`, `lp` |
 | `jobs.mjs`            | Trailer shots as jobs for the pool         |
 | `shots.template.js`   | Trailer shot list format                   |
@@ -69,7 +70,8 @@ browser.
 | `audio.template.ts`   | Offline soundtrack from the game's audio   |
 | `audio.html`          | The page `render.mjs` opens                |
 | `vite.audio.config.ts`| Its own dev server for that page           |
-| `render.mjs`          | Renders each edit's WAV                    |
+| `render.mjs`          | Renders each edit's WAV and its supers     |
+| `supers.ts`           | Draws an edit's supers (lines of type)     |
 | `cut.mjs`             | Cuts the trailers, posters, contact sheets |
 
 ## Three views
@@ -214,7 +216,9 @@ the runner as `M`. The functions:
 - **`openPanel(name)`**, **`closePanels()`**, **`hideClutter()`**: the
   HUD.
 - **`trailer.canvas()`**, **`trailer.hud(on)`**, **`trailer.card`**,
-  **`trailer.cardScene(M, A)`**: the trailer.
+  **`trailer.cardScene(M, A)`**: the trailer. **`trailer.cards`**
+  (optional): card variants by name, each `{ html, css, hour, scene }`,
+  recorded as shot `card-<name>` and cut with `card: "<name>"`.
 - **`sameStage`**, **`fastPump`** (node side, optional): the faster
   takes, off unless the room turns them on (see "Faster takes").
 - **`reframe(view, M)`** (optional, `sameStage` only): after a staged

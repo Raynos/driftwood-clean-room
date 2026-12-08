@@ -404,6 +404,29 @@ window.MEDIA_ADAPTER = {
       if (g) { A.cameraFree(); A.stick(null); }
     },
     card: { title: 'DRIFTWOOD ISLE', sub: 'An island zone above and below the sea', end: 'Wash up. Set sail. Go deeper.' },
+    // card variants (trailer/card.js; recorded as `card-<name>`): `logo` is the game's own title-screen logo (index.html .dw-logo)
+    cards: {
+      logo: {
+        hour: 17.4,
+        html: '<div class="tc-logo"><div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div>'
+          + '<div class="tag">The sea is held up. Go and see what is under it.</div></div><div class="tc-end2">Wash up · Set sail · Go deeper</div></div>',
+        css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.38),rgba(10,16,48,0) 70%)}'
+          + ' .tcard .tc-logo{animation:tc-in .9s cubic-bezier(.2,1.2,.3,1) both}'
+          + ' .tcard .dw-logo{margin-top:0}'
+          + ' .tcard .dw-logo .tag{animation:tc-fade .8s .45s both}'
+          + ' .tcard .tc-end2{margin-top:3.2vh;font-weight:900;font-size:min(2.4vw,2.3vh);letter-spacing:.32em;text-transform:uppercase;color:#ffd86a;'
+          + 'text-shadow:0 1px 3px rgba(8,12,40,.9),0 0 12px rgba(8,12,40,.7);animation:tc-fade .8s .9s both}'
+          // a tall frame: the logo's own 17vw runs edge to edge, so it is drawn a size down
+          + ' @media (max-aspect-ratio: 1/1){.tcard .dw-logo .l1{font-size:13.5vw}.tcard .dw-logo .l2{font-size:20vw}.tcard .tc-end2{font-size:2.9vw}}',
+        async scene(M, A) {
+          A.clear();
+          A.place(-70, 110, Math.PI);
+          const t0 = window.__media.frame;
+          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [-12 - t * 1.6, 36 + t * 0.25, 168 - t * 1.2]; }, at: [-82, 8, 92], fov: 50 });
+          await M.secs(0.5);
+        },
+      },
+    },
     async cardScene(M, A) {
       A.clear();
       A.place(-70, 110, Math.PI);

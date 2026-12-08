@@ -13,11 +13,18 @@
 //   setup(M, A, T, c) (staged, not recorded),
 //   action(M, A, T, c) (runs while recording), after(M, A, T, c) }
 // `c` is a fresh object per shot for passing handles from setup to action.
+//
+// A shot with `screen: true` keeps the HUD: it is recorded as page
+// screenshots, not canvas copies. After setup the page freezes with
+// TRAILER.phase 'rec'; the shooter (trailer/jobs.mjs) takes a screenshot,
+// then TRAILER.scrStep() runs two 60 Hz frames and freezes again, until
+// TRAILER.scrN frames are taken. The page's CSS animations are held and moved
+// on by hand, a frame's time a step, so the HUD's fades keep to the game.
 (() => {
   const H = window.__media, M = window.MEDIA, A = window.MEDIA_ADAPTER;
   const TA = A.trailer || {};
   const T = (window.TRAILER = {
-    status: 'idle', error: '', notes: [], shots: [], fps: 30,
+    status: 'idle', error: '', notes: [], shots: [], fps: 30, phase: 'idle', scrN: 0, scrI: 0, stopAt: 0, _stepped: null, _scrDone: null,
     /** frames posted and not yet stored */
     pending: 0, sent: 0,
     rec: null, hold: false, pre: null,
@@ -65,9 +72,12 @@
         const w = M._waiters;
         for (let i = w.length - 1; i >= 0; i--) if (w[i]()) w.splice(i, 1);
         T.grab();
+        if (T.stopAt && H.frame >= T.stopAt) { T.stopAt = 0; H.freeze(); const r = T._stepped; T._stepped = null; if (r) r(); }
       };
       if (!(await M.until(() => A.ready(item), 3600))) throw new Error('the game never reported ready');
       A.layout(innerWidth > innerHeight ? 'l' : 'p');
+      // the stills' helpers (tools/media/shots.js MS) read per-view lens overrides by M.v
+      M.v = innerWidth > innerHeight ? 'l' : 'p';
       await A.freshStart(item, innerWidth > innerHeight ? 'l' : 'p', M);
       T.booted = true;
     },
@@ -78,7 +88,7 @@
       await T.boot(s);
       M.camFree(); T.pre = null; T.hold = false;
       if (TA.reset) TA.reset();
-      if (TA.hud) TA.hud(!!s.hud);
+      if (TA.hud) TA.hud(!!(s.hud ?? s.screen));
       const d = A.defaults || {};
       if (A.hour && (s.hour ?? d.hour) !== undefined) await A.hour(s.hour ?? d.hour);
       if (A.weather && (s.weather ?? d.weather) !== undefined) await A.weather(s.weather ?? d.weather);
@@ -86,6 +96,7 @@
       H.seed(4242 + (s.seed ?? 0));
       const c = {};
       await s.setup(M, A, T, c);
+      if (s.screen) { await T.screenRec(s, c); return; }
       await T.recStart(name + '-' + (innerWidth > innerHeight ? 'l' : 'p'));
       const act = s.action ? s.action(M, A, T, c) : Promise.resolve();
       await M.secs(s.dur);
@@ -94,9 +105,34 @@
       if (s.after) await s.after(M, A, T, c);
       T.note(name + ': ' + T.sent + ' frames sent');
     },
+    /** a `screen` shot: frozen frame by frame for the shooter's screenshots (see the top) */
+    async screenRec(s, c) {
+      H.freeze();
+      T.holdCss();
+      T.scrN = Math.round(s.dur * T.fps); T.scrI = 0;
+      const act = s.action ? s.action(M, A, T, c) : Promise.resolve();
+      await new Promise((resolve) => { T._scrDone = resolve; T.phase = 'rec'; });
+      T.phase = 'after';
+      await Promise.race([act, M.frames(1)]);
+      if (s.after) await s.after(M, A, T, c);
+      T.note(s.name + ': ' + T.scrN + ' screenshots');
+    },
+    /** pause every running CSS animation; they move only in scrStep */
+    holdCss() { for (const a of document.getAnimations()) if (a.playState === 'running') { try { a.pause(); } catch (e) { /* gone */ } } },
+    /** after a screenshot: the next frame (two 60 Hz steps), resolved frozen; 'end' after the last */
+    scrStep() {
+      if (++T.scrI >= T.scrN) { const r = T._scrDone; T._scrDone = null; H.thaw(); if (r) r(); return Promise.resolve('end'); }
+      const per = 1000 / T.fps;
+      for (const a of document.getAnimations()) if (a.playState === 'paused') { try { a.currentTime = (a.currentTime ?? 0) + per; } catch (e) { /* gone */ } }
+      return new Promise((resolve) => {
+        T._stepped = () => { T.holdCss(); setTimeout(() => resolve(T.scrI), 20); };
+        T.stopAt = H.frame + Math.round(60 / T.fps);
+        H.thaw();
+      });
+    },
     /** T.done: a promise of the final status, for shoot.mjs to await */
     start(name) {
-      T.status = 'running'; T.error = ''; T.notes = []; T.sent = 0;
+      T.status = 'running'; T.error = ''; T.notes = []; T.sent = 0; T.phase = 'setup';
       T.done = T.run(name).then(() => { T.status = 'done'; }, (e) => { T.status = 'error'; T.error = String((e && e.stack) || e); T.rec = null; if (H.frozen) H.thaw(); }).then(() => T.status);
       return 'started';
     },

@@ -58,6 +58,89 @@ Old Hunger, then the card.
 
 ![Poster, 15 s portrait](driftwood-15s-portrait-poster.jpg)
 
+## Three more (8 Dec)
+
+Three cuts made from first principles beside the two above, each with
+its own shots, edit, score and supers (lines of type laid over the
+picture in the game's own UI face). Same formats, same grid, same
+sound. The end card is the game's own title-screen logo over the
+island at dusk (`trailer.cards.logo` in the adapter).
+
+| File                                                     | Length |
+|----------------------------------------------------------|--------|
+| [driftwood-main-45s.mp4](driftwood-main-45s.mp4)         | 45 s   |
+| [driftwood-main-45s-portrait.mp4][m-p]                   | 45 s   |
+| [driftwood-world-30s.mp4](driftwood-world-30s.mp4)       | 30 s   |
+| [driftwood-world-30s-portrait.mp4][w-p]                  | 30 s   |
+| [driftwood-quests-30s.mp4](driftwood-quests-30s.mp4)     | 30 s   |
+| [driftwood-quests-30s-portrait.mp4][q-p]                 | 30 s   |
+
+[m-p]: driftwood-main-45s-portrait.mp4
+[w-p]: driftwood-world-30s-portrait.mp4
+[q-p]: driftwood-quests-30s-portrait.mp4
+
+### Main, 45 s
+
+![Poster, main](driftwood-main-45s-poster.jpg)
+
+The game in three acts. Dawn on the sea ("You wash up with a
+driftwood sword"), Castaway Camp, the Sandpiper under sail ("Set
+sail"), racing a fish past the sea stacks, the zipline, the Stepping
+Sands draining, the lighthouse at night. Black: "The sea is held up".
+Down through the Crown Stones, the ceiling and on to the Throne
+("Go deeper"), Lanternroot, a whale over the deep, Skimmer, the
+Glasswater Falls. Then the fights: a storm, the Grinning Gull's
+broadside, the sword's wave, the Maelstrom, the trident, the Gull's
+deck, Admiral Maw, the Pearl Warden. Black: "Crown the tide". Old
+Hunger rises; the logo. Score: title, day, sail, night, silence,
+underwater, deep, combat, boss, silence, finale, victory.
+
+- Weak: the dawn opening is the sea and the island, the hero is not
+  in it; the whale is small in its frame; Admiral Maw's fight is far
+  from the lens.
+
+### World, 30 s
+
+![Poster, world](driftwood-world-30s-poster.jpg)
+
+"Above the sea: islands of every kind": the zone, the port,
+Stiltwick, the lighthouse, the atoll, Emberpeak. "Long golden days",
+"Short blue nights", "Storms you see coming". "Below the sea: a
+whole dry world": the dive at the Falls, Lanternroot, a whale, the
+Shell Dunes, the Bonefields, the quarry, the Throne. "Above and
+below: 41 places to explore"; the logo.
+
+- Weak: the storm shot ends on a white lightning flash; the
+  Bonefields and the quarry are both deep blue and read alike.
+
+### Quests, 30 s
+
+![Poster, quests](driftwood-quests-30s-poster.jpg)
+
+The HUD on, as played (desktop layout, chat hidden). Nana Kai's first
+words ("The Tide Crown: a story in 13 quests"), the crab fight and
+its title, "Quest 4: Low tide at the Marigold" (the tide bell, the
+sands, Rustjaw's boss bar), "Quest 6: The ray in the net", "Quest 9:
+The Grinning Gull", "Quest 10: Into the Maelstrom", "Six weapons, on
+land and under water" (harpoon, flintlock, anchor), a quest done and
+a level up ("And on the side: 21 side quests, 5 bosses"), the Pearl
+Warden, "Quest 13: Crown the tide" with Old Hunger's bar; the logo.
+
+- Weak: the Quest 4 kicker sits close to the game's own toast at the
+  top; in portrait the Gull's deck is seen from over the rail, not
+  from among the crew.
+
+![Poster, main portrait](driftwood-main-45s-portrait-poster.jpg)
+
+### How they are made
+
+The shots are the block "The three trailers of 2026-12-08" in
+`tools/media/trailer/shots.js`
+(`screen: true` ones record the whole page, HUD and all, one
+screenshot per stepped frame); the edits are `main`, `world` and
+`quests` in `cuts.json`. `render.mjs main world quests` renders the
+sound and the supers, `cut.mjs ... main world quests` cuts them.
+
 ## Re-cutting
 
 See "Re-shooting it" in `../README.md`, step 4. The shots are

@@ -1,9 +1,128 @@
 {
-  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the cut grid's tempo (104, the score's explore_day state); every length is in beats (0.577 s, about 17 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score states by the beat they start on (src/audio/patterns.ts); `cues` are the game's own sound effects by beat (src/audio/sfx.ts).",
+  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the cut grid's tempo (104, the score's explore_day state); every length is in beats (0.577 s, about 17 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score states by the beat they start on (src/audio/patterns.ts); `cues` are the game's own sound effects by beat (src/audio/sfx.ts). An edit may name its output `file` (portrait adds -portrait), and `fadeIn` (beats). `card: \"<variant>\"` is a card from the adapter's trailer.cards; `black: true` is black; `beats: \"rest\"` fills the edit. `supers` are lines of type over the picture (trailer/supers.ts draws them, cut.mjs lays them on): at, beats, text, optional kicker, pos (center|low|top), size and bare (no wash).",
   "fps": 30,
   "bpm": 104,
   "name": "driftwood",
   "edits": {
+    "15": {
+      "beats": 26,
+      "shots": [
+        {
+          "shot": "the-sea",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "sailing",
+          "in": 20,
+          "beats": 2.5
+        },
+        {
+          "shot": "coral",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "through-the-floor",
+          "in": 10,
+          "pin": 12,
+          "beats": 2.5
+        },
+        {
+          "shot": "lanternroot",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "sword",
+          "in": 0,
+          "beats": 2
+        },
+        {
+          "shot": "the-gull",
+          "in": 88,
+          "beats": 2
+        },
+        {
+          "shot": "old-hunger",
+          "in": 60,
+          "beats": 3
+        },
+        {
+          "card": true,
+          "beats": 6.009
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "explore_day"
+        },
+        {
+          "at": 8,
+          "state": "underwater"
+        },
+        {
+          "at": 15.5,
+          "state": "combat"
+        },
+        {
+          "at": 17,
+          "state": "boss"
+        },
+        {
+          "at": 20,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 3,
+          "sfx": "sail_catch",
+          "gain": 0.9
+        },
+        {
+          "at": 5.5,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 8,
+          "sfx": "bubbles",
+          "gain": 0.8
+        },
+        {
+          "at": 10.5,
+          "sfx": "discover",
+          "gain": 0.7
+        },
+        {
+          "at": 13.2,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 13.6,
+          "sfx": "hit_flesh",
+          "gain": 0.7
+        },
+        {
+          "at": 15,
+          "sfx": "cannon",
+          "gain": 0.8
+        },
+        {
+          "at": 17.2,
+          "sfx": "boss_roar",
+          "gain": 0.9
+        },
+        {
+          "at": 20.3,
+          "sfx": "quest_done",
+          "gain": 0.8
+        }
+      ]
+    },
     "30": {
       "beats": 52,
       "shots": [
@@ -231,53 +350,486 @@
         }
       ]
     },
-    "15": {
-      "beats": 26,
+    "main": {
+      "file": "driftwood-main-45s",
+      "beats": 78,
+      "fadeIn": 1.5,
       "shots": [
         {
-          "shot": "the-sea",
+          "shot": "dawn-beach",
+          "in": 12,
+          "beats": 4
+        },
+        {
+          "shot": "camp-crane",
           "in": 0,
           "beats": 3
         },
         {
-          "shot": "sailing",
+          "shot": "sail-alongside",
+          "in": 10,
+          "beats": 3
+        },
+        {
+          "shot": "fish-race",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "zipline-front",
+          "in": 15,
+          "beats": 3.5
+        },
+        {
+          "shot": "sands-drain",
+          "in": 40,
+          "beats": 3.5
+        },
+        {
+          "shot": "lighthouse-night",
+          "in": 10,
+          "beats": 3
+        },
+        {
+          "black": true,
+          "beats": 2
+        },
+        {
+          "shot": "plunge-crown",
+          "in": 25,
+          "beats": 6.5
+        },
+        {
+          "shot": "lanternroot-glide",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "whale-sky",
           "in": 20,
           "beats": 2.5
         },
         {
-          "shot": "coral",
+          "shot": "skimmer-reef",
           "in": 0,
           "beats": 2.5
         },
         {
-          "shot": "through-the-floor",
-          "in": 10,
-          "pin": 12,
-          "beats": 2.5
-        },
-        {
-          "shot": "lanternroot",
+          "shot": "falls-orbit",
           "in": 0,
           "beats": 2.5
         },
         {
-          "shot": "sword",
+          "shot": "storm-spout",
           "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "gull-broadside",
+          "in": 30,
+          "beats": 2.5
+        },
+        {
+          "shot": "wave-sands",
+          "in": 8,
           "beats": 2
         },
         {
-          "shot": "the-gull",
-          "in": 88,
+          "shot": "maelstrom-dive",
+          "in": 20,
           "beats": 2
         },
         {
-          "shot": "old-hunger",
-          "in": 60,
-          "beats": 3
+          "shot": "trident-reef",
+          "in": 20,
+          "beats": 2
         },
         {
-          "card": true,
-          "beats": 6.009
+          "shot": "gull-deck",
+          "in": 30,
+          "beats": 2
+        },
+        {
+          "shot": "admiral-fight",
+          "in": 20,
+          "beats": 2
+        },
+        {
+          "shot": "pearl-warden",
+          "in": 40,
+          "beats": 2
+        },
+        {
+          "black": true,
+          "beats": 1.5
+        },
+        {
+          "shot": "hunger-rise",
+          "in": 145,
+          "beats": 5.5
+        },
+        {
+          "card": "logo",
+          "beats": "rest"
+        }
+      ],
+      "supers": [
+        {
+          "at": 0.6,
+          "beats": 3.2,
+          "text": "You wash up with\na driftwood sword",
+          "size": 0.62,
+          "pos": "low"
+        },
+        {
+          "at": 7.2,
+          "beats": 2.7,
+          "text": "Set sail",
+          "pos": "low"
+        },
+        {
+          "at": 22.6,
+          "beats": 2.4,
+          "text": "The sea is held up",
+          "bare": true,
+          "size": 0.8
+        },
+        {
+          "at": 28.6,
+          "beats": 2.8,
+          "text": "Go deeper",
+          "pos": "low"
+        },
+        {
+          "at": 58.6,
+          "beats": 2,
+          "text": "Crown the tide",
+          "bare": true,
+          "size": 0.8
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "title"
+        },
+        {
+          "at": 4,
+          "state": "explore_day"
+        },
+        {
+          "at": 7,
+          "state": "sail"
+        },
+        {
+          "at": 19.5,
+          "state": "explore_night"
+        },
+        {
+          "at": 22.5,
+          "state": "silence"
+        },
+        {
+          "at": 24.5,
+          "state": "underwater"
+        },
+        {
+          "at": 28.4,
+          "state": "deep"
+        },
+        {
+          "at": 41.5,
+          "state": "combat"
+        },
+        {
+          "at": 54.5,
+          "state": "boss"
+        },
+        {
+          "at": 58.5,
+          "state": "silence"
+        },
+        {
+          "at": 60,
+          "state": "finale"
+        },
+        {
+          "at": 65.5,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0.4,
+          "sfx": "splash_small",
+          "gain": 0.5
+        },
+        {
+          "at": 7,
+          "sfx": "sail_catch",
+          "gain": 0.9
+        },
+        {
+          "at": 10.3,
+          "sfx": "splash_small",
+          "gain": 0.6
+        },
+        {
+          "at": 12.6,
+          "sfx": "zipline",
+          "gain": 0.8
+        },
+        {
+          "at": 16.2,
+          "sfx": "tide_rush",
+          "gain": 0.9
+        },
+        {
+          "at": 19.7,
+          "sfx": "thunder",
+          "gain": 0.5
+        },
+        {
+          "at": 22.6,
+          "sfx": "tide_bell",
+          "gain": 0.9
+        },
+        {
+          "at": 25.4,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 26.4,
+          "sfx": "bubbles",
+          "gain": 0.8
+        },
+        {
+          "at": 28.5,
+          "sfx": "discover",
+          "gain": 0.7
+        },
+        {
+          "at": 36.5,
+          "sfx": "manta_call",
+          "gain": 0.7
+        },
+        {
+          "at": 41.7,
+          "sfx": "thunder",
+          "gain": 0.9
+        },
+        {
+          "at": 42.4,
+          "sfx": "splash_big",
+          "gain": 0.8
+        },
+        {
+          "at": 44.2,
+          "sfx": "cannon",
+          "gain": 0.8
+        },
+        {
+          "at": 46.6,
+          "sfx": "wave_cast",
+          "gain": 0.9
+        },
+        {
+          "at": 47.1,
+          "sfx": "hit_flesh",
+          "gain": 0.7
+        },
+        {
+          "at": 48.6,
+          "sfx": "tide_rush",
+          "gain": 0.8
+        },
+        {
+          "at": 50.8,
+          "sfx": "lightning",
+          "gain": 0.9
+        },
+        {
+          "at": 52.6,
+          "sfx": "swing_heavy",
+          "gain": 0.8
+        },
+        {
+          "at": 53.1,
+          "sfx": "hit_crit",
+          "gain": 0.7
+        },
+        {
+          "at": 54.7,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 55.1,
+          "sfx": "hit_shell",
+          "gain": 0.7
+        },
+        {
+          "at": 56.7,
+          "sfx": "hit_crit",
+          "gain": 0.8
+        },
+        {
+          "at": 58.6,
+          "sfx": "tide_bell",
+          "gain": 0.9
+        },
+        {
+          "at": 60.2,
+          "sfx": "tide_rush",
+          "gain": 0.9
+        },
+        {
+          "at": 63,
+          "sfx": "boss_roar",
+          "gain": 0.9
+        },
+        {
+          "at": 63.7,
+          "sfx": "boss_phase",
+          "gain": 0.8
+        },
+        {
+          "at": 65.6,
+          "sfx": "quest_done",
+          "gain": 0.8
+        }
+      ]
+    },
+    "world": {
+      "file": "driftwood-world-30s",
+      "beats": 52,
+      "fadeIn": 1,
+      "shots": [
+        {
+          "shot": "zone-orbit",
+          "in": 0,
+          "beats": 4
+        },
+        {
+          "shot": "port-drone",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "stiltwick-drone",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "lighthouse-day",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "atoll-drone",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "emberpeak-rise",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "sunset-sail",
+          "in": 20,
+          "beats": 2.5
+        },
+        {
+          "shot": "camp-night",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "storm-front",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "plunge-falls",
+          "in": 20,
+          "beats": 5.5
+        },
+        {
+          "shot": "lanternroot-glide",
+          "in": 30,
+          "beats": 2.5
+        },
+        {
+          "shot": "whale-sky",
+          "in": 40,
+          "beats": 2.5
+        },
+        {
+          "shot": "shell-dunes",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "bonefields",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "quarry",
+          "in": 20,
+          "beats": 2.5
+        },
+        {
+          "shot": "throne",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "card": "logo",
+          "beats": "rest"
+        }
+      ],
+      "supers": [
+        {
+          "at": 0.5,
+          "beats": 8,
+          "text": "Islands of every kind",
+          "kicker": "Above the sea",
+          "pos": "low"
+        },
+        {
+          "at": 16.7,
+          "beats": 2.3,
+          "text": "Long golden days",
+          "pos": "low"
+        },
+        {
+          "at": 19.1,
+          "beats": 2.3,
+          "text": "Short blue nights",
+          "pos": "low"
+        },
+        {
+          "at": 21.6,
+          "beats": 2.4,
+          "text": "Storms you see coming",
+          "pos": "low"
+        },
+        {
+          "at": 26.8,
+          "beats": 5,
+          "text": "A whole dry world",
+          "kicker": "Below the sea",
+          "pos": "low"
+        },
+        {
+          "at": 37.2,
+          "beats": 7.1,
+          "text": "41 places to explore",
+          "kicker": "Above and below",
+          "pos": "low"
         }
       ],
       "music": [
@@ -286,67 +838,384 @@
           "state": "explore_day"
         },
         {
-          "at": 8,
+          "at": 16.5,
+          "state": "sail"
+        },
+        {
+          "at": 19,
+          "state": "explore_night"
+        },
+        {
+          "at": 24,
           "state": "underwater"
         },
         {
-          "at": 15.5,
-          "state": "combat"
+          "at": 26.8,
+          "state": "deep"
         },
         {
-          "at": 17,
-          "state": "boss"
-        },
-        {
-          "at": 20,
+          "at": 44.5,
           "state": "victory"
         }
       ],
       "cues": [
         {
-          "at": 3,
+          "at": 4.1,
+          "sfx": "discover",
+          "gain": 0.5
+        },
+        {
+          "at": 16.6,
           "sfx": "sail_catch",
+          "gain": 0.8
+        },
+        {
+          "at": 21.7,
+          "sfx": "thunder",
           "gain": 0.9
         },
         {
-          "at": 5.5,
+          "at": 24.6,
           "sfx": "splash_big",
           "gain": 0.8
         },
         {
-          "at": 8,
+          "at": 25.4,
           "sfx": "bubbles",
           "gain": 0.8
         },
         {
-          "at": 10.5,
+          "at": 27,
           "sfx": "discover",
           "gain": 0.7
         },
         {
-          "at": 13.2,
+          "at": 44.6,
+          "sfx": "quest_done",
+          "gain": 0.8
+        }
+      ]
+    },
+    "quests": {
+      "file": "driftwood-quests-30s",
+      "beats": 52,
+      "shots": [
+        {
+          "shot": "nana-talk",
+          "in": 12,
+          "beats": 4
+        },
+        {
+          "shot": "crab-fight",
+          "in": 10,
+          "beats": 3.5
+        },
+        {
+          "shot": "bell-ring",
+          "in": 10,
+          "beats": 3
+        },
+        {
+          "shot": "sands-walk",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "rustjaw-fight",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "shot": "skimmer-reef",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "gull-deck",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "shot": "maelstrom-dive",
+          "in": 30,
+          "beats": 3
+        },
+        {
+          "shot": "harpoon-pull",
+          "in": 15,
+          "beats": 2.5
+        },
+        {
+          "shot": "flintlock-reef",
+          "in": 10,
+          "beats": 2.5
+        },
+        {
+          "shot": "anchor-slam",
+          "in": 20,
+          "beats": 2.5
+        },
+        {
+          "shot": "quest-done",
+          "in": 20,
+          "beats": 3.5
+        },
+        {
+          "shot": "pearl-warden",
+          "in": 40,
+          "beats": 2.5
+        },
+        {
+          "shot": "hunger-hud",
+          "in": 60,
+          "beats": 5
+        },
+        {
+          "card": "logo",
+          "beats": "rest"
+        }
+      ],
+      "supers": [
+        {
+          "at": 0.4,
+          "beats": 3.5,
+          "text": "A story in 13 quests",
+          "kicker": "The Tide Crown",
+          "pos": "top",
+          "size": 0.8
+        },
+        {
+          "at": 7.6,
+          "beats": 5.8,
+          "text": "Low tide at the Marigold",
+          "kicker": "Quest 4",
+          "pos": "top",
+          "size": 0.62
+        },
+        {
+          "at": 16.6,
+          "beats": 2.3,
+          "text": "The ray in the net",
+          "kicker": "Quest 6",
+          "pos": "low",
+          "size": 0.62
+        },
+        {
+          "at": 19.1,
+          "beats": 2.8,
+          "text": "The Grinning Gull",
+          "kicker": "Quest 9",
+          "pos": "low",
+          "size": 0.62
+        },
+        {
+          "at": 22.1,
+          "beats": 2.8,
+          "text": "Into the Maelstrom",
+          "kicker": "Quest 10",
+          "pos": "low",
+          "size": 0.62
+        },
+        {
+          "at": 25.1,
+          "beats": 7.3,
+          "text": "On land and under water",
+          "kicker": "Six weapons",
+          "pos": "low",
+          "size": 0.62
+        },
+        {
+          "at": 32.6,
+          "beats": 5.8,
+          "text": "21 side quests · 5 bosses",
+          "kicker": "And on the side",
+          "pos": "center",
+          "size": 0.7
+        },
+        {
+          "at": 38.6,
+          "beats": 3,
+          "text": "Crown the tide",
+          "kicker": "Quest 13",
+          "pos": "center",
+          "size": 0.8
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "town"
+        },
+        {
+          "at": 4,
+          "state": "combat"
+        },
+        {
+          "at": 7.5,
+          "state": "explore_day"
+        },
+        {
+          "at": 13.5,
+          "state": "boss"
+        },
+        {
+          "at": 16.5,
+          "state": "underwater"
+        },
+        {
+          "at": 19,
+          "state": "combat"
+        },
+        {
+          "at": 22,
+          "state": "sail"
+        },
+        {
+          "at": 25,
+          "state": "combat"
+        },
+        {
+          "at": 32.5,
+          "state": "victory"
+        },
+        {
+          "at": 36,
+          "state": "boss"
+        },
+        {
+          "at": 38.5,
+          "state": "finale"
+        },
+        {
+          "at": 43.5,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 0.3,
+          "sfx": "dialog_blip",
+          "gain": 0.6
+        },
+        {
+          "at": 4.3,
           "sfx": "swing_light",
           "gain": 0.8
         },
         {
-          "at": 13.6,
-          "sfx": "hit_flesh",
+          "at": 4.7,
+          "sfx": "hit_shell",
           "gain": 0.7
         },
         {
-          "at": 15,
+          "at": 5.6,
+          "sfx": "kill",
+          "gain": 0.8
+        },
+        {
+          "at": 6.3,
+          "sfx": "swing_heavy",
+          "gain": 0.8
+        },
+        {
+          "at": 8.2,
+          "sfx": "tide_bell",
+          "gain": 0.9
+        },
+        {
+          "at": 9.2,
+          "sfx": "tide_rush",
+          "gain": 0.8
+        },
+        {
+          "at": 13.7,
+          "sfx": "boss_roar",
+          "gain": 0.8
+        },
+        {
+          "at": 14.6,
+          "sfx": "hit_crit",
+          "gain": 0.7
+        },
+        {
+          "at": 16.7,
+          "sfx": "manta_call",
+          "gain": 0.7
+        },
+        {
+          "at": 19.4,
+          "sfx": "swing_light",
+          "gain": 0.8
+        },
+        {
+          "at": 20.6,
           "sfx": "cannon",
           "gain": 0.8
         },
         {
-          "at": 17.2,
+          "at": 22.2,
+          "sfx": "tide_rush",
+          "gain": 0.8
+        },
+        {
+          "at": 25.3,
+          "sfx": "harpoon_fire",
+          "gain": 0.8
+        },
+        {
+          "at": 25.8,
+          "sfx": "harpoon_reel",
+          "gain": 0.8
+        },
+        {
+          "at": 27.7,
+          "sfx": "bolt_fire",
+          "gain": 0.8
+        },
+        {
+          "at": 28.7,
+          "sfx": "bolt_fire",
+          "gain": 0.8
+        },
+        {
+          "at": 30.3,
+          "sfx": "swing_anchor",
+          "gain": 0.8
+        },
+        {
+          "at": 30.9,
+          "sfx": "ward_break",
+          "gain": 0.7
+        },
+        {
+          "at": 33,
+          "sfx": "quest_done",
+          "gain": 0.8
+        },
+        {
+          "at": 35,
+          "sfx": "levelup",
+          "gain": 0.8
+        },
+        {
+          "at": 36.3,
+          "sfx": "hit_crit",
+          "gain": 0.7
+        },
+        {
+          "at": 38.8,
           "sfx": "boss_roar",
           "gain": 0.9
         },
         {
-          "at": 20.3,
-          "sfx": "quest_done",
+          "at": 41,
+          "sfx": "boss_phase",
           "gain": 0.8
+        },
+        {
+          "at": 43.6,
+          "sfx": "quest_done",
+          "gain": 0.7
         }
       ]
     }

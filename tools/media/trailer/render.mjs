@@ -20,7 +20,10 @@ const POST = (process.env.MEDIA_URL ?? 'http://127.0.0.1:5211') + '/__media/file
 const env = { ...process.env, AGENT_BROWSER_SESSION: process.env.MEDIA_SESSION || 'media' };
 delete env.AGENT_BROWSER_INIT_SCRIPTS;
 const cuts = JSON.parse(readFileSync(join(HERE, 'cuts.json'), 'utf8'));
-const edits = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(cuts.edits);
+// --supers-only: draw the edits' text supers (trailer/supers.ts) and skip the sound
+const argv = process.argv.slice(2), SUPERS_ONLY = argv.includes('--supers-only');
+const ids = argv.filter((a) => !a.startsWith('--'));
+const edits = ids.length ? ids : Object.keys(cuts.edits);
 const ab = (...a) => execFileSync('agent-browser', a, { encoding: 'utf8', env }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,12 +35,18 @@ try {
     try { ab('open', `http://127.0.0.1:${PORT}/tools/media/trailer/audio.html`); break; } catch (e) { if (i > 10) throw e; await sleep(1500); }
   }
   for (let i = 0; i < 60; i++) { if (ab('eval', 'typeof renderEdit').includes('function')) break; await sleep(500); }
-  for (const id of edits) {
-    ab('eval', `window.__r = null; renderEdit(${JSON.stringify(id)}, ${JSON.stringify(POST + 'trailer-' + id + '.wav')}).then((r) => { window.__r = r; }, (e) => { window.__r = 'error: ' + (e && e.stack || e); }); 1`);
+  for (let i = 0; i < 60; i++) { if (ab('eval', 'typeof renderSupers').includes('function')) break; await sleep(500); }
+  /** run `call` in the page (it sets window.__r) and wait for its result */
+  const run = async (call) => {
+    ab('eval', `window.__r = null; ${call}.then((r) => { window.__r = r; }, (e) => { window.__r = 'error: ' + (e && e.stack || e); }); 1`);
     let r = 'null';
     for (let i = 0; i < 240 && (r === 'null' || r === ''); i++) { await sleep(1000); r = ab('eval', 'window.__r'); }
     if (/error/.test(r)) failed++;
-    console.log(`trailer-${id}.wav: ${r}`);
+    return r;
+  };
+  for (const id of edits) {
+    if (!SUPERS_ONLY) console.log(`trailer-${id}.wav: ` + await run(`renderEdit(${JSON.stringify(id)}, ${JSON.stringify(POST + 'trailer-' + id + '.wav')})`));
+    if (cuts.edits[id].supers) console.log(`supers ${id}: ` + await run(`renderSupers(${JSON.stringify(id)}, ${JSON.stringify(POST)})`));
   }
 } finally {
   try { ab('close'); } catch { /* already closed */ }
