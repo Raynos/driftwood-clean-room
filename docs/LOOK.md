@@ -734,6 +734,20 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | lineup: `Creature.mid`,     | a long body stands with its  |
 | fish  | `faceSpan`                  | middle over the disc; a face |
 |       |                             | view no wider than faceSpan  |
+| 4c    | `flyer.ts` `flyer()`: gull, | three looks in `FLYERS`; a   |
+| fly   | hawk, moth on the old bones | wing 1.05 m x `span`, elbow  |
+|       | + `feet`; a wing is one     | at .12 + .5 span; near       |
+|       | blade cut into 11 feathers, | 6.1-6.9k tris, phone 3.2-    |
+|       | bent at the elbow by skin   | 3.7k drawn; boss keeps old   |
+| 4c    | `sp` 'grounded': on the     | body y = tall/2 - .6 x       |
+| fly   | breast, wings fallen, head  | `rad` (the sim rests the     |
+|       | rolling; the dive folds the | origin .6 radius up); head   |
+|       | wings, feet forward         | rolls .42 rad at 4.2 rad/s   |
+| 4c    | `creatureKit` `fan()`,      | fan takes `col(r, w)`, ray   |
+| kit   | `basis()` (from fish.ts):   | lines `line` .4, `rows`;     |
+|       | fins, tails, moth wings     | moth wing: spot at r .66     |
+| 4c    | lineup view `top` (60 deg   | `--views top`; cin `lift`    |
+| tool  | up, yaw -30); cin `lift`    | .33 for a grounded flyer     |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

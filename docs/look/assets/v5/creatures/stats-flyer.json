@@ -1,0 +1,20 @@
+{
+ "biscuitGull": {
+  "tris": 6904,
+  "draws": 2,
+  "bones": 9,
+  "verts": 4494
+ },
+ "lanternMoth": {
+  "tris": 6280,
+  "draws": 2,
+  "bones": 9,
+  "verts": 3950
+ },
+ "ashHawk": {
+  "tris": 6066,
+  "draws": 2,
+  "bones": 9,
+  "verts": 3972
+ }
+}

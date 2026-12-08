@@ -105,6 +105,37 @@ export function affixGlow(glow: THREE.Vector4, s: CreatureInput): boolean {
   return false;
 }
 
+/** a frame at `at` whose y lies along `y` and whose x (a fin's or feather's thickness) is as near `x` as that allows */
+export function basis(at: THREE.Vector3, y: THREE.Vector3, x: THREE.Vector3): THREE.Matrix4 {
+  const Y = y.clone().normalize(), Z = x.clone().cross(Y).normalize(), X = Y.clone().cross(Z);
+  return new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(at);
+}
+
+export interface FanOpts { fork?: number; scallop?: number; root?: number; seg?: number; rows?: number; line?: number; col?: (r: number, w: number) => THREE.Color | number }
+/**
+ * A rayed fan with thickness (a fin, a tail of feathers, a moth's wing): opened `spread` rad either side
+ * of its frame's y, `len` long, its edge scalloped between the rays; `fork` notches its middle. `col`
+ * paints it by how far out (r 0..1) and across (w -1..1) a point is.
+ */
+export function fan(S: Sculpt, m: THREE.Matrix4, len: number, spread: number, thick: number, lo: number, hi: number, skin: Skin, o: FanOpts = {}): void {
+  const TAU = Math.PI * 2, seg = Math.max(8, Math.round(S.n(o.seg ?? 20, 8) / 4) * 4), root = o.root ?? 0.16, sc = o.scallop ?? 0.12, line = new THREE.Color(lo).lerp(new THREE.Color(0x141428), 0.3);
+  const wOf = (u: number): number => (u < 0.5 ? 1 - 4 * u : 4 * u - 3), rayOf = (w: number): number => 0.5 + 0.5 * Math.cos(w * seg * 0.25 * Math.PI);
+  const c = new THREE.Color();
+  S.ball([0, 0, 0], 1, seg, S.n(o.rows ?? 7, 4), {
+    skin, m,
+    col: (_p, u, v) => {
+      const r = (1 + Math.cos(v * Math.PI)) / 2, w = wOf(u);
+      if (o.col) c.set(o.col(r, w)); else c.set(lo).lerp(new THREE.Color(hi), sat((r - 0.3) * 1.6));
+      return c.lerp(line, (1 - rayOf(w)) * (o.line ?? 0.4) * sat(r * 2.5));
+    },
+    shape: (d, p) => {
+      const a0 = Math.atan2(d.x, d.z), u = (a0 < 0 ? a0 + TAU : a0) / TAU, w = wOf(u), r = (1 + d.y) / 2;
+      const R = len * lerp(root, 1, r) * (1 - (o.fork ?? 0) * Math.pow(1 - Math.abs(w), 1.5) * r) * (1 - 0.1 * w * w) * (1 - sc * (1 - rayOf(w)) * r), a = w * spread * lerp(0.5, 1, r);
+      p.set(thick * Math.sin(a0) * Math.sqrt(Math.max(0, 1 - Math.pow(r, 6))) * lerp(1, 0.4, r), Math.cos(a) * R, Math.sin(a) * R);
+    },
+  });
+}
+
 export interface Surf { p: THREE.Vector3; n: THREE.Vector3 }
 export interface Dome {
   /** the point at `az` round (0 the front, toward +x) and `v` along the profile, lifted off the surface, and the way it faces */

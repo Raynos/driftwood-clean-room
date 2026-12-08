@@ -97,7 +97,7 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
   const turn = new THREE.Group();
   scene.add(disc, turn);
 
-  let stand: Stand | null = null, shown = '', yaw = 0, view: 'full' | 'face' = 'full', bg = 0x8fa3b8;
+  let stand: Stand | null = null, shown = '', yaw = 0, view: 'full' | 'face' | 'top' = 'full', bg = 0x8fa3b8;
   const fit = (): void => {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -118,7 +118,9 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
     } else if (stand?.creature) {
       // a creature is as often wide as tall: fit its span, from a little above (the game's lens looks down on it)
       const W = stand.width ?? H, face = view === 'face', span = Math.min(face && stand.face ? stand.face : 1e9, Math.max(H * 1.3, W * 1.02) * (face ? 0.62 : 1)), d = span / (2 * half * Math.min(1, cam.aspect * 1.05)), f = face ? stand.front ?? 0 : 0;
-      cam.position.set(0, H * 0.5 + span * (face ? 0.1 : 0.2), d + f); cam.lookAt(0, H * 0.45, f);
+      // ('top': from 60 degrees up, the way the game's lens sees a flyer under it or a thing on the ground)
+      if (view === 'top') { cam.position.set(0, H * 0.45 + d * 0.87, d * 0.5); cam.lookAt(0, H * 0.45, 0); }
+      else { cam.position.set(0, H * 0.5 + span * (face ? 0.1 : 0.2), d + f); cam.lookAt(0, H * 0.45, f); }
     } else {
       const span = H * 1.22, d = span / (2 * half * Math.min(1, cam.aspect * 1.05));
       cam.position.set(0, H * 0.56, d); cam.lookAt(0, H * 0.47, 0);
@@ -146,7 +148,7 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
     show,
     /** turn the table: 0 faces the lens, 180 shows the back */
     yaw(deg: number) { yaw = deg; draw(); },
-    view(v: 'full' | 'face') { view = v; draw(); },
+    view(v: 'full' | 'face' | 'top') { view = v; draw(); },
     bg(hex: number) { bg = hex; draw(); },
     /** hold a move at `secs` in (run, talk, cheer, sit ...), for pose sweeps */
     pose(move: MoveAnim, secs = 0.4, speed = 0) {
@@ -156,10 +158,15 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
       for (let i = 0; i < n; i++) { h.update(1 / 60); if (i % 6 === 0) draw(); }
       draw(); return true;
     },
-    /** hold a creature's state: fields of its input (`{ flip: true }`, `{ sp: 'dazed' }`, `{ dead: 0.4 }`, an attack), then `secs` of it */
-    cin(o: Partial<CreatureInput>, secs = 0.6) {
+    /**
+     * hold a creature's state: fields of its input (`{ flip: true }`, `{ sp: 'dazed' }`, `{ dead: 0.4 }`, an attack), then `secs` of it;
+     * `lift` (m) raises it first, for a state the sim holds over the ground (a grounded flyer rests 0.6 of its radius up)
+     */
+    cin(o: Partial<CreatureInput> & { lift?: number }, secs = 0.6) {
       if (!stand?.input) return false;
-      Object.assign(stand.input, o);
+      const { lift, ...rest } = o;
+      if (lift) stand.root.position.y += lift;
+      Object.assign(stand.input, rest);
       for (let i = 0; i < Math.round(secs * 60); i++) stand.tick(1 / 60);
       draw();
       return true;

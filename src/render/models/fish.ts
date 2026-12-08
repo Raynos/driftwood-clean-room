@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
 import type { Creature } from './creatures';
 import { M, Sculpt, cr, lerp, mix, sstep, type Col, type Skin } from './sculpt';
-import { affixGlow, drive, ease, frame, glowOf, hot, paintedEye, sat, sculptRig, toward, type Lod, type Surf } from './creatureKit';
+import { affixGlow, basis, drive, ease, fan as kitFan, frame, glowOf, hot, paintedEye, sat, sculptRig, toward, type FanOpts, type Lod, type Surf } from './creatureKit';
 
 const TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -113,22 +113,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
           shape: (d, p) => { if (d.y > 0) { const k = 1 - d.y * 0.78; p.x *= k; if (spines) p.y *= 1 + 0.22 * Math.abs(Math.sin((p.z / len) * spines)) * d.y; p.z = p.z * k - d.y * d.y * len * sweep; } },
         });
       };
-      /** a frame at `at` whose y lies along `y` and whose x (a fin's thickness) is as near `x` as that allows */
-      const basis = (at: THREE.Vector3, y: THREE.Vector3, x: THREE.Vector3): THREE.Matrix4 => { const Y = y.clone().normalize(), Z = x.clone().cross(Y).normalize(), X = Y.clone().cross(Z); return new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(at); };
-      /** a rayed fin: a fan opened `spread` rad either side of its frame's y, `len` long, its edge scalloped between the rays; `fork` notches its middle (a tail) */
-      const fan = (m: THREE.Matrix4, len: number, spread: number, thick: number, lo: number, hi: number, skin: Skin, o: { fork?: number; scallop?: number; root?: number; seg?: number } = {}): void => {
-        const seg = Math.max(8, Math.round(S.n(o.seg ?? 20, 8) / 4) * 4), root = o.root ?? 0.16, sc = o.scallop ?? 0.12, line = mix(lo, 0x141428, 0.3);
-        const wOf = (u: number): number => (u < 0.5 ? 1 - 4 * u : 4 * u - 3), rayOf = (w: number): number => 0.5 + 0.5 * Math.cos(w * seg * 0.25 * Math.PI);
-        S.ball([0, 0, 0], 1, seg, S.n(7, 4), {
-          skin, m,
-          col: (_p, u, v) => { const r = (1 + Math.cos(v * Math.PI)) / 2; return mix(mix(lo, hi, sat((r - 0.3) * 1.6)), line, (1 - rayOf(wOf(u))) * 0.4 * sat(r * 2.5)); },
-          shape: (d, p) => {
-            const a0 = Math.atan2(d.x, d.z), u = (a0 < 0 ? a0 + TAU : a0) / TAU, w = wOf(u), r = (1 + d.y) / 2;
-            const R = len * lerp(root, 1, r) * (1 - (o.fork ?? 0) * Math.pow(1 - Math.abs(w), 1.5) * r) * (1 - 0.1 * w * w) * (1 - sc * (1 - rayOf(w)) * r), a = w * spread * lerp(0.5, 1, r);
-            p.set(thick * Math.sin(a0) * Math.sqrt(Math.max(0, 1 - Math.pow(r, 6))) * lerp(1, 0.4, r), Math.cos(a) * R, Math.sin(a) * R);
-          },
-        });
-      };
+      const fan = (m: THREE.Matrix4, len: number, spread: number, thick: number, lo: number, hi: number, skin: Skin, o: FanOpts = {}): void => kitFan(S, m, len, spread, thick, lo, hi, skin, o);
       /** a fin along the back from s0 to s1, `h(t)` tall, in `n` spines: its edge stands up at each and dips between */
       const crest = (s0: number, s1: number, h: (t: number) => number, n: number, lo: number, hi: number, dip = 0.66, sink = 0.05): void => {
         const rowsN = hull ? Math.max(4, n) : n * 2, pts: THREE.Vector3[] = [], hs: number[] = [];

@@ -4,7 +4,7 @@
 // three-quarter and back, and for people a face close-up, into
 // docs/look/assets/<stage>/<set>/<name>-<view>.jpg.
 //
-//   node tools/look/lineup.mjs --set npcs [--stage now] [--only nana,pip] [--views front,tq,back,face]
+//   node tools/look/lineup.mjs --set npcs [--stage now] [--only nana,pip] [--views front,tq,back,face,left,right,top]
 //                              [--url http://localhost:5397/] [--tier phone] [--sun x,y,z] [--expr smile] [--cin '{"flip":true}'] [--size 720x900] [--turntable] [--stats out.json]
 //                              [--pose talk --t 0.6] [--look old]
 //
@@ -26,7 +26,7 @@ const base = opt('url', 'http://localhost:5397/');
 const [W, H] = opt('size', '720x900').split('x');
 const session = process.env.LINEUP_SESSION || 'lineup';
 const out = resolve(REPO, opt('out', `docs/look/assets/${stage}/${set}`));
-const YAW = { front: 0, tq: -35, back: 180, left: 90, right: -90, face: 0, 'face-tq': -30 };
+const YAW = { front: 0, tq: -35, back: 180, left: 90, right: -90, face: 0, 'face-tq': -30, top: -30 };
 let views = opt('views', 'front,tq,back,face').split(',');
 if (has('turntable')) views = [...new Set([...views, 'left', 'right'])];
 
@@ -61,7 +61,7 @@ const shoot = (name) => {
   const human = run('JSON.stringify(!!__lineup.stand().human)') === true;
   for (const v of views) {
     const face = v.startsWith('face');
-    const at = run(`__lineup.view(${face ? '"face"' : '"full"'}); __lineup.yaw(${YAW[v] ?? Number(v)}); JSON.stringify(__lineup.shown)`);
+    const at = run(`__lineup.view(${v === 'top' ? '"top"' : face ? '"face"' : '"full"'}); __lineup.yaw(${YAW[v] ?? Number(v)}); JSON.stringify(__lineup.shown)`);
     if (at !== name) throw new Error('the page reloaded');
     const png = `${out}/${name}-${v}.png`, jpg = `${out}/${name}-${v}.jpg`;
     ab('screenshot', png);

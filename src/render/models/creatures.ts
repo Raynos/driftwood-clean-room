@@ -10,6 +10,7 @@ import { LOOK_NEW } from '../look';
 import { crab } from './crab';
 import { blob, jelly } from './jelly';
 import { FISH as SCULPTED_FISH, fish } from './fish';
+import { FLYERS as SCULPTED_FLYERS, flyer } from './flyer';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -232,7 +233,7 @@ const FLYERS: Record<string, FlyLook> = {
   moth: { body: 0xd8c8f0, body2: 0x9a8ac8, wing: 0x7a6ad8, wingTip: 0x5ff0ff, beak: 0x000000, span: 1.1, kind: 'moth', glow: 0x8fe8ff },
   galerider: { body: 0x4a5a8a, body2: 0x2c3460, wing: 0x5a70b0, wingTip: 0xbfe8ff, beak: 0xffd24a, span: 1.5, kind: 'bird', glow: 0x9fd8ff },
 };
-function flyer(lookKey: string, rare: boolean): Creature {
+function flyerOld(lookKey: string, rare: boolean): Creature {
   const L0 = FLYERS[lookKey] ?? FLYERS.gull;
   const L: FlyLook = rare ? { ...L0, body: 0xffe8a0, wing: 0xffd24a, wingTip: 0xffffff, glow: L0.glow ?? 0xffe07a } : L0;
   const rig = cached(`fly:${lookKey}:${rare}`, () => {
@@ -567,7 +568,8 @@ export function makeCreature(archetype: string, look: string, rare: boolean): Cr
   switch (archetype) {
     case 'crab': return LOOK_NEW ? crab(look, rare) : crabOld(look, rare);
     case 'blob': return LOOK_NEW ? blob(look, rare) : blobOld(look, rare);
-    case 'flyer': return flyer(look, rare);
+    // (the Gale-Rider keeps its old body until the boss pass)
+    case 'flyer': return LOOK_NEW && SCULPTED_FLYERS[look] ? flyer(look, rare) : flyerOld(look, rare);
     // (the two fish bosses keep their old bodies until the boss pass)
     case 'fish': return LOOK_NEW && SCULPTED_FISH[look] ? fish(look, rare) : fishOld(look, rare);
     case 'jelly': return LOOK_NEW ? jelly(look, rare) : jellyOld(look, rare);
