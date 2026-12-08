@@ -352,12 +352,12 @@ export class Scatter {
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
       sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), // tree trunks and crowns too
-      swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide }),
+      swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide, screenDoor: true }), // grass and ground plants open toward the hero and the foes too (playtest 2, #1)
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
       // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
       leaf: toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }),
-      leafLow: toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide }),
-      blade: toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide }),
+      leafLow: toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }),
+      blade: toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide, screenDoor: true }),
     };
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);

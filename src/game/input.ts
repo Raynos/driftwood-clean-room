@@ -35,6 +35,8 @@ export class Input {
   blocked = false;
   /** seconds since the look was last touched (camera auto-follow uses it) */
   lookIdle = 10;
+  /** the look has been steered with a mouse this session (the camera then holds the heading it was given) */
+  mouseLooked = false;
 
   private down = new Set<Btn>();
   private pressedSet = new Set<Btn>();
@@ -72,7 +74,7 @@ export class Input {
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
       const k = 0.0023 * this.sens * (this.aiming ? 0.8 : 1);
-      this.lookX += e.movementX * k; this.lookY += e.movementY * k; this.lookIdle = 0;
+      this.lookX += e.movementX * k; this.lookY += e.movementY * k; this.lookIdle = 0; this.mouseLooked = true;
     });
     addEventListener('wheel', (e) => { this.wheel += e.deltaY; }, { passive: true });
   }
@@ -145,6 +147,7 @@ export class Input {
       const speed = Math.hypot(dx, dy);
       const accel = this.aiming ? 0.55 + Math.min(speed / 14, 1) * 0.75 : 0.8 + Math.min(speed / 18, 1) * 0.5;
       this.lookX += dx * base * accel; this.lookY += dy * base * accel * 0.85; this.lookIdle = 0;
+      if (e.pointerType === 'mouse') this.mouseLooked = true;
       e.preventDefault();
     }
   }

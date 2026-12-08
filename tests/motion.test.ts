@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Humanoid, type MoveAnim } from '../src/render/models/humanoid';
 import { BodyMotion, type MotionIn } from '../src/render/motion';
-import { addScreenDoor, doorCutAt, setScreenDoor } from '../src/render/screenDoor';
+import { addScreenDoor, doorCutAt, setDoorFoes, setScreenDoor } from '../src/render/screenDoor';
 
 const DT = 1 / 60;
 /** two bodies fed the same frames, one with the motion layer: what the layer adds */
@@ -120,6 +120,20 @@ describe('folk in the way', () => {
     expect(doorCutAt(new THREE.Vector3(4, 1.1, 4), lens)).toBe(0);
     setScreenDoor(0, 1.2, 7, 0);
     expect(doorCutAt(new THREE.Vector3(0, 2.2, 3.5), lens)).toBe(0);
+  });
+  it('in a fight the cut opens toward the foe too: a tuft before a crab goes, the ground past it stays', () => {
+    const lens = new THREE.Vector3(0, 3, 0);
+    setScreenDoor(0, 1.2, 7, 1);
+    // a crab off to the right of the hero line, 6 m out
+    const crab = { x: 4, y: 0.3, z: 6, r: 0.4 };
+    const tuft = new THREE.Vector3(3.4, 0.7, 5.1), past = new THREE.Vector3(4.6, 0, 7);
+    expect(doorCutAt(tuft, lens)).toBeLessThan(0.1);
+    setDoorFoes([crab]);
+    expect(doorCutAt(tuft, lens)).toBeGreaterThan(0.9);
+    expect(doorCutAt(past, lens)).toBe(0);
+    setDoorFoes([]);
+    expect(doorCutAt(tuft, lens)).toBeLessThan(0.1);
+    setScreenDoor(0, 1.2, 7, 0);
   });
   it('a character material takes the cut in its own program', () => {
     const m = new THREE.MeshLambertMaterial();

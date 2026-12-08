@@ -35,6 +35,7 @@ import { SetpieceFx } from '../render/setpieceFx';
 import { BossFx } from '../render/bossFx';
 import { U as TOON_U } from '../render/toon';
 import { PERFECT_SLOW } from './combat/feel';
+import { setDoorFoes } from '../render/screenDoor';
 
 const STEP = 1 / 60;
 
@@ -91,6 +92,7 @@ export class Game {
   private readonly camWarn = new THREE.Vector3();
   private camWarnT = -1;
   private thumbKey = '';
+  private doorFoes: { x: number; y: number; z: number; r: number; d: number }[] = [];
   private gazeAt = new THREE.Vector3(); private handAt = new THREE.Vector3(); private rideIn = { roll: 0, pitch: 0, steer: 0 };
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
@@ -330,12 +332,23 @@ export class Game {
       for (const e of this.combat.enemies) if (e.alive && e.aggro) { const d = e.pos.distanceTo(this.rpos); if (d < bd) { bd = d; foe = e.pos; } }
       cam.fight.foe = foe;
       cam.fight.warn = foe && this.camWarnT > this.vfx.now ? this.camWarn : null;
+      // the screen-door cut opens toward the foe in the target frame and any after the hero within 6 m (screenDoor.ts)
+      const fs = this.doorFoes; fs.length = 0;
+      const tf = this.actors.focus;
+      for (const e of this.combat.enemies) {
+        if (!e.alive) continue;
+        const d = e.pos.distanceTo(this.rpos);
+        if (e === tf ? d < 16 : e.aggro && d < 6) fs.push({ x: e.pos.x, y: e.pos.y + e.height * 0.5, z: e.pos.z, r: Math.max(0.35, e.radius, e.height * 0.5), d: e === tf ? -1 : d });
+      }
+      fs.sort((p, q) => p.d - q.d);
+      setDoorFoes(fs);
     }
     // the thumb buttons a touch fight keeps hero and foe clear of (layout.ts seats)
     if (cam.touch) {
       const k = innerWidth + 'x' + innerHeight + (input.stickRight ? 'L' : '');
       if (k !== this.thumbKey) { this.thumbKey = k; cam.thumbs = thumbRects(innerWidth, innerHeight, input.stickRight); }
     }
+    cam.holdLook = input.mouseLooked && !cam.touch ? 2 : 0;
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');

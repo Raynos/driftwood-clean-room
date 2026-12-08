@@ -13,13 +13,27 @@
  * frame: a trunk the boom came to rest beside no longer fills half the screen (combat strip p1,
  * Mossback). Hero 2 to 15 m off. The bodies of folk take it too (addScreenDoor); a foe's and the
  * hero's never.
+ *
+ * A fight cuts toward its foes as well (playtest 2, #1 and #5: grass tufts swallowed whole crabs and a
+ * rock hid half a jelly fight): up to four foes, the one in the target frame and any after the hero
+ * within 6 m, each get a narrower cone from the lens that stops just short of the body's middle, so the
+ * tufts, rocks and trunks in front of a foe open and the ground behind it stays.
  */
 import * as THREE from 'three';
 
 export const SCREEN_DOOR = {
   /** the hero's chest (xyz) and the cut's strength (w: 0 in first person, 1 in third) */
   uDoorHero: { value: new THREE.Vector4(0, -1e5, 0, 0) },
+  /** foes to see through to: the body's middle (xyz) and its radius (w; 0 = none) */
+  uDoorFoe: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e5, 0, 0)) },
 };
+
+/** the foes the cut opens toward this frame (at most four; the rest are left off) */
+export const DOOR_FOES = 4;
+export function setDoorFoes(foes: readonly { x: number; y: number; z: number; r: number }[]): void {
+  const u = SCREEN_DOOR.uDoorFoe.value;
+  for (let i = 0; i < DOOR_FOES; i++) { const f = foes[i]; if (f) u[i].set(f.x, f.y, f.z, f.r); else u[i].set(0, -1e5, 0, 0); }
+}
 
 export function setScreenDoor(x: number, y: number, z: number, strength: number): void {
   SCREEN_DOOR.uDoorHero.value.set(x, y, z, strength);
@@ -29,6 +43,7 @@ export function setScreenDoor(x: number, y: number, z: number, strength: number)
 export const SCREEN_DOOR_PARS = /* glsl */ `
 #define SCREEN_DOOR
 uniform vec4 uDoorHero;
+uniform vec4 uDoorFoe[4];
 `;
 
 /** fragment, first thing in main(): discard on the dither where the cut wants a hole */
@@ -44,6 +59,18 @@ export const SCREEN_DOOR_CUT = /* glsl */ `
     float r = mix(1.6, 0.6, clamp(along / hl, 0.0, 1.0));
     float cut = band * (1.0 - smoothstep(r * 0.7, r, off));
     cut = max(cut, 1.0 - smoothstep(1.2, 2.2, length(rel)));
+    for (int i = 0; i < 4; i++) {
+      vec4 fo = uDoorFoe[i];
+      if (fo.w <= 0.0) continue;
+      vec3 toF = fo.xyz - cameraPosition;
+      float fl = length(toF);
+      if (fl < 1.5 || fl > 18.0) continue;
+      vec3 fd = toF / fl;
+      float fa = dot(rel, fd), fo2 = length(rel - fd * fa);
+      float fb = smoothstep(0.0, 0.3, fa) * (1.0 - smoothstep(fl - fo.w * 0.9, fl - fo.w * 0.4, fa));
+      float fr = mix(1.2, max(0.7, fo.w * 1.3), clamp(fa / fl, 0.0, 1.0));
+      cut = max(cut, fb * (1.0 - smoothstep(fr * 0.7, fr, fo2)));
+    }
     if (cut * uDoorHero.w > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
   }
 }
@@ -87,7 +114,18 @@ export function doorCutAt(p: THREE.Vector3, lens: THREE.Vector3): number {
   const along = _r.dot(_h), off = Math.sqrt(Math.max(0, _r.lengthSq() - along * along));
   const band = sstep(0, 0.3, along) * (1 - sstep(hl - 0.9, hl - 0.45, along));
   const rad = 1.6 + (0.6 - 1.6) * Math.min(1, Math.max(0, along / hl));
-  const cut = Math.max(band * (1 - sstep(rad * 0.7, rad, off)), 1 - sstep(1.2, 2.2, _r.length()));
+  let cut = Math.max(band * (1 - sstep(rad * 0.7, rad, off)), 1 - sstep(1.2, 2.2, _r.length()));
+  for (const fo of SCREEN_DOOR.uDoorFoe.value) {
+    if (fo.w <= 0) continue;
+    _h.set(fo.x, fo.y, fo.z).sub(lens);
+    const fl = _h.length();
+    if (fl < 1.5 || fl > 18) continue;
+    _h.divideScalar(fl);
+    const fa = _r.dot(_h), fo2 = Math.sqrt(Math.max(0, _r.lengthSq() - fa * fa));
+    const fb = sstep(0, 0.3, fa) * (1 - sstep(fl - fo.w * 0.9, fl - fo.w * 0.4, fa));
+    const fr = 1.2 + (Math.max(0.7, fo.w * 1.3) - 1.2) * Math.min(1, Math.max(0, fa / fl));
+    cut = Math.max(cut, fb * (1 - sstep(fr * 0.7, fr, fo2)));
+  }
   return cut * u.w;
 }
 const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

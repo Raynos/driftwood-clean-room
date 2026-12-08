@@ -144,6 +144,13 @@ export class CameraRig {
   /** world-space point the first-person crosshair looks from */
   readonly eyePos = new THREE.Vector3();
   autoFollow = true;
+  /**
+   * Seconds a mouse-look heading is held (desktop, once the player has steered with the mouse; 0 elsewhere):
+   * no swing behind the run, round to a foe or off a wall until the mouse has rested this long, and then the
+   * run only pulls the lens round when it heads away from it, never on a strafe or a back-step (playtest 2,
+   * #3: the lens swung behind a sideways walk and the stairs went out of frame).
+   */
+  holdLook = 0;
   /** a touch screen: a wide screen frames as a phone held sideways, not a desktop */
   touch = false;
   /** set by the game in a fight: the foe to keep in frame and the warning on the ground (null when none) */
@@ -199,6 +206,9 @@ export class CameraRig {
 
   update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
     const cam = this.camera;
+    // a held mouse-look reads as the hand still on the look until it has rested holdLook seconds
+    const held = this.holdLook > 0;
+    if (held) lookIdle = lookIdle < this.holdLook ? 0 : lookIdle - this.holdLook + 1.2;
     this.t += dt;
     const aspect = cam.aspect, portrait = smooth((1.25 - aspect) / 0.7);
     const wide = FRAMING[this.touch ? 'landscape' : 'desktop'], tall = FRAMING.portrait;
@@ -218,7 +228,7 @@ export class CameraRig {
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
     if (this.autoFollow && !this.wantFp && lookIdle > 1.1 && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
       const d = angDiff(this.yaw, tg.moveYaw);
-      if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
+      if (Math.abs(d) < (held ? 0.9 : 2.4)) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - 1.1) * 1.2));
       this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - 1.1), dt);
     }
     // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side
