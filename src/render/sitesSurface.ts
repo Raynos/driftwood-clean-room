@@ -75,7 +75,8 @@ export function wreck(g: G): Site {
   // she lies on her side a little, back broken across the reef
   const M = T(x + 1, y + 1.55, z, 0.0, 0.9, 0.13);
   // her back is broken wide open: the hold is Rustjaw's floor, walked into from either beam
-  ship(s, M, { wrecked: true, breach: 4, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 });
+  // (the kit draws her, lofted through ship()'s own stations; ship() lays her walls, decks and steps, and casts her shadow)
+  s.piece('marigold-hull', M, () => { ship(s, M, { wrecked: true, breach: 4, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 }); }, undefined, true);
   // spilled cargo and the path through her ribs
   for (const [dx, dz, r] of [[-6, 4, 0.4], [-8, -2, 1.2], [5, -5, 2.2], [7, 5, 0.2], [-2, 8, 0.9], [9, -1, 1.7]] as const) s.piece('crate', T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1, 0.9, 0.9, 0.9), () => s.crate(0.9, T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1), WOOD.b));
   for (const [dx, dz] of [[-4, -6], [3, 7], [10, 4], [-10, 3]] as const) s.piece('barrel', T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0), () => s.barrel(T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0)));

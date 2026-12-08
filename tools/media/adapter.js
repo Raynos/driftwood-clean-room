@@ -65,6 +65,8 @@ window.MEDIA_ADAPTER = {
   ready(item) {
     const d = window.__dw;
     if (!d || !d.game || !d.hud || !d.panels) return false;
+    // (render/kit/pieces.ts sets __dwKit once the kit's sets have settled)
+    if (!window.__dwKit) return false;
     if (item && item.titleCard) return !!document.querySelector('.h.title');
     return true;
   },

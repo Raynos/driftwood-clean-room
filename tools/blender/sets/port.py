@@ -20,7 +20,7 @@ import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 from lib import boat  # noqa: E402
-from lib.kit import M, V, barrel, crate, deck_boards, stone_block  # noqa: E402
+from lib.kit import M, V, along, barrel, crate, deck_boards, stone_block  # noqa: E402
 from lib.runner import run  # noqa: E402
 from sets.camp import awning, camp_dock, lantern  # noqa: E402
 
@@ -219,7 +219,7 @@ def tile_slope(P, x0, x1, top, bottom, mat='rtile'):
             m = mat if k > 0.3 else (mat + '_alt' if k > 0.05 else mat + '_dark')
             bm = bmesh.new()
             bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=(w - 0.02, ln, 0.05), verts=bm.verts)
+            bmesh.ops.scale(bm, vec=(w, ln, 0.05), verts=bm.verts)   # (butted: an open joint is a black speck from afar)
             for v in bm.verts:
                 if v.co.y < 0:
                     v.co.z += 0.075
@@ -677,10 +677,11 @@ def plank_house(P, w, d, h, door_w=2.6, door_h=2.3, leaves=2, footing=True, wall
             x = -w / 2 + w * (i + 0.5) / n
             z0, z1 = (door_h + zf + 0.16, h) if (out < 0 and abs(x) < door_w / 2) else (zf, h)
             if out > 0 and abs(x - win_x) < 0.45:
-                P.box(w / n - 0.02, 0.05, 0.9, at=(x, out * (d / 2 + 0.01), zf + 0.45), mat=wall, bevel=0.012, ends='z')
+                P.box(w / n, 0.05, 0.9, at=(x, out * (d / 2 + 0.01), zf + 0.45), mat=wall, bevel=0.012, ends='z')
                 z0 = 2.1
             if z1 - z0 > 0.05:
-                P.box(w / n - 0.02, 0.05, z1 - z0, at=(x, out * (d / 2 + 0.01), (z0 + z1) / 2), mat=wall if (i * 7) % 3 else wall + '_alt', bevel=0.012, ends='z')
+                # (boards butted, a V between them: an open joint onto the dark behind is a black speck from afar)
+                P.box(w / n, 0.05, z1 - z0, at=(x, out * (d / 2 + 0.01), (z0 + z1) / 2), mat=wall if (i * 7) % 3 else wall + '_alt', bevel=0.012, ends='z')
     for sx in (1, -1):
         n = round(d / bw)
         for i in range(n):
@@ -689,7 +690,7 @@ def plank_house(P, w, d, h, door_w=2.6, door_h=2.3, leaves=2, footing=True, wall
             ta, tb = h + rh * (1 - abs(ya) / (d / 2)) - 0.05, h + rh * (1 - abs(yb) / (d / 2)) - 0.05
             bm = bmesh.new()
             bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=(0.05, d / n - 0.02, 1.0), verts=bm.verts)
+            bmesh.ops.scale(bm, vec=(0.05, d / n, 1.0), verts=bm.verts)
             for v in bm.verts:
                 v.co.z = zf if v.co.z < 0 else (ta if v.co.y < 0 else tb)
             P.add_bm(bm, M((sx * (w / 2 + 0.01), y, 0)), wall if (i * 5) % 3 else wall + '_alt')
@@ -1145,6 +1146,357 @@ def storm_collar(P):
         P.box(0.05, 0.1, 0.34, at=(math.cos(a) * 1.0, math.sin(a) * 1.0, -0.16), rot=(0, 0, a + PI / 2), mat='copper_dark', bevel=0)
 
 
+# ---------------------------------------------------------------- the Marigold (the wreck on Wrecker's Teeth)
+
+MG_L, MG_B, MG_DECK, MG_QUARTER, MG_FORE = 26.0, 7.6, 2.1, 3.7, 3.1
+
+
+def mg_stations():
+    """her stations as src/render/models/ship.ts lays them (game z, half-beam, keel, gunwale). The game's walls,
+    decks and stairs stand on these, so the kit hull is lofted through the same ones."""
+    N, hb, h2 = 10, MG_B / 2, MG_L / 2
+    st = []
+    for i in range(N + 1):
+        t = i / N
+        wide = math.sin(min(1.0, t * 1.25 + 0.2) * PI / 2) ** 0.8 * (max(0.0, (1 - t) / 0.28) ** 0.62 if t > 0.72 else 1.0)
+        gun = MG_QUARTER + 0.9 if t < 0.32 else (MG_FORE + 0.9 + (t - 0.76) * 3.2 if t > 0.76 else MG_DECK + 0.95)
+        keel = -2.0 * math.sin(min(1.0, t * 1.6 + 0.25) * PI / 2) * ((1 - t) / 0.2 * 0.7 + 0.3 if t > 0.8 else 1.0) + (1.6 if i == N else 0.0)
+        st.append((-h2 + t * MG_L + (0.9 if i == N else 0.0), max(0.05, hb * wide * (0.78 + t * 2.2 if t < 0.1 else 1.0)), keel, gun))
+    return st
+
+
+MG = mg_stations()
+MG_ZQ, MG_ZF = -MG_L / 2 * 0.36, MG_L / 2 * 0.5   # where the quarterdeck ends and the forecastle starts
+MG_B0, MG_B1 = MG[3][0], MG[7][0]                 # her broken back: the hull is open between these
+MG_KNOT = (0.0, 0.42, 0.6, 0.86, 1.0)
+
+
+def _cr(p0, p1, p2, p3, t):
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
+
+
+def mg_at(z):
+    """(half-beam, keel, gunwale) at game z: a smooth line through the stations that stays by the straight
+    one between them (the game's walls are straight from station to station)"""
+    z = min(max(z, MG[0][0]), MG[-1][0])
+    i = max(k for k in range(len(MG) - 1) if MG[k][0] <= z)
+    a, b = MG[i], MG[i + 1]
+    t = (z - a[0]) / (b[0] - a[0])
+    p, q = MG[max(i - 1, 0)], MG[min(i + 2, len(MG) - 1)]
+    lin = a[1] + (b[1] - a[1]) * t
+    hb = max(0.05, min(max(_cr(p[1], a[1], b[1], q[1], t), lin - 0.02), lin + 0.1))
+    keel = min(max(_cr(p[2], a[2], b[2], q[2], t), min(a[2], b[2]) - 0.05), max(a[2], b[2]))
+    gy = _cr(p[3], a[3], b[3], q[3], t) if i >= 7 else a[3] + (b[3] - a[3]) * t
+    return hb, keel, gy
+
+
+def mg_pt(z, a, side=1, off=0.0):
+    """a point of her section at game z, as a Blender vector: a = 0 at the gunwale, 0.42 at the wale, 0.6 at
+    the turn of the bilge, 1 at the keel; `off` metres out from the skin"""
+    hb, keel, gy = mg_at(z)
+    y1 = max(1.0, keel + 0.6)
+    y2 = max(-0.3, keel + 0.4)
+    y3 = max(keel, min(keel * 0.85 if keel < 0 else keel, y2 - 0.1))
+    C = [V(hb, gy, 0), V(hb * 1.02, y1, 0), V(hb * 0.86, y2, 0), V(hb * 0.4, y3, 0), V(0, keel, 0)]
+
+    def at(a):
+        a = min(max(a, 0.0), 1.0)
+        k = 3 if a >= 1 else max(j for j in range(4) if MG_KNOT[j] <= a)
+        t = (a - MG_KNOT[k]) / (MG_KNOT[k + 1] - MG_KNOT[k])
+        return _cr(C[max(k - 1, 0)], C[k], C[k + 1], C[min(k + 2, 4)], t)
+    p = at(a)
+    if off:
+        d = at(a + 0.01) - at(a - 0.01)
+        n = V(-d.y, d.x, 0)
+        if n.length > 1e-6:
+            p = p + n.normalized() * off
+    return V(side * max(p.x, 0.0), -z, p.y)
+
+
+def mg_plank(P, z0, z1, a0, a1, side, mat, n, lap=0.035, thick=0.1, top=False):
+    """one strake from z0 to z1: a slab whose lower edge stands proud of the strake below (`top`: its upper
+    edge too, where the strake above is stove in and the edge shows)"""
+    zs = [z0 + (z1 - z0) * i / n for i in range(n + 1)]
+    bm = bmesh.new()
+    ou = [bm.verts.new(mg_pt(z, a0, side)) for z in zs]
+    ol = [bm.verts.new(mg_pt(z, a1, side, lap)) for z in zs]
+    il = [bm.verts.new(mg_pt(z, a1, side, -thick)) for z in zs]
+    iu = [bm.verts.new(mg_pt(z, a0, side, -thick)) for z in zs]
+    for i in range(n):
+        for q in ((ou[i], ou[i + 1], ol[i + 1], ol[i]), (ol[i], ol[i + 1], il[i + 1], il[i]),
+                  (il[i], il[i + 1], iu[i + 1], iu[i])) + (((iu[i], iu[i + 1], ou[i + 1], ou[i]),) if top else ()):
+            bm.faces.new(q)
+    bm.faces.new((ou[0], ol[0], il[0], iu[0]))
+    bm.faces.new((ou[n], iu[n], il[n], ol[n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # the first face is an outer one: it looks away from her centreline
+    bm.faces.ensure_lookup_table()
+    f = bm.faces[0]
+    c = f.calc_center_median()
+    if f.normal.dot(V(c.x, 0, c.z - 1.0)) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    P.add_bm(bm, None, mat)
+
+
+def mg_deck(P, z0, z1, y, nb, nv, mats=('wood', 'wood_alt', 'wood_b'), thick=0.22, inset=0.1):
+    """a deck from game z0 to z1, its top at y: boards fore and aft, sprung to her plan"""
+    bm = bmesh.new()
+    lay = bm.faces.layers.int.new('mat')
+    names = list(mats)
+
+    def row(v, dy):
+        z = z0 + (z1 - z0) * v
+        w = max(0.05, mg_at(z)[0] - inset)
+        return [bm.verts.new(V((2 * i / nb - 1) * w, -z, y + dy)) for i in range(nb + 1)]
+    top = [row(j / nv, 0.0) for j in range(nv + 1)]
+    bot = [row(j / nv, -thick) for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(nb):
+            f = bm.faces.new((top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i]))
+            f[lay] = (i + (j + i * 3) // 4) % len(names)
+            f = bm.faces.new((bot[j][i], bot[j + 1][i], bot[j + 1][i + 1], bot[j][i + 1]))
+            f[lay] = len(names) - 1
+        for i in (0, nb):
+            f = bm.faces.new((top[j][i], top[j + 1][i], bot[j + 1][i], bot[j][i]))
+            f[lay] = len(names) - 1
+    for j in (0, nv):
+        for i in range(nb):
+            f = bm.faces.new((top[j][i], top[j][i + 1], bot[j][i + 1], bot[j][i]))
+            f[lay] = len(names) - 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    P.add_bm(bm, None, names)
+
+
+def mg_stairs(P, x, y0, zf, zt, rise, w, steps):
+    """a flight from (x, y0, zf) up to zt: two stringers and treads"""
+    for sx in (-1, 1):
+        P.timber([Gm(x + sx * (w / 2 - 0.04), y0 - 0.06, zf), Gm(x + sx * (w / 2 - 0.04), y0 + rise - 0.06, zt)], 0.07, 0.26, lambda i: V(0, 0, 1), mat='timber_dark')
+    for k in range(steps):
+        f = (k + 1) / steps
+        P.box(w - 0.12, abs(zt - zf) / steps + 0.05, 0.05, at=Gm(x, y0 + rise * f - 0.025, zf + (zt - zf) * (f - 0.5 / steps)), mat='wood_pale' if k % 2 else 'wood', bevel=0)
+
+
+def marigold_hull(P):
+    """the Marigold as she lies on Wrecker's Teeth, in the ship's own frame (origin at the waterline amidships,
+    bow at -Y), for wreck() in sitesSurface.ts: the stern and the bow stand, lapped strakes on frames, and her
+    back is broken open between them down to the keel planks, the frames standing bare in the gap under one
+    deck beam; a red sheer strake and rail, a wale; quarterdeck, forecastle and what is left of the main deck,
+    the cabin fronts, four flights of steps, the wheel; a snapped foremast, the mizzen leaning with her yard
+    cock-billed, a furled sail and its rags, shrouds and ratlines, a slack stay; the bowsprit and its gold
+    figurehead; the rudder. The game's ship() still lays every collider under her."""
+    P.ao_dist = 1.2
+    P.floor = False
+    P.grime = None
+    lod = P.lod
+    rng = P.rng
+    z_end = 13.7
+    rows = [0.0, 0.14, 0.28, 0.42, 0.6, 0.8, 1.0] if lod else [0.0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36, 0.42, 0.51, 0.6, 0.73, 0.86, 1.0]
+    seg = 2.2 if lod else 1.2
+    holes = [] if lod else [(-1, 3, -11.0, -9.4), (1, 5, -9.0, -7.6), (1, 2, 7.2, 8.9), (-1, 4, 9.2, 10.8), (-1, 8, -8.5, -7.0), (1, 9, 8.0, 9.5)]
+
+    def cut(runs, za, zb):
+        out = []
+        for (a, b) in runs:
+            if zb <= a or za >= b:
+                out.append((a, b))
+                continue
+            if za - a > 0.4:
+                out.append((a, za))
+            if b - zb > 0.4:
+                out.append((zb, b))
+        return out
+    for side in (1, -1):
+        for j in range(len(rows) - 1):
+            a0, a1 = rows[j], rows[j + 1]
+            if a0 >= 0.79:
+                runs = [(MG[0][0], z_end)]   # the keel planks run on under the hold
+            else:
+                runs = [(MG[0][0], MG_B0 + rng.random() * 1.3), (MG_B1 - rng.random() * 1.3, z_end)]
+            for (hs, hj, za, zb) in holes:
+                if hs == side and hj == j:
+                    runs = cut(runs, za, zb)
+            if j == 0:
+                mat = 'hullmaroon'
+            elif a1 <= 0.421:
+                mat = 'hullwreck' if j % 2 else 'hullwreck_alt'
+            elif a1 <= 0.601:
+                mat = 'hullwreck_b' if j % 2 else 'hullwreck_dark'
+            else:
+                mat = 'hullmaroon_dark'
+            for (za, zb) in runs:
+                mg_plank(P, za, zb, a0, a1, side, mat, max(2, round((zb - za) / seg)), lap=0.0 if lod else 0.035,
+                         top=any(hs == side and hj == j - 1 for (hs, hj, _, _) in holes))
+    blocks = ((MG[0][0], MG_B0), (MG_B1, z_end))
+    for side in (1, -1):
+        for (za, zb) in blocks:
+            n = max(3, round((zb - za) / (2.0 if lod else 0.9)))
+            zs = [za + (zb - za) * i / n for i in range(n + 1)]
+            # the rail on her gunwale, the wale under her topsides
+            P.timber([Gm(side * (mg_at(z)[0] - 0.02), mg_at(z)[2] + 0.05, z) for z in zs], 0.3, 0.12, lambda i: V(0, 0, 1), mat='hullmaroon', chamfer=0.03)
+            P.timber([mg_pt(z, 0.42, side, 0.05) for z in zs], 0.2, 0.09, lambda i, s=side: V(s, 0, 0), mat='timber_dark', chamfer=0.02)
+            if not lod:
+                z = za + 0.35
+                while z < zb - 0.2:
+                    p = mg_pt(z, 0.03, side)
+                    P.cyl(0.06, 0.05, 0.03, 6, mat='cream', bevel=0, m=along(p, p + V(side, 0, 0)), ends=False)
+                    z += 0.65
+
+    # her frames: inside the planking, their heads standing through the rail; bare in the gap
+    def frame(z, side, a_top=0.0, a_bot=1.0, head=0.45, n=6):
+        pts = []
+        if a_top <= 0:
+            pts.append(mg_pt(z, 0.0, side, -0.19) + V(0, 0, head))
+        for k in range(n + 1):
+            pts.append(mg_pt(z, a_top + (a_bot - a_top) * k / n, side, -0.19))
+        P.timber(pts, 0.2, 0.18, lambda i, s=side: V(-s, 0, 0.3), mat='timber', chamfer=0.03)
+    inside = [-9.1, -5.35, 5.35, 9.1] if lod else [-12.2, -10.4, -9.1, -7.8, -6.5, -5.35, 5.35, 6.5, 7.8, 9.1, 10.4, 11.8]
+    for z in inside:
+        for side in (1, -1):
+            frame(z, side, n=3 if lod else 4)
+    for (z, side, a_top) in ((-2.6, 1, 0.0), (-2.6, -1, 0.0), (0.0, 1, 0.55), (0.0, -1, 0.0), (2.6, 1, 0.0), (2.6, -1, 0.3)):
+        frame(z, side, a_top, n=3 if lod else 6)
+    # riders up her topsides outside, station by station
+    if not lod:
+        for z in (-12.2, -10.4, -7.8, -5.7, 5.7, 7.8, 10.4, 12.2):
+            for side in (1, -1):
+                P.timber([mg_pt(z, a, side, 0.05) for a in (0.0, 0.14, 0.28, 0.42, 0.5)], 0.16, 0.08, lambda i, s=side: V(s, 0, 0), mat='timber', chamfer=0.02)
+    # one deck beam left across the gap, on the frames, and the carlins the cabin steps hang from
+    hb = mg_at(-2.6)[0]
+    P.box(2 * (hb - 0.26), 0.26, 0.24, at=Gm(0, MG_DECK - 0.2, -2.72), mat='timber_dark', bevel=0.03, ends='x')
+    for sx in (-1, 1):
+        P.box(0.2, MG_ZQ + 2.85 + 0.3, 0.2, at=Gm(sx * 2.245, MG_DECK - 0.2, (MG_ZQ - 0.3 - 2.85) / 2), mat='timber', bevel=0.03, ends='y')
+    # keel, stem and sternpost; the keelson along the hold; the rudder
+    zk = [MG[0][0] + (13.9 - MG[0][0]) * i / (10 if lod else 22) for i in range((10 if lod else 22) + 1)]
+    P.timber([Gm(0, mg_at(z)[1] - 0.15, z + 0.12 * max(0.0, (z - 10.4) / 3.5)) for z in zk] + [Gm(0, 2.9, 14.12), Gm(0, 4.8, 14.2), Gm(0, 5.7, 14.24)],
+             0.3, 0.36, lambda i: V(0, -1, -1), mat='timber_dark', chamfer=0.04)
+    P.timber([Gm(0, mg_at(z)[1] + 0.3, z) for z in zk if -12.4 < z < 10.5], 0.36, 0.3, lambda i: V(0, 0, 1), mat='timber', chamfer=0.04)
+    P.box(0.3, 0.3, 5.7, at=Gm(0, 1.95, -13.12), mat='timber_dark', bevel=0.04, ends='z')
+    P.box(0.14, 1.3, 3.4, at=Gm(0, 0.5, -13.9), mat='timber', bevel=0.03, ends='z')
+    for y in (1.6, 0.4):
+        P.box(0.2, 0.9, 0.1, at=Gm(0, y, -13.6), mat='iron', bevel=0)
+    # the transom: boards across, cut to her section, three dead windows
+    tr = [0.0, 0.14, 0.28, 0.42, 0.7, 1.0] if lod else [0.0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.55, 0.7, 0.85, 1.0]
+    for j in range(len(tr) - 1):
+        bm = bmesh.new()
+        ring = [mg_pt(MG[0][0], a, s) for (a, s) in ((tr[j], -1), (tr[j], 1), (tr[j + 1], 1), (tr[j + 1], -1))]
+        vs = [bm.verts.new(V(p.x, p.y + dy, p.z)) for dy in (0.0, -0.1) for p in ring]
+        for q in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+            bm.faces.new([vs[i] for i in q])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        P.add_bm(bm, None, 'hullmaroon' if j == 0 else ('hullwreck' if j % 2 else 'hullwreck_alt') if tr[j + 1] <= 0.421 else 'hullmaroon_dark')
+    for x in (-0.62, 0.0, 0.62):
+        P.box(0.46, 0.06, 0.62, at=Gm(x, 2.75, -13.03), mat='cream', bevel=0.015)
+        P.box(0.32, 0.06, 0.46, at=Gm(x, 2.75, -13.05), mat='pot', bevel=0)
+
+    # ---- decks, cabin fronts, steps
+    mg_deck(P, -12.9, MG_ZQ, MG_QUARTER, 6 if lod else 12, 3 if lod else 8)
+    mg_deck(P, 4.3, MG_ZF, MG_DECK, 6 if lod else 14, 1 if lod else 2, mats=('wood_b', 'wood_b_alt', 'wood'))
+    mg_deck(P, MG_ZF, 11.8, MG_FORE, 5 if lod else 10, 2 if lod else 5)
+    for (zc, y0, y1, face) in ((MG_ZQ - 0.15, MG_DECK, MG_QUARTER, 1), (MG_ZF + 0.15, MG_DECK, MG_FORE, -1)):
+        w = 2 * (mg_at(zc)[0] - 0.12)
+        nb = 6 if lod else 13
+        for i in range(nb):
+            P.box(w / nb - (0 if lod else 0.02), 0.26, y1 - y0 - 0.22, at=Gm(-w / 2 + w / nb * (i + 0.5), (y0 + y1 - 0.22) / 2, zc),
+                  mat='hullwreck_alt' if i % 3 else 'hullwreck', bevel=0)
+        # the door (the cabin's) or the dark way in under the forecastle
+        if face > 0:
+            P.box(1.12, 0.06, 1.4, at=Gm(0, y0 + 0.7, zc + 0.15), mat='timber_dark', bevel=0.02)
+            P.box(0.96, 0.06, 1.3, at=Gm(0, y0 + 0.67, zc + 0.17), mat='door', bevel=0.015)
+            P.ico(0.05, at=Gm(0.32, y0 + 0.7, zc + 0.21), sub=1, mat='brass')
+            for sx in (-1, 1):
+                P.box(0.62, 0.06, 0.62, at=Gm(sx * 2.0, y0 + 0.9, zc + 0.15), mat='cream', bevel=0.015)
+                P.box(0.46, 0.06, 0.46, at=Gm(sx * 2.0, y0 + 0.9, zc + 0.17), mat='pot', bevel=0)
+        else:
+            P.box(1.3, 0.06, 0.74, at=Gm(0, y0 + 0.37, zc - 0.15), mat='timber_dark', bevel=0.02)
+            P.box(1.1, 0.06, 0.66, at=Gm(0, y0 + 0.33, zc - 0.17), mat='char', bevel=0)
+    wq, wf = 2 * mg_at(MG_ZQ)[0] - 0.3, 2 * mg_at(MG_ZF)[0] - 0.3
+    for sx in (1, -1):
+        mg_stairs(P, sx * (wq / 2 - 0.8), MG_DECK, MG_ZQ + 2.0, MG_ZQ, MG_QUARTER - MG_DECK, 1.2, 4 if lod else 7)
+        mg_stairs(P, sx * (wf / 2 - 0.75), MG_DECK, MG_ZF - 1.4, MG_ZF, MG_FORE - MG_DECK, 1.1, 2 if lod else 4)
+    # the rail between the cabin steps, the wheel on its post
+    xr = wq / 2 - 2.2
+    for sx in (-1, 1):
+        P.post(Gm(sx * xr, MG_QUARTER, MG_ZQ + 0.1), Gm(sx * xr, MG_QUARTER + 1.05, MG_ZQ + 0.1), 0.07, mat='timber', n=6, bevel=0, wobble=0.0)
+    for y in (0.9, 0.45):
+        P.box(2 * xr + 0.2, 0.08, 0.07, at=Gm(0, MG_QUARTER + y, MG_ZQ + 0.1), mat='timber', bevel=0.012)
+    zh = MG_ZQ - 2.4
+    P.box(0.3, 0.3, 0.9, at=Gm(0, MG_QUARTER + 0.45, zh + 0.8), mat='timber_dark', bevel=0.03)
+    P.torus(0.52, 0.05, at=Gm(0, MG_QUARTER + 1.05, zh + 0.6), rot=(PI / 2, 0, 0), mat='wood_pale', n=8 if lod else 14, tube=4)
+    for i in range(4):
+        P.box(0.05, 0.05, 1.38, at=Gm(0, MG_QUARTER + 1.05, zh + 0.6), rot=(0, i * PI / 4, 0), mat='wood_pale', bevel=0)
+    P.cyl(0.09, 0.09, 0.22, 6, at=Gm(0, MG_QUARTER + 1.05, zh + 0.74), rot=(PI / 2, 0, 0), mat='timber_dark', bevel=0.01)
+    # stern lanterns, long dead
+    for sx in (-1, 1):
+        x = sx * (MG[0][1] - 0.2)
+        P.post(Gm(x, MG_QUARTER + 0.9, -12.7), Gm(x, MG_QUARTER + 2.2, -12.7), 0.04, mat='iron', n=5, bevel=0, wobble=0.0, taper=1.0)
+        P.box(0.3, 0.3, 0.4, at=Gm(x, MG_QUARTER + 2.38, -12.7), mat='glass', bevel=0.02, glow=0.1)
+        P.cyl(0.24, 0.04, 0.16, 4, at=Gm(x, MG_QUARTER + 2.58, -12.7), rot=(0, 0, PI / 4), mat='iron', bevel=0)
+    # what cargo stayed aboard
+    P.box(0.7, 0.7, 0.7, at=Gm(-1.6, MG_FORE + 0.35, MG_ZF + 1.6), rot=(0, 0, 0.2), mat='wood', bevel=0.02)
+    for y in (0.08, 0.62):
+        P.box(0.75, 0.75, 0.1, at=Gm(-1.6, MG_FORE + y, MG_ZF + 1.6), rot=(0, 0, 0.2), mat='wood_dark', bevel=0)
+    P.lathe([(0.3, 0.0), (0.37, 0.3), (0.38, 0.45), (0.37, 0.6), (0.3, 0.9), (0.0, 0.9)], n=7 if lod else 10, at=Gm(1.2, MG_QUARTER, -11.4), mat='wood_b')
+    for y in (0.2, 0.7):
+        P.torus(0.355, 0.022, at=Gm(1.2, MG_QUARTER + y, -11.4), mat='iron', n=7 if lod else 10, tube=3)
+
+    # ---- spars and rigging
+    # the foremast, snapped a little above the forecastle's height
+    fa, fb = Gm(0, MG_DECK, 5.46), Gm(-0.57, MG_DECK + 5.66, 5.8)
+    P.post(fa, fb, 0.3, mat='wood_b', n=6 if lod else 9, taper=0.78, bevel=0, wobble=0.0)
+    P.cyl(0.42, 0.38, 0.16, 8, at=Gm(0, MG_DECK, 5.46), mat='timber_dark', bevel=0.02)
+    for i in range(2 if lod else 5):
+        a = i * 1.26
+        o = V(math.cos(a) * 0.13, math.sin(a) * 0.13, 0)
+        P.cyl(0.08, 0.008, 0.45 + 0.3 * rng.random(), 4, mat='wood_pale', bevel=0, m=along(fb + o - V(0, 0, 0.05), fb + o * 1.6 + V(0, 0, 1)), ends=False)
+    # the mizzen: she leans to port and aft, her yard cock-billed
+    d = V(-0.12, 0.05, 0.992).normalized()   # (Blender: game -x, game -z, up)
+    ma = Gm(0, MG_QUARTER, -8.06)
+    mb = ma + d * 10.5
+    P.post(ma, mb, 0.3, mat='wood_b', n=6 if lod else 9, taper=0.62, bevel=0, wobble=0.0)
+    P.cyl(0.42, 0.38, 0.16, 8, at=ma, mat='timber_dark', bevel=0.02)
+    P.cyl(0.17, 0.05, 0.4, 6, mat='timber_dark', bevel=0, m=along(mb, mb + d))
+    yc = ma + d * 6.51 + V(0, -0.24, 0)
+    yd = V(math.cos(0.28), -0.1, math.sin(0.28)).normalized()
+    hw = 4.4 * (MG_B / 7)
+    for s in (-1, 1):
+        P.post(yc, yc + yd * (s * hw), 0.12, mat='timber_dark', n=5 if lod else 7, taper=0.6, bevel=0, wobble=0.0)
+    P.lash(ma + d * 6.51 + V(0, -0.1, 0), d, 0.3, r=0.03, turns=3)
+    # the sail furled along her yard, and the rags of what blew out
+    lump = [yc + yd * (hw * f) + V(0, -0.1, -0.2 - 0.05 * math.sin(f * 9)) for f in (-0.9, -0.6, -0.3, 0.0, 0.25, 0.42)]
+    P.tube(lump, 0.2, mat='sail_old', n=5 if lod else 7, twist=False, r_end=0.1)
+    if not lod:
+        for f in (-0.75, -0.45, -0.15, 0.15):
+            g = yc + yd * (hw * f) + V(0, -0.05, -0.1)
+            P.torus(0.28, 0.022, mat='rope', n=8, tube=3, m=along(g, g + yd))
+    for (f0, f1, drop, sd) in ((0.42, 0.9, 3.0, 3), (-0.2, 0.12, 1.7, 8)):
+        def rag(u, v, f0=f0, f1=f1, drop=drop, sd=sd):
+            top = yc + yd * (hw * (f0 + (f1 - f0) * u)) + V(0, -0.12, -0.12)
+            fall = drop * (0.55 + 0.45 * abs(math.sin(u * 7.3 + sd)))
+            return top + V(0.1 * math.sin(v * 4 + sd), -0.5 * math.sin(v * PI) * (0.4 + u), -fall * v)
+        P.sheet(2 if lod else 5, 2 if lod else 5, rag, lambda i, j: 'sail_old' if i % 2 else 'sail_old_alt', thick=0.03)
+    # shrouds to both rails (three to port with ratlines; to starboard one stands and one hangs), a slack stay
+    sh = ma + d * 9.45
+    feet = [Gm(sx * (mg_at(-9.26)[0] - 0.12), MG_QUARTER + 1.0, -9.26 + k * 0.6) for sx in (1, -1) for k in (-1, 0, 1)]
+    for i, ft in enumerate(feet):
+        if i in (4, 5):
+            continue
+        P.tube([sh, ft], 0.024, mat='rope', n=3 if lod else 4, twist=False)
+        P.box(0.07, 0.07, 0.3, at=ft - V(0, 0, 0.1), mat='iron', bevel=0)
+    if not lod:
+        for k in range(6):
+            f = 0.3 + k * 0.11
+            P.tube([sh.lerp(feet[0], f), sh.lerp(feet[2], f)], 0.013, mat='rope', n=3, twist=False)
+    P.tube([sh, sh.lerp(feet[4], 0.35) + V(0.3, 0, -1.2), Gm(-1.4, MG_QUARTER + 0.06, -7.2), Gm(-1.9, MG_QUARTER + 0.05, -6.3)], 0.024, mat='rope', n=3 if lod else 4, twist=False)
+    P.rope(sh, fb - V(0, 0, 0.4), sag=1.6, r=0.026)
+    # her pennant, limp at the masthead
+    P.sheet(3, 1, lambda u, v: mb + V(0.04 * math.sin(u * 5), 1.4 * u, 0.35 - 0.5 * v * (1 - 0.6 * u) - 0.7 * u * u), lambda i, j: 'hullmaroon', thick=0.02)
+    # the bowsprit, its bobstay, the gold figurehead under it
+    P.post(Gm(0, MG_FORE + 0.6, 11.4), Gm(0, MG_FORE + 2.65, 17.57), 0.17, mat='wood_b', n=6 if lod else 8, taper=0.62, bevel=0, wobble=0.0)
+    P.tube([Gm(0, MG_FORE + 2.45, 17.0), Gm(0, 1.7, 14.15)], 0.024, mat='rope', n=3 if lod else 4, twist=False)
+    P.ico(0.34, at=Gm(0, MG_FORE + 1.1, 14.5), sub=1 if lod else 2, mat='brass', scale=(0.7, 0.9, 1.5), rot=(-0.4, 0, 0))
+    P.cyl(0.02, 0.17, 0.4, 6, at=Gm(0, MG_FORE + 0.3, 14.44), mat='brass_dark', bevel=0)
+
+
 # ---------------------------------------------------------------- the set
 
 SET = {
@@ -1166,6 +1518,7 @@ SET = {
     'sandpiper-hull': sandpiper_hull,
     'bell-plinth': bell_plinth,
     'storm-collar': storm_collar,
+    'marigold-hull': marigold_hull,
 }
 
 if __name__ == '__main__':

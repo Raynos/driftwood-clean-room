@@ -1,7 +1,7 @@
 {
  "port.glb": {
   "port-house": {
-   "verts": 30153,
+   "verts": 30176,
    "tris": 16426,
    "min": [
     -2.97,
@@ -13,10 +13,10 @@
     8.99,
     2.786
    ],
-   "hash": "afd2b769347193a9"
+   "hash": "d64a72e21a79fe52"
   },
   "port-tavern": {
-   "verts": 38445,
+   "verts": 38486,
    "tris": 21182,
    "min": [
     -3.97,
@@ -28,7 +28,7 @@
     9.55,
     3.187
    ],
-   "hash": "aa2cc8ad13cd9f11"
+   "hash": "b02eeb26a99fe062"
   },
   "market-stall": {
    "verts": 4515,
@@ -43,7 +43,7 @@
     2.72,
     1.537
    ],
-   "hash": "f0866fb92f04df12"
+   "hash": "665b12289172401c"
   },
   "gate-tower": {
    "verts": 9366,
@@ -121,7 +121,7 @@
    "hash": "7a202ba81eb2efd0"
   },
   "boat-shed": {
-   "verts": 18451,
+   "verts": 18486,
    "tris": 11900,
    "min": [
     -3.401,
@@ -133,7 +133,7 @@
     5.39,
     3.09
    ],
-   "hash": "dd259c476c7f18a3"
+   "hash": "3584f31b1803065f"
   },
   "harbour-crane": {
    "verts": 4218,
@@ -211,7 +211,7 @@
    "hash": "cf00ddfa5ab6f3d3"
   },
   "stilt-hut": {
-   "verts": 17457,
+   "verts": 17469,
    "tris": 10796,
    "min": [
     -2.55,
@@ -223,7 +223,7 @@
     4.34,
     2.288
    ],
-   "hash": "aa2ec72dfecb868c"
+   "hash": "e6eefd91ffc1a48e"
   },
   "sandpiper-hull": {
    "verts": 14613,
@@ -238,7 +238,7 @@
     6,
     3.98
    ],
-   "hash": "2293580a8389b9e8"
+   "hash": "640ac1319b50241e"
   },
   "bell-plinth": {
    "verts": 4775,
@@ -269,11 +269,26 @@
     1.125
    ],
    "hash": "fe6c45f8b498fa6f"
+  },
+  "marigold-hull": {
+   "verts": 22595,
+   "tris": 15194,
+   "min": [
+    -5.369,
+    -2.376,
+    -14.55
+   ],
+   "max": [
+    3.993,
+    14.513,
+    17.603
+   ],
+   "hash": "0d75ea0432d2f6c5"
   }
  },
  "port.phone.glb": {
   "port-house": {
-   "verts": 7964,
+   "verts": 7960,
    "tris": 3906,
    "min": [
     -2.97,
@@ -285,10 +300,10 @@
     9.13,
     2.8
    ],
-   "hash": "a73e00d121dca10f"
+   "hash": "a7c2a6b3fd6cc82e"
   },
   "port-tavern": {
-   "verts": 9416,
+   "verts": 9420,
    "tris": 4634,
    "min": [
     -3.97,
@@ -300,7 +315,7 @@
     9.55,
     3.201
    ],
-   "hash": "5bf1c3359f0dd674"
+   "hash": "08b58885f0cf8c0a"
   },
   "market-stall": {
    "verts": 2988,
@@ -315,7 +330,7 @@
     2.72,
     1.533
    ],
-   "hash": "851a675b9110ebcf"
+   "hash": "374ca865b45a939b"
   },
   "gate-tower": {
    "verts": 5740,
@@ -393,7 +408,7 @@
    "hash": "6652960d59cc7867"
   },
   "boat-shed": {
-   "verts": 4927,
+   "verts": 4903,
    "tris": 2632,
    "min": [
     -3.265,
@@ -405,7 +420,7 @@
     5.366,
     3.09
    ],
-   "hash": "9e21a31eec956294"
+   "hash": "c1bd9ff92c788fcf"
   },
   "harbour-crane": {
    "verts": 2675,
@@ -483,7 +498,7 @@
    "hash": "42ecb6d8e7499f2a"
   },
   "stilt-hut": {
-   "verts": 5151,
+   "verts": 5135,
    "tris": 2608,
    "min": [
     -2.55,
@@ -495,7 +510,7 @@
     4.316,
     2.288
    ],
-   "hash": "81208c4bac532879"
+   "hash": "aa4485457343dc61"
   },
   "sandpiper-hull": {
    "verts": 5549,
@@ -510,7 +525,7 @@
     6,
     3.98
    ],
-   "hash": "1fb7429a4bf792c5"
+   "hash": "eb0512455b8a2b2e"
   },
   "bell-plinth": {
    "verts": 3560,
@@ -541,6 +556,21 @@
     1.125
    ],
    "hash": "c9eddf3236a7d6fc"
+  },
+  "marigold-hull": {
+   "verts": 9055,
+   "tris": 5603,
+   "min": [
+    -5.369,
+    -2.346,
+    -14.55
+   ],
+   "max": [
+    3.969,
+    14.513,
+    17.603
+   ],
+   "hash": "1df457109ee3487d"
   }
  }
 }

@@ -67,10 +67,15 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
 SETS.push('lanternroot');
 
 let loading: Promise<void> | null = null;
+/** what the harness waits on before it counts or shoots (tools/look/budget.mjs, tools/media/adapter.js):
+ *  set once the kit has settled, with the sets that loaded and the ones that did not */
+const settled = (off: boolean, failed: string[] = []) => { (globalThis as { __dwKit?: unknown }).__dwKit = { off, sets: SETS.length - failed.length, pieces: pieces.size, failed }; };
 /** Download and unpack the kit for this page's tier. Safe to call more than once; never rejects. */
 export function loadKit(): Promise<void> {
-  if (!LOOK_NEW || typeof document === 'undefined' || new URLSearchParams(location.search).get('kit') === '0') return Promise.resolve();
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (!LOOK_NEW || new URLSearchParams(location.search).get('kit') === '0') { settled(true); return Promise.resolve(); }
   return (loading ??= (async () => {
+    const failed: string[] = [];
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const phone = pageTier().name === 'phone';
@@ -90,10 +95,12 @@ export function loadKit(): Promise<void> {
           mesh.geometry.dispose();
         });
       } catch (e) {
+        failed.push(set);
         console.warn(`kit set ${set} not loaded, the sites draw their primitives:`, (e as Error)?.message ?? e);
       }
     }));
     buildAtlas();
+    settled(false, failed);
   })());
 }
 
