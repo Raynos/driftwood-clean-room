@@ -195,7 +195,8 @@ export function port(g: G): Site {
   K('sack', T(-11.8, qy, -192), (m) => s.sack(m)); K('sack', T(-10.9, qy, -192.4, 0, 1.2, 0), () => s.sack(T(-10.9, qy, -192.4), 0xc9b890));
   // boatwright's shed: a hull on a slip
   K('boat-shed', T(15.5, qy, -198.4, 0, face(15.5, -198.4, 7, -190), 0), (m) => s.hut(5.2, 4.2, 2.8, m, { roof: 0x4a7ad8, wall: WOOD.pale }), 0x4a7ad8, true);
-  K('slip-hull', T(9.6, qy, -186.6, 0, 0.5, 0), () => { s.b.box(1.5, 0.8, 4.2, WOOD.red, T(9.6, qy + 0.6, -186.6, 0, 0.5, 0.1), { jitter: 0.08 }); s.beam(V(8.6, qy, -187.6), V(9.3, qy + 0.6, -187.2), 0.07).beam(V(10.6, qy, -185.6), V(10.0, qy + 0.6, -186.0), 0.07); });
+  // (gap list r3: the target has a handcart under a red tarp here, by the crane)
+  K('handcart', T(9.6, qy, -186.6, 0, 0.5, 0), () => { s.b.box(1.5, 0.8, 4.2, WOOD.red, T(9.6, qy + 0.6, -186.6, 0, 0.5, 0.1), { jitter: 0.08 }); s.beam(V(8.6, qy, -187.6), V(9.3, qy + 0.6, -187.2), 0.07).beam(V(10.6, qy, -185.6), V(10.0, qy + 0.6, -186.0), 0.07); });
   // harbour row houses along the back of the quay
   [[-19, -202, 0.25, 0], [-13.5, -206.5, 0.1, 1], [19.5, -204.5, -0.3, 2]].forEach(([x, z, yaw, c]) => house(s, x, g(x, z) - 0.1, z, yaw, 4.4, 3.8, ROOFS[c], true));
   for (const [x, z, r] of [[-3.6, -187, 1], [4.2, -187, 2], [-15.5, -197.5, 0], [12, -205, 4]] as const) K('lantern-post', T(x, qy, z, 0, r, 0), (m) => s.lanternPost(m));

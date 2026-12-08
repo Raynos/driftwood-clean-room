@@ -99,19 +99,26 @@ def campfire(P):
     for i in range(4):
         a = i * PI / 2 + 0.4
         foot = V(math.cos(a) * 0.42, math.sin(a) * 0.42, 0.04)
-        P.post(foot, V(math.cos(a) * 0.06, math.sin(a) * 0.06, 0.5), 0.07, mat='char', n=6, endmat='ember')
+        P.post(foot, V(math.cos(a) * 0.06, math.sin(a) * 0.06, 0.72), 0.085, mat='char', n=6, endmat='ember')
+    # (gap list r3: a built-up fire) flames standing up through the logs: tongues of light, the tallest in the middle
+    # (each a narrow tongue leaning out from the heart; held under a glow of .7 so the colour stays orange, not white)
+    tongues = ((0, 0, 0.9, 0.15, 0.0, 0.0), (0.12, 0.06, 0.62, 0.1, 0.12, 0.06), (-0.12, 0.08, 0.55, 0.1, -0.14, 0.05),
+               (0.03, -0.13, 0.58, 0.1, 0.04, -0.12), (-0.08, -0.08, 0.42, 0.08, -0.1, -0.1), (0.1, -0.06, 0.4, 0.08, 0.12, -0.04))
+    for i, (fx, fy, fh, fr, lx, ly) in enumerate(tongues[:4] if P.lod else tongues):
+        P.cyl(fr, 0.0, fh, 5, mat='ember' if i == 0 else 'flame', glow=0.7, bevel=0, cap=False,
+              m=along(V(fx, fy, 0.06), V(fx + lx, fy + ly, 0.06 + fh)))
     # tripod: two forked uprights at x = +-0.85, the crossbar at 1.4, the pot hanging at 0.82
     for s in (1, -1):
         base = V(0.85 * s, 0, 0)
         top = V(0.82 * s, 0, 1.5)
-        P.post(base, top, 0.045, mat='wood_dark', n=6)
+        P.post(base, top, 0.065, mat='wood_dark', n=6)
         P.post(V(0.83 * s, 0, 1.25), V(0.98 * s, 0, 1.55), 0.03, mat='wood_dark', n=5)
         P.lash((0.83 * s, 0, 1.35), (0, 0, 1), 0.045, r=0.012, turns=2)
     P.post(V(-0.96, 0, 1.45), V(0.96, 0, 1.45), 0.032, mat='wood_b', n=6, taper=1.0)
     P.tube([V(0, 0, 1.44), V(0, 0, 1.12)], 0.01, mat='rope', twist=False, n=4)
-    P.lathe([(0.001, 0.82), (0.18, 0.835), (0.26, 0.92), (0.275, 1.02), (0.25, 1.11), (0.23, 1.12), (0.21, 1.115), (0.001, 1.12)], n=10 if P.lod else 16, mat='pot')
-    P.lathe([(0.21, 1.12), (0.12, 1.15), (0.001, 1.16)], n=10 if P.lod else 16, mat='pot_b')
-    P.torus(0.24, 0.01, at=(0, 0, 1.12), rot=(PI / 2, 0, 0), mat='iron', n=12, tube=4)
+    P.lathe([(0.001, 0.78), (0.22, 0.8), (0.33, 0.9), (0.35, 1.02), (0.31, 1.11), (0.28, 1.12), (0.26, 1.115), (0.001, 1.12)], n=10 if P.lod else 16, mat='pot')
+    P.lathe([(0.26, 1.12), (0.15, 1.15), (0.001, 1.16)], n=10 if P.lod else 16, mat='pot_b')
+    P.torus(0.3, 0.014, at=(0, 0, 1.12), rot=(PI / 2, 0, 0), mat='iron', n=12, tube=4)
     P.ico(0.025, at=(0, 0, 1.17), mat='iron', sub=1)
 
 
@@ -234,7 +241,8 @@ def hut(P, w=4.6, d=3.8, h=2.5):
             x = -W / 2 - 0.06 + (W + 0.12) * u
             y = ridge.y + (eave.y + s * 0.1 - ridge.y) * v
             z = ridge.z + 0.1 + (eave.z - 0.02 - ridge.z - 0.1) * v
-            sag = 0.07 * math.sin(PI * v) * (0.55 + 0.45 * math.cos(2 * PI * u * stripes)) + 0.04 * math.sin(PI * v)
+            # (gap list r3: the cloth sags between its lacings, deepest mid-stripe)
+            sag = 0.13 * math.sin(PI * v) * (0.5 - 0.5 * math.cos(2 * PI * u * stripes)) + 0.06 * math.sin(PI * v)
             return (x, y, z - sag + 0.05)
         P.sheet(nu, 4 if P.lod else 7, cloth, lambda i, j: 'sail_amber' if (i * stripes // nu) % 2 == 0 else 'canvas', thick=0.025)
         # the hem: a scallop under each stripe
@@ -294,7 +302,7 @@ def awning(P, w=3.2, d=2.4, h=2.3, stripe='red'):
     def cloth(u, v):
         x = x0 + (x1 - x0) * u
         y = yb + (yf - yb) * v
-        z = zb + (zf - zb) * v - 0.12 * math.sin(PI * v) * (0.6 + 0.4 * math.sin(PI * u))
+        z = zb + (zf - zb) * v - 0.22 * math.sin(PI * v) * (0.55 + 0.45 * math.sin(PI * u)) - 0.06 * math.sin(PI * v) * abs(math.sin(PI * u * 3))
         return (x, y, z)
     stripes = 5
     P.sheet(nu, 5 if P.lod else 8, cloth, lambda i, j: ('canvas' if (i * stripes // nu) % 2 == 0 else stripe), thick=0.02)
@@ -326,7 +334,8 @@ def tent(P, w=2.6, d=3.2, h=1.7, stripe='teal'):
             z = h * (1 - u) - 0.08 * math.sin(PI * u) * (0.5 + 0.5 * math.sin(PI * v)) + 0.02
             x += s * 0.04 * math.sin(PI * u)
             return (x, y, z)
-        P.sheet(nu, nv, side, lambda i, j: (stripe if (j * 4 // nv) % 2 else 'canvas') if i < nu - 1 else stripe + '_dark', thick=0.02)
+        # (gap list r3: plain cloth, hemmed: a pale band along its foot and its front edge)
+        P.sheet(nu, nv, side, lambda i, j: 'canvas' if (i == nu - 1 or j == 0) else stripe, thick=0.02)
     # the back wall: a triangle of cloth
     def back(u, v):
         z = h * (1 - v)
@@ -335,7 +344,7 @@ def tent(P, w=2.6, d=3.2, h=1.7, stripe='teal'):
     P.sheet(4, 4, back, lambda i, j: 'canvas_dark', thick=0.02)
     # the front flaps, rolled back and tied
     for s in (1, -1):
-        P.post(V(s * w * 0.08, -d / 2 + 0.02, h - 0.15), V(s * w * 0.42, -d / 2 + 0.02, 0.25), 0.07, mat='canvas_alt', n=7, taper=0.7, bevel=0.0)
+        P.post(V(s * w * 0.08, -d / 2 + 0.02, h - 0.15), V(s * w * 0.42, -d / 2 + 0.02, 0.25), 0.07, mat=stripe + '_dark', n=7, taper=0.7, bevel=0.0)
         P.torus(0.075, 0.012, m=along(V(s * w * 0.25, -d / 2 + 0.02, h * 0.5), V(s * w * 0.25 + s * 0.3, -d / 2 + 0.02, h * 0.5 - 0.4)), mat='rope')
     # poles and ridge
     for sy in (1, -1):
@@ -357,7 +366,7 @@ def tent_teal(P):
 
 
 def tent_amber(P):
-    tent(P, 2.4, 3.0, 1.6, 'amber')
+    tent(P, 2.4, 3.0, 1.6, 'navy')   # (gap list r3: both of the target's tents are navy; the name stays the placement's)
 
 
 # ---------------------------------------------------------------- boards and racks

@@ -1,8 +1,8 @@
 {
  "port.glb": {
   "port-house": {
-   "verts": 30176,
-   "tris": 16426,
+   "verts": 30795,
+   "tris": 16846,
    "min": [
     -2.97,
     -0.2,
@@ -13,11 +13,11 @@
     8.99,
     2.786
    ],
-   "hash": "d64a72e21a79fe52"
+   "hash": "8e9d411968cdf595"
   },
   "port-tavern": {
-   "verts": 38486,
-   "tris": 21182,
+   "verts": 39484,
+   "tris": 21602,
    "min": [
     -3.97,
     -0.2,
@@ -28,22 +28,22 @@
     9.55,
     3.187
    ],
-   "hash": "b02eeb26a99fe062"
+   "hash": "cd3965e99f2c95af"
   },
   "market-stall": {
-   "verts": 4515,
+   "verts": 4516,
    "tris": 3432,
    "min": [
-    -1.901,
+    -1.904,
     -0.006,
-    -1.406
+    -1.408
    ],
    "max": [
-    1.901,
+    1.904,
     2.72,
     1.537
    ],
-   "hash": "381dced91827a918"
+   "hash": "7f793dc5929f3305"
   },
   "gate-tower": {
    "verts": 9366,
@@ -121,7 +121,7 @@
    "hash": "7a202ba81eb2efd0"
   },
   "boat-shed": {
-   "verts": 18486,
+   "verts": 18474,
    "tris": 11900,
    "min": [
     -3.401,
@@ -133,7 +133,7 @@
     5.39,
     3.09
    ],
-   "hash": "3584f31b1803065f"
+   "hash": "1cec949f175b4ccd"
   },
   "harbour-crane": {
    "verts": 4218,
@@ -210,12 +210,27 @@
    ],
    "hash": "cf00ddfa5ab6f3d3"
   },
+  "handcart": {
+   "verts": 4179,
+   "tris": 2564,
+   "min": [
+    -0.95,
+    -0.017,
+    -1.33
+   ],
+   "max": [
+    0.95,
+    1.635,
+    2.355
+   ],
+   "hash": "e691c552753a72e1"
+  },
   "stilt-hut": {
-   "verts": 17469,
+   "verts": 17473,
    "tris": 10796,
    "min": [
     -2.55,
-    -13.003,
+    -13.002,
     -2.288
    ],
    "max": [
@@ -223,10 +238,10 @@
     4.34,
     2.288
    ],
-   "hash": "e6eefd91ffc1a48e"
+   "hash": "f06ed5db86b3f9b0"
   },
   "sandpiper-hull": {
-   "verts": 14513,
+   "verts": 14514,
    "tris": 10404,
    "min": [
     -1.121,
@@ -238,7 +253,7 @@
     6,
     3.98
    ],
-   "hash": "cc07a14b9fa73ba7"
+   "hash": "b533ba4ba91d6781"
   },
   "bell-plinth": {
    "verts": 4775,
@@ -283,7 +298,7 @@
     14.513,
     17.603
    ],
-   "hash": "b2ffcfed9e466dc3"
+   "hash": "a0935de04ee3e092"
   },
   "storm-stage": {
    "verts": 5784,
@@ -363,8 +378,8 @@
  },
  "port.phone.glb": {
   "port-house": {
-   "verts": 7960,
-   "tris": 3906,
+   "verts": 9122,
+   "tris": 4582,
    "min": [
     -2.97,
     -0.2,
@@ -375,11 +390,11 @@
     9.13,
     2.8
    ],
-   "hash": "a7c2a6b3fd6cc82e"
+   "hash": "4adbcb33385123a0"
   },
   "port-tavern": {
-   "verts": 9420,
-   "tris": 4634,
+   "verts": 10792,
+   "tris": 5438,
    "min": [
     -3.97,
     -0.2,
@@ -390,22 +405,22 @@
     9.55,
     3.201
    ],
-   "hash": "08b58885f0cf8c0a"
+   "hash": "699eb4590310358c"
   },
   "market-stall": {
-   "verts": 2988,
+   "verts": 3000,
    "tris": 2136,
    "min": [
-    -1.901,
+    -1.904,
     -0.009,
-    -1.406
+    -1.408
    ],
    "max": [
-    1.901,
+    1.904,
     2.72,
     1.533
    ],
-   "hash": "ef17039d000c6518"
+   "hash": "fa1320a3753096a5"
   },
   "gate-tower": {
    "verts": 5740,
@@ -483,8 +498,8 @@
    "hash": "6652960d59cc7867"
   },
   "boat-shed": {
-   "verts": 4903,
-   "tris": 2632,
+   "verts": 5401,
+   "tris": 3080,
    "min": [
     -3.265,
     -0.1,
@@ -495,7 +510,7 @@
     5.366,
     3.09
    ],
-   "hash": "c1bd9ff92c788fcf"
+   "hash": "c4afadccc1689d9b"
   },
   "harbour-crane": {
    "verts": 2675,
@@ -572,9 +587,24 @@
    ],
    "hash": "42ecb6d8e7499f2a"
   },
+  "handcart": {
+   "verts": 1643,
+   "tris": 984,
+   "min": [
+    -0.95,
+    -0.017,
+    -1.33
+   ],
+   "max": [
+    0.95,
+    1.635,
+    2.358
+   ],
+   "hash": "61cf64fc055893fc"
+  },
   "stilt-hut": {
-   "verts": 5135,
-   "tris": 2608,
+   "verts": 5534,
+   "tris": 2992,
    "min": [
     -2.55,
     -13.003,
@@ -585,7 +615,7 @@
     4.316,
     2.288
    ],
-   "hash": "aa4485457343dc61"
+   "hash": "747e6ad985d97ae1"
   },
   "sandpiper-hull": {
    "verts": 5542,
@@ -600,7 +630,7 @@
     6,
     3.98
    ],
-   "hash": "3a0b4d0016bac17c"
+   "hash": "b53f743e63fe020a"
   },
   "bell-plinth": {
    "verts": 3560,
@@ -645,7 +675,7 @@
     14.513,
     17.603
    ],
-   "hash": "1df457109ee3487d"
+   "hash": "4dc083e0a91fe94c"
   },
   "storm-stage": {
    "verts": 2062,

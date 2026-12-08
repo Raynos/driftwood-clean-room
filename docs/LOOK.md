@@ -434,6 +434,14 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | lens, ribs narrowing to the  | toward the head; skull at    |
 |      | skull, which faces the lens  | t -37, yawed to (121.5, 5.7) |
 | 11.9 | `bonefields.jpg`             | 4.1 to 5.2, 4.2 to 5.4       |
+| 5.9  | `handcart` (port.py) for the | bed 1.3 x 2.4 m at .78; r .6 |
+|      | slip hull; `tile_slope` one  | wheels; 2564 / 984 tris;     |
+|      | tone per column; dark ridge  | butt lift .045 (was .075)    |
+| 5.9  | camp: navy tents, pale hem;  | hut sag .13 (.07), awning    |
+|      | cloth sags; flames under a   | .22 (.12); 6 tongues, glow   |
+|      | bigger pot                   | .7; pot r .35 (.275)         |
+| 11.9 | `port-barnacle.jpg`,         | +.1, +.1 and +.2, +.1; the   |
+|      | `castaway-camp.jpg`          | lead's small-item gate       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

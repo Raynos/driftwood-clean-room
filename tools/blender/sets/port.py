@@ -210,23 +210,26 @@ def tile_slope(P, x0, x1, top, bottom, mat='rtile'):
     if nrm.z < 0:
         nrm = -nrm
     B = _basis(V(1, 0, 0), u, nrm)
+    # (gap list r3: a tone per column, so the roof reads as runs of tiles from eave to ridge, the target's
+    # strips, not a chequer of squares; one tile in twelve breaks its column's tone)
+    col_k = [P.rng.random() for _ in range(cols)]
     for r in range(rows):
         s = (r + 0.5) * L / rows
         ln = L / rows * 1.2
         base = V(0, by, bz) + u * s + nrm * 0.05
         for c in range(cols):
-            k = P.rng.random()
-            m = mat if k > 0.3 else (mat + '_alt' if k > 0.05 else mat + '_dark')
+            k = col_k[c] if P.rng.random() > 0.083 else P.rng.random()
+            m = mat if k > 0.4 else mat + '_alt'
             bm = bmesh.new()
             bmesh.ops.create_cube(bm, size=1.0)
             bmesh.ops.scale(bm, vec=(w, ln, 0.05), verts=bm.verts)   # (butted: an open joint is a black speck from afar)
             for v in bm.verts:
                 if v.co.y < 0:
-                    v.co.z += 0.075
+                    v.co.z += 0.045
             P.add_bm(bm, M(base + V(x0 + w * (c + 0.5), 0, 0)) @ B, m, 0.0, butt_bevel(P, bm))
     mid = V(0, (ty + by) / 2, (tz + bz) / 2) + nrm * 0.115
     for c in range(cols + 1):
-        P.box(0.1, L + 0.04, 0.085, m=M(mid + V(x0 + w * c, 0, 0)) @ B, mat=mat + '_dark', bevel=0.028, ends='')
+        P.box(0.12, L + 0.04, 0.1, m=M(mid + V(x0 + w * c, 0, 0)) @ B, mat=mat + '_dark', bevel=0.032, ends='')
 
 
 def butt_bevel(P, bm):
@@ -293,6 +296,10 @@ def house(P, w=4.4, d=3.8):
         timber_frame(P, d, H['ground'], -w / 2, jz0, 2 if d < 4.2 else 3, rail=False)
         P.pop()
     door(P, dx, -d / 2 - 0.03, jz0, lamp=-1)
+    # a lamp on a bracket at the front corner past the window (gap list r3: the target's walls carry lit lamps)
+    lx = w / 2 - 0.2
+    P.box(0.07, 0.4, 0.07, at=(lx, -d / 2 - 0.2, jz0 + 2.1), mat='timber_dark', bevel=0.012, ends='y')
+    lantern(P, (lx, -d / 2 - 0.34, jz0 + 1.72), glow=1.3)
     # the ground floor's room is lit; upstairs the panes hold the day's sky
     window(P, wx, -d / 2 - 0.03, jz0 + 1.4, 0.95, 0.95, shutters=False, box=True)
     window(P, 0.4, d / 2 + 0.03, jz0 + 1.5, 0.75, 0.75, out=1, shutters=False)
@@ -359,7 +366,8 @@ def house(P, w=4.4, d=3.8):
     n = int((x1 - x0) / (0.7 if P.lod else 0.42))
     for i in range(n):
         x = x0 + (x1 - x0) * (i + 0.5) / n
-        P.cyl(0.16, 0.18, (x1 - x0) / n + 0.04, 6 if P.lod else 8, at=(x - (x1 - x0) / n / 2 - 0.02, 0, ridge + 0.1), rot=(0, PI / 2, 0), mat='rtile' if i % 2 else 'rtile_alt', bevel=0.012, flat=None)
+        # (gap list r3: the ridge reads as its own line, a darker roll of capping tiles)
+        P.cyl(0.19, 0.21, (x1 - x0) / n + 0.04, 6 if P.lod else 8, at=(x - (x1 - x0) / n / 2 - 0.02, 0, ridge + 0.12), rot=(0, PI / 2, 0), mat='rtile_dark', bevel=0.012, flat=None)
     # chimney through the back slope
     chimney(P, w * 0.28, d * 0.15 + 0.2, uz1 - 0.4, ridge + 0.9)
 
@@ -914,6 +922,59 @@ def slip_hull(P):
     # shavings of work: a mallet's block, spare planks beside her
     for i in range(2):
         P.box(0.22, 2.6 - 0.5 * i, 0.04, at=(-1.15 - 0.03 * i, -0.2 + 0.1 * i, 0.03 + 0.045 * i), rot=(0, 0, 0.06 * (i + 1)), mat='wood_pale' if i else 'wood', bevel=0.01, ends='y')
+
+
+def handcart(P):
+    """a two-wheeled handcart on the quay (gap list r3, the target's red cart by the crane): a plank bed with red
+    sideboards on an axle under its middle, two spoked wheels, two shafts out front to the handles resting on
+    the flags, a prop leg behind, and its load lashed under a red tarp. Front (the handles) at -Y."""
+    P.ao_dist = 0.6
+    lod = P.lod
+    bz = 0.78           # the bed's floor
+    BW, BL = 1.3, 2.4   # the bed
+    # the bed: planks lengthwise on two bearers
+    nb = 3 if lod else 5
+    for i in range(nb):
+        x = -BW / 2 + BW * (i + 0.5) / nb
+        P.box(BW / nb - 0.015, BL, 0.06, at=(x, 0.1, bz), mat='wood' if i % 2 else 'wood_alt', bevel=0.01, ends='y')
+    for y in (-0.7, 0.9):
+        P.box(BW + 0.1, 0.12, 0.12, at=(0, y, bz - 0.09), mat='timber_dark', bevel=0.015)
+    # red sideboards, a darker capping rail, the corner stakes
+    for sx in (1, -1):
+        for zz, hh in ((bz + 0.13, 0.17), (bz + 0.32, 0.17)):
+            P.box(0.06, BL, hh, at=(sx * (BW / 2 + 0.02), 0.1, zz), mat='cart_red', bevel=0.012, ends='y')
+        P.box(0.09, BL + 0.04, 0.05, at=(sx * (BW / 2 + 0.02), 0.1, bz + 0.43), mat='timber_dark', bevel=0.01, ends='y')
+        for y in (-1.08, 0.1, 1.28):
+            P.box(0.08, 0.08, 0.52, at=(sx * (BW / 2 + 0.06), y, bz + 0.2), mat='timber_dark', bevel=0.012, ends='z')
+    for y in (-1.1, 1.3):
+        P.box(BW + 0.06, 0.06, 0.34, at=(0, y, bz + 0.2), mat='cart_red', bevel=0.012)
+    # the axle and the wheels
+    wy, wr = 0.25, 0.6
+    P.cyl(0.06, 0.06, BW + 0.5, 6, at=(-(BW + 0.5) / 2, wy, wr), rot=(0, PI / 2, 0), mat='iron', bevel=0)
+    ns = 6 if lod else 10
+    for sx in (1, -1):
+        cx = sx * (BW / 2 + 0.2)
+        P.torus(wr - 0.04, 0.055, at=(cx, wy, wr), rot=(0, PI / 2, 0), mat='timber_dark', n=12 if lod else 20, tube=4 if lod else 6)
+        P.torus(wr - 0.005, 0.022, at=(cx, wy, wr), rot=(0, PI / 2, 0), mat='iron', n=12 if lod else 20, tube=3)
+        P.cyl(0.11, 0.11, 0.2, 8, at=(cx - 0.1, wy, wr), rot=(0, PI / 2, 0), mat='wood_b', bevel=0.01)
+        for i in range(ns):
+            a = 2 * PI * i / ns
+            P.plank(V(cx, wy, wr), V(cx, wy + math.cos(a) * (wr - 0.07), wr + math.sin(a) * (wr - 0.07)), 0.05, 0.04, up=(1, 0, 0), mat='wood_b', bevel=0)
+    # the shafts, out front from under the bed to the handles on the flags, a cross bar between them
+    for sx in (1, -1):
+        P.plank(V(sx * 0.42, 1.1, bz - 0.1), V(sx * 0.36, -2.35, 0.12), 0.09, 0.09, up=(0, 0, 1), mat='timber', bevel=0.015)
+    P.box(0.84, 0.07, 0.07, at=(0, -1.9, 0.26), mat='timber_dark', bevel=0.01)
+    # a prop leg at the back each side
+    for sx in (1, -1):
+        P.plank(V(sx * 0.5, 1.15, bz - 0.12), V(sx * 0.52, 1.25, 0.0), 0.08, 0.08, up=(1, 0, 0), mat='timber', bevel=0.01)
+    # the load under a red tarp: a rounded heap over the bed, the cloth hanging over the sides, lashed across
+    P.box(BW - 0.04, BL - 0.15, 0.62, at=(0, 0.1, bz + 0.5), mat='tarp_red', bevel=0.16, seg=1 if lod else 3)
+    for sx in (1, -1):
+        P.box(0.03, BL - 0.3, 0.3, at=(sx * (BW / 2 + 0.1), 0.1, bz + 0.3), rot=(0, sx * 0.12, 0), mat='tarp_red', bevel=0)
+    for y in ((-0.5, 0.7) if lod else (-0.75, 0.1, 0.95)):
+        P.box(BW + 0.26, 0.05, 0.05, at=(0, y, bz + 0.83), mat='rope', bevel=0)
+        for sx in (1, -1):
+            P.box(0.05, 0.05, 0.6, at=(sx * (BW / 2 + 0.14), y, bz + 0.52), mat='rope', bevel=0)
 
 
 def rowboat(P):
@@ -1950,6 +2011,7 @@ SET = {
     'fountain': fountain,
     'slip-hull': slip_hull,
     'rowboat': rowboat,
+    'handcart': handcart,
     'stilt-hut': stilt_hut,
     'sandpiper-hull': sandpiper_hull,
     'bell-plinth': bell_plinth,

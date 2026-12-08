@@ -151,8 +151,9 @@ Comparisons: docs/look/kit/camp/*.jpg, docs/look/kit/port/*.jpg.
 2. Done (KF): Port Barnacle's walls, shed, crane, docks, fountain and slip hull; Stiltwick's huts,
    pier, rowboats and props. Still code-built there: stair treads, quay edge, pier stairs (lane
    T2 paints them), the rope bridges, bunting, signs.
-3. Partly done (KF): Nana's hut has a striped sailcloth roof, the root trestles are stout and bound.
-   Left: the tents (the target's are plain navy with a pale trim), a pot hung over the fire.
+3. Done (KF, KF2): Nana's hut has a striped sailcloth roof sagging between its lacings, the root trestles
+   are stout and bound, both tents are navy with a pale hem (`tent-amber` keeps its name, not its colour),
+   and the fire is built up under a bigger pot. Port's quay has a `handcart` where the slip hull stood.
 4. Hulls, rigging and spars on the wrecks and boats (6): sitesSurface.ts wreck(), models/ship.ts.
 5. The storm tower's ladder and collars; the atoll bell on four capped posts (sitesSurface atoll()).
 
