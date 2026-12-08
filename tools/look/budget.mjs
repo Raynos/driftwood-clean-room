@@ -25,7 +25,7 @@ const session = process.env.BUDGET_SESSION || 'budget';
 // Each view: where the hero stands and where the lens is. `hour` is a clock hour (the media
 // kit's mapping, tools/media/adapter.js hour()); `lens` [pos, at, fov] is fixed, `over` is a
 // lens over a place in the Dry Deep (tools/media/shots.js MS.over), `chase` keeps the game's
-// own camera behind the hero, `sail` puts the hero at the helm heading toward a point.
+// own camera behind the hero (its yaw held where the view asks), `sail` puts the hero at the helm heading toward a point.
 const VIEWS = {
   camp: { what: 'Castaway Camp, golden lens, 10:00', hour: 10, lens: [[-52, 9, 122], [-70, 3, 101], 50], hero: [-64, 108] },
   'camp-chase': { what: 'Castaway Camp, chase camera at the fire', hour: 10, chase: [-62, 112, -70, 101] },
@@ -54,7 +54,8 @@ const STAGE = (v) => `(async () => {
   const frames = (n) => new Promise((r) => { let i = 0; const t = () => (++i >= n ? r() : requestAnimationFrame(t)); requestAnimationFrame(t); });
   const h = v.hour, p = h >= 6 && h <= 19 ? ((h - 6) / 13) * 0.78 : 0.78 + (((h + 24 - 19) % 24) / 11) * 0.22;
   const hold = () => { g.world.env.dayPhase = p % 1; };
-  hold(); if (!window.__budgetHold) { window.__budgetHold = true; g.onFrame.push(() => window.__budgetP !== undefined && (g.world.env.dayPhase = window.__budgetP)); }
+  hold(); if (!window.__budgetHold) { window.__budgetHold = true; g.onFrame.push(() => { if (window.__budgetP !== undefined) g.world.env.dayPhase = window.__budgetP; if (window.__budgetYaw !== undefined) g.cam.yaw = window.__budgetYaw; }); }
+  window.__budgetYaw = undefined;
   window.__budgetP = p % 1;
   for (const e of g.combat.enemies) if (!e.removed) g.combat.despawn(e, 1e6);
   const pl = g.player; if (pl.mounted) pl.dismount();
@@ -75,6 +76,10 @@ const STAGE = (v) => `(async () => {
     g.cam.shotK = 1;
   } else if (v.chase) {
     const [x, z, tx, tz] = v.chase, yaw = ang(x, z, tx, tz);
+    // The chase camera swings off whatever stands between the lens and the hero (the camp's awning), and where it
+    // comes to rest depends on frame timing: 6 degrees of it put Port Barnacle's site (297k triangles, 334 m off)
+    // in or out of the camp-chase frame, so two runs read 320k apart. The view's own yaw is held.
+    window.__budgetYaw = yaw;
     pl.teleport(x, g.world.groundAt(x, z, 400) + 0.05, z, yaw); g.cur.copy(pl.pos); g.prev.copy(pl.pos); g.cam.snapBehind(yaw);
   } else if (v.sail) {
     const [x, z, tx, tz] = v.sail, yaw = ang(x, z, tx, tz), s = g.systems;
