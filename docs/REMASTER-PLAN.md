@@ -328,6 +328,33 @@ lighthouse, Port Barnacle's houses, the mushroom houses).
 - First-person weapons get a lit layer and hands (§9.5c); never a
   crude bow (showcase's R3 drop).
 
+### Phase 5b: combat and fun (F2, Opus; Codex playtests) - M2-M8, P1-P6
+
+Jake: "Combat, gameplay, look and feel, HUD, mmo vibes, graphics, fun
+factor etc". The rubric's mechanics rows pay for a fight that reads,
+answers and varies, and for a rhythm (W9) that never goes quiet.
+
+- **Feel.** Hit-stop 50-90 ms scaled by damage, camera kick, hot rim
+  and flinch on the struck, numbers that pop and arc, a crit that
+  sounds and looks different, enemy wind-ups with a readable tell
+  (ground decal or glow) 400-700 ms before every heavy hit.
+- **Kit.** The hero's abilities each with a role (opener, gap closer,
+  area, defensive, finisher), a dodge with i-frames and a perfect-
+  dodge slow-mo, a combo string on the basic attack, cooldown and
+  resource UI that U2 shows; weapon swaps change the moveset.
+- **Foes.** Every archetype gets one mechanic beyond chase-and-hit
+  (crabs guard and flip, blobs split, flyers dive, jellies pulse,
+  plants root, beasts charge); elites carry an affix; packs pull with
+  roles; no more than two attackers at once with off-screen arrows.
+- **Bosses.** Phases with a new move and an arena change at each,
+  a mechanic to answer (adds, safe zones, a weak point), an entrance
+  and a defeat beat; never a health drain.
+- **Loot and growth.** Drops that show on the hero, rarity colours,
+  a level-up moment, a reason to return to the shop.
+- **Rhythm.** A W9 log from a blind Codex run every phase: a notice
+  every 20-40 s, an interaction every 1-2 min, a set piece every 5-15
+  min; every gap over two minutes gets something placed in it.
+
 ### Phase 6: the camera (C) - G4, M9, P4
 
 - Screen-door cut for timbers and trunks between lens and hero
@@ -402,3 +429,9 @@ missing".
   on all dimensions". Staffing now: two Fable look lanes (V world, A
   assets) as §11.3 allows, Opus for engine, gameplay and model builds.
   LOOK.md re-declared; 21 targets repainting in the new look.
+
+- 20:05: Jake: "Combat, gameplay, look and feel, HUD, mmo vibes,
+  graphics, fun factor etc". Combat and fun had no lane: Phase 5b
+  added, lane F2 (Opus) started on it, and a blind Codex playtest
+  (first 15 minutes, phone, W9 log, combat notes) feeds it. Dry Deep
+  perf batch merged (phone 219, desktop 334 draws; frames unchanged).
