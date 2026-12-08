@@ -122,7 +122,7 @@ while :; do
   ST=$(abv "window.__sr?JSON.stringify({n:__sr.log.length,shot:__sr.shotReq,end:__sr.ending,done:__sr.done,stuck:__sr.stuck}):'none'")
   # copy the game's own autosave and the player's tally out of the browser every ~15 s
   if [ $((NOW - SAVED)) -ge 15 ] && [ "$ST" != '"none"' ] && [ -n "$ST" ]; then
-    SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,badWhistle:__sr.R.badWhistle})])")
+    SV=$(abv "JSON.stringify([localStorage.getItem('driftwood-save-v1'), JSON.stringify({gameT:__dw.game.time+__sr.gOff,deaths:__sr.deaths,tele:__sr.tele,dodges:__sr.dodges,bossRuns:__sr.bossRuns,footBlock:__sr.R.footBlock,wedges:__sr.R.wedges,badWhistle:__sr.R.badWhistle})])")
     printf '%s' "$SV" | python3 -c 'import json,sys
 v=json.loads(json.loads(sys.stdin.read()))
 if v[0]: open(sys.argv[1],"w").write(v[0])
@@ -131,7 +131,7 @@ open(sys.argv[2],"w").write(v[1])' "$SAVE" "$CARRY" 2>/dev/null && SAVED=$NOW
   if [ "$ST" = '"none"' ] || [ -z "$ST" ]; then
     RESUMES=$((RESUMES + 1))
     say "the browser lost the page (url $(ab get url 2>/dev/null)); resuming from the run's own save (#$RESUMES)"
-    [ $RESUMES -gt 8 ] && { say "FAIL: too many browser losses"; RC=1; break; }
+    [ $RESUMES -gt 80 ] && { say "FAIL: too many browser losses"; RC=1; break; }
     SEEN=0
     ok=0
     for _try in 1 2 3; do

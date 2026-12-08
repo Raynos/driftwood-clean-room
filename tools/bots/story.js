@@ -191,7 +191,7 @@
   // The route graph the quest tracker uses: trails, stairs, ziplines, lifts, risers, vents, sea lanes.
   // A player who knows the map; the bot still walks every metre of it.
   const R = { ways: null, legs: null, key: '', i: 0, pi: 0, t: 0, wait: 0, sail: '' };
-  SR.R = R; R.footBlock = (window.__srCarry && window.__srCarry.footBlock) || [];
+  SR.R = R; R.footBlock = (window.__srCarry && window.__srCarry.footBlock) || []; R.wedges = (window.__srCarry && window.__srCarry.wedges) || [];
   SR.ready = (async () => {
     try {
       const m = await import('/src/world/ways.ts');
@@ -217,7 +217,7 @@
     return legs;
   }
   /** A* over the ground in 2 m cells, every step no steeper than the hero can walk (50 degrees, kept to 45) */
-  function footPath(t) {
+  function footPath(t, relaxed = false) {
     const T = D.world.terrain, deep = P.pos.y < CEIL;
     const h = (x, z) => { const v = deep ? T.lowerAt(x, z) : T.upperAt(x, z); return Number.isFinite(v) ? v : null; };
     const C = 2, pad = 80;
@@ -246,24 +246,61 @@
         if (!di && !dj) continue;
         const i2 = ci + di, j2 = cj + dj; if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= nz) continue;
         const k = j2 * nx + i2, hk = H[k]; if (shut[k] || Number.isNaN(hk)) continue;
-        if (rough(k) > 2.6 && Math.hypot(i2 - si, j2 - sj) > 3 && Math.hypot(i2 - ti, j2 - tj) > 3) continue; // sheer ground: gorge walls and the V of a gorge floor, where the body wedges
-        const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * 1.1) continue; // too steep to climb (the body takes 50 degrees)
-        if (R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
-        if (rise < -run * 1.4) continue; // no stepping off into a gorge (they wedge you)
+        if (!relaxed && rough(k) > 2.6 && Math.hypot(i2 - si, j2 - sj) > 3 && Math.hypot(i2 - ti, j2 - tj) > 3) continue; // sheer ground: gorge walls and the V of a gorge floor, where the body wedges
+        const run = Math.hypot(di, dj) * C; const rise = Number.isNaN(hc) ? 0 : hk - hc; if (rise > run * (relaxed ? 1.19 : 1.1)) continue; // too steep to climb (the body takes 50 degrees)
+        if (Math.hypot(i2 - si, j2 - sj) > 2 && R.footBlock.some((b) => Math.hypot(x0 + i2 * C - b.x, z0 + j2 * C - b.z) < 3)) continue; // where we stuck before
+        if (!relaxed && rise < -run * 1.4) continue; // no stepping off into a gorge (they wedge you)
         const ng = gS[c] + run + Math.abs(rise) * 0.5 + Math.max(0, rise - run * 0.6) * 12 + rough(k) * 6; // steep climbs and gorge rims only when there is no other way
         if (ng < gS[k]) { gS[k] = ng; from[k] = c; open.push([ng + hd(k), k]); }
       }
     }
     R.footDbg = { bestH: Math.round(bestH), n, best: [Math.round(x0 + (best % nx) * C), Math.round(z0 + ((best / nx) | 0) * C)] };
-    if (bestH > 6) return null;
+    if (bestH > 6) return relaxed ? null : footPath(t, true); // down in a gorge: out along its floor and up at the body's steepest
     const out = []; for (let k = best; k >= 0; k = from[k]) out.push({ x: x0 + (k % nx) * C, z: z0 + ((k / nx) | 0) * C });
     out.reverse(); out.push({ x: t.x, z: t.z });
     return out;
   }
   SR.footPath = footPath;
+  /** out of a gorge: pick the wall whose steepest 2 m step over the next 14 m is least, sprint at it and jump */
+  function climbOut() {
+    const T = D.world.terrain, deep = P.pos.y < CEIL, h = (x, z) => (deep ? T.lowerAt(x, z) : T.upperAt(x, z));
+    if (!R.climbOut) {
+      let best = null;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) {
+        const sx = Math.sin(a), sz = Math.cos(a); let worst = 0, prev = h(P.pos.x, P.pos.z), top = prev;
+        for (let r = 2; r <= 14; r += 2) { const v = h(P.pos.x + sx * r, P.pos.z + sz * r); worst = Math.max(worst, v - prev); prev = v; top = Math.max(top, v); }
+        if (top - h(P.pos.x, P.pos.z) < 6) continue; // not a way up
+        if (!best || worst < best.worst) best = { a, worst, x: P.pos.x + sx * 14, z: P.pos.z + sz * 14, y0: P.pos.y };
+      }
+      if (!best) return false;
+      R.climbOut = { ...best, t: g.time }; say(`climbing out of the gorge toward ${Math.round(best.x)},${Math.round(best.z)} (steepest step ${best.worst.toFixed(1)} m)`);
+    }
+    const c = R.climbOut;
+    if (P.pos.y > c.y0 + 7 || g.time - c.t > 25) { say(P.pos.y > c.y0 + 7 ? 'out of the gorge' : 'could not climb out of the gorge'); R.footBlock.length = 0; R.wedges.length = 0; R.climbOut = null; R.foot = null; return false; }
+    SR.state = 'climbing out of the gorge'; steer(c.x, c.z, { r: 0.5, sprint: true });
+    if ((R.jumpT = (R.jumpT || 0) - TICK) <= 0 && P.mode === 'ground') { IN.tap('jump'); R.jumpT = 0.5; }
+    return true;
+  }
   const legName = (l) => l ? `${l.kind} ${l.from.name} -> ${l.to.name}` : 'walk';
   /** go to a point by the route graph; true when there */
   function goTo(t, { r = 1.2, sprint = true } = {}) {
+    if (R.upTo && t !== R.upTo) { if (P.pos.y > CEIL) R.upTo = null; else return goTo(R.upTo, { r: 2 }); }
+    // Maelstrom Keep: its curtain wall (r 20.5) has one gate, to the south-west by the quay; the graph walks through the wall
+    { const K = { x: 140, z: -145 }, rp = Math.hypot(P.pos.x - K.x, P.pos.z - K.z), rt = Math.hypot(t.x - K.x, t.z - K.z);
+      if (Math.abs(P.pos.y + 120) < 4 && (rp < 20 ? rt > 21 : rp < 34 && rt < 20)) {
+        const s = -Math.SQRT1_2, inner = { x: K.x + s * 16, z: K.z + s * 16 }, outer = { x: K.x + s * 25, z: K.z + s * 25 };
+        const w = rp < 20 ? (Math.hypot(P.pos.x - inner.x, P.pos.z - inner.z) > 2.5 && !R.gateIn ? inner : (R.gateIn = true, outer)) : (Math.hypot(P.pos.x - outer.x, P.pos.z - outer.z) > 2.5 && !R.gateOut ? outer : (R.gateOut = true, inner));
+        SR.leg = 'through the Keep gate'; steer(w.x, w.z, { r: 0.8 }); return false;
+      }
+      R.gateIn = R.gateOut = false;
+      // outside the wall on the mesa: walk round it at r 25 until the way out is straight
+      const cur = R.legs && R.legs[R.i], dst = cur && cur.kind === 'walk' ? cur.path[cur.path.length - 1] : t;
+      if (Math.abs(P.pos.y + 120) < 4 && rp >= 20 && rp < 30 && Math.hypot(dst.x - K.x, dst.z - K.z) > 21) {
+        const ap = Math.atan2(P.pos.x - K.x, P.pos.z - K.z), ad = Math.atan2(dst.x - K.x, dst.z - K.z);
+        let da = ad - ap; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        if (Math.abs(da) > 0.35) { const a = ap + Math.sign(da) * 0.3; SR.leg = 'round the Keep wall'; steer(K.x + Math.sin(a) * 25, K.z + Math.cos(a) * 25, { r: 0.8 }); return false; }
+        if (cur && cur.kind === 'walk') { SR.leg = 'from the Keep wall'; steer(dst.x, dst.z, { r: 1 }); if (Math.hypot(dst.x - P.pos.x, dst.z - P.pos.z) < 2) R.i++; return false; }
+      } }
     const flatD = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
     if (flatD < r && Math.abs((t.y ?? P.pos.y) - P.pos.y) < 3.5) { IN.stick(0, 0); return true; }
     if (P.pos.y > -78 && wet(t)) return goSea(t, r);
@@ -292,7 +329,21 @@
       if (k === R.i || P.mode === 'swim' || bd < 40) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
     }
     const leg = R.legs[R.i];
+    if (!leg && t.y < CEIL - 10 && descend(t)) return false;
+    if (!leg && t.y > CEIL && P.pos.y < CEIL - 2 && P.mode !== 'swim') {
+      // in the Deep for a place above: to the foot of the riser that comes up nearest it, and ride it up
+      const outOf = (f) => R.ways.spots.find((s) => s.id === f.id.replace(':foot', ':out'));
+      const feet = R.ways.spots.filter((s) => /^riser_.*:foot$/.test(s.id) && outOf(s));
+      const f = feet.sort((a, c) => (d2(a.pos, P.pos) + d2(outOf(a).pos, t)) - (d2(c.pos, P.pos) + d2(outOf(c).pos, t)))[0];
+      if (f) {
+        SR.leg = `up ${f.name || f.id}`;
+        if (Math.hypot(f.pos.x - P.pos.x, f.pos.z - P.pos.z) > 1.2) { const save = R.legs; R.legs = []; const done = goTo({ x: f.pos.x, y: f.pos.y, z: f.pos.z }, { r: 1 }); R.legs = save; return done && false; }
+        IN.stick(0, 0); SR.state = 'riding the riser up'; return false;
+      }
+    }
     if (!leg) {
+      // down in a gorge where we wedged before: scramble straight up the gentlest wall, jumping
+      if (P.mode !== 'swim' && (R.climbOut || R.wedges.some((b) => Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 6)) && climbOut()) return false;
       // no way in the graph: walk the ground itself, on a path that keeps to slopes a hero can climb
       if (P.mode !== 'swim' && flatD > 6) {
         if (!R.foot || R.foot.key !== key || g.time > R.foot.until) { const fp = footPath(t); R.foot = { key, path: fp, pi: 1, until: g.time + 10 }; if (fp) say(`footpath to ${key}: ${fp.length} steps`); }
@@ -675,6 +726,27 @@
   }
   const CEIL = -80;
   /** open water over the Dry Deep nearest a point below: nothing under the sea but the drop */
+  /** no way down in the graph to a point in the Dry Deep: up a riser off a Deep island first, then dive through the sea floor near it */
+  function descend(t) {
+    const W = R.ways;
+    if (P.pos.y < CEIL - 2 && P.mode !== 'swim') {
+      // on the Deep floor or an island in it: if neither the graph nor the ground gets us there, take the nearest riser up
+      if (!R.noFoot || R.noFoot.key !== `${Math.round(t.x)},${Math.round(t.z)}` || g.time > R.noFoot.until) R.noFoot = { key: `${Math.round(t.x)},${Math.round(t.z)}`, ok: !!footPath(t), until: g.time + 20 };
+      if (R.noFoot.ok) return false;
+      const outs = W.spots.filter((s) => /^riser_.*:out$/.test(s.id)).sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos));
+      for (const o of outs.slice(0, 3)) { const r = W.route(P.pos, o.pos, routeOpts()); if (r && r.length) { R.upTo = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; say(`no way across the Deep from here: up ${o.name || o.id} to dive down nearer`); goTo(R.upTo, { r: 2 }); return true; } }
+      return false;
+    }
+    if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return true; }
+    if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; if (LAYOUT === 'desktop') { IN.tilt(-1.3); IN.stick(0, 0.5); } else { IN.stick(0, 0); IN.hold('down', true); } return true; }
+    if (!R.dive2 || R.dive2.key !== `${Math.round(t.x)},${Math.round(t.z)}`) { const d = diveSpot(t.x, t.z); R.dive2 = d && { ...d, key: `${Math.round(t.x)},${Math.round(t.z)}` }; say(`dive spot for ${Math.round(t.x)},${Math.round(t.z)}: ${d && [Math.round(d.x), Math.round(d.z)]}`); }
+    const d = R.dive2; if (!d) return false;
+    const flat = Math.hypot(d.x - P.pos.x, d.z - P.pos.z);
+    if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: d.x, y: SEA.level - 0.5, z: d.z }, 6); return true; }
+    SR.state = `diving ${Math.round(P.pos.y)}m`;
+    if (LAYOUT === 'desktop') { IN.tilt(-1.25); IN.stick(0, 0.5); IN.hold('jump', false); } else { IN.stick(0, 0); IN.hold('down', true); }
+    return true;
+  }
   function diveSpot(x, z) {
     let best = null, bd = Infinity;
     for (let r = 10; r < 260; r += 8) for (let a = 0; a < 6.283; a += 0.12) {
@@ -776,7 +848,7 @@
       // wedged: falling at full speed without moving and no input frees it; a player reloads the page
       if (P.mode === 'air' && !S.sailing && P.vel && P.vel.y < -30) {
         const w = SR.wedge; if (!w || Math.hypot(P.pos.x - w.x, P.pos.y - w.y, P.pos.z - w.z) > 0.5) SR.wedge = { x: P.pos.x, y: P.pos.y, z: P.pos.z, t: g.time };
-        else if (g.time - w.t > 8 && !SR.reloadReq) { say(`FINDING wedged in mid-fall at ${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)} (${S.place ? S.place.id : '?'}); jump, roll and stick do nothing: reload the page`); SR.reloadReq = `${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)}`; R.footBlock.push({ x: P.pos.x, z: P.pos.z }, { x: P.pos.x + 2, z: P.pos.z }, { x: P.pos.x - 2, z: P.pos.z }, { x: P.pos.x, z: P.pos.z + 2 }, { x: P.pos.x, z: P.pos.z - 2 }); shoot('wedged'); }
+        else if (g.time - w.t > 8 && !SR.reloadReq) { say(`FINDING wedged in mid-fall at ${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)} (${S.place ? S.place.id : '?'}); jump, roll and stick do nothing: reload the page`); SR.reloadReq = `${Math.round(P.pos.x)},${Math.round(P.pos.y)},${Math.round(P.pos.z)}`; R.wedges.push({ x: P.pos.x, z: P.pos.z }); R.footBlock.push({ x: P.pos.x, z: P.pos.z }, { x: P.pos.x + 2, z: P.pos.z }, { x: P.pos.x - 2, z: P.pos.z }, { x: P.pos.x, z: P.pos.z + 2 }, { x: P.pos.x, z: P.pos.z - 2 }); shoot('wedged'); }
       } else SR.wedge = null;
       if (talkStep()) return;
       if (GEAR.mine && D.panels.kind === 'bag') { gearStep(); return; }
