@@ -4,7 +4,10 @@
 // line (creatureKit); the bake paints its creases and edges.
 //
 // Combat states come in through CreatureInput: `flip` (on its back, legs kicking), `ward` and `frenzy`
-// (a rim of light), `sp` 'dazed' (wobbling, eyes rolling) and 'tuck' (down behind its claws).
+// (a rim of light), `sp` 'dazed' (wobbling, eyes rolling), 'tuck' (down behind its claws) and 'rout' (running
+// with its claws thrown up, once its boss is down). Bosun Rustjaw has two moves of his own: the barnacle lob
+// (`ranged`: the small claw tears a clump off his hull and throws it overarm) and the chain haul (`cast`: the
+// great claw thrown out, shut on the chain and hauled back).
 
 import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
@@ -331,7 +334,8 @@ export function crab(lookKey: string, rare: boolean): Creature {
   }
 
   const Bn = rig.bones, glow = glowOf(rig), drop = (by - 0.24) * 0.8;
-  let ph = 0, flipK = 0, dazeK = 0, tuckK = 0;
+  let ph = 0, flipK = 0, dazeK = 0, tuckK = 0, routK = 0;
+  const wreck = L.deco === 'hull';
   return {
     rig, root: rig.root, height: by + CY + RY + 0.42,
     update(dt, s) {
@@ -342,16 +346,39 @@ export function crab(lookKey: string, rare: boolean): Creature {
       dazeK = toward(dazeK, (s.sp === 'dazed' || s.stagger) && alive && !s.flip ? 1 : 0, 5, dt);
       tuckK = toward(tuckK, (s.sp === 'tuck' || s.sp === 'shut') && alive ? 1 : 0, 5, dt);
       let y = by + Math.sin(t * 2.2) * 0.012 + Math.abs(Math.sin(ph)) * 0.03 * mv, pitch = 0, roll = Math.sin(ph) * 0.05 * mv, yaw = 0;
-      let cL = s.aggro ? 0.55 : 0.2, cR = cL, oL = 0.25 + Math.sin(t * 3) * 0.1, oR = 0.25 + Math.cos(t * 2.6) * 0.1, fL = 0, fR = 0, inL = 0.25, inR = 0.25;
+      routK = toward(routK, s.sp === 'rout' && alive ? 1 : 0, 6, dt);
+      let cL = s.aggro ? 0.55 : 0.2, cR = cL, oL = 0.25 + Math.sin(t * 3) * 0.1, oR = 0.25 + Math.cos(t * 2.6) * 0.1, fL = 0, fR = 0, inL = 0.25, inR = 0.25, xL = 0, xR = 0;
       if (s.atk) {
         const w = Math.max(0, -d), st = Math.max(0, d);
         if (s.atk === 'heavy' || s.atk === 'slam' || s.atk === 'special1') { cL = cR = 0.55 + w * 1.3 - st * 0.9; pitch = -w * 0.35 + st * 0.3; y += w * 0.14 - st * 0.1; oL = oR = 0.6 * w; }
         else if (s.atk === 'spin' || s.atk === 'special2') { yaw = (s.atkPhase === 1 ? ease(s.atkU) : s.atkPhase === 2 ? 1 : 0) * TAU; cL = cR = 0.3; inL = inR = -0.9; oL = oR = 0.7; y -= 0.05; }
         else if (s.atk === 'charge' || s.atk === 'lunge') { pitch = 0.18; y -= 0.06 * w; fL = fR = 0.5 * st - 0.3 * w; cL = cR = 0.3; oL = oR = 0.8 * w; }
+        else if (wreck && s.atk === 'ranged') {
+          // Rustjaw's barnacle lob: the small claw reaches up and back over his hull, shuts on a clump and throws it overarm, the arm ending out
+          // ahead and low, its open pincer clear of the ground; the great claw is held across his front, out of the way
+          const grip = sstep(0.45, 0.8, w);
+          cL = 0.4 + w * 1.9 - st * 0.25; inL = 0.25 + w * 0.5 - st * 0.25; oL = 0.7 * sat(w * 3) * (1 - grip) + st * 0.7; fL = -w * 0.25 - st * 0.1; xL = st * 0.22;
+          cR = 0.35; inR = 0.7; oR = 0.1; pitch = -w * 0.15 + st * 0.15; yaw = w * 0.2 - st * 0.2; y += w * 0.05 - st * 0.04;
+        } else if (wreck && s.atk === 'cast') {
+          // the chain haul: the great claw is drawn back, thrown out level at full reach with the pincer wide, shuts on the chain and hauls it in
+          // high, the body leaning back against the weight
+          const out2 = s.atkPhase === 2 ? 1 - ease(s.atkU) : 1, u = s.atkPhase === 1 ? s.atkU : s.atkPhase === 2 ? 1 : 0;
+          const thrown = s.atkPhase === 0 ? 0 : easeOut(sat(u / 0.18)), haul = s.atkPhase === 0 ? 0 : ease(sat((u - 0.22) / 0.78)) * out2;
+          cR = lerp(lerp(0.55 + w * 1.1, 0.12, thrown), 0.95, haul) * out2 + 0.3 * (1 - out2); inR = lerp(0.25 - w * 0.5, 0.05, thrown) + haul * 0.3; fR = lerp(-0.1 * thrown, 0.5, haul) * out2; xR = (thrown * (1 - haul) * 0.32 - haul * 0.05) * out2;
+          oR = s.atkPhase === 0 ? 0.9 * w : lerp(0.9, 0.05, sat((u - 0.14) / 0.1));
+          cL = 0.35 + haul * 0.2; inL = 0.25 + haul * 0.6; oL = 0.1;
+          pitch = -w * 0.15 + thrown * (1 - haul) * 0.2 - haul * 0.65; yaw = -w * 0.4 + thrown * 0.5 * out2 - haul * 0.1 + Math.sin(t * 26) * 0.02 * haul; y -= haul * 0.1;
+        }
         else if (s.atk === 'ranged' || s.atk === 'cast' || s.atk === 'burst' || s.atk === 'special3') { cL = cR = 0.9 + w * 0.6; pitch = -0.25 * w + 0.2 * st; oL = oR = 0.9 * w; y += 0.05 * w; }
         else { cR = 0.5 + w * 0.5; fR = -0.5 * w + 0.9 * st; oR = 0.9 * w; inR = 0.25 + st * 0.3; yaw = -w * 0.3 + st * 0.35; } // a quick pinch with the right
       }
       if (frenzy) { y += Math.sin(t * 31) * 0.007; pitch += 0.08; cL += 0.15; cR += 0.15; }
+      if (routK > 0) {
+        // routed (its boss is down): it runs with both claws thrown up over its head, waving, pincers wide
+        const k = routK;
+        cL = lerp(cL, 1.55 + Math.sin(t * 17) * 0.25, k); cR = lerp(cR, 1.55 + Math.cos(t * 15) * 0.25, k); inL = lerp(inL, -0.35, k); inR = lerp(inR, -0.35, k);
+        oL = lerp(oL, 0.8, k); oR = lerp(oR, 0.8, k); pitch += 0.14 * k; y += Math.abs(Math.sin(t * 13)) * 0.03 * k;
+      }
       if (dazeK > 0) {
         // dazed: the body reels round, the claws hang open
         const k = dazeK;
@@ -387,7 +414,7 @@ export function crab(lookKey: string, rare: boolean): Creature {
       const spr = (L.spread ?? 0) * (1 - tuckK) * (alive ? 1 : 0);
       Bn.clawL.rotation.set(-cL, -inL + spr, 0); Bn.clawR.rotation.set(-cR, inR - spr, 0);
       Bn.foreL.rotation.set(cL * 0.6 - fL, inL * 1.4 - spr * 0.6, 0); Bn.foreR.rotation.set(cR * 0.6 - fR, -inR * 1.4 + spr * 0.6, 0);
-      Bn.foreL.position.z = foreZ + fL * 0.2; Bn.foreR.position.z = foreZ + fR * 0.2;
+      Bn.foreL.position.z = foreZ + fL * 0.2 + xL; Bn.foreR.position.z = foreZ + fR * 0.2 + xR;
       Bn.pinL.rotation.x = -oL; Bn.pinR.rotation.x = -oR;
       const reach = out * 1.9, tuckLift = Math.atan2(drop, reach) * tuckK;
       for (let i = 0; i < 3; i++) {

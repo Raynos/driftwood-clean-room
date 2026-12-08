@@ -982,6 +982,18 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | thin; a wave in its height  | 1.5 tall; s0-4 pitch .2 rad  |
 |       | a glass bell has a floor    | a disc .93 R at -.05 R, on   |
 |       | inside its rim              | the rim's weights            |
+| beast | a stagger that lasts is the | dazed pose from .3 s of      |
+|       | wall daze (no `sp` for it)  | stagger, in at 6 /s          |
+| boss  | Rustjaw's barnacle lob      | small claw up 2.3 rad and    |
+|       | (`ranged`): tear from the   | shut by .8 of the windup;    |
+|       | hull, throw overarm         | thrown to .15, out .22 m     |
+|       | his chain haul (`cast`):    | out level .32 m in .18 of    |
+|       | great claw thrown, shut on  | the strike, shut by .24;     |
+|       | the chain, hauled in        | hauled to .95 up, lean -.65  |
+| rout  | `sp` 'rout' (a boss's add   | crab: claws up 1.55 +- .25,  |
+|       | once the boss is down)      | pincers .8; hound: tail      |
+|       |                             | -1.4, head turns +-.55;      |
+|       |                             | jelly: .86 wide, tipped .4   |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

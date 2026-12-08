@@ -313,7 +313,7 @@ export function jelly(lookKey: string, rare: boolean): Creature {
   }
 
   const B = rig.bones, glow = glowOf(rig), gc = new THREE.Color(L.g);
-  let dazeK = 0;
+  let dazeK = 0, routK = 0;
   return {
     rig, root: rig.root, height: Math.max(R * 0.9, top + 0.25 * R),
     update(dt, s) {
@@ -323,6 +323,9 @@ export function jelly(lookKey: string, rare: boolean): Creature {
       if (s.atk) { const w = Math.max(0, -d), st = Math.max(0, d); sx = 1 - w * 0.14 + st * 0.1; sy = 1 + w * 0.2 - st * 0.14; rim = 1 - w * 0.2 + st * 0.2; flare = 0.1 + st * 0.75; shock = st; }
       dazeK = toward(dazeK, (s.stagger || s.sp === 'dazed') && alive ? 1 : 0, 5, dt);
       if (dazeK > 0) { roll += Math.sin(t * 5) * 0.3 * dazeK; flare = lerp(flare, 0.02, dazeK); rim = lerp(rim, 1.12, dazeK); }
+      // routed (its boss is down): drawn in narrow and tall, tentacles trailing straight, tipped over into its flight, beating fast
+      routK = toward(routK, s.sp === 'rout' && alive ? 1 : 0, 5, dt);
+      if (routK > 0) { const q = Math.sin(t * 11); sx = lerp(sx, 0.86 + q * 0.05, routK); sy = lerp(sy, 1.16 - q * 0.08, routK); rim = lerp(rim, 0.9 - q * 0.06, routK); flare = lerp(flare, 0.03, routK); }
       if (!alive) { const u = ease(sat(s.dead / 0.5)); sy = 1 - u * 0.6; sx = 1 + u * 0.25; rim = 1 + u * 0.3; flare = 0.05; }
       // a blink draws it in to a spark of light, whole (its depth kept, a little tall), and out again; a fade lets it go
       let thin = 1, all = 1;
@@ -330,7 +333,7 @@ export function jelly(lookKey: string, rare: boolean): Creature {
       if (alive && s.sp === 'fade') all = 1 - 0.98 * ease(sat((s.spT ?? 0) / 1.5));
       B.bell.scale.set(sx * thin * all, sy * thin * (1 + (1 - thin) * 0.6) * all, sx * thin * all);
       B.bell.position.y = Math.sin(t * 1.3) * 0.08;
-      B.bell.rotation.set(-s.pitch * 0.5 + Math.sin(t * 0.9) * 0.06, 0, roll);
+      B.bell.rotation.set(-s.pitch * 0.5 + Math.sin(t * 0.9) * 0.06 + routK * 0.4, 0, roll);
       B.rim.scale.set(rim, 1, rim);
       B.eyes.scale.y = !alive ? 0.15 : dazeK > 0.5 ? 0.4 : Math.sin(t * 0.63 + 3) > 0.988 ? 0.15 : 1;
       for (let i = 0; i < NT; i++) {

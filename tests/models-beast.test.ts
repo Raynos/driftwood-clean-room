@@ -57,6 +57,19 @@ describe('the beasts', () => {
     }
   });
 
+  it('a stagger that lasts (the wall daze as the sim sends it) flinches, then stands dazed', () => {
+    const c = beast('hound', false), s = IN();
+    run(c, s, 0.3);
+    s.stagger = true; run(c, s, 0.15);
+    expect(c.rig.bones.head.rotation.x).toBeLessThan(-0.3);
+    expect(c.rig.bones.lFL.rotation.z).toBe(0);
+    run(c, s, 0.6);
+    expect(c.rig.bones.lFL.rotation.z).toBeCloseTo(0.5, 2);
+    expect(c.rig.bones.jaw.rotation.x).toBeGreaterThan(0.5);
+    s.stagger = false; run(c, s, 0.5);
+    expect(c.rig.bones.lFL.rotation.z).toBe(0);
+  });
+
   it('the hound howls with its muzzle to the sky and charges head down', () => {
     const c = beast('hound', false), s = IN();
     s.atk = 'cast'; s.atkPhase = 1; s.atkU = 0.5; run(c, s, 0.3);
@@ -71,5 +84,16 @@ describe('the beasts', () => {
     s.dead = 0.7; run(c, s, 0.1);
     expect(c.rig.bones.body.rotation.z).toBeCloseTo(1.5, 1);
     expect(c.rig.bones.body.position.y).toBeLessThan(0.3);
+  });
+  it('a routed hound runs with its tail tucked, looking back', () => {
+    const c = beast('hound', false), s = IN();
+    run(c, s, 0.3);
+    const tail = c.rig.bones.t0.rotation.x;
+    s.sp = 'rout'; s.spT = 0; s.speed = 7; run(c, s, 0.5);
+    expect(c.rig.bones.t0.rotation.x).toBeLessThan(tail - 0.6);
+    expect(c.rig.bones.jaw.rotation.x).toBeCloseTo(0.05, 5);
+    let turn = 0;
+    for (let i = 0; i < 120; i++) { s.time += 1 / 60; c.update(1 / 60, s); turn = Math.max(turn, Math.abs(c.rig.bones.head.rotation.y)); }
+    expect(turn).toBeGreaterThan(0.5);
   });
 });

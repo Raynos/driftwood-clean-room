@@ -5,8 +5,8 @@
 // vertebrae down its back and tail, bone claws; tall ears, pink inside). One skinned body with a far
 // body and an ink line (creatureKit), on the old skeleton (body, head, jaw, t0-t2, four legs).
 //
-// States through CreatureInput: `sp` 'dazed' (after it runs into a wall: legs spread, body swaying, head
-// hanging and rolling, jaw slack), the pounce, the tail whip ('spin'), the charge (head down), the
+// States through CreatureInput: dazed (`sp` 'dazed', or a stagger that lasts past .3 s, which is how a run into
+// a wall arrives: legs spread, body swaying, head hanging and rolling, jaw slack), the pounce, the tail whip ('spin'), the charge (head down), the
 // hound's howl ('cast': muzzle to the sky), stagger, dead (on its side); `ward` and `frenzy` are a rim.
 
 import * as THREE from 'three';
@@ -195,13 +195,15 @@ export function beast(lookKey: string, rare: boolean): Creature {
   }
 
   const B = rig.bones, glow = glowOf(rig), front = len * 0.45 + (hound ? 0.5 : 0.56), back = -len * 0.45 - 1.2;
-  let ph = 0, dz = 0;
+  let ph = 0, dz = 0, reel = 0;
   return {
     rig, root: rig.root, height: legH + 0.6, span: (front - back) * 1.08, mid: (front + back) / 2, faceSpan: hound ? 0.85 : 1.15, faceY: hound ? BY + 0.3 : BY + 0.04,
     update(dt, s) {
       const d = drive(s), t = s.time, mv = sat(s.speed / 2), alive = s.dead < 0;
       ph += dt * (3 + s.speed * 2.2);
-      dz = toward(dz, s.sp === 'dazed' && alive ? 1 : 0, 6, dt);
+      // (the sim's wall daze reaches a model as a long stagger, with no `sp`: a beast flinches for a moment, then stands dazed for as long as the stagger lasts)
+      reel = s.stagger && alive ? reel + dt : 0;
+      dz = toward(dz, (s.sp === 'dazed' || reel > 0.3) && alive ? 1 : 0, 6, dt);
       const run = s.speed > 4.5;
       let by = BY + Math.abs(Math.sin(ph)) * 0.04 * mv, pitch = run ? Math.sin(ph) * 0.12 : 0, jaw = hound ? 0.1 + Math.sin(t * 5) * 0.06 : 0.02;
       let headP = hound ? 0 : -0.1, headY = Math.sin(t * 0.8) * 0.15 * (s.aggro ? 0.2 : 1), headR = 0, zoff = 0, yaw = 0, roll = 0, splay = 0, tail0 = hound ? -0.5 : 0.15;
@@ -226,6 +228,8 @@ export function beast(lookKey: string, rare: boolean): Creature {
         splay = 0.5 * k; by = lerp(by, BY - legLen * 0.12, k); roll = Math.sin(t * 2.6) * 0.12 * k; pitch = lerp(pitch, 0.08, k) + Math.cos(t * 2.6) * 0.05 * k;
         headP = lerp(headP, 0.45, k) + Math.cos(t * 4.4) * 0.12 * k; headR = Math.sin(t * 4.4) * 0.4 * k; headY = lerp(headY, Math.sin(t * 2.2) * 0.3, k); jaw = lerp(jaw, 0.55, k); tail0 = lerp(tail0, hound ? -0.9 : -0.1, k);
       }
+      // routed (its boss is down): it runs low with its tail tucked under, looking back over its shoulder
+      if (s.sp === 'rout' && alive) { tail0 = hound ? -1.4 : -0.35; headP = 0.3; headY = Math.sin(t * 3.2) * 0.55; jaw = 0.05; by -= 0.05; }
       B.body.position.set(0, by, zoff); B.body.rotation.set(pitch, yaw, roll);
       B.head.rotation.set(headP + Math.sin(t * 1.3) * 0.05, headY, headR);
       B.jaw.rotation.x = jaw;

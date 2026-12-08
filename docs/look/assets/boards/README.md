@@ -26,17 +26,54 @@ the checks in the game itself, and what is still open.
 | Tigerfin Shark  | stranded on the sand       | breach arc, swimming       |
 | Biscuit Gull    | grounded; windup and dive  | level flight from the side |
 |                 | under the chase lens       | (seen only from beneath)   |
-| Ash Hawk        | none                       | flight, strafe, grounded   |
-| Lantern Moth    | none                       | all: needs a Dry Deep      |
-|                 |                            | spawn (a camp spawn did    |
-|                 |                            | not show)                  |
-| Mossback Skink  | none                       | dazed pose on real ground, |
-|                 |                            | the sprawl while walking   |
-| Bone Hound      | none                       | dazed pose, the charge at  |
-|                 |                            | speed, the howl            |
-| Snapvine        | none                       | all: the tangle beside the |
-|                 |                            | ring drawn at the hero,    |
-|                 |                            | the duck, the wilt         |
+| Ash Hawk        | hover, strafe windup,      | level flight at its own    |
+|                 | strafe, grounded, dead on  | height (9 to 14 m; held at |
+|                 | Emberpeak                  | 7 m for the shot)          |
+| Lantern Moth    | hover, swoop windup, swoop | grounded from a distance   |
+|                 | in the Shell Dunes;        | (the lens stood over it);  |
+|                 | grounded in part           | dead (it was out of frame) |
+| Mossback Skink  | idle, pounce windup,       | the sprawl while walking,  |
+|                 | pounce, dazed, dead on     | the tail swipe             |
+|                 | Mossback                   |                            |
+| Bone Hound      | idle, charge windup,       | the howl, a pack of three  |
+|                 | charge, dazed, dead in the |                            |
+|                 | Bonefields                 |                            |
+| Snapvine        | idle, spit windup, spit,   | the tangle beside the ring |
+|                 | ducked, wilted on Mossback | drawn at the hero          |
+
+### The five in their own zones
+
+`docs/look/assets/v5/creatures/ingame/<id>.jpg` holds one sheet each: idle,
+windup and strike on top, stunned and dead beneath. Each is the running game
+(desktop tier, 10:30 in the morning) under its own chase lens, swung half a
+radian off the line to the foe so the hero does not stand in front of it.
+The foe is spawned 6 to 8 m from the hero at its zone's level; the hero
+takes no damage. What the frames show, with no verdict on the models:
+
+| Model          | Zone and spot          | Size beside the hero; what shows  |
+|----------------|------------------------|-----------------------------------|
+| Mossback Skink | Mossback shore, (1,    | back at his knee, as long as he   |
+|                | 168), level 8          | is tall; the pounce is 1.5 m up   |
+|                |                        | with the mouth open; dead, it     |
+|                |                        | lies belly up                     |
+| Snapvine       | Mossback shore, (1,    | head level with his; ducked, it   |
+|                | 168), level 8          | is knee high among its leaves;    |
+|                |                        | wilted, the head lies on the      |
+|                |                        | ground                            |
+| Bone Hound     | Bonefields, (75, 60),  | back at his hip; dark body, pale  |
+|                | level 14               | ribs and skull on pale sand;      |
+|                |                        | dazed, legs splayed under stars   |
+| Lantern Moth   | Shell Dunes, (-48,     | hovers 3 to 4 m up; small at 6 m; |
+|                | 141), level 11         | its lantern is the brightest      |
+|                |                        | thing in frame in the windup      |
+| Ash Hawk       | Emberpeak slope, (160, | a dark body that is hard to see   |
+|                | -40), level 14         | on Emberpeak's dark rock and      |
+|                |                        | trees: the ember wing edge and    |
+|                |                        | the strafe glow are what show     |
+
+A foe's death puffs it away within a second: the dead frames are taken
+0.45 s after the kill. A wall daze reaches a model as a stagger that lasts
+(no `sp`): beasts now show their dazed pose for it.
 
 ## Blind critic rounds
 
@@ -62,7 +99,7 @@ the game. Every round so far has rated its two worst faults severity 3.
 |       | teeth two combs             | fixed: six spaced teeth      |
 | r5    | eel's frill a lid; wisp's   | fixed: a tapering sail       |
 |       | rim a slit across its face  | fixed: a floor in the bell   |
-| r6    | Kelp Stalker's tail and     | open                         |
+| r6    | Kelp Stalker's tail and     | kept: a kelp mimic (lead)    |
 |       | fins all read as leaves;    |                              |
 |       | Ash Hawk's wings end square | open                         |
 

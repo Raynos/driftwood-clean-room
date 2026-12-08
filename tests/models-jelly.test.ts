@@ -125,4 +125,13 @@ describe('jellyfish', () => {
     s.sp = ''; s.dead = 1; run(c, s, 1 / 60);
     expect(c.rig.bones.bell.scale.y).toBeLessThan(0.5);
   });
+  it('a routed jelly draws in narrow and tips over into its flight', () => {
+    const c = jelly('abyss', false), s = IN();
+    run(c, s, 0.5);
+    const tilt = c.rig.bones.bell.rotation.x;
+    s.sp = 'rout'; s.spT = 0; run(c, s, 1);
+    expect(c.rig.bones.bell.rotation.x).toBeGreaterThan(tilt + 0.25);
+    expect(c.rig.bones.bell.scale.x).toBeLessThan(0.95);
+    expect(c.rig.bones.bell.scale.y).toBeGreaterThan(1.05);
+  });
 });

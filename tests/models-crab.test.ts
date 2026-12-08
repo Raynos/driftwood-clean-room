@@ -70,4 +70,41 @@ describe('sculpted crabs', () => {
     expect(c.rig.bones.body.rotation.z).toBeCloseTo(Math.PI, 1);
     expect(c.rig.bones.kneeL0.rotation.z).toBeLessThan(-1);
   });
+  it('Rustjaw lobs with his small claw and hauls with his great one', () => {
+    const c = crab('rustjaw', false), B = c.rig.bones, s = IN();
+    run(c, s, 0.2);
+    const rest = B.clawL.rotation.x;
+    // the lob: the small claw goes up and back over the hull in the windup, the great claw stays put
+    s.atk = 'ranged'; s.atkPhase = 0; s.atkU = 1; run(c, s, 0.1);
+    expect(B.clawL.rotation.x).toBeLessThan(rest - 1.5);
+    expect(B.clawR.rotation.x).toBeCloseTo(-0.35, 5);
+    s.atkPhase = 1; s.atkU = 0.8; run(c, s, 0.1);
+    expect(B.clawL.rotation.x).toBeGreaterThan(-0.4);
+    expect(B.foreL.position.z).toBeGreaterThan(0.4);
+    expect(B.pinL.rotation.x).toBeLessThan(-0.6);
+    // the haul: thrown out with the pincer open, then shut and drawn back with the body leaning away
+    s.atk = 'cast'; s.atkPhase = 1; s.atkU = 0.12; run(c, s, 0.1);
+    const out = B.foreR.position.z;
+    expect(B.pinR.rotation.x).toBeLessThan(-0.8);
+    s.atkU = 0.9; run(c, s, 0.1);
+    expect(B.pinR.rotation.x).toBeGreaterThan(-0.1);
+    expect(B.foreR.position.z).toBeLessThan(out - 0.1);
+    expect(B.body.rotation.x).toBeLessThan(-0.3);
+    // another crab's `cast` is the plain two-claw raise
+    const o = crab('kingcrab', false), q = IN();
+    q.atk = 'cast'; q.atkPhase = 0; q.atkU = 1; run(o, q, 0.1);
+    expect(o.rig.bones.clawL.rotation.x).toBeCloseTo(o.rig.bones.clawR.rotation.x, 5);
+  });
+
+  it('a routed crab runs with both claws up', () => {
+    const c = crab('sand', false), B = c.rig.bones, s = IN();
+    run(c, s, 0.2);
+    expect(B.clawL.rotation.x).toBeGreaterThan(-0.6);
+    s.sp = 'rout'; s.spT = 0; s.speed = 4; run(c, s, 0.6);
+    expect(B.clawL.rotation.x).toBeLessThan(-1.2);
+    expect(B.clawR.rotation.x).toBeLessThan(-1.2);
+    expect(B.pinL.rotation.x).toBeCloseTo(-0.8, 1);
+    s.sp = ''; run(c, s, 0.6);
+    expect(B.clawL.rotation.x).toBeGreaterThan(-0.6);
+  });
 });
