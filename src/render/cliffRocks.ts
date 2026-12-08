@@ -41,6 +41,12 @@ interface IsleCliffs {
   keep?: (x: number, z: number) => boolean;
   /** its scarps of 40 to 50 degrees are laid with fracture plates where the land is painted stone: where a face's normal.y is under this (the isle's line in render/terrainMesh.ts) */
   scarps?: number;
+  /** a mountain's fins: sheer faces stand in shorter tiers of broken, tapered columns of uneven width */
+  fins?: boolean;
+  /** no rock below this height: the mountain's foot is left as a green apron down to the shore */
+  floor?: number;
+  /** how far each tier stands behind the one under it, in kit metres (a ledge between them): 0.25 if not given */
+  tiers?: number;
   /** moss or grass on the tops of some runs: [the colour, how many of them (0 to 1)] */
   caps?: [number, number];
   /** how many times the kit's size the runs are laid at (a mountain's flank: 3) */
@@ -72,7 +78,7 @@ const CLIFFS: IsleCliffs[] = [
     bare: (x, z, y) => y < 12 || (Math.abs(x) < 34 && z > -236 && z < -196) },
   // Emberpeak: dark basalt in great fins, three times the kit's size, standing over the brows as a broken crown;
   // the pilgrims' way up the west flank (its lanterns, the vents' ledges, the molten seam) and the shrine are left bare
-  { id: 'ember', reach: 84, rock: [0xa07c78, 0x906e74, 0xac8872, 0x96747c], columns: true, scale: 3, crown: 4, avoid: EMBER_WAY },
+  { id: 'ember', reach: 84, rock: [0xa07c78, 0x906e74, 0xac8872, 0x96747c], columns: true, fins: true, floor: 11, tiers: 0.7, scale: 3, crown: 4, avoid: EMBER_WAY },
   // Wrecker's Teeth: the reef's teeth are dark slate blades; the Marigold's berth is left bare
   { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, caps: [0x8cc24e, 0.6], avoid: [[-172, 52, 16]], mesh: 'driftwood' },
   // Mossback Isle: its two peaks are grey blades, twice the kit's size; the ruins' terrace and the landing are left bare
@@ -126,9 +132,13 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
   for (const short of [false, true]) for (const c of cols) {
     const sheer = !!isle.blades || (!!isle.columns && c.rise > 9 * S && c.rise / Math.max(c.run, 0.5) > 2.1);
     if (isle.blades && !short) continue;
-    const course = (sheer ? H_PILLAR : COURSE) * S;
-    const courses = Math.max(1, Math.round(c.rise / course)), hc = c.rise / courses;
-    const k0 = S * Math.min(1.25, Math.max(0.82, Math.sqrt((hc + 1) / ((sheer ? H_PILLAR : H_CLIFF) * S))));
+    const course = (sheer ? H_PILLAR : COURSE) * S * (sheer && isle.fins ? 0.72 : 1);
+    // (a mountain's foot is left bare: the rock starts at the isle's floor)
+    const lift = Math.max(0, (isle.floor ?? -1e9) - g(c.fx, c.fz)), rise = c.rise - lift;
+    if (rise < MIN_RISE * S) continue;
+    const courses = Math.max(1, Math.round(rise / course)), hc = rise / courses;
+    // (a mountain's fins keep their full width in shorter tiers)
+    const k0 = sheer && isle.fins ? S : S * Math.min(1.25, Math.max(0.82, Math.sqrt((hc + 1) / ((sheer ? H_PILLAR : H_CLIFF) * S))));
     const wide = (short ? (sheer ? 3.6 : 4.5) : sheer ? 7 : W) * k0, gap = (short ? (sheer ? 5.3 : 6.2) * k0 : wide) * (k0 / S) * 0.7;
     // (not beside a face already taken that looks the same way at the same height: one above it is its own)
     const fy = g(c.fx, c.fz);
@@ -139,7 +149,7 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
     if ([-0.45 * wide, 0, 0.45 * wide].some((s) => nearTrail(c.fx + tx * s, c.fz + tz * s, 3.1) || nearTrail(c.bx + tx * s, c.bz + tz * s, 3.1) || nearTrail(c.mx + tx * s, c.mz + tz * s, 3.1))) continue;
     if ([-0.5 * wide, -0.25 * wide, 0, 0.25 * wide, 0.5 * wide].some((s) => avoided(c.fx + tx * s, c.fz + tz * s) || avoided(c.bx + tx * s, c.bz + tz * s) || avoided(c.mx + tx * s, c.mz + tz * s))) continue;
     c.short = short; c.fy = fy; taken.push(c);
-    const id = taken.length, yF = fy;
+    const id = taken.length, yF = fy + lift;
     /** the point of the face `side` metres along it at height `y`, by its own fall line from the foot */
     const at = (side: number, y: number): [number, number] | null => {
       let x = c.fx + tx * side + c.ux * 1.5, z = c.fz + tz * side + c.uz * 1.5;
@@ -161,10 +171,10 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
       const hm = (sheer ? H_PILLAR : H_CLIFF) * S;
       // (the top course ends under the brow: the piece's tallest block is 1.08 of its height)
       const sy = S * Math.min(1.6, Math.max(0.5, (i < courses - 1 ? hc + 1.0 * S : (hc - 0.25 + (isle.crown ?? 0)) / 1.08) / (hm * Math.cos(pitch))));
-      const k = S * Math.min(1.25, Math.max(0.82, Math.sqrt(sy / S))) * (0.94 + hash(id, i, 4) * 0.12);
+      const k = S * Math.min(1.25, Math.max(0.82, Math.sqrt(sy / S))) * (isle.fins && sheer ? 0.8 + hash(id, i, 4) * 0.42 : 0.94 + hash(id, i, 4) * 0.12);
       // (its wall is a hand in front of the face where the face comes nearest; each course stands a little behind the one under it)
-      const back = 0.25 * i * S, flip = hash(id, i, 5) < 0.5 ? -1 : 1;
-      const name = isle.blades ? (hash(id, i, 6) < 0.5 ? 'blades-a' : 'blades-b') : sheer ? (short ? 'pillars-c' : hash(id, i, 6) < 0.5 ? 'pillars-a' : 'pillars-b') : short ? (hash(id, i, 6) < 0.5 ? 'cliff-d' : 'cliff-e') : ['cliff-a', 'cliff-b', 'cliff-c'][Math.floor(hash(id, i, 6) * 3)];
+      const back = (isle.tiers ?? 0.25) * i * S, flip = hash(id, i, 5) < 0.5 ? -1 : 1;
+      const name = isle.blades ? (hash(id, i, 6) < 0.5 ? 'blades-a' : 'blades-b') : sheer ? (isle.fins ? (short ? 'fins-c' : hash(id, i, 6) < 0.5 ? 'fins-a' : 'fins-b') : short ? 'pillars-c' : hash(id, i, 6) < 0.5 ? 'pillars-a' : 'pillars-b') : short ? (hash(id, i, 6) < 0.5 ? 'cliff-d' : 'cliff-e') : ['cliff-a', 'cliff-b', 'cliff-c'][Math.floor(hash(id, i, 6) * 3)];
       const yaw = Math.atan2(c.ux, c.uz) + (hash(id, i, 7) - 0.5) * 0.2;
       // where the face bulges out of the line from the course's foot to its top (a rounded brow, a headland's
       // nose), the run is moved out to stand in front of the bulge
@@ -175,6 +185,8 @@ export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
       }
       bulge = Math.min(2.6 * S, bulge);
       const ox = p0[0] - c.ux * (back - bulge), oz = p0[1] - c.uz * (back - bulge);
+      // (a tier set back into a mountain must still have steep rock behind it: none on a shoulder)
+      if (isle.fins && i) { let steep = 0; for (let t = -2; t <= 3.4 * k; t += 0.5) steep = Math.max(steep, (g(ox - c.ux * (t + 2.4), oz - c.uz * (t + 2.4)) - g(ox - c.ux * t, oz - c.uz * t)) / 2.4); if (steep < 1.05) continue; }
       // (YXZ would read better, but T is XYZ: lean the piece in its own frame, then turn and place it)
       const lay = (drop: number) => T(ox, yb - 0.35 * S - back * Math.sin(pitch) - drop, oz, 0, yaw, 0).multiply(T(0, 0, 0, -pitch, 0, 0, k * flip, sy, k));
       // its nose must not hang over the ground in front of it: the piece's foot is 1.4 under its origin, 1.3 out
@@ -413,6 +425,57 @@ const SHORE: Partial<Record<IsleId, { tint: number[]; at: [number, number, strin
   // Port Barnacle: loose blocks where the east headland's wall meets the sand, and a pair on the west beach
   port: { tint: [0xc4ac92, 0xb49c86, 0xaa9684], at: [[31, -194.6, 'b', 0.95, 0.5], [33.6, -192.4, 'c', 0.7, 2.0], [28.6, -197.6, 'b', 0.6, 1.3], [35.2, -190.2, 'b', 0.5, 2.9], [-43, -206, 'a', 0.8, 1.1], [-34.5, -199.5, 'b', 0.8, 0.2]] },
 };
+
+/** a level top of an island's cliff rock that a plant can stand on */
+export interface CliffTop { x: number; y: number; z: number; /** the radius of level rock round it */ r: number }
+const topsOf = new WeakMap<G, Map<IsleId, CliffTop[]>>();
+/**
+ * The level tops and ledges of an island's cliff rock, as `reefTops` gives the reef's, for the scatter to stand
+ * plants on the rock and not in it: one disc per patch of the kit's own planes that look up (within 30 degrees),
+ * of 2.5 square metres or more, in the lower two thirds of the island's height, clear of the island's ways.
+ * Empty until the kit is loaded.
+ */
+export function cliffTops(g: G, id: IsleId): CliffTop[] {
+  let by = topsOf.get(g);
+  if (!by) topsOf.set(g, (by = new Map()));
+  const had = by.get(id);
+  if (had) return had;
+  const isle = CLIFFS.find((c) => c.id === id), out: CliffTop[] = [];
+  if (!isle) return out;
+  const I = ISLES[id], S = isle.scale ?? 1, cell = 1.6 * S;
+  let peak = 0;
+  for (let a = -isle.reach; a <= isle.reach; a += 4) for (let b = -isle.reach; b <= isle.reach; b += 4) peak = Math.max(peak, g(I.x + a, I.z + b));
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
+  const cells = new Map<string, { a: number; x: number; y: number; z: number; lo: number; hi: number }>();
+  let loaded = false;
+  for (const p of cliffPlan(g, isle)) {
+    const kg = kitGeometry(p.name);
+    if (!kg) continue;
+    loaded = true;
+    const P = kg.getAttribute('position').array as Float32Array;
+    for (let i = 0; i < P.length; i += 9) {
+      A.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(p.m); B.set(P[i + 3], P[i + 4], P[i + 5]).applyMatrix4(p.m); C.set(P[i + 6], P[i + 7], P[i + 8]).applyMatrix4(p.m);
+      N.subVectors(B, A).cross(C.clone().sub(A));
+      const area = N.length() / 2;
+      if (area < 0.05 || Math.abs(N.y) / (area * 2) < 0.86) continue;
+      const x = (A.x + B.x + C.x) / 3, y = (A.y + B.y + C.y) / 3, z = (A.z + B.z + C.z) / 3;
+      const key = Math.round(x / cell) + ',' + Math.round(z / cell) + ',' + Math.round(y / (0.9 * S));
+      const e = cells.get(key) ?? { a: 0, x: 0, y: 0, z: 0, lo: 1e9, hi: -1e9 };
+      e.a += area; e.x += x * area; e.y += y * area; e.z += z * area; e.lo = Math.min(e.lo, A.y, B.y, C.y); e.hi = Math.max(e.hi, A.y, B.y, C.y);
+      cells.set(key, e);
+    }
+  }
+  for (const e of cells.values()) {
+    const x = e.x / e.a, y = e.y / e.a, z = e.z / e.a;
+    // (level enough across, standing clear of the land, low enough on the island, off its ways)
+    if (e.a < 2.5 || e.hi - e.lo > 0.5 * S || y < g(x, z) + 0.4 || y > peak * 0.67) continue;
+    if (isle.avoid && isle.avoid.some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r)) continue;
+    out.push({ x, y, z, r: Math.min(0.8 * S, Math.sqrt(e.a / Math.PI) * 0.8) });
+  }
+  out.sort((a, b) => a.x - b.x || a.z - b.z);
+  if (loaded) by.set(id, out);
+  return out;
+}
 
 /** an island site's boulders, laid into it: kit rock with a collider each, casting from a plain cylinder */
 export function layShoreRocks(s: Site, g: G, isle: IsleId): void {

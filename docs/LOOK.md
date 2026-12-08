@@ -172,6 +172,9 @@ this lane's (§11.9 rule 2): rock form, its bake and where it stands.
 |      | the Trench's lip under the   | in `docs/look/cliffs/lip/`,  |
 |      | Coral Gardens: `lipPlan()`,  | 24 pieces in four contour    |
 |      | `rimTops()` in deepRocks.ts  | rows, bed over 31° only      |
+|      | Emberpeak's fins: tiers set  | tier 22 m, set back 2.1 m;   |
+|      | back, tapered broken tops,   | no rock under 11 m; pairs in |
+|      | a bare foot; `cliffTops()`   | `docs/look/cliffs/r4/`       |
 
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,

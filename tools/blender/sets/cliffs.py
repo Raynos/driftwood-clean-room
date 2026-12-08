@@ -9,6 +9,8 @@ src/render/cliffRocks.ts over the faces of the land too steep to walk.
   cliff-a..c       a run of two big buttresses about 8 m wide and 8 m tall, in two beds, their backs in the hill
   cliff-d..e       a short run, 4.5 m wide
   pillars-a..c     a run of tall narrow columns, 7 m wide (c: 3.6 m) and 10 m tall, for a sheer face (Lighthouse Rock)
+  fins-a..c        a mountain's basalt fins: columns of very uneven width and height, half of them closing to a
+                   broken tilted point, most jointed with a narrower upper length over a ledge (Emberpeak)
   blades-a..b      a reef's teeth: two or three columns that close to narrow tilted tops, 3.6 m and 5.2 m wide
   slabs-a..c       fracture planes for a scarp of 40 to 50 degrees: two or three broad tilted plates, 6 m by 4.5 m,
                    lying on the slope, under half a metre proud
@@ -93,7 +95,7 @@ def buttress_pts(rng, w, d, h, kink=True, tilt=1.0, kink_p=0.3, taper=(0.78, 0.9
     return pts
 
 
-def cliff(seed, run_w=8.0, height=8.0, depth=3.4, columns=False, far=False, blade=False):
+def cliff(seed, run_w=8.0, height=8.0, depth=3.4, columns=False, far=False, blade=False, fin=False):
     """a run of big buttresses side by side: two broad ones to a long run, each a few large planes, most of
     them in two beds with the upper set back, so a lit ledge runs along the face at one height (the run's
     bedding line). Columns (a sheer face): narrow and wide ones of very uneven height, each leaning its own
@@ -107,33 +109,40 @@ def cliff(seed, run_w=8.0, height=8.0, depth=3.4, columns=False, far=False, blad
         first = True
         bed = height * rng.uniform(0.5, 0.62)               # the run's bedding line
         while x < run_w / 2 - 0.5:
-            w = rng.choice((rng.uniform(1.1, 1.7), rng.uniform(1.8, 2.6), rng.uniform(2.6, 3.4))) if columns else rng.uniform(3.3, 4.7)
+            w = rng.choice((rng.uniform(0.9, 1.4), rng.uniform(1.6, 2.4), rng.uniform(2.6, 3.8))) if fin else rng.choice((rng.uniform(1.1, 1.7), rng.uniform(1.8, 2.6), rng.uniform(2.6, 3.4))) if columns else rng.uniform(3.3, 4.7)
             w = min(w, run_w / 2 - x)
             if run_w / 2 - (x + w) < (0.9 if columns else 2.0):
                 w = run_w / 2 - x                           # (no sliver left at the run's end)
-            hh = height * (rng.choice((rng.uniform(0.46, 0.66), rng.uniform(0.7, 0.86), rng.uniform(0.88, 1.0))) if columns else rng.uniform(0.8, 1.0))
+            hh = height * (rng.choice((rng.uniform(0.36, 0.58), rng.uniform(0.6, 0.82), rng.uniform(0.86, 1.0))) if fin else rng.choice((rng.uniform(0.46, 0.66), rng.uniform(0.7, 0.86), rng.uniform(0.88, 1.0))) if columns else rng.uniform(0.8, 1.0))
             dd = depth * rng.uniform(0.8, 1.1)
             fwd = rng.uniform(0.0, 0.9) if not first else rng.uniform(0.3, 0.9)
-            split = (not blade) and rng.random() < (0.4 if columns else 0.75)   # two beds: a joint across a column
+            split = (not blade) and rng.random() < (0.6 if fin else 0.4 if columns else 0.75)   # two beds: a joint across a column
+            broken = fin and rng.random() < 0.55                # a fin whose top closes to a broken, tilted point
             low = (hh * rng.uniform(0.38, 0.66)) if columns else min(hh - 1.6, bed * rng.uniform(0.95, 1.06))
-            lean = (rng.uniform(-0.05, 0.12), rng.uniform(-0.14, 0.14)) if blade else (rng.uniform(-0.035, 0.09), rng.uniform(-0.085, 0.085)) if columns else (0.0, 0.0)
+            lean = (rng.uniform(-0.05, 0.12), rng.uniform(-0.14, 0.14)) if blade else (rng.uniform(-0.05, 0.11), rng.uniform(-0.12, 0.12)) if fin else (rng.uniform(-0.035, 0.09), rng.uniform(-0.085, 0.085)) if columns else (0.0, 0.0)
             if blade:
                 pts = buttress_pts(rng, w * 1.1, dd, hh, kink=not far, tilt=2.2, kink_p=0.3, taper=(0.3, 0.5))
+            elif fin and broken and not split:
+                pts = buttress_pts(rng, w * 1.06, dd, hh, kink=not far, tilt=1.6, kink_p=0.3, taper=(0.42, 0.7))
             else:
                 pts = buttress_pts(rng, w * (1.06 if columns else 1.04), dd, low if split else hh, kink=not far, tilt=0.5 if columns else 1.0, kink_p=0.3 if columns else 0.25)
             at = (x + w / 2, dd / 2 - 0.9 - fwd, 0.0)
             yaw = rng.uniform(-0.2, 0.2) if columns else rng.uniform(-0.14, 0.14)
             finish(P, hull(pts), 0.0 if far else 0.11 + 0.02 * w, M(at, (lean[0], lean[1], yaw)), back=dd / 2 - 0.5, foot=1.4)
             if split:
-                setb = rng.uniform(0.25, 0.5) if columns else rng.uniform(0.5, 0.9)
-                pts = buttress_pts(rng, w * rng.uniform(0.84, 0.98), dd * 0.8, hh - low + 1.0, kink=False, tilt=0.5 if columns else 1.0)
+                setb = rng.uniform(0.5, 1.0) if fin else rng.uniform(0.25, 0.5) if columns else rng.uniform(0.5, 0.9)
+                if fin:
+                    # (a fin's upper length is narrower, so a ledge shows on the bed under it)
+                    pts = buttress_pts(rng, w * rng.uniform(0.55, 0.9), dd * 0.8, hh - low + 1.0, kink=False, tilt=1.6 if broken else 0.7, taper=(0.42, 0.7) if broken else (0.78, 0.93))
+                else:
+                    pts = buttress_pts(rng, w * rng.uniform(0.84, 0.98), dd * 0.8, hh - low + 1.0, kink=False, tilt=0.5 if columns else 1.0)
                 # (its foot, 1.4 under its origin, is inside the bed below)
                 finish(P, hull(pts), 0.0 if far else 0.1 + 0.02 * w, M((at[0] + rng.uniform(-0.25, 0.25), at[1] + setb + dd * 0.1, low - 1.0), (lean[0] * 1.3, -lean[1] * 0.6, yaw + rng.uniform(-0.22, 0.22))), back=dd * 0.4 - 0.5, foot=1.4)
             x += w
             first = False
         # the wall the buttresses stand out of: one broad folded plane behind them, so the joints between
         # them are rock in shade and the run reads as one face
-        ww, fold, top = run_w / 2 + 0.5, rng.uniform(-0.25, 0.25) * run_w, height * (rng.uniform(0.3, 0.42) if blade else rng.uniform(0.84, 0.94))
+        ww, fold, top = run_w / 2 + 0.5, rng.uniform(-0.25, 0.25) * run_w, height * (rng.uniform(0.3, 0.42) if blade else rng.uniform(0.5, 0.72) if fin else rng.uniform(0.84, 0.94))
         plan = [(-ww, 1.5), (ww, 1.5), (ww, rng.uniform(-0.2, 0.1)), (fold, rng.uniform(-0.55, -0.3)), (-ww, rng.uniform(-0.2, 0.1))]
         pts = []
         for (px, py) in plan:
@@ -209,6 +218,9 @@ for nm, seed in (('cliff-d', 104), ('cliff-e', 105)):      # short runs (one but
 for nm, seed, rw in (('pillars-a', 111, 7.0), ('pillars-b', 112, 7.0), ('pillars-c', 113, 3.6)):
     SET[nm] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True)
     SET[nm + '_far'] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, far=True)
+for nm, seed, rw in (('fins-a', 121, 7.0), ('fins-b', 122, 7.0), ('fins-c', 123, 3.6)):
+    SET[nm] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, fin=True)
+    SET[nm + '_far'] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, fin=True, far=True)
 for nm, seed, rw in (('blades-a', 151, 3.6), ('blades-b', 152, 5.2)):
     SET[nm] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, blade=True)
     SET[nm + '_far'] = cliff(seed, run_w=rw, height=10.0, depth=3.0, columns=True, blade=True, far=True)

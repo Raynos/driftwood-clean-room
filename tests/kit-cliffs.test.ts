@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { Terrain } from '../src/world/terrain';
 import { TRAILS } from '../src/world/layout';
-import { cliffPlans, shoreRocks } from '../src/render/cliffRocks';
+import { cliffPlans, cliffTops, shoreRocks } from '../src/render/cliffRocks';
 import { lipPlan, reefPlan, rimTops } from '../src/render/deepRocks';
 import * as THREE from 'three';
 
@@ -54,7 +54,7 @@ describe('the island cliffs', () => {
     let near = 0, far = 0, n = 0, rim = 0;
     for (const { places, rim: r } of plans) { rim += r.pos.length / 9; for (const p of places) { n++; near += desk.get(p.name)!; far += desk.get(p.far)!; } }
     expect(n).toBeGreaterThan(100);
-    expect(near).toBeLessThan(60_000);
+    expect(near).toBeLessThan(70_000);
     expect(far).toBeLessThan(18_000);
     expect(rim).toBeGreaterThan(1000);
     expect(rim).toBeLessThan(8000);
@@ -124,5 +124,12 @@ describe('the island cliffs', () => {
     }
     expect(tops.length).toBeGreaterThan(5);
     for (const t of tops) { const over = t.y - g(t.x, t.z); expect(over).toBeGreaterThan(0.2); expect(over).toBeLessThan(9); expect(t.r).toBeGreaterThan(0.7); }   // (a top on the lip stands out over the drop)
+  });
+  it("Emberpeak's fins leave its foot bare and list their level tops for the plants", () => {
+    const ember = plans.find((p) => p.id === 'ember')!, v = new THREE.Vector3();
+    let low = 1e9;
+    for (const p of ember.places) if (p.name.startsWith('fins')) { v.setFromMatrixPosition(p.m); low = Math.min(low, v.y); }
+    expect(low).toBeGreaterThan(5);                                    // (a piece's origin is at most a course's foot drop under the floor of 11 m)
+    for (const t of cliffTops(g, 'ember')) { expect(t.y).toBeGreaterThan(g(t.x, t.z) + 0.3); expect(t.r).toBeGreaterThan(0.5); expect(t.r).toBeLessThanOrEqual(2.4); }
   });
 });
