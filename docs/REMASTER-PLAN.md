@@ -352,3 +352,16 @@ missing".
   Lanes C (traversal, camera) and V (Fable, the look) started. Owed
   from H's list: `tools/storyrun.sh` (goes to the proof phase);
   `?look=old` is V's first commit.
+- 19:00: Jake: the targets are not the AAA PS5 he wants; keep the
+  Wind Waker energy and the world building. Five art directions
+  painted over four golden frames (Tidecel, anime open world, toybox
+  diorama, painted adventure, faceted luxe); board:
+  https://claude.ai/artifact/D4GbHxWWN7SvUnVHdQ5BFr . Lead's pick: A
+  Tidecel with B's foliage, cumulus and shafts. Lane V held to the
+  style-agnostic areas (image, lamp pools, contact) until Jake picks.
+- 19:05: lane U done (loading screen with a stone-skipping toy, front
+  door, title save card, quiet HUD, minimap badges and tide gauge).
+  Lane F done: the shop, pause in every panel and talk, safe
+  settlements, right-click aim, attack slots with rouse cap and
+  leash, the edge arc, con colours; Maw 54 s and Rustjaw 59 s at bot
+  skill 0.6, no deaths. Lanes L (life) and U2 (HUD and menus) started.
