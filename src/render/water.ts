@@ -7,6 +7,7 @@ import { WAVES, waveK, waveW } from '../world/sea';
 import { HEIGHT_UV_GLSL } from './terrainMesh';
 import { TOON_PARS, U } from './toon';
 import { noiseTex } from './noiseTex';
+import { LOOK_NEW, lk } from './look';
 
 const GRID_CELL = 2.5;
 const GRID_HALF = 80; // cells each side -> +-200 m of real waves
@@ -28,6 +29,42 @@ float funnelDepth(vec2 p) {
   float r = length(p - vec2(${MAELSTROM.x.toFixed(1)}, ${MAELSTROM.z.toFixed(1)}));
   float t = clamp((${MAELSTROM.rOuter.toFixed(1)} - r) / ${(MAELSTROM.rOuter - MAELSTROM.rWall).toFixed(1)}, 0.0, 1.0);
   return ${MAELSTROM.dishDepth.toFixed(1)} * pow(t, 2.2);
+}
+`;
+
+// ---- the cel look's water (docs/LOOK.md "Water"; bible §6.6 trap: change only what it reads). The
+// depth colour, the bands and the wave maths stay; what changes is the surface's normal (one smooth
+// sea, no facets), the glitter, the foam's shapes and the light under it.
+const SEA_CEL = /* glsl */ `
+const float WAVE_AMP = ${WAVES.reduce((a, w) => a + w[3], 0).toFixed(3)};
+float glitterCell(vec2 p, float t) {
+  vec2 c = floor(p), q = fract(p) - 0.5;
+  float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+  vec2 o = (vec2(h, fract(h * 17.3)) - 0.5) * 0.6;
+  // each glint on its own clock
+  float tw = smoothstep(0.7, 0.95, sin(t * (1.4 + h * 2.6) + h * 40.0));
+  return (1.0 - smoothstep(0.05, 0.12, length(q - o))) * tw * step(0.3, h);
+}
+/** glitter: round glints scattered on the water; their cells grow with distance, so each is a few pixels at any range (law 5), never a square */
+float glitter(vec2 xz, float dist, float t) {
+  float lv = log2(max(dist, 5.0) * 0.2), s = exp2(-floor(lv));
+  return mix(glitterCell(xz * s * 1.5, t), glitterCell(xz * s * 0.75 + 7.3, t), fract(lv));
+}
+/** foam from a cause (§6.7): one wave train's breaking line. \`ph\` is the train's phase; the stroke is crisp on the
+ *  crest's leading side and trails lace behind it; \`g\` (0..1, how high the whole sea stands here) sets its width, so
+ *  each stroke tapers to a point where the trains fall out of step. */
+float crestLine(float ph, float g, float lace) {
+  float c = fract(ph * 0.15915494 + 0.25) - 0.5;
+  float e = clamp(fwidth(ph) * 0.2, 0.002, 0.03);
+  float b = -c / max(g, 0.001);
+  float core = 1.0 - smoothstep(0.014, 0.014 + e / max(g, 0.05), b);
+  float trail = (1.0 - smoothstep(0.085, 0.1, b)) * smoothstep(-0.04, 0.04, (1.0 - b / 0.1) * 0.9 - lace);
+  return (1.0 - smoothstep(0.0, e, c)) * max(core, trail * 0.92) * step(0.02, g);
+}
+float crestFoam(vec2 p, float t, float g, float wob, float lace) {
+  float f = 0.0;
+  ${[1, 2, 0].map((i, j) => { const w = WAVES[i]; return `f = max(f, crestLine(${waveK(i).toFixed(6)} * (${w[0].toFixed(4)} * p.x + ${w[1].toFixed(4)} * p.y) - ${waveW(i).toFixed(6)} * t + wob * ${(1 - j * 0.3).toFixed(2)}, ${j === 2 ? 'max(g * 1.6 - 1.0, 0.0)' : j === 1 ? 'g * 0.9' : 'g'}, lace));`; }).join('\n  ')}
+  return f;
 }
 `;
 
@@ -77,7 +114,60 @@ function seaGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/** Shafts of sun under the surface (§6.6): cards hung from the water on a world lattice that wraps round the
+ *  lens, turned to face it, falling along the bent light. One additive draw, shown only to a lens under the
+ *  open sea by day; the Dry Deep never draws it. */
+function makeShafts(): THREE.Mesh {
+  const N = 18, pos: number[] = [], card: number[] = [], idx: number[] = [];
+  let s = 4321;
+  const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < N; i++) {
+    const c = [r() * 64, r() * 64, r(), r()];
+    for (const [x, y] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { pos.push(x, y, 0); card.push(...c); }
+    idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aCard', new THREE.Float32BufferAttribute(card, 4));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uSunDir: U.uSunDir, uSunColor: U.uSunColor, uNight: U.uNight, uSeaLevel: U.uSeaLevel, uSeaTime: SEA_U.uSeaTime, uNoiseTex: SEA_U.uNoiseTex },
+    vertexShader: /* glsl */ `
+      attribute vec4 aCard;
+      uniform vec3 uSunDir; uniform float uSeaLevel;
+      varying vec3 vUv; varying float vFade;
+      void main() {
+        vec2 o = mod(aCard.xy - cameraPosition.xz, 64.0) - 32.0;
+        vec3 top = vec3(cameraPosition.x + o.x, uSeaLevel - 0.05, cameraPosition.z + o.y);
+        vec3 down = normalize(vec3(-uSunDir.x * 0.55, -1.0, -uSunDir.z * 0.55));
+        vec3 side = normalize(cross(down, vec3(o.x, 0.0, o.y) + vec3(0.001, 0.0, 0.0)));
+        float len = 8.0 + 9.0 * aCard.w, w = 4.0 + 6.0 * aCard.z;
+        vec3 wp = top + down * (position.y * len) + side * (position.x * w);
+        vUv = vec3(position.x + 0.5, position.y, aCard.z * 7.0 + aCard.w * 3.0);
+        float d = length(o);
+        // gone before the lattice wraps, and never a sheet against the lens
+        vFade = (1.0 - smoothstep(20.0, 30.0, d)) * smoothstep(2.5, 7.0, d);
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSunColor; uniform float uNight, uSeaTime; uniform sampler2D uNoiseTex;
+      varying vec3 vUv; varying float vFade;
+      void main() {
+        // each card carries two or three beams, drifting slowly
+        float n = texture2D(uNoiseTex, vec2(vUv.x * 0.11 + vUv.z, uSeaTime * 0.006 + vUv.z * 0.37)).r;
+        float beam = smoothstep(0.5, 0.58, n) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        float a = beam * smoothstep(0.0, 0.06, vUv.y) * pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.4) * vFade * (1.0 - uNight);
+        gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.95), uSunColor, 0.5) * a * 0.34, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.frustumCulled = false; m.renderOrder = 12; m.visible = false;
+  return m;
+}
+
 export class Water {
+  readonly shafts: THREE.Mesh | null = null;
   readonly sea: THREE.Mesh;
   readonly ceiling: THREE.Mesh;
   readonly maelWall: THREE.Mesh;
@@ -114,7 +204,7 @@ export class Water {
           float w = waveSum(wp.xz, uSeaTime) * swell * shoal * fade;
           // low-poly chop: every vertex bobs on its own phase
           float hsh = fract(sin(dot(wp.xz, vec2(12.9898, 78.233))) * 43758.5453);
-          float chop = sin(uSeaTime * (1.1 + hsh * 0.9) + hsh * 6.2831) * 0.13 * (0.35 + 0.65 * shoal) * fade * (0.6 + 0.4 * swell);
+          float chop = sin(uSeaTime * (1.1 + hsh * 0.9) + hsh * 6.2831) * ${lk('0.0', '0.13')} * (0.35 + 0.65 * shoal) * fade * (0.6 + 0.4 * swell);
           wp.y = uSeaLevel + w + chop - funnelDepth(wp.xz);
           vWPos = wp;
           vWave = w / max(swell, 0.01);
@@ -132,6 +222,7 @@ export class Water {
         ${TOON_PARS}
         ${HEIGHT_UV_GLSL}
         ${WAVE_GLSL}
+        ${lk(SEA_CEL)}
         void main() {
           vec2 mp = vWPos.xz - vec2(${MAELSTROM.x.toFixed(1)}, ${MAELSTROM.z.toFixed(1)});
           float mr = length(mp);
@@ -148,7 +239,9 @@ export class Water {
           vec2 rp = (texture2D(uNoiseTex, vWPos.xz * 0.011 + uSeaTime * 0.006).rg - 0.5) * 0.22;
           vec3 Na = normalize(vec3(-gr.x * 0.45 - rp.x, 1.0, -gr.y * 0.45 - rp.y));
           Na = normalize(mix(Na, vec3(0.0, 1.0, 0.0), smoothstep(250.0, 1400.0, dist)));
-          N = normalize(mix(Na, N, vFade));
+          ${lk(/* glsl */ `// one smooth sea: the swell's own slope and the ripples, flattening toward the horizon
+          N = normalize(mix(normalize(vec3(-gr.x * 0.85 - rp.x, 1.0, -gr.y * 0.85 - rp.y)), vec3(0.0, 1.0, 0.0), smoothstep(250.0, 1400.0, dist)));`,
+          /* glsl */ `N = normalize(mix(Na, N, vFade));`)}
 
           float bottom = texture2D(uHeightTex, heightUV(vWPos.xz)).r;
           float hasBed = step(${(CEIL + 0.5).toFixed(1)}, bottom);
@@ -164,7 +257,10 @@ export class Water {
             vec3 skyC = mix(uSkyHorizon, uSkyZenith, 0.5) * 1.25 + uSunColor * 0.5 * pow(max(dot(refract(-V, -N, 0.75), uSunDir), 0.0), 40.0);
             vec3 silver = mix(uWaterDeep * 1.4, uWaterShallow * 1.2, 0.35 + 0.65 * smoothstep(-0.25, 0.3, N.x * 1.2 + N.z));
             vec3 col = mix(silver, skyC, window);
-            col += vec3(0.9, 1.0, 1.0) * smoothstep(0.75, 0.95, n1 * n2 * 2.4) * 0.35;
+            ${lk(/* glsl */ `// the swell's bright net overhead, and the foam seen from under it as white flecks
+            float cu = caustic(vWPos.xz * 0.2, uSeaTime * 0.7);
+            col += vec3(0.85, 1.0, 1.0) * smoothstep(0.3, 0.42, cu) * 0.3 + vec3(1.0) * smoothstep(0.62, 0.66, n1 * n2 * 2.4) * 0.5;`,
+            /* glsl */ `col += vec3(0.9, 1.0, 1.0) * smoothstep(0.75, 0.95, n1 * n2 * 2.4) * 0.35;`)}
             col *= 1.0 - uNight * 0.7;
             gl_FragColor = vec4(applyAtmosphere(col, vWPos), 1.0);
             return;
@@ -183,6 +279,11 @@ export class Water {
           // facet shading: each face catches the sun a little differently
           float f = dot(N, uSunDir) - uSunDir.y;
           float shade = 0.86 + 0.16 * smoothstep(-0.04, 0.02, f) + 0.14 * smoothstep(0.05, 0.09, f) - 0.1 * smoothstep(0.03, 0.09, -f);
+          ${lk(/* glsl */ `// the swell painted as shapes: troughs a step deeper, the high water a step lighter and greener (light through the crest)
+          float wh = waveSum(vWPos.xz, uSeaTime) / WAVE_AMP * (0.08 + 0.92 * smoothstep(0.2, 14.0, depth)) + (n2 - 0.5) * 0.12;
+          float whE = clamp(fwidth(wh) * 1.5, 0.006, 0.05);
+          shade *= 0.84 + 0.16 * smoothstep(-0.16 - whE, -0.16 + whE, wh) + 0.12 * smoothstep(0.2 - whE, 0.2 + whE, wh);
+          base = mix(base, uColShallow, 0.22 * smoothstep(0.2 - whE, 0.2 + whE, wh) * smoothstep(250.0, 60.0, dist));`)}
           vec3 col = base * shade * (0.3 + 0.7 * (1.0 - uNight * 0.8)) * mix(vec3(1.0), uSunColor, 0.4);
 
           // wind you can see: long streaks sliding across the open water
@@ -194,18 +295,45 @@ export class Water {
           vec3 R = reflect(-V, N);
           float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
           vec3 skyR = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.5, 0.0, 1.0));
-          col = mix(col, skyR, fres * 0.6);
+          col = mix(col, skyR, fres * ${lk('0.4', '0.6')});
           float gl = dot(R, uSunDir);
-          float glint = smoothstep(0.985, 0.995, gl) * vFade + pow(max(gl, 0.0), 180.0) * (1.0 - vFade) * 1.5;
+          ${lk(/* glsl */ `// the sun's own image, crisp and bent by the swell; round the path, glitter; a little glitter anywhere the sun is up
+          float gt = glitter(vWPos.xz, dist, uSeaTime);
+          // the sun's path: the ripples each throw the sun back or do not, so the path is dashes that the low lens lays flat
+          vec2 gp = texture2D(uNoiseTex, vWPos.xz * 0.083 + vec2(uSeaTime * 0.021, -uSeaTime * 0.016)).rg + texture2D(uNoiseTex, vWPos.xz * 0.029 - vec2(uSeaTime * 0.008, uSeaTime * 0.011)).gr - 1.0;
+          float gg = dot(reflect(-V, normalize(N + vec3(gp.x, 0.0, gp.y) * 0.85)), uSunDir);
+          // a low sun lays a road to the lens: dashes on its bearing, close-set down the middle, thinning to the sides
+          float az = 1.0 - dot(normalize(R.xz + 1e-5), normalize(uSunDir.xz + 1e-5));
+          float road = (1.0 - smoothstep(0.003, 0.016, az)) * (1.0 - smoothstep(0.22, 0.5, uSunDir.y)) * smoothstep(-0.04, 0.03, uSunDir.y);
+          float glint = road * smoothstep(0.0, 0.05, gp.x - 0.2 + 0.36 * (1.0 - az / 0.016)) * 1.1 + smoothstep(0.9935, 0.9955, gg) * 1.1 + gt * (pow(max(gl, 0.0), 9.0) * 1.1 + 0.22 * smoothstep(0.05, 0.3, uSunDir.y) * smoothstep(1.0, 6.0, depth));
+          col += uSunColor * glint * (1.0 - uNight * 0.6) * 1.5;
+          // the net of light on the bed, seen through shallow water (the bed's own caustics carry it deeper)
+          col += vec3(0.92, 1.0, 0.9) * smoothstep(0.34, 0.5, caustic(vWPos.xz * 0.42, uSeaTime * 1.1)) * 0.3 * hasBed * smoothstep(0.3, 1.2, depth) * (1.0 - smoothstep(3.5, 9.0, depth)) * (1.0 - smoothstep(70.0, 190.0, dist)) * (1.0 - uNight);`,
+          /* glsl */ `float glint = smoothstep(0.985, 0.995, gl) * vFade + pow(max(gl, 0.0), 180.0) * (1.0 - vFade) * 1.5;
           float tw = step(0.93, fract(sin(dot(floor(vWPos.xz * 1.3), vec2(12.9898, 78.233))) * 43758.5453 + uSeaTime * 0.7));
           glint += tw * pow(max(gl, 0.0), 14.0) * 0.9;
-          col += uSunColor * glint * (1.0 - uNight * 0.6) * 1.3;
+          col += uSunColor * glint * (1.0 - uNight * 0.6) * 1.3;`)}
 
           // ---- foam
-          float shore = (1.0 - smoothstep(0.0, 0.32 + 0.4 * n1, depth)) * hasBed;
+          ${lk(/* glsl */ `// graphic foam, each shape with a cause and a decay (§6.7). Lace: round holes that eat foam as it ages
+          vec3 lz = texture2D(uNoiseTex, vWPos.xz * 0.21 + vec2(uSeaTime * 0.013, -uSeaTime * 0.009)).rgb;
+          float hole = smoothstep(0.5, 0.56, lz.b), hole2 = smoothstep(0.42, 0.48, lz.g);
+          // the shore: a crisp scalloped band that breathes, lace behind it, one thin wash line further out
+          float edge = 0.26 + 0.42 * n1 + 0.1 * sin(uSeaTime * 0.9 + n2 * 6.0);
+          float shore = (1.0 - smoothstep(edge - 0.035, edge, depth)) * hasBed;
+          shore = max(shore, (1.0 - smoothstep(edge + 0.45, edge + 0.5, depth)) * (1.0 - hole) * 0.9 * hasBed);
+          float ph = depth * 0.55 + uSeaTime * 0.3 + n1 * 0.9;
+          float lap = (1.0 - smoothstep(0.035, 0.06, abs(fract(ph) - 0.5))) * (1.0 - smoothstep(0.9, 2.6, depth)) * smoothstep(0.5, 0.9, depth) * (1.0 - hole2) * hasBed;
+          // crests: a cap where the swell stands highest now, and what it left a moment and two ago, breaking into lace
+          // crests: each wave train breaks where the whole sea stands high: a stroke along the crest, crisp ahead, lace behind
+          float cth = 0.3 - (uSwell - 1.0) * 0.16 - stormK * 0.25;
+          float cg = smoothstep(cth, cth + 0.3, waveSum(vWPos.xz, uSeaTime) / WAVE_AMP + (n1 - 0.5) * 0.5);
+          float crest = crestFoam(vWPos.xz, uSeaTime, cg, (n1 - 0.5) * 3.2 + (lz.r - 0.5) * 0.5, clamp((texture2D(uNoiseTex, vWPos.xz * 0.07 + vec2(uSeaTime * 0.01, 0.0)).g - 0.5) * 2.4 + 0.5, 0.0, 1.0));
+          crest *= smoothstep(2.0, 9.0, depth) * (1.0 - smoothstep(350.0, 900.0, dist));`,
+          /* glsl */ `float shore = (1.0 - smoothstep(0.0, 0.32 + 0.4 * n1, depth)) * hasBed;
           float ph = depth * 0.7 + uSeaTime * 0.33 + n1 * 0.9;
           float lap = (1.0 - smoothstep(0.07, 0.16, abs(fract(ph) - 0.5))) * (1.0 - smoothstep(0.5, 3.4, depth)) * smoothstep(0.1, 0.5, depth) * hasBed;
-          float crest = smoothstep(0.55, 0.85, vWave * 0.8 + (n2 - 0.5) * 0.55 + (uSwell - 1.0) * 0.25 + stormK * 0.4) * smoothstep(2.0, 9.0, depth) * vFade;
+          float crest = smoothstep(0.55, 0.85, vWave * 0.8 + (n2 - 0.5) * 0.55 + (uSwell - 1.0) * 0.25 + stormK * 0.4) * smoothstep(2.0, 9.0, depth) * vFade;`)}
           // maelstrom spiral arms
           float th = atan(mp.y, mp.x);
           float arms = sin(th * 3.0 - log(max(mr, 1.0)) * 9.0 + uSeaTime * 1.4);
@@ -214,7 +342,7 @@ export class Water {
           vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.75));
           col = mix(col, foamCol, foam);
 
-          float alpha = mix(0.32, 0.93, smoothstep(0.0, 6.5, depth));
+          float alpha = mix(${lk('0.42', '0.32')}, 0.93, smoothstep(0.0, 6.5, depth));
           alpha = mix(alpha, 0.97, d3);
           alpha = max(alpha, foam);
           alpha = max(alpha, fres * 0.8);
@@ -286,6 +414,7 @@ export class Water {
     this.throneWall = makeWaterWall(THRONE.x, THRONE.z, 1, 1.04, 0, THRONE.floorY, 0.25);
     this.throneWall.visible = false;
     this.group.add(this.throneWall);
+    if (LOOK_NEW) this.group.add(this.shafts = makeShafts());
   }
 
   /** Call every frame. */
@@ -298,6 +427,7 @@ export class Water {
     // draw the farther sheet first
     this.sea.renderOrder = inDeep ? 8 : 10;
     this.ceiling.renderOrder = inDeep ? 10 : 8;
+    if (this.shafts) this.shafts.visible = camUnder && !inDeep && U.uNight.value < 0.85;
   }
 
   /** Open or close the Throne column. radius 0 hides it. */

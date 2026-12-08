@@ -152,6 +152,25 @@ Session 2, the cel core and after (the look is anime cel now):
 | 3.3   | wind streaks: 22 ribbons,   | 12-26 deg long, .5-1 deg     |
 |       | heading integrated, a curl  | wide, wavy; alpha .7; never  |
 |       | at the end; 1 blended draw  | straight (searchlight trap)  |
+| 6.6   | sea `ShaderMaterial`: one   | slope .85 + ripple .22; sky  |
+|       | smooth normal (the swell's  | mirror x.4; swell tones at   |
+|       | gradient), no facets; depth | -.16 and +.2 of the summed   |
+|       | bands and wave maths kept   | height, cut with fwidth      |
+| 6.6   | glitter: round glints in    | cell = dist/5 m (octaves),   |
+|       | cells that grow with range; | radius .05-.12 cell; road    |
+|       | a low sun's road of dashes  | 6-10 deg wide, sun el < .5   |
+| 6.6   | net of light: `caustic()`   | cut .34-.5 on water to 9 m   |
+|       | cut to lines, on the water  | deep and 190 m off; bed cut  |
+|       | and on the bed under it     | .5-.68 x.7 + soft x.3        |
+| 6.6   | shafts: 18 cards on a 64 m  | 4-10 m wide, 8-17 m long,    |
+|       | world lattice, facing the   | x.34 additive; shown only    |
+|       | lens; 1 draw, sea only      | under the open sea by day    |
+| 6.7   | crests: each wave train's   | trains 37, 21 (61 in storm); |
+|       | own crest line, where the   | core .014, lace to .1 of the |
+|       | summed sea stands high      | wavelength; gate .3 to .6    |
+| 6.7   | shore: scalloped band on    | edge .26-.68 m deep, lace to |
+|       | the bed depth, lace behind, | +.5 m, wash at 0.5-2.6 m;    |
+|       | one wash line; wake in lace | holes from the shared noise  |
 
 ## Faults named three times (law 2)
 

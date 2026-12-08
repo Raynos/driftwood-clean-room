@@ -2,6 +2,7 @@
 // Blocky dissolve keeps it reading as chunky toon foam rather than a smooth gradient.
 
 import * as THREE from 'three';
+import { lk } from './look';
 
 interface Sample { x: number; z: number; rx: number; rz: number; born: number; k: number }
 
@@ -34,12 +35,18 @@ export class Wake {
       fragmentShader: /* glsl */ `varying float vA; varying vec2 vW; uniform float uT;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
-          // triangle cells, so the foam breaks up into facets like the rest of the sea
+          ${lk(/* glsl */ `// lace: round holes open in the foam as it ages, like the sea's own (§6.7)
+          vec2 q = vW * 1.6 + vec2(0.0, uT * 0.1);
+          vec2 c = floor(q), f = fract(q) - 0.5;
+          float n = h(c);
+          if (length(f - (vec2(n, fract(n * 7.3)) - 0.5) * 0.5) < (1.0 - vA * 1.15) * (0.45 + 0.5 * n)) discard;
+          gl_FragColor = vec4(0.95, 1.0, 1.0, min(0.92, 0.5 + vA * 0.6));`,
+          /* glsl */ `// triangle cells, so the foam breaks up into facets like the rest of the sea
           vec2 q = vec2(vW.x + vW.y, vW.x - vW.y) * 1.9 + vec2(0.0, uT * 0.12);
           vec2 c = floor(q), f = fract(q);
           float n = h(c + (f.x + f.y > 1.0 ? 17.0 : 0.0));
           if (n > vA * 0.9) discard;
-          gl_FragColor = vec4(0.93, 1.0, 1.0, min(0.7, 0.2 + vA * 0.5));
+          gl_FragColor = vec4(0.93, 1.0, 1.0, min(0.7, 0.2 + vA * 0.5));`)}
           #include <colorspace_fragment>
         }`,
     });

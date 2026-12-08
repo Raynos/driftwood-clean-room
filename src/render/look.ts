@@ -50,6 +50,10 @@ export const GLOW_BOUND = lk(/* glsl */ `
 // stay clear (the cel look keeps its colour to the middle distance), the air thins with height
 // (scale 140 m, integrated along the ray, so a peak stands clearer than its foot), and it is capped
 // under 1 so far land keeps a little of itself. Its colour is the sky's own horizon (sky.ts).
+/** §6.6: the net of light on a bed under the sea is drawn, not blurred: bright lines with a soft glow round them. */
+export const CAUSTIC_NET = /* glsl */ `
+    tC = smoothstep(0.5, 0.68, tC) * 0.7 + tC * 0.3;`;
+
 export const HAZE_PARS = /* glsl */ `
 float hazeAmount(float dist, float camY, float y, float cap) {
   float d = dist * dist / (dist + 160.0);

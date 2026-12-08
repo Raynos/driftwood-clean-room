@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET } from './look';
 import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 
@@ -142,7 +142,7 @@ const TOON_LIGHT = /* glsl */ `
   #ifndef TOON_NO_WATER
     float inSea = step(0.0, tDepth) * step(mix(CEIL_Y, -260.0, inTrench(vWPos.xz)), vWPos.y);
     tUnder = inSea;
-    float tC = caustic(vWPos.xz * 0.42 + vWPos.y * 0.13, uTime * 1.1);
+    float tC = caustic(vWPos.xz * 0.42 + vWPos.y * 0.13, uTime * 1.1);${lk(CAUSTIC_NET)}
     float cFade = inSea * smoothstep(0.0, 1.5, tDepth) * (1.0 - smoothstep(18.0, 50.0, tDepth));
     // under the ceiling: the whole Dry Deep is lit by light falling through the water
     float deepAir = step(vWPos.y, CEIL_Y - 0.5) * (1.0 - inTrench(vWPos.xz));
