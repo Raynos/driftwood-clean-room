@@ -61,6 +61,17 @@ function blend(out: THREE.Color, d: number, g: number, n: number, wd: number, wg
   return out.setRGB((ca.r * wd + cb.r * wg + cc.r * wn) * k, (ca.g * wd + cb.g * wg + cc.g * wn) * k, (ca.b * wd + cb.b * wg + cc.b * wn) * k);
 }
 
+/** the planet's ring as lanes (the cel look): fourteen arcs of uneven weight with clear gaps between, a few lanes
+ *  missing, in place of one rippled sheet; `e` is the edge's width in lanes. Read by the ring and by its shadow on the globe. */
+const RING_ARCS = /* glsl */ `
+float ringArcs(float r, float e) {
+  float k = (r - 1.32) * 14.3, lane = floor(k), f = fract(k), h = h1(lane + 11.0);
+  float fill = 0.5 + 0.34 * h1(lane + 5.0);
+  e = clamp(e, 0.04, 0.3);
+  float arc = smoothstep(0.0, e, f) * (1.0 - smoothstep(fill, fill + e, f));
+  return arc * (h < 0.14 ? 0.0 : 0.55 + 0.45 * h);
+}`;
+
 function cloudGeometry(seed: number, tower: boolean): THREE.BufferGeometry {
   const r = rng(seed);
   const b = new Builder(seed);
@@ -221,24 +232,38 @@ export class Sky {
         uniform mat4 modelMatrix;
         ${SKY_GLSL}
         float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+        ${RING_ARCS}
         float ringDensity(float r) {
           float d = smoothstep(1.32, 1.4, r) * (1.0 - smoothstep(2.22, 2.3, r));
-          d *= 0.55 + 0.45 * sin(r * 37.0) * sin(r * 11.0 + 1.0);
+          ${lk('d *= ringArcs(r, 0.05);', 'd *= 0.55 + 0.45 * sin(r * 37.0) * sin(r * 11.0 + 1.0);')}
           d *= 1.0 - 0.9 * (smoothstep(1.74, 1.78, r) * (1.0 - smoothstep(1.84, 1.88, r)));
           return clamp(d, 0.0, 1.0);
         }
+        vec3 bandCol(float b) {
+          float hb = h1(b + 3.0);
+          vec3 c1 = vec3(0.98, 0.84, 0.66), c2 = vec3(0.95, 0.62, 0.52), c3 = vec3(0.62, 0.78, 0.9), c4 = vec3(0.99, 0.93, 0.82), c5 = vec3(0.78, 0.6, 0.82);
+          return hb < 0.25 ? c1 : hb < 0.45 ? c2 : hb < 0.62 ? c3 : hb < 0.85 ? c4 : c5;
+        }
         void main() {
-          // faceted normal in the planet's own frame
+          ${lk(/* glsl */ `// the cel look's planet is a round ball: bands of cloud by latitude that wander and curl as they go round it,
+          // each with a crisp edge, and paler streamers drawn along inside them
+          vec3 n = normalize(vObj);
+          vec3 p = n;
+          float lon = atan(n.z, n.x);
+          float lat = n.y + 0.07 * sin(lon * 3.0 + n.y * 8.0 + uTime * 0.01) + 0.04 * sin(lon * 7.0 - n.y * 13.0 + 1.3) + 0.02 * sin(lon * 15.0 + n.y * 21.0 + 2.1);
+          float bf = lat * 7.0 + 0.5, bw = max(fwidth(n.y) * 10.0, 0.03);
+          vec3 base = mix(bandCol(floor(bf)), bandCol(floor(bf) + 1.0), smoothstep(1.0 - bw, 1.0, fract(bf)));
+          float streak = sin(lon * 5.0 + lat * 34.0 + 3.0 * sin(lon * 2.0 + lat * 9.0));
+          base = mix(base, mix(base, vec3(1.0, 0.97, 0.95), 0.5), smoothstep(0.35, 0.5, streak) * 0.6);
+          base = mix(base, base * 0.86, smoothstep(0.5 - bw, 0.5, fract(bf)) * 0.3);`, /* glsl */ `// faceted normal in the planet's own frame
           vec3 n = normalize(cross(dFdx(vObj), dFdy(vObj)));
           vec3 p = normalize(vObj);
           // bands by latitude, quantised per facet
           float lon = atan(n.z, n.x);
           float lat = n.y + 0.035 * sin(lon * 3.0 + uTime * 0.01) + 0.02 * sin(lon * 7.0 + 1.3);
           float b = floor(lat * 9.0 + 0.5);
-          float hb = h1(b + 3.0);
-          vec3 c1 = vec3(0.98, 0.84, 0.66), c2 = vec3(0.95, 0.62, 0.52), c3 = vec3(0.62, 0.78, 0.9), c4 = vec3(0.99, 0.93, 0.82), c5 = vec3(0.78, 0.6, 0.82);
-          vec3 base = hb < 0.25 ? c1 : hb < 0.45 ? c2 : hb < 0.62 ? c3 : hb < 0.85 ? c4 : c5;
-          base = mix(base, base * 0.86, step(0.5, fract(lat * 9.0 + 0.5)) * 0.35);
+          vec3 base = bandCol(b);
+          base = mix(base, base * 0.86, step(0.5, fract(lat * 9.0 + 0.5)) * 0.35);`)}
           // the great storm
           vec2 sp = vec2((lon - 0.9) * 1.0, (n.y + 0.28) * 3.2);
           base = mix(base, vec3(0.93, 0.4, 0.36), smoothstep(0.34, 0.2, length(sp)));
@@ -286,10 +311,12 @@ export class Sky {
         uniform vec3 uSunDir;
         uniform mat4 modelMatrix;
         ${SKY_GLSL}
+        float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+        ${RING_ARCS}
         void main() {
           float r = length(vObj.xz);
           float d = smoothstep(1.32, 1.4, r) * (1.0 - smoothstep(2.22, 2.3, r));
-          d *= 0.6 + 0.4 * sin(r * 37.0) * sin(r * 11.0 + 1.0);
+          ${lk('d *= ringArcs(r, fwidth(r) * 18.0);', 'd *= 0.6 + 0.4 * sin(r * 37.0) * sin(r * 11.0 + 1.0);')}
           d *= 1.0 - 0.92 * (smoothstep(1.74, 1.78, r) * (1.0 - smoothstep(1.84, 1.88, r)));
           vec3 col = mix(vec3(1.0, 0.9, 0.74), vec3(0.86, 0.72, 0.92), smoothstep(1.4, 2.2, r));
           col = mix(col, vec3(0.7, 0.86, 0.98), 0.5 * step(0.5, fract(r * 6.0)));
