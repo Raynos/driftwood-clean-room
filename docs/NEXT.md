@@ -20,6 +20,38 @@
   and its next three items. Parked code that exists as files is in
   `docs/handover/parked/`.
 
+### After the wrap-up (8 December, afternoon)
+
+- Media: both trailers (c5893be) and the whole library (6a8d5f0) were
+  re-shot from 1151cc4.
+- Touch: the stick walks on iPhone Safari (3d7757c).
+- Saves (537366f, 2c5f8c5):
+  - An old V1 save stood the hero in V2's new rock. Saves now carry a
+    world stamp, and the V1 keys are dropped.
+  - The menu's Unstuck always frees the hero.
+  - See `docs/SAVES.md`. **Any world change moves the stamp, so players
+    restart at the quest's respawn.**
+
+### Left uncommitted, on purpose
+
+- **105 board images under `docs/look/assets/`** (boards/creatures, v5,
+  now). They are stale output from an abandoned lineup run at 01:05 on
+  8 Dec. Restore them to HEAD. Don't commit them.
+- **`docs/look/v/r8/`** (4.3 MB): superseded critic frames. Delete it.
+- **`docs/LOOK.md`**: four added blank lines. Drop them.
+- **`tmp/stuck-rca/`** (12 MB): the saves session's working files for its
+  stuck-hero root-cause hunt. Keep them out of git: delete them, or add
+  `tmp/` to `.gitignore`.
+
+### Picking this up again
+
+- Start with `docs/NEXT.md` (this file), then `docs/REMASTER-PLAN.md`'s
+  last log entry, then the handover note for the area you take.
+- Fable's weekly limit resets on 13 Dec at 03:00 Panama time. Until then,
+  run lanes on Opus. After it, run at most three or four Fable lanes.
+- No lanes or subagents are running. Every lane's work is committed or
+  parked under `docs/handover/parked/`.
+
 ### Owed, biggest first
 
 1. **The story can't be finished yet** (`docs/STORYRUN.md`,
