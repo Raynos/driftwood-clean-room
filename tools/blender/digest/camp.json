@@ -106,7 +106,7 @@
    "hash": "1afb6c76dd28104c"
   },
   "nana-hut": {
-   "verts": 17542,
+   "verts": 19539,
    "tris": 11852,
    "min": [
     -3.574,
@@ -118,7 +118,7 @@
     4.986,
     3.174
    ],
-   "hash": "c96b3fdd6ec750b3"
+   "hash": "7cc7dc5f3ef93671"
   },
   "stall-awning": {
    "verts": 3981,
@@ -133,7 +133,7 @@
     2.62,
     1.537
    ],
-   "hash": "0c2bc276bdb18228"
+   "hash": "bbd8beceef79f104"
   },
   "tent-teal": {
    "verts": 3093,
@@ -148,7 +148,7 @@
     1.95,
     2.578
    ],
-   "hash": "5e9849271018b091"
+   "hash": "cc77dfc2e43d33cf"
   },
   "tent-amber": {
    "verts": 3088,
@@ -163,7 +163,7 @@
     1.85,
     2.478
    ],
-   "hash": "104395241c1e0461"
+   "hash": "25bd793d71879053"
   },
   "bounty-board": {
    "verts": 3032,
@@ -223,7 +223,7 @@
     7.16,
     0.389
    ],
-   "hash": "ac972d93f4b1ca6c"
+   "hash": "c40763b81fbe3e03"
   },
   "camp-dock": {
    "verts": 13662,
@@ -408,7 +408,7 @@
    "hash": "e7c72c12b294e882"
   },
   "nana-hut": {
-   "verts": 6469,
+   "verts": 6900,
    "tris": 3756,
    "min": [
     -3.579,
@@ -420,7 +420,7 @@
     4.994,
     3.178
    ],
-   "hash": "e5c628a15fc37e88"
+   "hash": "ae77f6855c8b7ef8"
   },
   "stall-awning": {
    "verts": 2753,
@@ -435,7 +435,7 @@
     2.62,
     1.533
    ],
-   "hash": "47e37f08bf5e34c9"
+   "hash": "2d7c7fc833ec0abc"
   },
   "tent-teal": {
    "verts": 1669,
@@ -450,7 +450,7 @@
     1.95,
     2.581
    ],
-   "hash": "8b363ddc64db1358"
+   "hash": "493461777e3c8cb0"
   },
   "tent-amber": {
    "verts": 1673,
@@ -465,7 +465,7 @@
     1.85,
     2.481
    ],
-   "hash": "3788d9cbc1a9cacf"
+   "hash": "f55c8c0191f49def"
   },
   "bounty-board": {
    "verts": 1645,
@@ -525,7 +525,7 @@
     7.16,
     0.379
    ],
-   "hash": "94b72d6bfea6cc09"
+   "hash": "daf68bf36fd70140"
   },
   "camp-dock": {
    "verts": 7314,

@@ -121,6 +121,7 @@ def hut(P, w=4.6, d=3.8, h=2.5):
     """Nana's hut: weatherboarded walls on corner posts, a plank door with a Z brace, lit windows with
     shutters, boarded gables and a roof of striped sailcloth over a ridge pole, laced to its eave poles"""
     P.ao_dist = 0.9
+    P.atlas = True   # (shaded per pixel from a baked cell, as the town houses are: clean boards, soft shade under the eaves)
     fy = -d / 2  # the front wall plane (game +z)
     rh = min(w, d) * 0.55
     ov = 0.45

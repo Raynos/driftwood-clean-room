@@ -13,7 +13,9 @@
       "build": [
         "camp.glb",
         "camp.phone.glb",
-        "camp.json"
+        "camp.json",
+        "camp.atlas.webp",
+        "camp.phone.atlas.webp"
       ],
       "meshopt": [
         [
@@ -27,6 +29,16 @@
       ],
       "feeds": [
         "src/render/kit/pieces.ts"
+      ],
+      "copy": [
+        [
+          "camp.atlas.webp",
+          "public/models/kit/camp.atlas.webp"
+        ],
+        [
+          "camp.phone.atlas.webp",
+          "public/models/kit/camp.phone.atlas.webp"
+        ]
       ]
     },
     "port": {

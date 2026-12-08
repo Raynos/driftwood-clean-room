@@ -59,7 +59,8 @@ export are committed; a .blend never is.
 | port        | town house, tavern (atlas), stall, gate towers, clock  |
 |             | tower, gate arch, town wall, stair wall, boat shed,    |
 |             | harbour crane, 15 m dock, fountain, hull on the slip,  |
-|             | rowboat, stilt hut                                     |
+|             | rowboat, stilt hut, the Sandpiper's hull, the atoll's  |
+|             | bell plinth, Stormwatch's collar                       |
 | lanternroot | cap cottage (atlas): Lanternroot's mushroom houses     |
 
 Lane KF's additions (2026-12-07):
@@ -78,6 +79,14 @@ Lane KF's additions (2026-12-07):
 - Walls are placed by `kitWall()` in sitesSurface.ts (stretches the piece to the wall's length and
   height; `Site.wall` still lays the collider). The kit test also reads names after `kitWall(s, '`.
 - Build a piece into both GLBs before adding its swap line: the kit test runs in the shared tree.
+- The Sandpiper (`sandpiper-hull`) is drawn by src/render/boatView.ts through `kitGeometry()`, not by a
+  site. She is built to the stations boatView.ts and src/game/life/fittingsView.ts share (`SP` in port.py):
+  keep them, or the fittings' bands sink into the planking. Rudder, tiller, sails and flag stay live meshes.
+- Shadow proxies (lane K2, `s.piece(name, m, code, tint, true)`): the big pieces cast from what their code
+  draws. Opted in: cottages, houses, tavern, stalls, shed, gate towers, walls, piers, stilt huts.
+- Nana's hut is on the atlas (`camp.atlas.webp`, one cell). The lighthouse is still code-built: lane T2
+  paints its bands, so talk to T2 before building a kit lighthouse.
+- Lamplight on a wall is paint: `spill()` in lanternroot.py lays glowing bands round a window or a door.
 
 Root trestles (root-arch, root-arch-lantern, root-leg) are placed by src/render/traversalFx.ts.
 
@@ -102,8 +111,8 @@ Comparisons: docs/look/kit/camp/*.jpg, docs/look/kit/port/*.jpg.
 2. Done (KF): Port Barnacle's walls, shed, crane, docks, fountain and slip hull; Stiltwick's huts,
    pier, rowboats and props. Still code-built there: stair treads, quay edge, pier stairs (lane
    T2 paints them), the rope bridges, bunting, signs.
-3. The camp's cook tent, lashed shelters and furniture (9): suspended pot, barrel hoops, stitched
-   canvas; lash the curved shelter posts (the root trestles).
+3. Partly done (KF): Nana's hut has a striped sailcloth roof, the root trestles are stout and bound.
+   Left: the tents (the target's are plain navy with a pale trim), a pot hung over the fire.
 4. Hulls, rigging and spars on the wrecks and boats (6): sitesSurface.ts wreck(), models/ship.ts.
 5. The storm tower's ladder and collars; the atoll bell on four capped posts (sitesSurface atoll()).
 
