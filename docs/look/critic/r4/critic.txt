@@ -1,0 +1,40 @@
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 5 — At x30–90%, y20–95%, pale ripple lines fill the opening between dark rock lips. There’s no clear scale cue to tell how high the water ceiling is. Read 2 fails (scale). Hunt list: yes, detail at one scale. Severity 3.
+2. Tile 4 — At x10–85%, y40–85%, the path, pavilion and ravine wall share the same blue. Pink and amber lights dot the path, but the ground around them stays blue. Read 1 fails (light). Hunt list: yes, lamps that light nothing around them. Severity 3.
+3. Tile 2 — At x5–95%, y5–80%, parallel rain streaks cross the cloud banks and distant sea with much the same width and contrast. The storm reads as a curtain across the view. Read 3 fails (air depth). Hunt list: yes, rain at one depth. Severity 2.
+4. Tile 3 — At x84–99%, y44–86%, the headland ends in a broad orange wedge. Its green cap has sharp corners, and most of the rock detail sits inside a nearly straight outer slope. Read 2 fails (form at middle distance). Hunt list: yes, blockout cliff. Severity 2.
+5. Tile 1 — At x17–81%, y28–76%, the cyan crystal on the right pillar and several others around the ring outshine the crystal on the central dais. The eye circles the perimeter. Read 6 fails (chosen emphasis). Hunt list: yes, competing brightest points. Severity 2.
+
+B. Two that hold up best
+
+Tile 6 — The red-and-white lighthouse has a silhouette you can pick out all the way down the grassy approach.
+
+Tile 3 — The central stair makes the harbor square and hilltop village read as one place.
+
+C. Two weakest tiles
+
+Tile 5 — Frame a recognizable cave ledge in profile beneath the water ceiling to give its height a measure.
+
+Tile 4 — Bake a warm pool onto the path at each lantern so its light describes the nearby stone.
+tokens used
+17,167
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 5 — At x30–90%, y20–95%, pale ripple lines fill the opening between dark rock lips. There’s no clear scale cue to tell how high the water ceiling is. Read 2 fails (scale). Hunt list: yes, detail at one scale. Severity 3.
+2. Tile 4 — At x10–85%, y40–85%, the path, pavilion and ravine wall share the same blue. Pink and amber lights dot the path, but the ground around them stays blue. Read 1 fails (light). Hunt list: yes, lamps that light nothing around them. Severity 3.
+3. Tile 2 — At x5–95%, y5–80%, parallel rain streaks cross the cloud banks and distant sea with much the same width and contrast. The storm reads as a curtain across the view. Read 3 fails (air depth). Hunt list: yes, rain at one depth. Severity 2.
+4. Tile 3 — At x84–99%, y44–86%, the headland ends in a broad orange wedge. Its green cap has sharp corners, and most of the rock detail sits inside a nearly straight outer slope. Read 2 fails (form at middle distance). Hunt list: yes, blockout cliff. Severity 2.
+5. Tile 1 — At x17–81%, y28–76%, the cyan crystal on the right pillar and several others around the ring outshine the crystal on the central dais. The eye circles the perimeter. Read 6 fails (chosen emphasis). Hunt list: yes, competing brightest points. Severity 2.
+
+B. Two that hold up best
+
+Tile 6 — The red-and-white lighthouse has a silhouette you can pick out all the way down the grassy approach.
+
+Tile 3 — The central stair makes the harbor square and hilltop village read as one place.
+
+C. Two weakest tiles
+
+Tile 5 — Frame a recognizable cave ledge in profile beneath the water ceiling to give its height a measure.
+
+Tile 4 — Bake a warm pool onto the path at each lantern so its light describes the nearby stone.
