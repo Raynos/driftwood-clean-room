@@ -47,6 +47,17 @@ const HEAVY: Record<MeleeId, Move> = {
   anchor: mv('uppercut', 0.28, 0.14, 0.5, 3.3, 2.4, 2.6, 'blunt', 12, 1.4, 'swing_anchor', 0.45, 0.11),
   trident: mv('thrust', 0.16, 0.14, 0.36, 5.6, 0.75, 1.9, 'pierce', 8, 3.4, 'thrust', 0.3, 0.09),
 };
+/**
+ * A heavy that answers a tell (sim MeleeSpec.read: the long stagger). It must be pressed at least `react`
+ * after the foe's tell began, by a player whose press before it came `quiet` or more before the tell: a
+ * masher's heavy that happens to land on a wind-up was pressed before the tell, or on the heels of
+ * another press, and gets nothing.
+ */
+export const READ = { react: 0.1, quiet: 0.25 } as const;
+export function readsTell(press: number, before: number, tellStart: number): boolean {
+  return press >= tellStart + READ.react && before <= tellStart - READ.quiet;
+}
+
 /** share of a swing's step taken when nothing is in reach */
 export const LUNGE_NO_TARGET = 0.3;
 
@@ -105,6 +116,10 @@ export class Actions {
   private t = 0; private struck = false;
   private already = new Set<number>();
   private queued: 'light' | 'heavy' | 'skill' | null = null; private queueT = 0;
+  /** combat-clock times of the last attack press, and of the last heavy press and the press before it (readsTell) */
+  private pressT = -1e9; private heavyAt = -1e9; private heavyBefore = -1e9;
+  /** the foes the heavy under way answers (sim MeleeSpec.read) */
+  private readonly reads = new Set<number>();
   private comboT = 0; private holdT = 0;
   private dropping = false; private dropT = 0;
   private stormPending = false;
@@ -219,9 +234,9 @@ export class Actions {
         g.bus.emit('aoe', { pos: this.tmp.clone(), r: m.aoe, kind: m.kind, source: 'player' });
         g.bus.emit('sfx', { name: 'enemy_slam', vol: 0.9 });
       }
-      g.combat.melee({ origin: this.tmp, yaw, range: m.aoe, arc: Math.PI * 2, vertical: 2.5, weapon: w, power: m.power, kind: m.kind, knock: m.knock, already: this.already });
+      g.combat.melee({ origin: this.tmp, yaw, range: m.aoe, arc: Math.PI * 2, vertical: 2.5, weapon: w, power: m.power, kind: m.kind, knock: m.knock, already: this.already, read: m === HEAVY[w] ? this.reads : undefined });
     } else {
-      g.combat.melee({ origin: this.chest, yaw, range: m.range, arc: m.arc, vertical: 2.4, weapon: w, power: m.power, kind: m.kind, knock: m.knock, already: this.already });
+      g.combat.melee({ origin: this.chest, yaw, range: m.range, arc: m.arc, vertical: 2.4, weapon: w, power: m.power, kind: m.kind, knock: m.knock, already: this.already, read: m === HEAVY[w] ? this.reads : undefined });
     }
     this.struck = true;
   }
@@ -449,8 +464,9 @@ export class Actions {
       // ---- melee input (buffered)
       if (I.held('attack')) this.holdT += raw; else this.holdT = 0;
       if (can && !sailing) {
-        if (I.pressed('attack')) { this.queued = 'light'; this.queueT = 0.32; }
-        if (I.pressed('heavy')) { this.queued = 'heavy'; this.queueT = 0.32; }
+        const now = this.g.combat.time;
+        if (I.pressed('attack')) { this.queued = 'light'; this.queueT = 0.32; this.pressT = now; }
+        if (I.pressed('heavy')) { this.queued = 'heavy'; this.queueT = 0.32; this.heavyBefore = this.pressT; this.pressT = this.heavyAt = now; }
         if (I.pressed('skill')) { this.queued = 'skill'; this.queueT = 0.4; }
       }
       this.queueT -= raw; if (this.queueT < 0) this.queued = null;
@@ -512,7 +528,15 @@ export class Actions {
     // out of a roll, the first light is a lunging counter
     if (q === 'light' && this.moments.sinceRoll < ROLL_STRIKE_WINDOW) { this.comboIndex = 1; this.begin(ROLL_STRIKE[w]); return; }
     // holding the button at the end of a string finishes with the heavy
-    if (q === 'heavy' || (this.holdT > 0.34 && this.comboIndex > 0)) { this.comboIndex = 0; this.begin(HEAVY[w]); return; }
+    if (q === 'heavy' || (this.holdT > 0.34 && this.comboIndex > 0)) {
+      this.comboIndex = 0; this.begin(HEAVY[w]);
+      // a pressed heavy that answers the tell of a foe winding up near the hero
+      this.reads.clear();
+      if (q === 'heavy') for (const e of g.combat.enemies) {
+        if (e.alive && e.ai === 'windup' && e.pos.distanceTo(g.player.pos) < 8 && readsTell(this.heavyAt, this.heavyBefore, g.combat.time - e.atkT)) this.reads.add(e.id);
+      }
+      return;
+    }
     const m = combo[this.comboIndex % combo.length];
     this.comboIndex = (this.comboIndex + 1) % combo.length;
     this.begin(m);

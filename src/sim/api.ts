@@ -66,7 +66,7 @@ export interface SimEvents {
   /** a roll timed into a blow: the world slows and the next swing is a sure crit (a riposte) */
   'player:perfect': { fromId: number; pos: Vector3 };
   /** a foe did its trick, for the views to sell: an elite's ward broke or its frenzy began, a crab flipped, a jelly split */
-  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back' | 'swat' | 'wall' | 'merge' | 'breach'; pos: Vector3 };
+  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back' | 'swat' | 'wall' | 'merge' | 'breach' | 'read'; pos: Vector3 };
   'player:damaged': { amount: number; kind: DamageKind; fromId: number | null; dir: Vector3 | null; hp: number };
   'player:death': { kind: DamageKind };
   'player:respawn': { pos: Vector3 };
@@ -335,6 +335,12 @@ export interface MeleeSpec {
   knock?: number;
   /** ids already hit by this swing (so a multi-frame window hits each enemy once) */
   already?: Set<number>;
+  /**
+   * foes this swing answers: a heavy started after their tell had begun, by a player who was not already
+   * swinging (game/actions.ts readsTell). Caught still winding up or striking, they take the long stagger
+   * (READ_STAGGER) at their ordinary poise. A swing that only happens to land on a wind-up gets nothing.
+   */
+  read?: ReadonlySet<number>;
 }
 
 export interface ShotSpec {
@@ -372,6 +378,8 @@ export interface RayEnemyHit { enemy: EnemyState; dist: number; point: Vector3 }
 export interface SpawnOpts { level?: number; rare?: boolean; elite?: boolean; leash?: number; tag?: string; aggro?: boolean }
 
 export interface CombatApi {
+  /** the combat clock (s): an enemy's atkT counts on it */
+  readonly time: number;
   readonly enemies: readonly EnemyState[];
   readonly projectiles: readonly ProjectileState[];
   /** true while any enemy is fighting the player */

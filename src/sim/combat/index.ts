@@ -68,6 +68,8 @@ export const LOD_DT = 0.2;
 export const STAGGER_IMMUNE = 1.2;
 /** A committed attack (windup / active) is only interrupted by knock >= poise * this. */
 export const COMMIT_POISE = 2;
+/** a heavy that answers a tell (MeleeSpec.read) staggers a foe caught winding up this long (s) */
+export const READ_STAGGER = 1.4;
 /**
  * Hit damage base for every non-boss enemy, in place of balance.enemyDamage (which bosses keep). Pacing: a
  * careless player loses 15-30% hp to a same-level normal enemy, which usually lands one or two hits before
@@ -161,6 +163,8 @@ export class Combat implements CombatApi, CombatExtras {
   naturalSpawns = true;
   /** LOD radius (benchmarks set Infinity to step everything at full rate) */
   lodR = LOD_R;
+  /** the foes the swing being dealt answers (MeleeSpec.read), while melee() runs */
+  private reading: ReadonlySet<number> | null = null;
   time = 0;
   peace = 0;
   /** a riposte is armed (perfect dodge): the hero's next blow within this many seconds is a sure crit */
@@ -692,11 +696,14 @@ export class Combat implements CombatApi, CombatExtras {
       return;
     }
     const committed = e.ai === 'windup' || e.ai === 'attack';
-    const poise = committed ? d.poise * (e.cur?.unflinching ?? COMMIT_POISE) : d.poise;
+    // a heavy that answered this foe's tell meets it at its ordinary poise and holds it long (MeleeSpec.read)
+    const read = committed && !!this.reading?.has(e.id) && !e.boss && !e.cur?.unflinching;
+    const poise = committed && !read ? d.poise * (e.cur?.unflinching ?? COMMIT_POISE) : d.poise;
     // (a heavy that flips a crab ignores the stagger immunity: light, light, heavy is the answer to a crab)
     if (knock >= poise && (e.stagImmune <= 0 || (flips(e, knock) && !e.vars.flip)) && (e.ai !== 'stagger' || (flips(e, knock) && !e.vars.flip)) && e.ai !== 'special' && e.ai !== 'hidden' && e.sp !== 'flop') {
       cancelAttack(this, e);
-      e.ai = 'stagger'; e.aiT = 0; e.stagT = d.staggerT;
+      e.ai = 'stagger'; e.aiT = 0; e.stagT = read ? Math.max(d.staggerT, READ_STAGGER) : d.staggerT;
+      if (read) this.emit('enemy:trick', { id: e.id, what: 'read', pos: e.pos.clone() });
       // a crab hit hard enough goes over on its back: a long beat with its soft belly up
       if (flips(e, knock)) {
         e.stagT = FLIP_T; e.vars.flip = 1;
@@ -725,6 +732,7 @@ export class Combat implements CombatApi, CombatExtras {
       const allow = Math.min(Math.PI, half + Math.asin(Math.min(1, r / dh)));
       return (dx * fx + dz * fz) / dh >= Math.cos(allow);
     };
+    this.reading = s.read ?? null;
     for (const e of this.enemies) {
       if (!e.hittable || s.already?.has(e.id)) continue;
       let part: EnemyPart | null = null;
@@ -749,6 +757,7 @@ export class Combat implements CombatApi, CombatExtras {
       const res = this.playerHit(e, s.weapon, s.power, s.kind, v2, v1, s.knock ?? 0, part);
       if (res) hits.push(res);
     }
+    this.reading = null;
     this.batBack(s, inArc);
     return hits;
   }
