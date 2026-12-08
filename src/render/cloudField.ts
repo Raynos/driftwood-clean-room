@@ -56,6 +56,8 @@ export function cloudField(cells: CloudCell[]): CloudSpot[] {
     }
   };
   rank(10, 1.4, 4, 3.4, 6.5, 0.8, ['heap', 'puff', 'bank', 'tower']);
+  // a few great heaps stand up from behind the horizon's banks
+  rank(5, 0.8, 3, 11, 17, 0.7, ['heap', 'heap', 'tower']);
   rank(9, 4, 8, 6, 12, 0.55, ['heap', 'heap', 'tower', 'puff']);
   rank(9, 9, 19, 8, 15, 0.3, ['heap', 'heap', 'heap', 'puff']);
   rank(7, 22, 40, 10, 16, 0.1, ['heap']);

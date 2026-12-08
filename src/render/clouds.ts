@@ -85,6 +85,11 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         float th = -uTime * 0.0009 * (1.0 - aQuad.w);
         vec3 c = vec3(position.x * cos(th) - position.z * sin(th), position.y, position.x * sin(th) + position.z * cos(th));
         c = normalize(mat3(modelMatrix) * c);
+        // the far ranks stand on the sea's far edge, which sinks as the lens climbs (the sea's apron ends 7000 m out,
+        // seaSurface.ts FAR, or at the far plane): without this the banks float over a pale strip from a high lens
+        vec2 toEdge = (7000.0 - sign(c.xz) * cameraPosition.xz) / max(abs(c.xz), vec2(1e-3));
+        float dip = max(cameraPosition.y, 0.0) / min(min(toEdge.x, toEdge.y), 9500.0);
+        c = normalize(c - vec3(0.0, dip * smoothstep(0.3, 0.7, aQuad.w), 0.0));
         vec3 r = normalize(cross(c, vec3(0.0, 1.0, 0.0))), up = cross(r, c);
         // flat on the dome and upright: the base runs level along the horizon
         vec3 d = normalize(c + r * aQuad.x + up * aQuad.y);
@@ -126,7 +131,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         // a hard line at the rim and a glow that reaches a little way in
         float back = pow(max(-vSun.z, 0.0), 2.0), day = 1.0 - uSkyNight * 0.6;
         float edge = 1.0 - smoothstep(0.5, 0.72, t.b), thin = 1.0 - smoothstep(0.5, 1.0, t.b);
-        col += uSunColor * (edge * (0.04 + 0.56 * back) + thin * thin * 0.3 * back) * day;
+        col += uSunColor * (edge * (0.04 + 0.26 * back) + thin * thin * 0.34 * back) * day;
         // the far ranks stand in more air, and every cloud's foot in more than its crown
         float f = hazeAmount(far * 620.0, cameraPosition.y, cameraPosition.y + vH * 300.0 * far, 0.85);
         float sunAmt = pow(max(dot(normalize(vDir), uSunDir), 0.0), 6.0);
@@ -136,7 +141,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -5;
+  mesh.renderOrder = -7; // over the planet and its ring, under the streaks and every other blended thing
   mesh.matrixAutoUpdate = false;
   group.add(mesh);
   return group;
@@ -185,6 +190,14 @@ export function buildStreaks(uniforms: CloudUniforms): THREE.Mesh {
       ribbon(az + dir * len * (0.15 + r() * 0.35) / Math.cos(el), el + side * gap, len * (0.35 + r() * 0.4), 0.0016 + r() * 0.0028, bend, 0, dir);
     }
   }
+  // and a few great streaks that sweep a sixth of the sky, broad in the middle and drawn out fine
+  for (let i = 0; i < 12; i++) {
+    const az = (i / 12) * Math.PI * 2 + r() * 0.4, el = 0.22 + r() * 0.7, len = 0.4 + r() * 0.35, dir = r() < 0.5 ? -1 : 1;
+    const bend = (r() - 0.5) * 0.8, wide = 0.011 + r() * 0.011;
+    ribbon(az, el, len, wide, bend, r() < 0.5 ? (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.4) : 0, dir);
+    ribbon(az + dir * len * 0.2 / Math.cos(el), el + wide * 1.4, len * 0.6, 0.003 + r() * 0.003, bend, 0, dir);
+    ribbon(az + dir * len * 0.35 / Math.cos(el), el - wide * 1.2, len * 0.45, 0.002 + r() * 0.002, bend, 0, dir);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -207,13 +220,15 @@ export function buildStreaks(uniforms: CloudUniforms): THREE.Mesh {
     fragmentShader: /* glsl */ `
       varying vec2 vUv; varying float vEl;
       uniform vec3 uCloudLit, uHorizon;
-      uniform float uSkyNight;
+      uniform float uSkyNight, uFogDensity;
       void main() {
         // a brush stroke: one edge crisp, the other feathered, fading out along its length
         float across = vUv.y * 0.5 + 0.5;
         float a = smoothstep(0.0, 0.12, across) * (1.0 - smoothstep(0.45, 1.0, across));
         a *= smoothstep(0.0, 0.1, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
         a *= smoothstep(0.04, 0.2, vEl) * (0.85 - 0.5 * uSkyNight);
+        // fair-weather wisps: a storm's thick air hides them
+        a *= 1.0 - 0.85 * smoothstep(0.0017, 0.0026, uFogDensity);
         gl_FragColor = vec4(mix(uHorizon, uCloudLit, 0.8), a);
       }`,
   });

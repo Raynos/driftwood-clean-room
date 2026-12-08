@@ -60,7 +60,7 @@ function heap(s: Shape): Lobe[] {
     const g = depth === 1 ? 3 : depth === 2 ? 2 : 0, k = g ? g * g + Math.floor(r() * 2) : 1 + Math.floor(r() * 2);
     for (let i = 0; i < k; i++) {
       let ux: number, uy: number;
-      if (i < g * g) { ux = ((i % g + r()) / g - 0.5) * 1.9; uy = -0.3 + (Math.floor(i / g) + r()) / g * 1.35; }
+      if (i < g * g) { ux = ((i % g + r()) / g - 0.5) * 1.9; uy = -0.55 + (Math.floor(i / g) + r()) / g * 1.6; }
       else { ux = (r() - 0.5) * 1.9; uy = -0.25 + r() * 1.3; }
       const q = Math.hypot(ux, uy), uz = q < 1 ? Math.sqrt(1 - q * q) : 0;
       if (q > 1) { ux /= q; uy /= q; }
@@ -82,6 +82,14 @@ function heap(s: Shape): Lobe[] {
     const rad = env(x / s.span) * (0.85 + r() * 0.3);
     core(x, rad * (0.38 + r() * 0.24), rad);
     x += rad * (0.8 + r() * 0.35);
+  }
+  // feet: small lobes stand along the base in front of the big ones, so the shaded floor is a row of puffs, not a slab
+  for (let x = -s.span / 2; x <= s.span / 2;) {
+    const e = env(x / s.span), rad = (0.16 + r() * 0.2) * (0.5 + 0.5 * e);
+    const c: Lobe = { x, y: rad * (0.35 + r() * 0.5), z: e * (0.55 + r() * 0.4), r: rad, depth: 2 };
+    out.push(c);
+    sprout(c, 3);
+    x += rad * (1.1 + r() * 1.3);
   }
   // the humps pile up: each floor a smaller lobe on the last one's crown, leaning a little
   for (const [at, h, , floors] of s.humps) {
