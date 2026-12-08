@@ -440,3 +440,12 @@ missing".
   added, lane F2 (Opus) started on it, and a blind Codex playtest
   (first 15 minutes, phone, W9 log, combat notes) feeds it. Dry Deep
   perf batch merged (phone 219, desktop 334 draws; frames unchanged).
+- 20:40: Lane L done (4aafe24, 554a228, f876cd3): a zone chat of
+  160+ lines reacting to events, eight named sailors on timed routes,
+  folk rounds with lamplighters at dusk, happenings that call with a
+  pillar of light and a countdown, boat fittings priced in minutes of
+  play (quest purses capped). Its four HUD leftovers went to U2. Its
+  slot goes to lane P: `tools/storyrun.sh` (unforged run to the
+  ending card, phone and desktop) and music by place (M10), verified
+  offline only. Browsers are now silent as well as headless
+  (d487c4c, a watchdog); the 21 targets are in the new look (35ca770).
