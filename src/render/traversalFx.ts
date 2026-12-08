@@ -13,6 +13,7 @@ import { LOOK_NEW } from './look';
 import { ISLES } from '../world/layout';
 import { PT, type Vfx } from './vfx';
 import { columnMat, type WorldFx } from './worldFx';
+import { splitByCell } from './cells';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -202,9 +203,12 @@ export class TraversalFx {
         st.quad(V(a.x + 0.7, a.y + 0.7, a.z), V(a.x + 0.7, a.y + 0.2, a.z), V(a.x + 1.8, a.y + 0.45, a.z + 0.2), V(a.x + 1.8, a.y + 0.6, a.z + 0.2), 0xd9483a, true);
       }
     }
-    const stat = new THREE.Mesh(placeKit(st.build(), kit), mat);
-    stat.castShadow = true;
-    this.group.add(stat);
+    // (the lifts, lines and chimneys span the zone: in cells, so only what is in view draws, and casts)
+    for (const g of splitByCell(placeKit(st.build(), kit), 80)) {
+      const stat = new THREE.Mesh(g, mat);
+      stat.castShadow = true;
+      this.group.add(stat);
+    }
 
     // ---- the pod that carries you along a root
     this.pod = new THREE.Mesh(new Builder(82).lathe([[0.001, -0.25], [0.75, -0.05], [0.95, 0.35], [0.8, 0.5]], 7, (p) => mixc(0x3f7a4a, 0x7ac85a, p.y + 0.3), T(), { jitter: 0.05 })
