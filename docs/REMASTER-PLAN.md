@@ -578,3 +578,19 @@ missing".
   added. People and creatures stay code with real form and a
   load-time bake (lane A); a Blender kit for buildings, props and
   rocks (new lane K, Opus); painted tile textures (new lane T, Opus).
+- 8 Dec, 02:20: round 2 in. A v5 people (83ff95e): 4.3-head
+  build, locked hair, packs and sashes at concept scale, bake
+  louder; crabs next. K camp kit (2355f5a): 17 Blender pieces, no
+  new draws; thatch, arches, phone hut next, then Port Barnacle.
+  T tiles (e0251e0): 17 painted tiles in a KTX2 array, no new
+  draws. V form (c1b453f) and turf (931181f). C motion (372d409).
+  F2 bosses and balance tests (e4b7370). Lead: Bonefields lens
+  out of the bowl wall (95731a9). Critic r3 (cff2eeb): 1 sev 3;
+  r4 (eb689fc): 2 sev 3 (Deep lamp pools, ceiling scale), so
+  not passed. Playtest 2, desktop (18ca57d): keeps playing for one
+  boat trip, longest gap 1:30, combat 7/5/6/6/6/5/8; grass hides
+  attackers, packs kill unseen, camera loses the stairs, five
+  locked slots. Routed: C (camera, occluders, HUD, with U2 gone),
+  F2 (incoming-hit tells, elite signatures, timing), V (tufts).
+  Progress board 2: https://claude.ai/artifact/UMbNq3gHmX4radVPGiabtp
+  Open for later: the four-crab errand bores; quest variety.
