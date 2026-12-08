@@ -1,9 +1,13 @@
 // The Sandpiper: a chunky toy sailboat. Hull is one mesh, the rig (sails, boom) swings and fills.
 // Boat frame: +Z bow, +X port (left), +Y up; origin at the waterline amidships.
+// The hull mesh is the Blender kit's `sandpiper-hull` (tools/blender/sets/port.py: lapped strakes to the same
+// stations, deck, thwart, mast, bowsprit, standing rigging, cargo) when the kit is loaded, else the code hull
+// below. The sails, boom, pennant, lantern, rudder and tiller stay this file's own meshes: they move.
 
 import * as THREE from 'three';
 import { Wake } from './wake';
 import { Builder, T, mixc } from './geo';
+import { kitGeometry } from './kit/pieces';
 import { glowc } from './models/flora';
 import { toonMaterial } from './toon';
 import { PT, type Vfx } from './vfx';
@@ -115,13 +119,15 @@ export class BoatView {
   /** the helm: the rudder blade swings on its post, and the tiller reaches to the helmsman's hand */
   private helm = new THREE.Group(); private rudder: THREE.Mesh; private tiller: THREE.Mesh; private helmYaw = 0; private helmPitch = 0; private helmLen = 1;
   private mat = toonMaterial({ rim: 0.55, side: THREE.DoubleSide });
+  private hull: THREE.Mesh; private kitHull = false;
   lanternOn = false;
 
   private wake: Wake | null = null;
 
   constructor(private vfx: Vfx, scene?: THREE.Scene, surface?: (x: number, z: number) => number) {
     if (scene && surface) this.wake = new Wake(scene, surface, 0.7);
-    const hull = new THREE.Mesh(hullGeo(), this.mat);
+    const kit = kitGeometry('sandpiper-hull');
+    const hull = this.hull = new THREE.Mesh(kit ?? hullGeo(), this.mat); this.kitHull = !!kit;
     hull.castShadow = true; hull.receiveShadow = true;
     this.sail = new THREE.Mesh(sailGeo(false), this.mat); this.sail.castShadow = true;
     this.jib = new THREE.Mesh(jibGeo(), this.mat); this.jib.castShadow = true;
@@ -147,6 +153,8 @@ export class BoatView {
   update(dt: number, boat: BoatLike | null, steer: number, manned: boolean, hand?: THREE.Vector3 | null): void {
     if (!boat) { this.root.visible = false; return; }
     this.root.visible = true;
+    // (a view made before the kit had loaded takes the kit's hull once it has)
+    if (!this.kitHull) { const kit = kitGeometry('sandpiper-hull'); if (kit) { this.hull.geometry.dispose(); this.hull.geometry = kit; this.kitHull = true; } }
     this.t += dt;
     if (boat.bigSail !== this.big) { this.big = boat.bigSail; this.sail.geometry.dispose(); this.sail.geometry = sailGeo(this.big); }
     this.lantern.visible = this.lanternOn;

@@ -20,7 +20,7 @@ import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 from lib import boat  # noqa: E402
-from lib.kit import M, V, deck_boards, stone_block  # noqa: E402
+from lib.kit import M, V, barrel, crate, deck_boards, stone_block  # noqa: E402
 from lib.runner import run  # noqa: E402
 from sets.camp import awning, camp_dock, lantern  # noqa: E402
 
@@ -923,6 +923,178 @@ def rowboat(P):
     boat.rowboat(P, 3.2, 1.2, 0.5)
 
 
+# ---------------------------------------------------------------- the Sandpiper (the player's boat)
+
+# her stations as src/render/boatView.ts had them (and src/game/life/fittingsView.ts still lays its bands by):
+# game z, half-beam, keel, gunwale. Game (x, y, z) is Blender (x, -z, y): the bow is at -Y.
+SP = [(-2.45, 0.7, -0.22, 0.62), (-1.5, 0.98, -0.46, 0.56), (-0.3, 1.06, -0.55, 0.52), (0.9, 0.94, -0.5, 0.54),
+      (1.8, 0.58, -0.36, 0.64), (2.4, 0.2, -0.12, 0.8), (2.78, 0.02, 0.34, 0.98)]
+
+
+def Gm(x, y, z):
+    """a game-space point of the boat as a Blender one"""
+    return V(x, -z, y)
+
+
+def sp_at(z):
+    """(half-beam, keel, gunwale) at game z: a smooth line through the stations. The half-beam never stands
+    more than 12 mm outside the straight line between two stations, so the fittings' bands (laid on those
+    straight lines, 20 mm and more off the old hull) still lie outside the planking."""
+    z = min(max(z, SP[0][0]), SP[-1][0])
+    i = max(k for k in range(len(SP) - 1) if SP[k][0] <= z)
+    a, b = SP[i], SP[i + 1]
+    dz = b[0] - a[0]
+    t = (z - a[0]) / dz
+    out = []
+    for c in (1, 2, 3):
+        sl = (b[c] - a[c]) / dz
+        m1 = (sl + (a[c] - SP[i - 1][c]) / (a[0] - SP[i - 1][0])) / 2 if i > 0 else sl
+        m2 = (sl + (SP[i + 2][c] - b[c]) / (SP[i + 2][0] - b[0])) / 2 if i + 2 < len(SP) else sl
+        v = (2 * t ** 3 - 3 * t ** 2 + 1) * a[c] + (t ** 3 - 2 * t ** 2 + t) * m1 * dz + (-2 * t ** 3 + 3 * t ** 2) * b[c] + (t ** 3 - t ** 2) * m2 * dz
+        if c == 1:
+            v = max(0.02, min(v, a[c] + (b[c] - a[c]) * t + 0.012))
+        out.append(v)
+    return out
+
+
+SP_TOP = 0.36   # the share of a section that is topside (gunwale to the turn of the bilge)
+
+
+def sp_pt(z, a, side=1, off=0.0):
+    """a point of her section at game z: a = 0 at the gunwale, SP_TOP at the turn of the bilge, 1 at the keel"""
+    hb, keel, gy = sp_at(z)
+    yb = max(0.16, keel + 0.45 * (gy - keel))
+    if a <= SP_TOP:
+        f = a / SP_TOP
+        x, y, nx, ny = hb * (1 - 0.02 * f), gy + (yb - gy) * f, 1.0, 0.0
+    else:
+        ph = (a - SP_TOP) / (1 - SP_TOP) * PI / 2
+        x, y = 0.98 * hb * math.cos(ph) ** 0.65, yb + (keel - yb) * math.sin(ph) ** 0.95
+        nx, ny = math.cos(ph), -math.sin(ph)
+    return V(side * (x + off * nx), -z, y + off * ny)
+
+
+def sandpiper_hull(P):
+    """the Sandpiper's hull and standing gear, in the boat's own frame (origin at the waterline amidships, bow
+    at -Y): lapped strakes, cream above the bilge and red below, on a keel and stem; a capped gunwale over
+    ribs, a plank deck, foredeck and thwart; the mast in its step with hoops and a brass cap, shrouds to
+    deadeyes, a forestay to the bowsprit, a bobstay, the gull figurehead; the rudder post; crate, barrel, coil
+    and oar. The sails, boom, pennant, lantern, rudder and tiller are the game's (they move)."""
+    P.ao_dist = 0.5
+    P.floor = False
+    P.grime = None
+    lod = P.lod
+    n = 12 if lod else 26
+    zs = [SP[0][0] + (SP[-1][0] - SP[0][0]) * i / n for i in range(n + 1)]
+    rows = [0.0, 0.18, SP_TOP, 0.58, 0.8, 1.0] if lod else [0.0, 0.12, 0.24, SP_TOP, 0.49, 0.62, 0.75, 0.88, 1.0]
+    lap = 0.0 if lod else 0.007
+    axis = V(0, 0, 0.38)
+    for side in (1, -1):
+        for j in range(len(rows) - 1):
+            a0, a1 = rows[j], rows[j + 1]
+            bm = bmesh.new()
+            up = [bm.verts.new(sp_pt(z, a0, side)) for z in zs]
+            lo = [bm.verts.new(sp_pt(z, a1, side, lap)) for z in zs]
+            lip = [bm.verts.new(sp_pt(z, a1, side)) for z in zs] if lap else None
+            for i in range(n):
+                quads = [(up[i], up[i + 1], lo[i + 1], lo[i])]
+                if lip:
+                    quads.append((lo[i], lo[i + 1], lip[i + 1], lip[i]))
+                for q in quads:
+                    if len({tuple(v.co) for v in q}) < 3:
+                        continue
+                    f = bm.faces.new(q)
+                    f.normal_update()
+                    c = f.calc_center_median()
+                    if f.normal.dot(V(c.x, 0, c.z) - axis) < 0:
+                        f.normal_flip()
+            top = a1 <= SP_TOP + 1e-6
+            mat = ('cream' if j % 2 == 0 else 'cream_alt') if top else ('hullred' if j % 2 else 'hullred_alt')
+            P.add_bm(bm, None, mat)
+    # keel and stem, the sternpost
+    pts = [Gm(0, sp_at(z)[1] - 0.03, z) for z in zs] + [Gm(0, 0.7, 2.83), Gm(0, 1.04, 2.86)]
+    P.timber(pts, 0.08, 0.1, lambda i: V(0, 0, -1) if i <= n else V(0, -1, 0), mat='timber_dark')
+    P.box(0.08, 0.07, 0.86, at=Gm(0, 0.2, -2.48), mat='timber_dark', bevel=0.015, ends='z')
+    # the transom: boards across, cream over red
+    nv = 5 if lod else 8
+
+    def stern(u, v):
+        q = sp_pt(SP[0][0], v, 1)
+        return (q.x * (2 * u - 1), -SP[0][0] - 0.005, q.z)
+    P.sheet(4 if lod else 6, nv, stern, lambda i, j: ('cream' if i % 2 else 'cream_alt') if (j + 0.5) / nv < SP_TOP else ('hullred' if i % 2 else 'hullred_alt'), thick=0.03)
+    for y in (0.3, -0.02):
+        P.box(0.24, 0.035, 0.05, at=Gm(0, y, -2.5), mat='iron', bevel=0)
+    # the gunwale: a cap on each side, a rubbing strake under it, the bulwark's inner face, ribs up it
+    zc = [z for z in zs if z <= 2.62]
+    for side in (1, -1):
+        P.timber([Gm(side * (sp_at(z)[0] - 0.045), sp_at(z)[2] + 0.03, z) for z in zc], 0.14, 0.05, lambda i: V(0, 0, 1), mat='timber')
+        P.timber([sp_pt(z, 0.05, side, 0.012) for z in zc], 0.045, 0.03, lambda i, side=side: V(side, 0, 0), mat='timber_dark', chamfer=0.008)
+
+        def inner(u, v, side=side):
+            z = SP[0][0] + (2.6 - SP[0][0]) * u
+            hb, keel, gy = sp_at(z)
+            return (side * max(0.02, hb - 0.1), -z, gy + 0.02 - v * (gy + 0.02 - 0.44))
+        P.sheet(len(zc) - 1, 1, inner, lambda i, j: 'wood_b' if i % 2 else 'wood_b_alt', thick=0.015)
+        z = -2.0
+        while z < 2.05:
+            hb, keel, gy = sp_at(z)
+            P.box(0.05, 0.06, gy - 0.44, at=Gm(side * (hb - 0.125), (gy + 0.45) / 2, z), mat='timber', bevel=0.012, ends='z')
+            z += 1.0 if lod else 0.5
+        # a cleat on each quarter
+        hb, keel, gy = sp_at(-1.9)
+        P.box(0.05, 0.2, 0.04, at=Gm(side * (hb - 0.05), gy + 0.085, -1.9), mat='iron', bevel=0.01)
+    # the deck: boards fore and aft, sprung to her plan; the foredeck a step up behind a coaming
+    nb = 4 if lod else 8
+
+    def deck(u, v):
+        z = -2.42 + (2.35 + 2.42) * v
+        return ((2 * u - 1) * max(0.03, sp_at(z)[0] - 0.1), -z, 0.45)
+    P.sheet(nb, 6 if lod else 14, deck, lambda i, j: 'wood' if (i * 5 + j // 4) % 3 else 'wood_alt', thick=0.02)
+
+    def fore(u, v):
+        z = 1.3 + (2.6 - 1.3) * v
+        return ((2 * u - 1) * max(0.02, sp_at(z)[0] - 0.07), -z, 0.61)
+    P.sheet(4, 3 if lod else 6, fore, lambda i, j: 'wood_b' if i % 2 else 'wood_b_alt', thick=0.025)
+    P.box(2 * (sp_at(1.3)[0] - 0.09), 0.06, 0.2, at=Gm(0, 0.52, 1.29), mat='timber_dark', bevel=0.015)
+    # the thwart: two boards on knees (its top where the old bench's was)
+    wt = 2 * (sp_at(-1.25)[0] - 0.1)
+    for k in (-1, 1):
+        P.box(wt, 0.165, 0.06, at=Gm(0, 0.63, -1.25 + k * 0.087), mat='wood_b' if k > 0 else 'wood_b_alt', bevel=0.015, ends='x')
+    for side in (1, -1):
+        P.box(0.06, 0.3, 0.12, at=Gm(side * (wt / 2 - 0.1), 0.54, -1.25), mat='timber', bevel=0.015)
+    # the mast: stepped through a block, hooped at the gooseneck and the hounds, a brass cap
+    P.box(0.36, 0.36, 0.2, at=Gm(0, 0.55, 0.55), mat='timber_dark', bevel=0.03)
+    P.post(Gm(0, 0.45, 0.55), Gm(0, 5.75, 0.55), 0.095, mat='wood_b', n=6 if lod else 9, taper=0.72, bevel=0, wobble=0.0)
+    for y, r in ((0.92, 0.1), (1.2, 0.098), (5.5, 0.078)):
+        P.torus(r, 0.02, at=Gm(0, y, 0.55), mat='iron', n=8, tube=4)
+    P.cyl(0.05, 0.05, 0.3, 6, at=Gm(0, 5.7, 0.55), mat='brass', bevel=0.01)
+    # standing rigging: a shroud each side to a deadeye on the gunwale, the forestay to the sprit, the bobstay
+    for side in (1, -1):
+        P.tube([Gm(0, 5.5, 0.55), Gm(side * 0.95, 0.66, -0.1)], 0.012, mat='rope', n=4, twist=False)
+        P.ico(0.045, at=Gm(side * 0.95, 0.64, -0.1), sub=1, mat='iron')
+        P.box(0.03, 0.05, 0.16, at=Gm(side * (sp_at(-0.1)[0] + 0.012), 0.5, -0.1), mat='iron', bevel=0)
+    P.tube([Gm(0, 5.5, 0.55), Gm(0, 1.05, 3.1)], 0.012, mat='rope', n=4, twist=False)
+    P.post(Gm(0, 0.84, 2.2), Gm(0, 1.33, 3.73), 0.058, mat='timber', n=5 if lod else 7, taper=0.7, bevel=0, wobble=0.0)
+    P.box(0.16, 0.05, 0.16, at=Gm(0, 0.99, 2.66), rot=(0.33, 0, 0), mat='iron', bevel=0)
+    P.tube([Gm(0, 1.29, 3.62), Gm(0, 0.14, 2.74)], 0.011, mat='rope', n=4, twist=False)
+    # the gull at her bow
+    P.ico(0.16, at=Gm(0, 1.32, 3.62), sub=1 if lod else 2, mat='paper', scale=(0.8, 1.4, 0.9))
+    P.cyl(0.05, 0.004, 0.22, 5, at=Gm(0, 1.34, 3.76), rot=(PI / 2, 0, 0), mat='amber', bevel=0, ends=False)
+    for side in (1, -1):
+        P.ico(0.1, at=Gm(side * 0.12, 1.36, 3.5), sub=1, mat='paper_b', scale=(0.35, 1.5, 0.7))
+    # the rudder post (the blade and the tiller are the game's: they swing)
+    P.cyl(0.045, 0.045, 0.3, 6, at=Gm(0, 0.62, -2.62), mat='timber_dark', bevel=0.008)
+    # cargo: a crate, a barrel, a coil of rope, an oar along the port side
+    P.push(M(Gm(0.42, 0.46, 0.0)))
+    crate(P, 0.42, rot=0.3, nails=False)
+    P.pop()
+    barrel(P, at=Gm(-0.5, 0.46, 0.25), h=0.44, r=0.19, bulge=0.03, staves=7 if lod else 10)
+    for i in range(3):
+        P.torus(0.2 - i * 0.035, 0.028, at=Gm(0.45, 0.49 + i * 0.045, 1.05), mat='rope', n=8 if lod else 12, tube=4)
+    P.post(Gm(-0.8, 0.6, -1.6), Gm(-0.74, 0.62, 0.3), 0.025, mat='wood_pale', n=5, bevel=0, wobble=0.0, taper=1.0)
+    P.box(0.15, 0.5, 0.03, at=Gm(-0.73, 0.62, 0.55), mat='wood_pale', bevel=0.008, ends='y')
+
+
 # ---------------------------------------------------------------- the set
 
 SET = {
@@ -941,6 +1113,7 @@ SET = {
     'slip-hull': slip_hull,
     'rowboat': rowboat,
     'stilt-hut': stilt_hut,
+    'sandpiper-hull': sandpiper_hull,
 }
 
 if __name__ == '__main__':
