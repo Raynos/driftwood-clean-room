@@ -39,6 +39,15 @@ export class Fog {
     return this.sheet(realm)[j * FOG_N + i] === 1;
   }
   /** share of the sheet charted, 0..1 */
+  /** the charted cells' bounds in metres [x0, z0, x1, z1], or null when nothing is */
+  bounds(realm: Realm): [number, number, number, number] | null {
+    const s = this.sheet(realm), c = (2 * HALF) / FOG_N;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let j = 0; j < FOG_N; j++) for (let i = 0; i < FOG_N; i++) if (s[j * FOG_N + i]) {
+      x0 = Math.min(x0, -HALF + i * c); x1 = Math.max(x1, -HALF + (i + 1) * c); z0 = Math.min(z0, -HALF + j * c); z1 = Math.max(z1, -HALF + (j + 1) * c);
+    }
+    return x0 === Infinity ? null : [x0, z0, x1, z1];
+  }
   charted(realm: Realm): number { const s = this.sheet(realm); let n = 0; for (const v of s) n += v; return n / s.length; }
   save(): string { return JSON.stringify({ v: 1, up: pack(this.up), deep: pack(this.deep) }); }
   load(raw: string | null): void {
@@ -68,14 +77,20 @@ function unpack(hex: string, s: Uint8Array): void {
 // ---------------------------------------------------------------- the view
 export interface View { cx: number; cz: number; zoom: number }
 export const ZOOM_MIN = 1, ZOOM_MAX = 6;
-/** px per metre at zoom 1: the whole cube fits the short side */
-export const fitScale = (w: number, h: number): number => Math.min(w, h) / (2 * HALF);
+/** px per metre at zoom 1: the cube covers the pane (its long side), so the chart always fills it; the short side pans */
+export const fitScale = (w: number, h: number): number => Math.max(w, h) / (2 * HALF);
 /** Keep the zoom in range and the cube on screen (no panning off into empty sea). */
 export function clampView(v: View, w: number, h: number): View {
   const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)), k = fitScale(w, h) * zoom;
   const lim = (half: number) => Math.max(0, HALF - half / k);
   const lx = lim(w / 2), lz = lim(h / 2);
   return { zoom, cx: Math.max(-lx, Math.min(lx, v.cx)), cz: Math.max(-lz, Math.min(lz, v.cz)) };
+}
+/** The view that fits a box of the world (what has been explored, and the hero) to the pane, with a margin. */
+export function fitView(b: readonly [number, number, number, number], w: number, h: number, pad = 48): View {
+  const bw = Math.max(60, b[2] - b[0]), bh = Math.max(60, b[3] - b[1]);
+  const zoom = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh) / fitScale(w, h);
+  return clampView({ cx: (b[0] + b[2]) / 2, cz: (b[1] + b[3]) / 2, zoom }, w, h);
 }
 export function toScreen(v: View, w: number, h: number, x: number, z: number): [number, number] {
   const k = fitScale(w, h) * v.zoom;

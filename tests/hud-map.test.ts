@@ -83,3 +83,19 @@ describe('map labels', async () => {
     expect(nudged.map((l) => [l.label.id, l.dy])).toEqual([['a', 0], ['b', 20]]);
   });
 });
+
+describe('the map fills its pane', async () => {
+  const { Fog, fitScale, fitView, toScreen } = await import('../src/ui/mapLogic');
+  it('covers a wide pane, and opens on what has been explored', () => {
+    expect(fitScale(800, 400)).toBe(800 / 500);
+    const f = new Fog();
+    expect(f.bounds('surface')).toBeNull();
+    f.reveal('surface', -100, 80, 40);
+    const b = f.bounds('surface')!;
+    expect(b[0]).toBeLessThan(-130); expect(b[2]).toBeGreaterThan(-70);
+    const v = fitView(b, 800, 400);
+    const [x0, y0] = toScreen(v, 800, 400, b[0], b[1]), [x1, y1] = toScreen(v, 800, 400, b[2], b[3]);
+    expect(Math.min(x0, y0)).toBeGreaterThanOrEqual(0); expect(x1).toBeLessThanOrEqual(800); expect(y1).toBeLessThanOrEqual(400);
+    expect(y1 - y0).toBeGreaterThan(250); // it fills the pane's short side
+  });
+});

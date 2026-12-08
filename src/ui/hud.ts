@@ -333,11 +333,15 @@ export class Hud {
     while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
   }
   /** A boss's name card, at the head of the notice lane (where the countdown sits), for its entrance. */
+  /** while a boss's card is up the lane holds: one big title at a time, and what was showing waits its turn */
+  private cardT = 0;
   private bossCard(name: string, title: string, secs: number): void {
     this.root.querySelector('.bosscard')?.remove();
     const c = h('bosscard', `<div class="k">${esc(title)}</div><div class="t">${esc(name)}</div>`);
     this.toasts.prepend(c);
-    setTimeout(() => c.remove(), Math.max(2.2, secs + 0.8) * 1000);
+    const life = Math.max(2.2, secs + 0.8);
+    this.cardT = life;
+    setTimeout(() => c.remove(), life * 1000);
   }
   /** A headline in the one notice lane: small caps, a big line, a line under it. Small on repeat. */
   banner(cls: string, k: string, t: string, d: string, life = 2.6): void {
@@ -589,7 +593,8 @@ export class Hud {
     const cine = this.cine || g.setpieceFx.cine;
     root.classList.toggle('cine', cine || sys.dead);
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
-    this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead });
+    this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead || this.cardT > 0 });
+    this.cardT = Math.max(0, this.cardT - dt);
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
     // traversal hints (lost in the Dry Deep, vents, the manta whistle)
     if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.combat.enemies.some((e) => e.aggro) ? null : g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); if (hint) this.hintLast = hint; }
@@ -740,7 +745,8 @@ export class Hud {
       const as = P.ranged === 'flintlock' ? 'f' + A.clip : '';
       if (as !== this.ammoSig) { this.ammoSig = as; this.ammo.innerHTML = as ? [0, 1].map((i) => `<i class="${i < A.clip ? '' : 'e'}"></i>`).join('') : ''; }
     }
-    this.click.classList.toggle('hide', !(this.mode.startsWith('desk') && !g.input.pointerLocked && !g.input.blocked));
+    // (never in a capture: the media kit and the bots run without tips, or under automation)
+    this.click.classList.toggle('hide', !(this.mode.startsWith('desk') && !g.input.pointerLocked && !g.input.blocked) || !this.tipsOn || navigator.webdriver);
 
     // ---- the one notice lane, and first-time tips
     this.drawLane();

@@ -17,7 +17,7 @@ import { escTop, hapRecord, type EscTop } from './frames';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
-import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
 import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
@@ -425,6 +425,8 @@ export class Panels {
   private mapPick: { x: number; z: number; title: string; sub: string; text: string } | null = null;
   private fogPic: { realm: Realm; rev: number; c: HTMLCanvasElement } | null = null;
   private seaPic: HTMLCanvasElement | null = null;
+  /** on opening: fit what has been explored (and the hero) to the pane, once its size is known */
+  private mapFit = false;
   private realm(): Realm { return (['surface', 'sea', 'deep'] as const)[this.tab] ?? 'surface'; }
 
   private renderMap(): void {
@@ -433,7 +435,7 @@ export class Panels {
       // open on the realm the hero is in, centred on them
       const r = realmAt(p.y, CEIL, p.y < -3 ? 'sea' : undefined);
       this.tab = r === 'deep' ? 2 : r === 'sea' ? 1 : 0; this.sig = 'map';
-      this.mapView = { cx: p.x, cz: p.z, zoom: 1.6 }; this.mapPick = null;
+      this.mapView = { cx: p.x, cz: p.z, zoom: 1.6 }; this.mapPick = null; this.mapFit = true;
     }
     const { body } = this.frame('', [['Surface', 'ui-map'], ['Sea', 'ui-dive'], ['Dry Deep', 'ui-down']]);
     body.classList.add('mapb');
@@ -552,6 +554,13 @@ export class Panels {
     x.fillStyle = deep ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, CW, CH);
     const font = (px: number, w = 800) => `${w} ${px}px ${getComputedStyle(g.ui).getPropertyValue('--font') || 'system-ui'}`;
     if (!known) { x.fillStyle = '#8a94c8'; x.font = font(15); x.textAlign = 'center'; x.fillText('Nobody has charted what lies under the sea.', CW / 2, CH / 2); this.mapInfo?.classList.add('hide'); return; }
+    if (this.mapFit) {
+      this.mapFit = false;
+      const b = this.fog.bounds(realm === 'deep' ? 'deep' : 'surface'), pp = g.player.pos, here = this.inRealm(pp.y, realm);
+      const box: [number, number, number, number] = b ? [b[0], b[1], b[2], b[3]] : [pp.x - 60, pp.z - 60, pp.x + 60, pp.z + 60];
+      if (b && here) { box[0] = Math.min(box[0], pp.x); box[1] = Math.min(box[1], pp.z); box[2] = Math.max(box[2], pp.x); box[3] = Math.max(box[3], pp.z); }
+      this.mapView = fitView(box, CW, CH);
+    }
     const v = this.mapView = clampView(this.mapView, CW, CH), T = g.world.terrain;
     const img = realm === 'sea' ? this.seaChart() : this.hud.mapImage(deep ? 'lower' : 'upper');
     // the terrain picture spans the scenery skirt too: place it by its own origin, and dim what lies past the charted cube
@@ -563,7 +572,6 @@ export class Panels {
     x.beginPath(); x.rect(0, 0, CW, CH); x.rect(ax, ay, side, side); x.fill('evenodd');
     // the fog of discovery
     x.drawImage(this.fogImage(realm), ax, ay, side, side);
-    x.strokeStyle = 'rgba(255,224,122,0.85)'; x.lineWidth = 1.5; x.strokeRect(ax, ay, side, side);
     const P = (wx: number, wz: number) => toScreen(v, CW, CH, wx, wz);
     const lvl = g.progress.sheet.level;
     // places: names and level bands in con colours where found, rumours where not; when they crowd
@@ -575,6 +583,8 @@ export class Panels {
     { const pp = g.player.pos; if (this.inRealm(pp.y, realm)) keep.push(pinBox(pp.x, pp.z, 24, 24)); }
     { const qm0 = questMarker(g, g.quests.tracked()), t0 = g.quests.tracked(); if (qm0 && t0 && this.inRealm(qm0.y, realm)) { x.font = font(10.5); keep.push(pinBox(qm0.x, qm0.z, 22, 26), pinBox(qm0.x, qm0.z, x.measureText(t0.name).width + 6, 14, -18)); } }
     { const bt = g.systems.boat; if (bt && !deep) { x.font = font(10.5); keep.push(pinBox(bt.pos.x, bt.pos.z, 20, 20), pinBox(bt.pos.x, bt.pos.z, x.measureText('Your boat').width + 6, 14, 16)); } }
+    // nor under the zoom buttons or the read-out card that sit over the chart
+    { const cr = c.getBoundingClientRect(); for (const el of c.parentElement?.querySelectorAll<HTMLElement>('.mtools, .minfo:not(.hide)') ?? []) { const r = el.getBoundingClientRect(); keep.push({ left: r.left - cr.left, top: r.top - cr.top, right: r.right - cr.left, bottom: r.bottom - cr.top }); } }
     const cands: MapLabel[] = [];
     for (const pl of this.placesIn(realm)) {
       if (pl.r < 14 && !(realm === 'sea' && pl.layer === 'sea')) continue;
@@ -585,13 +595,13 @@ export class Panels {
       x.font = nf; let w = x.measureText(L.name).width;
       if (L.sub) { x.font = font(9.5); w = Math.max(w, x.measureText(L.sub).width); }
       const pri = (found ? 4 : 0) + (pl.safe ? 2 : 0) + big + (dim ? -3 : 0) + pl.r / 100;
-      const tall = L.sub ? 29 : 18;
-      cands.push({ box: { left: px - w / 2 - 2, top: py - 17, right: px + w / 2 + 2, bottom: py - 17 + tall }, pri, alts: [-tall, tall], draw: (dy) => {
+      const tall = L.sub ? 29 : 18, lx = Math.max(w / 2 + 4, Math.min(CW - w / 2 - 4, px)), ly = Math.max(19, Math.min(CH - tall + 15, py)); // names stay whole inside the pane
+      cands.push({ box: { left: lx - w / 2 - 2, top: ly - 17, right: lx + w / 2 + 2, bottom: ly - 17 + tall }, pri, alts: [-tall, tall], draw: (dy) => {
         x.globalAlpha = dim ? 0.55 : 1;
         x.font = nf;
         x.lineWidth = 3.5; x.strokeStyle = 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? '#c8d0f0' : pl.safe ? '#ffe07a' : '#ffffff';
-        x.strokeText(L.name, px, py - 4 + dy); x.fillText(L.name, px, py - 4 + dy);
-        if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, px, py + 8 + dy); x.fillText(L.sub, px, py + 8 + dy); }
+        x.strokeText(L.name, lx, ly - 4 + dy); x.fillText(L.name, lx, ly - 4 + dy);
+        if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, lx, ly + 8 + dy); x.fillText(L.sub, lx, ly + 8 + dy); }
         x.globalAlpha = 1;
       } });
     }
