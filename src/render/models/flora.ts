@@ -467,10 +467,11 @@ export function glowGrass(seed: number): THREE.BufferGeometry {
  * flutes turning slowly round it as they climb, and at the foot each strand runs out over the ground as a buttress
  * root of its own length. `pts` is its spine from the ground up (near upright), `r0` and `r1` its radius at the
  * foot and the top; `gate` keeps a doorway clear: [its angle round the spine, its half width in radians, the radius the
- * skin keeps to there] for the first few metres up. Returns the mesh in world space and the colour to give it (`Builder.add(geo, color, undefined,
+ * skin keeps to there] for the first few metres up. Given `ground`, the strands run out over it as roots, each a fin
+ * against the trunk and a ridge no higher than a step beyond, ending where `stop` says or at its own length. Returns the mesh in world space and the colour to give it (`Builder.add(geo, color, undefined,
  * { smooth: true })`): dark in the grooves, paler on the strands' crowns and up its height.
  */
-export function woundTrunk(pts: THREE.Vector3[], r0: number, r1: number, o: { strands?: number; turns?: number; flare?: number; reach?: number; dark?: number; light?: number; top?: number; seed?: number; gate?: [number, number, number] } = {}): { geo: THREE.BufferGeometry; color: (p: THREE.Vector3) => THREE.Color } {
+export function woundTrunk(pts: THREE.Vector3[], r0: number, r1: number, o: { strands?: number; turns?: number; flare?: number; reach?: number; dark?: number; light?: number; top?: number; seed?: number; gate?: [number, number, number]; ground?: (x: number, z: number) => number; stop?: (x: number, z: number) => boolean } = {}): { geo: THREE.BufferGeometry; color: (p: THREE.Vector3) => THREE.Color; roots: [number, number][] } {
   const strands = o.strands ?? 7, turns = o.turns ?? 0.55, flareH = o.flare ?? 8, reach = o.reach ?? 7;
   const r = rng(o.seed ?? 5);
   const y0 = pts[0].y, H = Math.max(1e-3, pts[pts.length - 1].y - y0);
@@ -489,7 +490,7 @@ export function woundTrunk(pts: THREE.Vector3[], r0: number, r1: number, o: { st
     const u = ((th - phase - turns * 6.283 * t) / 6.283) * strands, k = ((Math.floor(u) % strands) + strands) % strands;
     const crown = Math.pow(0.5 + 0.5 * Math.cos((u - Math.floor(u) - 0.5) * 6.283), 0.7);
     const R = r0 + (r1 - r0) * t, foot = Math.pow(Math.max(0, 1 - (t * H) / flareH), 2.4);
-    let rad = R * (0.7 + 0.42 * crown) + foot * (R * 0.35 + reach * amp[k] * Math.pow(crown, 2.4));
+    let rad = R * (0.7 + 0.42 * crown) + foot * (o.ground ? R * 0.08 + 0.35 * amp[k] * Math.pow(crown, 2.4) : R * 0.35 + reach * amp[k] * Math.pow(crown, 2.4));
     if (o.gate) {
       const d = Math.abs(Math.atan2(Math.sin(th - o.gate[0]), Math.cos(th - o.gate[0])));
       const g = (1 - THREE.MathUtils.smoothstep(d, o.gate[1], o.gate[1] * 1.8)) * (1 - THREE.MathUtils.smoothstep(t * H, 4, 6.5));
@@ -517,13 +518,51 @@ export function woundTrunk(pts: THREE.Vector3[], r0: number, r1: number, o: { st
     const a = P[i][j], b = P[i][(j + 1) % SEG], c = P[i + 1][j], d = P[i + 1][(j + 1) % SEG];
     tri(a, c, b); tri(b, c, d);
   }
+  // With the ground known, each strand runs out over it as a root: a tall fin against the trunk that drops within a
+  // metre and a half to a low ridge (ROOT_LOW, under a step) and wanders on to a point. `roots` is where each fin stands,
+  // for a collider.
+  const roots: [number, number][] = [], gnd = o.ground, c0 = centre(Math.max(0, (gnd ? gnd(pts[0].x, pts[0].z) - y0 : 0) / H));
+  const ROOT_LOW = 0.32, FIN = r0 + 1.6;
+  if (gnd) for (let k = 0; k < strands; k++) {
+    let a0 = phase + ((k + 0.5) / strands) * 6.283;
+    if (o.gate) {
+      const d = Math.atan2(Math.sin(a0 - o.gate[0]), Math.cos(a0 - o.gate[0]));
+      if (Math.abs(d) < o.gate[1] * 1.7) a0 = o.gate[0] + (d < 0 ? -1 : 1) * o.gate[1] * 1.7;
+    }
+    const ph = r() * 6.283, curl = (turns >= 0 ? 1 : -1) * (0.012 + r() * 0.02), ca = Math.cos(a0), sa = Math.sin(a0);
+    const at = (d: number): [number, number] => {
+      const e = d - r0, side = Math.sin(e * 0.55 + ph) * 0.11 * e + curl * e * e;
+      return [c0.x + ca * d - sa * side, c0.z + sa * d + ca * side];
+    };
+    let D = r0 + 3 + reach * amp[k] * 0.75;
+    if (o.stop) for (let d = r0 + 1; d < D; d += 0.4) { const [x, z] = at(d); if (o.stop(x, z)) { D = d; break; } }
+    if (D < FIN + 1) continue;
+    const [fx, fz] = at(r0 + 0.6); roots.push([fx, fz]);
+    const N = 22, W = 0.75 + amp[k] * 0.4, rows: THREE.Vector3[][] = [];
+    for (let i = 0; i <= N; i++) {
+      const d = r0 - 0.6 + (D - r0 + 0.6) * Math.pow(i / N, 1.25), u = Math.min(1, Math.max(0, (d - r0) / (D - r0)));
+      const [x, z] = at(d), [x1, z1] = at(d + 0.2), tl = Math.hypot(x1 - x, z1 - z) || 1, nx = -(z1 - z) / tl, nz = (x1 - x) / tl;
+      const h = (ROOT_LOW + 2.4 * Math.pow(Math.max(0, (FIN - d) / 1.6), 2.2)) * (1 - Math.pow(u, 3) * 0.85);
+      const w = W * (1 - u * 0.86) * (1 + 0.5 * Math.max(0, (FIN - d) / 1.6));
+      rows.push([[-1, -0.5], [-0.62, h * 0.72], [0, h], [0.62, h * 0.72], [1, -0.5]].map(([q, y]) => {
+        const px = x + nx * w * q, pz = z + nz * w * q;
+        return V(px, gnd(px, pz) + y, pz);
+      }));
+    }
+    for (let i = 0; i < N; i++) for (let q = 0; q < 4; q++) {
+      const a = rows[i][q], b = rows[i][q + 1], c = rows[i + 1][q], d = rows[i + 1][q + 1];
+      tri(a, b, c); tri(b, d, c);
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const dark = new THREE.Color(o.dark ?? 0x1a1a44), light = new THREE.Color(o.light ?? 0x55549c), topC = new THREE.Color(o.top ?? 0x7466ac);
   const color = (p: THREE.Vector3): THREE.Color => {
     const t = Math.min(1, Math.max(0, (p.y - y0) / H)), c = centre(t);
-    const [, crown] = skin(Math.atan2(p.z - c.z, p.x - c.x), t);
+    const [rad, crown] = skin(Math.atan2(p.z - c.z, p.x - c.x), t);
+    // a root out on the ground: dark where it meets the soil, the strand's own colour along its back
+    if (gnd && Math.hypot(p.x - c.x, p.z - c.z) > rad + 0.3) return dark.clone().lerp(light, THREE.MathUtils.smoothstep(p.y - gnd(p.x, p.z), 0.02, ROOT_LOW * 0.8));
     return dark.clone().lerp(light.clone().lerp(topC, t), THREE.MathUtils.smoothstep(crown, 0.25, 0.8));
   };
-  return { geo, color };
+  return { geo, color, roots };
 }

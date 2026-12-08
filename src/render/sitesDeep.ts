@@ -91,8 +91,12 @@ export function lanternroot(g: G, root: G): Site {
   if (LOOK_NEW) {
     // the root is wound of strands that turn as they climb and run out over the ground as buttress roots, the elder's
     // door kept clear between two of them (lane G, models/flora.ts woundTrunk; gap list r2)
-    const w = woundTrunk(pts, 3.0, 5.5, { strands: 7, turns: 0.85, flare: 11, reach: 9, seed: 31, gate: [1.12, 0.5, 2.7] });
+    // roots stop short of the plaza's disc and of any drop; past their fins they are lower than a step, and each fin
+    // has a post to stop the hero walking through it. Its plum is chosen to miss the Deep's dressed-stone tiles
+    // (tiles.ts siteTileOf: violet-blue under .45 saturation is masonry), so the root is not a wall of blocks.
+    const w = woundTrunk(pts, 3.0, 5.5, { strands: 7, turns: 0.85, flare: 11, reach: 9, seed: 31, gate: [1.12, 0.5, 2.7], dark: 0x2e1c31, light: 0x5c3762, top: 0x77497e, ground: g, stop: (x, z) => Math.hypot(x - cx, z - cz) < 10.6 || Math.abs(g(x, z) - y0) > 2.5 });
     s.b.add(w.geo, w.color, undefined, { smooth: true, jitter: 0.03 });
+    for (const [x, z] of w.roots) s.solidCyl(0.6, 2.4, T(x, g(x, z) - 0.6, z), 6);
   } else {
     s.b.tube(pts, 2.6, 5.5, 7, (p) => mixc(0x4a4a8a, 0x6a5a9a, Math.max(0, Math.min(1, (p.y - y0) / 60))), { jitter: 0.07 });
     for (let i = 0; i < 5; i++) { const a = -1.2 + i * 0.6 + 1.57, L = 7 + (i % 2) * 4; s.b.tube([V(rx, y0 + 3.5, rz), V(rx + Math.cos(a) * L * 0.5, y0 + 1.2, rz + Math.sin(a) * L * 0.5), V(rx + Math.cos(a) * L, y0 - 0.4, rz + Math.sin(a) * L)], 1.1, 0.3, 5, 0x4a4a8a, { jitter: 0.07 }); }
