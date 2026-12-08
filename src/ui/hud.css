@@ -250,3 +250,47 @@
 .mm .tw { text-align: center; font-size: calc(var(--s) * 10px); color: #9ff5ea; white-space: nowrap; transition: opacity 0.45s ease; }
 .mm .tw.qz { opacity: 0; }
 .touch .mm .tw { position: absolute; left: -30%; right: -30%; bottom: 0; }
+
+/* ---------------------------------------------------------------- the MMO frames (src/ui/frames.ts): a desk shows them all, a phone a slice */
+.pf .who { display: none; }
+.desk .pf .lv { width: calc(var(--s) * 58px); height: calc(var(--s) * 58px); font-size: calc(var(--s) * 24px); font-weight: 900; }
+.desk .pf .who { display: block; font-size: calc(var(--s) * 14px); color: var(--cream); letter-spacing: 0.02em; }
+.desk .pf .bar:not(.breath) { width: calc(var(--s) * 240px); height: calc(var(--s) * 18px); }
+.desk .pf .bar span { font-size: calc(var(--s) * 11px); }
+/* the target: con-coloured level, health, and a cast bar while it winds up a blow */
+.tg .bar span { display: none; }
+.desk .tg { padding: calc(var(--s) * 7px) calc(var(--s) * 12px) calc(var(--s) * 9px); background: linear-gradient(rgba(14, 18, 42, 0.72), rgba(14, 18, 42, 0.5)); border: 1px solid var(--line-2); border-radius: calc(var(--s) * 12px); }
+.desk .tg .bar span { display: grid; font-size: calc(var(--s) * 10px); }
+.tg .cast { position: relative; height: calc(var(--s) * 14px); margin-top: calc(var(--s) * 4px); border-radius: calc(var(--s) * 4px); background: rgba(14, 18, 42, 0.8); border: 1px solid rgba(255, 216, 106, 0.6); overflow: hidden; }
+.tg .cast b { position: absolute; inset: 0; transform-origin: left; background: var(--cast); }
+.tg .cast span { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * 9.5px); letter-spacing: 0.06em; text-transform: uppercase; }
+.tg .cast.danger { border-color: var(--red); animation: blink 0.3s infinite; }
+.tg .cast.danger b { background: linear-gradient(#ff8a6a, #e8483a); }
+.touch .tg .cast { height: calc(var(--s) * 11px); }
+/* the buff row: a sweep for the time left, the seconds under it; a phone shows only boons and harms */
+.buffs { display: flex; gap: calc(var(--s) * 4px); }
+.bf { position: relative; width: calc(var(--s) * 26px); height: calc(var(--s) * 26px); border-radius: calc(var(--s) * 7px); padding: calc(var(--s) * 3px); background: rgba(20, 60, 40, 0.85); border: calc(var(--s) * 1.5px) solid var(--green); color: #fff; }
+.bf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(transparent calc(var(--k, 1) * 1turn), rgba(8, 10, 30, 0.6) 0); }
+.bf.debuff { background: rgba(80, 20, 24, 0.85); border-color: var(--red); }
+.bf.state { background: rgba(20, 40, 80, 0.85); border-color: var(--sea); }
+.bf span { position: absolute; left: 50%; bottom: calc(var(--s) * -12px); transform: translateX(-50%); font-size: calc(var(--s) * 9px); white-space: nowrap; z-index: 1; }
+.touch .bf { width: calc(var(--s) * 22px); height: calc(var(--s) * 22px); }
+.touch .bf.state { display: none; }
+.pf.qz ~ .buffs { opacity: 0.85; }
+/* the crew frame */
+.party { display: flex; flex-direction: column; gap: calc(var(--s) * 6px); }
+.party .ph { font-size: calc(var(--s) * 9.5px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.pm { display: flex; align-items: center; gap: calc(var(--s) * 7px); width: calc(var(--s) * 200px); padding: calc(var(--s) * 4px) calc(var(--s) * 8px) calc(var(--s) * 4px) calc(var(--s) * 4px); border-radius: calc(var(--s) * 10px); background: rgba(14, 18, 42, 0.55); border: 1px solid var(--line-2); }
+.pm i { width: calc(var(--s) * 30px); height: calc(var(--s) * 30px); border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-weight: 900; color: var(--ink); background: radial-gradient(circle at 35% 30%, #fff4d6, #e8c07a); }
+.pm .pb { flex: 1; min-width: 0; }
+.pm .pn2 { display: flex; justify-content: space-between; gap: 4px; font-size: calc(var(--s) * 11.5px); }
+.pm .pn2 b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm .pn2 em { font-style: normal; color: var(--gold); }
+.pm .bar { width: 100%; height: calc(var(--s) * 7px); margin: calc(var(--s) * 2px) 0 1px; }
+.pm .bar b { background: var(--hp-ally); }
+.pm small { display: block; font-size: calc(var(--s) * 9.5px); color: var(--muted); font-weight: 600; }
+/* experience: a thin bar under the action bar */
+.xpb { height: calc(var(--s) * 9px); border-radius: 99px; background: rgba(14, 18, 42, 0.7); border: 1px solid var(--line-2); overflow: hidden; pointer-events: auto; }
+.xpb b { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #8a6aff, var(--xp)); border-radius: inherit; }
+.xpb span { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * 8px); line-height: 1; opacity: 0; transition: opacity 0.2s; }
+.xpb:hover { height: calc(var(--s) * 14px); } .xpb:hover span { opacity: 1; font-size: calc(var(--s) * 10px); }

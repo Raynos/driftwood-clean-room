@@ -166,7 +166,7 @@ const HIDE: Place = { at: 'tl', hide: true };
  */
 const PORTRAIT_SLOTS: Record<SlotId, Place> = {
   pf: { at: 'tl', x: 10, y: 10 },
-  buffs: { at: 'tl', x: 56, y: 40 },
+  buffs: { at: 'tl', x: 212, y: 14 },
   party: HIDE,
   tr: { at: 'tl', x: 10, y: 58, w: 236 },
   tg: { at: 'tl', x: 10, y: 58, w: 236 },
@@ -193,7 +193,7 @@ const LAND_SLOTS: Record<SlotId, Place> = {
   lane: { at: 'tr', x: 12, y: 60, w: 240 },
   loot: { at: 'tl', x: 12, y: 128 },
   pf: { at: 'bc', y: 8, cls: 'wide' },
-  buffs: { at: 'bc', y: 34 },
+  buffs: { at: 'bc', y: 52 },
   party: HIDE,
   prompt: { at: 'br', x: 196, y: 150 },
   xpb: HIDE,

@@ -1,0 +1,92 @@
+// The MMO frames' rules (the desktop's full HUD; the phones show a slice): what the target's cast
+// bar says, what sits in the buff row, who is in the crew frame, what the experience bar reads, and
+// what Esc does. Pure: hud.ts and panels.ts draw the answers.
+
+// ---------------------------------------------------------------- the target's cast bar
+export interface CastFacts {
+  ai: string;
+  atk: { id: string; windup: number } | null;
+  atkT: number;
+  boss?: boolean;
+}
+export interface Cast { label: string; k: number; danger: boolean }
+/** "claw_swipe" or "clawSwipe" read as "Claw Swipe". */
+export function attackName(id: string): string {
+  const words = id.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().split(/\s+/);
+  return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+/** While a foe winds up a blow, the bar fills to the moment it lands; otherwise there is no bar. */
+export function castOf(e: CastFacts): Cast | null {
+  if (e.ai !== 'windup' || !e.atk || e.atk.windup <= 0) return null;
+  const k = Math.max(0, Math.min(1, e.atkT / e.atk.windup));
+  return { label: attackName(e.atk.id), k, danger: k > 0.6 };
+}
+
+// ---------------------------------------------------------------- the buff row
+export interface BuffFacts { id: string; name: string; icon: string; remaining: number; duration: number }
+export interface StateFacts {
+  /** inside a settlement: no foe follows the hero in */
+  safe: boolean;
+  /** breath left, 0..1, while it is being spent (null when not) */
+  breath: number | null;
+  /** health under 30% */
+  low: boolean;
+  night: boolean;
+}
+export interface BuffChip { id: string; name: string; icon: string; kind: 'buff' | 'debuff' | 'state'; k: number; time: string }
+/** "12s", "3m", "1h" */
+export function shortTime(s: number): string {
+  if (!Number.isFinite(s)) return '';
+  if (s < 60) return Math.ceil(s) + 's';
+  if (s < 3600) return Math.ceil(s / 60) + 'm';
+  return Math.ceil(s / 3600) + 'h';
+}
+/** Timed boons first (soonest to end first), then the hero's states: harm before comfort. */
+export function buffRow(buffs: readonly BuffFacts[], st: StateFacts): BuffChip[] {
+  const out: BuffChip[] = [...buffs]
+    .sort((a, b) => a.remaining - b.remaining)
+    .map((b) => ({ id: b.id, name: b.name, icon: b.icon, kind: 'buff' as const, k: b.duration > 0 ? b.remaining / b.duration : 1, time: shortTime(b.remaining) }));
+  if (st.breath !== null) out.push({ id: 'breath', name: 'Holding breath', icon: 'ui-breath', kind: 'debuff', k: Math.max(0, st.breath), time: '' });
+  if (st.low) out.push({ id: 'low', name: 'Badly hurt', icon: 'ui-heart', kind: 'debuff', k: 1, time: '' });
+  if (st.safe) out.push({ id: 'safe', name: 'Safe haven: no foe follows you in', icon: 'ui-home', kind: 'state', k: 1, time: '' });
+  return out;
+}
+
+// ---------------------------------------------------------------- the crew frame
+export interface PartyMember { id: string; name: string; level: number; cls: string; hp: number; dist: number; doing?: string }
+/** Who shows in the crew frame: the nearest few within reach, nearest first. */
+export function partyRows(all: readonly PartyMember[], reach = 40, max = 4): PartyMember[] {
+  return all.filter((m) => m.dist <= reach).sort((a, b) => a.dist - b.dist).slice(0, max);
+}
+
+// ---------------------------------------------------------------- experience
+export function xpLine(level: number, xp: number, next: number): { k: number; text: string } {
+  if (!Number.isFinite(next)) return { k: 1, text: `Level ${level} · the most there is` };
+  return { k: next > 0 ? Math.max(0, Math.min(1, xp / next)) : 0, text: `Level ${level} · ${xp} / ${next} XP` };
+}
+
+// ---------------------------------------------------------------- Esc does one thing
+export interface EscFacts {
+  /** a sign or a bottle's note is up */
+  note: boolean;
+  /** a panel (bag, map, journal, shop, board, menu) is open */
+  panel: boolean;
+  /** a conversation is up (Esc says goodbye) */
+  dialog: boolean;
+  /** the desktop chat has the keys (Esc lets it go) */
+  chat: boolean;
+  /** the hero is down (the death card owns the screen) */
+  dead: boolean;
+  /** the title, the sail-in or a cinematic */
+  cine: boolean;
+}
+export type EscTop = 'note' | 'panel' | 'dialog' | 'chat' | 'none' | 'menu';
+/** What Esc closes: the top thing that is up; with nothing up, it opens the menu. */
+export function escTop(f: EscFacts): EscTop {
+  if (f.note) return 'note';
+  if (f.panel) return 'panel';
+  if (f.dialog) return 'dialog';
+  if (f.chat) return 'chat';
+  if (f.dead || f.cine) return 'none';
+  return 'menu';
+}

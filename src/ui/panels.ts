@@ -12,6 +12,7 @@ import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
+import { escTop, type EscTop } from './frames';
 
 type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -43,6 +44,23 @@ export class Panels {
       else if ((it.kind === 'sign' || it.kind === 'bottle') && typeof it.data?.text === 'string') this.showNote(it.kind === 'sign' ? 'It reads' : 'A message in a bottle', it.data.text as string);
     });
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.note) { this.closeNote(); e.stopImmediatePropagation(); } }, true);
+    // Esc does one thing: what is on top as the key goes down, before the talk box or the chat dock take it
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) this.escAt = this.escNow(); }, true);
+  }
+
+  private escAt: EscTop | null = null;
+  private escNow(): EscTop {
+    const g = this.g, ui = g.ui;
+    return escTop({ note: !!this.note, panel: !!this.kind, dialog: !!g.quests.dialog, chat: !!ui.querySelector('.chat.focus'), dead: g.systems.dead, cine: this.hud.cine && !this.kind });
+  }
+  /** Esc (or the pad's menu button): close the top panel, else open the menu (src/ui/frames.ts escTop). */
+  private esc(): void {
+    const top = this.escAt ?? this.escNow();
+    this.escAt = null;
+    if (top === 'note') this.closeNote();
+    else if (top === 'panel') this.close();
+    else if (top === 'menu') this.open('menu');
+    // a conversation, the chat dock and the death card answer Esc themselves
   }
 
   get isOpen(): boolean { return this.kind !== null || this.note !== null; }
@@ -99,7 +117,8 @@ export class Panels {
     if (!cine && I.pressedUi('bag')) this.toggle('bag');
     if (!cine && I.pressedUi('journal')) this.toggle('journal');
     if (!cine && I.pressedUi('map')) this.toggle('map');
-    if (!cine && I.pressedUi('menu')) { if (this.note) this.closeNote(); else if (this.kind) this.close(); else if (!this.g.quests.dialog) this.open('menu'); }
+    if (!cine && I.pressedUi('menu')) this.esc();
+    this.escAt = null;
     if (this.kind === 'map') this.drawMap();
     if (this.kind === 'shop' || this.kind === 'bag') { const s = String(this.g.progress.sheet.dollars) + this.g.progress.inventory().length; if (s !== this.sig && this.sig) this.render(); this.sig = s; }
   }

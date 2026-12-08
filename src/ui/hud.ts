@@ -14,6 +14,7 @@ import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, restShow, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
+import { buffRow, castOf, partyRows, xpLine, type PartyMember } from './frames';
 import { DESK_BAR, SLOTS, barPick, formFor, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
@@ -94,6 +95,10 @@ export class Hud {
   cine = false;
   private hintT = 3; private hintLast: string | null = null;
   onShop: ((shopId: string) => void) | null = null;
+  /** the crew frame's source: sailors or companions near the hero (lane L's src/game/life may set it) */
+  partyOf: (() => PartyMember[]) | null = null;
+  private tgP!: HTMLElement; private tgC!: HTMLElement; private castSig = '';
+  private frameT = 0; private buffSig = ''; private partySig = ''; private xpSig = '';
   onMenu: ((which: 'bag' | 'map' | 'journal' | 'menu') => void) | null = null;
 
   constructor(private g: Game, private sys: SystemsLike) {
@@ -102,7 +107,7 @@ export class Hud {
     try { this.tipsDone = readTips(localStorage.getItem(TIPS_KEY)); } catch { /* storage blocked */ }
     g.player.onEvent.push((e) => { if (e.type === 'dodge' || e.type === 'airDash') this.dodged = true; if (e.type === 'dive' || e.type === 'swimDash') this.swum = true; });
     // ---- player frame
-    this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span></div></div>`, ui);
+    this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="who sh">Castaway</div><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span></div></div>`, ui);
     this.lv = this.pf.querySelector('.lv') as HTMLElement;
     this.hpB = this.pf.querySelector('.bar b') as HTMLElement; this.hpU = this.pf.querySelector('.bar u') as HTMLElement; this.hpT = this.pf.querySelector('.bar span') as HTMLElement;
     this.brBar = this.pf.querySelector('.breath') as HTMLElement; this.brB = this.brBar.querySelector('b') as HTMLElement;
@@ -126,8 +131,9 @@ export class Hud {
       onTap(b, () => this.onMenu?.(k));
     }
     // ---- target + boss
-    this.tg = h('h tg hide', `<div class="nm sh"></div><div class="bar"><u></u><b></b></div>`, ui);
+    this.tg = h('h tg hide', `<div class="nm sh"></div><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="cast hide"><b></b><span class="sh"></span></div>`, ui);
     this.tgN = this.tg.querySelector('.nm') as HTMLElement; this.tgB = this.tg.querySelector('b') as HTMLElement; this.tgU = this.tg.querySelector('u') as HTMLElement;
+    this.tgP = this.tg.querySelector('.bar span') as HTMLElement; this.tgC = this.tg.querySelector('.cast') as HTMLElement;
     this.boss = h('h boss hide', `<div class="sub sh"></div><div class="nm sh"></div><div class="bar"><u></u><b></b></div>`, ui);
     this.bossN = this.boss.querySelector('.nm') as HTMLElement; this.bossB = this.boss.querySelector('b') as HTMLElement; this.bossU = this.boss.querySelector('u') as HTMLElement;
     // ---- world layer: markers and numbers
@@ -605,7 +611,18 @@ export class Hud {
     if (te) {
       if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
       this.tgB.style.transform = this.tgU.style.transform = `scaleX(${Math.max(0, te.hp / te.maxHp)})`;
+      const pct = Math.ceil((Math.max(0, te.hp) / te.maxHp) * 100) + '%';
+      if (this.tgP.textContent !== pct) this.tgP.textContent = pct;
+      // the cast bar: a foe winding up a blow fills it to the moment it lands
+      const c = castOf(te), cs = c ? c.label + (c.danger ? '!' : '') : '';
+      this.tgC.classList.toggle('hide', !c);
+      if (c) {
+        (this.tgC.firstElementChild as HTMLElement).style.transform = `scaleX(${c.k.toFixed(3)})`;
+        if (cs !== this.castSig) { (this.tgC.lastElementChild as HTMLElement).textContent = c.label; this.tgC.classList.toggle('danger', c.danger); }
+      }
+      this.castSig = cs;
     } else this.tgE = null;
+    if ((this.frameT -= dt) <= 0) { this.frameT = 0.2; this.frames(); }
 
     // ---- prompt
     const pr = talking || sys.dead || this.menuOpen || cine ? null : g.setPieces.prompt ?? (g.setPieces.maelstrom.phase !== 'idle' ? null : sys.prompt);
@@ -678,6 +695,26 @@ export class Hud {
     } else if (!sys.dead && this.dead) { this.dead.remove(); this.dead = null; }
   }
 
+  /** The buff row, the crew frame and the experience bar (src/ui/frames.ts), five times a second. */
+  private frames(): void {
+    const g = this.g, P = g.progress, S = P.sheet, pl = g.player.pos, sys = this.sys;
+    const place = g.world.placeAt(pl.x, pl.y, pl.z);
+    const chips = buffRow(P.buffs, { safe: !!place?.safe, breath: sys.breath < sys.breathMax - 0.05 ? sys.breath / sys.breathMax : null, low: S.hp < S.maxHp * 0.3 && S.hp > 0, night: g.world.env.isNight });
+    const bs = chips.map((c) => c.id + c.time + Math.round(c.k * 20)).join();
+    if (bs !== this.buffSig) {
+      this.buffSig = bs;
+      this.buffs.innerHTML = chips.map((c) => `<div class="bf ${c.kind}" title="${esc(c.name)}" style="--k:${c.k.toFixed(2)}">${icon(c.icon)}${c.time ? `<span class="sh">${c.time}</span>` : ''}</div>`).join('');
+    }
+    const crew = partyRows(this.partyOf?.() ?? []);
+    const ps = crew.map((m) => m.id + m.level + Math.round(m.hp * 20) + (m.doing ?? '')).join();
+    if (ps !== this.partySig) {
+      this.partySig = ps;
+      this.party.innerHTML = crew.length ? `<div class="ph sh">Crew nearby</div>` + crew.map((m) => `<div class="pm"><i>${esc(m.name[0] ?? '?')}</i><div class="pb"><div class="pn2 sh"><b>${esc(m.name)}</b><em>${m.level}</em></div><div class="bar"><b style="transform:scaleX(${Math.max(0, Math.min(1, m.hp)).toFixed(2)})"></b></div><small class="sh">${esc(m.doing ?? m.cls)}</small></div></div>`).join('') : '';
+    }
+    const x = xpLine(S.level, S.xp, S.xpNext), xs = x.text;
+    if (xs !== this.xpSig) { this.xpSig = xs; (this.xpb.firstElementChild as HTMLElement).style.transform = `scaleX(${x.k.toFixed(3)})`; (this.xpb.lastElementChild as HTMLElement).textContent = x.text; }
+  }
+
   private marker(q: QuestView | null): void {
     const g = this.g, m = questMarker(g, q);
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
@@ -690,7 +727,7 @@ export class Hud {
     let sx = v.x, sy = v.y;
     if (behind) { sx = -sx; sy = -Math.abs(sy) - 2; }
     // the frame the marker may sit in: clear of the HUD (in landscape the health bar owns the bottom middle)
-    const port = innerHeight > innerWidth, lx = 0.84, ly = sy > 0 ? (port ? 0.6 : 0.74) : port ? 0.6 : 0.46;
+    const port = innerHeight > innerWidth, lx = 0.84, ly = sy > 0 ? (port ? 0.6 : 0.74) : port ? 0.42 : 0.46;
     let edge = false;
     if (behind || Math.abs(sx) > lx || Math.abs(sy) > ly) { const k = Math.min(lx / Math.max(1e-3, Math.abs(sx)), ly / Math.max(1e-3, Math.abs(sy))); sx *= k; sy *= k; edge = true; }
     this.wm.classList.remove('hide');
