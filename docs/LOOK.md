@@ -273,6 +273,22 @@ target; no light, fog or grade number is this lane's (§11.9 rule 2).
 | 4.4  | Deep dune ridges drawn far   | 11 m apart; lee x(.34, .36,  |
 |      | stronger (blue light lifts   | .48) from .6 of the ridge;   |
 |      | every shade)                 | on slopes to n.y .5-.7       |
+| 4.6  | sea bed is sand, not coral:  | coral tile only on pink,     |
+|      | `tileSand()` bed ribs under  | orange, violet, teal ground, |
+|      | -.7 m, bowed turn about      | k .5; ribs 4.4 m, bow .3;    |
+|      |                              | lee x(.46, .6, .82)          |
+| 4.4  | wind ridges in two sizes     | 2.6 m: +10% / -20%; 6.2 m at |
+|      |                              | x.25; Halo Atoll field .7    |
+| 4.6  | wet margin in round lobes    | bend .7 m over 9 m, .24 over |
+|      |                              | 3.3 m                        |
+| 4.4  | flags broader, joints thin;  | 4.2 m cells; joint 4 cm;     |
+|      | plaza a clean medallion      | wedges x.92 / x1.07, no rim  |
+|      |                              | blocks, line 2.5 cm          |
+| 4.3  | quay: coping course, bigger  | coping from 2.64 m, 2.6 m    |
+|      | blocks; treads keep 35% of   | long, x1.12; blocks 2 by .88 |
+|      | the tile                     | m; lip to n.y .965           |
+| 4.4  | Crown Stones: growth from    | ring r 50 +-5 m; to 5-11 m   |
+|      | the splash line, pale flecks | up; flecks +22% over .74     |
 | 11.9 | `tools/media/shoot.mjs       | both tiers at the desktop    |
 |      | --view d --q tier=...`       | lens, beside the target      |
 
@@ -628,6 +644,10 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | foot; dusk violet at gold   | haze cap .3 peak, .72 foot   |
 | 3.4   | a cloud's day shade is cool | `DAY.cloudShade` a4c0e8      |
 |       | blue-grey, not lavender     | (was 9fb4ee)                 |
+| 5.13  | Driftwood's stone starts at | `STEEP_DRIFT` ny .56 to .64  |
+|       | 50 degrees: turf shoulders  | (was .6 to .7)               |
+| 5.13  | no terrain shelf where lane | `K3_ISLE`: driftwood, port,  |
+|       | K3's cliff modules stand    | lighthouse, faces ny < .64   |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
