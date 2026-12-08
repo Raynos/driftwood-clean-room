@@ -15,6 +15,8 @@ const P = {
   rock: c(0xd9a878), rock2: c(0xb07a5c), rockWarm: c(0xc2a184), chalk: c(0xf3ede0), chalk2: c(0xd9d0c4),
   slate: c(0x6c6878), slate2: c(0x514d60), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
   cobble: c(0xc9b79a), dirt: c(0xa9825a),
+  // Port Barnacle under the cel look: warm grey paving, and a cliff that is clearly another, redder stone
+  pave: c(0xd2c0a8), pave2: c(0xc4ae98), cliffWarm: c(0xd8a274), cliffWarm2: c(0xc48c62),
   bedSand: c(0xefe6b4), bedGreen: c(0xa9c79b), bedRock: c(0x5f7d8f), bedDeep: c(0x3d5a7a),
   coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
   root: c(0x4b4465), root2: c(0x362f4f), rootMoss: c(0x3f8f86), rootTip: c(0x7ad6d0),
@@ -46,7 +48,7 @@ function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Col
   else if (isle === IS.lighthouse) { rockA = P.chalk; rockB = P.chalk2; }
   else if (isle === IS.ember) { rockA = h > 150 ? P.basalt : P.ash; rockB = h > 90 ? P.lavaRock : P.rust; }
   else if (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch) { rockA = P.slate; rockB = P.slate2; }
-  else if (isle === IS.port) { rockA = P.rockWarm; rockB = P.rock; }
+  else if (isle === IS.port) { rockA = LOOK_NEW ? P.cliffWarm : P.rockWarm; rockB = LOOK_NEW ? P.cliffWarm2 : P.rock; }
   else if (isle === IS.mossback) { rockA = P.rock2; rockB = P.moss; }
   // crisp strata: light and dark beds (the cel look beds the stone in the shader, from one mid tone)
   if (unbedded) return mix3(out, rockA, rockB, 0.38 + n2 * 0.2);
@@ -99,10 +101,12 @@ function upperColor(x: number, z: number, h: number, ny: number, isle: number, o
     if (isle === IS.mossback) { g1 = P.jungle; g2 = P.jungle2; }
     else if (isle === IS.ember) { g1 = h > 50 ? P.ash : P.jungle2; g2 = h > 110 ? P.basalt : h > 40 ? P.rust : P.jungle; }
     else if (isle === IS.lighthouse) { g1 = P.grass; g2 = P.grassDry; }
-    else if (isle === IS.port) { g1 = P.cobble; g2 = h > 12 ? P.grass2 : P.rockWarm; }
+    else if (isle === IS.port) { g1 = LOOK_NEW ? P.pave : P.cobble; g2 = h > 12 ? P.grass2 : LOOK_NEW ? P.pave2 : P.rockWarm; }
     else if (isle === IS.skull || isle === IS.teeth || isle === IS.stormwatch) { g1 = P.slate; g2 = P.moss; }
     else if (isle === IS.stiltwick) { g1 = P.rock; g2 = P.moss; }
     mix3(tmp, g1, g2, n1 * 0.9 + 0.5 + n2 * 0.25);
+    // Port Barnacle is paved where it is level; a bank or a bench in the cliff is turf
+    if (LOOK_NEW && isle === IS.port) tmp.lerp(n1 > 0 ? P.grass2 : P.grass, 1 - smoothstep(0.9, 0.975, ny + n2 * 0.02));
     mix3(out, sandC, tmp, smoothstep(beachTop - 0.5, beachTop + 0.9, h + n2 * 0.5));
   }
   // sun-bleach the heights a little
@@ -265,9 +269,112 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
     }
   }
 
+  // ---- the cel look's form (bible §5.13): geometry the height grid cannot hold, built into the same chunks
+  // The Deep's spires lean. A spire is what a 20 m opening of the floor takes away (so a plateau or a terrace is
+  // never one); the part of it more than 6 m above its own foot is pushed sideways, further the higher it goes,
+  // each spire its own way. Drawn only: nothing walks there, and the height grid the game reads is untouched.
+  let leanL: Float32Array | null = null;
+  if (LOOK_NEW) {
+    const R = 5;
+    const pass = (src: Float32Array, lo: boolean, across: boolean): Float32Array => {
+      const out = new Float32Array(n * n);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        let v = src[j * n + i];
+        for (let d = -R; d <= R; d++) {
+          const s = across ? src[j * n + Math.min(n - 1, Math.max(0, i + d))] : src[Math.min(n - 1, Math.max(0, j + d)) * n + i];
+          if (lo ? s < v : s > v) v = s;
+        }
+        out[j * n + i] = v;
+      }
+      return out;
+    };
+    const open = pass(pass(pass(pass(T.lower, true, true), true, false), false, true), false, false);
+    leanL = new Float32Array(n * n * 2);
+    for (let k = 0; k < n * n; k++) {
+      const s = T.lower[k] - open[k] - 6;
+      if (s <= 0) continue;
+      const x = X(k % n), z = X((k / n) | 0), a = vnoise(x / 60, z / 60, 211) * 3.2 + 0.7, L = Math.min(7, s * 0.24);
+      leanL[k * 2] = Math.cos(a) * L; leanL[k * 2 + 1] = Math.sin(a) * L;
+    }
+  }
+  /** one corner with everything a chunk keeps for it: x y z, r g b, normal */
+  const pushV = (pos: number[], cols: number[], v: ArrayLike<number>, rock: ArrayLike<number>) => {
+    const e = extraOf(pos);
+    pos.push(v[0], v[1], v[2]); cols.push(v[3], v[4], v[5]);
+    const l = 127 / (Math.hypot(v[6], v[7], v[8]) || 1);
+    e.nrm.push(Math.round(v[6] * l), Math.round(v[7] * l), Math.round(v[8] * l));
+    e.rock.push(rock[0], rock[1], rock[2], rock[3]);
+  };
+  /** a flat four-sided face that looks along (nx, ny, nz), whichever way its corners were handed over */
+  const quad = (pos: number[], cols: number[], a: number[], b: number[], c: number[], d: number[], nx: number, ny: number, nz: number, rock: ArrayLike<number>) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const flip = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0;
+    const r = rock[0] / 255, g = rock[1] / 255, bl = rock[2] / 255;
+    for (const p of flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) pushV(pos, cols, [p[0], p[1], p[2], r, g, bl, nx, ny, nz], rock);
+  };
+  // Ledges: stone lies in beds about 3.3 m thick that wander with the ground. Where a bed's top crosses a cliff
+  // face a shelf stands out of it, up to 1.3 m, flat on top and cut back underneath, coming and going along
+  // the face. Top, lip and underside take the light three ways, and the shelf throws a shadow down the cliff.
+  const LBED = 3.3;
+  const ledgeS = (x: number, y: number, z: number) => (y + fbm(x / 21, z / 21, 2, 131) * 3.2) / LBED;
+  const ledgeD = (x: number, z: number, k: number) => 1.8 * saturate(vnoise(x / 10 + k * 3.71, z / 10 - k * 1.93, 137) * 3.4 + 0.15);
+  const ledges = (pos: number[], cols: number[], P: number[][], nx: number, ny: number, nz: number, rock: ArrayLike<number>, minY: number) => {
+    const hn = Math.hypot(nx, nz);
+    if (hn < 1e-3) return;
+    const ox = nx / hn, oz = nz / hn, run = ny / hn;
+    const s = [ledgeS(P[0][0], P[0][1], P[0][2]), ledgeS(P[1][0], P[1][1], P[1][2]), ledgeS(P[2][0], P[2][1], P[2][2])];
+    for (let k = Math.ceil(Math.min(s[0], s[1], s[2])); k <= Math.floor(Math.max(s[0], s[1], s[2])); k++) {
+      const pts: number[][] = [];
+      for (let i = 0; i < 3; i++) {
+        const a = s[i], b = s[(i + 1) % 3];
+        if ((a - k) * (b - k) >= 0) continue;
+        const u = (k - a) / (b - a), p = P[i], q = P[(i + 1) % 3];
+        pts.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]);
+      }
+      if (pts.length !== 2 || pts[0][1] < minY || pts[1][1] < minY) continue;
+      const d = [ledgeD(pts[0][0], pts[0][2], k), ledgeD(pts[1][0], pts[1][2], k)];
+      if (Math.max(d[0], d[1]) < 0.14) continue;
+      const A: number[][] = [], B: number[][] = [], C: number[][] = [], E: number[][] = [];
+      for (let i = 0; i < 2; i++) {
+        const p = pts[i], di = d[i], th = 0.25 + 0.42 * di, dr = th + di * 0.9;
+        A.push([p[0] - ox * 0.06, p[1], p[2] - oz * 0.06]);
+        B.push([p[0] + ox * di, p[1] - 0.05 * di, p[2] + oz * di]);
+        C.push([p[0] + ox * di * 0.92, p[1] - 0.05 * di - th, p[2] + oz * di * 0.92]);
+        E.push([p[0] + ox * (dr * run - 0.06), p[1] - dr, p[2] + oz * (dr * run - 0.06)]);
+      }
+      quad(pos, cols, A[0], A[1], B[1], B[0], 0, 1, 0, rock);
+      quad(pos, cols, B[0], B[1], C[1], C[0], ox, 0.15, oz, rock);
+      quad(pos, cols, C[0], C[1], E[1], E[0], ox * 0.5, -0.85, oz * 0.5, rock);
+      // an end that stops short of nothing is closed
+      const tx = pts[1][0] - pts[0][0], tz = pts[1][2] - pts[0][2];
+      for (let i = 0; i < 2; i++) if (d[i] > 0.14) quad(pos, cols, A[i], B[i], C[i], E[i], i ? tx : -tx, 0, i ? tz : -tz, rock);
+    }
+  };
+  // Roots: where an island's foot meets the sea's ceiling the grid ended in a stair of cells (teeth, critic r1 F5).
+  // A cell the shore crosses is cut along it instead: the line where the island's bed passes through the ceiling.
+  const NOROCK = [0, 0, 0, 0];
+  const rootClip = (pos: number[], cols: number[], k: number) => {
+    const sn = nrmOf[1]!, g = T.root;
+    const V = (i: number): number[] => [X(i % n), g[i], X((i / n) | 0), colR[i * 3], colR[i * 3 + 1], colR[i * 3 + 2], sn[i * 3], sn[i * 3 + 1], sn[i * 3 + 2], T.upper[i] - CEIL];
+    const a = V(k), b = V(k + 1), d = V(k + n), e = V(k + n + 1);
+    for (const t of Math.abs(a[1] - e[1]) <= Math.abs(b[1] - d[1]) ? [[a, b, e], [a, e, d]] : [[a, b, d], [b, e, d]]) {
+      const poly: number[][] = [];
+      for (let i = 0; i < 3; i++) {
+        const p = t[i], q = t[(i + 1) % 3];
+        if (p[9] > 0) poly.push(p);
+        if ((p[9] > 0) === (q[9] > 0)) continue;
+        const u = p[9] / (p[9] - q[9]), m = p.map((v, c) => v + (q[c] - v) * u);
+        m[1] = CEIL;
+        poly.push(m);
+      }
+      for (let i = 1; i + 1 < poly.length; i++) { pushV(pos, cols, poly[0], NOROCK); pushV(pos, cols, poly[i], NOROCK); pushV(pos, cols, poly[i + 1], NOROCK); }
+    }
+  };
+
   const rockC = new THREE.Color();
   const tri = (pos: number[], cols: number[], src: Float32Array, grid: Float32Array | null, ia: number, ib: number, ic: number, floor: number, kind: 0 | 1 | 2, isle: number) => {
-    const ax = X(ia % n), az = X((ia / n) | 0), bx = X(ib % n), bz = X((ib / n) | 0), cx = X(ic % n), cz = X((ic / n) | 0);
+    let ax = X(ia % n), az = X((ia / n) | 0), bx = X(ib % n), bz = X((ib / n) | 0), cx = X(ic % n), cz = X((ic / n) | 0);
+    if (kind === 2 && leanL) { ax += leanL[ia * 2]; az += leanL[ia * 2 + 1]; bx += leanL[ib * 2]; bz += leanL[ib * 2 + 1]; cx += leanL[ic * 2]; cz += leanL[ic * 2 + 1]; }
     const g = grid!;
     const ay = Math.max(g[ia], floor), by = Math.max(g[ib], floor), cy = Math.max(g[ic], floor);
     pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
@@ -286,6 +393,10 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         nrm.push(Math.round(x * l), Math.round(y * l), Math.round(z * l));
         if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else rock.push(0, 0, 0, 0);
         cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
+      }
+      if (rk && Math.abs(fy) < 0.7 && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
+        const sg = fy < 0 ? -1 : 1;
+        ledges(pos, cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
       }
       return;
     }
@@ -328,7 +439,8 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
           const k = j * n + i;
           if (T.upper[k] > CEIL || T.upper[k + 1] > CEIL || T.upper[k + n] > CEIL || T.upper[k + n + 1] > CEIL) {
             cell(up, upC, colU, T.upper, k, CEIL, false, 0, T.isle[k]);
-            cell(rt, rtC, colR, T.root, k, -1e9, true, 1, -1);
+            if (LOOK_NEW && !(T.upper[k] > CEIL && T.upper[k + 1] > CEIL && T.upper[k + n] > CEIL && T.upper[k + n + 1] > CEIL)) rootClip(rt, rtC, k);
+            else cell(rt, rtC, colR, T.root, k, -1e9, true, 1, -1);
           }
           cell(lo, loC, colL, T.lower, k, -1e9, false, 2, -1);
         }

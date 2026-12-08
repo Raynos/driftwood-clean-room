@@ -454,6 +454,8 @@ export class Water {
     // draw the farther sheet first
     this.sea.renderOrder = inDeep ? 8 : 10;
     this.ceiling.renderOrder = inDeep ? 10 : 8;
+    // from the dry floor of the Deep the surface is never in sight (the ceiling, the roots and the water walls stand between)
+    if (LOOK_NEW) this.sea.visible = !inDeep || camUnder;
     if (this.shafts) {
       this.shafts.visible = (inDeep || camUnder) && U.uNight.value < 0.85;
       (this.shafts.material as THREE.ShaderMaterial).uniforms.uDeep.value = inDeep ? 1 : 0;

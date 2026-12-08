@@ -244,6 +244,23 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | dome with a rolled lip,     | above it, +25% white at the  |
 |       | gradient, 7 button spots,   | crown; spots r .13-.25 r;    |
 |       | striped gills (no draws)    | Throne columns c4c6e2        |
+| 5.13  | `ledges()` in the terrain   | shelf to 1.8 m out, lip .25- |
+|       | chunks: a shelf where a 3.3 | 1 m, cut back under; faces   |
+|       | m bed crosses a steep face, | over 45 deg, above the tide  |
+|       | closed ends, casts shadow   | and in the Deep (not Throne) |
+| 5.13  | `leanL`: the Deep's spires  | spire = floor minus its 20 m |
+|       | lean, drawn only (height    | opening; over 6 m above its  |
+|       | grid untouched)             | foot x.24 sideways, max 7 m  |
+| 5.13  | `rootClip()`: island roots  | cut where the bed crosses    |
+|       | end on the shore line, not  | the ceiling, edge at ceiling |
+|       | on a stair of cells         | height (critic r1 F5, r3 F1) |
+| 2.8   | Deep lamp pool is drawn: a  | x.75 outside, x1.6 inside    |
+|       | lit disc with an edge       | irradiance .3-.36            |
+| 6.7   | spout ribbons thin and      | widths x.7; (.6, .78, .97),  |
+|       | storm-lit (critic r3 F3)    | skirt (.84, .92, 1)          |
+| 4.2   | Port Barnacle: paving and   | pave d2c0a8 / c4ae98, cliff  |
+|       | cliff are two stones; banks | d8a274 / c48c62; turf where  |
+|       | and benches are turf        | normal.y < .9-.975           |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

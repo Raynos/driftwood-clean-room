@@ -37,7 +37,10 @@ vec3 lampPool(vec3 wp, float ny) {
   near /= 1.0 + above * above * 0.2 * smoothstep(0.0, 0.7, ny);
   float facing = mix(0.4, 1.0, smoothstep(-0.7, 0.7, ny));
   // by day the sun washes a lamp out; the Dry Deep never sees the sun
-  // (and there a lantern is the warm answer to the sea's blue, so its pool is pushed)
+  // (and there a lantern is the answer to the sea's blue, so its pool is pushed and drawn: a lit disc with an
+  // edge, brighter inside than the glow round it)
+  float pk = max(e.r, max(e.g, e.b));
+  e *= mix(1.0, 0.75 + 0.85 * smoothstep(0.3, 0.36, pk), deep);
   return e * (near * facing * mix(uLampK, 1.7, deep));
 }`);
 /** in the lit sum, after the carried lamp */

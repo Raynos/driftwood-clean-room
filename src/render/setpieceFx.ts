@@ -52,17 +52,19 @@ const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; unifor
   void main(){
     float n = texture2D(uNoiseTex, vec2(vUv.x * 3.0 + vUv.y * 2.0, vUv.y * 5.0 - uT * 0.5)).r;
     float n2 = texture2D(uNoiseTex, vec2(vUv.x * 2.0 - vUv.y, vUv.y * 2.3 - uT * 0.3)).g;
-    float foam = max(max(ribbon(2.6, 0.085, 0.42, 0.0, n), ribbon(3.4, 0.045, 0.6, 0.31, n2)), max(ribbon(1.8, 0.12, 0.3, 0.63, n), ribbon(4.3, 0.026, 0.75, 0.84, n2)));
-    foam = max(foam, max(ribbon(2.2, 0.06, 0.5, 0.47, n2), ribbon(3.0, 0.03, 0.66, 0.16, n)));
+    // (thin, and storm-lit rather than white: the lighthouse lamp is the brightest thing in a storm, critic r3 F3)
+    float foam = max(max(ribbon(2.6, 0.058, 0.42, 0.0, n), ribbon(3.4, 0.032, 0.6, 0.31, n2)), max(ribbon(1.8, 0.08, 0.3, 0.63, n), ribbon(4.3, 0.02, 0.75, 0.84, n2)));
+    foam = max(foam, max(ribbon(2.2, 0.042, 0.5, 0.47, n2), ribbon(3.0, 0.022, 0.66, 0.16, n)));
     // the light water that follows each ribbon, a wider band of the same winding
-    float band = max(ribbon(2.6, 0.15, 0.42, 0.04, n2), ribbon(1.8, 0.19, 0.3, 0.68, n2));
+    float band = max(ribbon(2.6, 0.12, 0.42, 0.04, n2), ribbon(1.8, 0.15, 0.3, 0.68, n2));
     float face = vFace + (n - 0.5) * 0.25;
     vec3 c = mix(vec3(0.05, 0.17, 0.56), vec3(0.11, 0.33, 0.8), smoothstep(0.3, 0.36, face));
-    c = mix(c, vec3(0.3, 0.58, 0.95), max(smoothstep(0.8, 0.86, face) * 0.6, band * 0.8));
+    c = mix(c, vec3(0.24, 0.5, 0.9), max(smoothstep(0.8, 0.86, face) * 0.6, band * 0.8));
     c *= 0.8 + 0.2 * vUv.y;
     float skirt = smoothstep(0.075, 0.03, vUv.y - (n2 - 0.5) * 0.09);
+    c = mix(c, vec3(0.6, 0.78, 0.97), foam);
+    c = mix(c, vec3(0.84, 0.92, 1.0), skirt);
     foam = max(foam, skirt);
-    c = mix(c, vec3(0.95, 0.98, 1.0), foam);
     float edge = smoothstep(0.0, 0.015, vUv.y) * smoothstep(1.0, 0.93, vUv.y);
     gl_FragColor = vec4(c, (0.9 + foam * 0.1) * edge * uAlpha);
     #include <colorspace_fragment>
