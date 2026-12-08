@@ -3,6 +3,8 @@
 // boss showing itself. Listens to the sim's bus; actions.ts calls update() each frame.
 
 import * as THREE from 'three';
+import type { Affix } from '../../sim/api';
+import { SIGNATURE } from '../../sim/combat/affix';
 import { PT } from '../../render/vfx';
 import type { Game } from '../game';
 import { PERFECT_SLOW, isPerfect } from './feel';
@@ -24,6 +26,15 @@ import type { MeleeId } from '../../data/items';
 /** seconds between two tips */
 const TIP_GAP = 6;
 import { RARITIES, RARITY_COLOR, bestRarity } from '../../sim/progress/rarity';
+
+/** an affix's colour, for its signature move's flare (as its aura: ward ice, frenzy red, molten ember, swift white) */
+const SIG_COLOR: Record<Affix, number> = { warded: 0x9fe8ff, frenzied: 0xff3a2a, molten: 0xff8a2a, swift: 0xe8f4ff };
+const SIG_TIP: Record<Affix, string> = {
+  swift: 'A Swift elite gathers itself to Blitz: it runs straight down the line. Roll out of it sideways',
+  molten: 'A Molten elite calls an Eruption under you: roll out of the circle, the ground stays burning',
+  warded: 'A Warded elite is about to burst its ward: jump the ring of force, or roll through the slam',
+  frenzied: 'A Frenzied elite starts a Rampage: three cuts that follow you. Back off or roll behind it',
+};
 
 export class CombatMoments {
   /** seconds since the hero's current roll began (-1 when not rolling) */
@@ -64,6 +75,21 @@ export class CombatMoments {
     bus.on('player:perfect', () => this.tip('riposte', 'Perfect dodge! Strike now: your next blow is a sure critical'));
     bus.on('item:equip', (q) => {
       if (q.slot === 'melee' && q.id && q.id !== 'driftSword' && q.id in WEAPON_FEEL) this.tip('weapon_' + q.id, WEAPON_FEEL[q.id as MeleeId], true);
+    });
+    // every wind-up's ground shape gets a bright rim, drawn faintly through leaves too (playtest p2)
+    bus.on('enemy:telegraph', (t) => {
+      const e = g.combat.get(t.id);
+      const own = e && !t.attackId.includes(':') ? e : null;
+      this.marks.tell(t.shape, t.pos, t.yaw, t.duration, t.follow && e ? e.pos : null, e?.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
+    });
+    // an affixed elite's signature move: a burst in the affix's colour as it gathers itself, and its name, once
+    bus.on('enemy:telegraph', (t) => {
+      const e = g.combat.get(t.id);
+      if (!e || !e.affix || t.attackId !== SIGNATURE[e.affix].id) return;
+      const col = SIG_COLOR[e.affix], h = e.height;
+      g.vfx.burst({ x: e.pos.x, y: e.pos.y + h * 0.6, z: e.pos.z }, { type: PT.streak, n: 16, color: col, color2: 0xffffff, speed: [3, 7], up: 1.5, life: [0.3, 0.55], size: [0.1, 0.2], sizeEnd: 0.02, drag: 3 });
+      g.vfx.p(PT.ring, e.pos.x, e.pos.y + 0.15, e.pos.z, 0, 0, 0, 0.45, col, 0.4, 2.6);
+      this.tip('sig_' + e.affix, SIG_TIP[e.affix]);
     });
     // each kind's trick, the first time it comes at you
     bus.on('enemy:telegraph', (t) => {
@@ -265,6 +291,8 @@ export class CombatMoments {
     }
     this.auras(raw);
     this.marks.update(raw, g.combat.enemies, pl.pos, g.progress.sheet.level, (f: MarkFoe) => !!(f as { atkSlot?: boolean }).atkSlot, (x, z, y) => g.world.groundAt(x, z, y));
+    const quiet = g.paused || !!g.quests.dialog || g.systems.dead;
+    this.marks.updateTells(dt, quiet ? [] : g.combat.threats, pl.pos, (x, z, y) => g.world.groundAt(x, z, y));
     // an armed riposte glints on the blade
     if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
       const t = g.hero.tipWorld;

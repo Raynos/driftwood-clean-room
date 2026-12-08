@@ -3,7 +3,8 @@
 // every slot of the hand-pinned camps (spawner.ts PINNED_CAMPS) and of the Cutthroat Point gunners.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSnagWorld, fmt, standAt, walkLine, type SnagWorld, type XZ } from '../tools/bots/snagwalk';
-import { generateSlots, PINNED_CAMPS } from '../src/sim/combat/spawner';
+import { generateSlots, MOVED_CAMPS, PINNED_CAMPS } from '../src/sim/combat/spawner';
+import { safeZoneAt } from '../src/sim/combat/safe';
 import { makeSim } from '../src/sim/combat/testkit';
 
 let w: SnagWorld;
@@ -15,7 +16,7 @@ const WAYS: Record<string, XZ[]> = {
   // the Mossback landing beach, up the jungle steps to the terrace
   mossback: [[1.5, 170], [1.5, 174.5], [4.5, 195]],
   // Port Barnacle's quay, up the grand stair, east along the upper town and down onto the point
-  cutthroat: [[0, -204], [0, -218], [8, -218], [24, -212], [30, -200]],
+  cutthroat: [[0, -204], [0, -218], [8, -218], [24, -212], [30, -200], [36, -200]],
 };
 
 function walkTo(place: string, x: number, z: number): void {
@@ -40,9 +41,14 @@ describe('camps a player can walk to', () => {
     for (const pc of PINNED_CAMPS) for (const [x, z] of pc.at) walkTo(pc.place, x, z);
   }, 60_000);
 
-  it('a player walks from the port to the Powder Monkeys on Cutthroat Point', () => {
+  it('a player walks from the port to the Powder Monkeys on Cutthroat Point, well clear of the port\'s safe ground', () => {
     const camp = slots.filter((s) => s.defId === 'powderMonkey' && s.place === 'cutthroat');
     expect(camp.length).toBeGreaterThan(0);
-    for (const s of camp) walkTo('cutthroat', s.x, s.z);
+    for (const s of camp) {
+      expect(MOVED_CAMPS[0].at.some(([x, z]) => s.x === x && s.z === z)).toBe(true);
+      // a gunner backs off up to 13 m to aim: from its post, 6 m in any direction is still wild ground
+      for (let a = 0; a < 8; a++) expect(safeZoneAt(s.x + Math.sin(a) * 6, s.y, s.z + Math.cos(a) * 6, 1), `${s.x},${s.z}`).toBeNull();
+      walkTo('cutthroat', s.x, s.z);
+    }
   }, 60_000);
 });

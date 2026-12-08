@@ -8,7 +8,7 @@ import { bossHp, enemyHp } from '../../data/balance';
 import { DEFS } from './defs';
 import type { EAtk, EnemyDef, HazardDef, SlotDef } from './types';
 import { SPLIT_HP, SPLIT_SCALE } from './tricks';
-import { AFFIX_NAME, MOLTEN_TRAIL, applyAffix, pickAffix } from './affix';
+import { AFFIX_NAME, MOLTEN_TRAIL, SIGNATURE, applyAffix, pickAffix } from './affix';
 
 /** Boss behaviour plug-in (bosses.ts). */
 export interface BossScript {
@@ -139,6 +139,9 @@ export class Enemy implements EnemyState {
   cdMul = 1;
   /** a burning trail of its own (molten elites); the def's trail wins */
   trail: (HazardDef & { every: number }) | null = null;
+  /** an affixed elite's signature move (affix.ts SIGNATURE), and the list it picks from: its kind's attacks and that */
+  sig: EAtk | null = null;
+  atkList: readonly EAtk[] = [];
   /** a walker never steps onto ground above this (a boss that keeps to its arena floor) */
   yMax = Infinity;
   buffT = 0;
@@ -198,10 +201,21 @@ export class Enemy implements EnemyState {
     if (small) this.vars.small = 1;
     if (this.echo) this.vars.echo = 1;
     this.cds = this.def.attacks.map(() => 0);
+    this.atkList = this.def.attacks;
+    this.armAffix();
     this.leash = this.def.leash;
     this.senseT = (this.id % 7) * 0.04;
     this.spreadAng = ((this.id * 2.399) % (Math.PI * 2)) - Math.PI;
     this.strafe = this.id % 2 ? 1 : -1;
+  }
+
+  /** Give an affixed body its signature move (again, if the affix was changed after spawning). */
+  armAffix(): void {
+    if (!this.affix) { this.sig = null; this.atkList = this.def.attacks; return; }
+    const n = this.def.attacks.length;
+    this.sig = { ...SIGNATURE[this.affix], idx: n } as EAtk;
+    this.cds.length = n + 1; this.cds[n] = 0;
+    this.atkList = [...this.def.attacks, this.sig];
   }
 
   /** body centre for targeting */

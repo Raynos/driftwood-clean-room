@@ -193,7 +193,7 @@ function chase(c: Combat, e: Enemy, dt: number): boolean {
     if (h && kin) { e.howled = true; beginAttack(c, e, h); return true; }
   }
   // without a slot only token-free attacks can start: do not weigh the rest every frame
-  const a = pickAttack(c, e, dist, waiting ? freeAttacks(d) : d.attacks);
+  const a = pickAttack(c, e, dist, waiting ? freeAttacks(d) : e.atkList);
   if (a && (a.free || c.tryToken(e, a))) { beginAttack(c, e, a); return true; }
 
   // ---- movement by style

@@ -49,6 +49,8 @@ export function pickAttack(c: Combat, e: Enemy, d: number, list: readonly EAtk[]
     if (d > a.range + slack + (stepsIn(e, a) ? REACH_IN : 0) || d < (a.minRange ?? 0)) continue;
     if (a.when === 'behind' && !playerBehind(c, e)) continue;
     if (a.when === 'ashore' && !playerAshore(c)) continue;
+    if (a.when === 'ward' && !e.vars.ward) continue;
+    if (a.when === 'frenzy' && !e.vars.frenzy) continue;
     scratch[n++] = a;
     total += a.weight ?? 1;
   }
@@ -237,6 +239,8 @@ function openActive(c: Combat, e: Enemy, a: EAtk): void {
       if (e.npts > 0) {
         for (let i = 0; i < e.npts; i++) strikeAt(c, e, a, e.pts[i].x, e.pts[i].y, e.pts[i].z, e.aimYaw, 0, a.dmg);
         c.emit('aoe', { pos: e.pts[0].clone(), r: (a.shape as { r?: number }).r ?? 2, kind: a.kind, source: 'enemy' });
+        // (an eruption leaves its ground burning)
+        if (a.hazard) for (let i = 0; i < e.npts; i++) c.proj.addHazard(a.hazard, e.pts[i].x, e.pts[i].y, e.pts[i].z, c.baseDamage(e) * a.hazard.dmg, e.id);
       } else {
         // a body-following telegraph strikes from where the body is now
         const o = stepsIn(e, a) ? e.pos : e.aim;

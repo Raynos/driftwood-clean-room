@@ -54,6 +54,14 @@ export const PINNED_CAMPS: { defId: EnemyId; place: string; at: readonly (readon
   { defId: 'snapvine', place: 'mossback', at: [[12, 192], [14.5, 195]], why: 'the jungle steps' },
 ];
 
+/** Generated camps set down by hand where the generator's spot can't hold a fight (the rest keep theirs: only these
+ *  slots' positions change, after the draw). Each member stands at its point, in order. */
+export const MOVED_CAMPS: { defId: EnemyId; place: string; at: readonly (readonly [number, number])[]; why: string }[] = [
+  // the gunners stood at the very edge of Cutthroat Point, where the port's safe ground begins: a Powder Monkey
+  // backing off to aim stepped into the town and gave up the fight. Up on the point's knoll, inside the wild ground
+  { defId: 'powderMonkey', place: 'cutthroat', at: [[39, -203], [40, -205], [38, -202], [39, -205]], why: 'off the port\'s safe edge' },
+];
+
 type Cand = { x: number; y: number; z: number };
 
 function slope(T: Terrain, lower: boolean, x: number, z: number): number {
@@ -255,6 +263,15 @@ export function generateSlots(w: World): SlotDef[] {
       slots.push({ index: slots.length, defId: r.id as EnemyId, x: p.x, y: p.y, z: p.z, place: place.id, band: place.band!, camp, kind: 'normal', habitat: r.habitat, nocturnal: !!r.nocturnal, respawn: [60, 90] });
     }
   });
+  for (const mc of MOVED_CAMPS) {
+    const place = PLACES.find((p) => p.id === mc.place)!, mine = slots.filter((q) => q.defId === mc.defId && q.place === mc.place);
+    mine.forEach((q, i) => {
+      const [x, z] = mc.at[i % mc.at.length];
+      const p = validPoint(w, place, q.habitat, x, z);
+      if (!p) throw new Error(`moved ${mc.defId} to ${x},${z} is not ${q.habitat} ground in ${mc.place}`);
+      q.x = p.x; q.y = p.y; q.z = p.z;
+    });
+  }
   let camp = camps.length;
   for (const l of LAIRS) {
     const T = w.terrain;

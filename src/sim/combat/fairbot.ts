@@ -189,6 +189,7 @@ export function fight(o: FightOpts): FightResult | null {
       e.baseSpeed = e.speedMul = 1; e.cdMul = 1; e.vars.ward = 0; e.trail = null;
       applyAffix(e, o.elite);
       if (o.elite === 'molten') e.trail = MOLTEN_TRAIL;
+      e.armAffix();
     }
     foes.push(e);
   }
@@ -216,7 +217,9 @@ export function fight(o: FightOpts): FightResult | null {
     }
     // (steps and slopes a hero runs up; a cliff is neither climbed nor fallen off)
     const len = Math.hypot(dx, dz), g = w.groundAt(nx, nz, P.pos.y + 0.6 + len);
-    if (Number.isFinite(g) && g - P.pos.y <= 0.45 + 1.2 * len && P.pos.y - g <= 0.6 + 2 * len && !w.sea.inWater(nx, g + 0.9, nz)) { P.pos.set(nx, g, nz); return true; }
+    // (a roll is not carried down a steep fall: it stops at the edge, as a player rolls to their feet)
+    if (Number.isFinite(g) && g - P.pos.y <= 0.45 + 1.2 * len && P.pos.y - g <= (rollT >= 0 ? 0.15 + len : 0.6 + 2 * len) && !w.sea.inWater(nx, g + 0.9, nz)) { P.pos.set(nx, g, nz); return true; }
+    if (rollT >= 0) return false;
     // a jump: up to 1.6 m onto the ground half a metre on
     if (jumpCd > 0 || len < 1e-4) return false;
     const jx = P.pos.x + (dx / len) * 0.5, jz = P.pos.z + (dz / len) * 0.5, jg = w.groundAt(jx, jz, P.pos.y + 1.6);
@@ -302,6 +305,9 @@ export function fight(o: FightOpts): FightResult | null {
           const x3 = P.pos.x + px * 3.5, z3 = P.pos.z + pz * 3.5, g = w.groundAt(x3, z3, P.pos.y + 1.5);
           if (!Number.isFinite(g) || w.sea.inWater(x3, g + 0.9, z3)) score -= 10;
           else score -= Math.abs(g - P.pos.y) * 1.5;
+          // (and not down a steep fall it can't climb back: the ground at the roll's end)
+          const x5 = P.pos.x + px * 5.5, z5 = P.pos.z + pz * 5.5, g5 = w.groundAt(x5, z5, P.pos.y + 2);
+          if (Number.isFinite(g5) && P.pos.y - g5 > 2.5) score -= (P.pos.y - g5) * 2;
           if (avoided(x3, z3)) score -= 2;
         }
         if (score > best) { best = score; rollDir.set(px, 0, pz); }

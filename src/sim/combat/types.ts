@@ -89,7 +89,7 @@ export interface EAtk extends AttackDef {
   /** attack started immediately after this one recovers (lure -> bite) */
   next?: string;
   /** behind: only with the hero at its back; ashore: only with the hero out of the water (a fish's breach) */
-  when?: 'behind' | 'any' | 'ashore';
+  when?: 'behind' | 'any' | 'ashore' | 'ward' | 'frenzy';
   /** cone faces away from the aim (tail whip) */
   back?: boolean;
   weight?: number;

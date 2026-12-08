@@ -14,7 +14,7 @@ import { generateSlots } from '../src/sim/combat';
 import { beginAttack } from '../src/sim/combat/attacks';
 import { atkById } from '../src/sim/combat/defs';
 import { dryReach } from '../src/game/actions';
-import { CON_RING, markLook } from '../src/render/fx/combatMarks';
+import { CON_RING, FEET_LEAD, feetLook, markLook, resample, rimLoop } from '../src/render/fx/combatMarks';
 import { PERFECT_COOLDOWN, PERFECT_WINDOW, STOP, blowShake, hitStop, isPerfect } from '../src/game/combat/feel';
 
 const world = new GameWorld();
@@ -338,5 +338,26 @@ describe('combat marks stay out of the way (bible §9.3)', () => {
     // the deadliest con is not drawn red: red means a blow is coming
     const red = CON_RING.red;
     expect(((red >> 8) & 0xff) > 0x40 || (red & 0xff) > 0x40).toBe(true);
+  });
+});
+
+describe('tells at the feet and rims (playtest p2: a pack emptied the hero unseen)', () => {
+  it('a blow lays its wedge at the hero\'s feet only in its last FEET_LEAD s, brighter as it lands', () => {
+    expect(feetLook(FEET_LEAD + 0.05)).toBe(0);
+    expect(feetLook(FEET_LEAD)).toBeGreaterThan(0.4);
+    expect(feetLook(0.05)).toBeGreaterThan(feetLook(0.4));
+  });
+
+  it('every ground shape has a closed rim of evenly spaced points', () => {
+    const shapes = [{ kind: 'circle', r: 2 }, { kind: 'cone', r: 3, angle: 1.2 }, { kind: 'line', len: 6, width: 1.4 }, { kind: 'ring', r0: 2, r1: 10 }] as const;
+    for (const sh of shapes) {
+      const pts = resample(rimLoop(sh, 0.5), 48);
+      expect(pts.length).toBe(48);
+      const far = Math.max(...pts.map(([x, z]) => Math.hypot(x, z)));
+      const want = sh.kind === 'circle' ? 2 : sh.kind === 'cone' ? 3 : sh.kind === 'line' ? Math.hypot(0.7, 6) : 5;
+      expect(far).toBeCloseTo(want, 1);
+    }
+    // a cone opens forward (+z)
+    expect(Math.min(...rimLoop({ kind: 'cone', r: 3, angle: 1.2 }).map(([, z]) => z))).toBeGreaterThanOrEqual(0);
   });
 });
