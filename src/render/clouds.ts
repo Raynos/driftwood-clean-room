@@ -121,15 +121,21 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         float l = dot(N, S) + (vH - 0.5) * 0.3;
         float e = clamp(fwidth(l) * 1.2, 0.006, 0.05);
         // by night the moon lights only what faces it squarely: the heaps stay dark shapes with pale crowns
-        float tMid = 0.2 + 0.2 * uSkyNight, tTop = 0.46 + 0.4 * uSkyNight;
+        // (and a sun behind the heap lights less of it: the body stays the middle value, the crown catches)
+        float backK = pow(max(-vSun.z, 0.0), 2.0);
+        float tMid = 0.2 + 0.2 * uSkyNight, tTop = 0.46 + 0.4 * uSkyNight + 0.16 * backK;
         float mid = smoothstep(tMid - e, tMid + e, l), top = smoothstep(tTop - e, tTop + e, l);
-        vec3 col = mix(uCloudShade, mix(uCloudShade, uCloudLit, 0.55), mid);
-        col = mix(col, uCloudLit, top);
+        // a wash inside each value (docs/LOOK.md: a gentle gradient inside each colour): shade lifts toward the crown
+        // as light comes through the heap, and the lit value cools a little toward the foot
+        vec3 shadeC = mix(uCloudShade * 0.94, mix(uCloudShade, uCloudLit, 0.22), smoothstep(0.1, 0.95, vH));
+        vec3 litC = mix(mix(uCloudShade, uCloudLit, 0.86), uCloudLit, smoothstep(0.0, 0.6, vH));
+        vec3 col = mix(shadeC, mix(shadeC, litC, 0.55), mid);
+        col = mix(col, litC, top);
         // bases share one floor and read a step darker
         col = mix(col, uCloudShade * 0.9, (1.0 - smoothstep(0.0, 0.22, vH)) * (1.0 - top) * 0.6);
         // the sun behind a cloud lines its edge (§3.3: thin cloud toward the sun is the bright part)
         // a hard line at the rim and a glow that reaches a little way in
-        float back = pow(max(-vSun.z, 0.0), 2.0), day = 1.0 - uSkyNight * 0.6;
+        float back = backK, day = 1.0 - uSkyNight * 0.6;
         float edge = 1.0 - smoothstep(0.5, 0.72, t.b), thin = 1.0 - smoothstep(0.5, 1.0, t.b);
         col += uSunColor * (edge * (0.04 + 0.26 * back) + thin * thin * 0.34 * back) * day;
         // the far ranks stand in more air, and every cloud's foot in more than its crown
