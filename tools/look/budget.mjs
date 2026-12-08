@@ -34,6 +34,7 @@ const VIEWS = {
   'port-chase': { what: 'Port Barnacle quay, chase camera', hour: 10, chase: [2, -196, 0, -230] },
   lanternroot: { what: 'Lanternroot in the Dry Deep, lens over', hour: 10, over: [-80, 95, 34, 55] },
   throne: { what: 'Throne of Tides, lens over', hour: 10, over: [0, 0, 62, 55] },
+  'shell-dunes': { what: 'The Shell Dunes in the Dry Deep, lens over', hour: 10, over: [-15, 170, 60, 55] },
   'sunset-sea': { what: 'Open sea at sunset, at the helm', hour: 18.6, sail: [-40, 30, -100, 30] },
   'whole-zone': { what: 'The whole zone from outside the cube', hour: 10, lens: [[-250, 170, 300], [0, -10, 0], 55], hero: [-70, 108] },
 };

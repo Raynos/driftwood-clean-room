@@ -480,7 +480,7 @@ function scatterBounds(geometry: THREE.BufferGeometry, sway: number, wind = 0): 
   return box.getBoundingSphere(new THREE.Sphere());
 }
 
-/** Non-casters of one variant share a draw. Retain the original chunk distance and
+/** The chunks of one variant share a draw. Retain the original chunk distance and
  * frustum gates, then compact surviving instances into the GPU buffers in source order. */
 function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
   const capacity = chunks.reduce((n, chunk) => n + chunk.instances.length, 0);
@@ -496,6 +496,7 @@ function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
 
   const sourceAt = new Int32Array(capacity).fill(-1);
   mesh.intersectsFrustum = frustum => {
+    if (!mesh.castShadow) mainFrusta.add(frustum);
     let count = 0, base = 0, start = capacity, end = 0;
     for (const chunk of chunks) {
       const instances = chunk.instances;
@@ -523,6 +524,27 @@ function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
     mesh.count = count;
     return count > 0;
   };
+}
+
+/** The frusta the main passes cull with: every batch that casts no shadow sees only those (the shadow map calls
+ *  intersectsFrustum only on casters), so a caster's shadow twin, met in the same pass after its batch, keeps out. */
+const mainFrusta = new WeakSet<object>();
+
+/** A caster of the Deep: its batch draws in the main pass and casts nothing, and a twin over the same chunks draws
+ *  only in the shadow pass. One mesh can't serve both: three uploads an instanced mesh's matrices once a frame, so the
+ *  shadow pass would draw what the lens sees. The twin keeps the per-chunk and per-instance gates of both passes. */
+function batchDeepCaster(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): THREE.InstancedMesh {
+  const twin = new THREE.InstancedMesh(mesh.geometry, mesh.material, 1);
+  twin.name = mesh.name + ':shadow';
+  twin.matrixAutoUpdate = false;
+  twin.castShadow = true;
+  twin.receiveShadow = false;
+  batchDeepDetail(twin, chunks);
+  const shadow = twin.intersectsFrustum.bind(twin);
+  twin.intersectsFrustum = (frustum) => !mainFrusta.has(frustum) && shadow(frustum);
+  mesh.castShadow = false;
+  batchDeepDetail(mesh, chunks);
+  return twin;
 }
 
 /** §2.8: a plant of the Deep that glows is a lamp: [pool radius, height of the light over its foot] per unit of scale.
@@ -819,7 +841,7 @@ export class Scatter {
 
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
     const localBounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
-    type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[] };
+    type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[]; group: THREE.Group; cast: boolean };
     const detail = { lower: new Map<THREE.BufferGeometry, DetailBatch>(), root: new Map<THREE.BufferGeometry, DetailBatch>() };
     const matrix = new THREE.Matrix4();
     for (const [key, L] of lists) {
@@ -890,31 +912,25 @@ export class Scatter {
           im.getMatrixAt(i, matrix);
           instances.push(local.clone().applyMatrix4(matrix));
         }
-        if (td.cast) {
-          // Each pass supplies its own frustum, so an off-camera caster can still cast.
-          im.intersectsFrustum = frustum => {
-            if (!frustum.intersectsObject(im)) return false;
-            for (const sphere of instances) if (frustum.intersectsSphere(sphere)) return true;
-            return false;
-          };
+        // one draw a variant for the whole layer, casters too (their shadow from a twin: batchDeepCaster)
+        const byGeometry = detail[L.layer];
+        let draw = byGeometry.get(im.geometry);
+        if (!draw) {
+          draw = { mesh: im, chunks: [], group, cast: td.cast };
+          byGeometry.set(im.geometry, draw);
           group.add(im);
-        } else {
-          const byGeometry = detail[L.layer];
-          let draw = byGeometry.get(im.geometry);
-          if (!draw) {
-            draw = { mesh: im, chunks: [] };
-            byGeometry.set(im.geometry, draw);
-            group.add(im);
-          }
-          batch.mesh = null;
-          draw.chunks.push({ batch, sphere: im.boundingSphere!, instances, matrices: im.instanceMatrix, colors: im.instanceColor! });
         }
+        batch.mesh = null;
+        draw.chunks.push({ batch, sphere: im.boundingSphere!, instances, matrices: im.instanceMatrix, colors: im.instanceColor! });
       } else {
         group.add(im);
       }
     }
     for (const byGeometry of Object.values(detail)) {
-      for (const draw of byGeometry.values()) batchDeepDetail(draw.mesh, draw.chunks);
+      for (const draw of byGeometry.values()) {
+        if (draw.cast) draw.group.add(batchDeepCaster(draw.mesh, draw.chunks));
+        else batchDeepDetail(draw.mesh, draw.chunks);
+      }
     }
   }
 
