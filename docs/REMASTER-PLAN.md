@@ -615,3 +615,22 @@ missing".
   swell and breaking crests (653 points): new lane W2. New lane
   K3: island cliffs, then the Deep's ravines.
   Progress board 3: https://claude.ai/artifact/DohLtkoNcqYsKJQ5Bj2qna
+- 8 Dec, midday: gap lists r3 (a51c08a), mean 4.90 to 5.10 of 10.
+  Up: Shell Dunes +0.8, Crown Stones and Emberpeak +0.6.
+  Back: Maelstrom, sunset sea, storm front, Deep ceiling.
+  The gain per round is too small for the work, so two changes:
+  (1) tools/look/score.sh (a7d4876): a blind before-and-after
+  score against the targets; a lane commits only when its
+  frames gain 0.3 or more (grader noise is about 0.3).
+  (2) The sea's swell may live in the game's own sea height,
+  so the swells can be 1.5-2.5 m and the boats ride them
+  (W2, with C).
+  New lanes: K4 (Deep ravines, after K3 ran out of context)
+  and T3 (sand skin, paving). The sky lane is back for billows
+  with rounded bases.
+  Fixed on the way:
+  - black specks (a NaN in the cel shader under MSAA, bfca113);
+  - far sites draw their phone LOD (b7cbf36, whole-zone 1.29M
+    to 0.9M);
+  - a camera rest yaw that depended on frame rate (feddd11);
+  - Deep snags 11 to 7 (aaf07e4, 3f02bfe).
