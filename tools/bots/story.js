@@ -194,7 +194,9 @@
   SR.ready = (async () => {
     try {
       const m = await import('/src/world/ways.ts');
-      R.ways = m.buildWays(D.world.terrain, D.gfx.sites.flatMap((s) => s.flights));
+      // the Deep's walks go round the sites' slabs and the scatter rocks, as the HUD's do (lane C, e0cf1b8)
+      const lower = D.gfx.sites.filter((s) => s.layer === 'lower' && s.collision);
+      R.ways = m.buildWays(D.world.terrain, D.gfx.sites.flatMap((s) => s.flights), { meshes: lower.map((s) => s.collision.getAttribute('position').array), posts: D.gfx.scatter && D.gfx.scatter.colliders });
       say(`route graph: ${R.ways.spots.length} spots, ${R.ways.ways.length} ways`);
     } catch (err) { say('no route graph (' + err + '); steering straight'); }
   })();
@@ -282,7 +284,8 @@
     if ((R.jumpT = (R.jumpT || 0) - TICK) <= 0 && P.mode === 'ground') { IN.tap('jump'); R.jumpT = 0.5; }
     return true;
   }
-  const legName = (l) => l ? `${l.kind} ${l.from.name} -> ${l.to.name}` : 'walk';
+  const nm = (sp) => (sp && (sp.name || sp.id)) || 'here';
+  const legName = (l) => l ? `${l.kind} ${nm(l.from)} -> ${nm(l.to)}` : 'walk';
   /** go to a point by the route graph; true when there */
   function goTo(t, { r = 1.2, sprint = true } = {}) {
     if (R.upTo && t !== R.upTo) { if (P.pos.y > CEIL) R.upTo = null; else return goTo(R.upTo, { r: 2 }); }
@@ -397,7 +400,7 @@
           return;
         }
       }
-      if (R.rode || P.pos.y > path[0].y + 3) { SR.state = `gliding for ${leg.to.name}`; steer(end.x, end.z, { r: 0.8, sprint: false }); if (P.mode === 'ground' || P.mode === 'swim') R.rode = false; return; }
+      if (R.rode || P.pos.y > path[0].y + 3) { SR.state = `gliding for ${nm(leg.to)}`; steer(end.x, end.z, { r: 0.8, sprint: false }); if (P.mode === 'ground' || P.mode === 'swim') R.rode = false; return; }
       SR.state = `into the ${leg.kind} column`; steer(col.x, col.z, { r: 0.35, sprint: false, careful: true });
       return;
     }
@@ -433,7 +436,7 @@
       if (!LF.mark || Math.hypot(P.pos.x - LF.mark.x, P.pos.z - LF.mark.z) > 1.5) LF.mark = { x: P.pos.x, z: P.pos.z, t: g.time };
       else if (g.time - LF.mark.t > 4) { const wb = LF.path[LF.pi]; if (wb) { R.footBlock.push({ x: wb.x, z: wb.z }); if (R.footBlock.length > 40) R.footBlock.shift(); } const o = openSide(); R.escape = { x: P.pos.x + Math.sin(o) * 6, z: P.pos.z + Math.cos(o) * 6, until: g.time + 3 }; R.legFoot = null; say(`held on the footpath at ${Math.round(P.pos.x)},${Math.round(P.pos.z)}: out by the open side`); return; }
       while (LF.pi < LF.path.length - 1 && Math.hypot(LF.path[LF.pi].x - P.pos.x, LF.path[LF.pi].z - P.pos.z) < 1.5) LF.pi++;
-      const w = LF.path[LF.pi]; SR.state = `up the bank to ${leg.to.name}`; steer(w.x, w.z, { r: 0.4, careful: true }); return;
+      const w = LF.path[LF.pi]; SR.state = `up the bank to ${nm(leg.to)}`; steer(w.x, w.z, { r: 0.4, careful: true }); return;
     }
     R.legFoot = null;
     // pure pursuit: the nearest point on the line (never behind the segment we are on), then 2.5 m on
@@ -460,7 +463,7 @@
     if (S.sailing) {
       R.sail = 'sailing';
       const d = Math.hypot(P.pos.x - land1.x, P.pos.z - land1.z);
-      if (d < 14 || (b && b.grounded && d < 40)) { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say(`step off the Sandpiper near ${leg.to.name}`); } return; }
+      if (d < 14 || (b && b.grounded && d < 40)) { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say(`step off the Sandpiper near ${nm(leg.to)}`); } return; }
       // aground (a beach at low tide): step off, wade out, whistle her to deep water
       R.sm = R.sm || { p: P.pos.clone(), t: 0 };
       R.sm.t += TICK;
