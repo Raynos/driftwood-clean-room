@@ -1,0 +1,36 @@
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 3, x 0–49%, y 38–96%. A nearly solid navy shape fills the lower left. Two hanging bulbs give scale, but the shape reads as a cutout against the white ripples. It is hard to tell what the camera is looking past. Read 5 fails (nothing breaks the picture). Hunt list — yes, obstructed view. Severity 3.
+2. Tile 5, x 22–97%, y 26–72%. The hill is one pale convex slope from the hero to the crest. Scattered fan shapes and a lone angular turquoise rock leave most of that distance empty. Read 2 fails (information at every scale). Hunt list — yes, bare ground between props. Severity 3.
+3. Tile 6, x 3–96%, y 65–99%. A bright white net covers the foreground, running across the floor and up the right bank at nearly equal strength. Its lines describe the ripple pattern more clearly than the bank’s change of slope. Read 1 fails (explained light). Hunt list — yes, detail of one scale. Severity 3.
+4. Tile 4, x 34–65%, y 0–45%. Three bundles of straight white shafts keep hard, bright sides almost to the ground. Beside the pavilion they read as solid pillars. Read 3 fails (air has depth). Hunt list — no, the fault is the hard shaft profile. Severity 2.
+5. Tile 2, x 15–35% and 67–85%, y 54–81%. The yellow and pink houses have spotted caps over plain pale drums. On their camera-facing sides, neither a window recess nor a built-up base explains the scale of a dwelling. Read 2 fails (information at every scale). Hunt list — yes, landmark form. Severity 2.
+
+B. Two that hold up best
+
+- Tile 2. The staggered mushroom caps frame the open plaza and draw the eye into the village.
+- Tile 1. The concentric stone tiers give the central crystal a clear setting and focal point.
+
+C. Two weakest tiles
+
+- Tile 3. Reframe sideways past the near overhang so its edge frames a view into the cavern.
+- Tile 5. Break the smooth hill crest into a few broad, stepped reef shelves that read from the hero’s camera.
+tokens used
+10,631
+A. Five worst faults, worst first. Positions are measured from each tile’s top left.
+
+1. Tile 3, x 0–49%, y 38–96%. A nearly solid navy shape fills the lower left. Two hanging bulbs give scale, but the shape reads as a cutout against the white ripples. It is hard to tell what the camera is looking past. Read 5 fails (nothing breaks the picture). Hunt list — yes, obstructed view. Severity 3.
+2. Tile 5, x 22–97%, y 26–72%. The hill is one pale convex slope from the hero to the crest. Scattered fan shapes and a lone angular turquoise rock leave most of that distance empty. Read 2 fails (information at every scale). Hunt list — yes, bare ground between props. Severity 3.
+3. Tile 6, x 3–96%, y 65–99%. A bright white net covers the foreground, running across the floor and up the right bank at nearly equal strength. Its lines describe the ripple pattern more clearly than the bank’s change of slope. Read 1 fails (explained light). Hunt list — yes, detail of one scale. Severity 3.
+4. Tile 4, x 34–65%, y 0–45%. Three bundles of straight white shafts keep hard, bright sides almost to the ground. Beside the pavilion they read as solid pillars. Read 3 fails (air has depth). Hunt list — no, the fault is the hard shaft profile. Severity 2.
+5. Tile 2, x 15–35% and 67–85%, y 54–81%. The yellow and pink houses have spotted caps over plain pale drums. On their camera-facing sides, neither a window recess nor a built-up base explains the scale of a dwelling. Read 2 fails (information at every scale). Hunt list — yes, landmark form. Severity 2.
+
+B. Two that hold up best
+
+- Tile 2. The staggered mushroom caps frame the open plaza and draw the eye into the village.
+- Tile 1. The concentric stone tiers give the central crystal a clear setting and focal point.
+
+C. Two weakest tiles
+
+- Tile 3. Reframe sideways past the near overhang so its edge frames a view into the cavern.
+- Tile 5. Break the smooth hill crest into a few broad, stepped reef shelves that read from the hero’s camera.
