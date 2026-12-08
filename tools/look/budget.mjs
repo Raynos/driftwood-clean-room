@@ -107,8 +107,9 @@ for (const tier of tiers) {
   ab('set', 'viewport', ...SIZES[tier]);
   ab('open', `${base}${base.includes('?') ? '&' : '?'}nt&new&res=1&${q}`);
   ab('set', 'viewport', ...SIZES[tier]);
-  // (__dwKit: render/kit/pieces.ts sets it once the kit's sets have settled)
-  ab('wait', '--fn', 'window.__dw && window.__dwKit && __dw.stats().calls > 0');
+  // (__dwKit: render/kit/pieces.ts sets it once the kit's sets have settled; its `far` is 'pending' until the far
+  // sites are built, which starts after the first frames)
+  ab('wait', '--fn', "window.__dw && window.__dwKit && __dw.stats().calls > 0 && window.__dwKit.far !== 'pending'");
   for (const name of views) {
     const v = VIEWS[name];
     if (!v) { console.error('no such view', name); continue; }

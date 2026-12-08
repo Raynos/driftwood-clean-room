@@ -66,7 +66,7 @@ window.MEDIA_ADAPTER = {
     const d = window.__dw;
     if (!d || !d.game || !d.hud || !d.panels) return false;
     // (render/kit/pieces.ts sets __dwKit once the kit's sets have settled)
-    if (!window.__dwKit) return false;
+    if (!window.__dwKit || window.__dwKit.far === 'pending') return false; // ('pending': the far sites are still being built, render/sites.ts)
     if (item && item.titleCard) return !!document.querySelector('.h.title');
     return true;
   },

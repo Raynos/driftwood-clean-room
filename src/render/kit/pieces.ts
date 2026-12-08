@@ -25,7 +25,8 @@ const pieces = new Map<string, KitPiece>();
  * The far kit, desktop only: every piece's phone LOD, shaded from its vertex bake (no atlas). A site a long way
  * from the lens draws from these and leaves its smallest pieces out (`placeKit(.., .., true)`, render/sites.ts):
  * Port Barnacle is 297k triangles close to, and it was drawn in full from the camp, 334 m off.
- * `?sitefar=0` leaves the far kit out (A/B shots).
+ * It is fetched after the first frames, in idle time (`loadFarKit`), so the first load is no slower: a site
+ * draws whole until its far geometry is built. `?sitefar=0` leaves the far kit out (A/B shots).
  */
 const farPieces = new Map<string, KitPiece>();
 /** a piece smaller than this (half its box's diagonal, m, as placed) is left out of a far site: a crate, a barrel, a
@@ -84,7 +85,43 @@ SETS.push('cliffs');
 let loading: Promise<void> | null = null;
 /** what the harness waits on before it counts or shoots (tools/look/budget.mjs, tools/media/adapter.js):
  *  set once the kit has settled, with the sets that loaded and the ones that did not */
-const settled = (off: boolean, failed: string[] = []) => { (globalThis as { __dwKit?: unknown }).__dwKit = { off, sets: SETS.length - failed.length, pieces: pieces.size, failed }; };
+const settled = (off: boolean, failed: string[] = []) => { (globalThis as { __dwKit?: unknown }).__dwKit = { off, sets: SETS.length - failed.length, pieces: pieces.size, failed, far: wantFarKit() ? 'pending' : 'off' }; };
+/** the far kit's state for the harness: 'off' (phone, no kit, `?sitefar=0`), 'pending' until the sites have their far
+ *  geometries (render/sites.ts calls this), then 'ready' */
+export function farKitSettled(): void { const k = (globalThis as { __dwKit?: { far?: string } }).__dwKit; if (k) k.far = 'ready'; }
+/** this page draws far sites from the far kit: desktop, the kit loaded, not `?sitefar=0` */
+export function wantFarKit(): boolean {
+  return typeof document !== 'undefined' && pieces.size > 0 && pageTier().name !== 'phone' && new URLSearchParams(location.search).get('sitefar') !== '0';
+}
+let farLoading: Promise<void> | null = null;
+/** Download and unpack the far kit, a set at a time, waiting on `idle` before each (render/sites.ts starts it
+ *  once the game has drawn). Never rejects: a set that fails leaves its pieces whole at any distance. */
+export function loadFarKit(idle: () => Promise<void>): Promise<void> {
+  if (!wantFarKit()) return Promise.resolve();
+  return (farLoading ??= (async () => {
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const base = import.meta.env.BASE_URL ?? '/';
+    // (the scatter's rocks are instanced and have their own LODs)
+    for (const set of SETS) {
+      if (set === 'rocks') continue;
+      try {
+        await idle();
+        const gltf = await loader.loadAsync(`${base}models/kit/${set}.phone.glb`);
+        await idle();
+        gltf.scene.updateMatrixWorld(true);
+        gltf.scene.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          farPieces.set(mesh.name || o.parent?.name || '', unpack(mesh, -1));
+          mesh.geometry.dispose();
+        });
+      } catch (e) {
+        console.warn(`far kit ${set} not loaded, its sites draw whole at any distance:`, (e as Error)?.message ?? e);
+      }
+    }
+  })());
+}
 /** Download and unpack the kit for this page's tier. Safe to call more than once; never rejects. */
 export function loadKit(): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve();
@@ -95,25 +132,7 @@ export function loadKit(): Promise<void> {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const phone = pageTier().name === 'phone';
     const base = import.meta.env.BASE_URL ?? '/';
-    // the far kit: the phone LODs beside the desktop ones (the scatter's rocks are instanced and have their own LODs)
-    const far = !phone && new URLSearchParams(location.search).get('sitefar') !== '0' ? SETS.filter((s) => s !== 'rocks') : [];
-    await Promise.all([...SETS, ...far.map((s) => `${s}.phone`)].map(async (file, i) => {
-      const set = file;
-      if (i >= SETS.length) {
-        try {
-          const gltf = await loader.loadAsync(`${base}models/kit/${file}.glb`);
-          gltf.scene.updateMatrixWorld(true);
-          gltf.scene.traverse((o) => {
-            const mesh = o as THREE.Mesh;
-            if (!mesh.isMesh) return;
-            farPieces.set(mesh.name || o.parent?.name || '', unpack(mesh, -1));
-            mesh.geometry.dispose();
-          });
-        } catch (e) {
-          console.warn(`far kit ${file} not loaded, its sites draw in full at any distance:`, (e as Error)?.message ?? e);
-        }
-        return;
-      }
+    await Promise.all(SETS.map(async (set) => {
       try {
         const gltf = await loader.loadAsync(`${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
         gltf.scene.updateMatrixWorld(true);
@@ -140,8 +159,6 @@ export function loadKit(): Promise<void> {
 const WHITE = new THREE.Color(1, 1, 1);
 
 export function hasKit(name: string): boolean { return pieces.has(name); }
-/** the far kit is loaded (desktop): a site may build a second, lighter geometry for the distance */
-export function hasFarKit(): boolean { return farPieces.size > 0; }
 
 /** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
  *  a stall's stripes), so one house serves every roof colour. */

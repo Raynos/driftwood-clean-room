@@ -9,6 +9,7 @@ import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
 import { tagSiteTiles } from './tiles';
 import { KIT_ATLAS_MAT } from './kit/atlas';
+import { farKitSettled, loadFarKit, wantFarKit } from './kit/pieces';
 import type { Terrain } from '../world/terrain';
 import { CAMP_CHANNEL, CHANNEL_DEPTH, TIDE_HIGH, TIDE_LOW, TRAILS } from '../world/layout';
 import { shoreRocks } from './cliffRocks';
@@ -152,6 +153,7 @@ export interface BuiltSite { name: string; mesh: THREE.Mesh; collision: THREE.Bu
  * a tenth closer in, so a lens that hovers at the line does not flicker between them. The mesh's geometry is
  * swapped as it is drawn, so the change shows a frame later. The shadow map reaches 46 m: a far site casts
  * nothing. `?sitefar=<metres>` moves the line, `?sitefar=0` draws every site in full (A/B shots).
+ * The far kit is fetched once the game has drawn, in idle time (`farSites`): until then every site draws whole.
  */
 const FAR_SITE = ((q) => (q === null || !(Number(q) > 0) ? 160 : Number(q)))(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('sitefar'));
 function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry): void {
@@ -164,6 +166,30 @@ function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.Buffer
   };
   mesh.userData.lod = { near, far }; // (dev: the harness reads both)
 }
+/** a pause until the page is idle (a timeout where there is no requestIdleCallback, and so the wait is never long) */
+const idle = () => new Promise<void>((r) => { const w = globalThis as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => void }; if (w.requestIdleCallback) w.requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 60); });
+/** Once a site has been drawn (or six seconds on, where none is in view): fetch the far kit, then build each
+ *  site's far geometry, a site at a time between frames. */
+function farSites(todo: { mesh: THREE.Mesh; near: THREE.BufferGeometry; lower: boolean; codeVerts: number; build: () => THREE.BufferGeometry | undefined }[]): void {
+  let started = false;
+  const start = async () => {
+    if (started) return;
+    started = true;
+    for (const t of todo) t.mesh.onBeforeRender = NOOP;
+    await loadFarKit(idle);
+    for (const t of todo) {
+      await idle();
+      const far = t.build();
+      if (!far) continue;
+      tagSiteTiles(far, t.lower, t.codeVerts); far.computeBoundingSphere(); far.userData.far = true;
+      farSwap(t.mesh, t.near, far);
+    }
+    farKitSettled();
+  };
+  for (const t of todo) t.mesh.onBeforeRender = () => { void start(); };
+  setTimeout(() => { void start(); }, 6000);
+}
+const NOOP = () => {};
 
 export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
@@ -178,7 +204,8 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true, tiles: 'site', ...KIT_ATLAS_MAT }); // (KIT_ATLAS_MAT: the kit's baked atlas, render/kit/atlas.ts)
-  return list.map(([s, layer]) => {
+  const todo: Parameters<typeof farSites>[0] = [];
+  const built = list.map(([s, layer]) => {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
     const { geometry, collision, far } = s.build();
     tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
@@ -195,8 +222,10 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     }
     const bs = geometry.boundingSphere!;
     // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
-    if (far && bs.radius < 150) { tagSiteTiles(far, layer === 'lower', codeVerts); far.computeBoundingSphere(); far.userData.far = true; farSwap(mesh, geometry, far); } else far?.dispose();
+    if (far && bs.radius < 150) todo.push({ mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
     return { name: s.name, mesh, collision, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });
+  if (wantFarKit()) farSites(todo);
+  return built;
 }
 void mixc; void STONE; void glowc;

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Builder, T, mixc, type ColorSpec } from '../geo';
 import { glowc } from './flora';
-import { hasFarKit, hasKit, placeKit, type KitPlace } from '../kit/pieces';
+import { hasKit, placeKit, wantFarKit, type KitPlace } from '../kit/pieces';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -327,7 +327,7 @@ export class Site {
   }
 
   /** Finished meshes. */
-  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null; /** the same site for the distance (render/sites.ts), where the far kit saves enough to be worth its memory */ far?: THREE.BufferGeometry } {
+  build(): { geometry: THREE.BufferGeometry; collision: THREE.BufferGeometry | null; /** builds the same site for the distance, once the far kit is loaded (render/sites.ts); nothing where it would not save enough to be worth its memory */ far?: () => THREE.BufferGeometry | undefined } {
     const proxied = this.kit.some((k) => k.proxy && hasKit(k.name));
     let base = this.b.build();
     const codeVerts = base.getAttribute('position').count;
@@ -345,21 +345,20 @@ export class Site {
       }
       base = both;
     }
-    // the code-built part again, for the far geometry (placeKit takes `base` for its own)
-    let farBase: THREE.BufferGeometry | null = null;
-    if (hasFarKit() && this.kit.length) {
-      farBase = new THREE.BufferGeometry();
+    const geometry = placeKit(base, this.kit);
+    // the far geometry, built later: the code-built part again ([proxy | code | kit] in `geometry`), then the far kit
+    const kit = this.kit;
+    const far = wantFarKit() && kit.length ? () => {
+      const farBase = new THREE.BufferGeometry();
       for (const name of ['position', 'normal', 'color']) {
-        const a = base.getAttribute(name);
+        const a = geometry.getAttribute(name);
         if (a) farBase.setAttribute(name, new THREE.BufferAttribute((a.array as Float32Array).slice(shadowOnly * 3, (shadowOnly + codeVerts) * 3), 3));
       }
-    }
-    const geometry = placeKit(base, this.kit);
-    let far: THREE.BufferGeometry | undefined;
-    if (farBase) {
-      const f = placeKit(farBase, this.kit, true), n = f.getAttribute('position').count, main = geometry.getAttribute('position').count - shadowOnly;
-      if (main - n >= FAR_WORTH * 3 && n < main * 0.85) far = f; else f.dispose();
-    }
+      const f = placeKit(farBase, kit, true), n = f.getAttribute('position').count, main = geometry.getAttribute('position').count - shadowOnly;
+      if (main - n >= FAR_WORTH * 3 && n < main * 0.85) return f;
+      f.dispose();
+      return undefined;
+    } : undefined;
     if (proxied) {
       geometry.userData.shadowOnly = shadowOnly;
       geometry.userData.codeVerts = shadowOnly + codeVerts;

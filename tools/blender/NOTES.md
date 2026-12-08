@@ -48,15 +48,17 @@ export are committed; a .blend never is.
 - Sites place pieces with `K('name', matrix, (m) => primitive(m), tint?)`. The kit test
   (tests/kit-pieces.test.ts) finds names after `K('`, `hasKit('` and in `? 'a' : 'b'` and checks
   each is built for both tiers in some set, and the triangle caps.
-- Far sites (desktop): `loadKit()` also loads every set's phone GLB as the far kit (2.7 MB more to
-  download; vertex bake, no atlas). `Site.build()` returns a second geometry, `far`: the code part
-  plus each piece's phone LOD, without pieces under 0.8 m of half diagonal that do not glow (a
-  barrel, a sack). sites.ts swaps the mesh's geometry in `onBeforeRender` once the lens is 160 m
+- Far sites (desktop): once a site has been drawn, sites.ts fetches every set's phone GLB in idle
+  time as the far kit (`loadFarKit`, 2.7 MB; vertex bake, no atlas), then builds each site's far
+  geometry between frames (`Site.build()` returns the builder, `far`): the code part plus each
+  piece's phone LOD, without pieces under 0.8 m of half diagonal that do not glow (a barrel, a
+  sack). Until then a site draws whole. sites.ts swaps the mesh's geometry in `onBeforeRender` once the lens is 160 m
   from the site's bounding sphere, and back at 144 m; the swap shows a frame later. A far geometry
   is kept only if it saves 4000 triangles and 15%, and only for a site under 150 m in radius.
   `?sitefar=0` turns it off, `?sitefar=<m>` moves the line; `mesh.userData.lod` holds both.
 - `window.__dwKit` is set once the kit has settled; tools/look/budget.mjs and the media kit's
-  adapter wait on it, so no view is sampled while a set is still downloading.
+  adapter wait on it, so no view is sampled while a set is still downloading. Its `far` is
+  'pending' until the far sites are built ('off' on phone); the harness waits on that too.
 
 ## Sets so far
 
