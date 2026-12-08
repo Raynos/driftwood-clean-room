@@ -27,7 +27,7 @@ function house(s: Site, x: number, y: number, z: number, yaw: number, w: number,
   const m = T(x, y, z, 0, yaw, 0);
   // the Blender kit's half-timbered house (render/kit, tools/blender/sets/port.py), its roof tinted `roof`
   const kit = !tall ? '' : w > 5.5 ? 'port-tavern' : 'port-house', kw = w > 5.5 ? 6.4 : 4.4, kd = w > 5.5 ? 4.6 : 3.8;
-  if (kit) { s.piece(kit, m.clone().multiply(new THREE.Matrix4().makeScale(w / kw, 1, d / kd)), () => houseCode(s, m, w, d, roof, tall), roof); return; }
+  if (kit) { s.piece(kit, m.clone().multiply(new THREE.Matrix4().makeScale(w / kw, 1, d / kd)), () => houseCode(s, m, w, d, roof, tall), roof, true); return; }
   houseCode(s, m, w, d, roof, tall);
 }
 function houseCode(s: Site, m: THREE.Matrix4, w: number, d: number, roof: number, tall: boolean): void {
@@ -46,7 +46,7 @@ function houseCode(s: Site, m: THREE.Matrix4, w: number, d: number, roof: number
 /** A wall as Site.wall lays it (which still lays the collider), drawn by a kit piece built `kl` long and `kh` high. */
 function kitWall(s: Site, name: string, a: THREE.Vector3, c: THREE.Vector3, h: number, thick: number, color: number, crenel: boolean, kl: number, kh: number): void {
   const L = a.distanceTo(c), yaw = Math.atan2(c.x - a.x, c.z - a.z), mid = a.clone().lerp(c, 0.5);
-  s.piece(name, T(mid.x, Math.min(a.y, c.y), mid.z, 0, yaw, 0, 1, h / kh, L / kl), () => s.wall(a, c, h, thick, color, crenel));
+  s.piece(name, T(mid.x, Math.min(a.y, c.y), mid.z, 0, yaw, 0, 1, h / kh, L / kl), () => s.wall(a, c, h, thick, color, crenel), undefined, true);
 }
 
 // ---------------------------------------------------------------- Driftwood lookout
@@ -125,7 +125,7 @@ export function lighthouse(g: G): Site {
 export function stiltwick(g: G): Site {
   const s = new Site('stiltwick', 141);
   // (kit pieces from the camp and port sets: render/kit; the code still lays every collider and light)
-  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number) => s.piece(name, m, () => code(m), tint);
+  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number, proxy = false) => s.piece(name, m, () => code(m), tint, proxy);
   const y = 4;
   // elder's long house on the landing (Nana's thatched hut, longer), drying racks, bell frame is an interactable
   { const m = T(-229, y, -1.5, 0, face(-229, -1.5, -222, -3), 0); K('nana-hut', m.clone().multiply(T(0, 0, 0, 0, 0, 0, 5.4 / 4.6, 2.6 / 2.5, 4.2 / 3.8)), () => s.hut(5.4, 4.2, 2.6, m, { roof: 0x3f9a9a, wall: WOOD.pale, thatch: true })); }
@@ -137,7 +137,7 @@ export function stiltwick(g: G): Site {
   const edge: [number, number][] = [[-216.5, -9.5], [-215.5, 0], [-218.5, 6.5], [-229, 6], [-231.5, -10]];
   huts.forEach(([hx, hz, hy, roof, yaw], i) => {
     const gy = Math.max(-6, g(hx, hz));
-    K('stilt-hut', T(hx, hy, hz, 0, yaw, 0), (m) => s.hut(3.6, 3.2, 2.3, m, { roof, wall: WOOD.pale, thatch: i % 2 === 0, stilts: hy - gy + 0.5 }), roof);
+    K('stilt-hut', T(hx, hy, hz, 0, yaw, 0), (m) => s.hut(3.6, 3.2, 2.3, m, { roof, wall: WOOD.pale, thatch: i % 2 === 0, stilts: hy - gy + 0.5 }), roof, true);
     const [ex, ez] = edge[i];
     const a = V(ex, y + 0.05, ez), d = V(hx - ex, 0, hz - ez), L = d.length(); d.normalize();
     const c = V(hx - d.x * 2.6, hy, hz - d.z * 2.6);
@@ -153,7 +153,7 @@ export function stiltwick(g: G): Site {
   s.ropeBridge(hp(1, -1.8, 2.5), hp(2, 1.8, -2.4), 1.4, 1.2);
   bunting(s, V(-229, y + 4.3, -1.5), V(-220.5, y + 2.6, 1.6), 0.8); bunting(s, V(-224, y + 2.6, -11.5), V(-231.5, y + 2.6, -7.6), 0.5);
   // fishing dock on the sea side
-  K('port-dock', T(-214.5, 1.8, -4, 0, Math.PI / 2, 0, 2.2 / 2.6, 1, 1), () => s.dock(15, 2.2, T(-214.5, 1.8, -4, 0, Math.PI / 2, 0), 5));
+  K('port-dock', T(-214.5, 1.8, -4, 0, Math.PI / 2, 0, 2.2 / 2.6, 1, 1), () => s.dock(15, 2.2, T(-214.5, 1.8, -4, 0, Math.PI / 2, 0), 5), undefined, true);
   s.stairs(2.2, y - 1.8, 2.6, T(-214.4, 1.8, -4, 0, -Math.PI / 2, 0), WOOD.b);
   K('lantern-post-dock', T(-200.4, 1.8, -3.2, 0, 0, 0), (m) => s.lanternPost(m, 2.1));
   s.anchor('dockEnd', -200.5, 1.8, -4);
@@ -163,12 +163,12 @@ export function stiltwick(g: G): Site {
 // ---------------------------------------------------------------- Port Barnacle
 export function port(g: G): Site {
   const s = new Site('port', 151);
-  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number) => s.piece(name, m, () => code(m), tint);
+  const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number, proxy = false) => s.piece(name, m, () => code(m), tint, proxy);
   const qy = 3.2, uy = 9;
   // ---- the quay: stone edge, bollards, two piers
   for (let x = -22; x <= 22; x += 4) { const gy = g(x, -183.6); if (gy < 0.4 || Math.abs(x + 8) < 2.8 || Math.abs(x - 9) < 2.8) continue; // (open where a pier meets its stair)
     s.box(4.02, 1.2, 1.6, STONE.a, T(x, Math.max(gy - 0.3, 1.2), -183.6), 0.07); if (x % 8 === 2) s.b.cyl(0.2, 0.26, 0.6, 6, 0x3a3a48, T(x, Math.max(gy + 0.3, 1.8), -183.4)); }
-  for (const x of [-8, 9]) K('port-dock', T(x, 1.9, -184.5, 0, 0, 0), (m) => s.dock(15, 2.6, m, 6));
+  for (const x of [-8, 9]) K('port-dock', T(x, 1.9, -184.5, 0, 0, 0), (m) => s.dock(15, 2.6, m, 6), undefined, true);
   s.stairs(2.6, qy - 1.9, 3.0, T(-8, 1.9, -184.4, 0, Math.PI, 0), STONE.b).stairs(2.6, qy - 1.9, 3.0, T(9, 1.9, -184.4, 0, Math.PI, 0), STONE.b);
   for (const x of [-9.6, 10.6]) K('lantern-post-dock', T(x, 1.9, -170.2), (m) => s.lanternPost(m, 2.2));
   s.anchor('dockEnd', 9, 1.9, -170.5);
@@ -182,15 +182,15 @@ export function port(g: G): Site {
   for (const [x, z] of [[-12, -190.4], [-11.2, -189.6], [16, -189], [18.4, -192.6], [-17.4, -196.2]] as const) K('barrel', T(x, qy, z), (m) => s.barrel(m, x > 0 ? WOOD.a : WOOD.b));
   // ---- market: stalls with striped awnings where the traders stand
   // market stalls: the kit's stall (render/kit) with its stripes tinted
-  K('market-stall', T(-7, qy, -199.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0x3f9a9a), 0x3f9a9a);
+  K('market-stall', T(-7, qy, -199.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0x3f9a9a), 0x3f9a9a, true);
   K('crate', T(-7.8, qy, -199.9, 0, 0.1, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(-7.8, qy, -199.9, 0, 0.1, 0))); K('crate', T(-6.2, qy, -199.9, 0, -0.1, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(-6.2, qy, -199.9, 0, -0.1, 0), WOOD.pale));
   for (let i = 0; i < 5; i++) s.b.box(0.5, 0.16, 0.22, [0x7fd0e8, 0xe88a6a, 0xcfd8e8, 0x7fd0e8, 0xffb86a][i], T(-8.1 + i * 0.5, qy + 0.98, -199.8, 0, i * 0.7, 0));
-  K('market-stall', T(8, qy, -201.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0xe8483a), 0xe8483a);
+  K('market-stall', T(8, qy, -201.6, 0, 0, 0), (m) => s.awning(3.4, 2.4, 2.4, m, 0xfff0d0, 0xe8483a), 0xe8483a, true);
   K('crate', T(7.2, qy, -201.9, 0, 0, 0, 0.9, 0.9, 0.9), () => s.crate(0.9, T(7.2, qy, -201.9))); K('barrel', T(9.2, qy, -202.0), (m) => s.barrel(m));
-  K('market-stall', T(-11.2, qy, -191.6, 0, 0.5, 0, 3.0 / 3.4, 2.3 / 2.4, 2.2 / 2.4), () => s.awning(3.0, 2.2, 2.3, T(-11.2, qy, -191.6, 0, 0.5, 0), 0xfff0d0, 0xe8a84a), 0xe8a84a);
+  K('market-stall', T(-11.2, qy, -191.6, 0, 0.5, 0, 3.0 / 3.4, 2.3 / 2.4, 2.2 / 2.4), () => s.awning(3.0, 2.2, 2.3, T(-11.2, qy, -191.6, 0, 0.5, 0), 0xfff0d0, 0xe8a84a), 0xe8a84a, true);
   K('sack', T(-11.8, qy, -192), (m) => s.sack(m)); K('sack', T(-10.9, qy, -192.4, 0, 1.2, 0), () => s.sack(T(-10.9, qy, -192.4), 0xc9b890));
   // boatwright's shed: a hull on a slip
-  K('boat-shed', T(15.5, qy, -198.4, 0, face(15.5, -198.4, 7, -190), 0), (m) => s.hut(5.2, 4.2, 2.8, m, { roof: 0x4a7ad8, wall: WOOD.pale }), 0x4a7ad8);
+  K('boat-shed', T(15.5, qy, -198.4, 0, face(15.5, -198.4, 7, -190), 0), (m) => s.hut(5.2, 4.2, 2.8, m, { roof: 0x4a7ad8, wall: WOOD.pale }), 0x4a7ad8, true);
   K('slip-hull', T(9.6, qy, -186.6, 0, 0.5, 0), () => { s.b.box(1.5, 0.8, 4.2, WOOD.red, T(9.6, qy + 0.6, -186.6, 0, 0.5, 0.1), { jitter: 0.08 }); s.beam(V(8.6, qy, -187.6), V(9.3, qy + 0.6, -187.2), 0.07).beam(V(10.6, qy, -185.6), V(10.0, qy + 0.6, -186.0), 0.07); });
   // harbour row houses along the back of the quay
   [[-19, -202, 0.25, 0], [-13.5, -206.5, 0.1, 1], [19.5, -204.5, -0.3, 2]].forEach(([x, z, yaw, c]) => house(s, x, g(x, z) - 0.1, z, yaw, 4.4, 3.8, ROOFS[c], true));
@@ -225,7 +225,7 @@ export function port(g: G): Site {
   const gy = 14;
   K('gate-arch', T(0, gy - 0.2, -247), (m) => s.arch(4.4, 4.6, 1.4, m, STONE.warm));
   for (const sx of [1, -1]) {
-    K('gate-tower', T(sx * 5.6, g(sx * 5.6, -247) - 0.5, -247), (m) => { s.tower(2.4, 8.5, m, STONE.warm, null, 8); s.roofCone(2.5, 2.8, T(sx * 5.6, g(sx * 5.6, -247) + 8, -247), 0xe8483a, 8); }, 0xe8483a);
+    K('gate-tower', T(sx * 5.6, g(sx * 5.6, -247) - 0.5, -247), (m) => { s.tower(2.4, 8.5, m, STONE.warm, null, 8); s.roofCone(2.5, 2.8, T(sx * 5.6, g(sx * 5.6, -247) + 8, -247), 0xe8483a, 8); }, 0xe8483a, true);
     kitWall(s, 'town-wall', V(sx * 7.6, g(sx * 12, -246) - 1.5, -246.8), V(sx * 17, g(sx * 17, -244) - 1.5, -244), 6, 1.0, STONE.warm, true, 9.81, 6);
     s.b.quad(V(sx * 3.1, gy + 7.8, -246.2), V(sx * 3.1, gy + 5.0, -246.2), V(sx * 3.9, gy + 4.6, -246.2), V(sx * 3.9, gy + 7.8, -246.2), 0xe8483a, true);
   }
