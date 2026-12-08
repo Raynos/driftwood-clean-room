@@ -308,6 +308,11 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         if (Math.abs(H(a) - H(e)) <= Math.abs(H(b) - H(d))) { face(a, e, b); face(a, d, e); } else { face(a, d, b); face(b, d, e); }
       }
       for (let k = 0; k < n * n; k++) {
+        // a bank of the sea bed is sand, not stone (critic r7, the Coral Gardens' flat dark patch: lane K3 traced it to
+        // this paint on the 45 to 53 degree bank above the Trench's lip, docs/look/cliffs/lip/paint-test-d.jpg; K3's
+        // broken rock lies on that bank now). Stone is painted down to the low tide, and again on the walls of the
+        // deep (the Trench) from 22 m down
+        if (kind === 0 && LOOK_NEW) w[k] *= Math.max(smoothstep(-6.5, -3.4, H(k)), 1 - smoothstep(-30, -22, H(k)));
         if (w[k] <= 0) continue;
         const x = X(k % n), z = X((k / n) | 0);
         if (kind === 0) upperRock(x, z, H(k), T.isle[k], stone, true); else lowerRock(x, z, H(k), stone, true);

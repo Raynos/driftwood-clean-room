@@ -901,6 +901,12 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | torn into fine jets         | jets: noise x13 (lane V3)    |
 | 11.9  | pairs in `docs/look/v3/c4`  | storm d 5.0 to 5.3, p 5.0    |
 |       |                             | to 5.3                       |
+| 5.13  | sea-bed banks are sand: no  | terrainMesh.ts: stone weight |
+|       | stone paint between -6.5 m  | x0 from -3.4 to -22 m (back  |
+|       | and the Trench's walls      | by -30 m); a defect fix,     |
+|       |                             | critic r7 (paint-test-d)     |
+| 11.9  | pairs in `docs/look/v3/c2`  | coral d 5.0 tie; p 4.5 to    |
+|       |                             | 4.7                          |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
