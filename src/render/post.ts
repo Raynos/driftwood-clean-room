@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { LOOK_NEW, lk } from './look';
+import { INK, INK_APPLY, INK_PARS, inkUniforms, inkUpdate, veilBlend } from './ink';
+import { U } from './toon';
 
 const FS_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -82,7 +84,6 @@ export class Post {
     const gl = renderer.getContext();
     const hdr = renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
     const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    void gl;
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, { type, samples, depthBuffer: true, stencilBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
     // three mips, not four: the glow is tight (§10.5), and the two draws saved pay for the phone's FXAA pass and the contact discs
     for (let i = 0, n = LOOK_NEW ? 3 : 4; i < n; i++) {
@@ -115,16 +116,19 @@ export class Post {
       }`, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
     this.mUp.blending = THREE.AdditiveBlending;
     this.mUp.transparent = true;
+    // §10.12: the world's ink line reads the scene's depth, and its veil the scene's alpha (ink.ts)
+    if (INK) { this.sceneRT.depthTexture = new THREE.DepthTexture(w, h); veilBlend(gl); }
     this.mFinal = fsMaterial(/* glsl */ `
       varying vec2 vUv;
-      uniform sampler2D tScene, tBloom;
+      uniform sampler2D tScene, tBloom;${INK ? INK_PARS(samples > 0) : ''}
       uniform float uBloom, uExposure, uSat, uVig, uUnder, uHurt, uFade, uFlash, uDanger, uTime, uAspect;${lk('\n      uniform vec4 uLift;')}
       vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       void main() {
         vec2 uv = vUv;
         // underwater: the view swims
         uv += uUnder * 0.0035 * vec2(sin(uv.y * 22.0 + uTime * 1.9), cos(uv.x * 18.0 + uTime * 1.6));
-        vec3 c = texture2D(tScene, uv).rgb;
+        vec4 sc = texture2D(tScene, uv);
+        vec3 c = sc.rgb;
         vec3 b = texture2D(tBloom, uv).rgb;
         c += b * (uBloom + uUnder * 0.25);
         c *= uExposure;
@@ -138,7 +142,7 @@ export class Post {
         c = mix(c, vec3(ld), over * 0.7);`)}
         float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(lum), c, uSat);
-        c = (c - 0.5) * ${LOOK_NEW ? '1.08' : '1.04'} + 0.5;
+        c = (c - 0.5) * ${LOOK_NEW ? '1.08' : '1.04'} + 0.5;${INK ? INK_APPLY : ''}
         vec2 q = vUv - 0.5;
         q.x *= mix(1.0, uAspect, 0.5);
         float v = dot(q, q);
@@ -151,6 +155,7 @@ export class Post {
       }`, {
       tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0.5 }, uExposure: { value: 1 }, uSat: { value: 1.1 }, uVig: { value: 0.3 },
       uUnder: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uDanger: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uLift: { value: new THREE.Vector4(0.62, 0.66, 0.69, 0.045) },
+      ...(INK ? inkUniforms() : {}),
     });
     if (LOOK_NEW && fxaa) {
       this.ldr = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, colorSpace: THREE.LinearSRGBColorSpace });
@@ -192,6 +197,7 @@ export class Post {
     u.uBloom.value = fx.bloom; u.uExposure.value = fx.exposure; u.uSat.value = fx.saturation; u.uVig.value = fx.vignette;
     u.uUnder.value = fx.underwater; u.uHurt.value = fx.hurt; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uDanger.value = fx.danger; u.uTime.value = fx.time;
     u.uAspect.value = this.sceneRT.width / this.sceneRT.height;
+    if (INK && camera instanceof THREE.PerspectiveCamera) inkUpdate(u, camera, this.sceneRT, r.getPixelRatio(), U.uFogDensity.value, fx.deep);
     if (LOOK_NEW) {
       // the toe's colour and height, eased by night and by the Dry Deep (bible §10.3's table)
       const n = fx.night, d = fx.deep, L = u.uLift.value as THREE.Vector4;

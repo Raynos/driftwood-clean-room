@@ -20,6 +20,7 @@
  * tufts, rocks and trunks in front of a foe open and the ground behind it stays.
  */
 import * as THREE from 'three';
+import { INK } from './ink';
 
 export const SCREEN_DOOR = {
   /** the hero's chest (xyz) and the cut's strength (w: 0 in first person, 1 in third) */
@@ -44,6 +45,7 @@ export const SCREEN_DOOR_PARS = /* glsl */ `
 #define SCREEN_DOOR
 uniform vec4 uDoorHero;
 uniform vec4 uDoorFoe[4];
+float doorCut = 0.0;
 `;
 
 /** fragment, first thing in main(): discard on the dither where the cut wants a hole */
@@ -71,11 +73,20 @@ export const SCREEN_DOOR_CUT = /* glsl */ `
       float fr = mix(1.2, max(0.7, fo.w * 1.3), clamp(fa / fl, 0.0, 1.0));
       cut = max(cut, fb * (1.0 - smoothstep(fr * 0.7, fr, fo2)));
     }
-    if (cut * uDoorHero.w > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+    doorCut = cut * uDoorHero.w;
+    if (doorCut > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
   }
 }
 #endif
 `;
+
+/** fragment, after the colour is written: what is left of a surface the door has opened is loose dots, and the
+ *  world's ink line (ink.ts) would join them into a dark patch; alpha 2 veils them from it (bloom reads alpha clamped) */
+export const SCREEN_DOOR_VEIL = INK ? /* glsl */ `
+#ifdef SCREEN_DOOR
+  if (doorCut > 0.002 && gl_FragColor.a > 0.999) gl_FragColor.a = 2.0;
+#endif
+` : '';
 
 /**
  * Give a built toon material (a character's: charMaterial wraps toonMaterial) the cut after the fact: its
@@ -94,7 +105,8 @@ export function addScreenDoor(m: THREE.Material): void {
     Object.assign(sh.uniforms, SCREEN_DOOR);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${SCREEN_DOOR_PARS}`)
-      .replace('#include <clipping_planes_fragment>', SCREEN_DOOR_CUT + '#include <clipping_planes_fragment>');
+      .replace('#include <clipping_planes_fragment>', SCREEN_DOOR_CUT + '#include <clipping_planes_fragment>')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>' + SCREEN_DOOR_VEIL);
   };
   m.needsUpdate = true;
 }

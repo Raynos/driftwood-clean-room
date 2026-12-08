@@ -101,6 +101,46 @@ What they say for Driftwood:
 One line per technique, written before that area's first commit:
 `§ | API | starting values`.
 
+Lane I (Claude Fable 5.2), 2026-12-07, the final image
+(`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read
+whole. The grade, exposure, toe and fog are not this lane's to move
+(§11.9 rule 2): the line and the chain's last passes only.
+
+| §     | API                         | Starting values              |
+|-------|-----------------------------|------------------------------|
+| 10.12 | `DepthTexture` on the scene | 5 depth reads in the final   |
+|       | target; second difference   | pass, no draw, no normals;   |
+|       | of w = near/z, nearer side  | silhouette .02-.045, fold    |
+|       | only; ink after the grade,  | .003-.008 where the slope    |
+|       | before the vignette         | turns over half, to 60-160 m |
+| 10.12 | width in css px by depth    | 2.6 px at 4 m to 1.3 at 50 m;|
+|       | x pixel ratio; ink is the   | min(.05 .03 .045 + .10c,     |
+|       | colour beneath, darkened    | .32c) at .95; pressure +-.2  |
+| 10.12 | fade by distance and haze   | 110-340 m (the Deep 45-150), |
+|       |                             | x exp(-2.5 dens z^2/(z+160)) |
+| 10.12 | the veil is scene alpha:    | 0 = emitter (the bloom mark),|
+|       | `veilBlend()` makes blended | 1 = line, over 1 = veiled;   |
+|       | draws add their coverage    | water, falls, smoke by their |
+|       | (alpha factors ONE, ONE)    | own opacity; additive: none  |
+| 10.12 | `inkOwnLine(reach)` for a   | alpha 2 inside the hull's    |
+|       | body with its own ink hull; | reach (16 m), world line     |
+|       | `SCREEN_DOOR_VEIL` for the  | from .75 to 1.1 of it; door  |
+|       | dots a door cut leaves      | dots veiled from cut .002    |
+| 10.1  | FXAA after the line, on the | phone only; the line is in   |
+|       | encoded frame (as built)    | the frame FXAA reads         |
+| 10.5  | as built by lane V: check   | knee 1.15-1.65, .27, 3 mips; |
+|       | only emitters pass the mark | veil alpha is clamped 0..1   |
+| 10.6  | hash on `gl_FragCoord` and  | +-.75 of an 8-bit step after |
+|       | time, after encoding        | encoding, scaled by luma     |
+| 10.7  | CAS in the final pass, on   | 4 taps, tone-mapped weights, |
+|       | scene colour before bloom   | clamp to local range; x .5 + |
+|       |                             | .5 clamp(dpr/ratio - 1)      |
+| 10.4  | none: exposure is a         | not moved (§11.9 rule 2)     |
+|       | constant per key (`fx`)     |                              |
+| 11.9  | frames beside the targets   | `docs/look/ink/`: off, on,   |
+|       | in `docs/look/targets`; the | both tiers; no light number  |
+|       | gap is line and form        | set from a target            |
+
 Lane V (Claude Fable 5.2), 2026-12-07. The room stays on WebGL with
 hand-written shaders (§1.8b): every term is GLSL spliced from
 `src/render/look.ts`, empty under `?look=old`.
