@@ -392,7 +392,7 @@ def cap_cottage(P):
 
 # ---------------------------------------------------------------- the Shell Dunes' shells
 
-def valve(P, m, L, thm, ribs, dome, mats, inner, thick=0.034, glow=0.0, glow_in=0.0, ears=True, fine=True, relief=0.014, rows=None, round=False):
+def valve(P, m, L, thm, ribs, dome, mats, inner, thick=0.034, glow=0.0, glow_in=0.0, ears=True, fine=True, relief=0.014, rows=None, round=False, lip=None):
     """one valve of a fluted shell under matrix m: a fan in the X-Z plane from its hinge at the origin up to a
     scalloped rim L away, its ribbed outside bulging toward -Y, the flutes showing through inside, with real
     thickness at the rim. mats = (ridge, groove) outside, inner = (ridge, groove) inside. thm: half the fan's
@@ -445,11 +445,15 @@ def valve(P, m, L, thm, ribs, dome, mats, inner, thick=0.034, glow=0.0, glow_in=
             face(bm, (A[c], A[c + 1], B[c + 1], B[c]), lambda f: f.normal.y > 0, 0 if top(c) else 1, lay)
     away = lambda f: f.normal.dot(f.calc_center_median() - mid) < 0   # noqa: E731
     for c in range(n - 1):
-        face(bm, (out[-1][c], out[-1][c + 1], inn[-1][c + 1], inn[-1][c]), away, 0, lay)   # the rim's thickness
+        face(bm, (out[-1][c], out[-1][c + 1], inn[-1][c + 1], inn[-1][c]), away, 2 if lip else 0, lay)   # the rim's thickness
         face(bm, (out[0][c], out[0][c + 1], inn[0][c + 1], inn[0][c]), away, 1, lay)       # the hinge end
     for c in (0, n - 1):                                                                    # the two side edges
         face(bm, [r[c] for r in out] + [r[c] for r in reversed(inn)], away, 1, lay)
-    P.add_bm(bm, None, list(mats), glow=glow)
+    P.add_bm(bm, None, list(mats) + ([lip[0]] if lip else []), glow=glow)
+    if lip:
+        # (gap list r3: a thick nacre lip) a rolled bead of mother of pearl along the rim, following its scallops
+        pts = [Vector(at(c, u, 1.0)) * 0.5 + Vector(at(c, u, 1.0, True)) * 0.5 for (c, u) in cols]
+        P.tube(pts, lip[1] * L, mat=lip[0], n=4, closed=False, twist=False, glow=glow + 0.1)
     # the inside
     bm = bmesh.new()
     lay = bm.faces.layers.int.new('mat')
@@ -476,9 +480,11 @@ def shell_scallop(P):
     P.grime = None
     P.ao_dist = 0.3
     fine = not P.lod
-    valve(P, M(at=(0, 0, 0)), 9.0, 1.3, 11, 0.1, ('shell', 'shell_peach'), PEARL_IN, glow=0.16, fine=fine)
-    valve(P, M(at=(0.25, 0.75, -0.1), rot=(-0.07, 0.17, 0), scale=(1.05, -1, 1.05)), 9.0, 1.3, 11, 0.1, ('shell_w', 'shell_rose'), PEARL_IN,
-          glow=0.1, glow_in=0.2, fine=fine)
+    # (gap list r3: cupped valves with deep rounded ribs, shaded by their own form rather than striped, and a
+    # thick lip of mother of pearl)
+    valve(P, M(at=(0, 0, 0)), 9.0, 1.3, 11, 0.2, ('shell', 'shell_w'), PEARL_IN, glow=0.16, fine=fine, relief=0.03, thick=0.045, lip=('shell_in', 0.03))
+    valve(P, M(at=(0.25, 0.9, -0.1), rot=(-0.07, 0.17, 0), scale=(1.05, -1, 1.05)), 9.0, 1.3, 11, 0.2, ('shell_w', 'shell_rose'), PEARL_IN,
+          glow=0.1, glow_in=0.2, fine=fine, relief=0.03, thick=0.045, lip=('shell_in', 0.03))
     # the hinge block the two meet on, in the sand
     P.box(3.4, 1.5, 1.2, at=(0.1, 0.35, 0.2), mat='shell_peach', bevel=0 if P.lod else 0.12)
 
@@ -496,6 +502,9 @@ def shell_fan(P):
           thick=0.05, glow=0.08, glow_in=0.15, ears=False, fine=fine, relief=0.02, rows=rows)
 
 
+YAW = -0.6
+
+
 def pearl_clam(P):
     """the open clam on the Shell Dunes' near dune, near five metres across: the lower valve a fluted bowl in the
     sand, the upper one hinged up behind it, mother of pearl inside both with the flutes showing through, and
@@ -506,14 +515,18 @@ def pearl_clam(P):
     fine = not P.lod
     L = 4.6
     mats = ('shell_w', 'shell_rose')
-    hy, hz = 2.1, 1.45   # the hinge, behind the middle and up: the bowl tips toward the front, so its inside shows
-    kw = dict(glow=0.08, glow_in=0.12, ears=False, fine=fine, relief=0.02, round=True)
-    valve(P, M(at=(0, hy, hz), rot=(math.radians(99), 0, 0)), L, 1.4, 11, 0.2, mats, PEARL_IN, **kw)
-    valve(P, M(at=(0, hy + 0.1, hz + 0.15), rot=(math.radians(30), 0.0, 0.0), scale=(1, -1, 1)), L, 1.4, 11, 0.2, mats, PEARL_IN, **kw)
+    hy, hz = 2.1, 1.3    # the hinge, behind the middle: the lower valve lies level in the sand, its rim at 1.2 m (gap list r3)
+    # (gap list r3: turned on its own axis so the hinge sits back at a diagonal to the lens, as in the painting)
+    P.push(M(rot=(0, 0, YAW)))
+    kw = dict(glow=0.08, glow_in=0.06, ears=False, fine=fine, relief=0.03, round=True, lip=('shell_in', 0.035))
+    valve(P, M(at=(0, hy, hz), rot=(math.radians(92), 0, 0)), L, 1.4, 11, 0.28, mats, PEARL_IN, **kw)
+    valve(P, M(at=(0, hy + 0.1, hz + 0.15), rot=(math.radians(22), 0.0, 0.0), scale=(1, -1, 1)), L, 1.4, 11, 0.28, mats, PEARL_IN, **kw)
     P.box(1.7, 0.6, 0.7, at=(0, hy + 0.25, hz - 0.05), mat='shell_rose', bevel=0 if P.lod else 0.1)
     # the cushion and the pearl
-    P.ico(1.05, at=(0, hy - 2.3, 0.7), sub=1 if P.lod else 2, mat='shell_rose', scale=(1.2, 0.95, 0.3), rot=(math.radians(-14), 0, 0))
-    P.ico(0.68, at=(0, hy - 2.3, 1.28), sub=2 if P.lod else 3, mat='pearl', glow=0.8)
+    # (gap list r3: the pearl sits down in the lower valve's bowl, not over it)
+    P.ico(1.05, at=(0, hy - 2.3, 0.0), sub=1 if P.lod else 2, mat='shell_rose', scale=(1.2, 0.95, 0.3), rot=(math.radians(-14), 0, 0))
+    P.ico(0.8, at=(0, hy - 2.3, 0.78), sub=2 if P.lod else 3, mat='pearl', glow=0.3)   # (lit less: a round pearl, not a disc of light)
+    P.pop()
 
 
 SET = {

@@ -113,6 +113,8 @@ Lane KF's additions (2026-12-07):
 - The Shell Dunes' shells (`shell-scallop`, `shell-fan`, `pearl-clam`) all come from `valve()` in
   lanternroot.py: a fluted fan with a rim, or a round clam bowl. In the Deep an unlit cream goes grey-blue
   and baked AO turns the grooves teal, so a shell's outside carries a small `glow` (glowing faces skip AO).
+  `valve(lip=(mat, r))` rolls a bead of nacre along the rim. `pearl-clam` turns itself by `YAW` so the
+  hinge sits back at a diagonal to the Shell Dunes lens; its pearl sits down in the lower bowl.
 - `crown-obelisk` (port.py) has its origin at the code shaft's shoulder, 32 m of shaft below it. The rune
   is a recess with a lit floor, on the face toward the ring and the one away from it.
 - `gull-rig` (port.py) is everything the Grinning Gull carries above the hull that ship.ts builds: sails,

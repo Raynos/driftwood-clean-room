@@ -468,6 +468,10 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | bigger pot                   | .7; pot r .35 (.275)         |
 | 11.9 | `port-barnacle.jpg`,         | +.1, +.1 and +.2, +.1; the   |
 |      | `castaway-camp.jpg`          | lead's small-item gate       |
+| 5.9  | `pearl-clam` turned so the   | `YAW` -.6; lower valve 92 deg|
+|      | hinge sits at a diagonal;    | (99), dome .28 (.2); pearl r |
+|      | nacre lip on every valve     | .8 at .78; lip r .03-.035 L  |
+| 11.9 | `shell-dunes.jpg`            | 5.1 to 5.3, 5.0 to 5.2       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |
