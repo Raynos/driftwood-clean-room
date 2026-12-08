@@ -11,6 +11,7 @@ import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
+import { attachLife } from './game/life/life';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
@@ -28,6 +29,7 @@ Game.create(canvas, ui, bootStage).then(async (game) => {
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
   attachEnding(game, hud);
   attachThreats(game); // the edge arcs (lane F)
+  const life = attachLife(game, hud); // chat, sailors, folk rounds, happenings that call (lane L)
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
   game.start();
@@ -35,7 +37,7 @@ Game.create(canvas, ui, bootStage).then(async (game) => {
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
-    game, hud, panels, front, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
+    game, hud, panels, front, life, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },

@@ -1,0 +1,220 @@
+// A world that lives: the wiring. Feeds the zone channel what really happens (tide, night,
+// storms, bosses, rares, the hero's levels, deaths and discoveries), keeps the ledger, and
+// hands the chat dock its words. The rules live in the pure modules beside this one.
+
+import type { Game } from '../game';
+import type { Hud } from '../../ui/hud';
+import { questMarker } from '../../ui/hud';
+import { ChatDock } from '../../ui/chat';
+import { itemById } from '../../data/items';
+import { bossById, rosterById } from '../../data/roster';
+import { PLACES } from '../../world/layout';
+import { Director, type DirWorld, type Speaker } from './director';
+import type { QuickId } from './lines';
+import { SAILORS } from './people';
+import { Sailors } from './sailors';
+import { SailorView } from './sailorView';
+import { Folk, ROUNDS, type FolkState, type V2 } from './rounds';
+import { DAY_FRACTION } from '../../world/env';
+
+/** the name people use for where a point is: the smallest named place around it, or the nearest */
+export function placeName(x: number, z: number, deep = false): string {
+  let best = '', br = Infinity, near = '', nd = Infinity;
+  for (const p of PLACES) {
+    if ((p.layer === 'deep') !== deep) continue;
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < p.r && p.r < br) { br = p.r; best = p.name; }
+    if (d - p.r < nd) { nd = d - p.r; near = p.name; }
+  }
+  return best || (nd < 60 ? `the waters off ${near}` : 'the open sea');
+}
+
+export class Life {
+  readonly director = new Director(20261207);
+  readonly chat: ChatDock;
+  readonly sailors: Sailors;
+  readonly sailorView: SailorView;
+  readonly folk: Folk;
+  /** everyone who may speak: the sailors first, then the folk */
+  readonly speakers: Speaker[] = [];
+  private w: DirWorld;
+  private tickT = 0;
+  private wasNight: boolean | null = null;
+  private tide: 'high' | 'low' | null = null;
+  private stormSrc = 'none';
+  /** rares are spoken of at most once in RARE_EVERY seconds (they come in runs) */
+  private rareT = -Infinity;
+
+  constructor(private g: Game, private hud: Hud) {
+    for (const s of SAILORS) this.speakers.push({ id: s.id, name: s.name, level: s.level, cls: s.cls, x: 0, z: 0 });
+    for (const n of g.quests.npcs) this.speakers.push({ id: n.id, name: n.name, folk: true, x: n.pos.x, z: n.pos.z });
+    this.w = { level: 1, hx: 0, hz: 0, night: false, deep: false, speakers: this.speakers };
+    const root = hud.root;
+    this.chat = new ChatDock({
+      ui: root,
+      desk: () => root.classList.contains('desk'),
+      hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine'),
+      fighting: () => !!g.combat.activeBoss || g.combat.enemies.some((e) => e.aggro && e.alive),
+      releasePointer: () => g.input.releasePointer(),
+      sfx: (name) => g.bus.emit('sfx', { name }),
+      ask: (id) => this.ask(id),
+    }, this.director);
+    // the other sailors: a timed route each, bodies for the nearest few, sails on the horizon
+    const T = g.world.terrain;
+    this.sailors = new Sailors((x, z) => T.upperAt(x, z));
+    this.sailorView = new SailorView(this.sailors, g.world, g.vfx);
+    g.gfx.scene.add(this.sailorView.group);
+    // the folk's rounds: stops whose way there is not walkable are dropped at the start
+    this.folk = new Folk(ROUNDS, g.quests.npcs.map((n) => n.id), (a, b) => this.blocked(a, b));
+    this.listen();
+    g.onStep.push((dt) => this.step(dt));
+    g.onFrame.push((dt) => this.frame(dt));
+  }
+
+  private get now(): number { return this.g.time; }
+
+  private listen(): void {
+    const g = this.g, bus = g.bus, d = this.director;
+    bus.on('player:levelup', (e) => d.heard({ topic: 'ding', vars: { level: String(e.level) }, news: `the castaway just reached level ${e.level}` }, this.now));
+    bus.on('player:death', () => d.heard({ topic: 'death' }, this.now));
+    bus.on('boss:end', (e) => { if (e.won) { const b = bossById(e.defId); d.heard({ topic: 'boss', vars: { boss: b?.name ?? 'that thing' }, news: `${b?.name ?? 'a boss'} is down`, once: 'boss:' + e.defId }, this.now); } });
+    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) d.heard({ topic: 'discover', vars: { place: p.name } }, this.now); });
+    bus.on('quest:complete', (e) => {
+      const q = g.quests.quests().find((x) => x.id === e.id);
+      if (q && q.kind === 'main') d.heard({ topic: 'questDone', vars: { quest: q.name }, news: `somebody finished ${q.name}` }, this.now);
+    });
+    bus.on('enemy:spawn', (e) => {
+      const en = g.combat.get(e.id), p = g.player.pos;
+      if (!en || !en.rare || en.boss || Math.hypot(en.pos.x - p.x, en.pos.z - p.z) > 180 || this.now - this.rareT < 150) return;
+      this.rareT = this.now;
+      const rare = rosterById(en.defId)?.name ?? en.name;
+      const place = placeName(en.pos.x, en.pos.z, en.pos.y < -80);
+      d.heard({ topic: 'rare', x: en.pos.x, z: en.pos.z, vars: { rare, place }, news: `a shiny ${rare} was seen by ${place}`, once: 'rare:' + e.id }, this.now);
+    });
+    // the ledger: loot and sand dollars
+    bus.on('item:gain', (e) => { const it = itemById(e.id); if (it) d.note(`${it.name}${e.count > 1 ? ` ×${e.count}` : ''}`, 'loot', this.now); });
+    bus.on('dollars', (e) => { if (e.amount > 0) d.note(`+${e.amount} sand dollars`, 'gold', this.now); else if (e.amount < 0) d.note(`${e.amount} sand dollars`, 'spend', this.now); });
+  }
+
+  /** the hero says a quick line; the one they addressed answers */
+  private ask(id: QuickId): void {
+    const g = this.g;
+    this.refreshWorld();
+    const q = g.quests.tracked(), m = questMarker(g, q);
+    const place = m ? { name: q?.marker?.label && !/^(Talk|Go|Sail)/.test(q.marker.label) ? q.marker.label : placeName(m.x, m.z, m.y < -80), x: m.x, z: m.z } : undefined;
+    this.director.ask(id, this.now, this.w, place);
+  }
+
+  private refreshWorld(): void {
+    const g = this.g, p = g.player.pos, w = this.w;
+    w.level = g.progress.sheet.level; w.hx = p.x; w.hz = p.z;
+    w.night = g.world.env.isNight; w.deep = p.y < -80;
+    const npcs = g.quests.npcs;
+    for (const s of this.speakers) {
+      if (!s.folk) {
+        const p = this.sailors.list.find((x) => x.def.id === s.id);
+        if (p) { s.x = p.x; s.z = p.z; s.level = p.level; s.doing = p.doing; s.foe = p.foe?.name || undefined; }
+        continue;
+      }
+      const n = npcs.find((x) => x.id === s.id);
+      if (n) { s.x = n.pos.x; s.z = n.pos.z; }
+    }
+  }
+
+  /** the world turning: night, dawn, the tide and storm fronts are heard as they happen */
+  private watchWorld(): void {
+    const g = this.g, env = g.world.env, d = this.director, now = this.now;
+    const night = env.isNight;
+    if (this.wasNight !== null && night !== this.wasNight) d.heard({ topic: night ? 'night' : 'dawn' }, now);
+    this.wasNight = night;
+    const low = env.lowness;
+    const tide = low > 0.75 ? 'low' : low < 0.2 ? 'high' : this.tide;
+    if (this.tide && tide !== this.tide) d.heard({ topic: tide === 'low' ? 'tideLow' : 'tideHigh', news: tide === 'low' ? 'the tide is out and the sandbars are up' : 'the tide came back in' }, now);
+    this.tide = tide;
+    const S = g.setPieces.storm, src = S.active && (S.source === 'front' || S.source === 'happening') ? 'storm' : 'none';
+    if (src !== this.stormSrc) {
+      if (src === 'storm') d.heard({ topic: 'storm', x: S.x, z: S.z, vars: { site: placeName(S.x, S.z) }, news: `there is a storm over ${placeName(S.x, S.z)}` }, now);
+      else d.heard({ topic: 'stormEnd' }, now);
+    }
+    this.stormSrc = src;
+  }
+
+  /** the ground under a walker (the deep folk walk under the island, so look down from where they stand) */
+  private ground(x: number, z: number, y: number): number {
+    const gy = this.g.world.groundAt(x, z, y + 1.6);
+    return Number.isFinite(gy) ? gy : -Infinity;
+  }
+  /** a way a villager cannot walk: a drop, a wall, or water */
+  private blocked(a: V2, b: V2): boolean {
+    // start from the level of the nearest villager (the deep folk live under the island)
+    const W = this.g.world;
+    let ny = 0, nd = Infinity;
+    for (const n of this.g.quests.npcs) { const d = Math.hypot(n.pos.x - a[0], n.pos.z - a[1]); if (d < nd) { nd = d; ny = n.pos.y; } }
+    const y0 = this.ground(a[0], a[1], ny + 0.5);
+    let y = y0;
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+    for (let i = 1; i <= n; i++) {
+      const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, gy = this.ground(x, z, y + 0.7);
+      if (!Number.isFinite(gy) || Math.abs(gy - y) > 0.65 || (gy > -50 && gy < W.sea.surfaceAt(x, z) - 0.3)) return true;
+      y = gy;
+    }
+    return false;
+  }
+
+  /** the folk go round their work; their bodies follow (src/render/actors.ts reads anim and speed) */
+  private stepFolk(dt: number): void {
+    const g = this.g, p = g.player.pos, env = g.world.env, S = g.setPieces.storm;
+    const dp = env.dayPhase, dusk = dp > DAY_FRACTION - 0.05 && dp < DAY_FRACTION + 0.05;
+    const enemies = g.combat.enemies;
+    this.folk.step(dt, {
+      hx: p.x, hz: p.z,
+      talking: g.quests.dialog?.npcId ?? null,
+      waiting: (id) => { const m = g.quests.npcs.find((n) => n.id === id)?.marker; return m === 'quest' || m === 'turnin' || m === 'main' || m === 'main_turnin'; },
+      dusk, night: env.isNight,
+      storm: (x, z) => (S.active && (S.source === 'front' || S.source === 'happening') && Math.hypot(x - S.x, z - S.z) < S.r ? Math.max(0.5, S.intensity) : 0),
+      foeNear: (x, z, r) => { for (const e of enemies) if (e.alive && e.aggro && Math.hypot(e.pos.x - x, e.pos.z - z) < r) return e.pos; return null; },
+    });
+    for (const n of g.quests.npcs) {
+      const f = this.folk.get(n.id);
+      if (!f) continue;
+      const v = n as typeof n & { anim?: FolkState['pose'] | 'run' | 'hurt'; speed?: number };
+      if (Math.abs(f.x - n.pos.x) + Math.abs(f.z - n.pos.z) > 1e-4) {
+        n.pos.y = this.ground(f.x, f.z, n.pos.y);
+        n.pos.x = f.x; n.pos.z = f.z;
+      }
+      n.yaw = f.yaw; v.anim = f.speed > 0 ? 'run' : f.pose; v.speed = f.speed;
+    }
+    for (const e of this.folk.events.splice(0)) {
+      const y = this.ground(e.x, e.z, g.quests.npcs.find((n) => n.id === e.id)?.pos.y ?? 0) + 2.2;
+      g.vfx.spark({ x: e.x, y, z: e.z }, 0xffc86a, 8, 2.5);
+    }
+  }
+
+  /** the sailors' clock runs with the world's (it stops when the world is paused) */
+  private step(dt: number): void {
+    const g = this.g, p = g.player.pos;
+    this.stepFolk(dt);
+    this.sailors.step(dt, { hx: p.x, hz: p.z, night: g.world.env.isNight, time: g.time });
+    for (const e of this.sailors.events.splice(0)) {
+      const who = e.who.def.id;
+      if (e.kind === 'greet') this.director.heard({ topic: 'greet', who }, this.now);
+      else if (e.kind === 'ding') this.director.heard({ topic: 'sailorDing', who, vars: { level: String(e.who.level) }, news: `${e.who.def.name} just reached level ${e.who.level}` }, this.now);
+    }
+  }
+
+  private frame(dt: number): void {
+    this.sailorView.update(dt, this.g.player.pos);
+    this.tickT -= dt;
+    if (this.tickT <= 0) {
+      this.tickT = 0.25;
+      this.refreshWorld();
+      this.watchWorld();
+      this.director.tick(this.now, this.w);
+    }
+    this.chat.update(dt);
+  }
+}
+
+export function attachLife(game: Game, hud: Hud): Life {
+  return new Life(game, hud);
+}

@@ -412,12 +412,15 @@ export class Actors {
       v.h.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
+      // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed
+      const life = n as NpcState & { anim?: Parameters<Humanoid['setMove']>[0]; speed?: number };
       const hd = Math.hypot(hero.x - p.x, hero.z - p.z);
-      const want = hd < 7 && Math.abs(hero.y - p.y) < 3 ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
+      const want = hd < 7 && Math.abs(hero.y - p.y) < 3 && !life.speed ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
       v.yaw += Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
       v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw;
       this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
-      v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : 'idle', 0.25);
+      v.h.params.speed = life.speed ?? 0;
+      v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : life.anim ?? 'idle', 0.25);
       v.h.update(dt);
       if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
       v.marker.position.set(p.x, p.y + 2.25 * v.baseScale + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
