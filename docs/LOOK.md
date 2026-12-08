@@ -718,6 +718,11 @@ Session 2, the cel core and after (the look is anime cel now):
 | 4.3   | the wet margin's edge is a  | `groundHSmooth`: cubic read  |
 |       | curve, not the grid's       | of the height texture, 4     |
 |       | polygon (Halo Atoll)        | taps within 3 m of the sea   |
+| 6.6   | the Deep's floor is lit in  | `DEEP_CAUSTIC`: a broad net, |
+|       | broad soft cells; the fine  | 12.5 m a tile, carries the   |
+|       | net is a sparkle in them    | light; fine x .14 to .44     |
+| 6.7   | a fall strikes in a crown   | `fallGeometry`: strip uv.y   |
+|       | of white tongues; no draw   | 6-7, r 1.0-1.75, 2.6 r high  |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

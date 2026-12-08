@@ -60,6 +60,15 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
         float ring = smoothstep(0.0, 0.1, w) * (1.0 - smoothstep(0.2, 0.36, w)) * (1.0 - t) * smoothstep(0.3, 0.55, rn + 0.25 * (1.0 - t));
         float churn = (1.0 - smoothstep(0.0, 0.26 + rn * 0.2, t)) * smoothstep(0.3, 0.6, rn + 0.2);
         gl_FragColor = vec4(uB, max(ring * 0.6, churn * 0.7) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.7, 1.0, t)) * uAlpha);
+      } else if (vUv.y > 5.5) {
+        // the impact (gap list r2: "impact spray"): where the fall strikes, white water is thrown up in a crown
+        // of tongues, thick at the foot and torn to points, each leaping and dropping on its own beat
+        float tn = texture2D(uNoiseTex, vec2(vUv.x * 5.0, uT * 0.035)).r;
+        float tn2 = texture2D(uNoiseTex, vec2(vUv.x * 13.0 + 0.4, t * 0.3 - uT * 0.11)).g;
+        float top = 0.3 + 0.7 * smoothstep(0.3, 0.72, tn + 0.12 * sin(uT * 1.9 + vUv.x * 40.0));
+        float sp = (1.0 - smoothstep(top * 0.72, top, t + (tn2 - 0.5) * 0.24)) * smoothstep(0.0, 0.06, t);
+        float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
+        gl_FragColor = vec4(mix(uB, uA, 0.18 * t), sp * (0.92 - 0.35 * t) * smoothstep(0.1, 0.6, face) * uAlpha);
       } else {
         // mist: soft torn puffs that rise off the foot and are gone a few metres up
         float mn = texture2D(uNoiseTex, vec2(vUv.x * 2.0 + uT * 0.008, t * 0.45 - uT * 0.05)).r;
@@ -130,8 +139,9 @@ export function columnMat(a: number, b: number, len: number, dir: number, cols: 
   });
 }
 
-/** A fall's sheet with its foot built on: a ring on the pool (uv.y 2..3 from the foot out) and a skirt of mist
- *  (uv.y 4..5 from the foot up), in the same geometry, so the foot costs no draw. */
+/** A fall's sheet with its foot built on: a ring on the pool (uv.y 2..3 from the foot out), a skirt of mist
+ *  (uv.y 4..5 from the foot up) and the crown of spray where it strikes (uv.y 6..7), in the same geometry, so
+ *  the foot costs no draw. */
 function fallGeometry(r: number, hh: number, ring: boolean): THREE.BufferGeometry {
   const col = new THREE.CylinderGeometry(r * 0.8, r, hh, 14, 1, true).toNonIndexed();
   const pos: number[] = Array.from(col.getAttribute('position').array as Float32Array), uv: number[] = Array.from(col.getAttribute('uv').array as Float32Array);
@@ -146,6 +156,7 @@ function fallGeometry(r: number, hh: number, ring: boolean): THREE.BufferGeometr
   };
   if (ring) strip(r * 0.7, y0 + 0.22, r * 2.45, y0 + 0.22, 2.0, 2.999);
   strip(r * 0.95, y0 + 0.1, r * 2.9, y0 + r * 4.2, 4.0, 4.999);
+  strip(r * 1.02, y0 + 0.05, r * 1.75, y0 + r * 2.6, 6.0, 6.999);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

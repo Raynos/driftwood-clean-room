@@ -176,7 +176,15 @@ export const DEEP_CAUSTIC = lk(/* glsl */ `
     float cVar = texture2D(uNoiseTex, vWPos.xz * 0.0075 + vec2(uTime * 0.0015, 0.0)).g;
     float cSh = clamp((tShadow - (1.0 - uShadowK)) / max(uShadowK, 0.01), 0.0, 1.0);
     // strong in broad patches (twenty metres and more) and nearly gone between them; quieter under the lens
-    float cK = (cA * 0.3 + cB * 0.26 + cKnot * 0.42 + (cn.x + cn.y) * 0.16) * (0.1 + 1.35 * smoothstep(0.34, 0.66, cVar)) * mix(0.5, 1.0, smoothstep(10.0, 45.0, length(vWPos - cameraPosition)));
+    // (gap list r2: "broad cells, not a fine uniform net".) The light is carried by a broad net, cells three
+    // to five metres across with soft thick lines, the shape of the folds overhead; the fine net is a faint
+    // sparkle that shows inside the broad one's lines and hardly between them
+    vec2 cb = lightNet((vWPos.xz + vWPos.y * vec2(0.31, 0.17)) / 12.5 + 0.37, uTime * 0.3);
+    float cBa = smoothstep(0.08, 0.5, cb.x), cBb = smoothstep(0.1, 0.56, cb.y);
+    // and round each line lies a wide soft pool of it, so the floor is light in broad diamonds, not lined
+    float cBroad = cBa * 0.46 + cBb * 0.38 + cBa * cBb * 0.5 + smoothstep(0.5, 0.92, cb.x) * 0.36 + smoothstep(0.0, 0.5, cb.x) * 0.36 + smoothstep(0.0, 0.55, cb.y) * 0.3;
+    float cFine = cA * 0.3 + cB * 0.26 + cKnot * 0.42 + (cn.x + cn.y) * 0.16;
+    float cK = (cBroad * 1.05 + cFine * (0.14 + 0.3 * min(cBroad, 1.0))) * (0.1 + 1.35 * smoothstep(0.34, 0.66, cVar)) * mix(0.5, 1.0, smoothstep(10.0, 45.0, length(vWPos - cameraPosition)));
     // a square flooded by its lamps (Lanternroot) has no net; a lamp or two (the Throne's dais) only thin it
     ${NET_PLACE}
     cK *= cPl * cUp * cSh * (1.0 - 0.9 * smoothstep(0.55, 1.05, lampFlood)) * uCaustics * (1.0 - uNight * 0.6);
