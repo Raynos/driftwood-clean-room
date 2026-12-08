@@ -425,6 +425,10 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | flank, groove                | `daub_pale`, flowers .3      |
 | 11.9 | board and blind scores in    | 5.0 to 5.4 and 5.3; desk     |
 |      | `docs/look/kit/r3/`          | 1.40M to 1.43M; phone 5970   |
+| 5.9  | `capHut()` yaw: the front    | toward (-55, 131); lip .02 R |
+|      | left and right cottages turn | thick, an 11th wave .025 R;  |
+|      | a door to the lens; thin lip | flowers 1.3x, tubs .85 m     |
+| 11.9 | `lanternroot-doors.jpg`      | 5.1 to 5.4, 5.2 to 5.5       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

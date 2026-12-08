@@ -34,8 +34,8 @@ GILL_Z = CAP_Z - 0.7 * R   # where the gills meet the wall (cap() `roll`'s last 
 # so the gills hanging from the rim show from above
 # (gap list r3: the caps droop. A fuller dome with a round shoulder, and a rim in four big lobes that hang)
 RIM = 1.58
-DOME = [(RIM, 0.00), (1.585, 0.075), (1.53, 0.2), (1.38, 0.35), (1.14, 0.49), (0.83, 0.6), (0.48, 0.67), (0.19, 0.7), (0.0, 0.705)]
-DOME_LOD = [(RIM, 0.00), (1.575, 0.1), (1.38, 0.35), (0.98, 0.55), (0.48, 0.67), (0.0, 0.705)]
+DOME = [(RIM, 0.00), (1.565, 0.035), (1.5, 0.14), (1.36, 0.31), (1.14, 0.47), (0.83, 0.6), (0.48, 0.67), (0.19, 0.7), (0.0, 0.705)]
+DOME_LOD = [(RIM, 0.00), (1.55, 0.07), (1.36, 0.31), (0.98, 0.55), (0.48, 0.67), (0.0, 0.705)]
 
 
 def wave(a):
@@ -47,7 +47,7 @@ def droop(a):
     """and how far the rim hangs at angle a (metres, down)"""
     # (gap list r3: the brim rises and dips. A lobe that swells also hangs; the four lobes hang between the doors
     # and the sides, and over each door and each side the brim lifts and shows the gills under it. Negative: up)
-    return 0.13 * R * math.sin(4 * a - PI / 2) + 0.04 * R * math.sin(3 * a + 1.1) + 0.015 * R * math.sin(7 * a + 2.9)
+    return 0.13 * R * math.sin(4 * a - PI / 2) + 0.04 * R * math.sin(3 * a + 1.1) + 0.015 * R * math.sin(7 * a + 2.9) + 0.025 * R * math.sin(11 * a + 0.6)
 
 
 def cap_at(a, rho, z):
@@ -117,7 +117,7 @@ def cap(P):
     bm = bmesh.new()
     rings = []
     # the lip rolls under the rim before the dome starts
-    rows = [(RIM - 0.025, -0.035)] + prof
+    rows = [(RIM - 0.015, -0.02)] + prof   # (a thin lip: gap list r3, the rims read thick and blunt)
     for (rho, z) in rows:
         if rho <= 1e-4:
             rings.append([bm.verts.new(cap_at(0, 0, z))])
@@ -183,8 +183,8 @@ def cap(P):
     # (a belly: steep under the rim, turning in toward the wall, so from the golden lens (about 35 degrees down)
     # it faces the lens as a broad pale band under the cap's colour; it meets the wall just over the door's arch,
     # so the wall, the doors and the windows stay in sight under it. A skirt that hung sheer from the rim hid them)
-    roll = ([(RIM - 0.025, -0.035, 0.0), (RIM - 0.06, -0.22, 1.0), (1.32, -0.47, 0.9), (1.08, -0.64, 0.5), (0.95, -0.7, 0.1)] if P.lod else
-            [(RIM - 0.025, -0.035, 0.0), (RIM - 0.03, -0.11, 0.7), (RIM - 0.07, -0.2, 1.0), (1.43, -0.3, 1.0), (1.31, -0.42, 0.9), (1.18, -0.53, 0.8), (1.06, -0.62, 0.5), (0.95, -0.7, 0.1)])
+    roll = ([(RIM - 0.015, -0.02, 0.0), (RIM - 0.06, -0.22, 1.0), (1.32, -0.47, 0.9), (1.08, -0.64, 0.5), (0.95, -0.7, 0.1)] if P.lod else
+            [(RIM - 0.015, -0.02, 0.0), (RIM - 0.03, -0.11, 0.7), (RIM - 0.07, -0.2, 1.0), (1.43, -0.3, 1.0), (1.31, -0.42, 0.9), (1.18, -0.53, 0.8), (1.06, -0.62, 0.5), (0.95, -0.7, 0.1)])
     cols = G * sub
     lit = len(roll)   # rows of faces the light reaches: all of them
     for part in range(4):                   # the pleats' crowns, their flanks, the grooves, the dark under the cap
@@ -235,9 +235,9 @@ def flower_box(P, x, y, z, w):
     n = 3 if P.lod else 5
     for i in range(n):
         fx = x - (w - 0.14) / 2 + (w - 0.14) * (i + 0.5) / n
-        P.ico(0.15 + 0.03 * P.rng.random(), at=(fx, y - 0.02 * P.rng.random(), z + 0.2), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.2, 1, 0.8))
+        P.ico(0.19 + 0.03 * P.rng.random(), at=(fx, y - 0.04 * P.rng.random(), z + 0.24), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.2, 1, 0.8))
         if i % 2 == 0 or not P.lod:
-            P.ico(0.13, at=(fx + 0.04, y - 0.1, z + 0.33 + 0.05 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a'][i % 4], glow=0.3)
+            P.ico(0.17, at=(fx + 0.04, y - 0.12, z + 0.4 + 0.06 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a'][i % 4], glow=0.3)
 
 
 def plank_door(P, deg, z0, w=1.2, h=1.55, lanterns=(1,)):
@@ -298,9 +298,9 @@ def planter(P, deg, w=0.7, tall=True):
     for i in range(n):
         fx = -(w - 0.2) / 2 + (w - 0.2) * (i + 0.5) / n
         fy = 0.1 * (1 if i % 2 else -1)
-        P.ico(0.15 + 0.04 * P.rng.random(), at=(fx, fy, 0.52), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.15, 1, 0.85))
+        P.ico(0.2 + 0.05 * P.rng.random(), at=(fx, fy, 0.56), sub=0 if P.lod else 1, mat='leaf' if i % 2 else 'leaf_dark', scale=(1.15, 1, 0.85))
         if i % 2 == 0 or not P.lod:
-            P.ico(0.12, at=(fx + 0.04, fy - 0.06, 0.68 + 0.05 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a', 'flower_c', 'shell_w'][i % 6], glow=0.3)
+            P.ico(0.16, at=(fx + 0.04, fy - 0.08, 0.76 + 0.06 * P.rng.random()), sub=0, mat=['flower_lilac', 'shell_w', 'flower_lilac', 'flower_a', 'flower_c', 'shell_w'][i % 6], glow=0.3)
     if tall:
         for i in range(1 if P.lod else 3):
             fx = (i - 1) * 0.2
@@ -382,7 +382,7 @@ def cap_cottage(P):
         P.post(V(math.cos(a) * (wall_r(0.94) + 0.02), math.sin(a) * (wall_r(0.94) + 0.02), 0.94), V(math.cos(a) * (wall_r(GILL_Z) + 0.02), math.sin(a) * (wall_r(GILL_Z) + 0.02), GILL_Z), 0.1, mat='timber_dark', n=5 if P.lod else 7, bevel=0, wobble=0.02)
     plank_door(P, -90, 0.3, w=1.2, h=1.6, lanterns=(1,))
     for deg, tall in ((-90 - 36, True), (-90 + 37, False), (90 + 36, True)) + (() if P.lod else ((-90 + 58, True), (-90 - 60, False))):
-        planter(P, deg, w=0.7 if abs(deg + 90) < 50 else 0.55, tall=tall)
+        planter(P, deg, w=0.85 if abs(deg + 90) < 50 else 0.65, tall=tall)
     plank_door(P, 90, 0.3, w=1.1, h=1.6, lanterns=(-1,))
     cap(P)
     chimney(P, -0.5 * R, 0.2 * R)
