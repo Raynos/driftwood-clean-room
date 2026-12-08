@@ -67,7 +67,8 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   // a mirrored cloud's painted normals turn with it
   const flip = new Float32Array(n * 4);
-  spots.forEach((s, i) => flip.fill(s.flip ? -1 : 1, i * 4, i * 4 + 4));
+  // (and a storm's own cloud is marked by a doubled sign)
+  spots.forEach((s, i) => flip.fill((s.flip ? -1 : 1) * (s.storm ? 2 : 1), i * 4, i * 4 + 4));
   g.setAttribute('aFlip', new THREE.BufferAttribute(flip, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), DOME * 2);
@@ -77,8 +78,8 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
     depthWrite: false,
     vertexShader: /* glsl */ `
       attribute vec4 aQuad; attribute float aFlip;
-      uniform vec3 uSunDir; uniform float uTime;
-      varying vec2 vUv; varying vec3 vSun; varying vec2 vP; varying vec3 vDir;
+      uniform vec3 uSunDir; uniform float uTime, uFogDensity;
+      varying vec2 vUv; varying vec3 vSun; varying vec4 vP; varying vec3 vDir;
       void main() {
         vUv = uv;
         // the near ranks drift a little faster than the far ones, so the ranks slide past each other
@@ -95,13 +96,15 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         vec3 d = normalize(c + r * aQuad.x + up * aQuad.y);
         vDir = d;
         // the light in the cloud's own frame: right, up, toward the eye
-        vSun = vec3(dot(uSunDir, r) * aFlip, dot(uSunDir, up), -dot(uSunDir, c));
-        vP = aQuad.zw;
+        vSun = vec3(dot(uSunDir, r) * sign(aFlip), dot(uSunDir, up), -dot(uSunDir, c));
+        // a storm thickens the air: its shelf of cloud comes in with it, and is not drawn at all in fair weather
+        float stormOnly = step(1.5, abs(aFlip)), storm = smoothstep(0.00158, 0.00186, uFogDensity);
+        vP = vec4(aQuad.zw, mix(1.0, storm, stormOnly), stormOnly);
         // on the dome: it follows the lens, so it never draws near
-        gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * ${DOME.toFixed(1)}, 1.0);
+        gl_Position = stormOnly * (1.0 - storm) > 0.98 ? vec4(0.0, 0.0, -2.0, 1.0) : projectionMatrix * viewMatrix * vec4(cameraPosition + d * ${DOME.toFixed(1)}, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vSun; varying vec2 vP; varying vec3 vDir;
+      varying vec2 vUv; varying vec3 vSun; varying vec4 vP; varying vec3 vDir;
       uniform sampler2D uCumulus;
       uniform vec3 uSunDir, uFogColor, uFogSun, uSunColor, uCloudLit, uCloudShade;
       uniform float uFogDensity, uSkyNight;
@@ -111,7 +114,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         float vH = vP.x, far = vP.y;
         // the outline: crisp to a pixel at any size on the crown, a little soft along the base
         float w = max(fwidth(t.b) * 0.8, 0.004), soft = 1.0 - smoothstep(0.02, 0.2, vH);
-        float a = smoothstep(0.5 - w * (1.0 + 5.0 * soft), 0.5 + w, t.b);
+        float a = smoothstep(0.5 - w * (1.0 + 5.0 * soft), 0.5 + w, t.b) * vP.z;
         if (a < 0.004) discard;
         vec3 N = vec3(t.rg * 2.0 - 1.0, 0.0);
         N.z = sqrt(max(1.0 - dot(N.xy, N.xy), 0.0));
@@ -123,7 +126,8 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
         // by night the moon lights only what faces it squarely: the heaps stay dark shapes with pale crowns
         // (and a sun behind the heap lights less of it: the body stays the middle value, the crown catches)
         float backK = pow(max(-vSun.z, 0.0), 2.0);
-        float tMid = 0.2 + 0.2 * uSkyNight, tTop = 0.46 + 0.4 * uSkyNight + 0.16 * backK;
+        // (and a storm's shelf is seen from under: dark bellies, the scallops a middle value)
+        float tMid = 0.2 + 0.2 * uSkyNight + 0.12 * vP.w, tTop = 0.46 + 0.4 * uSkyNight + 0.16 * backK + 0.5 * vP.w;
         float mid = smoothstep(tMid - e, tMid + e, l), top = smoothstep(tTop - e, tTop + e, l);
         // a wash inside each value (docs/LOOK.md: a gentle gradient inside each colour): shade lifts toward the crown
         // as light comes through the heap, and the lit value cools a little toward the foot
@@ -197,8 +201,8 @@ export function buildStreaks(uniforms: CloudUniforms): THREE.Mesh {
     }
   }
   // and a few great streaks that sweep a sixth of the sky, broad in the middle and drawn out fine
-  for (let i = 0; i < 12; i++) {
-    const az = (i / 12) * Math.PI * 2 + r() * 0.4, el = 0.22 + r() * 0.7, len = 0.4 + r() * 0.35, dir = r() < 0.5 ? -1 : 1;
+  for (let i = 0; i < 16; i++) {
+    const az = (i / 16) * Math.PI * 2 + r() * 0.4, el = 0.22 + r() * 0.7, len = 0.4 + r() * 0.35, dir = r() < 0.5 ? -1 : 1;
     const bend = (r() - 0.5) * 0.8, wide = 0.011 + r() * 0.011;
     ribbon(az, el, len, wide, bend, r() < 0.5 ? (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.4) : 0, dir);
     ribbon(az + dir * len * 0.2 / Math.cos(el), el + wide * 1.4, len * 0.6, 0.003 + r() * 0.003, bend, 0, dir);
@@ -234,7 +238,7 @@ export function buildStreaks(uniforms: CloudUniforms): THREE.Mesh {
         a *= smoothstep(0.0, 0.1, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
         a *= smoothstep(0.04, 0.2, vEl) * (0.85 - 0.5 * uSkyNight);
         // fair-weather wisps: a storm's thick air hides them
-        a *= 1.0 - 0.85 * smoothstep(0.0017, 0.0026, uFogDensity);
+        a *= 1.0 - 0.9 * smoothstep(0.00158, 0.00186, uFogDensity);
         gl_FragColor = vec4(mix(uHorizon, uCloudLit, 0.8), a);
       }`,
   });

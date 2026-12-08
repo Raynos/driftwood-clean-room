@@ -17,6 +17,8 @@ export interface CloudSpot {
   flip: boolean;
   /** 0 overhead and near, 1 at the horizon and far: far clouds are hazier and drift slower */
   far: number;
+  /** drawn only in a storm */
+  storm?: boolean;
 }
 
 /**
@@ -55,16 +57,22 @@ export function cloudField(cells: CloudCell[]): CloudSpot[] {
       }
     }
   };
-  rank(10, 1.4, 4, 3.4, 6.5, 0.8, ['heap', 'puff', 'bank', 'tower']);
-  // a few great heaps stand up from behind the horizon's banks
-  rank(5, 0.8, 3, 11, 17, 0.7, ['heap', 'heap', 'tower']);
-  rank(9, 4, 8, 6, 12, 0.55, ['heap', 'heap', 'tower', 'puff']);
-  rank(9, 9, 19, 8, 15, 0.3, ['heap', 'heap', 'heap', 'puff']);
-  rank(7, 22, 40, 10, 16, 0.1, ['heap']);
-  // cloudlets drifting between the ranks
-  for (let i = 0; i < 26; i++) {
-    const el = 3 + r() * 30;
+  // most of the cumulus is banked low: overlapping heaps on the ranks nearest the horizon, great heaps standing
+  // up from behind them, and only a few heaps high up, so the upper sky is open for the wisps
+  rank(12, 1.4, 4, 3.4, 6.5, 0.8, ['heap', 'puff', 'bank', 'tower']);
+  rank(6, 0.8, 3, 11, 17, 0.7, ['heap', 'heap', 'tower']);
+  rank(10, 4, 8, 6, 12, 0.55, ['heap', 'heap', 'tower', 'puff']);
+  rank(4, 9, 19, 7, 11, 0.3, ['heap', 'heap', 'puff']);
+  rank(3, 24, 40, 9, 14, 0.1, ['heap']);
+  // cloudlets drifting between the ranks, most of them low
+  for (let i = 0; i < 18; i++) {
+    const el = 3 + r() * r() * 30;
     out.push({ cell: of('puff'), az: r() * 360 * DEG, el: el * DEG, h: (0.9 + r() * 1.4 + el * 0.04) * DEG, flip: r() < 0.5, far: 1 - el / 40 });
+  }
+  // a storm's shelf: great dark heaps packed in a ring overhead, shown only while a storm stands over the lens
+  for (let i = 0; i < 12; i++) {
+    const el = 22 + r() * 26;
+    out.push({ cell: of('heap', 'bank'), az: ((i + r() * 0.7) / 12) * 360 * DEG, el: el * DEG, h: (17 + r() * 8) * DEG, flip: r() < 0.5, far: 0.04, storm: true });
   }
   return out.sort((a, b) => b.far - a.far);
 }
