@@ -1,0 +1,144 @@
+// The map's rules: the fog of discovery, the view (pan, pinch, wheel), what a place's label says
+// (a name and its level band in con colours, or a rumour), and the legend. Pure: panels.ts draws.
+
+export type Realm = 'surface' | 'sea' | 'deep';
+/** the charted cube: -HALF..HALF metres on x and z */
+export const HALF = 250;
+
+// ---------------------------------------------------------------- the fog of discovery
+export const FOG_KEY = 'driftwood-fog-v1';
+/** cells across the charted cube (about 7.8 m each) */
+export const FOG_N = 64;
+/** how far round the hero the fog lifts as they go (m) */
+export const SIGHT = 42;
+
+/** Where the hero has been, per layer: the sea and the surface share one sheet, the Dry Deep has its own. */
+export class Fog {
+  readonly up = new Uint8Array(FOG_N * FOG_N);
+  readonly deep = new Uint8Array(FOG_N * FOG_N);
+  /** bumped on every change (the map redraws its fog picture when it moves) */
+  rev = 0;
+  sheet(realm: Realm): Uint8Array { return realm === 'deep' ? this.deep : this.up; }
+  /** Lift the fog in a circle. True if any cell opened. */
+  reveal(realm: Realm, x: number, z: number, r: number): boolean {
+    const s = this.sheet(realm), c = (2 * HALF) / FOG_N;
+    const i0 = Math.max(0, Math.floor((x - r + HALF) / c)), i1 = Math.min(FOG_N - 1, Math.floor((x + r + HALF) / c));
+    const j0 = Math.max(0, Math.floor((z - r + HALF) / c)), j1 = Math.min(FOG_N - 1, Math.floor((z + r + HALF) / c));
+    let opened = false;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cx = -HALF + (i + 0.5) * c, cz = -HALF + (j + 0.5) * c;
+      if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && !s[j * FOG_N + i]) { s[j * FOG_N + i] = 1; opened = true; }
+    }
+    if (opened) this.rev++;
+    return opened;
+  }
+  /** Is the point charted? */
+  open(realm: Realm, x: number, z: number): boolean {
+    const c = (2 * HALF) / FOG_N, i = Math.floor((x + HALF) / c), j = Math.floor((z + HALF) / c);
+    if (i < 0 || j < 0 || i >= FOG_N || j >= FOG_N) return false;
+    return this.sheet(realm)[j * FOG_N + i] === 1;
+  }
+  /** share of the sheet charted, 0..1 */
+  charted(realm: Realm): number { const s = this.sheet(realm); let n = 0; for (const v of s) n += v; return n / s.length; }
+  save(): string { return JSON.stringify({ v: 1, up: pack(this.up), deep: pack(this.deep) }); }
+  load(raw: string | null): void {
+    if (!raw) return;
+    try {
+      const o = JSON.parse(raw) as { v?: number; up?: string; deep?: string };
+      if (o.v !== 1) return;
+      if (o.up) unpack(o.up, this.up);
+      if (o.deep) unpack(o.deep, this.deep);
+      this.rev++;
+    } catch { /* a broken record charts nothing */ }
+  }
+}
+/** a sheet as hex, 4 cells a digit */
+function pack(s: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < s.length; i += 4) out += ((s[i] | (s[i + 1] << 1) | (s[i + 2] << 2) | (s[i + 3] << 3)) & 15).toString(16);
+  return out;
+}
+function unpack(hex: string, s: Uint8Array): void {
+  for (let k = 0; k < hex.length && k * 4 < s.length; k++) {
+    const v = parseInt(hex[k], 16) || 0;
+    for (let b = 0; b < 4; b++) s[k * 4 + b] = (v >> b) & 1;
+  }
+}
+
+// ---------------------------------------------------------------- the view
+export interface View { cx: number; cz: number; zoom: number }
+export const ZOOM_MIN = 1, ZOOM_MAX = 6;
+/** px per metre at zoom 1: the whole cube fits the short side */
+export const fitScale = (w: number, h: number): number => Math.min(w, h) / (2 * HALF);
+/** Keep the zoom in range and the cube on screen (no panning off into empty sea). */
+export function clampView(v: View, w: number, h: number): View {
+  const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)), k = fitScale(w, h) * zoom;
+  const lim = (half: number) => Math.max(0, HALF - half / k);
+  const lx = lim(w / 2), lz = lim(h / 2);
+  return { zoom, cx: Math.max(-lx, Math.min(lx, v.cx)), cz: Math.max(-lz, Math.min(lz, v.cz)) };
+}
+export function toScreen(v: View, w: number, h: number, x: number, z: number): [number, number] {
+  const k = fitScale(w, h) * v.zoom;
+  return [w / 2 + (x - v.cx) * k, h / 2 + (z - v.cz) * k];
+}
+export function toWorld(v: View, w: number, h: number, sx: number, sy: number): [number, number] {
+  const k = fitScale(w, h) * v.zoom;
+  return [v.cx + (sx - w / 2) / k, v.cz + (sy - h / 2) / k];
+}
+/** Pan by a screen drag. */
+export function pan(v: View, w: number, h: number, dx: number, dy: number): View {
+  const k = fitScale(w, h) * v.zoom;
+  return clampView({ ...v, cx: v.cx - dx / k, cz: v.cz - dy / k }, w, h);
+}
+/** Zoom by a factor about a screen point, which stays under the finger (or the mouse). */
+export function zoomAt(v: View, w: number, h: number, f: number, sx: number, sy: number): View {
+  const [wx, wz] = toWorld(v, w, h, sx, sy);
+  const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom * f)), k = fitScale(w, h) * zoom;
+  return clampView({ zoom, cx: wx - (sx - w / 2) / k, cz: wz - (sy - h / 2) / k }, w, h);
+}
+
+// ---------------------------------------------------------------- what a place says
+export interface PlaceFacts { name: string; band: readonly [number, number] | null; safe?: boolean; discovered: boolean }
+export interface Label { name: string; sub: string; rumour: boolean; con: string | null }
+/**
+ * A discovered place shows its name and level band; a safe one says so. One not yet found is a
+ * rumour: its name, in quotes, with a question, and no band (you hear of places before you see them).
+ */
+export function placeLabel(p: PlaceFacts, level: number, con: (foe: number, hero: number) => string): Label {
+  if (!p.discovered) return { name: `“${p.name}”?`, sub: 'rumoured', rumour: true, con: null };
+  if (p.safe) return { name: p.name, sub: 'safe haven', rumour: false, con: null };
+  if (!p.band) return { name: p.name, sub: '', rumour: false, con: null };
+  const [a, b] = p.band;
+  return { name: p.name, sub: a === b ? `Lv ${a}` : `Lv ${a}–${b}`, rumour: false, con: con(Math.round((a + b) / 2), level) };
+}
+
+// ---------------------------------------------------------------- the legend
+export interface LegendRow { mark: 'you' | 'track' | 'quest' | 'give' | 'turnin' | 'shop' | 'boat' | 'safe' | 'band' | 'rumour' | 'fog'; text: string }
+export function legendFor(realm: Realm): LegendRow[] {
+  const rows: LegendRow[] = [
+    { mark: 'you', text: 'You' },
+    { mark: 'track', text: 'Tracked quest' },
+    { mark: 'quest', text: 'Other quests' },
+    { mark: 'give', text: 'Someone with a quest' },
+    { mark: 'turnin', text: 'A quest to hand in' },
+    { mark: 'shop', text: 'Trader' },
+  ];
+  if (realm !== 'deep') rows.push({ mark: 'boat', text: 'Your boat' });
+  rows.push({ mark: 'safe', text: 'Safe haven' }, { mark: 'band', text: 'Foes’ levels, by colour' }, { mark: 'rumour', text: 'A place you have heard of' }, { mark: 'fog', text: 'Not yet explored' });
+  return rows;
+}
+
+/** Which realm a world point belongs to (the Dry Deep lies under the ceiling at `ceil`). */
+export function realmAt(y: number, ceil: number, layer?: string): Realm {
+  if (y < ceil - 2) return 'deep';
+  return layer === 'sea' ? 'sea' : 'surface';
+}
+
+/**
+ * Has the hero heard of a place they have not found? Towns and havens everyone talks of; wild
+ * places only once the hero is near strong enough for them (the rest stay blank sea until then).
+ */
+export function heard(p: { band: readonly [number, number] | null; safe?: boolean }, level: number): boolean {
+  if (!p.band || p.safe) return true;
+  return p.band[0] <= level + 3;
+}

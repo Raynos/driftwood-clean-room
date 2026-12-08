@@ -13,6 +13,13 @@ import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
 import { escTop, type EscTop } from './frames';
+import { livePortrait } from './portrait';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, heard, legendFor, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { CON_HEX, conColor } from '../data/balance';
+import { compareRows, inSlot, slotFor, verdict, withItem, type Gear } from './compare';
+import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
+import type { Fx } from '../sim/progress/tables';
+import type { PlayerSheet } from '../sim/api';
 import { fittingDelta } from '../sim/progress/economy';
 import { BOAT_TUNING } from '../game/boat';
 
@@ -27,7 +34,6 @@ export class Panels {
   private selItem: ItemId | null = null;
   private selQuest: string | null = null;
   private shopId = '';
-  private mapLower = false;
   private sig = '';
   private note: HTMLElement | null = null;
   settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3, lefty: 0 };
@@ -122,6 +128,7 @@ export class Panels {
     if (!cine && I.pressedUi('menu')) this.esc();
     this.escAt = null;
     if (this.kind === 'map') this.drawMap();
+    this.keepFog(this.g.paused ? 0.016 : 1 / 60);
     if (this.kind === 'shop' || this.kind === 'bag') { const s = String(this.g.progress.sheet.dollars) + this.g.progress.inventory().length; if (s !== this.sig && this.sig) this.render(); this.sig = s; }
   }
 
@@ -175,47 +182,115 @@ export class Panels {
       h('card muted', t.length ? t.map(esc).join(' · ') : 'Beat something new to earn your first title.', sc);
       return;
     }
-    const left = h('', '', body); left.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;min-width:0';
+    body.classList.add('bagb');
     const inv = P.inventory();
     if (!this.selItem || !P.has(this.selItem)) this.selItem = P.melee;
-    // equipment row
-    const eq = h('eq card', '', left);
-    const slot = (label: string, id: ItemId | null, onPick: () => void) => { const s = h('slot', '', eq); this.tile(id, 1, id !== null && id === this.selItem, false, s, onPick); h('', label, s); };
-    slot('Melee', P.melee, () => { this.selItem = P.melee; this.render(); });
-    slot('Ranged', P.ranged, () => { if (P.ranged) { this.selItem = P.ranged; this.render(); } });
-    slot('Charm', P.charms[0], () => { if (P.charms[0]) { this.selItem = P.charms[0]; this.render(); } });
-    slot('Charm', P.charms[1], () => { if (P.charms[1]) { this.selItem = P.charms[1]; this.render(); } });
-    h('sub', 'Everything you carry', left);
-    const sc = h('scroll', '', left); sc.dataset.scroll = '';
+    // the hero as they stand, with the four slots round them (src/ui/portrait.ts)
+    const doll = h('doll card', '', body);
+    const cv = h('pv', '', doll, 'canvas') as HTMLCanvasElement;
+    livePortrait(g, cv);
+    const slot = (cls: string, label: string, id: ItemId | null) => {
+      const s = h('dsl ' + cls, '', doll);
+      this.tile(id, 1, id !== null && id === this.selItem, false, s, id ? () => { this.selItem = id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); } : null);
+      h('dl', label, s);
+    };
+    slot('s1', 'Melee', P.melee); slot('s2', 'Ranged', P.ranged); slot('s3', 'Charm', P.charms[0]); slot('s4', 'Charm', P.charms[1]);
+    h('dst sh', `<span>Lv <b>${S.level}</b></span><span>${icon('ui-heart')}<b>${S.maxHp}</b></span><span>${icon('slash')}<b>${Math.round(S.attack * P.weaponPower(P.melee))}</b></span><span>${icon('ui-target')}<b>${Math.round(S.armor * 100)}%</b></span>`, doll);
+    h('dhint', 'Drag to turn', doll);
+    // everything carried
+    const mid = h('bagc', '', body);
+    h('sub', `Everything you carry · ${this.touchy() ? 'tap a chosen thing again' : 'right-click'} to wear it`, mid);
+    const sc = h('scroll', '', mid); sc.dataset.scroll = '';
     const grid = h('grid', '', sc);
     const order = ['weapon', 'charm', 'consumable', 'key', 'boat', 'material'];
     inv.sort((a, b) => order.indexOf(itemById(a.id)?.kind ?? '') - order.indexOf(itemById(b.id)?.kind ?? ''));
     for (const it of inv) {
       const equipped = it.id === P.melee || it.id === P.ranged || P.charms.includes(it.id);
-      this.tile(it.id, it.count, it.id === this.selItem, equipped, grid, () => { this.selItem = it.id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); });
+      const t = this.tile(it.id, it.count, it.id === this.selItem, equipped, grid, () => {
+        // a second tap on the chosen thing puts it on: equip in one tap from the comparison
+        if (this.selItem === it.id && !equipped && this.quickEquip(it.id)) { this.render(); return; }
+        this.selItem = it.id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
+      });
+      t.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.quickEquip(it.id)) { this.selItem = it.id; this.render(); } });
     }
-    // detail
-    const id = this.selItem, def = itemById(id)!;
-    const det = h('det card', '', body);
-    this.tile(id, 1, false, false, det, null);
-    const tx = h('', `<div class="nm">${esc(def.name)}${id === 'driftSword' && P.swordTier > 0 ? ` <span class="muted">· form ${P.swordTier + 1}</span>` : ''}</div><div class="muted">${esc(def.desc)}</div><div class="fx">${esc(P.effectText(id))}</div>`, det); tx.style.flex = '1';
-    const acts = h('acts', '', tx);
-    const btn = (label: string, fn: () => void, alt = false) => { const b = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(b, () => { fn(); this.render(); }); };
-    if (def.kind === 'weapon') {
-      const melee = P.ownedWeapons('melee').includes(id as never);
-      if (id !== P.melee && id !== P.ranged) btn('Equip', () => P.equip(melee ? 'melee' : 'ranged', id));
-      else h('muted', 'Equipped', acts);
-    } else if (def.kind === 'charm') {
-      const at = P.charms.indexOf(id);
-      if (at >= 0) btn('Take off', () => P.equip(at === 0 ? 'charm1' : 'charm2', null), true);
-      else btn('Wear', () => P.equip(P.charms[0] === null ? 'charm1' : P.charms[1] === null ? 'charm2' : 'charm1', id));
-    } else if (def.kind === 'consumable') btn('Use', () => { P.consume(id); });
-    // sell from the bag (lane F, M3): anything a trader wants that isn't being worn
-    const sp = P.sellPrice(id);
-    if (sp > 0 && !P.charms.includes(id) && P.count(id) > 0) {
-      btn(`Sell +${sp}`, () => { P.sell(id, 1); }, true);
-      if (P.count(id) > 1) btn(`Sell all +${sp * P.count(id)}`, () => { P.sell(id, P.count(id)); }, true);
+    this.renderCompare(h('cmp card', '', body), this.selItem);
+  }
+
+  private touchy(): boolean { return this.g.ui.classList.contains('touch'); }
+
+  /** Put a weapon or charm on in one go (a free charm slot first). True if it was put on. */
+  private quickEquip(id: ItemId): boolean {
+    const P = this.g.progress as Progress, def = itemById(id);
+    if (!def) return false;
+    const slot = slotFor(def.kind, P.ownedWeapons('melee').includes(id as never), this.gear());
+    return slot !== null && P.equip(slot, id);
+  }
+  private gear(): Gear { const P = this.g.progress as Progress; return { melee: P.melee, ranged: P.ranged, charms: P.charms }; }
+
+  /** The sheet the hero would have wearing `gear` (src/sim/progress/sheet.ts, the game's own sums). */
+  private sheetWith(gear: Gear): PlayerSheet {
+    const P = this.g.progress as Progress, s = { ...P.sheet };
+    const fx = (P.buffs as readonly { fx?: Fx }[]).map((b) => b.fx).filter((f): f is Fx => !!f);
+    applySheet(s, sumFx(emptyTotals(), [...gear.charms] as (ItemId | null)[], fx));
+    return s;
+  }
+
+  /** The side-by-side: what is worn now against the chosen thing, the change stat by stat, and one tap to put it on. */
+  private renderCompare(det: HTMLElement, id: ItemId): void {
+    const P = this.g.progress as Progress, def = itemById(id)!, gear = this.gear();
+    const melee = P.ownedWeapons('melee').includes(id as never);
+    const slot = slotFor(def.kind, melee, gear), cur = slot ? (inSlot(slot, gear) as ItemId | null) : null;
+    const worn = cur === id || P.charms.includes(id);
+    const name = (x: ItemId) => esc(itemById(x)!.name) + (x === 'driftSword' && P.swordTier > 0 ? ` <small>form ${P.swordTier + 1}</small>` : '');
+    const acts = () => h('acts', '', det);
+    const btn = (parent: HTMLElement, label: string, fn: () => void, alt = false) => { const b = h('sbtn' + (alt ? ' alt' : ''), label, parent); onTap(b, () => { fn(); this.render(); }); };
+    const sellRow = (a: HTMLElement) => {
+      const sp = P.sellPrice(id);
+      if (sp > 0 && !P.charms.includes(id) && P.count(id) > 0) {
+        btn(a, `Sell +${sp}`, () => { P.sell(id, 1); }, true);
+        if (P.count(id) > 1) btn(a, `Sell all +${sp * P.count(id)}`, () => { P.sell(id, P.count(id)); }, true);
+      }
+    };
+    if (!slot || worn || !(def.kind === 'weapon' || def.kind === 'charm')) {
+      // one thing: worn gear, something to eat, a key item or a material
+      const top = h('one', '', det);
+      this.tile(id, 1, false, false, top, null);
+      h('', `<div class="nm">${name(id)}</div><div class="tag">${worn ? 'Worn' : def.kind === 'consumable' ? `${P.count(id)} in the bag` : def.kind === 'key' || def.kind === 'boat' ? 'Kept forever' : def.kind}</div>`, top);
+      h('muted', esc(def.desc), det);
+      const fx = P.effectText(id);
+      if (fx) h('fx', esc(fx), det);
+      if (worn && def.kind === 'weapon' && melee) { const sk = SKILLS[this.g.actions.skillId]; h('fx', `Skill: ${esc(sk.name)}, every ${sk.cd} s`, det); }
+      const a = acts();
+      if (def.kind === 'charm' && worn) { const at = P.charms.indexOf(id); btn(a, 'Take off', () => P.equip(at === 0 ? 'charm1' : 'charm2', null), true); }
+      else if (def.kind === 'consumable') btn(a, P.effectText(id) ? 'Use' : 'Eat', () => { P.consume(id); });
+      sellRow(a);
+      return;
     }
+    // two things side by side
+    const pa = def.kind === 'weapon' ? (cur ? P.weaponPower(cur as never) : 0) : P.weaponPower(P.melee);
+    const pb = def.kind === 'weapon' ? P.weaponPower(id as never) : P.weaponPower(P.melee);
+    const after = withItem(gear, slot, id);
+    const rows = compareRows(this.sheetWith(gear), pa, this.sheetWith(after), pb);
+    const v = verdict(rows);
+    const two = h('two', '', det);
+    const side = (x: ItemId | null, k: string) => { const c = h('side', '', two); this.tile(x, 1, false, false, c, null); h('', `<div class="k">${k}</div><div class="nm">${x ? name(x) : 'Nothing'}</div>${x && P.effectText(x) ? `<div class="fx">${esc(P.effectText(x))}</div>` : ''}`, c); };
+    side(cur, slot === 'melee' ? 'In hand' : slot === 'ranged' ? 'At the hip' : 'Worn');
+    h('arr', icon('ui-chevron'), two);
+    side(id, v === 'better' ? 'Upgrade' : v === 'worse' ? 'Downgrade' : v === 'mixed' ? 'A trade' : 'This');
+    two.dataset.v = v;
+    const tb = h('rows', '', det);
+    if (!rows.length) h('muted', def.kind === 'weapon' ? 'The same strength: it fights differently.' : 'No change to the numbers.', tb);
+    for (const r of rows) h(`crow ${r.sign > 0 ? 'up' : r.sign < 0 ? 'down' : ''}`, `<span>${r.name}</span><i>${r.from}</i><i>${icon('ui-chevron')}</i><b>${r.to}</b><em>${r.delta}</em>`, tb);
+    if (def.kind === 'weapon' && melee) {
+      const was = SKILLS[this.g.actions.skillId], next = SKILLS[id === 'driftSword' ? (P.swordTier >= 2 ? 'wave' : 'whirl') : id === 'anchor' ? 'drop' : 'storm'];
+      if (next && was && next !== was) h(`crow`, `<span>Skill</span><i>${esc(was.name)}</i><i>${icon('ui-chevron')}</i><b>${esc(next.name)}</b><em></em>`, tb);
+    }
+    h('muted', esc(def.desc), det);
+    const a = acts();
+    if (def.kind === 'charm' && P.charms[0] && P.charms[1]) {
+      for (const [k, s] of [[0, 'charm1'], [1, 'charm2']] as const) btn(a, `Swap for ${esc(itemById(P.charms[k]!)!.name)}`, () => P.equip(s, id));
+    } else btn(a, def.kind === 'charm' ? 'Wear' : 'Equip', () => P.equip(slot, id));
+    sellRow(a);
   }
 
   private renderJournal(): void {
@@ -313,72 +388,231 @@ export class Panels {
     }
   }
 
+  // ---- the map: realm tabs, the fog of discovery, pins, a legend, pan and pinch (src/ui/mapLogic.ts)
   private mapCanvas: HTMLCanvasElement | null = null;
-  private mapZoom = 1;
-  private mapZ = 1;
+  private mapInfo: HTMLElement | null = null;
+  private mapView: View = { cx: 0, cz: 0, zoom: 1 };
+  private mapPick: { x: number; z: number; title: string; sub: string; text: string } | null = null;
+  private fogPic: { realm: Realm; rev: number; c: HTMLCanvasElement } | null = null;
+  private seaPic: HTMLCanvasElement | null = null;
+  private realm(): Realm { return (['surface', 'sea', 'deep'] as const)[this.tab] ?? 'surface'; }
+
   private renderMap(): void {
-    const p = this.g.player.pos;
-    this.mapLower = p.y < CEIL - 2;
-    const draw = () => {
-      const { body } = this.frame('', [['The Isles', 'ui-map'], ['The Dry Deep', 'ui-dive']]);
-      const w = h('mapw', '<canvas></canvas><div class="mleg sh"></div>', body);
-      this.mapCanvas = w.querySelector('canvas');
-      onTap(w, () => { this.mapZoom = this.mapZoom > 1 ? 1 : 2.4; });
-    };
-    if (this.sig !== 'map') { this.tab = this.mapLower ? 1 : 0; this.sig = 'map'; }
-    draw();
+    const g = this.g, p = g.player.pos;
+    if (this.sig !== 'map') {
+      // open on the realm the hero is in, centred on them
+      const r = realmAt(p.y, CEIL, p.y < -3 ? 'sea' : undefined);
+      this.tab = r === 'deep' ? 2 : r === 'sea' ? 1 : 0; this.sig = 'map';
+      this.mapView = { cx: p.x, cz: p.z, zoom: 1.6 }; this.mapPick = null;
+    }
+    const { body } = this.frame('', [['Surface', 'ui-map'], ['Sea', 'ui-dive'], ['Dry Deep', 'ui-down']]);
+    body.classList.add('mapb');
+    const w = h('mapw', '<canvas></canvas>', body); w.dataset.scroll = '';
+    this.mapCanvas = w.querySelector('canvas');
+    const tools = h('mtools', '', w);
+    const tool = (ic: string, title: string, fn: () => void) => { const b = h('mt', icon(ic), tools); b.title = title; onTap(b, fn); };
+    const zoomBy = (f: number) => { const c = this.mapCanvas!; this.mapView = zoomAt(this.mapView, c.clientWidth, c.clientHeight, f, c.clientWidth / 2, c.clientHeight / 2); };
+    tool('ui-plus', 'Zoom in', () => zoomBy(1.5));
+    tool('ui-minus', 'Zoom out', () => zoomBy(1 / 1.5));
+    tool('ui-target', 'Find me', () => { const q = g.player.pos, c = this.mapCanvas!; this.mapView = clampView({ cx: q.x, cz: q.z, zoom: Math.max(1.6, this.mapView.zoom) }, c.clientWidth, c.clientHeight); });
+    this.mapInfo = h('minfo hide', '', w);
+    // the legend: beside the map on a desk and a landscape phone, under it upright
+    const lg = h('mlegend card', `<div class="sub">Legend</div>`, body);
+    for (const r of legendFor(this.realm())) h('lr', `<i class="lm ${r.mark}"></i><span>${esc(r.text)}</span>`, lg);
+    const fogN = Math.round(this.fog.charted(this.realm()) * 100);
+    h('lfoot muted', `${fogN}% of ${this.realm() === 'deep' ? 'the Dry Deep' : 'the isles'} explored · drag to pan, pinch or scroll to zoom, tap a place to read it`, lg);
+    this.mapInput(w);
     this.drawMap();
   }
+
+  /** One finger or the mouse pans; two fingers pinch; the wheel zooms about the pointer; a tap reads what is under it. */
+  private mapInput(w: HTMLElement): void {
+    const pts = new Map<number, { x: number; y: number }>();
+    let moved = 0, pinch = 0;
+    const local = (e: PointerEvent) => { const r = w.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    w.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('.mt')) return; w.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); moved = 0; pinch = 0; });
+    w.addEventListener('pointermove', (e) => {
+      const was = pts.get(e.pointerId);
+      if (!was) return;
+      const now = local(e), c = this.mapCanvas!, W = c.clientWidth, H = c.clientHeight;
+      if (pts.size >= 2) {
+        const [a, b] = [...pts.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y);
+        pts.set(e.pointerId, now);
+        const [a2, b2] = [...pts.values()], d1 = Math.hypot(a2.x - b2.x, a2.y - b2.y);
+        if (d0 > 4) this.mapView = zoomAt(this.mapView, W, H, d1 / d0, (a2.x + b2.x) / 2, (a2.y + b2.y) / 2);
+        pinch = 1; moved += 99;
+      } else {
+        this.mapView = pan(this.mapView, W, H, now.x - was.x, now.y - was.y);
+        moved += Math.abs(now.x - was.x) + Math.abs(now.y - was.y);
+        pts.set(e.pointerId, now);
+      }
+    });
+    const end = (e: PointerEvent) => {
+      const at = pts.get(e.pointerId);
+      pts.delete(e.pointerId);
+      if (at && moved < 10 && !pinch && pts.size === 0) this.mapTap(at.x, at.y);
+    };
+    w.addEventListener('pointerup', end); w.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
+    w.addEventListener('wheel', (e) => { e.preventDefault(); const c = this.mapCanvas!, r = w.getBoundingClientRect(); this.mapView = zoomAt(this.mapView, c.clientWidth, c.clientHeight, Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  }
+
+  /** What is under a tap: the nearest pin or place name within reach, read out in the info card. */
+  private mapTap(sx: number, sy: number): void {
+    const g = this.g, c = this.mapCanvas!, W = c.clientWidth, H = c.clientHeight, realm = this.realm(), v = this.mapView;
+    let best: typeof this.mapPick = null, bd = 30;
+    const near = (x: number, z: number, pick: NonNullable<typeof this.mapPick>) => { const [px, py] = toScreen(v, W, H, x, z), d = Math.hypot(px - sx, py - sy); if (d < bd) { bd = d; best = pick; } };
+    for (const pl of this.placesIn(realm)) {
+      const found = g.quests.discovered(pl.id), L = placeLabel({ ...pl, discovered: found }, g.progress.sheet.level, conColor);
+      if (!found && !heard(pl, g.progress.sheet.level)) continue;
+      near(pl.x, pl.z, { x: pl.x, z: pl.z, title: found ? pl.name : `“${pl.name}”`, sub: found ? L.sub || 'discovered' : 'a rumour: nobody you know has been', text: found ? pl.blurb : 'Sailors talk of it. Go and see.' });
+    }
+    for (const q of g.quests.quests()) {
+      const m = q.state === 'active' || q.state === 'ready' ? (q.id === g.quests.tracked()?.id ? questMarker(g, q) : q.marker) : null;
+      if (m && this.inRealm(m.y, realm)) near(m.x, m.z, { x: m.x, z: m.z, title: q.name, sub: q.id === g.quests.tracked()?.id ? 'tracked quest' : `quest · Lv ${q.level}`, text: q.step });
+    }
+    this.mapPick = best;
+    g.bus.emit('sfx', { name: 'ui_tap' });
+  }
+
+  private placesIn(realm: Realm): readonly (PlaceDef & { id: PlaceId })[] {
+    return PLACES.filter((p) => (realm === 'deep' ? p.layer === 'deep' : realm === 'sea' ? p.layer === 'sea' || p.layer === 'surface' : p.layer === 'surface'));
+  }
+  private inRealm(y: number, realm: Realm): boolean { return (y < CEIL - 2) === (realm === 'deep'); }
+
+  /** The sea chart: depth in blues from the same heights, the land a flat silhouette. */
+  private seaChart(): HTMLCanvasElement {
+    if (this.seaPic) return this.seaPic;
+    const T = this.g.world.terrain, n = T.n, A = T.upper, c = document.createElement('canvas');
+    c.width = c.height = n;
+    const x = c.getContext('2d')!, im = x.createImageData(n, n), d = im.data;
+    for (let k = 0; k < n * n; k++) {
+      const hh = A[k];
+      let r: number, gg: number, b: number;
+      if (hh > 0.2) { r = 196; gg = 184; b = 150; }
+      else { const t = Math.min(1, -hh / 40), s = Math.floor(-hh / 6) % 2 ? 0.94 : 1; r = (120 - 100 * t) * s; gg = (220 - 150 * t) * s; b = (230 - 80 * t) * s; }
+      d[k * 4] = r; d[k * 4 + 1] = gg; d[k * 4 + 2] = b; d[k * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return (this.seaPic = c);
+  }
+
+  /** The fog as a small picture: dark where nobody has been, soft at the edges (drawn smoothed over the map). */
+  private fogImage(realm: Realm): HTMLCanvasElement {
+    const sheetRealm: Realm = realm === 'deep' ? 'deep' : 'surface';
+    if (this.fogPic && this.fogPic.realm === sheetRealm && this.fogPic.rev === this.fog.rev) return this.fogPic.c;
+    const c = this.fogPic?.c ?? document.createElement('canvas');
+    c.width = c.height = FOG_N;
+    const x = c.getContext('2d')!, im = x.createImageData(FOG_N, FOG_N), s = this.fog.sheet(sheetRealm), deep = realm === 'deep';
+    for (let i = 0; i < s.length; i++) { im.data[i * 4] = deep ? 10 : 22; im.data[i * 4 + 1] = deep ? 8 : 30; im.data[i * 4 + 2] = deep ? 28 : 64; im.data[i * 4 + 3] = s[i] ? 0 : 214; }
+    x.putImageData(im, 0, 0);
+    this.fogPic = { realm: sheetRealm, rev: this.fog.rev, c };
+    return c;
+  }
+
   private drawMap(): void {
     const c = this.mapCanvas, g = this.g;
     if (!c || !c.isConnected) return;
-    const lower = this.tab === 1;
-    const known = lower ? g.quests.flag('deep_found') : true;
-    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+    const realm = this.realm(), deep = realm === 'deep';
+    const known = deep ? g.quests.flag('deep_found') : true;
+    const dpr = Math.min(2, devicePixelRatio || 1), CW = c.clientWidth, CH = c.clientHeight, W = Math.round(CW * dpr), H = Math.round(CH * dpr);
     if (!W || !H) return;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const x = c.getContext('2d')!;
-    x.fillStyle = lower ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, W, H);
-    const leg = c.parentElement!.querySelector('.mleg') as HTMLElement;
-    if (!known) { x.fillStyle = '#8a94c8'; x.font = `bold ${15 * dpr}px ui-rounded, system-ui`; x.textAlign = 'center'; x.fillText('Nobody has charted what lies under the sea.', W / 2, H / 2); leg.textContent = '???'; return; }
-    const img = this.hud.mapImage(lower ? 'lower' : 'upper'), T = g.world.terrain;
-    this.mapZ += (this.mapZoom - this.mapZ) * 0.2;
-    const size = Math.min(W, H) * this.mapZ, zk = Math.min(1, this.mapZ - 1), pq = g.player.pos;
-    const cl = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
-    const ox = cl((W - size) / 2 + (0.5 - (pq.x + 250) / 500) * size * zk, W - size, 0), oy = cl((H - size) / 2 + (0.5 - (pq.z + 250) / 500) * size * zk, H - size, 0);
-    // show the 500 m cube, not the scenery skirt
-    const m0 = (-250 - T.origin) / T.cell, m1 = (250 - T.origin) / T.cell;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = deep ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, CW, CH);
+    const font = (px: number, w = 800) => `${w} ${px}px ${getComputedStyle(g.ui).getPropertyValue('--font') || 'system-ui'}`;
+    if (!known) { x.fillStyle = '#8a94c8'; x.font = font(15); x.textAlign = 'center'; x.fillText('Nobody has charted what lies under the sea.', CW / 2, CH / 2); this.mapInfo?.classList.add('hide'); return; }
+    const v = this.mapView = clampView(this.mapView, CW, CH), T = g.world.terrain;
+    const img = realm === 'sea' ? this.seaChart() : this.hud.mapImage(deep ? 'lower' : 'upper');
+    // the terrain picture spans the scenery skirt too: place it by its own origin, and dim what lies past the charted cube
+    const [ix, iy] = toScreen(v, CW, CH, T.origin, T.origin), k = fitScale(CW, CH) * v.zoom, span = T.n * T.cell * k;
     x.imageSmoothingEnabled = true;
-    // the charted zone sits in a ruled frame; what lies past its edge shows dimmed, like the margin of a sea chart
-    {
-      const k = size / (m1 - m0);
-      x.fillStyle = lower ? '#080716' : '#122c66'; x.fillRect(0, 0, W, H);
-      x.drawImage(img, ox - m0 * k, oy - m0 * k, img.width * k, img.height * k);
-      x.fillStyle = lower ? 'rgba(8,7,22,0.72)' : 'rgba(14,26,72,0.66)'; x.fillRect(0, 0, W, H);
-      x.drawImage(img, m0, m0, m1 - m0, m1 - m0, ox, oy, size, size);
-      x.strokeStyle = 'rgba(255,224,122,0.85)'; x.lineWidth = 1.5 * dpr; x.strokeRect(ox + 0.75 * dpr, oy + 0.75 * dpr, size - 1.5 * dpr, size - 1.5 * dpr);
-      x.strokeStyle = 'rgba(10,14,40,0.55)'; x.lineWidth = 3 * dpr; x.strokeRect(ox - 1.5 * dpr, oy - 1.5 * dpr, size + 3 * dpr, size + 3 * dpr);
+    x.drawImage(img, ix, iy, span, span);
+    const [ax, ay] = toScreen(v, CW, CH, -HALF, -HALF), side = 2 * HALF * k;
+    x.fillStyle = deep ? 'rgba(8,7,22,0.72)' : 'rgba(14,26,72,0.66)';
+    x.beginPath(); x.rect(0, 0, CW, CH); x.rect(ax, ay, side, side); x.fill('evenodd');
+    // the fog of discovery
+    x.drawImage(this.fogImage(realm), ax, ay, side, side);
+    x.strokeStyle = 'rgba(255,224,122,0.85)'; x.lineWidth = 1.5; x.strokeRect(ax, ay, side, side);
+    const P = (wx: number, wz: number) => toScreen(v, CW, CH, wx, wz);
+    const lvl = g.progress.sheet.level;
+    // places: names and level bands in con colours where found, rumours where not
+    x.textAlign = 'center'; x.lineJoin = 'round';
+    for (const pl of this.placesIn(realm)) {
+      if (pl.r < 14 && !(realm === 'sea' && pl.layer === 'sea')) continue;
+      const found = g.quests.discovered(pl.id), L = placeLabel({ ...pl, discovered: found }, lvl, conColor);
+      if ((realm === 'sea' && pl.layer === 'surface' && !found) || (!found && !heard(pl, lvl))) continue;
+      const [px, py] = P(pl.x, pl.z), big = pl.r > 45 ? 1 : 0, dim = realm === 'sea' && pl.layer === 'surface';
+      x.globalAlpha = dim ? 0.55 : 1;
+      x.font = L.rumour ? `italic ${font(11 + big)}` : font(12 + big * 1.5);
+      x.lineWidth = 3.5; x.strokeStyle = 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? '#c8d0f0' : pl.safe ? '#ffe07a' : '#ffffff';
+      x.strokeText(L.name, px, py - 4); x.fillText(L.name, px, py - 4);
+      if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, px, py + 8); x.fillText(L.sub, px, py + 8); }
+      x.globalAlpha = 1;
     }
-    const P = (wx: number, wz: number): [number, number] => [ox + ((wx + 250) / 500) * size, oy + ((wz + 250) / 500) * size];
-    x.textAlign = 'center';
-    for (const pl of PLACES) {
-      const isDeep = pl.layer === 'deep';
-      if (isDeep !== lower || !g.quests.discovered(pl.id) || pl.r < 14) continue;
-      const [px, py] = P(pl.x, pl.z);
-      x.font = `bold ${(pl.r > 45 ? 11.5 : 10) * dpr}px ui-rounded, system-ui`;
-      x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(14,18,42,0.85)'; x.fillStyle = pl.safe ? '#ffe07a' : '#ffffff';
-      x.strokeText(pl.name, px, py - 6 * dpr); x.fillText(pl.name, px, py - 6 * dpr);
-      if (pl.band) { x.font = `bold ${8.5 * dpr}px ui-rounded, system-ui`; const t = pl.band[0] === pl.band[1] ? `Lv ${pl.band[0]}` : `Lv ${pl.band[0]}–${pl.band[1]}`; x.fillStyle = '#ffb8a8'; x.strokeText(t, px, py + 5 * dpr); x.fillText(t, px, py + 5 * dpr); }
+    const diamond = (wx: number, wz: number, col: string, r: number) => { const [px, py] = P(wx, wz); x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py - r * 1.3); x.lineTo(px + r, py); x.lineTo(px, py + r * 1.3); x.lineTo(px - r, py); x.closePath(); x.stroke(); x.fill(); };
+    const badge = (wx: number, wz: number, col: string, glyph: string) => {
+      const [px, py] = P(wx, wz);
+      x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2.5; x.beginPath(); x.arc(px, py, 7.5, 0, 6.283); x.stroke(); x.fill();
+      x.fillStyle = '#141a36'; x.font = font(11, 900); x.textBaseline = 'middle';
+      if (glyph === 'o') { x.beginPath(); x.arc(px, py, 3.6, 0, 6.283); x.lineWidth = 2; x.stroke(); } else x.fillText(glyph, px, py + 0.5);
+      x.textBaseline = 'alphabetic';
+    };
+    // folk with something for you, and traders
+    for (const n of g.quests.npcs) {
+      if (!n.visible || !this.inRealm(n.pos.y, realm) || !n.marker || n.marker === 'talk' || !this.fog.open(realm, n.pos.x, n.pos.z)) continue;
+      const m = n.marker, main = m === 'main' || m === 'main_turnin';
+      badge(n.pos.x, n.pos.z, m === 'shop' ? '#3fd0c9' : main ? '#ffc83a' : '#9fe8ff', m === 'shop' ? 'o' : m === 'turnin' || m === 'main_turnin' ? '?' : '!');
     }
-    const dot = (wx: number, wz: number, col: string, r: number, diamond = false) => { const [px, py] = P(wx, wz); x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2 * dpr; x.beginPath(); if (diamond) { x.moveTo(px, py - r * 1.3 * dpr); x.lineTo(px + r * dpr, py); x.lineTo(px, py + r * 1.3 * dpr); x.lineTo(px - r * dpr, py); x.closePath(); } else x.arc(px, py, r * dpr, 0, 6.283); x.stroke(); x.fill(); };
-    const here = (y: number) => (y < CEIL - 2) === lower;
-    for (const n of g.quests.npcs) if (n.visible && here(n.pos.y) && n.marker && n.marker !== 'talk') dot(n.pos.x, n.pos.z, n.marker.startsWith('main') ? '#ffc83a' : n.marker === 'shop' ? '#7fe8ff' : '#9fe8ff', 3.4);
-    const boat = g.systems.boat; if (boat && !lower) dot(boat.pos.x, boat.pos.z, '#ffffff', 4, true);
-    const q = g.quests.tracked(), qm = questMarker(g, q); if (qm && here(qm.y)) dot(qm.x, qm.z, '#ffc83a', 5.5, true);
+    // every quest under way, the tracked one biggest
+    const tr = g.quests.tracked();
+    for (const q of g.quests.quests()) {
+      if (q.id === tr?.id || !(q.state === 'active' || q.state === 'ready') || !q.marker || !this.inRealm(q.marker.y, realm)) continue;
+      diamond(q.marker.x, q.marker.z, '#9fe8ff', 5);
+    }
+    const boat = g.systems.boat; if (boat && !deep) diamond(boat.pos.x, boat.pos.z, '#ffffff', 5.5);
+    const qm = questMarker(g, tr);
+    if (qm && this.inRealm(qm.y, realm)) {
+      diamond(qm.x, qm.z, '#ffc83a', 8);
+      // a dotted line from the hero to the tracked quest, when both are on this sheet
+      const pp = g.player.pos;
+      if (this.inRealm(pp.y, realm)) { const [a, b] = P(pp.x, pp.z), [c2, d] = P(qm.x, qm.z); x.setLineDash([4, 5]); x.strokeStyle = 'rgba(255,200,58,0.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); x.setLineDash([]); }
+    }
     const pp = g.player.pos;
-    if (here(pp.y)) { const [px, py] = P(pp.x, pp.z); x.save(); x.translate(px, py); x.rotate(Math.PI - g.player.yaw); x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.moveTo(0, -9 * dpr); x.lineTo(6.5 * dpr, 7 * dpr); x.lineTo(0, 3.5 * dpr); x.lineTo(-6.5 * dpr, 7 * dpr); x.closePath(); x.stroke(); x.fill(); x.restore(); }
-    const env = g.world.env;
-    leg.textContent = `${this.mapZoom > 1 ? 'Tap to zoom out' : 'Tap to zoom in'} · ${env.isNight ? 'Night' : 'Day'} · tide ${env.lowness > 0.7 ? 'low' : env.lowness < 0.3 ? 'high' : 'turning'}${q?.marker && !here(q.marker.y) ? ` · your quest is ${lower ? 'above' : 'below'} the sea` : ''}`;
+    if (this.inRealm(pp.y, realm)) {
+      const [px, py] = P(pp.x, pp.z);
+      x.save(); x.translate(px, py); x.rotate(Math.PI - g.player.yaw);
+      x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.closePath(); x.stroke(); x.fill();
+      x.restore();
+    }
+    // the picked place or pin, ringed, and read out
+    const pick = this.mapPick, info = this.mapInfo;
+    if (pick) { const [px, py] = P(pick.x, pick.z); x.strokeStyle = '#ffc83a'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 14, 0, 6.283); x.stroke(); }
+    if (info) {
+      const s = pick ? pick.title + pick.sub + pick.text : '';
+      if (info.dataset.s !== s) { info.dataset.s = s; info.classList.toggle('hide', !pick); if (pick) info.innerHTML = `<b>${esc(pick.title)}</b><small>${esc(pick.sub)}</small><span>${esc(pick.text)}</span>`; }
+    }
+  }
+
+  // ---- the fog of discovery lifts round the hero wherever they go, and over every place they discover
+  private fog = new Fog();
+  private fogT = 0; private fogSaveT = 0; private fogDirty = false; private fogReady = false;
+  private keepFog(dt: number): void {
+    const g = this.g;
+    if (!this.fogReady) {
+      this.fogReady = true;
+      try { this.fog.load(localStorage.getItem(FOG_KEY)); } catch { /* storage blocked */ }
+      for (const p of PLACES) if (g.quests.discovered(p.id)) this.fogDirty = this.fog.reveal(p.layer === 'deep' ? 'deep' : 'surface', p.x, p.z, p.r) || this.fogDirty;
+    }
+    if ((this.fogT -= dt) <= 0) {
+      this.fogT = 0.5;
+      const p = g.player.pos;
+      if (Math.abs(p.x) < HALF + SIGHT && Math.abs(p.z) < HALF + SIGHT) this.fogDirty = this.fog.reveal(p.y < CEIL - 2 ? 'deep' : 'surface', p.x, p.z, SIGHT) || this.fogDirty;
+    }
+    if ((this.fogSaveT -= dt) <= 0 && this.fogDirty) {
+      this.fogSaveT = 8; this.fogDirty = false;
+      try { localStorage.setItem(FOG_KEY, this.fog.save()); } catch { /* storage blocked */ }
+    }
   }
 
   /** Settings: which hand holds the buttons (the left-handed mirror of every layout, src/ui/layout.ts). */

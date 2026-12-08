@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt } from '../src/ui/mapLogic';
+
+const con = (foe: number, hero: number) => (foe > hero + 2 ? 'red' : foe < hero - 2 ? 'grey' : 'yellow');
+
+describe('the map', () => {
+  it('the fog lifts in a circle round the hero, per layer, and keeps across a save', () => {
+    const f = new Fog();
+    expect(f.open('surface', 0, 0)).toBe(false);
+    expect(f.reveal('surface', 0, 0, 30)).toBe(true);
+    expect(f.open('surface', 0, 0)).toBe(true);
+    expect(f.open('sea', 10, 10)).toBe(true); // the sea shares the surface's sheet
+    expect(f.open('deep', 0, 0)).toBe(false);
+    expect(f.open('surface', 100, 100)).toBe(false);
+    expect(f.reveal('surface', 0, 0, 30)).toBe(false); // nothing new
+    const g = new Fog(); g.load(f.save());
+    expect([...g.up]).toEqual([...f.up]);
+    expect(g.charted('surface')).toBeGreaterThan(0);
+    g.load('not json'); g.load(null);
+    expect(f.charted('deep')).toBe(0);
+    expect(f.up.length).toBe(FOG_N * FOG_N);
+  });
+
+  it('pans and zooms about the finger, and never off the chart', () => {
+    const W = 400, H = 300;
+    let v = clampView({ cx: 0, cz: 0, zoom: 1 }, W, H);
+    expect(toScreen(v, W, H, 0, 0)).toEqual([200, 150]);
+    const [wx, wz] = toWorld(v, W, H, 300, 100);
+    v = zoomAt(v, W, H, 2, 300, 100);
+    const [sx, sy] = toScreen(v, W, H, wx, wz);
+    expect(sx).toBeCloseTo(300); expect(sy).toBeCloseTo(100);
+    v = pan(v, W, H, 1e5, 1e5);
+    expect(Math.abs(v.cx)).toBeLessThanOrEqual(HALF); expect(Math.abs(v.cz)).toBeLessThanOrEqual(HALF);
+    expect(zoomAt(v, W, H, 100, 0, 0).zoom).toBe(6);
+    expect(zoomAt(v, W, H, 0.001, 0, 0).zoom).toBe(1);
+  });
+
+  it('a found place shows its level band in con colours; a lost one is a rumour; a haven says so', () => {
+    expect(placeLabel({ name: 'Sands', band: [1, 3], discovered: true }, 2, con)).toEqual({ name: 'Sands', sub: 'Lv 1–3', rumour: false, con: 'yellow' });
+    expect(placeLabel({ name: 'Skull Cove', band: [10, 12], discovered: false }, 2, con)).toMatchObject({ name: '“Skull Cove”?', rumour: true, con: null });
+    expect(placeLabel({ name: 'Camp', band: null, safe: true, discovered: true }, 2, con).sub).toBe('safe haven');
+    expect(placeLabel({ name: 'Throne', band: [20, 20], discovered: true }, 2, con).sub).toBe('Lv 20');
+  });
+
+  it('a hero hears of havens at once and of wild places as they near their level', () => {
+    expect(heard({ band: null, safe: true }, 1)).toBe(true);
+    expect(heard({ band: [4, 6] }, 1)).toBe(true);
+    expect(heard({ band: [10, 12] }, 1)).toBe(false);
+    expect(heard({ band: [10, 12] }, 8)).toBe(true);
+  });
+
+  it('three realms, each with a legend; the boat only where boats go', () => {
+    expect(realmAt(-200, -80)).toBe('deep');
+    expect(realmAt(3, -80)).toBe('surface');
+    expect(realmAt(-10, -80, 'sea')).toBe('sea');
+    expect(legendFor('surface').map((r) => r.mark)).toContain('boat');
+    expect(legendFor('deep').map((r) => r.mark)).not.toContain('boat');
+    expect(legendFor('sea').map((r) => r.mark)).toContain('fog');
+  });
+});
