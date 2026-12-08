@@ -113,6 +113,21 @@ export const windGlsl = (wind: number, tread: boolean, duck: boolean): string =>
           transformed += (push * im) / (sc * sc);
         }`;
 
+/** §3.2 aerial perspective for the far isles (sky.ts, `toonMaterial({ far: true })`). At one to two kilometres
+ *  the one haze took them to nine tenths of the horizon's own colour: pale ghosts with no body, lost against
+ *  a white cloud. Far land keeps a body: its own colours go most of the way to blue (their light and shade
+ *  kept), the air takes a third of it at the peak and seven tenths at the waterline, where sea mist lies, and
+ *  that air is the horizon a step bluer. So an isle stands as a blue silhouette on the sky band, darker at
+ *  its top than at its foot, with its lit and shaded sides still showing. */
+export const FAR_BODY = lk(/* glsl */ `
+  #ifdef TOON_FAR
+  // (under a low gold sun the body is dusk violet and darker: a silhouette against the bright band)
+  float farDusk = smoothstep(0.25, 0.45, uSunColor.r - uSunColor.b);
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * mix(vec3(0.52, 0.8, 1.2), vec3(0.4, 0.3, 0.62), farDusk), 0.72 + 0.2 * farDusk);
+  hf = min(hf, mix(0.3, 0.72, exp(-max(wpos.y, 0.0) / 45.0)));
+  fogC *= vec3(0.72, 0.86, 1.0);
+  #endif`);
+
 // ---- §2.6 the Dry Deep (toon.ts splices; each is the old line under `?look=old`)
 /** which haze a fragment reads: the Dry Deep keeps its own close air; the surface reads the one haze (§3.2) */
 export const HAZE_PICK = lk(/* glsl */ `float hf = (cameraPosition.y < CEIL_Y || wpos.y < CEIL_Y) ? 1.0 - exp(-airDist * uFogDensity) : hazeAmount(airDist, cameraPosition.y, wpos.y, 0.9);`,

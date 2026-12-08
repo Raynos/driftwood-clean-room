@@ -43,6 +43,8 @@ const NIGHT: Pal = { zenith: 0x0a1650, mid: 0x18328a, horizon: 0x3a62c2, sun: 0x
 // still sum to a near-white lit side while shade is a light violet-blue, as in a painted cel.
 if (LOOK_NEW) {
   Object.assign(DAY, { sun: 0xf6ecc4, sunK: 0.86, ambSky: 0xb4aaff, ambSkyK: 0.5, ambGround: 0xe0b888, ambGroundK: 0.34 });
+  // a cloud's shade by day is a cool blue-grey, the sea's side of blue (it read lavender beside lane S's cumulus)
+  DAY.cloudShade = 0xa4c0e8;
   // night (§3.7): the moon is a key light, cool and clear enough to cast, over a deep blue fill; clouds catch it
   Object.assign(NIGHT, { sun: 0x9cbaff, sunK: 0.56, ambSky: 0x3048c4, ambSkyK: 0.46, ambGround: 0x2a3a80, ambGroundK: 0.28, cloudLit: 0x9cb6f6, cloudShade: 0x22347e });
   Object.assign(GOLD, { sun: 0xffb469, sunK: 0.85, ambSky: 0xa58cf0, ambSkyK: 0.52 });
@@ -381,7 +383,7 @@ export class Sky {
         fb.cone(w * (0.5 + fr() * 0.4), hh, 7, (p) => (p.y > hh * 0.55 ? 0x9a8f86 : p.y > 8 ? 0x4fae5c : 0xf2dfa0), T(x + ox, -3, z + oz, 0, fr() * 6, 0), { jitter: 0.08, wobble: w * 0.12 });
       }
     }
-    const farIsles = this.farIsles = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.2, noWater: true }));
+    const farIsles = this.farIsles = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.2, noWater: true, far: true }));
     farIsles.name = 'far-isles';
     this.group.add(farIsles);
 

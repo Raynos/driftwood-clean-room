@@ -597,6 +597,11 @@ Session 2, the cel core and after (the look is anime cel now):
 | 4.10  | bulbs strung round the      | every 1.5 m, octa .19 (was   |
 |       | whole ring of houses        | 5 a string, .12); to 24 m    |
 | 6.6   | no net on Lanternroot hill  | x0 inside r 34, back by 51 m |
+| 3.2   | far isles keep a body: blue | `FAR_BODY` (`far: true`):    |
+|       | not ghost; dark top, misty  | .72 to luma x (.52, .8, 1.2) |
+|       | foot; dusk violet at gold   | haze cap .3 peak, .72 foot   |
+| 3.4   | a cloud's day shade is cool | `DAY.cloudShade` a4c0e8      |
+|       | blue-grey, not lavender     | (was 9fb4ee)                 |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
