@@ -477,6 +477,10 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | scrolls; cup and claws seat  | claws to 3.5 over the neck;  |
 |      | the crown; blades apart      | blades r .4 at .66 (.5, .6)  |
 | 11.9 | `throne-of-tides.jpg`        | 5.1 to 5.3, 5.3 to 5.5       |
+| 5.9  | `deep-skull` cut in planes,  | collapse .09 then planar 14  |
+|      | both horns whole and curving | deg (.2); glow .32; 7733 to  |
+|      | up, dark nose and sockets    | 4671 tris (phone 3128, 1734) |
+| 11.9 | `bonefields-skull.jpg`       | 5.0 to 5.2, 5.0 to 5.1       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

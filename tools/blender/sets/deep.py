@@ -735,14 +735,16 @@ def skull(P):
             E((sx * 3.6, 1.2, 6.0), (1.7, 1.9, 1.6)),                        # the boss the horn stands on
             N((sx * 3.3, -3.6, 4.4), (1.5, 1.9, 1.3), (0, 0, sx * 0.25)),  # the eye socket
             N((sx * 4.9, -0.9, 3.9), (1.1, 2.0, 1.1)),                       # the hollow of the temple
-            N((sx * 0.85, -10.5, 3.2), (0.42, 0.95, 0.42), (0.3, 0, sx * 0.2)),  # a nostril
+            N((sx * 0.75, -10.6, 3.0), (0.62, 1.2, 0.55), (0.3, 0, sx * 0.2)),   # a nostril, wide: one dark mouth in the snout's face
             N((sx * 1.6, -6.0, 0.2), (1.3, 3.8, 1.3)),                       # the roof of the mouth
         ]
     bm = meta_mesh(balls, res=0.5 if lod else 0.26)
     # stand it on the ground: everything under the floor cut away, the cut left open (nobody sees under it)
     geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
     bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=(0, 0, 0.02), plane_no=(0, 0, 1), clear_outer=False, clear_inner=True)
-    bm = decimate_bm(bm, ratio=0.3 if lod else 0.2)
+    # (gap list r3: the painting's skull is cut in broad flat planes, not a smooth cast: collapse hard, then
+    # merge the near-flat facets into slabs)
+    bm = decimate_bm(bm, ratio=0.06 if lod else 0.09, planar=14)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     # the cut's rim: close it so the booleans below have a solid to work on
     es = [e for e in bm.edges if e.is_boundary]
@@ -777,7 +779,7 @@ def skull(P):
     lay = bm.faces.layers.int.new('mat')
     def hollow(c):
         for sx in (-1, 1):
-            for cen, rad in (((sx * 3.3, -3.6, 4.4), (1.35, 1.75, 1.15)), ((sx * 0.85, -10.5, 3.2), (0.42, 0.95, 0.42)), ((sx * 1.6, -6.0, 0.2), (1.2, 3.7, 1.2))):
+            for cen, rad in (((sx * 3.3, -3.6, 4.4), (1.35, 1.75, 1.15)), ((sx * 0.75, -10.6, 3.0), (0.6, 1.15, 0.55)), ((sx * 1.6, -6.0, 0.2), (1.2, 3.7, 1.2))):
                 if sum(((c[i] - cen[i]) / rad[i]) ** 2 for i in range(3)) < 1.0:
                     return True
         return False
@@ -795,22 +797,19 @@ def skull(P):
             f[lay] = 0 if f.normal.z > 0.35 else 1
     from lib.stone import clean
     clean(bm)
-    P.add_bm(bm, None, ['bone', 'bone_alt', 'bone_dark', 'bone_chip'], 0.0, [f for f in bev if f.is_valid])
-    # horns: keeled, ringed, sweeping out, back and up from the bosses; the left one broken short
+    # (a little paint-as-light: the bleached skull reads pale through the falls' haze, as the painting's does)
+    P.add_bm(bm, None, ['bone', 'bone_alt', 'bone_dark', 'bone_chip'], 0.32, [f for f in bev if f.is_valid])
+    # the sockets' depths, unlit, so the eyes and the nose read as holes under the skull's glow
     for sx in (-1, 1):
-        pts = [(sx * 3.5, 1.2, 6.4), (sx * 5.3, 2.4, 8.2), (sx * 6.6, 4.4, 10.6), (sx * 6.9, 6.6, 13.0), (sx * 6.3, 8.2, 14.8)]
-        rad = [1.25, 1.02, 0.72, 0.4, 0.06]
-        if sx < 0:
-            pts, rad = pts[:4], [1.25, 1.0, 0.74, 0.5]
-        taper_tube(P, pts, rad, n=6 if lod else 10, mat='bone', ridge=0.07, flat=0.86, mat_fn=lambda u, k: (1 if int(u * 22) % 3 == 0 else 0))
-        if sx < 0 and not lod:
-            # the stump's splintered end, and the tip lying where it fell
-            bm2 = chunk(rng, 0.5, pts[3], (1, 1, 1.3), n=9)
-            for f in bm2.faces:
-                f.material_index = FLAT
-            add_carved(P, bm2, 'bone')
-        if sx < 0:
-            taper_tube(P, [(-9.4, 5.2, 0.5), (-10.4, 3.6, 0.42), (-11.0, 2.2, 0.3)], [0.5, 0.34, 0.05], n=6 if lod else 8, mat='bone_alt', ridge=0.07, flat=0.86)
+        P.ico(1.0, at=(sx * 3.05, -3.2, 4.4), sub=1 if lod else 2, mat='bone_dark', scale=(1.15, 1.4, 1.05), rot=(0, 0, sx * 0.25))
+        P.ico(0.5, at=(sx * 0.7, -10.2, 2.95), sub=1, mat='bone_dark', scale=(1.1, 1.6, 0.95))
+    # horns: keeled and ringed, both whole, springing out from the bosses and curving up, their tips turning
+    # a little in and forward (gap list r3: the painting's pair stand up off the crown like a bull's)
+    for sx in (-1, 1):
+        pts = [(sx * 3.5, 1.2, 6.4), (sx * 5.4, 1.5, 8.0), (sx * 6.6, 1.3, 10.2), (sx * 6.7, 0.7, 12.4), (sx * 6.0, 0.0, 14.2)]
+        rad = [1.3, 1.08, 0.78, 0.42, 0.06]
+        taper_tube(P, pts, rad, n=6 if lod else 8, mat='bone', ridge=0.07, flat=0.86,
+                   mat_fn=lambda u, k: (1 if int(u * 22) % 3 == 0 else 0))
     # teeth: a row down each side of the upper jaw, the front ones longest, two gaps
     for sx in (-1, 1):
         for i in range(8):
