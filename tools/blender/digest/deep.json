@@ -181,8 +181,8 @@
    "hash": "228a0f9cc0a16969"
   },
   "throne-column": {
-   "verts": 8883,
-   "tris": 5892,
+   "verts": 9396,
+   "tris": 6216,
    "min": [
     -2.338,
     -0.31,
@@ -190,14 +190,14 @@
    ],
    "max": [
     2.615,
-    17.33,
+    18.542,
     2.215
    ],
-   "hash": "2ebf2c45fc7bacb7"
+   "hash": "42f3f807ce28cc1e"
   },
   "throne-column-broken-a": {
-   "verts": 4970,
-   "tris": 3214,
+   "verts": 5577,
+   "tris": 3578,
    "min": [
     -5.834,
     -0.449,
@@ -208,11 +208,11 @@
     6.988,
     5.074
    ],
-   "hash": "f60f3e4fbf0fb9a7"
+   "hash": "31369c67e53b5df6"
   },
   "throne-column-broken-b": {
-   "verts": 6038,
-   "tris": 3921,
+   "verts": 6250,
+   "tris": 3997,
    "min": [
     -2.144,
     -0.449,
@@ -223,7 +223,7 @@
     9.988,
     5.708
    ],
-   "hash": "49d84bf54f3feda1"
+   "hash": "0964ee0c328f317e"
   },
   "throne-dais": {
    "verts": 4503,
@@ -241,19 +241,19 @@
    "hash": "c4d04e502434f056"
   },
   "throne-seat": {
-   "verts": 2518,
-   "tris": 1307,
+   "verts": 2375,
+   "tris": 1227,
    "min": [
-    -3.555,
-    -0.299,
-    -2.29
+    -3.706,
+    -0.287,
+    -2.267
    ],
    "max": [
-    3.45,
+    3.664,
     8.159,
     1.265
    ],
-   "hash": "8fb98e8f6c2b4dfc"
+   "hash": "7077d034b50a4f39"
   },
   "deep-brazier": {
    "verts": 944,
@@ -543,8 +543,8 @@
    "hash": "e802894398f32902"
   },
   "throne-column": {
-   "verts": 3366,
-   "tris": 1892,
+   "verts": 4078,
+   "tris": 2308,
    "min": [
     -2.215,
     -0.31,
@@ -552,14 +552,14 @@
    ],
    "max": [
     2.689,
-    17.33,
+    18.542,
     2.198
    ],
-   "hash": "e5e1c654718120cb"
+   "hash": "058c82200dc34ee9"
   },
   "throne-column-broken-a": {
-   "verts": 2070,
-   "tris": 1117,
+   "verts": 2582,
+   "tris": 1389,
    "min": [
     -2.145,
     -0.454,
@@ -570,11 +570,11 @@
     6.988,
     5.622
    ],
-   "hash": "126c8f85a59027e9"
+   "hash": "bec2eec56393113c"
   },
   "throne-column-broken-b": {
-   "verts": 2395,
-   "tris": 1285,
+   "verts": 2688,
+   "tris": 1429,
    "min": [
     -3.255,
     -0.454,
@@ -585,7 +585,7 @@
     9.988,
     5.575
    ],
-   "hash": "d8f8aebef349256e"
+   "hash": "422264474c9a9edf"
   },
   "throne-dais": {
    "verts": 2075,
@@ -603,19 +603,19 @@
    "hash": "c2938f3201d29637"
   },
   "throne-seat": {
-   "verts": 1771,
-   "tris": 890,
+   "verts": 1617,
+   "tris": 810,
    "min": [
-    -3.559,
-    -0.288,
-    -2.276
+    -3.79,
+    -0.278,
+    -2.242
    ],
    "max": [
-    3.514,
-    8.091,
+    3.759,
+    8.09,
     1.265
    ],
-   "hash": "f5f3ae4f1f51f482"
+   "hash": "2d50c660d8f8de3c"
   },
   "deep-brazier": {
    "verts": 349,

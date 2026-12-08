@@ -115,6 +115,9 @@ Lane KF's additions (2026-12-07):
   and baked AO turns the grooves teal, so a shell's outside carries a small `glow` (glowing faces skip AO).
   `valve(lip=(mat, r))` rolls a bead of nacre along the rim. `pearl-clam` turns itself by `YAW` so the
   hinge sits back at a diagonal to the Shell Dunes lens; its pearl sits down in the lower bowl.
+- The Throne's pillars (deep.py) are their own mid slate stone, `tstonecol`, under two thin strands of
+  carving a half turn apart, scrolls curling off them; the capital's cup stands up to the code-drawn Crown
+  crystal and four gold claws close round its foot. The seat's blades alternate `shard` and `shardv`.
 - `crown-obelisk` (port.py) has its origin at the code shaft's shoulder, 32 m of shaft below it. The rune
   is a recess with a lit floor, on the face toward the ring and the one away from it.
 - `gull-rig` (port.py) is everything the Grinning Gull carries above the hull that ship.ts builds: sails,

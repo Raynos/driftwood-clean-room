@@ -472,6 +472,11 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | hinge sits at a diagonal;    | (99), dome .28 (.2); pearl r |
 |      | nacre lip on every valve     | .8 at .78; lip r .03-.035 L  |
 | 11.9 | `shell-dunes.jpg`            | 5.1 to 5.3, 5.0 to 5.2       |
+| 5.9  | Throne pillars: `tstonecol`  | 1.3 turns (2.7); line .28 x  |
+|      | slate, two thin strands with | .14 (.46 x .17); cup to 2.85 |
+|      | scrolls; cup and claws seat  | claws to 3.5 over the neck;  |
+|      | the crown; blades apart      | blades r .4 at .66 (.5, .6)  |
+| 11.9 | `throne-of-tides.jpg`        | 5.1 to 5.3, 5.3 to 5.5       |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |

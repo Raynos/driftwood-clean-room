@@ -35,6 +35,10 @@ PAL.update({
     # the seat's crystal: pale lilac faces, a deeper root
     'shard': 0xe6dcff, 'shard_alt': 0xcabef6, 'shard_tip': 0xf8f4ff, 'shard_dark': 0x8f82cc,
     'iron_deep': 0x3a3c5e,
+    # (lane KF2, gap list r3) the pillars' own stone, a mid slate blue under the pale carved line, and the
+    # seat's violet blades between its pale ones
+    'tstonecol': 0x7e86be, 'tstonecol_alt': 0x747cb4, 'tstonecol_chip': 0xa8aed6, 'tstonecol_dark': 0x484e7a,
+    'shardv': 0xb4a2ec, 'shardv_alt': 0x9c8ade, 'shardv_tip': 0xe0d6ff, 'shardv_dark': 0x6a5cae,
     'floorstone': 0xd8c8a8, 'floorstone_alt': 0xcab894, 'floorstone_chip': 0xeadcc0, 'floorstone_dark': 0x8a7458,
     'brass': 0xd8a24a, 'brass_dark': 0x9a6c2a,
     'lamp': 0xffc878,
@@ -150,6 +154,7 @@ def tier(k, variant):
 # s.column(hh, 1.5, ...) at T(x, gy - 0.3, z): radius 1.5, 17 m whole, 7 or 10 broken. The glowing slit on the
 # arena side (the piece's back, +Y here) and the Crown crystal over the top stay code-drawn.
 COL_R = 1.42
+COL_MAT = 'tstonecol'
 
 
 def lathe_bm(prof, n):
@@ -272,7 +277,7 @@ def tendril(P, r, a, z, size, hand, w, t, mat='trim', up=1):
     ribbon(P, pts, nrm, w, t, mat)
 
 
-def spiral(P, r, z0, z1, turns, w, t, phase, mat='trim', curls=True):
+def spiral(P, r, z0, z1, turns, w, t, phase, mat='trim', curls=True, curl=None):
     """the carved spiral: a raised ribbon wound up the shaft, curls springing from it and rolling up at each end"""
     n = max(6, int((9 if P.lod else 15) * turns))
     pts, nrm = [], []
@@ -288,7 +293,8 @@ def spiral(P, r, z0, z1, turns, w, t, phase, mat='trim', curls=True):
             u = j / k
             a = phase + 2 * PI * turns * u
             z = z0 + (z1 - z0) * u
-            tendril(P, r, a, z, w * (1.5 if j in (0, k) else 1.15), 1 if j % 2 else -1, w * 0.62, t * 0.85, mat, up=-1 if j == 0 else 1)
+            size = curl if curl else w * (1.5 if j in (0, k) else 1.15)
+            tendril(P, r, a, z, size, 1 if j % 2 else -1, w * (0.8 if curl else 0.62), t * 0.85, mat, up=-1 if j == 0 else 1)
 
 
 def column_base(P, mat='tstone'):
@@ -334,9 +340,16 @@ def column_capital(P, z, mat='tstone'):
     bm = carve(bm, cuts)
     add_carved(P, bm, 'tier')
     # the cup
-    P.lathe([(0, z + 1.74), (0.5, z + 1.74), (0.36, z + 1.9), (0.4, z + 2.0), (0.74, z + 2.2), (0.78, z + 2.3), (0.62, z + 2.26), (0, z + 2.12)],
+    # (gap list r3: the Crown crystal is seated, not floating: the code draws it 3.9 m over the capital's
+    # base, its foot at about z + 2.95; the cup stands up to meet it and four claws close round it)
+    P.lathe([(0, z + 1.74), (0.55, z + 1.74), (0.4, z + 1.95), (0.36, z + 2.3), (0.46, z + 2.45), (0.8, z + 2.75), (0.84, z + 2.85), (0.66, z + 2.8), (0, z + 2.66)],
             n=10 if P.lod else 16, mat=mat)
-    P.torus(0.75, 0.05, at=(0, 0, z + 2.28), mat='gold', n=10 if P.lod else 16, tube=4)
+    P.torus(0.82, 0.06, at=(0, 0, z + 2.83), mat='gold', n=10 if P.lod else 16, tube=4)
+    P.torus(0.42, 0.05, at=(0, 0, z + 2.3), mat='gold', n=8 if P.lod else 12, tube=4)
+    for k in range(4):
+        a = PI / 2 * k + PI / 4
+        P.tube([(math.cos(a) * 0.8, math.sin(a) * 0.8, z + 2.8), (math.cos(a) * 0.74, math.sin(a) * 0.74, z + 3.15), (math.cos(a) * 0.5, math.sin(a) * 0.5, z + 3.5)],
+               0.07, mat='gold', twist=False, n=4 if P.lod else 6)
 
 
 def niche(P, z0=2.3, z1=5.1):
@@ -378,12 +391,13 @@ def shaft(P, h_top, broken=False, mat='tstone'):
                 top.append((chunk(rng, rng.uniform(0.4, 0.7), (r * math.cos(a2), r * math.sin(a2), b - 1.0 - rng.random() * 0.7), (1.2, 1.2, 1.6)), CHIP))
         drum(P, ent(a), ent(b), a + 0.012, b - 0.012, n, chips=2, mat=mat if i % 2 == 0 else mat + '_alt', cuts_extra=top)
     top_z = h_top - (1.6 if broken else 0.5)
-    turns = (top_z - 2.2) / 4.6
-    if turns > 0.25:
+    # (gap list r3: the painting's carving is one slow turn of a thin pale line with scrolls curling off it,
+    # not a band wound round and round like a rope)
+    turns = (top_z - 2.2) / 9.5
+    if turns > 0.15:
         ph = rng.uniform(0, 2 * PI)
-        spiral(P, r * 0.985, 2.6, top_z - 0.5, turns, 0.46, 0.17, ph)
-        if not P.lod:
-            spiral(P, r * 0.98, 2.6 + 0.62, top_z - 0.5 + 0.62, turns, 0.1, 0.1, ph, mat='gold', curls=False)
+        for k in range(2):   # two strands, a half turn apart
+            spiral(P, r * 0.985, 2.6, top_z - 0.5, turns, 0.28, 0.14, ph + k * PI, curl=0.6)
     return nd
 
 
@@ -392,10 +406,10 @@ def column(P):
     P.ao_dist = 1.2
     P.grime = (1.2, 0.2)
     P.atlas = True
-    column_base(P)
-    shaft(P, 15.0)
+    column_base(P, COL_MAT)
+    shaft(P, 15.0, mat=COL_MAT)
     niche(P)
-    column_capital(P, 15.0)
+    column_capital(P, 15.0, COL_MAT)
     for _ in range(2 if P.lod else 4):
         a = P.rng.uniform(0, 2 * PI)
         moss_pad(P, (COL_R * 1.7 * math.cos(a), COL_R * 1.7 * math.sin(a), 0.21), P.rng.uniform(0.3, 0.6))
@@ -406,8 +420,8 @@ def column_broken(h):
         P.ao_dist = 1.2
         P.grime = (1.2, 0.2)
         P.atlas = True
-        column_base(P)
-        shaft(P, h, broken=True)
+        column_base(P, COL_MAT)
+        shaft(P, h, broken=True, mat=COL_MAT)
         niche(P)
         rng = P.rng
         # a drum fallen at its foot, half sunk, and rubble thrown the same way
@@ -517,23 +531,23 @@ def seat(P):
     # the back: a low stone back under the crystals
     block(P, 2.7, 0.5, 1.5, at=(0, 0.85, 1.7), mat='trim', chamfer_w=0.06, chips=2, chip=0.1, chip_faces=('front', 'top', 'left', 'right'), hide=('bottom', 'back'))
     # the fan: nine crystals, hexagonal, each leaning out and a little back
+    # (gap list r3: the painting's throne is a fan of separate blades, each its own tone, dark between them)
     for i in range(-4, 5):
         hh = 7.5 - abs(i) * 0.75
-        x = i * 0.6
+        x = i * 0.66
         y = 1.05 + abs(i) * 0.07
         lean = i * 0.062
         base = Vector((x, y, 0.5))
         tip = base + Vector((math.sin(lean) * hh, 0.07 * hh, math.cos(lean) * hh))
         tip = tip + Vector((rng.uniform(-0.15, 0.15), 0, rng.uniform(-0.5, 0.35)))
-        crystal(P, base + Vector((0, (i % 2) * 0.22, 0)), tip, 0.5 - abs(i) * 0.02 + rng.uniform(-0.05, 0.06), sides=6, mat='shard', point=0.2 + 0.03 * abs(i) + rng.uniform(0, 0.06))
+        crystal(P, base + Vector((0, (i % 2) * 0.3, 0)), tip, 0.4 - abs(i) * 0.015 + rng.uniform(-0.04, 0.04), sides=5, mat='shardv' if i % 2 else 'shard',
+                point=0.24 + 0.03 * abs(i) + rng.uniform(0, 0.06))
     # a second, lower rank in front and behind, and shards at the roots
-    for i in range(-3, 4):
-        if i == 0:
-            continue
+    for i in (-3, -2, 2, 3):
         hh = 3.4 - abs(i) * 0.3 + rng.uniform(-0.3, 0.3)
         base = Vector((i * 0.78 + rng.uniform(-0.1, 0.1), 1.5, 0.2))
         lean = i * 0.1
-        crystal(P, base, base + Vector((math.sin(lean) * hh, 0.2 * hh, math.cos(lean) * hh)), 0.3, sides=6, mat='shard', point=0.22)
+        crystal(P, base, base + Vector((math.sin(lean) * hh, 0.2 * hh, math.cos(lean) * hh)), 0.3, sides=6, mat='shardv', point=0.22)
     for i in range(6 if lod else 12):
         a = rng.uniform(-0.2, PI + 0.2)
         rr = rng.uniform(2.3, 3.0)
