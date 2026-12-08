@@ -191,7 +191,7 @@ function loco(name: MoveAnim, a: AnimParams, o: Pose): void {
     case 'idle': case 'talk': case 'work': case 'aim': {
       const b = Math.sin(t * 1.9), b2 = Math.sin(t * 0.83);
       o[C.hipY] = -0.012 + b * 0.008; o[C.spP] = 0.03 + b * 0.022; o[C.hdP] = -0.02 - b * 0.02; o[C.hdY] = b2 * 0.12;
-      o[C.aLs] = 0.13 + b * 0.02; o[C.aRs] = 0.13 + b * 0.02; o[C.eL] = 0.22; o[C.eR] = 0.22; o[C.aLf] = 0.05; o[C.aRf] = 0.05;
+      o[C.aLs] = 0.2 + b * 0.02; o[C.aRs] = 0.2 + b * 0.02; o[C.eL] = 0.3; o[C.eR] = 0.3; o[C.aLf] = 0.05; o[C.aRf] = 0.05;
       o[C.lLs] = 0.07; o[C.lRs] = 0.07; o[C.hipR] = b2 * 0.02;
       if (a.armed) { o[C.aRf] = 0.32; o[C.eR] = 0.75; o[C.wR] = -0.35; o[C.aRs] = 0.22; o[C.spY] = -0.14; o[C.lLf] = 0.12; o[C.lRf] = -0.12; }
       if (name === 'talk') { const g = Math.sin(t * 3.1); o[C.aRf] = 0.5 + g * 0.2; o[C.eR] = 1.2 + g * 0.3; o[C.aLf] = 0.3; o[C.eL] = 0.9 - g * 0.2; o[C.hdP] += Math.sin(t * 4.3) * 0.05; }
@@ -351,6 +351,8 @@ const rigCache = new Map<string, Rig>();
 const bodyCache = new Map<string, Body>();
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
+/** bones cloth hangs from, when the costume has them (body.ts); springs outside this file may swing them */
+export const CLOTH = ['sashL', 'sashR', 'knot', 'hairTail'] as const;
 const TAU2 = Math.PI * 2;
 const frac = (x: number): number => x - Math.floor(x);
 const _fl = { z: 0, y: 0, toe: 0, down: false }, _fr = { z: 0, y: 0, toe: 0, down: false };
@@ -507,6 +509,14 @@ export class Humanoid {
     // the new scarf hangs at rest and lifts with speed; the first one was modelled held out
     B.tail.rotation.set(this.face ? (this.tailA + 0.5) * 0.9 : -this.tailA, Math.sin(a.time * 2.3) * 0.15, 0);
     this.stride = a.phase;
+    // cloth with a bone of its own rests here each frame (a spring adds its swing after): a sash's tails, a bandana's
+    // knot, long hair; a coat's back panels go back with whichever leg is behind them, so no heel comes through
+    if (this.face) {
+      const C2 = B as Record<string, THREE.Bone | undefined>;
+      for (const n of CLOTH) C2[n]?.rotation.set(0, 0, 0);
+      C2.coatL?.rotation.set(Math.max(0, B.legL.rotation.x) * 0.75 + Math.max(0, B.shinL.rotation.x - 0.6) * 0.25, 0, 0);
+      C2.coatR?.rotation.set(Math.max(0, B.legR.rotation.x) * 0.75 + Math.max(0, B.shinR.rotation.x - 0.6) * 0.25, 0, 0);
+    }
 
     this.rig.update(dt);
   }

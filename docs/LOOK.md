@@ -288,6 +288,18 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | (law of cosines) in the     | of .05-.12 leg; duty .1-.62; |
 |       | hips' frame, run and sprint | skirts x.72 step, x.5 lift;  |
 |       |                             | G8 slide 0 to .005 H         |
+| 4c    | `bake.ts`: `bakeLater(geo)` | 16 rays (phone 10, far 8),   |
+| bake  | fills `aBake` (open, curve) | reach .22 m, bias 3 mm; grid |
+|       | from rays against the mesh  | cell reach/8 to reach/2; 5   |
+|       | itself, in idle slices;     | ms slices; ridge = 85 /m or  |
+|       | `bakeIntoColor` for others  | welded normals apart by .29  |
+| 4c    | `charMaterial` tints albedo | crease x (.6, .47, .56) from |
+| paint | by `vBake` before the ramp  | open .92 down to .2; groove  |
+|       | (bands stay flat)           | -16%; ridge +14% +.04; the   |
+|       |                             | painted face takes a fifth   |
+| 4c    | fingers: four tubes with    | near body only (q > .7);     |
+| form  | two joints and a thumb; ink | hand x1.12; sole welt 8 mm,  |
+|       | hull keeps one finger slab  | heel, cuff roll; shorts cuff |
 
 
 ## Faults named three times (law 2)

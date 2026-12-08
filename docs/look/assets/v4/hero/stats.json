@@ -1,0 +1,14 @@
+{
+ "hero": {
+  "tris": 13206,
+  "draws": 2,
+  "bones": 19,
+  "verts": 13930
+ },
+ "hero-sword": {
+  "tris": 13462,
+  "draws": 3,
+  "bones": 19,
+  "verts": 13930
+ }
+}

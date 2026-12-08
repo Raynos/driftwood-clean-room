@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { BOSSES, ROSTER } from '../../data/roster';
 import { U, toonMaterial } from '../toon';
 import { makeCreature, type Creature, type CreatureInput } from './creatures';
+import { flushBakes } from './bake';
 import { Humanoid, type Expression, type MoveAnim } from './humanoid';
 import { HERO_LOOK, HUMAN_LOOKS, type HumanDef } from './looks';
 import { weaponModel } from './weapons';
@@ -120,6 +121,7 @@ export function runLineup(canvas: HTMLCanvasElement, set: string): void {
     shown = name;
     if (!s) { draw(); return false; }
     stand = s; turn.add(s.root);
+    flushBakes();
     // one draw tells the model where the lens is; then settle the idle (no blink, the scarf at rest, the eyes on the lens) and hold still
     if (s.human) s.human.nextBlink = 1e9;
     draw();

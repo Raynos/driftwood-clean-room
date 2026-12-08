@@ -27,6 +27,8 @@ export interface FaceUniforms {
 const PARS_V = /* glsl */ `
 attribute vec4 aChar;
 attribute vec3 aTex;
+attribute vec2 aBake;
+varying vec2 vBake;
 varying vec4 vChar;
 varying vec3 vTex;
 varying vec3 vFaceN;`;
@@ -42,6 +44,7 @@ const FACE_N_V = /* glsl */ `
 const PARS_F = /* glsl */ `
 varying vec4 vChar;
 varying vec3 vTex;
+varying vec2 vBake;
 varying vec3 vFaceN;
 uniform sampler2D uFaceMap;
 uniform sampler2D uCostMap;
@@ -75,6 +78,17 @@ if (vTex.z > -0.5) {
   vec4 cc = textureGrad(uCostMap, cu, dFdx(cw) * 0.47, dFdy(cw) * 0.47);
   float cin = ct > 2.5 ? step(0.0, cw.x) * step(cw.x, 1.0) * step(0.0, cw.y) * step(cw.y, 1.0) : 1.0;
   diffuseColor.rgb = mix(diffuseColor.rgb, cc.rgb, cc.a * cin);
+}
+{
+  // the bake (bake.ts) paints the albedo, so the light's bands stay flat: a crease or a contact goes darker and
+  // toward plum, a groove a little more, a turned edge catches a paler line. The painted face keeps most of it off.
+  float bkFace = 1.0 - 0.8 * min(vChar.z, 1.0);
+  float bkShade = (1.0 - smoothstep(0.2, 0.92, vBake.x)) * bkFace;
+  vec3 bkC = diffuseColor.rgb;
+  bkC *= mix(vec3(1.0), vec3(0.6, 0.47, 0.56), bkShade * 0.9);
+  bkC *= 1.0 - 0.16 * smoothstep(0.1, 0.7, -vBake.y) * bkFace;
+  bkC = mix(bkC, max(bkC, min(bkC * 1.14 + 0.04, vec3(1.0))), smoothstep(0.3, 0.85, vBake.y) * bkFace * 0.85);
+  diffuseColor.rgb = bkC;
 }
 {
   float fm = min(vChar.z, 1.0);
@@ -138,7 +152,7 @@ export function charMaterial(face: FaceUniforms, rim = 0.75): THREE.MeshLambertM
     Object.assign(sh.uniforms, face);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${PARS_V}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar; vTex = aTex;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vChar = aChar; vTex = aTex; vBake = aBake;`)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>\n${FACE_N_V}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${PARS_F}`)

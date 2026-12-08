@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
 import { pageTier } from '../tier';
 import { charMaterial, faceUniforms, outlineMaterial, type FaceUniforms } from './charMaterial';
+import { BakeJob, bakeLater } from './bake';
 import { costumeAtlas, TILE, type CostumeSpec } from './costume';
 import { FACE, browRest, faceAtlas, type FaceLook } from './face';
 import type { FullLook } from './humanoid';
-import { M, Sculpt, cr, lerp, mix, sstep, type Col, type Ring, type Skin } from './sculpt';
+import { M, Sculpt, cr, lerp, mix, sstep, type Col, type Ring, type Skin, type SkinOut } from './sculpt';
 
 export type BuildName = 'teen' | 'child' | 'slim' | 'broad' | 'elder';
 
@@ -81,6 +82,15 @@ export function buildBody(L: FullLook): Body {
     .bone('legL', 'hips', b.hipW, -0.04, 0).bone('shinL', 'legL', 0, -b.legU, 0).bone('footL', 'shinL', 0, -b.legL, 0)
     .bone('legR', 'hips', -b.hipW, -0.04, 0).bone('shinR', 'legR', 0, -b.legU, 0).bone('footR', 'shinR', 0, -b.legL, 0)
     .bone('tail', 'spine', 0, b.shY + 0.06, -(b.chest[2] + 0.015));
+  // cloth that hangs free has a bone of its own at its root, under the part it is tied to: the two tails of a sash at
+  // its knot, a bandana's tails at theirs, the two back panels of a coat at the hips, long hair at the nape. Each
+  // rests at zero; x swings it fore and aft, z across (as `tail` does). Only the bones a costume has are made.
+  const hasKnot = L.hat === 'bandana', hasCoat = L.coat != null && L.robe == null, hasFall = L.hairStyle === 'long';
+  const sashAt = new THREE.Vector3(Math.sin(0.95) * (b.hips[0] + 0.03), 0.08, Math.cos(0.95) * (b.hips[1] + 0.035));
+  if (L.sash != null) rb.bone('sashL', 'hips', sashAt.x + 0.01, sashAt.y, sashAt.z).bone('sashR', 'hips', sashAt.x - 0.01, sashAt.y, sashAt.z);
+  if (hasKnot) rb.bone('knot', 'head', R * 0.1, b.headY + R * 0.3, -R * 1.12);
+  if (hasCoat) rb.bone('coatL', 'hips', b.hips[0] * 0.6, -0.04, -b.hips[1]).bone('coatR', 'hips', -b.hips[0] * 0.6, -0.04, -b.hips[1]);
+  if (hasFall) rb.bone('hairTail', 'spine', 0, b.shY + 0.05, -(b.chest[2] + 0.03));
   const B = (n: string): number => rb.boneIndex(n);
   const yHip = b.hipH, ySp = yHip + 0.08, ySh = ySp + b.shY, yNk = ySp + b.neck, yHd = yNk + b.headY;
   const yEl = ySh - b.armU, yWr = yEl - b.armL, yHj = yHip - 0.04, yKn = yHj - b.legU, yAn = yKn - b.legL;
@@ -98,7 +108,7 @@ export function buildBody(L: FullLook): Body {
   };
   const cost = costumeAtlas(paint, pageTier().name === 'phone' ? 256 : 512);
 
-  const make = (q: number, fine: boolean): THREE.BufferGeometry => {
+  const make = (q: number, fine: boolean, ink = false): THREE.BufferGeometry => {
     const S = new Sculpt(q);
     const skin = L.skin, skinD = mix(skin, 0x8a3a2a, 0.2), shirt = L.shirt, shirtD = mix(shirt, 0x2a2440, 0.22), pants = L.pants, pantsD = mix(pants, 0x1a1830, 0.25);
     const trim = L.trim, boots = L.boots, hair = L.hair, hairD = mix(hair, 0x2a1830, 0.3), hairL = mix(hair, 0xffffff, 0.18);
@@ -178,7 +188,7 @@ export function buildBody(L: FullLook): Body {
         { y: ySh - b.armU * 0.5, rx: lerp(a0, a1, 0.4) * (big ? 1.14 : 1.04), cx, cz: 0.004 },
         { y: yEl + 0.032, rx: a1 * 0.97, cx }, { y: yEl, rx: a1 * 1.05, cx, cz: -0.007 }, { y: yEl - 0.032, rx: a1 * 1.02, cx },
         { y: yEl - b.armL * 0.4, rx: a1 * (big ? 1.17 : 1.08), cx, cz: 0.003 }, { y: yWr + 0.03, rx: a2 * 0.94, cx }, { y: yWr - 0.004, rx: a2 * 0.78, cx },
-      ], S.n(10, 6), { rows: S.n(13, 8), facet: true, skin: sk, col: (p) => (p.y > sleeveEnd ? (p.y < sleeveEnd + 0.03 && longSl ? mix(slCol, 0x000000, 0.15) : slCol) : skin) });
+      ], S.n(10, 6), { rows: S.n(13, 7), facet: true, skin: sk, col: (p) => (p.y > sleeveEnd ? (p.y < sleeveEnd + 0.03 && longSl ? mix(slCol, 0x000000, 0.15) : slCol) : skin) });
       const slTex = printOn && !coat && !robe ? (p: THREE.Vector3, u: number, _v: number, out: THREE.Vector3): void => { out.set(u * 3, (ySh - p.y) / 0.16, TILE.print); } : undefined;
       if (sleeves === 'short' || sleeves === 'rolled') {
         // the sleeve stands a little off the arm and ends in a hem (a trim band, or the roll of a rolled sleeve)
@@ -196,13 +206,32 @@ export function buildBody(L: FullLook): Body {
       if (L.bracelets != null) S.torus(a2 * 1.22, [0.013, 0.02], S.n(9, 6), 4, { col: (_p, _u, v) => (Math.abs(v - 0.25) < 0.14 ? mix(L.bracelets!, 0xffffff, 0.35) : L.bracelets!), skin: B(s > 0 ? 'foreL' : 'foreR'), m: M(cx, yWr + 0.04, 0) });
       // ---- the hand, a mitten: the back of the hand runs down from the wrist, turns at the knuckles and curls in
       // under the grip (which runs along +Z through the palm); the thumb stands apart in front
-      const hb = B(s > 0 ? 'handL' : 'handR'), hs = b.hand, hm = M(cx, yWr, 0);
+      const hb = B(s > 0 ? 'handL' : 'handR'), hs = b.hand * 1.12, hm = M(cx, yWr, 0);
       const tip = (t: number, n: number): number => (t > 1 - 0.5 / n ? 0.08 : t > 1 - 1.5 / n ? 0.82 : 1);
-      const hr = S.n(8, 5);
+      if (q > 0.7 && fine) {
+        // a hand with fingers: the back of the hand and the heel of the palm, four fingers from a knuckle line (the
+        // middle one longest), each bent at its two joints and curled a little toward the palm, and the thumb apart
+        S.ball([s * 0.003 * hs, -0.04 * hs, -0.002 * hs], [0.019 * hs, 0.045 * hs, 0.042 * hs], 9, 7, { col: (pp) => (pp.y < -0.07 * hs ? mix(skin, skinD, 0.5) : skin), skin: hb, m: hm, shape: (d, pp) => { if (d.x * s < 0) pp.x *= 0.72; if (d.y > 0.2) { pp.x *= 0.82; pp.z *= 0.7; } } });
+        const fz = [0.03, 0.0105, -0.0095, -0.028], fl = [0.05, 0.056, 0.052, 0.041], fr = [0.0108, 0.0112, 0.0106, 0.0094];
+        for (let f = 0; f < 4; f++) {
+          const z = fz[f] * hs, len = fl[f] * hs, y0 = (-0.071 - (f === 0 || f === 3 ? -0.003 : 0)) * hs, curl = 0.9 + 0.1 * f;
+          S.tube([V(s * 0.006 * hs, y0 + 0.012 * hs, z), V(s * 0.0075 * hs, y0 - len * 0.34, z * 1.03), V(s * 0.001 * hs, y0 - len * 0.7, z * 1.03), V(-s * 0.012 * hs * curl, y0 - len * 0.96, z)],
+            (t) => fr[f] * hs * (1 - 0.2 * t) * (1 + 0.09 * Math.exp(-(((t - 0.36) / 0.07) ** 2)) + 0.07 * Math.exp(-(((t - 0.7) / 0.07) ** 2))) * tip(t, 6),
+            5, 6, { col: (_p, _u, v) => (v > 0.8 ? mix(skin, skinD, 0.45) : skin), skin: hb, m: hm });
+        }
+        S.tube([V(s * 0.002 * hs, -0.02 * hs, 0.026 * hs), V(-s * 0.004 * hs, -0.043 * hs, 0.05 * hs), V(-s * 0.014 * hs, -0.064 * hs, 0.054 * hs), V(-s * 0.023 * hs, -0.08 * hs, 0.044 * hs)], (t) => hs * 0.0148 * (1 - t * 0.22) * (1 + 0.1 * Math.exp(-(((t - 0.5) / 0.08) ** 2))) * tip(t, 6), 6, 6, { col: (_p, _u, v) => (v > 0.8 ? mix(skin, skinD, 0.45) : skin), skin: hb, m: hm });
+      } else if (ink) {
+        // the ink line's hand: the palm and one slab where the four fingers lie, so the line runs round the hand and not through it
+        S.ball([s * 0.003 * hs, -0.04 * hs, -0.002 * hs], [0.019 * hs, 0.045 * hs, 0.042 * hs], 7, 5, { col: skin, skin: hb, m: hm });
+        S.tube([V(s * 0.006 * hs, -0.06 * hs, 0), V(s * 0.0075 * hs, -0.09 * hs, 0), V(s * 0.001 * hs, -0.11 * hs, 0), V(-s * 0.012 * hs, -0.124 * hs, 0)], (t) => [0.039 * hs * tip(t, 5), 0.0105 * hs * tip(t, 5)], 6, 5, { col: skin, skin: hb, m: hm, side: V(0, 0, 1) });
+        S.tube([V(s * 0.002 * hs, -0.02 * hs, 0.026 * hs), V(-s * 0.004 * hs, -0.043 * hs, 0.05 * hs), V(-s * 0.014 * hs, -0.064 * hs, 0.054 * hs), V(-s * 0.023 * hs, -0.08 * hs, 0.044 * hs)], (t) => hs * 0.0148 * (1 - t * 0.22) * tip(t, 4), 5, 4, { col: skin, skin: hb, m: hm });
+      } else {
+        const hr = S.n(8, 5);
       S.tube([V(s * 0.003, 0.006, 0), V(s * 0.017 * hs, -0.034 * hs, 0), V(s * 0.021 * hs, -0.07 * hs, 0), V(s * 0.006 * hs, -0.099 * hs, 0), V(-s * 0.015 * hs, -0.088 * hs, 0)],
         (t) => { const w = hs * (t < 0.15 ? lerp(0.021, 0.034, t / 0.15) : t < 0.62 ? lerp(0.034, 0.041, (t - 0.15) / 0.47) : lerp(0.041, 0.03, (t - 0.62) / 0.38)) * tip(t, hr); return [w, hs * (t < 0.62 ? 0.0175 : lerp(0.0175, 0.014, (t - 0.62) / 0.38)) * tip(t, hr)]; },
         S.n(8, 5), hr, { col: (_p, _u, v) => (v > 0.7 ? skinD : skin), skin: hb, m: hm, side: V(0, 0, 1) });
       S.tube([V(s * 0.006, -0.02 * hs, 0.024 * hs), V(-s * 0.001, -0.046 * hs, 0.045 * hs), V(-s * 0.012 * hs, -0.066 * hs, 0.047 * hs), V(-s * 0.02 * hs, -0.078 * hs, 0.036 * hs)], (t) => hs * 0.0145 * (1 - t * 0.25) * tip(t, S.n(5, 4)), S.n(6, 4), S.n(5, 4), { col: skin, skin: hb, m: hm });
+      }
     }
 
     // ---- legs
@@ -215,20 +244,25 @@ export function buildBody(L: FullLook): Body {
         { y: yHj + 0.05, rx: l0 * 0.84, cx }, { y: yHj - 0.04, rx: l0 * 1.04, cx }, { y: yKn + b.legU * 0.45, rx: lerp(l0, l1, 0.45), cx, cz: 0.004 },
         { y: yKn + 0.036, rx: l1 * 0.99, cx }, { y: yKn, rx: l1 * 1.06, cx, cz: 0.008 }, { y: yKn - 0.036, rx: l1 * 0.97, cx },
         { y: yKn - b.legL * 0.38, rx: l1 * 1.1, cx, cz: -0.01 }, { y: yAn + 0.05, rx: l2 * 0.92, cx }, { y: yAn - 0.01, rx: l2 * 0.86, cx },
-      ], S.n(10, 6), { rows: S.n(12, 7), facet: true, skin: sk, col: (p) => (p.y > hemY ? pants : skin) });
+      ], S.n(10, 6), { rows: S.n(12, 6), facet: true, skin: sk, col: (p) => (p.y > hemY ? pants : skin) });
       if (legsKind === 'shorts') {
         // the leg of the shorts hangs off the thigh, to a stitched hem
         const r1 = l1 * 1.5;
         S.loft([{ y: yHj + 0.03, rx: l0 * 1.02, cx }, { y: yHj - 0.06, rx: l0 * 1.2, cx: cx + s * 0.004 }, { y: hemY + 0.03, rx: r1, cx: cx + s * 0.006 }, { y: hemY, rx: r1 * 1.01, cx: cx + s * 0.006 }, { y: hemY + 0.008, rx: r1 * 0.78, cx: cx + s * 0.006 }], S.n(10, 6), { rows: S.n(6, 4), facet: true, skin: sk, col: (p) => (p.y < hemY + 0.026 ? mix(pants, 0xffffff, 0.16) : p.y < hemY + 0.04 ? pantsD : pants) });
+        if (q > 0.7) S.loft([{ y: hemY + 0.05, rx: r1 * 1.0, cx: cx + s * 0.006 }, { y: hemY + 0.046, rx: r1 * 1.075, cx: cx + s * 0.006 }, { y: hemY + 0.004, rx: r1 * 1.085, cx: cx + s * 0.006 }, { y: hemY - 0.002, rx: r1 * 1.0, cx: cx + s * 0.006 }], S.n(10, 6), { rows: 3, exact: true, skin: sk, col: mix(pants, 0xffffff, 0.2) });
       }
       if (L.barefoot) {
         S.ball([cx, yAn - 0.04, 0.05 * b.foot], [0.046 * b.foot, 0.034, 0.105 * b.foot], S.n(8, 5), S.n(5, 3), { col: (p) => (p.y < yAn - 0.055 ? skinD : skin), skin: foot, shape: (d, p) => { if (d.z > 0) p.x *= 1.15; p.y = Math.max(p.y, -0.03); } });
         continue;
       }
-      // the boot: a shaft on the shin with a turned cuff, the foot on its own bone, a darker sole
+      // the sole: a slab a finger wider than the boot all round (the welt), and a heel under the back of it
+      S.ball([cx, 0.017, 0.047 * b.foot], [0.076 * b.foot, 0.017, 0.142 * b.foot], S.n(12, 5), S.n(4, 3), { skin: foot, col: mix(L.boots, 0x1a1020, 0.55), shape: (_d, p) => { p.y = Math.max(-0.0165, Math.min(0.012, p.y * 2.2)); } });
+      if (q > 0.7) S.rbox([cx, 0.012, -0.05 * b.foot], [0.058 * b.foot, 0.012, 0.045 * b.foot], 3, 5, 3, { skin: foot, col: mix(L.boots, 0x1a1020, 0.65) });
+      // the boot: a shaft on the shin with a turned cuff, the foot on its own bone
       const br = l2 * 1.5, fs = b.foot, bootD = mix(boots, 0x1a1020, 0.35), bootL = mix(boots, 0xf0c090, 0.3);
       S.loft([{ y: bootTop + 0.004, rx: br * 0.86, cx }, { y: bootTop, rx: br * 1.16, cx }, { y: bootTop - 0.035, rx: br * 1.14, cx }, { y: bootTop - 0.04, rx: br * 1.0, cx }, { y: yAn + 0.02, rx: br * 0.98, cx }, { y: yAn - 0.03, rx: br * 1.0, cx, cz: 0.01 }], S.n(10, 6), { rows: S.n(6, 4), facet: true, skin: shin, col: (p) => (p.y > bootTop - 0.038 ? bootL : boots) });
-      S.ball([cx, 0.054, 0.045 * fs], [0.066 * fs, 0.058, 0.13 * fs], S.n(10, 6), S.n(6, 4), { facet: true, skin: foot, col: (p) => (p.y < 0.022 ? bootD : boots), shape: (d, p) => { p.y = Math.max(p.y, -0.05); if (d.z > 0.2) { p.x *= 1.08; p.y *= d.y > 0 ? 0.86 : 1; } if (d.z < -0.3) p.x *= 0.86; } });
+      if (q > 0.7) S.torus(br * 1.17, [0.011, 0.014], S.n(10, 6), 4, { col: mix(bootL, 0xffffff, 0.12), skin: shin, m: M(cx, bootTop - 0.002, 0) });
+      S.ball([cx, 0.058, 0.045 * fs], [0.068 * fs, 0.06, 0.132 * fs], S.n(12, 6), S.n(7, 4), { facet: true, skin: foot, col: (p) => (p.z > 0.108 * fs && p.y < 0.075 ? bootL : boots), shape: (d, p) => { p.y = Math.max(p.y, -0.05); if (d.z > 0.2) { p.x *= 1.08; p.y *= d.y > 0 ? 0.86 : 1; } if (d.z < -0.3) p.x *= 0.86; } });
     }
 
     // ---- belt, sash, pouch
@@ -239,8 +273,9 @@ export function buildBody(L: FullLook): Body {
       // the knot at the left hip and its two tails
       const kp = waistAt(beltY + 0.025, 0.95, 0.04);
       S.ball([kp.x, kp.y, kp.z], [0.04, 0.034, 0.04], S.n(8, 5), S.n(5, 3), { col: sash, skin: HIPS });
-      for (const [dx, len, w] of [[0.02, 0.3, 0.036], [-0.03, 0.24, 0.03]] as const) {
-        S.tube([V(kp.x, kp.y, kp.z), V(kp.x + dx + 0.03, kp.y - len * 0.45, kp.z + 0.03), V(kp.x + dx * 1.6 + 0.03, kp.y - len, kp.z + 0.03)], (t) => [w * (0.55 + 0.6 * t) * (t > 0.92 ? 0.55 : 1), 0.008], 6, S.n(5, 3), { col: (_p, _u, v) => (v > 0.8 ? sashD : sash), skin: hangSkin(yHip, yHip - 0.5, 0.5), side: V(0.9, 0, -0.4) });
+      for (const [dx, len, w, bone] of [[0.02, 0.3, 0.036, 'sashL'], [-0.03, 0.24, 0.03, 'sashR']] as const) {
+        const tb = B(bone);
+        S.tube([V(kp.x, kp.y, kp.z), V(kp.x + dx + 0.03, kp.y - len * 0.45, kp.z + 0.03), V(kp.x + dx * 1.6 + 0.03, kp.y - len, kp.z + 0.03)], (t) => [w * (0.55 + 0.6 * t) * (t > 0.92 ? 0.55 : 1), 0.008], 6, S.n(5, 3), { col: (_p, _u, v) => (v > 0.8 ? sashD : sash), skin: (pp, o) => { o.a = tb; o.b = HIPS; o.w = sstep(kp.y + 0.005, kp.y - 0.06, pp.y); }, side: V(0.9, 0, -0.4) });
       }
     } else if (!robe) {
       S.loft([torso.ring(beltY + 0.032, 0.002), torso.ring(beltY + 0.03, 0.011), torso.ring(beltY - 0.012, 0.011), torso.ring(beltY - 0.014, 0.002)], S.n(16, 8), { exact: true, skin: HIPS, col: L.belt ?? trim });
@@ -248,8 +283,10 @@ export function buildBody(L: FullLook): Body {
     }
     if (L.pouch) {
       const pp = waistAt(beltY - 0.05, -0.75, L.skirt != null ? 0.07 : 0.032), pc = L.pouchCol ?? 0x8a5a36;
-      S.rbox([0, 0, 0], [0.05, 0.05, 0.03], 3.2, S.n(8, 5), S.n(6, 4), { col: (p) => (p.y > 0.012 ? mix(pc, 0x000000, 0.22) : pc), skin: HIPS, m: M(pp.x, pp.y, pp.z, 0, -0.75, 0) });
-      if (fine) S.ball([pp.x - 0.021, pp.y + 0.006, pp.z + 0.024], 0.009, 4, 3, { col: 0xe8c060, skin: HIPS });
+      const pm = M(pp.x, pp.y, pp.z, 0, -0.75, 0), pcD = mix(pc, 0x000000, 0.25);
+      S.rbox([0, 0, 0], [0.056, 0.054, 0.032], 3.2, S.n(8, 5), S.n(6, 4), { col: pc, skin: HIPS, m: pm });
+      S.rbox([0, 0.022, 0.004], [0.06, 0.036, 0.033], 3, S.n(8, 5), S.n(5, 3), { col: pcD, skin: HIPS, m: pm });
+      if (fine) S.ball([0, 0.0, 0.036], [0.011, 0.011, 0.006], 5, 3, { col: 0xe8c060, skin: HIPS, m: pm });
     }
 
     // ---- skirt, robe, coat
@@ -269,7 +306,11 @@ export function buildBody(L: FullLook): Body {
     }
     if (robe || coat) {
       const cc = robe ? L.robe! : L.coat!, ccD = mix(cc, 0x10102a, 0.3), hem = robe ? yAn + 0.08 : yKn + 0.02;
-      const hs = hangSkin(yHip - 0.02, hem, robe ? 0.8 : 0.6), open = robe ? 0 : 0.055;
+      const hs0 = hangSkin(yHip - 0.02, hem, robe ? 0.8 : 0.6) as (p: THREE.Vector3, o: SkinOut, u: number, v: number) => void, open = robe ? 0 : 0.055;
+      const hs: Skin = !hasCoat ? hs0 : (pp, o) => {
+        const back = sstep(0.01, -0.05, pp.z) * sstep(yHip - 0.05, yHip - 0.16, pp.y);
+        if (back > 0.02) { o.a = B(pp.x > 0 ? 'coatL' : 'coatR'); o.b = HIPS; o.w = back * 0.9; } else hs0(pp, o, 0, 0);
+      };
       const o = 0.012;
       const rings: Ring[] = [
         torso.ring(ySh + 0.058, o), torso.ring(ySh - 0.03, o + 0.006), torso.ring(ySh - 0.14, o), torso.ring(ySp + 0.03, o + 0.004), torso.ring(yHip - 0.03, o + 0.012),
@@ -339,7 +380,7 @@ export function buildBody(L: FullLook): Body {
       p.x *= 1 + 0.1 * ck; p.z += 0.03 * R * ck;
     } });
     for (const s of [1, -1]) {
-      S.ball([s * R * 0.96, yHd - R * 0.16, -R * 0.06], [R * 0.09, R * 0.2, R * 0.14], S.n(6, 4), S.n(5, 3), { col: (p) => (s * p.x < R * 0.99 ? skinD : headSkin), skin: HEAD });
+      S.ball([s * R * 0.97, yHd - R * 0.17, -R * 0.05], [R * 0.1, R * 0.23, R * 0.16], S.n(8, 4), S.n(6, 3), { skin: HEAD, col: (p) => (s * p.x > R * 1.035 && Math.abs(p.y - (yHd - R * 0.17)) < R * 0.13 && Math.abs(p.z + R * 0.03) < R * 0.09 ? mix(L.headSkin ?? L.skin, 0x9a3a3a, 0.32) : headSkin) });
       if (L.earrings != null && fine) S.ball([s * R * 0.99, yHd - R * 0.42, -R * 0.04], R * 0.07, 5, 4, { col: L.earrings, skin: HEAD });
     }
     // the nose: a small rise the face plane paints over
@@ -401,8 +442,12 @@ export function buildBody(L: FullLook): Body {
         }
       } else if (style === 'bun' || style === 'long') {
         // swept bangs parted off-centre, and waves at the temples
-        for (const [az, len, sw, w] of [[-0.5, 0.5, -0.5, 0.3], [-0.12, 0.44, -0.62, 0.3], [0.28, 0.5, 0.55, 0.3], [0.66, 0.5, 0.42, 0.26]] as const) lock(sk(az, 0.95, 1.03), sk(az + sw * 0.55, 0.62, 1.15), sk(az + sw * 1.5, 0.62 - len, 1.1), R * w, R * 0.1, sd(az), hairL);
-        for (const s of [1, -1]) lock(sk(s * 1.05, 0.55, 1.05), sk(s * 1.22, 0.0, 1.16), sk(s * 1.08, style === 'long' ? -0.95 : -0.5, 1.1), R * 0.22, R * 0.1, sd(s * 1.1), hair);
+        for (const [az, len, sw, w] of [[-0.5, 0.5, -0.5, 0.36], [-0.12, 0.44, -0.62, 0.36], [0.28, 0.5, 0.55, 0.36], [0.66, 0.5, 0.42, 0.32]] as const) lock(sk(az, 0.95, 1.03), sk(az + sw * 0.55, 0.62, 1.17), sk(az + sw * 1.5, 0.62 - len, 1.12), R * w, R * 0.13, sd(az), hairL);
+        for (const s of [1, -1]) {
+          lock(sk(s * 1.05, 0.55, 1.05), sk(s * 1.24, 0.0, 1.2), sk(s * 1.06, style === 'long' ? -0.95 : -0.62, 1.1), R * 0.3, R * 0.13, sd(s * 1.1), hair);
+          if (q > 0.7) lock(sk(s * 1.45, 0.5, 1.05), sk(s * 1.62, -0.05, 1.22), sk(s * 1.42, style === 'long' ? -0.9 : -0.72, 1.14), R * 0.3, R * 0.14, sd(s * 1.5), hairD);
+          if (q > 0.7) lock(sk(s * 0.82, 0.7, 1.04), sk(s * 1.02, 0.28, 1.17), sk(s * 0.98, -0.2, 1.1), R * 0.22, R * 0.1, sd(s * 0.9), hairL);
+        }
         if (style === 'bun') {
           const by = L.bunY ?? -0.1, bz = by > 0.3 ? -0.66 : -1.02, br = R * 0.52;
           // hair drawn back over the skull gives the head its depth
@@ -412,7 +457,7 @@ export function buildBody(L: FullLook): Body {
         } else {
           // the fall of long hair down the back: on the head at the top, on the spine below, with a scalloped hem
           const y0 = yHd - R * 0.35, y1 = ySh - (L.hairLen ?? 0.16);
-          S.loft([{ y: y0 + R * 0.5, rx: R * 0.88, rz: R * 0.5, rb: R * 1.0 }, { y: y0, rx: R * 1.0, rz: R * 0.3, rb: R * 1.02 }, { y: lerp(y0, y1, 0.55), rx: R * 0.98, rz: R * 0.2, rb: cb + 0.07, cz: -0.02 }, { y: y1, rx: R * 0.78, rz: R * 0.14, rb: cb + 0.05, cz: -0.03 }, { y: y1 - 0.04, rx: R * 0.3, rz: R * 0.1, rb: cb + 0.02, cz: -0.04 }], S.n(14, 8), { rows: S.n(8, 5), arc: [0.22, 0.78], wave: (u, v) => 1 + 0.05 * v * Math.sin(u * TAU * 9), col: (p) => (p.y < y1 + 0.08 ? hairD : hair), skin: (p, o) => { o.a = HEAD; o.b = SPINE; o.w = sstep(ySh + 0.0, yNk + 0.02, p.y); } });
+          S.loft([{ y: y0 + R * 0.5, rx: R * 0.88, rz: R * 0.5, rb: R * 1.0 }, { y: y0, rx: R * 1.0, rz: R * 0.3, rb: R * 1.02 }, { y: lerp(y0, y1, 0.55), rx: R * 0.98, rz: R * 0.2, rb: cb + 0.07, cz: -0.02 }, { y: y1, rx: R * 0.78, rz: R * 0.14, rb: cb + 0.05, cz: -0.03 }, { y: y1 - 0.04, rx: R * 0.3, rz: R * 0.1, rb: cb + 0.02, cz: -0.04 }], S.n(14, 8), { rows: S.n(8, 5), arc: [0.22, 0.78], wave: (u, v) => 1 + 0.05 * v * Math.sin(u * TAU * 9), col: (p) => (p.y < y1 + 0.08 ? hairD : hair), skin: (p, o) => { if (p.y > ySh + 0.03) { o.a = HEAD; o.b = SPINE; o.w = sstep(ySh + 0.0, yNk + 0.02, p.y); } else { o.a = B('hairTail'); o.b = SPINE; o.w = sstep(ySh + 0.03, ySh - 0.05, p.y); } } });
         }
       } else if (style === 'mohawk') {
         // a crest of flat locks along the middle of the skull
@@ -434,21 +479,21 @@ export function buildBody(L: FullLook): Body {
     // ---- hats
     if (hat === 'straw') {
       // a wide cone of woven straw, its weave two tones of straw in checks, with a darker underside
-      const flat = L.hatShape === 'flat', y0 = yHd + R * (flat ? 0.62 : 0.5), rr = R * (flat ? 1.7 : 1.92), hm = tilt(-0.06), straw2 = mix(hc, 0x7a4a14, 0.42), straw3 = mix(hc, 0xffffff, 0.3);
+      const flat = L.hatShape === 'flat', y0 = yHd + R * (flat ? 0.62 : 0.44), rr = R * (flat ? 1.7 : 2.3), hm = tilt(-0.06), straw2 = mix(hc, 0x7a4a14, 0.42), straw3 = mix(hc, 0xffffff, 0.3);
       const rings: Ring[] = flat
         ? [{ y: y0 + R * 0.62, rx: 0.01 }, { y: y0 + R * 0.6, rx: R * 0.66 }, { y: y0 + R * 0.12, rx: R * 0.8 }, { y: y0 + R * 0.06, rx: R * 0.86 }, { y: y0, rx: rr }]
-        : [{ y: y0 + R * 0.86, rx: 0.01 }, { y: y0 + R * 0.6, rx: R * 0.52 }, { y: y0 + R * 0.3, rx: R * 1.14 }, { y: y0, rx: rr }];
+        : [{ y: y0 + R * 1.0, rx: 0.01 }, { y: y0 + R * 0.93, rx: R * 0.3 }, { y: y0 + R * 0.66, rx: R * 0.98 }, { y: y0 + R * 0.34, rx: R * 1.68 }, { y: y0 + R * 0.04, rx: rr * 0.985 }, { y: y0, rx: rr }];
       const nr = flat ? rings.length - 1 : fine ? S.n(6, 4) : 3, ns = S.n(22, 16);
-      S.loft(rings, ns, { exact: flat, rows: nr, skin: HEAD, m: hm, col: mix(hc, straw3, 0.3), tex: (_p, u, v, out) => { out.set(u * 9, v * (flat ? 3 : 3.5), TILE.weave); } });
-      S.loft([{ y: y0, rx: rr }, { y: y0 + R * 0.02, rx: rr * 0.985 }, { y: y0 + (flat ? R * 0.05 : R * 0.27), rx: R * (flat ? 0.86 : 1.1) }, { y: y0 + R * (flat ? 0.3 : 0.5), rx: R * 0.5 }], S.n(22, 16), { exact: true, skin: HEAD, m: hm, col: (_p, _u, v) => (v < 0.3 ? mix(hc, 0x6a4a1a, 0.35) : mix(hc, 0x5a3a1a, 0.55)), flip: true });
-      S.torus(rr, [0.02, 0.016], S.n(22, 16), S.n(5, 4), { col: mix(hc, straw2, 0.35), tex: (_p, u, v, out) => { out.set(u * 30, v * 2, TILE.weave); }, skin: HEAD, m: tilt(-0.06).multiply(M(0, y0, 0)) });
+      S.loft(rings, ns, { exact: flat, rows: nr, skin: HEAD, m: hm, col: mix(hc, straw3, 0.3), tex: (_p, u, v, out) => { out.set(u * (flat ? 9 : 12), v * (flat ? 3 : 5), TILE.weave); } });
+      S.loft([{ y: y0, rx: rr }, { y: y0 + R * 0.02, rx: rr * 0.985 }, { y: y0 + (flat ? R * 0.05 : R * 0.3), rx: R * (flat ? 0.86 : 1.6) }, { y: y0 + R * (flat ? 0.3 : 0.62), rx: R * (flat ? 0.5 : 0.9) }], S.n(22, 16), { exact: true, skin: HEAD, m: hm, col: (_p, _u, v) => (v < 0.3 ? mix(hc, 0x6a4a1a, 0.35) : mix(hc, 0x5a3a1a, 0.55)), flip: true });
+      S.torus(rr, [0.022, 0.017], S.n(22, 16), S.n(5, 4), { col: mix(hc, straw2, 0.35), tex: (_p, u, v, out) => { out.set(u * 36, v * 2, TILE.weave); }, skin: HEAD, m: tilt(-0.06).multiply(M(0, y0, 0)) });
       if (flat) S.loft([{ y: y0 + R * 0.24, rx: R * 0.79 }, { y: y0 + R * 0.1, rx: R * 0.83 }], S.n(14, 8), { exact: true, skin: HEAD, m: hm, col: L.hatBand ?? trim });
     } else if (hat === 'bandana') {
       // tied round the brow: a band with a knot and two tails at the back
       S.grid(S.n(6, 4), S.n(18, 9), (u, v, out) => { const th = u * TAU, ph = v * 0.45 * Math.PI, r = R * 1.11, sr = Math.max(1e-4, Math.sin(ph)); out.set(Math.sin(th) * sr * r, yHd + R * 0.02 + Math.cos(ph) * r, Math.cos(th) * sr * r - R * 0.02); }, { facet: true, col: (_p, _u, v) => (v > 0.8 ? mix(hc, 0xffffff, 0.22) : hc), skin: HEAD, m: tilt(-0.2) });
       const kz = -R * 1.12, ky = yHd + R * 0.3;
       S.ball([R * 0.1, ky, kz], [R * 0.13, R * 0.11, R * 0.11], 6, 4, { col: hc, skin: HEAD });
-      for (const [dx, dy] of [[0.3, -0.42], [-0.05, -0.5]] as const) S.tube([V(R * 0.1, ky, kz), V(R * (0.1 + dx * 0.6), ky + R * dy * 0.4, kz - R * 0.2), V(R * (0.1 + dx), ky + R * dy, kz - R * 0.22)], (t) => [R * 0.12 * (0.5 + 0.6 * t) * (t > 0.9 ? 0.5 : 1), R * 0.025], 5, 4, { col: mix(hc, 0x000000, 0.14), skin: HEAD, side: V(1, 0, 0) });
+      for (const [dx, dy] of [[0.3, -0.42], [-0.05, -0.5]] as const) S.tube([V(R * 0.1, ky, kz), V(R * (0.1 + dx * 0.6), ky + R * dy * 0.4, kz - R * 0.2), V(R * (0.1 + dx), ky + R * dy, kz - R * 0.22)], (t) => [R * 0.12 * (0.5 + 0.6 * t) * (t > 0.9 ? 0.5 : 1), R * 0.025], 5, 4, { col: mix(hc, 0x000000, 0.14), skin: (pp, o) => { o.a = B('knot'); o.b = HEAD; o.w = sstep(ky + R * 0.02, ky - R * 0.14, pp.y); }, side: V(1, 0, 0) });
     } else if (hat === 'tricorn' || hat === 'captain') {
       const y0 = yHd + R * 0.4, hcD = mix(hc, 0x000000, 0.35), gold = L.hatBand ?? 0xe8c060;
       S.loft([{ y: y0 + R * 0.72, rx: 0.01 }, { y: y0 + R * 0.68, rx: R * 0.6 }, { y: y0 + R * 0.4, rx: R * 1.0 }, { y: y0 - R * 0.02, rx: R * 1.13 }], S.n(14, 8), { rows: S.n(5, 3), facet: true, skin: HEAD, col: (p) => (p.y < y0 + R * 0.12 ? gold : hc) });
@@ -491,7 +536,10 @@ export function buildBody(L: FullLook): Body {
   const phone = pageTier().name === 'phone';
   const near = make(phone ? PHONE_Q : 1, true), far = make(0.45, false);
   // the ink line needs the figure, not its buttons: a lighter hull, without the fine parts
-  const hull = make(phone ? 0.42 : 0.8, false);
+  const hull = make(phone ? 0.42 : 0.72, false, !phone);
+  // the bake (creases, contact, edges) arrives in idle slices; with no page there is nobody to see it
+  if (typeof document === 'undefined') { new BakeJob(near); new BakeJob(far); }
+  else { bakeLater(near, { rays: phone ? 10 : 16 }); bakeLater(far, { rays: 8 }); }
   const fu = faceUniforms(atlas);
   fu.uFaceEye.value.set(FACE.eyeX * face.eyeGap, FACE.eyeY * face.eyeY, FACE.eyeR * face.eyeScale, FACE.eyeR * face.eyeScale);
   fu.uFaceMouth.value.set(0, FACE.mouthY, FACE.mouthR, FACE.mouthR);
