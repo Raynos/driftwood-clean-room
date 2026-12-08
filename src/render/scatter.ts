@@ -8,6 +8,7 @@ import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
 import * as VG from './veg';
 import { kitGeometry } from './kit/pieces';
+import { reefTops } from './deepRocks';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
@@ -37,6 +38,9 @@ interface TypeDef {
   thin?: [number, number];
   /** cel look: a small plant: kept off the feet of big ones, and sown thinner on the phone */
   small?: boolean;
+  /** cel look: only those of this scale and over cast a shadow (the rest have the shade baked at their foot), and
+   *  `thin` takes the smallest first */
+  sized?: number;
 }
 
 /** What a thing of the scatter does to the ground under it, for the baked shade (groundShade.ts). */
@@ -71,7 +75,8 @@ interface Rule {
   patch?: [number, number];
   /** cel look, §6.2: only by steep ground, at a cliff's foot or along its lip: [how near in metres, the rise that counts as steep] */
   steep?: [number, number];
-  /** cel look: takes the colour of the turf it stands on (terrainMesh upperColor); `colors` are for where the ground is not turf */
+  /** cel look: grows in turf: grass takes the colour of the turf it stands on (terrainMesh upperColor; `colors` are for
+   *  where the ground is not turf), and nothing with it stands on a slope steep enough that the ground paints it as stone */
   turf?: boolean;
 }
 
@@ -79,6 +84,7 @@ interface Rule {
 const v2 = <T extends object>(o: T): T | Record<string, never> => (LOOK_NEW ? o : {});
 
 const idx = (id: string) => ISLE_LIST.findIndex((i) => i.id === id);
+const PORT = idx('port');
 
 const GREEN = [0xb8f090, 0x9fe878, 0xc8f5a0, 0xe0f8a0];
 const JUNGLE = [0xbfe8b0, 0x9fd8a0, 0xd0f0b0];
@@ -126,7 +132,7 @@ const RULES: Rule[] = [
   // ================= Port Barnacle =================
   { type: 'palm', layer: 'upper', isles: ['port'], density: 0.7, h: [1.8, 8], slope: 0.3, scale: [0.9, 1.3], cluster: [14, 0.05, 5] },
   { type: 'tree2', layer: 'upper', isles: ['port'], density: 0.6, h: [10, 40], slope: 0.5, scale: [0.9, 1.4] },
-  { type: 'bush', layer: 'upper', isles: ['port'], density: 1.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.3] },
+  { type: 'bush', layer: 'upper', isles: ['port'], density: 1.0, h: [3, 40], slope: 0.6, scale: [0.7, 1.3], ...v2({ slope: 0.56 }) },
   { type: 'grass', layer: 'upper', isles: ['port'], density: 34, h: [11, 60], slope: 0.7, scale: [0.8, 1.4], colors: GREEN, ...v2({ turf: true, patch: [6, 6] as [number, number] }) },
   { type: 'rock', layer: 'upper', isles: ['port'], density: 0.6, h: [0.3, 60], scale: [0.4, 1.5], colors: [0xc8a888, 0xb09880], sink: 0.25 },
   // ================= Mossback: the jungle =================
@@ -184,7 +190,7 @@ const RULES: Rule[] = [
   // ================= the Dry Deep: everywhere =================
   { type: 'glowGrass', layer: 'lower', density: 20, h: [-250, CEIL - 6], slope: 0.6, scale: [0.9, 1.9], colors: GLOW, cluster: [19, -0.12, 20], notPlace: ['forge', 'dunes'] },
   { type: 'glowShroom', layer: 'lower', density: 1.3, h: [-250, CEIL - 6], slope: 0.6, scale: [0.8, 2.2], colors: GLOW, cluster: [17, 0.0, 21], notPlace: ['forge'], ...v2({ density: 3.0 }) },
-  { type: 'stalagmite', layer: 'lower', density: 0.45, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2, ...v2({ density: 0.8 }) },
+  { type: 'stalagmite', layer: 'lower', density: 0.45, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2, ...v2({ density: 0.8, notPlace: ['throne'] }) },
   { type: 'rock', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], scale: [0.5, 2.6], colors: [0x4a4a82, 0x5a5496, 0x3e3c70], sink: 0.25, ...v2({ density: 2.0 }) },
   { type: 'lanternFlower', layer: 'lower', density: 0.7, h: [-250, CEIL - 6], slope: 0.5, scale: [0.9, 1.8], colors: GLOW, notPlace: ['forge', 'hollow'], ...v2({ density: 1.5 }) },
   // the cel look (lane V, deep2): crystals stand in a few tight groups across the Deep's floor, bare floor between them
@@ -231,7 +237,7 @@ function celRules(): Rule[] {
   const U = 'upper' as const;
   return [
     // ---- Driftwood Isle
-    { type: 'leafy', layer: U, isles: ['driftwood'], density: 34, h: [2.8, 6.2], slope: 0.75, scale: [0.9, 1.9], cluster: [7, -0.25, 51] },
+    { type: 'leafy', layer: U, isles: ['driftwood'], density: 30, h: [2.8, 6.2], slope: 0.75, scale: [0.9, 1.9], cluster: [7, -0.25, 51] },
     { type: 'leafy', layer: U, isles: ['driftwood'], density: 5, h: [6.2, 40], slope: 0.7, scale: [0.8, 1.4], cluster: [10, 0.05, 52] },
     { type: 'bushBig', layer: U, isles: ['driftwood'], density: 6, h: [3.4, 40], slope: 0.7, scale: [1.2, 2.3], cluster: [12, -0.02, 53] },
     { type: 'fern', layer: U, isles: ['driftwood'], density: 26, h: [2.9, 40], slope: 0.95, scale: [0.9, 1.6], steep: [3.5, 2.2] },
@@ -246,9 +252,9 @@ function celRules(): Rule[] {
     { type: 'bush', layer: U, isles: ['lighthouse'], density: 1.6, h: [3, 60], slope: 0.6, scale: [0.7, 1.3], cluster: [10, 0.1, 44] },
     { type: 'fern', layer: U, isles: ['lighthouse'], density: 8, h: [3, 60], slope: 0.95, scale: [0.8, 1.3], steep: [3.5, 2.5] },
     // ---- Port Barnacle: green on the banks and at the cliff's foot, never on the paving
-    { type: 'bushBig', layer: U, isles: ['port'], density: 1.6, h: [11, 40], slope: 0.6, scale: [1.1, 1.9], cluster: [11, 0.08, 45] },
-    { type: 'flowerBed', layer: U, isles: ['port'], density: 4, h: [11, 60], slope: 0.6, scale: [0.8, 1.4], cluster: [8, 0.08, 46] },
-    { type: 'leafy', layer: U, isles: ['port'], density: 7, h: [2.8, 40], slope: 0.95, scale: [0.8, 1.4], steep: [3.5, 3.0] },
+    { type: 'bushBig', layer: U, isles: ['port'], density: 1.6, h: [11, 40], slope: 0.56, scale: [1.1, 1.9], cluster: [11, 0.08, 45] },
+    { type: 'flowerBed', layer: U, isles: ['port'], density: 4, h: [11, 60], slope: 0.56, scale: [0.8, 1.4], cluster: [8, 0.08, 46] },
+    { type: 'leafy', layer: U, isles: ['port'], density: 7, h: [2.8, 40], slope: 0.95, scale: [0.8, 1.4], steep: [3.5, 3.0], turf: true },
     // ---- Mossback: the jungle's floor
     { type: 'leafy', layer: U, isles: ['mossback'], density: 8, h: [3.2, 90], slope: 0.75, scale: [0.9, 1.7], cluster: [9, -0.1, 55] },
     { type: 'bushBig', layer: U, isles: ['mossback'], density: 2.4, h: [3.2, 90], slope: 0.65, scale: [1.2, 2.3], cluster: [12, 0.05, 56] },
@@ -270,7 +276,18 @@ function celRules(): Rule[] {
     { type: 'coralTable', layer: U, isles: ['atoll'], density: 1.2, h: [-27, -6], slope: 0.9, scale: [1.2, 3.0], colors: CORAL, cluster: [9, 0.12, 91] },
     { type: 'anemone', layer: U, isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 1.0, scale: [0.7, 1.7], colors: CORAL, cluster: [9, 0.0, 91], clump: [4, 0.8] },
     { type: 'seagrass', layer: U, isles: ['atoll'], density: 26, h: [-27, -3.6], slope: 1.0, scale: [0.8, 1.7], cluster: [11, -0.05, 93], clump: [8, 1.5] },
+    // ---- round 2: Lighthouse Rock's meadow and Port Barnacle's scrub (sparse beside their targets)
+    { type: 'meadow', layer: U, isles: ['lighthouse'], density: 46, h: [3, 60], slope: 0.85, scale: [0.9, 1.5], colors: [0xffffff, 0xf0ffc0, 0xfff0a0], turf: true },
+    { type: 'flowerBed', layer: U, isles: ['lighthouse'], density: 8, h: [3, 60], slope: 0.75, scale: [0.9, 1.6], cluster: [7, 0.02, 71], clump: [3, 1.6] },
+    { type: 'bush', layer: U, isles: ['lighthouse'], density: 2.2, h: [3, 60], slope: 0.7, scale: [0.7, 1.3], cluster: [9, 0.12, 72], clump: [3, 1.5] },
+    { type: 'meadow', layer: U, isles: ['port'], density: 24, h: [3, 60], slope: 0.85, scale: [0.9, 1.4], colors: GREEN, turf: true, cluster: [9, -0.15, 73] },
+    { type: 'bushFlower', layer: U, isles: ['port'], density: 5, h: [3, 60], slope: 0.56, scale: [0.7, 1.3], cluster: [8, 0.0, 74], clump: [3, 1.7] },
+    { type: 'bush', layer: U, isles: ['port'], density: 6, h: [3, 60], slope: 0.95, scale: [0.7, 1.4], steep: [3, 2.2], cluster: [9, 0.0, 77], clump: [3, 1.6], turf: true },
+    { type: 'flowerBed', layer: U, isles: ['port'], density: 7, h: [2.8, 60], slope: 0.56, scale: [0.8, 1.4], cluster: [7, 0.0, 75], clump: [3, 1.5] },
+    { type: 'treeYoung', layer: U, isles: ['port'], density: 0.8, h: [3, 40], slope: 0.8, scale: [0.5, 0.9], steep: [4, 2.5], turf: true },
     { type: 'flowerBed', layer: U, isles: ['hermit', 'turtle', 'stiltwick', 'twinpalms', 'lastlight'], density: 2.5, h: [3, 40], slope: 0.6, scale: [0.8, 1.3], cluster: [9, 0.1, 4] },
+    // ---- the Throne of Tides: its stalagmites are lane K2's fluted spires (the rest of the Deep's wait for room under the cap)
+    { type: 'spire', layer: 'lower', place: 'throne', density: 0.8, h: [-250, CEIL - 6], scale: [1.2, 5], colors: [0x5a5a9a, 0x6a62a8, 0x4a4a88], sink: 0.2 },
   ];
 }
 
@@ -300,7 +317,9 @@ function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boole
     grassTall: { geos: [VG.grassTuft(105, 11, 0.6, 0.34), VG.grassTuft(106, 10, 0.75, 0.3)], mat: 'blade', cast: false, cull: 90, thin: [50, 0.45], small: true },
     flower: { geos: many(2, (i) => VG.flower(111 + i)), mat: 'blade', cast: false, cull: 75, thin: [50, 0.5], small: true },
     // white and gold, red and pink, pink and white
-    flowerBed: { geos: many(3, (i) => VG.flowerBed(131 + i, i)), mat: 'blade', cast: false, cull: 120, thin: [60, 0.5], small: true },
+    flowerBed: { geos: many(3, (i) => VG.flowerBed(131 + i, i)), mat: 'blade', cast: false, cull: 160, thin: [60, 0.5], small: true, span: 2 },
+    // §6.11, far cover: a meadow's long grass as a few broad bent strokes a clump, drawn twice as far as a tuft
+    meadow: { geos: [VG.grassTuft(107, 8, 0.6, 1.1, 2.2), VG.grassTuft(108, 7, 0.72, 1.3, 2.4)], mat: 'blade', cast: false, cull: 150, thin: [60, 0.4], small: true, span: 2 },
   };
 }
 
@@ -321,7 +340,7 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
     grass: { geos: many(3, (i) => F.grassTuft(101 + i, 6 + i, 0.5 + i * 0.08)), mat: 'swayGrass', cast: false, cull: 75 },
     flower: { geos: many(2, (i) => F.flower(111 + i)), mat: 'swayGrass', cast: false, cull: 75 },
     // the cel look: lane K2's split, bedded stones from the Blender kit (near-white bake, tinted per instance), the code rock where no kit is loaded
-    rock: { geos: many(4, (i) => kitStone(`rock_${'abcd'[i]}`, 2, 2, -0.15) ?? F.rock(121 + i, i * 0.2)), mat: 'solid', cast: true, cull: 380, collide: [0.85, 1.2] },
+    rock: { geos: many(4, (i) => kitStone(`rock_${'abcd'[i]}`, 2, 2, -0.15) ?? F.rock(121 + i, i * 0.2)), mat: 'solid', cast: true, cull: 380, collide: [0.85, 1.2], ...v2({ cull: 300, sized: 1.0, thin: [60, 0.2] as [number, number] }) },
     log: { geos: many(2, (i) => F.driftLog(131 + i)), mat: 'solid', cast: true, cull: 160 },
     shell: { geos: many(2, (i) => F.shell(141 + i)), mat: 'solid', cast: false, cull: 60 },
     starfish: { geos: [F.starfish(151)], mat: 'solid', cast: false, cull: 60 },
@@ -340,9 +359,10 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
     crystalDown: { geos: many(2, (i) => down(F.crystal(281 + i))), mat: 'solid', cast: false, cull: 260 },
     lanternFlower: { geos: many(2, (i) => F.lanternFlower(291 + i)), mat: 'swayGrass', cast: false, cull: 170 },
     kelpTree: { geos: many(3, (i) => F.kelpTree(301 + i)), mat: 'sway', cast: true, cull: 400, collide: [0.03, 1] },
-    // (lane K2's deep_spire_a/b fit here as `kitStone('deep_spire_a', 0.6, 0.34, -0.03)`: five times the triangles of
-    // the code stalagmite, in both passes, so they wait until the Deep's desktop views have room under the cap)
+    // lane K2's deep_spire_a/b are five times the triangles of the code stalagmite, in both passes: they stand at the
+    // Throne of Tides only (`spire`), and the rest of the Deep's wait until its desktop views have room under the cap
     stalagmite: { geos: many(3, (i) => F.stalagmite(311 + i)), mat: 'solid', cast: true, cull: 380, collide: [0.2, 1] },
+    spire: { geos: many(2, (i) => kitStone(`deep_spire_${'ab'[i]}`, 0.6, 0.34, -0.03) ?? F.stalagmite(311 + i)), mat: 'solid', cast: true, cull: 380, collide: [0.2, 1] },
     ribBone: { geos: many(2, (i) => F.ribBone(321 + i)), mat: 'solid', cast: true, cull: 380 },
     hangVine: { geos: many(3, (i) => F.hangVine(331 + i)), mat: 'swayGrass', cast: false, cull: 240 },
     tubeWorm: { geos: many(2, (i) => F.tubeWorm(341 + i)), mat: 'swaySea', cast: false, cull: 170 },
@@ -353,7 +373,7 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
   // what stands on the ground shades it (groundShade.ts): the foot's radius and the crease's depth, at scale 1
   const feet: Record<string, [number, number]> = {
     deadTree: [0.5, 0.5], rock: [0.95, 0.55], log: [0.6, 0.4], coralBrain: [0.6, 0.35], coralTable: [0.6, 0.3], clam: [0.5, 0.35],
-    shroomTall: [0.35, 0.4], crystal: [0.4, 0.3], kelpTree: [0.04, 0.35], stalagmite: [0.5, 0.5], ribBone: [0.4, 0.35],
+    shroomTall: [0.35, 0.4], crystal: [0.4, 0.3], kelpTree: [0.04, 0.35], stalagmite: [0.5, 0.5], spire: [0.5, 0.5], ribBone: [0.4, 0.35],
   };
   for (const [k, f] of Object.entries(feet)) types[k].foot = f;
   types.rock.span = 3; types.deadTree.span = 2;
@@ -393,7 +413,11 @@ function kitStone(name: string, wide: number, tall: number, drop: number): THREE
 
 export interface ScatterCollider { x: number; y: number; z: number; r: number; h: number }
 
-interface Batch { mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean; n: number; thin?: [number, number]; lod: number; far: boolean }
+interface Batch {
+  mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean; n: number; thin?: [number, number];
+  /** far (the far mass is drawn) when every instance is further than `lod` metres: the instances' own bounds */
+  lod: number; far: boolean; bx: number; by: number; bz: number; br: number;
+}
 
 interface DeepChunk {
   batch: Batch;
@@ -524,7 +548,7 @@ export class Scatter {
       const place = rule.place ? places.find((p) => p.id === rule.place)! : null;
       const notPlaces = rule.notPlace ? rule.notPlace.map((id) => places.find((p) => p.id === id)!) : [];
       const big = !!td.collide;
-      const celGrass = LOOK_NEW && (rule.type === 'grass' || rule.type === 'grassTall');
+      const celGrass = LOOK_NEW && (rule.type === 'grass' || rule.type === 'grassTall' || rule.type === 'meadow');
       const span = LOOK_NEW && rule.layer === 'upper' ? td.span ?? 1 : 1;
       for (let cj = 0; cj < nCh; cj++) for (let ci = 0; ci < nCh; ci++) {
         const x0 = -HALF - 20 + ci * CH, z0 = -HALF - 20 + cj * CH;
@@ -562,6 +586,9 @@ export class Scatter {
               ? Math.hypot(T.upperRawAt(x + e, z) - T.upperRawAt(x - e, z), T.upperRawAt(x, z + e) - T.upperRawAt(x, z - e)) / (2 * e)
               : Math.hypot(T.lowerAt(x + e, z) - T.lowerAt(x - e, z), T.lowerAt(x, z + e) - T.lowerAt(x, z - e)) / (2 * e);
             if (rule.slope !== undefined && g > rule.slope) continue;
+            // what grows in turf keeps off a bank the ground paints as stone (terrainMesh.ts: a face whose normal's y is
+            // under 0.7, and on Port Barnacle under 0.85)
+            if (LOOK_NEW && rule.turf && rule.layer === 'upper' && g > (T.isleAt(x, z) === PORT ? 0.56 : 0.95)) continue;
           }
           if (rule.steep) {
             // by a cliff: somewhere within reach the ground stands or falls by more than `rise`
@@ -621,6 +648,8 @@ export class Scatter {
             j = 0.94 + 0.12 * r();
             // the tip is 1.16 of the tint: never past 1, a colour over 1 glows (toon.ts)
             j = Math.min(j, 0.84 / Math.max(col.r, col.g, col.b, 1e-3));
+            // a meadow's long grass is a tone under the lit turf, so its strokes read from far off
+            if (rule.type === 'meadow') j *= 0.84;
           }
           L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
           const gp = LOOK_NEW && rule.layer === 'lower' ? GLOW_POOL[rule.type] : undefined;
@@ -643,6 +672,54 @@ export class Scatter {
       }
     }
 
+    // The Coral Gardens' reef shelves (lane K2, deepRocks.ts; critic r6 F2): coral is heaped on each shelf's top and
+    // fans, sponges and seagrass crowd the foot of its face, so the slope reads as stepped reef. Only with the kit
+    // (the shelves are its pieces).
+    if (LOOK_NEW && kitGeometry('rock_a')) {
+      const land = (x: number, z: number): number => T.upperAt(x, z);
+      const put = (type: string, x: number, y: number, z: number, s: number, hex: number, r: () => number): void => {
+        const td = types[type], span = td.span ?? 1, variant = Math.floor(r() * td.geos.length) % td.geos.length;
+        const ki = Math.floor(Math.floor((x + HALF + 20) / CH) / span), kj = Math.floor(Math.floor((z + HALF + 20) / CH) / span);
+        const key = `${type}|${variant}|upper|${ki}|${kj}`;
+        let L = lists.get(key);
+        if (!L) lists.set(key, (L = { m: [], c: [], type, variant, layer: 'upper', cx: -HALF - 20 + (ki + 0.5) * CH * span, cz: -HALF - 20 + (kj + 0.5) * CH * span, span }));
+        pos.set(x, y, z); eul.set(0, r() * Math.PI * 2, 0); quat.setFromEuler(eul); scl.set(s, s, s);
+        L.m.push(new THREE.Matrix4().compose(pos, quat, scl));
+        const j = 0.9 + 0.2 * r();
+        col.set(hex);
+        L.c.push(new THREE.Color(col.r * j, col.g * j, col.b * j));
+      };
+      const TOP = ['coralBranch', 'coralTube', 'coralBranch', 'anemone', 'coralTube', 'coralBrain'];
+      const FOOT = ['coralFan', 'seagrass', 'coralTube', 'seagrass', 'coralFan', 'seagrass', 'coralBranch', 'seagrass'];
+      reefTops(land).forEach((t, ti) => {
+        const r = rng(9173 + ti * 31);
+        const gx = (land(t.x + 2, t.z) - land(t.x - 2, t.z)) / 4, gz = (land(t.x, t.z + 2) - land(t.x, t.z - 2)) / 4, sl = Math.hypot(gx, gz) || 1e-3;
+        // downhill, and along the shelf
+        const dx = -gx / sl, dz = -gz / sl, ax = -dz, az = dx;
+        const hue = () => CORAL[Math.floor(r() * CORAL.length) % CORAL.length];
+        // the top: one broad piece off its middle, smaller ones in two or three knots round it, the lip left bare
+        put(ti % 2 ? 'coralTable' : 'coralBrain', t.x + (r() - 0.5) * t.r * 0.5, t.y - 0.08, t.z + (r() - 0.5) * t.r * 0.5, 1.5 + r() * 0.9, hue(), r);
+        const knots = 2 + (ti % 2);
+        for (let k = 0; k < knots; k++) {
+          const a = r() * 6.283, d = t.r * (0.35 + 0.4 * r()), kx = t.x + Math.cos(a) * d, kz = t.z + Math.sin(a) * d, c = hue();
+          for (let i = 0; i < 4; i++) {
+            const x = kx + (r() - 0.5) * 1.6, z = kz + (r() - 0.5) * 1.6;
+            if (Math.hypot(x - t.x, z - t.z) > t.r * 0.9 || land(x, z) > t.y) continue;
+            put(TOP[(k * 2 + i) % TOP.length], x, t.y - 0.06, z, 0.8 + r() * 1.1, i < 2 ? c : hue(), r);
+          }
+        }
+        // the foot of the face: a band along the shelf, a stride or two out from under its lip
+        const n = Math.round(t.r * 4.5);
+        for (let i = 0; i < n; i++) {
+          const u = (r() - 0.5) * 2 * t.r * 1.15, v = t.r * 0.75 + 0.6 + r() * 1.8;
+          const x = t.x + ax * u + dx * v, z = t.z + az * u + dz * v, y = land(x, z);
+          if (y === -Infinity || y > t.y - 0.5) continue;
+          const type = FOOT[i % FOOT.length];
+          put(type, x, y - 0.04, z, type === 'seagrass' ? 0.9 + r() * 0.8 : 0.9 + r() * 1.3, type === 'seagrass' ? 0xffffff : hue(), r);
+        }
+      });
+    }
+
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
     const localBounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
     type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[] };
@@ -651,7 +728,14 @@ export class Scatter {
     for (const [key, L] of lists) {
       const td = types[L.type];
       const thin = L.layer === 'upper' ? td.thin : undefined;
-      if (thin) {
+      // how many of the draw's instances cast a shadow: all, or the big ones of a `sized` type, which then come first
+      let casters = L.m.length;
+      if (td.sized !== undefined && L.layer === 'upper') {
+        const size = (m: THREE.Matrix4): number => Math.hypot(m.elements[0], m.elements[1], m.elements[2]);
+        const by = L.m.map((m, i) => ({ m, c: L.c[i], s: size(m) })).sort((a, b) => b.s - a.s);
+        by.forEach((o, i) => { L.m[i] = o.m; L.c[i] = o.c; });
+        casters = by.filter((o) => o.s >= td.sized!).length;
+      } else if (thin) {
         // a thinned draw shows its first instances: put them in a random order, so what is left is still spread evenly
         let h = 2166136261;
         for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
@@ -680,15 +764,21 @@ export class Scatter {
       im.computeBoundingSphere();
       im.computeBoundingBox();
       const group = L.layer === 'upper' ? this.upper : L.layer === 'lower' ? this.lower : this.roots;
-      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 * L.span, visible: true, n: L.m.length, thin: thin && [thin[0], thin[1] * (phone ? 0.7 : 1)], lod: (phone ? 45 : 60) + (phone ? 35 : 45) * L.span, far: false };
-      // a plant's leaves (veg.ts Soup.mark) are drawn near only: far off, and in the sun's shadow pass, it is its mass
-      const base = LOOK_NEW && L.layer === 'upper' ? (im.geometry.userData.base as number | undefined) : undefined;
-      if (base) {
+      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 * L.span, visible: true, n: L.m.length, thin: thin && [thin[0], thin[1] * (phone ? 0.7 : 1)], lod: phone ? 45 : 60, far: false, bx: im.boundingSphere!.center.x, by: im.boundingSphere!.center.y, bz: im.boundingSphere!.center.z, br: im.boundingSphere!.radius };
+      // two levels of detail in one geometry (veg.ts Soup): near, its fine mass and leaves; far off and in the sun's
+      // shadow pass, its far mass
+      const lod = LOOK_NEW && L.layer === 'upper' ? (im.geometry.userData.lod as [number, number] | undefined) : undefined;
+      if (lod) {
         const geo = im.geometry;
-        im.onBeforeRender = () => { geo.setDrawRange(0, batch.far ? base : Infinity); };
-        im.onAfterRender = () => { geo.setDrawRange(0, Infinity); };
-        im.onBeforeShadow = () => { geo.setDrawRange(0, base); };
-        im.onAfterShadow = () => { geo.setDrawRange(0, Infinity); };
+        im.onBeforeRender = () => { if (batch.far) geo.setDrawRange(0, lod[1]); };
+        im.onAfterRender = () => { geo.setDrawRange(lod[0], Infinity); };
+        im.onBeforeShadow = () => { geo.setDrawRange(0, lod[1]); };
+        im.onAfterShadow = () => { geo.setDrawRange(lod[0], Infinity); };
+      }
+      if (casters < L.m.length) {
+        let shown = 0;
+        im.onBeforeShadow = () => { shown = im.count; im.count = Math.min(shown, casters); };
+        im.onAfterShadow = () => { im.count = shown; };
       }
       this.batches.push(batch);
       this.count += L.m.length;
@@ -737,7 +827,7 @@ export class Scatter {
       const dx = b.cx - cam.x, dy = b.cy - cam.y, dz = b.cz - cam.z;
       const d2 = dx * dx + dy * dy * 0.5 + dz * dz;
       b.visible = d2 < b.cull * b.cull;
-      b.far = d2 > b.lod * b.lod;
+      b.far = Math.hypot(b.bx - cam.x, b.by - cam.y, b.bz - cam.z) - b.br > b.lod;
       if (!b.mesh) continue;
       b.mesh.visible = b.visible;
       if (b.thin && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * (1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)))));

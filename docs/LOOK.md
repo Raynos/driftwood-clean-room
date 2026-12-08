@@ -140,23 +140,30 @@ grade number is this lane's (§11.9 rule 2).
 |      | over a 1 m occupancy grid;   | then grass; thickets where a |
 |      | `cluster` noise, `clump`     | noise passes, glades between;|
 |      | groups                       | clumps of 3-8 within 1-1.7 m |
-| 6.3  | crown of merged lobes, their | 4-9 lobes; shell of 34-64    |
-|      | normals bent to the crown's  | leaves .32-.38 m; the mass   |
-|      | heart; a shell of leaves over| alone (`userData.base`) in   |
-|      | the mass                     | the shadow pass and far off  |
-| 6.4  | palm: tiers of bent blades on| 3 tiers; 750 triangles       |
-|      | a curved trunk               |                              |
-| 6.5  | bush, fern, flower bed: solid| bush 330-590 triangles, bed  |
-|      | faceted crowns, bloom caps   | 170, fern 130-180            |
+| 6.3  | crown of merged lobes, their | 4-9 lobes; shell of 28-48    |
+|      | normals bent to the crown's  | leaves .34-.4 m in the mass's|
+|      | heart; a shell of leaves over| own tone, none underneath; a |
+|      | the mass; `userData.lod`     | far mass of 20-face lobes    |
+| 6.4  | palm: tiers of bent blades on| 3 tiers; 660 triangles; far  |
+|      | a curved trunk               | fronds of 3 leaflets a side  |
+| 6.5  | bush, fern, flower bed: solid| bush 300-520 triangles, bed  |
+|      | faceted crowns, bloom caps   | 170, fern 100-180            |
 | 6.11 | `thin`: instance count falls | grass from 45 m to 35 % at   |
-|      | with distance; `span`: 2-3   | the cull (75-90 m); trees and|
-|      | chunks a draw; drawRange LOD | bushes span 2, rocks 3       |
-| 2.4  | one R8 `DataTexture`, surface| 1024 a layer, .55 m a texel; |
-|      | and Deep side by side, baked | built feet by distance, .8 to|
-|      | at load, read at the end of  | 2 m; scatter feet and crown  |
-|      | GROUND_PAINT; no draw        | pools; hollows 2-8 m; floor  |
-|      |                              | .3; squared in the read      |
-| 11.9 | pairs in `docs/look/veg/`    | 5 frames, d and p, by target |
+|      | with distance; `span`: 2-3   | the cull; far mass in the    |
+|      | chunks a draw; drawRange LOD | shadow pass and when a draw's|
+|      | by a draw's own bounds;      | nearest is past 60 m, phone  |
+|      | `sized`: big ones first      | 45; rocks cast from scale 1, |
+|      |                              | thin to 20 %; meadow to 250 m|
+| 2.4  | one R8 `DataTexture`, surface| phone 1024 a layer (.55 m),  |
+|      | and Deep side by side, read  | desktop 2048; baked in 2.5 ms|
+|      | at the end of GROUND_PAINT;  | slices after the first frame,|
+|      | no draw; `uShadeK` fades in  | fades in over .8 s; built    |
+|      |                              | feet: a ring to .5 m and a   |
+|      |                              | soft fall to 2 m; scatter    |
+|      |                              | feet, crown pools; hollows to|
+|      |                              | 8 m; floor .25; squared read;|
+|      |                              | dims the Deep's net of light |
+| 11.9 | pairs in `docs/look/veg/`    | 5 frames, d and p, by round  |
 
 Lane W (Claude Fable 5.2), 2026-12-07, the sea's surface, shoals,
 shore, Maelstrom and spouts (`src/render/seaSurface.ts`). §3.2,

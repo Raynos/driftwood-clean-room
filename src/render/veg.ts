@@ -13,14 +13,24 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 const _n = new THREE.Vector3(), _m = new THREE.Vector3();
 
-/** Triangles with their own colours and normals. */
+/**
+ * Triangles with their own colours and normals, in three parts, for two levels of detail in one geometry (§6.11):
+ * what is drawn far off and in the sun's shadow pass only (a mass of a few faces), what is always drawn (the
+ * trunk), and what is drawn near only (the fine mass and its leaves). build() lays them end to end and says where
+ * the parts meet in `userData.lod`: far draws [0, lod[1]), near draws [lod[0], end). The geometry's own draw range
+ * is the near one, so a plant drawn without the scatter's switch is whole.
+ */
 class Soup {
-  pos: number[] = []; col: number[] = []; nrm: number[] = [];
-  /** vertices of the plant's mass, set by mark(): what follows is its leaf detail, left out far off and in the shadow pass */
-  base = -1;
-  mark(): void { this.base = this.pos.length / 3; }
+  private P: number[][] = [[], [], []]; private C: number[][] = [[], [], []]; private N: number[][] = [[], [], []];
+  private part = 1;
+  /** what follows is the plant's fine detail, drawn near only */
+  mark(): void { this.part = 2; }
+  /** `f` adds the far mass: drawn far off and in the shadow pass, in place of the near detail */
+  far(f: () => void): void { const was = this.part; this.part = 0; f(); this.part = was; }
+  /** `f` adds near detail */
+  near(f: () => void): void { const was = this.part; this.part = 2; f(); this.part = was; }
   v(p: THREE.Vector3, c: THREE.Color, n: THREE.Vector3): void {
-    this.pos.push(p.x, p.y, p.z); this.col.push(c.r, c.g, c.b); this.nrm.push(n.x, n.y, n.z);
+    this.P[this.part].push(p.x, p.y, p.z); this.C[this.part].push(c.r, c.g, c.b); this.N[this.part].push(n.x, n.y, n.z);
   }
   tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, ca: THREE.Color, cb: THREE.Color, cc: THREE.Color, na: THREE.Vector3, nb = na, nc = na): void {
     this.v(a, ca, na); this.v(b, cb, nb); this.v(c, cc, nc);
@@ -28,18 +38,23 @@ class Soup {
   /** trunks, nuts and other hard parts come from the kit, with its creased normals */
   kit(b: Builder): this {
     const g = b.build();
-    this.pos.push(...(g.getAttribute('position').array as Float32Array));
-    this.col.push(...(g.getAttribute('color').array as Float32Array));
-    this.nrm.push(...(g.getAttribute('normal').array as Float32Array));
+    this.P[this.part].push(...(g.getAttribute('position').array as Float32Array));
+    this.C[this.part].push(...(g.getAttribute('color').array as Float32Array));
+    this.N[this.part].push(...(g.getAttribute('normal').array as Float32Array));
     g.dispose();
     return this;
   }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
-    if (this.base > 0 && this.base < this.pos.length / 3) g.userData.base = this.base;
+    const cat = (a: number[][]) => new THREE.Float32BufferAttribute(a[0].concat(a[1], a[2]), 3);
+    g.setAttribute('position', cat(this.P));
+    g.setAttribute('color', cat(this.C));
+    g.setAttribute('normal', cat(this.N));
+    const f0 = this.P[0].length / 3, f1 = f0 + this.P[1].length / 3;
+    if (f1 > 0 && (f0 > 0 || this.P[2].length > 0)) {
+      g.userData.lod = [f0, f1];
+      g.setDrawRange(f0, Infinity);
+    }
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -133,21 +148,25 @@ function shell(s: Soup, r: () => number, L: Lobe[], heart: THREE.Vector3, per: n
       const cy = 1 - ((i + 0.5) / count) * 1.45, sy = Math.sqrt(Math.max(0, 1 - cy * cy)), a = i * 2.39996 + l.seed;
       u.set(Math.cos(a) * sy, cy, Math.sin(a) * sy);
       const root = V(l.c.x + u.x * l.r * 0.97, l.c.y + u.y * l.r * l.squash * 0.97, l.c.z + u.z * l.r * 0.97);
-      let open = true;
-      for (const o of L) if (o !== l && inLobe(root, o) < 1.02) { open = false; break; }
-      if (!open) continue;
+      let deep = 9;
+      for (const o of L) if (o !== l) deep = Math.min(deep, inLobe(root, o));
+      if (deep < 1.02) continue;
       n.set(u.x, u.y / l.squash, u.z).normalize().lerp(_m.copy(root).sub(heart).normalize(), l.bend).normalize();
+      // none under the mass: seen from below a leaf there is a pale flake on the crown's dark underside
+      if (n.y < -0.3) continue;
       // the leaf lies along the skin, hanging a little, turned its own way
       t.set(r() - 0.5, r() - 0.75, r() - 0.5);
-      t.addScaledVector(n, -t.dot(n)).normalize().addScaledVector(n, 0.12 + r() * 0.3).normalize();
+      t.addScaledVector(n, -t.dot(n)).normalize().addScaledVector(n, 0.05 + r() * 0.18).normalize();
       side.crossVectors(n, t).normalize();
-      const len = l.r * size * (0.75 + r() * 0.6), w = len * (0.26 + r() * 0.1);
+      const len = l.r * size * (0.75 + r() * 0.6), w = len * (0.36 + r() * 0.12);
       const mid = root.clone().addScaledVector(t, len * 0.45), tip = root.clone().addScaledVector(t, len);
       const k = THREE.MathUtils.clamp((root.y - y0) / (y1 - y0), 0, 1);
-      const base = ramp(g, k * 0.72 + 0.28 * (n.y * 0.5 + 0.5)).multiplyScalar(l.tone);
-      const c0 = base.clone().multiplyScalar(0.7), c1 = base.clone().lerp(tipC, 0.3 + 0.4 * k).multiplyScalar(1.08);
+      // the mass's own colour here, with its dark creases and underside (lobes above): a leaf is a tone off what it lies on
+      const base = ramp(g, k * 0.72 + 0.28 * (n.y * 0.5 + 0.5)).multiplyScalar(l.tone * (1 - 0.34 * (1 - THREE.MathUtils.smoothstep(deep, 0.98, 1.3))) * (1 - 0.32 * (1 - THREE.MathUtils.smoothstep(n.y, -0.75, 0.15))));
+      // a leaf is a scale of the mass, a tone off it: a dark root and a pale tip made each one a flake of paper
+      const c0 = base.clone().multiplyScalar(0.9), c1 = base.clone().lerp(tipC, (0.08 + 0.16 * k) * THREE.MathUtils.smoothstep(n.y, -0.1, 0.5)).multiplyScalar(1.03);
       c1.setRGB(Math.min(c1.r, 0.98), Math.min(c1.g, 0.98), Math.min(c1.b, 0.98));
-      const nn = n.clone().addScaledVector(t, 0.22).normalize();
+      const nn = n.clone().addScaledVector(t, 0.1).normalize();
       s.tri(root, mid.clone().addScaledVector(side, w), tip, c0, base, c1, nn);
       s.tri(root, tip, mid.clone().addScaledVector(side, -w), c0, c1, base, nn);
     }
@@ -172,9 +191,11 @@ function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: n
     const c = V(heart.x + Math.cos(a) * Math.cos(e) * d + drift * (big - 1) * r(), heart.y + Math.sin(e) * d * squash, heart.z + Math.sin(a) * Math.cos(e) * d);
     L.push({ c, r: R * (0.3 + r() * 0.14), squash: squash + 0.1, detail: 0, bend: 0.28, tone: 1.05, seed: seed + 40 + i * 2.3 });
   }
-  lobes(s, L, heart, g, y0, y1, 0.34);
+  // far off and in the shadow pass the crown is the same lobes of twenty faces each (§6.11)
+  s.far(() => lobes(s, L.map((l) => ({ ...l, detail: l.detail === 2 ? 1 : 0 })), heart, g, y0, y1, 0.34));
   s.mark();
-  shell(s, r, L, heart, 34, 0.32, g, y0, y1, new THREE.Color(0xe6f08a));
+  lobes(s, L, heart, g, y0, y1, 0.34);
+  shell(s, r, L, heart, 28, 0.34, g, y0, y1, new THREE.Color(0xe6f08a));
 }
 
 /**
@@ -214,7 +235,7 @@ function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: 
  * point. Its two halves fold down from the rib and each takes its own normal, so one half catches the sun and
  * the other is in shade: the two-tone leaf of a painted plant. `rib` is the pale midrib, `edge` the blade.
  */
-function blade(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, W: number, rise: number, droop: number, rib: THREE.Color, edge: THREE.Color, tipC: THREE.Color, heart: THREE.Vector3, fold = 0.35, N = 5): void {
+function blade(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, W: number, rise: number, droop: number, rib: THREE.Color, edge: THREE.Color, tipC: THREE.Color, heart: THREE.Vector3, fold = 0.35, N = 4): void {
   const side = V(-d.z, 0, d.x);
   const at = (t: number) => base.clone().addScaledVector(d, L * t * (1 - 0.16 * t)).add(V(0, L * (rise * t - droop * t * t), 0));
   const out = V(base.x - heart.x, 0, base.z - heart.z);
@@ -259,16 +280,19 @@ export function palm(seed: number, height = 7, lean = 0.9): THREE.BufferGeometry
   // three tiers: old fronds hang below the bud, the full ones arch out, young spears stand up
   // count, length, rise, droop, pairs, dark, light
   const tiers: [number, number, number, number, number, number, number][] = [
-    [5, 0.4, 0.2, 1.05, 12, 0x1f7e44, 0x86c852],
-    [8, 0.46, 0.55, 1.0, 15, 0x279046, 0xa8e05a],
-    [5, 0.34, 1.15, 0.9, 11, 0x3cae4c, 0xcaf066],
+    [5, 0.4, 0.2, 1.05, 10, 0x1f7e44, 0x86c852],
+    [8, 0.46, 0.55, 1.0, 13, 0x279046, 0xa8e05a],
+    [5, 0.34, 1.15, 0.9, 9, 0x3cae4c, 0xcaf066],
   ];
   tiers.forEach(([n, len, rise, droop, pairs, c0, c1], ti) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.5 + ti * 0.4;
       const d = V(Math.cos(a), 0, Math.sin(a));
       const L = height * (len + r() * 0.08);
-      frond(s, top.clone().add(V(0, 0.12, 0)), d, L, rise + r() * 0.3, droop + r() * 0.4, L * 0.25, pairs, c0, c1, heart, r);
+      const up = rise + r() * 0.3, down = droop + r() * 0.4, at = top.clone().add(V(0, 0.12, 0));
+      // far off and in the shadow pass a frond is three leaflets a side (§6.11)
+      s.far(() => frond(s, at, d, L, up, down, L * 0.25, 3, c0, c1, heart, () => 0.5));
+      s.near(() => frond(s, at, d, L, up, down, L * 0.25, pairs, c0, c1, heart, r));
     }
   });
   return s.build();
@@ -334,7 +358,7 @@ export function bush(seed: number, flowers = -1, big = false): THREE.BufferGeome
     const c = V(Math.cos(a) * d, top ? 0.74 + r() * 0.1 : rad * 0.6 + (i === 0 ? 0.12 : 0), Math.sin(a) * d);
     L.push({ c, r: rad, squash: 0.78, detail: 1, bend: 0.4, tone: top ? 1.05 : 1, seed: seed + i * 5.1 });
   }
-  lobes(s, L, heart, g, 0, big ? 1.15 : 1.0, 0.3);
+  s.far(() => lobes(s, L.map((l) => ({ ...l, detail: 0 })), heart, g, 0, big ? 1.15 : 1.0, 0.3));
   if (flowers >= 0) {
     const [pc, ec] = PETALS[flowers % PETALS.length];
     // blooms in threes and fours, the way a bush flowers on its sunny shoulders
@@ -351,7 +375,8 @@ export function bush(seed: number, flowers = -1, big = false): THREE.BufferGeome
     }
   }
   s.mark();
-  shell(s, r, L, heart, 64, 0.38, g, 0, big ? 1.15 : 1.0, new THREE.Color(0xdcf07e));
+  lobes(s, L, heart, g, 0, big ? 1.15 : 1.0, 0.3);
+  shell(s, r, L, heart, 48, 0.4, g, 0, big ? 1.15 : 1.0, new THREE.Color(0xdcf07e));
   sprigs(s, r, L, big ? 8 : 6, 0.26, mixc(g[1], g[2], 0.35), new THREE.Color(0xd4f47a));
   return s.build();
 }
@@ -365,7 +390,7 @@ export function fern(seed: number, big = false): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.28 + r() * 0.4, L = (big ? 1.7 : 0.9) * (0.8 + r() * 0.4);
     const up = i % 3 === 2; // every third frond stands, the rest arch out: a mound, not a star
-    frond(s, V(0, 0.04, 0), V(Math.cos(a), 0, Math.sin(a)), L * (up ? 0.8 : 1), up ? 1.3 + r() * 0.2 : 0.8 + r() * 0.3, up ? 0.7 : 0.8 + r() * 0.25, L * 0.24, big ? 10 : 8, big ? 0x1b8048 : 0x278e44, big ? 0x86d85e : 0xaee462, heart, r);
+    frond(s, V(0, 0.04, 0), V(Math.cos(a), 0, Math.sin(a)), L * (up ? 0.8 : 1), up ? 1.3 + r() * 0.2 : 0.8 + r() * 0.3, up ? 0.7 : 0.8 + r() * 0.25, L * 0.24, big ? 10 : 6, big ? 0x1b8048 : 0x278e44, big ? 0x86d85e : 0xaee462, heart, r);
   }
   return s.build();
 }
@@ -453,14 +478,14 @@ export function flowerBed(seed: number, palette = 0): THREE.BufferGeometry {
  * lean to the sky and a little outward, so a clump takes the light as one rounded thing and no blade is a
  * shard (§6.1 trap). `spread` is the dome's width against its height.
  */
-export function grassTuft(seed: number, blades = 12, tall = 0.3, spread = 0.35): THREE.BufferGeometry {
+export function grassTuft(seed: number, blades = 12, tall = 0.3, spread = 0.35, wide = 1): THREE.BufferGeometry {
   const r = rng(seed);
   const s = new Soup();
   const foot = new THREE.Color(0.5, 0.62, 0.52), body = new THREE.Color(0.9, 0.94, 0.78), tipC = new THREE.Color(1.16, 1.15, 0.8);
   for (let i = 0; i < blades; i++) {
     const ring = (i + 0.5) / blades; // 0 the middle of the clump, 1 its rim
     const a = i * 2.39996 + r() * 0.7, d = spread * 0.55 * Math.sqrt(ring) * (0.6 + r() * 0.5);
-    const h = tall * (1.0 - 0.45 * ring) * (0.75 + r() * 0.4), w = (0.045 + r() * 0.03) * (0.8 + tall), lean = spread * (0.25 + 1.0 * ring) * (0.7 + r() * 0.5) + h * 0.2;
+    const h = tall * (1.0 - 0.45 * ring) * (0.75 + r() * 0.4), w = (0.045 + r() * 0.03) * (0.8 + tall) * wide, lean = spread * (0.25 + 1.0 * ring) * (0.7 + r() * 0.5) + h * 0.2;
     const out = V(Math.cos(a), 0, Math.sin(a)), sd = V(-out.z, 0, out.x);
     const root = out.clone().multiplyScalar(d);
     // the blade bends over: it leans further the higher it goes, and its last joint dips

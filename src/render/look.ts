@@ -165,6 +165,10 @@ export const DEEP_CAUSTIC = lk(/* glsl */ `
     // a square flooded by its lamps (Lanternroot) has no net; a lamp or two (the Throne's dais) only thin it
     ${NET_PLACE}
     cK *= cPl * cUp * cSh * (1.0 - 0.9 * smoothstep(0.55, 1.05, lampFlood)) * uCaustics * (1.0 - uNight * 0.6);
+    #ifdef TOON_GROUND
+    // the net is light from above: the crease at a thing's foot (lane G, groundShade.ts) takes less of it
+    cK *= gsOpen * gsOpen;
+    #endif
     #ifdef TOON_NET_TILE
     // the net is the ground's: stone, paving, sand, rock. Not roofs, caps, boards, cloth or bark
     float cT = mod(vTile, 128.0);
