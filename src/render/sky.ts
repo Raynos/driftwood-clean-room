@@ -9,6 +9,9 @@ import { Builder, T } from './geo';
 import { U, toonMaterial } from './toon';
 import { LOOK_NEW, lk } from './look';
 import { SEA_U } from './water';
+import { buildCumulus, buildStreaks } from './clouds';
+import { HAZE_PARS } from './look';
+import { noiseTex } from './noiseTex';
 
 const SKY_U = {
   uZenith: { value: new THREE.Color() },
@@ -89,7 +92,7 @@ export class Sky {
     this.dome = new THREE.Mesh(
       new THREE.IcosahedronGeometry(8000, 3),
       new THREE.ShaderMaterial({
-        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime },
+        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } },
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
@@ -106,9 +109,19 @@ export class Sky {
           uniform float uTime;
           ${SKY_GLSL}
           float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+          ${lk(/* glsl */ `uniform sampler2D uNoiseTex;
+          // §3.1 a watercolour sky: the gradient's bands wander, broad washes lie over it, pale blooms open in it
+          vec3 skyWash(vec3 d) {
+            vec2 q = d.xz / (abs(d.y) + 0.35);
+            float w1 = texture2D(uNoiseTex, q * 0.11 + 0.37).r, w2 = texture2D(uNoiseTex, q * 0.045).g;
+            float up = smoothstep(0.0, 0.2, d.y);
+            vec3 c = skyGradient(normalize(vec3(d.x, d.y + (w1 - 0.5) * 0.14 * up, d.z)));
+            c *= 1.0 + (w2 - 0.5) * 0.1 * up;
+            return mix(c, uHorizon, smoothstep(0.55, 0.8, w1) * 0.14 * up);
+          }`)}
           void main() {
             vec3 d = normalize(vDir);
-            vec3 col = skyGradient(d);
+            vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};
             float sd = dot(d, uSunDir);
             // sun / moon: a clean toon disc with a soft bloom of light around it
             float disc = smoothstep(0.99905, 0.99935, sd);
@@ -120,7 +133,9 @@ export class Sky {
               vec3 cell = floor(d * 90.0);
               float h = hash3(cell);
               vec3 cp = (cell + 0.5 + 0.35 * (vec3(hash3(cell + 1.7), hash3(cell + 3.1), hash3(cell + 5.3)) - 0.5)) / 90.0;
-              float s = smoothstep(0.004, 0.0015, length(d - normalize(cp))) * step(0.82, h);
+              ${lk(/* glsl */ `// small and few, and only as the night comes on: at dusk a handful near the top of the sky
+              float s = (1.0 - smoothstep(0.0009, 0.0026, length(d - normalize(cp)))) * step(0.9, h) * smoothstep(0.3, 0.95, uSkyNight) * smoothstep(0.1, 0.5, d.y);`,
+              /* glsl */ `float s = smoothstep(0.004, 0.0015, length(d - normalize(cp))) * step(0.82, h);`)}
               float tw = 0.65 + 0.35 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
               col += vec3(0.8, 0.9, 1.0) * s * tw * uSkyNight * 1.6 * smoothstep(0.0, 0.2, d.y);
             }
@@ -274,8 +289,13 @@ export class Sky {
           gl_FragColor = vec4(col, 1.0);
         }`,
     });
+    if (LOOK_NEW) {
+      // §3.4: lobed cumulus baked by bearing, and the wind's streaks; both read the one haze
+      const cu = { ...SKY_U, uSunDir: U.uSunDir, uFogColor: U.uFogColor, uFogSun: U.uFogSun, uSunColor: U.uSunColor, uFogDensity: U.uFogDensity };
+      this.clouds.add(buildCumulus(cu, HAZE_PARS, true), buildStreaks(cu));
+    }
     const r = rng(77);
-    const variants = [cloudGeometry(1, false), cloudGeometry(2, false), cloudGeometry(3, false), cloudGeometry(4, true)];
+    const variants = LOOK_NEW ? [] : [cloudGeometry(1, false), cloudGeometry(2, false), cloudGeometry(3, false), cloudGeometry(4, true)];
     const counts = [13, 13, 12, 12];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pv = new THREE.Vector3();
     variants.forEach((g, vi) => {
@@ -358,6 +378,8 @@ export class Sky {
     blend(U.uAmbGround.value, DAY.ambGround, GOLD.ambGround, NIGHT.ambGround, d * DAY.ambGroundK, g * GOLD.ambGroundK, n * NIGHT.ambGroundK);
     blend(U.uFogColor.value, DAY.fog, GOLD.fog, NIGHT.fog, d, g, n);
     blend(U.uFogSun.value, DAY.fogSun, GOLD.fogSun, NIGHT.fogSun, d, g, n);
+    // §3.2 law 8: the haze is the sky's own horizon, a step toward its blue, so far isles fade into the sky they stand against
+    if (LOOK_NEW) U.uFogColor.value.copy(SKY_U.uHorizon.value).lerp(SKY_U.uMid.value, 0.3);
     blend(U.uRimColor.value, DAY.rim, GOLD.rim, NIGHT.rim, d, g, n);
     U.uSunDir.value.copy(this.sunDir);
     U.uFogDensity.value = 0.0015;
@@ -418,6 +440,8 @@ export class Sky {
     this.planet.position.copy(camera.position).addScaledVector(this.planetDir, 6000);
     this.clouds.position.set(0, 0, 0);
     this.clouds.rotation.y = env.time * 0.0012;
+    // under the sea's ceiling no sky shows: the cumulus are not drawn there
+    if (LOOK_NEW) this.clouds.visible = this.deepK < 0.98;
 
     // shadow camera: centred on the focus, snapped to texels to stop shimmer
     const L = this.sunLight;

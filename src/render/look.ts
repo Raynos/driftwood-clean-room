@@ -46,6 +46,18 @@ export const LAMP_READ = lk(/* glsl */ `
 export const GLOW_BOUND = lk(/* glsl */ `
   tGlow *= min(1.0, 3.0 / max(max(tGlow.r, max(tGlow.g, tGlow.b)), 1e-3));`);
 
+// ---- §3.2 one haze, read by every solid, the sea, the clouds and the far isles. The first strides
+// stay clear (the cel look keeps its colour to the middle distance), the air thins with height
+// (scale 140 m, integrated along the ray, so a peak stands clearer than its foot), and it is capped
+// under 1 so far land keeps a little of itself. Its colour is the sky's own horizon (sky.ts).
+export const HAZE_PARS = /* glsl */ `
+float hazeAmount(float dist, float camY, float y, float cap) {
+  float d = dist * dist / (dist + 160.0);
+  float t = (y - camY) / 140.0;
+  float k = abs(t) < 0.01 ? 1.0 : min((1.0 - exp(-t)) / t, 3.0);
+  return min(1.0 - exp(-d * uFogDensity * exp(-max(camY, 0.0) / 140.0) * k), cap);
+}`;
+
 // ---- the cel core (docs/LOOK.md "Shading"; bible §10.13, §2.10, §4.1). Smooth normals come from the
 // mesh (geo.ts creasedNormals, the terrain's own); these splices turn them into anime cel.
 

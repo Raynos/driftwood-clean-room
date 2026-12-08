@@ -139,6 +139,19 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | and beds, rock by weight    | noise bend 1.3; tones .76    |
 |       | (`aRock`) cut by noise      | +.2 +.1; joints -20%         |
 | 10.3  | grade, once                 | saturation 1.17, pivot 1.08  |
+| 3.1   | dome `ShaderMaterial`: the  | band wander .14, wash +-5%,  |
+|       | gradient under two washes   | pale blooms 14%; stars only  |
+|       | of the shared noise         | past night .3, above el .1   |
+| 3.2   | `hazeAmount()` in look.ts,  | d*d/(d+160); scale height    |
+|       | read by solids, clouds, far | 140 m along the ray; cap .9; |
+|       | isles; colour from the sky  | colour horizon 70% + mid 30% |
+| 3.4   | `clouds.ts`: lobes on a     | 5-7 lobes, 2-3 on each       |
+|       | level base, baked into 6    | shoulder, 1-2 on those; lit  |
+|       | bearing meshes (1 draw each)| by heap normal 50% + height  |
+|       |                             | .5; steps at .40 and .62     |
+| 3.3   | wind streaks: 22 ribbons,   | 12-26 deg long, .5-1 deg     |
+|       | heading integrated, a curl  | wide, wavy; alpha .7; never  |
+|       | at the end; 1 blended draw  | straight (searchlight trap)  |
 
 ## Faults named three times (law 2)
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
-import { LOOK_NEW, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM } from './look';
+import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS } from './look';
 import { noiseTex } from './noiseTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
 
@@ -102,6 +102,7 @@ vec3 waterTint(float midY) {
   return mix(uWaterShallow, uWaterDeep, clamp((uSeaLevel - midY) / 55.0, 0.0, 1.0));
 }
 
+${lk(HAZE_PARS)}
 /** Haze + water volume applied to a lit colour at a world position; glow is light the thing gives off itself, which carries much further. */
 vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   vec3 toP = wpos - cameraPosition;
@@ -116,7 +117,8 @@ vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   col = mix(col, wcol, wf);
   // air haze over the remaining distance, warmer toward the sun
   float airDist = max(0.0, dist - wp.x);
-  float hf = 1.0 - exp(-airDist * uFogDensity);
+  ${lk(/* glsl */ `// the Dry Deep keeps its own close air; the surface reads the one haze (§3.2)
+  float hf = (cameraPosition.y < CEIL_Y || wpos.y < CEIL_Y) ? 1.0 - exp(-airDist * uFogDensity) : hazeAmount(airDist, cameraPosition.y, wpos.y, 0.9);`, /* glsl */ `float hf = 1.0 - exp(-airDist * uFogDensity);`)}
   float sunAmt = pow(max(dot(toP / max(dist, 1e-4), uSunDir), 0.0), 6.0);
   col = mix(col, mix(uFogColor, uFogSun, sunAmt * 0.6), hf * (1.0 - wf));
   return col + glow * exp(-wp.x * dens * 0.3 - airDist * uFogDensity * 0.45);
