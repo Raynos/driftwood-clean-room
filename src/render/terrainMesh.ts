@@ -258,11 +258,17 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   // faces and the turf keeps to the level tops and their lips (the bedded rock itself is lane K3's modules,
   // render/cliffRocks.ts, laid over these faces)
   const STEEP_PORT = 0.75;
-  const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, port = false): number => {
+  // Driftwood Isle's stone starts steeper (50 degrees, not 53 fading from 46): a vertex takes the steepest face that
+  // touches it, so the paint runs a cell past the face, and the camp's hill wore orange shoulders on slopes a
+  // hero walks. Now the stone ends about where lane K3's cliff modules do, and the shoulders are turf.
+  const STEEP_DRIFT: [number, number] = [0.56, 0.64];
+  // where lane K3's modules stand (faces over 50 degrees on these isles) the terrain lays no shelf of its own
+  const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse;
+  const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, lo = 0.6, hi = 0.7): number => {
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
     const nx = uy * vz - uz * vy, nyv = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const ny = Math.abs(nyv) / (Math.hypot(nx, nyv, nz) || 1);
-    return port ? 1 - smoothstep(STEEP_PORT, STEEP_PORT + 0.1, ny) : 1 - smoothstep(0.6, 0.7, ny);
+    return 1 - smoothstep(lo, hi, ny);
   };
   if (LOOK_NEW) {
     const stone = new THREE.Color();
@@ -271,7 +277,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
       const w = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
       const H = (k: number) => Math.max(grid[k], floor);
       const face = (a: number, b: number, c2: number) => {
-        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0), kind === 0 && T.isle[a] === IS.port && Math.max(H(a), H(b), H(c2)) > 1.2);
+        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0), ...(kind === 0 && T.isle[a] === IS.port && Math.max(H(a), H(b), H(c2)) > 1.2 ? [STEEP_PORT, STEEP_PORT + 0.1] : kind === 0 && T.isle[a] === IS.driftwood ? STEEP_DRIFT : [0.6, 0.7]));
         if (st > w[a]) w[a] = st;
         if (st > w[b]) w[b] = st;
         if (st > w[c2]) w[c2] = st;
@@ -416,7 +422,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else if (kind === 1) rock.push(255, 0, 255, 0); else rock.push(0, 0, 0, 0);
         cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
       }
-      if (rk && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
+      if (rk && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && !(kind === 0 && K3_ISLE(isle) && Math.abs(fy) < 0.64) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
         const sg = fy < 0 ? -1 : 1;
         ledges(pos, cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
       }
