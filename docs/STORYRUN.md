@@ -60,11 +60,18 @@ from the run's own save after each browser loss and two driver restarts):
   warnings) and mq10 (Maw: one death, won the second, 32 s), and is in
   mq11. Trial from a forged save on Emberpeak's landing: vents,
   Cindermaw, the Ember Heart and the forge all by input in under 2 min.
-- Neither reached the ending card yet. The lab got past mq09 (Scuttle,
-  boarded by input: 1 death in 3 tries at skill 0.6, won the third in
-  31 s with 219/386 HP) and mq10 (Maw, won first try in 60 s, 23 rolls of
-  42 warnings) from forged saves; mq11 stuck on the Deep floor near the
-  forge and on Emberpeak's landing props, mq12 and mq13 are untried.
+- Where it stands (8 Dec, 07:55, HEAD 6ddf111), neither has reached
+  the ending card (logs: docs/look/storyrun/<layout>/run.txt):
+  - desktop: mq01-mq11 done by input (Cindermaw beaten after the vent
+    re-entry fix); in mq12 "Enter the Trench". Down on the Deep floor at
+    (165, -222, 76) there is no way to the Trench at (160, 165): the
+    route graph has none and the ground path climbs 82 m (finding 19).
+    Deaths so far: 9.
+  - phone: mq01-mq07 done, in mq08 with 0 of 3 lanterns (back on its own
+    23:46 save after finding 16). It walks out of the Shell Dunes pit to
+    the canyon mouth on 13c4599, then is led back in (34-pit-again.jpg).
+- Trials from forged saves: mq11 passes end to end; mq12 Pearl Warden
+  0 of 8 at L18; mq13 reaches Old Hunger, 0 of 3 at L20 (11, 12).
 - Run 4 (20:55) reached mq08 on both layouts and stuck in the Glasswater
   gorge (finding 1); its shots are not kept.
 
@@ -219,6 +226,23 @@ L src/game/life; V src/render; A src/render/models.
   out by the open side and marks them, but every plan leads back:
   docs/look/storyrun/findings/dunes-gully-phone.jpg.
 - The way could carry the turns of a walkable path, as sea lanes do.
+
+### 18. Vent 3 lets go short of ledge 3 on desktop (C or bot)
+
+- Step: mq11_ember, desktop, HEAD e29d5d1. vent_3 (180.9, 17.8) runs to
+  150 m; the hero rode it to 117 m, then was out of the column 6 m to
+  the side and glided down to the sea (ledge 3 is at 133 m). Seen twice.
+  The bot now steers back into the column when pushed out below the
+  height a glide needs (6ddf111); with that it reached the caldera and
+  beat Cindermaw. A player blown out would have to do the same.
+
+### 19. No way from the Deep floor to the Trench (C)
+
+- Step: mq12_palace "Enter the Trench", desktop, HEAD 6ddf111. The hero
+  is on the Deep floor at (165, -222, 76) after mq11; the target is at
+  (160, 165). `route()` returns nothing; the bot's ground path ends 82 m
+  short. Lane C noted the Throne, Quarry and Palace spots have no walk
+  across the Deep floor: docs/look/storyrun/desktop/19-mq12-trench.jpg.
 
 ### 16. A resume once started a new game (tooling, fixed)
 

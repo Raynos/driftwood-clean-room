@@ -1,0 +1,854 @@
+22:09:02 storyrun phone: HEAD a24b655 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+22:09:19 shot 01-title.jpg
+22:09:30 playing from a fresh save (phone)
+[game 9s | wall 0s] story bot on (phone), 402x874
+[game 9s | wall 0s] route graph: 78 spots, 83 ways
+[game 9s | wall 0s] L1 hp100 | mq01_ashore active - Talk to Nana Koa at Castaway Camp
+[game 9s | wall 0s] footpath to -71,101: 8 steps
+[game 12s | wall 6s] L1 hp100 | mq01_ashore active - Beat 4 Sand Scuttlers on Driftwood Isle
+[game 105s | wall 100s] level 2
+[game 116s | wall 113s] level 3
+[game 119s | wall 117s] L3 hp144 | mq01_ashore ready - Return to Nana Koa
+[game 119s | wall 117s] footpath to -71,101: 10 steps
+[game 119s | wall 117s] L3 hp144 | mq01_ashore ready - Return to Nana Koa
+[game 119s | wall 117s] footpath to -71,101: 10 steps
+[game 122s | wall 122s] SHOT turnin-mq01_ashore-nana
+22:11:33 shot 02-turnin-mq01_ashore-nana.jpg
+[game 122s | wall 124s] turnin at nana: "Thanks!"
+[game 122s | wall 124s] QUEST COMPLETE mq01_ashore
+[game 122s | wall 125s] quest start mq02_boat
+[game 122s | wall 126s] quest start sq_gulls
+[game 122s | wall 128s] L3 hp144 | mq02_boat active - Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle
+[game 122s | wall 128s] L3 hp144 | mq02_boat active - Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle
+[game 154s | wall 160s] DIED (1) at L3 in camp
+[game 154s | wall 160s] SHOT death-1
+22:12:19 shot 03-death-1.jpg
+[game 160s | wall 166s] respawned
+[game 168s | wall 175s] trigger tide:low
+[game 168s | wall 175s] trigger tide:low
+[game 177s | wall 185s] level 4
+[game 177s | wall 185s] level 4
+[game 189s | wall 199s] footpath to -94,122: 15 steps
+[game 201s | wall 211s] level 5
+[game 202s | wall 212s] L5 hp188 | mq02_boat ready - Return to Nana Koa
+[game 202s | wall 212s] footpath to -71,101: 13 steps
+[game 208s | wall 221s] SHOT turnin-mq02_boat-nana
+22:13:13 shot 04-turnin-mq02_boat-nana.jpg
+[game 208s | wall 224s] turnin at nana: "Thanks!"
+[game 208s | wall 224s] QUEST COMPLETE mq02_boat
+[game 208s | wall 224s] quest start mq03_lighthouse
+[game 208s | wall 226s] L5 hp188 | mq03_lighthouse active - Board the Sandpiper at the end of the camp dock
+[game 212s | wall 229s] board the Sandpiper
+[game 212s | wall 229s] trigger boat:launched
+[game 212s | wall 230s] L5 hp188 | mq03_lighthouse active - Sail north to Lighthouse Rock
+[game 212s | wall 230s] route to -125,-115: sail the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 212s | wall 229s] trigger boat:launched
+[game 212s | wall 230s] L5 hp188 | mq03_lighthouse active - Sail north to Lighthouse Rock
+[game 212s | wall 230s] route to -125,-115: sail the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 222s | wall 240s] the Sandpiper is aground; wading out to whistle her off
+[game 224s | wall 242s] route to -125,-115: sail Castaway Camp -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 224s | wall 242s] route to -125,-115: sail Castaway Camp -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 230s | wall 247s] NOTE no visible 'whistle' button
+[game 230s | wall 247s] whistle her off the shoal
+[game 230s | wall 248s] route to -125,-115: swim the water -> Driftwood Isle / sail Driftwood Isle -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 234s | wall 252s] whistle her off the shoal
+[game 238s | wall 256s] whistle her off the shoal
+[game 242s | wall 260s] whistle her off the shoal
+[game 246s | wall 264s] whistle her off the shoal
+[game 250s | wall 268s] whistle her off the shoal
+[game 254s | wall 272s] whistle her off the shoal
+[game 259s | wall 276s] whistle her off the shoal
+[game 263s | wall 280s] whistle her off the shoal
+[game 267s | wall 284s] whistle her off the shoal
+[game 271s | wall 288s] whistle her off the shoal
+[game 275s | wall 292s] whistle her off the shoal
+[game 280s | wall 297s] whistle for the Sandpiper
+[game 280s | wall 298s] board the Sandpiper
+[game 280s | wall 298s] trigger boat:launched
+[game 284s | wall 302s] route to -125,-115: sail the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 289s | wall 307s] step off the Sandpiper near Lighthouse Rock
+[game 290s | wall 308s] route to -125,-115: swim the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 291s | wall 309s] L5 hp188 | mq03_lighthouse active - Find Keeper Fitch at the top of the rock
+[game 291s | wall 309s] route to -123,-136: swim the water -> Lighthouse Rock / walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 304s | wall 323s] route to -120,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 309s | wall 327s] level 6
+[game 335s | wall 361s] L6 hp210 | mq03_lighthouse active - Clear 5 pirates and crabs off Lighthouse Rock
+[game 335s | wall 361s] route to -125,-115: zip the top of the keeper's path -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 548s | wall 577s] L6 hp175 | mq03_lighthouse ready - Return to Keeper Fitch
+[game 548s | wall 577s] route to -123,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 548s | wall 578s] route to -122,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 549s | wall 579s] route to -121,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 548s | wall 578s] route to -122,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 549s | wall 579s] route to -121,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 550s | wall 579s] route to -120,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 565s | wall 598s] SHOT turnin-mq03_lighthouse-fitch
+22:19:31 shot 05-turnin-mq03_lighthouse-fitch.jpg
+[game 565s | wall 602s] turnin at fitch: "Thanks!"
+[game 565s | wall 602s] level 7
+[game 565s | wall 602s] QUEST COMPLETE mq03_lighthouse
+[game 565s | wall 603s] quest start mq04_wreck
+[game 565s | wall 604s] L7 hp232 | mq04_wreck active - Ring the tide bell on the Stepping Sands
+[game 565s | wall 604s] L7 hp232 | mq04_wreck active - Ring the tide bell on the Stepping Sands
+[game 588s | wall 628s] trigger tide:low
+[game 599s | wall 639s] footpath to -126,81: 11 steps
+[game 603s | wall 643s] L7 hp232 | mq04_wreck active - Wait at Wrecker's Teeth for the sea to drain off the reef
+[game 603s | wall 643s] L7 hp232 | mq04_wreck active - Walk into the Marigold while the sea is out
+[game 603s | wall 643s] footpath to -170,54: 24 steps
+[game 613s | wall 653s] footpath to -170,54: 10 steps
+[game 614s | wall 654s] boss start rustjaw (L7 hp225/232 driftSword)
+[game 614s | wall 654s] trigger wreck:entered
+[game 648s | wall 692s] level 8
+[game 648s | wall 692s] boss end rustjaw won=true after 34s, 9 warnings, 6 rolls
+[game 648s | wall 692s] open the bag to wear anchor
+[game 648s | wall 694s] wearing anchor
+[game 648s | wall 694s] L8 hp254 | mq04_wreck active - Loot the captain's chest
+[game 648s | wall 694s] footpath to -170,54: 6 steps
+[game 650s | wall 696s] L8 hp248 | mq04_wreck active - The sea is coming back. Get out!
+[game 666s | wall 712s] QUEST COMPLETE mq04_wreck
+[game 666s | wall 712s] trigger wreck:escaped
+[game 666s | wall 712s] L8 hp254 | mq05_lamp available - Talk to Keeper Fitch
+[game 666s | wall 712s] route to -120,-136: swim the water -> Driftwood Isle / sail Driftwood Isle -> Lighthouse Rock / walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 667s | wall 713s] SHOT complete-mq04_wreck
+22:21:24 shot 06-complete-mq04_wreck.jpg
+[game 682s | wall 729s] route to -120,-136: swim the water -> Lighthouse Rock / walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 727s | wall 774s] level 9
+[game 729s | wall 777s] route to -120,-137: trail the foot of the keeper's path -> the top of the keeper's path
+[game 730s | wall 778s] route to -120,-136: trail the foot of the keeper's path -> the top of the keeper's path
+[game 737s | wall 786s] quest start mq05_lamp
+[game 737s | wall 787s] L9 hp276 | mq05_lamp active - Set the lens in the lighthouse lamp
+[game 737s | wall 787s] L9 hp276 | mq05_lamp active - Set the lens in the lighthouse lamp
+[game 742s | wall 792s] trigger lighthouse:lit
+[game 742s | wall 792s] L9 hp276 | mq05_lamp active - Hear what Keeper Fitch has to say
+[game 742s | wall 792s] footpath to -120,-136: 5 steps
+[game 743s | wall 796s] QUEST COMPLETE mq05_lamp
+[game 743s | wall 797s] SHOT complete-mq05_lamp
+22:22:51 shot 07-complete-mq05_lamp.jpg
+[game 743s | wall 804s] quest start mq06_skimmer
+[game 743s | wall 805s] quest start sq_ghost
+[game 743s | wall 807s] L9 hp276 | mq06_skimmer active - Dive into the Coral Gardens around Halo Atoll
+[game 743s | wall 807s] route to 70,105: zip the top of the keeper's path -> Lighthouse Rock / sail Lighthouse Rock -> Halo Atoll
+[game 752s | wall 816s] route to 70,105: sail Lighthouse Rock -> Halo Atoll
+[game 758s | wall 822s] route to 70,105: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> Halo Atoll
+[game 781s | wall 845s] route to 70,105: swim the water -> Halo Atoll
+[game 801s | wall 865s] L9 hp276 | mq06_skimmer active - Cut the 4 ghost-net anchors in the Coral Gardens
+[game 802s | wall 866s] level 10
+[game 863s | wall 928s] trigger skimmer:freed
+[game 863s | wall 928s] QUEST COMPLETE mq06_skimmer
+[game 863s | wall 928s] quest start mq07_below
+[game 863s | wall 928s] L10 hp298 | mq07_below active - Ride Skimmer down through the floor of the sea
+[game 863s | wall 928s] dive spot -14,48
+[game 863s | wall 928s] SHOT complete-mq06_skimmer
+22:24:59 shot 08-complete-mq06_skimmer.jpg
+[game 871s | wall 936s] whistle for the Sandpiper
+[game 871s | wall 936s] board the Sandpiper
+[game 871s | wall 936s] trigger boat:launched
+[game 891s | wall 956s] DIED (2) at L10 in atoll
+[game 893s | wall 958s] tapped "Get back up" on the death card
+[game 893s | wall 958s] respawned
+[game 895s | wall 960s] board the Sandpiper
+[game 895s | wall 960s] trigger boat:launched
+[game 988s | wall 1053s] trigger tide:low
+22:33:19 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+[game 1351s | wall 0s] story bot on (phone), 402x874
+[game 1351s | wall 0s] route graph: 78 spots, 83 ways
+[game 1351s | wall 0s] L10 hp298 | mq07_below active - Ride Skimmer down through the floor of the sea
+[game 1351s | wall 0s] dive spot -5,55
+22:34:02 the browser lost the page (url about:blank); resuming from the run's own save (#2)
+[game 1383s | wall 0s] story bot on (phone), 402x874
+[game 1383s | wall 0s] route graph: 78 spots, 83 ways
+[game 1384s | wall 0s] L10 hp298 | mq07_below active - Ride Skimmer down through the floor of the sea
+[game 1384s | wall 0s] dive spot -5,55
+[game 1418s | wall 34s] trigger tide:low
+[game 1519s | wall 136s] over the spot: over the side
+[game 1535s | wall 153s] L10 hp187 | mq07_below active - Find Elder Lumen in Lanternroot
+[game 1535s | wall 153s] footpath to -80,81: 44 steps
+[game 1536s | wall 153s] footpath to -80,82: 48 steps
+[game 1536s | wall 153s] footpath to -80,82: 48 steps
+[game 1536s | wall 154s] footpath to -80,83: 43 steps
+[game 1537s | wall 155s] footpath to -80,84: 41 steps
+[game 1538s | wall 155s] footpath to -80,85: 39 steps
+[game 1538s | wall 156s] footpath to -79,85: 35 steps
+[game 1539s | wall 156s] footpath to -79,86: 36 steps
+[game 1539s | wall 157s] footpath to -79,87: 32 steps
+[game 1540s | wall 158s] footpath to -79,88: 29 steps
+[game 1539s | wall 157s] footpath to -79,87: 32 steps
+[game 1540s | wall 158s] footpath to -79,88: 29 steps
+[game 1541s | wall 158s] footpath to -79,89: 27 steps
+[game 1542s | wall 159s] footpath to -79,90: 25 steps
+[game 1542s | wall 159s] footpath to -78,90: 24 steps
+[game 1542s | wall 160s] footpath to -78,91: 22 steps
+[game 1542s | wall 160s] footpath to -78,91: 22 steps
+[game 1543s | wall 161s] footpath to -78,92: 20 steps
+[game 1545s | wall 162s] trigger deep:arrived
+[game 1550s | wall 170s] level 11
+[game 1550s | wall 170s] QUEST COMPLETE mq07_below
+[game 1550s | wall 171s] SHOT complete-mq07_below
+22:37:04 shot 09-complete-mq07_below.jpg
+[game 1550s | wall 173s] quest start mq08_beacons
+[game 1550s | wall 175s] L11 hp320 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1550s | wall 175s] footpath to -15,170: 55 steps
+[game 1560s | wall 185s] footpath to -15,170: 36 steps
+[game 1570s | wall 195s] footpath to -15,170: 35 steps
+[game 1576s | wall 201s] DIED (3) at L11 in dunes
+[game 1578s | wall 203s] tapped "Get back up" on the death card
+[game 1578s | wall 203s] respawned
+[game 1580s | wall 205s] footpath to -15,170: 55 steps
+[game 1590s | wall 216s] footpath to -15,170: 35 steps
+[game 1608s | wall 234s] footpath to -15,170: 34 steps
+[game 1618s | wall 244s] footpath to -15,170: 14 steps
+[game 1620s | wall 247s] level 12
+[game 1631s | wall 258s] footpath to -15,170: 9 steps
+[game 1641s | wall 268s] footpath to -15,170: 24 steps
+[game 1651s | wall 279s] footpath to -15,170: 28 steps
+[game 1661s | wall 289s] footpath to -15,170: 23 steps
+[game 1671s | wall 299s] footpath to -15,170: 23 steps
+[game 1679s | wall 307s] footpath blocked near 3,170; round it
+[game 1679s | wall 307s] footpath to -15,170: 28 steps
+[game 1689s | wall 317s] footpath to -15,170: 24 steps
+[game 1699s | wall 327s] footpath to -15,170: 24 steps
+[game 1709s | wall 337s] footpath to -15,170: 23 steps
+[game 1717s | wall 345s] footpath blocked near 11,156; round it
+[game 1717s | wall 345s] footpath to -15,170: 22 steps
+[game 1717s | wall 345s] footpath to -15,170: 22 steps
+[game 1725s | wall 354s] footpath blocked near 9,158; round it
+[game 1726s | wall 354s] footpath to -15,170: 22 steps
+[game 1736s | wall 364s] footpath to -15,170: 21 steps
+[game 1746s | wall 374s] footpath to -15,170: 23 steps
+22:40:35 the browser lost the page (url about:blank); resuming from the run's own save (#3)
+[game 1742s | wall 0s] story bot on (phone), 402x874
+[game 1742s | wall 0s] route graph: 78 spots, 83 ways
+[game 1742s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1742s | wall 0s] footpath to -15,170: 22 steps
+[game 1752s | wall 10s] footpath blocked near 3,167; round it
+[game 1752s | wall 10s] footpath to -15,170: 23 steps
+22:41:25 storyrun phone: HEAD 8cfa82d served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+22:41:45 driver restarted: playing on from the run's own save (phone)
+[game 1762s | wall 0s] story bot on (phone), 402x874
+[game 1762s | wall 0s] route graph: 78 spots, 83 ways
+[game 1762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1762s | wall 0s] footpath to -15,170: 22 steps
+[game 1772s | wall 10s] footpath to -15,170: 20 steps
+[game 1782s | wall 20s] footpath to -15,170: 21 steps
+[game 1792s | wall 30s] footpath to -15,170: 20 steps
+[game 1802s | wall 40s] footpath to -15,170: 20 steps
+[game 1812s | wall 51s] footpath to -15,170: 20 steps
+[game 1820s | wall 59s] footpath blocked near 3,165; round it
+[game 1820s | wall 59s] footpath to -15,170: 22 steps
+[game 1829s | wall 68s] footpath blocked near 3,169; round it
+[game 1829s | wall 68s] footpath to -15,170: 26 steps
+[game 1838s | wall 76s] footpath blocked near 3,174; round it
+[game 1838s | wall 76s] footpath to -15,170: 16 steps
+[game 1846s | wall 84s] footpath blocked near 3,174; round it
+[game 1846s | wall 85s] footpath to -15,170: 17 steps
+[game 1855s | wall 93s] footpath blocked near 1,174; round it
+[game 1855s | wall 93s] footpath to -15,170: 37 steps
+[game 1859s | wall 98s] trigger tide:low
+[game 1865s | wall 103s] footpath to -15,170: 29 steps
+[game 1875s | wall 113s] footpath blocked near 15,149; round it
+[game 1875s | wall 113s] footpath to -15,170: 23 steps
+[game 1885s | wall 123s] footpath to -15,170: 24 steps
+[game 1895s | wall 133s] footpath to -15,170: 25 steps
+[game 1903s | wall 141s] footpath blocked near 15,149; round it
+[game 1903s | wall 141s] footpath to -15,170: 25 steps
+[game 1913s | wall 152s] footpath to -15,170: 25 steps
+[game 1921s | wall 160s] footpath blocked near 15,148; round it
+[game 1921s | wall 160s] footpath to -15,170: 25 steps
+[game 1930s | wall 168s] footpath blocked near 15,149; round it
+[game 1930s | wall 169s] footpath to -15,170: 23 steps
+[game 1940s | wall 179s] footpath to -15,170: 25 steps
+[game 1950s | wall 189s] footpath to -15,170: 24 steps
+[game 1959s | wall 197s] footpath blocked near 15,149; round it
+[game 1959s | wall 198s] footpath to -15,170: 27 steps
+[game 1968s | wall 207s] footpath blocked near 17,143; round it
+[game 1968s | wall 207s] footpath to -15,170: 32 steps
+22:45:14 the hero is wedged: reloading the page as a player would
+22:45:20 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#1)
+[game 1968s | wall 0s] story bot on (phone), 402x874
+[game 1968s | wall 0s] route graph: 78 spots, 83 ways
+[game 1968s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1968s | wall 0s] footpath to -15,170: 25 steps
+[game 1978s | wall 10s] footpath to -15,170: 36 steps
+[game 1988s | wall 20s] footpath blocked near 19,142; round it
+[game 1988s | wall 20s] footpath to -15,170: 35 steps
+22:45:52 the hero is wedged: reloading the page as a player would
+22:45:57 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#2)
+[game 1985s | wall 0s] story bot on (phone), 402x874
+[game 1985s | wall 0s] route graph: 78 spots, 83 ways
+[game 1985s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1985s | wall 0s] footpath to -15,170: 25 steps
+[game 1995s | wall 10s] footpath to -15,170: 27 steps
+[game 2005s | wall 19s] footpath blocked near 17,143; round it
+[game 2005s | wall 19s] footpath to -15,170: 32 steps
+22:46:29 shot 10-wedged.jpg
+[game 2010s | wall 25s] FINDING wedged in mid-fall at 20,-208,144 (dunes); jump, roll and stick do nothing: reload the page
+[game 2010s | wall 25s] SHOT wedged
+[game 2010s | wall 25s] climbing out of the gorge toward 20,158 (steepest step 2.8 m)
+22:46:30 the hero is wedged: reloading the page as a player would
+22:46:34 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#3)
+[game 2002s | wall 0s] story bot on (phone), 402x874
+[game 2002s | wall 0s] route graph: 78 spots, 83 ways
+[game 2002s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2002s | wall 0s] footpath to -15,170: 25 steps
+[game 2012s | wall 10s] footpath to -15,170: 29 steps
+[game 2022s | wall 20s] footpath blocked near 17,144; round it
+[game 2022s | wall 20s] footpath to -15,170: 30 steps
+[game 2032s | wall 30s] footpath to -15,170: 39 steps
+[game 2042s | wall 40s] footpath to -15,170: 55 steps
+22:47:28 the hero is wedged: reloading the page as a player would
+22:47:34 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#4)
+[game 2037s | wall 0s] story bot on (phone), 402x874
+[game 2037s | wall 0s] route graph: 78 spots, 83 ways
+[game 2037s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2037s | wall 0s] footpath to -15,170: 39 steps
+[game 2047s | wall 10s] footpath to -15,170: 55 steps
+22:47:58 shot 11-wedged.jpg
+[game 2053s | wall 16s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2053s | wall 16s] SHOT wedged
+[game 2053s | wall 16s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:47:58 the hero is wedged: reloading the page as a player would
+22:48:02 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#5)
+[game 2040s | wall 0s] story bot on (phone), 402x874
+[game 2040s | wall 0s] route graph: 78 spots, 83 ways
+[game 2040s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2040s | wall 0s] footpath to -15,170: 39 steps
+[game 2050s | wall 10s] footpath to -15,170: 55 steps
+22:48:27 shot 12-wedged.jpg
+[game 2056s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2056s | wall 17s] SHOT wedged
+[game 2056s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:48:28 the hero is wedged: reloading the page as a player would
+22:48:32 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#6)
+[game 2056s | wall 0s] story bot on (phone), 402x874
+[game 2056s | wall 0s] route graph: 78 spots, 83 ways
+[game 2056s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2056s | wall 0s] footpath to -15,170: 39 steps
+[game 2066s | wall 10s] footpath to -15,170: 55 steps
+22:48:56 shot 13-wedged.jpg
+[game 2073s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2073s | wall 17s] SHOT wedged
+[game 2073s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:48:56 the hero is wedged: reloading the page as a player would
+22:49:01 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#7)
+[game 2073s | wall 0s] story bot on (phone), 402x874
+[game 2073s | wall 0s] route graph: 78 spots, 83 ways
+[game 2073s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2073s | wall 0s] climbing out of the gorge toward 19,150 (steepest step 2.2 m)
+[game 2099s | wall 25s] could not climb out of the gorge
+[game 2099s | wall 25s] footpath to -15,170: 30 steps
+[game 2107s | wall 33s] footpath blocked near 21,140; round it
+[game 2107s | wall 33s] footpath to -15,170: 32 steps
+[game 2115s | wall 41s] footpath blocked near 23,142; round it
+[game 2115s | wall 42s] footpath to -15,170: 52 steps
+[game 2125s | wall 52s] footpath to -15,170: 54 steps
+22:50:08 shot 14-wedged.jpg
+[game 2132s | wall 59s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2132s | wall 59s] SHOT wedged
+[game 2132s | wall 59s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:50:08 the hero is wedged: reloading the page as a player would
+22:50:12 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#8)
+[game 2123s | wall 0s] story bot on (phone), 402x874
+[game 2123s | wall 0s] route graph: 78 spots, 83 ways
+[game 2123s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2123s | wall 0s] footpath to -15,170: 57 steps
+[game 2133s | wall 10s] footpath to -15,170: 55 steps
+22:50:38 shot 15-wedged.jpg
+[game 2141s | wall 18s] footpath blocked near 25,132; round it
+[game 2141s | wall 18s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2141s | wall 18s] SHOT wedged
+[game 2141s | wall 18s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:50:38 the hero is wedged: reloading the page as a player would
+22:50:42 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#9)
+[game 2140s | wall 0s] story bot on (phone), 402x874
+[game 2140s | wall 0s] route graph: 78 spots, 83 ways
+[game 2140s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2140s | wall 0s] footpath to -15,170: 57 steps
+[game 2150s | wall 10s] footpath to -15,170: 55 steps
+22:51:07 shot 16-wedged.jpg
+[game 2157s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2157s | wall 17s] SHOT wedged
+[game 2157s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:51:08 the hero is wedged: reloading the page as a player would
+22:51:12 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#10)
+[game 2158s | wall 0s] story bot on (phone), 402x874
+[game 2158s | wall 0s] route graph: 78 spots, 83 ways
+[game 2158s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2158s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2183s | wall 25s] could not climb out of the gorge
+[game 2183s | wall 25s] footpath to -15,170: 32 steps
+[game 2191s | wall 33s] footpath blocked near 21,142; round it
+[game 2191s | wall 33s] footpath to -15,170: 58 steps
+[game 2201s | wall 43s] footpath to -15,170: 55 steps
+22:52:09 shot 17-wedged.jpg
+[game 2208s | wall 50s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2208s | wall 50s] SHOT wedged
+[game 2208s | wall 50s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:52:09 the hero is wedged: reloading the page as a player would
+22:52:13 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#11)
+[game 2207s | wall 0s] story bot on (phone), 402x874
+[game 2207s | wall 0s] route graph: 78 spots, 83 ways
+[game 2208s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2208s | wall 0s] footpath to -15,170: 57 steps
+[game 2218s | wall 10s] footpath to -15,170: 55 steps
+22:52:37 shot 18-wedged.jpg
+[game 2224s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2224s | wall 17s] SHOT wedged
+[game 2224s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:52:38 the hero is wedged: reloading the page as a player would
+22:52:42 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#12)
+[game 2211s | wall 0s] story bot on (phone), 402x874
+[game 2211s | wall 0s] route graph: 78 spots, 83 ways
+[game 2211s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2211s | wall 0s] footpath to -15,170: 57 steps
+[game 2221s | wall 10s] footpath to -15,170: 55 steps
+22:53:05 shot 19-wedged.jpg
+[game 2227s | wall 16s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2227s | wall 16s] SHOT wedged
+[game 2227s | wall 16s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:53:05 the hero is wedged: reloading the page as a player would
+22:53:09 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#13)
+[game 2228s | wall 0s] story bot on (phone), 402x874
+[game 2228s | wall 0s] route graph: 78 spots, 83 ways
+[game 2228s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2228s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2253s | wall 25s] could not climb out of the gorge
+[game 2253s | wall 25s] footpath to -15,170: 31 steps
+[game 2262s | wall 34s] footpath blocked near 21,142; round it
+[game 2262s | wall 34s] footpath to -15,170: 39 steps
+[game 2272s | wall 44s] footpath to -15,170: 55 steps
+22:54:07 shot 20-wedged.jpg
+[game 2279s | wall 51s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2279s | wall 51s] SHOT wedged
+[game 2279s | wall 51s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:54:08 the hero is wedged: reloading the page as a player would
+22:54:12 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#14)
+[game 2277s | wall 0s] story bot on (phone), 402x874
+[game 2277s | wall 0s] route graph: 78 spots, 83 ways
+[game 2277s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2277s | wall 0s] footpath to -15,170: 57 steps
+[game 2287s | wall 10s] footpath to -15,170: 55 steps
+22:54:36 shot 21-wedged.jpg
+[game 2294s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2294s | wall 17s] SHOT wedged
+[game 2294s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:54:36 the hero is wedged: reloading the page as a player would
+22:54:40 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#15)
+[game 2293s | wall 0s] story bot on (phone), 402x874
+[game 2293s | wall 0s] route graph: 78 spots, 83 ways
+[game 2293s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2293s | wall 0s] footpath to -15,170: 57 steps
+[game 2303s | wall 10s] footpath to -15,170: 55 steps
+22:55:06 shot 22-wedged.jpg
+[game 2311s | wall 18s] footpath blocked near 25,131; round it
+[game 2312s | wall 18s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2312s | wall 18s] SHOT wedged
+[game 2312s | wall 18s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:55:06 the hero is wedged: reloading the page as a player would
+22:55:11 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#16)
+[game 2311s | wall 0s] story bot on (phone), 402x874
+[game 2311s | wall 0s] route graph: 78 spots, 83 ways
+[game 2312s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2312s | wall 0s] footpath to -15,170: 57 steps
+[game 2322s | wall 10s] footpath to -15,170: 55 steps
+22:55:34 shot 23-wedged.jpg
+[game 2327s | wall 16s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2327s | wall 16s] SHOT wedged
+[game 2327s | wall 16s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:55:35 the hero is wedged: reloading the page as a player would
+22:55:39 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#17)
+[game 2328s | wall 0s] story bot on (phone), 402x874
+[game 2328s | wall 0s] route graph: 78 spots, 83 ways
+[game 2328s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2328s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2353s | wall 25s] could not climb out of the gorge
+[game 2353s | wall 25s] footpath to -15,170: 30 steps
+[game 2361s | wall 33s] footpath blocked near 21,142; round it
+[game 2362s | wall 33s] footpath to -15,170: 58 steps
+[game 2372s | wall 43s] footpath to -15,170: 55 steps
+22:56:35 shot 24-wedged.jpg
+[game 2379s | wall 50s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2379s | wall 50s] SHOT wedged
+[game 2379s | wall 50s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:56:36 the hero is wedged: reloading the page as a player would
+22:56:40 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#18)
+[game 2377s | wall 0s] story bot on (phone), 402x874
+[game 2377s | wall 0s] route graph: 78 spots, 83 ways
+[game 2378s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2378s | wall 0s] footpath to -15,170: 57 steps
+[game 2388s | wall 10s] footpath to -15,170: 55 steps
+22:57:02 shot 25-wedged.jpg
+[game 2393s | wall 16s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2393s | wall 16s] SHOT wedged
+[game 2393s | wall 16s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:57:02 the hero is wedged: reloading the page as a player would
+22:57:06 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#19)
+[game 2381s | wall 0s] story bot on (phone), 402x874
+[game 2381s | wall 0s] route graph: 78 spots, 83 ways
+[game 2381s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2381s | wall 0s] footpath to -15,170: 57 steps
+[game 2391s | wall 10s] footpath to -15,170: 55 steps
+22:57:29 shot 26-wedged.jpg
+[game 2397s | wall 16s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2397s | wall 16s] SHOT wedged
+[game 2397s | wall 16s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:57:30 the hero is wedged: reloading the page as a player would
+22:57:34 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#20)
+[game 2397s | wall 0s] story bot on (phone), 402x874
+[game 2397s | wall 0s] route graph: 78 spots, 83 ways
+[game 2397s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2397s | wall 0s] footpath to -15,170: 57 steps
+[game 2407s | wall 10s] footpath to -15,170: 55 steps
+22:57:58 shot 27-wedged.jpg
+[game 2414s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2414s | wall 17s] SHOT wedged
+[game 2414s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:57:59 the hero is wedged: reloading the page as a player would
+22:58:03 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#21)
+[game 2415s | wall 0s] story bot on (phone), 402x874
+[game 2415s | wall 0s] route graph: 78 spots, 83 ways
+[game 2415s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2415s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2440s | wall 25s] could not climb out of the gorge
+[game 2440s | wall 25s] footpath to -15,170: 30 steps
+[game 2448s | wall 33s] footpath blocked near 21,142; round it
+[game 2448s | wall 33s] footpath to -15,170: 58 steps
+[game 2458s | wall 43s] footpath to -15,170: 55 steps
+22:59:01 shot 28-wedged.jpg
+[game 2465s | wall 50s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2465s | wall 50s] SHOT wedged
+[game 2465s | wall 50s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+22:59:04 the hero is wedged: reloading the page as a player would
+22:59:08 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#22)
+[game 2469s | wall 0s] story bot on (phone), 402x874
+[game 2469s | wall 0s] route graph: 78 spots, 83 ways
+[game 2469s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2469s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2494s | wall 25s] could not climb out of the gorge
+[game 2494s | wall 25s] footpath to -15,170: 32 steps
+[game 2502s | wall 33s] footpath blocked near 21,142; round it
+[game 2502s | wall 33s] footpath to -15,170: 58 steps
+[game 2512s | wall 43s] footpath to -15,170: 55 steps
+23:00:06 shot 29-wedged.jpg
+[game 2519s | wall 50s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2519s | wall 50s] SHOT wedged
+[game 2519s | wall 50s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+23:00:06 the hero is wedged: reloading the page as a player would
+23:00:12 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#23)
+[game 2515s | wall 0s] story bot on (phone), 402x874
+[game 2515s | wall 0s] route graph: 78 spots, 83 ways
+[game 2515s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2515s | wall 0s] footpath to -15,170: 57 steps
+[game 2525s | wall 10s] footpath to -15,170: 55 steps
+23:00:42 shot 30-wedged.jpg
+[game 2532s | wall 17s] FINDING wedged in mid-fall at 24,-212,134 (dunes); jump, roll and stick do nothing: reload the page
+[game 2532s | wall 17s] SHOT wedged
+[game 2532s | wall 17s] climbing out of the gorge toward 20,147 (steepest step 1.8 m)
+23:00:44 the hero is wedged: reloading the page as a player would
+23:00:48 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#24)
+[game 2533s | wall 0s] story bot on (phone), 402x874
+[game 2533s | wall 0s] route graph: 78 spots, 83 ways
+[game 2533s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2533s | wall 0s] climbing out of the gorge toward 19,151 (steepest step 2.1 m)
+[game 2558s | wall 25s] could not climb out of the gorge
+[game 2558s | wall 25s] footpath to -15,170: 32 steps
+[game 2566s | wall 33s] footpath blocked near 21,142; round it
+[game 2566s | wall 33s] footpath to -15,170: 58 steps
+23:01:38 storyrun phone: HEAD 9b897eb served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+23:01:48 driver restarted: playing on from the run's own save (phone)
+[game 2565s | wall 0s] story bot on (phone), 402x874
+[game 2565s | wall 0s] route graph: 80 spots, 123 ways
+[game 2565s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 2565s | wall 0s] footpath to -15,170: 32 steps
+[game 2574s | wall 8s] footpath blocked near 21,141; round it
+[game 2574s | wall 8s] footpath to -15,170: 58 steps
+[game 2584s | wall 18s] footpath to -15,170: 36 steps
+[game 2592s | wall 27s] footpath blocked near 25,131; round it
+[game 2592s | wall 27s] footpath to -15,170: 37 steps
+[game 2600s | wall 35s] footpath blocked near 25,130; round it
+[game 2606s | wall 40s] no way across the Deep from here: up Driftwood Isle to dive down nearer
+[game 2606s | wall 40s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 2630s | wall 64s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 2665s | wall 99s] trigger tide:low
+[game 3085s | wall 519s] trigger tide:low
+23:11:14 storyrun phone: HEAD 0f3c034 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+23:11:27 driver restarted: playing on from the run's own save (phone)
+[game 3108s | wall 0s] story bot on (phone), 402x874
+[game 3108s | wall 0s] route graph: 92 spots, 151 ways
+[game 3109s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 3109s | wall 0s] no way across the Deep from here: up Driftwood Isle to dive down nearer
+[game 3109s | wall 0s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3121s | wall 12s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3127s | wall 18s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3145s | wall 36s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3151s | wall 42s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3169s | wall 60s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3181s | wall 72s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3193s | wall 84s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3205s | wall 96s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3223s | wall 114s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3241s | wall 132s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3259s | wall 150s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3271s | wall 162s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3289s | wall 180s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3295s | wall 186s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3325s | wall 216s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3343s | wall 234s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3361s | wall 252s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+23:15:59 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+[game 3373s | wall 0s] story bot on (phone), 402x874
+[game 3373s | wall 0s] route graph: 92 spots, 151 ways
+[game 3373s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 3373s | wall 0s] no way across the Deep from here: up Driftwood Isle to dive down nearer
+[game 3373s | wall 0s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3385s | wall 12s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3421s | wall 48s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3445s | wall 72s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3451s | wall 78s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3475s | wall 102s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3487s | wall 114s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3511s | wall 138s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3517s | wall 144s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+[game 3532s | wall 159s] trigger tide:low
+[game 3535s | wall 162s] route to -86,130: walk The Shell Dunes -> Dune Riser / riser Dune Riser -> Driftwood Isle
+[game 3547s | wall 174s] route to -86,130: walk The Bonefields -> Lanternroot / lift Lanternroot -> Castaway Camp / walk Castaway Camp -> Driftwood Isle
+23:19:24 the browser lost the page (url about:blank); resuming from the run's own save (#2)
+[game 3558s | wall 0s] story bot on (phone), 402x874
+[game 3558s | wall 0s] route graph: 92 spots, 151 ways
+[game 3558s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 3588s | wall 30s] footpath to -15,170: 30 steps
+[game 3596s | wall 38s] footpath blocked near 21,141; round it
+23:22:09 the browser lost the page (url about:blank); resuming from the run's own save (#3)
+[game 3697s | wall 0s] story bot on (phone), 402x874
+[game 3697s | wall 0s] route graph: 92 spots, 151 ways
+[game 3697s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 3975s | wall 279s] trigger tide:low
+23:31:17 storyrun phone: HEAD 03821fb served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+23:31:27 driver restarted: playing on from the run's own save (phone)
+[game 4230s | wall 0s] story bot on (phone), 402x874
+[game 4230s | wall 0s] route graph: 92 spots, 151 ways
+[game 4230s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 4310s | wall 81s] footpath to -15,170: 30 steps
+[game 4319s | wall 89s] footpath blocked near 21,142; round it
+[game 4418s | wall 188s] trigger tide:low
+[game 4838s | wall 608s] trigger tide:low
+[game 5130s | wall 900s] STUCK mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_dunes 49m) for 900s game time at 22.3,-211.4,138.2 mode air
+23:46:28 shot 31-stuck.jpg
+23:46:28 STUCK at: "mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_dunes 49m) for 900s game time at 22.3,-211.4,138.2 mode air"
+00:10:48 storyrun phone: HEAD 74f0542 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+00:10:59 driver restarted: playing on from the run's own save (phone)
+[game 5126s | wall 0s] story bot on (phone), 402x874
+[game 5126s | wall 0s] route graph: 92 spots, 151 ways
+[game 5127s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 5285s | wall 158s] trigger tide:low
+00:19:04 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+00:21:20 FAIL: the title never showed its play button
+00:21:20 resume attempt 1 failed; closing the browser and trying again
+[game 5596s | wall 0s] story bot on (phone), 402x874
+[game 5596s | wall 0s] route graph: 92 spots, 151 ways
+[game 5596s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+00:22:10 the browser lost the page (url about:blank); resuming from the run's own save (#2)
+00:24:26 FAIL: the title never showed its play button
+00:24:26 resume attempt 1 failed; closing the browser and trying again
+[game 5614s | wall 0s] story bot on (phone), 402x874
+[game 5614s | wall 0s] route graph: 92 spots, 151 ways
+[game 5614s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+00:25:49 storyrun phone: HEAD 4591132 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+00:25:58 driver restarted: playing on from the run's own save (phone)
+[game 5661s | wall 0s] story bot on (phone), 402x874
+[game 5661s | wall 0s] route graph: 92 spots, 151 ways
+[game 5661s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 5661s | wall 0s] no footpath round the places we stuck: try them again
+[game 5661s | wall 0s] footpath to -15,170: 56 steps
+[game 5671s | wall 10s] footpath to -15,170: 55 steps
+[game 5681s | wall 20s] footpath to -15,170: 55 steps
+[game 5691s | wall 30s] footpath to -15,170: 57 steps
+[game 5699s | wall 38s] footpath blocked near 22,141; round it
+[game 5699s | wall 39s] footpath to -15,170: 91 steps
+[game 5709s | wall 49s] footpath to -15,170: 78 steps
+[game 5726s | wall 66s] level 13
+[game 5726s | wall 67s] footpath to -15,170: 59 steps
+[game 5736s | wall 77s] footpath to -15,170: 41 steps
+[game 5747s | wall 87s] footpath to -15,170: 23 steps
+[game 5757s | wall 97s] footpath to -15,170: 6 steps
+[game 5758s | wall 99s] trigger tide:low
+[game 5765s | wall 107s] route to -140,-10: walk The Shell Dunes -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 6178s | wall 520s] trigger tide:low
+00:38:01 storyrun phone: HEAD 89b00ba served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+00:38:11 driver restarted: playing on from the run's own save (phone)
+[game 6372s | wall 0s] story bot on (phone), 402x874
+[game 6372s | wall 0s] route graph: 92 spots, 151 ways
+[game 6372s | wall 0s] L13 hp364 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 6372s | wall 0s] route to -140,-10: walk The Shell Dunes -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 6613s | wall 242s] trigger tide:low
+00:48:37 storyrun phone: HEAD d04315c served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+00:48:46 driver restarted: playing on from the run's own save (phone)
+[game 6978s | wall 0s] story bot on (phone), 402x874
+[game 6978s | wall 0s] route graph: 92 spots, 151 ways
+[game 6979s | wall 0s] L13 hp364 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 6979s | wall 0s] route to -140,-10: walk The Shell Dunes -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 7040s | wall 61s] trigger tide:low
+[game 7133s | wall 155s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 7194s | wall 215s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 7254s | wall 275s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 7314s | wall 336s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 7374s | wall 396s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+00:55:41 storyrun phone: HEAD 9bd1cf8 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+00:56:00 driver restarted: playing on from the run's own save (phone)
+[game 7386s | wall 0s] story bot on (phone), 402x874
+[game 7386s | wall 0s] route graph: 92 spots, 151 ways
+[game 7386s | wall 0s] L1 hp100 | mq01_ashore active - Talk to Nana Koa at Castaway Camp
+[game 7386s | wall 0s] footpath to -71,101: 8 steps
+[game 7389s | wall 6s] L1 hp100 | mq01_ashore active - Beat 4 Sand Scuttlers on Driftwood Isle
+[game 7396s | wall 14s] level 2
+[game 7401s | wall 21s] level 3
+[game 7404s | wall 24s] L3 hp144 | mq01_ashore ready - Return to Nana Koa
+[game 7404s | wall 24s] footpath to -71,101: 17 steps
+[game 7407s | wall 28s] route to -71,101: walk the foot of the stairs at Driftwood Isle -> Driftwood Isle / trail Driftwood Isle -> the foot of the meadow stair / walk the foot of the meadow stair -> Castaway Camp
+[game 7420s | wall 42s] level 4
+[game 7420s | wall 42s] route to -71,101: trail Driftwood Isle -> the foot of the meadow stair / walk the foot of the meadow stair -> Castaway Camp
+00:56:51 shot 32-turnin-mq01_ashore-nana.jpg
+[game 7425s | wall 50s] SHOT turnin-mq01_ashore-nana
+[game 7425s | wall 52s] turnin at nana: "Thanks!"
+[game 7425s | wall 52s] QUEST COMPLETE mq01_ashore
+[game 7425s | wall 53s] quest start mq02_boat
+[game 7425s | wall 54s] quest start sq_gulls
+[game 7425s | wall 56s] L4 hp166 | mq02_boat active - Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle
+[game 7425s | wall 56s] footpath to -94,122: 14 steps
+[game 7446s | wall 78s] level 5
+[game 7447s | wall 79s] footpath to -111,100: 13 steps
+[game 7454s | wall 87s] route to -91,82: walk Driftwood Isle -> Driftwood Isle / walk Driftwood Isle -> the foot of the stairs at Driftwood Isle / stair the foot of the stairs at Driftwood Isle -> the lookout
+[game 7467s | wall 99s] no headway on walk Driftwood Isle -> Driftwood Isle: footpath to its end, 6 steps
+[game 7471s | wall 103s] held on the footpath at -88,125: out by the open side
+[game 7473s | wall 105s] no headway on walk Driftwood Isle -> Driftwood Isle: footpath to its end, 6 steps
+[game 7478s | wall 111s] held on the footpath at -88,126: out by the open side
+[game 7489s | wall 121s] no headway on walk Driftwood Isle -> Driftwood Isle: footpath to its end, 6 steps
+[game 7493s | wall 125s] held on the footpath at -88,126: out by the open side
+[game 7503s | wall 135s] no headway on walk Driftwood Isle -> Driftwood Isle: footpath to its end, 6 steps
+[game 7507s | wall 139s] held on the footpath at -88,126: out by the open side
+[game 7517s | wall 149s] no headway on walk Driftwood Isle -> Driftwood Isle: footpath to its end, 6 steps
+[game 7521s | wall 153s] held on the footpath at -88,126: out by the open side
+[game 7537s | wall 171s] route to -91,82: stair the foot of the stairs at Driftwood Isle -> the lookout
+[game 7546s | wall 180s] trigger tide:low
+01:03:11 storyrun phone: HEAD c7ad8a9 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+01:03:23 driver restarted: playing on from the run's own save (phone)
+[game 7762s | wall 0s] story bot on (phone), 402x874
+[game 7762s | wall 0s] route graph: 92 spots, 151 ways
+[game 7762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 7762s | wall 0s] footpath to -15,170: 91 steps
+[game 7772s | wall 10s] footpath to -15,170: 75 steps
+[game 7785s | wall 24s] footpath to -15,170: 61 steps
+[game 7793s | wall 32s] route to -15,170: walk The Bonefields -> Lanternroot / walk Lanternroot -> The Shell Dunes
+[game 7834s | wall 74s] level 13
+[game 7836s | wall 76s] footpath to -15,170: 57 steps
+[game 7846s | wall 87s] footpath to -15,170: 57 steps
+[game 7854s | wall 95s] footpath blocked near 61,92; round it
+[game 7854s | wall 95s] footpath to -15,170: 98 steps
+[game 7864s | wall 105s] footpath to -15,170: 70 steps
+[game 7874s | wall 115s] footpath to -15,170: 51 steps
+[game 7884s | wall 125s] footpath to -15,170: 34 steps
+[game 7890s | wall 131s] trigger tide:low
+[game 7894s | wall 135s] footpath to -15,170: 16 steps
+[game 7917s | wall 158s] route to -140,-10: walk The Shell Dunes -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 8015s | wall 256s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 100 steps
+[game 8020s | wall 262s] held on the footpath at -36,149: out by the open side
+[game 8100s | wall 342s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8104s | wall 346s] held on the footpath at -36,149: out by the open side
+[game 8120s | wall 361s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 100 steps
+[game 8125s | wall 366s] held on the footpath at -36,149: out by the open side
+[game 8228s | wall 470s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 98 steps
+[game 8233s | wall 475s] held on the footpath at -36,149: out by the open side
+[game 8253s | wall 495s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8259s | wall 501s] held on the footpath at -36,149: out by the open side
+[game 8259s | wall 501s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8259s | wall 501s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8267s | wall 509s] held on the footpath at -36,149: out by the open side
+[game 8310s | wall 552s] trigger tide:low
+[game 8440s | wall 682s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8444s | wall 686s] held on the footpath at -36,149: out by the open side
+[game 8491s | wall 733s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8495s | wall 737s] held on the footpath at -36,149: out by the open side
+[game 8558s | wall 800s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8562s | wall 804s] held on the footpath at -36,149: out by the open side
+[game 8606s | wall 849s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 8611s | wall 853s] held on the footpath at -36,149: out by the open side
+01:17:59 storyrun phone: HEAD b89671b served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+01:18:12 driver restarted: playing on from the run's own save (phone)
+[game 7762s | wall 0s] story bot on (phone), 402x874
+[game 7762s | wall 0s] route graph: 92 spots, 151 ways
+[game 7762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 7762s | wall 0s] footpath to -15,170: 91 steps
+[game 7772s | wall 10s] footpath to -15,170: 77 steps
+[game 7782s | wall 20s] footpath to -15,170: 61 steps
+[game 7790s | wall 29s] level 13
+[game 7793s | wall 32s] footpath to -15,170: 56 steps
+[game 7803s | wall 42s] footpath to -15,170: 55 steps
+[game 7813s | wall 52s] footpath to -15,170: 55 steps
+[game 7823s | wall 62s] footpath to -15,170: 55 steps
+[game 7833s | wall 72s] footpath to -15,170: 38 steps
+[game 7843s | wall 82s] footpath to -15,170: 19 steps
+[game 7853s | wall 92s] footpath to -15,170: 13 steps
+[game 7872s | wall 112s] route to -140,-10: walk The Shell Dunes -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 7890s | wall 130s] trigger tide:low
+[game 7917s | wall 157s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 97 steps
+[game 7923s | wall 163s] held on the footpath at -36,149: out by the open side
+[game 7924s | wall 164s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 107 steps
+[game 7931s | wall 171s] held on the footpath at -36,150: out by the open side
+[game 8043s | wall 283s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 116 steps
+[game 8048s | wall 288s] held on the footpath at -37,152: out by the open side
+[game 8151s | wall 391s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 122 steps
+[game 8156s | wall 396s] held on the footpath at -38,152: out by the open side
+[game 8310s | wall 550s] trigger tide:low
+[game 8451s | wall 691s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 52 steps
+[game 8455s | wall 695s] held on the footpath at -36,149: out by the open side
+[game 8476s | wall 716s] no headway on walk The Shell Dunes -> Lanternroot: footpath to its end, 49 steps
+[game 8482s | wall 722s] held on the footpath at -39,151: out by the open side
+[game 8578s | wall 819s] route to -140,-10: walk Dune Riser -> Lanternroot / walk Lanternroot -> Glasswater Falls
+[game 8620s | wall 861s] no headway on walk Dune Riser -> Lanternroot: footpath to its end, 41 steps
+[game 8625s | wall 865s] route to -140,-10: walk Lanternroot -> Glasswater Falls
+[game 8635s | wall 876s] held on the footpath at -80,95: out by the open side
+[game 8662s | wall 903s] STUCK mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_falls 16m) for 900s game time at -134.2,-226.7,4.5 mode ground
+01:33:18 shot 32-stuck.jpg
+01:33:18 STUCK at: "mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_falls 16m) for 900s game time at -134.2,-226.7,4.5 mode ground"
+
+01:35:29 storyrun phone: HEAD 3b3c95d served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+01:35:40 driver restarted: playing on from the run's own save (phone)
+[game 7762s | wall 0s] story bot on (phone), 402x874
+[game 7762s | wall 0s] route graph: 92 spots, 149 ways
+[game 7762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 7762s | wall 0s] route to -15,170: walk here -> there
+[game 7768s | wall 6s] no headway on walk here -> there: footpath to its end, 92 steps
+[game 7818s | wall 55s] held on the footpath at 36,113: out by the open side
+[game 7841s | wall 78s] no headway on walk here -> there: footpath to its end, 116 steps
+[game 7873s | wall 111s] held on the footpath at 42,108: out by the open side
+[game 7873s | wall 111s] no headway on walk here -> there: footpath to its end, 98 steps
+[game 7890s | wall 128s] trigger tide:low
+[game 7912s | wall 150s] held on the footpath at 46,106: out by the open side
+[game 7980s | wall 218s] no headway on walk here -> there: footpath to its end, 129 steps
+[game 8069s | wall 306s] no headway on walk here -> there: footpath to its end, 133 steps
+[game 8074s | wall 312s] held on the footpath at 26,128: out by the open side
+[game 8310s | wall 548s] trigger tide:low
+[game 8662s | wall 900s] STUCK mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_dunes 49m) for 900s game time at 22.2,-212.0,137.5 mode air
+01:50:42 shot 33-stuck.jpg
+01:50:42 STUCK at: "mq08_beacons:active:Light the 3 great lanterns around Lanternroot (to beacon_dunes 49m) for 900s game time at 22.2,-212.0,137.5 mode air"
+
+07:22:15 storyrun phone: HEAD e29d5d1 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/phone/tree on port 5417
+07:22:26 driver restarted: playing on from the run's own save (phone)
+[game 7762s | wall 0s] story bot on (phone), 402x874
+[game 7762s | wall 0s] route graph: 92 spots, 149 ways
+[game 7762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 7762s | wall 0s] route to -15,170: walk here -> there
+07:22:48 the browser lost the page (url http://localhost:5417/?touch); resuming from the run's own save (#1)
+[game 7762s | wall 0s] story bot on (phone), 402x874
+[game 7762s | wall 0s] route graph: 92 spots, 149 ways
+[game 7762s | wall 0s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 7762s | wall 0s] route to -15,170: walk here -> there
+[game 7769s | wall 7s] no headway on walk here -> there: footpath to its end, 86 steps
+[game 7842s | wall 79s] no headway on walk here -> there: footpath to its end, 89 steps
+[game 7863s | wall 101s] held on the footpath at 39,111: out by the open side
+[game 7863s | wall 101s] no headway on walk here -> there: footpath to its end, 68 steps
+[game 7890s | wall 128s] trigger tide:low
+[game 7890s | wall 128s] held on the footpath at 34,115: out by the open side
+[game 7907s | wall 145s] no headway on walk here -> there: footpath to its end, 116 steps
+[game 7913s | wall 151s] held on the footpath at 26,129: out by the open side
+[game 7915s | wall 152s] no headway on walk here -> there: footpath to its end, 61 steps
+[game 7959s | wall 197s] held on the footpath at 45,107: out by the open side
+[game 8310s | wall 548s] trigger tide:low

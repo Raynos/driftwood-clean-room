@@ -1,0 +1,1209 @@
+22:09:08 storyrun desktop: HEAD a24b655 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+22:09:30 shot 01-title.jpg
+22:09:42 playing from a fresh save (desktop)
+[game 10s | wall 0s] story bot on (desktop), 1440x900
+[game 10s | wall 0s] route graph: 78 spots, 83 ways
+[game 10s | wall 0s] L1 hp100 | mq01_ashore active - Talk to Nana Koa at Castaway Camp
+[game 10s | wall 0s] footpath to -71,101: 8 steps
+[game 12s | wall 6s] L1 hp100 | mq01_ashore active - Beat 4 Sand Scuttlers on Driftwood Isle
+[game 34s | wall 27s] level 2
+[game 41s | wall 36s] level 3
+[game 41s | wall 36s] L3 hp144 | mq01_ashore ready - Return to Nana Koa
+[game 41s | wall 36s] footpath to -71,101: 17 steps
+[game 47s | wall 45s] SHOT turnin-mq01_ashore-nana
+22:10:44 shot 02-turnin-mq01_ashore-nana.jpg
+[game 47s | wall 45s] SHOT turnin-mq01_ashore-nana
+[game 47s | wall 65s] turnin at nana: "Thanks!"
+[game 47s | wall 65s] QUEST COMPLETE mq01_ashore
+[game 47s | wall 65s] quest start mq02_boat
+[game 47s | wall 67s] quest start sq_gulls
+[game 47s | wall 68s] L3 hp144 | mq02_boat active - Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle
+[game 47s | wall 68s] L3 hp144 | mq02_boat active - Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle
+22:11:28 shot 03-death-1.jpg
+[game 77s | wall 98s] DIED (1) at L3 in ?
+[game 77s | wall 98s] SHOT death-1
+[game 83s | wall 104s] respawned
+[game 86s | wall 108s] footpath to -94,122: 14 steps
+[game 95s | wall 118s] level 4
+[game 106s | wall 131s] footpath to -111,100: 10 steps
+[game 113s | wall 138s] route to -91,82: walk Driftwood Isle -> Driftwood Isle / walk Driftwood Isle -> the foot of the stairs at Driftwood Isle / stair the foot of the stairs at Driftwood Isle -> the lookout
+[game 133s | wall 159s] level 5
+[game 138s | wall 164s] L5 hp183 | mq02_boat ready - Return to Nana Koa
+[game 138s | wall 164s] route to -71,101: zip the lookout -> Driftwood Isle / walk Driftwood Isle -> Driftwood Isle / walk Driftwood Isle -> Castaway Camp
+[game 141s | wall 168s] NOTE FINDING no prompt at the start of zip the lookout -> Driftwood Isle (zip_lookout) at -93.0,19.2,82.1
+[game 142s | wall 168s] route to -71,101: walk the foot of the stairs at Driftwood Isle -> Driftwood Isle / trail Driftwood Isle -> the foot of the meadow stair / walk the foot of the meadow stair -> Castaway Camp
+[game 158s | wall 188s] level 6
+[game 168s | wall 200s] trigger tide:low
+[game 169s | wall 201s] footpath to -75,114: 11 steps
+[game 170s | wall 202s] footpath to -74,114: 11 steps
+[game 171s | wall 202s] footpath to -74,113: 11 steps
+[game 171s | wall 203s] footpath to -74,112: 11 steps
+[game 172s | wall 204s] footpath to -74,111: 10 steps
+[game 173s | wall 205s] footpath to -73,110: 10 steps
+[game 168s | wall 200s] trigger tide:low
+[game 169s | wall 201s] footpath to -75,114: 11 steps
+[game 170s | wall 202s] footpath to -74,114: 11 steps
+[game 171s | wall 202s] footpath to -74,113: 11 steps
+[game 171s | wall 203s] footpath to -74,112: 11 steps
+[game 172s | wall 204s] footpath to -74,111: 10 steps
+[game 173s | wall 205s] footpath to -73,110: 10 steps
+[game 174s | wall 205s] footpath to -73,109: 9 steps
+[game 174s | wall 206s] footpath to -73,108: 9 steps
+[game 175s | wall 207s] footpath to -73,107: 8 steps
+[game 176s | wall 208s] footpath to -72,107: 8 steps
+[game 176s | wall 208s] footpath to -72,106: 8 steps
+[game 177s | wall 209s] footpath to -72,105: 7 steps
+[game 177s | wall 209s] footpath to -72,104: 6 steps
+[game 178s | wall 210s] footpath to -72,103: 6 steps
+[game 179s | wall 211s] footpath to -71,103: 6 steps
+[game 179s | wall 211s] footpath to -71,102: 6 steps
+[game 180s | wall 212s] footpath to -71,101: 6 steps
+[game 190s | wall 222s] footpath to -71,101: 5 steps
+[game 200s | wall 232s] footpath to -71,101: 5 steps
+[game 210s | wall 241s] footpath blocked near -75,97; round it
+[game 210s | wall 242s] climbing out of the gorge toward -70,83 (steepest step 1.6 m)
+[game 219s | wall 251s] out of the gorge
+[game 219s | wall 251s] footpath to -71,101: 11 steps
+[game 222s | wall 257s] SHOT turnin-mq02_boat-nana
+22:14:01 shot 04-turnin-mq02_boat-nana.jpg
+[game 222s | wall 261s] turnin at nana: "Thanks!"
+[game 222s | wall 261s] QUEST COMPLETE mq02_boat
+[game 222s | wall 261s] quest start mq03_lighthouse
+[game 222s | wall 263s] L6 hp210 | mq03_lighthouse active - Board the Sandpiper at the end of the camp dock
+[game 226s | wall 267s] board the Sandpiper
+[game 226s | wall 267s] trigger boat:launched
+[game 227s | wall 267s] L6 hp210 | mq03_lighthouse active - Sail north to Lighthouse Rock
+[game 227s | wall 267s] route to -125,-115: sail the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 237s | wall 277s] the Sandpiper is aground; wading out to whistle her off
+[game 239s | wall 279s] route to -125,-115: sail Castaway Camp -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 245s | wall 285s] route to -125,-115: swim the water -> Driftwood Isle / sail Driftwood Isle -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 249s | wall 290s] whistle her off the shoal
+[game 250s | wall 290s] board the Sandpiper
+[game 250s | wall 290s] trigger boat:launched
+[game 251s | wall 291s] route to -125,-115: sail the water -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 258s | wall 298s] step off the Sandpiper near Lighthouse Rock
+[game 262s | wall 302s] level 7
+[game 267s | wall 308s] L7 hp213 | mq03_lighthouse active - Find Keeper Fitch at the top of the rock
+[game 267s | wall 308s] route to -120,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 288s | wall 335s] L7 hp201 | mq03_lighthouse active - Clear 5 pirates and crabs off Lighthouse Rock
+[game 288s | wall 335s] route to -125,-115: zip the top of the keeper's path -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock
+[game 298s | wall 345s] footpath to -125,-115: 17 steps
+[game 482s | wall 529s] footpath to -125,-115: 5 steps
+[game 523s | wall 571s] footpath to -125,-115: 8 steps
+[game 539s | wall 588s] level 8
+[game 547s | wall 597s] L8 hp235 | mq03_lighthouse ready - Return to Keeper Fitch
+[game 547s | wall 597s] route to -120,-136: walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 561s | wall 615s] SHOT turnin-mq03_lighthouse-fitch
+22:19:58 shot 05-turnin-mq03_lighthouse-fitch.jpg
+[game 561s | wall 618s] turnin at fitch: "Thanks!"
+[game 561s | wall 618s] QUEST COMPLETE mq03_lighthouse
+[game 561s | wall 618s] quest start mq04_wreck
+[game 561s | wall 618s] quest start mq04_wreck
+[game 561s | wall 620s] L8 hp254 | mq04_wreck active - Ring the tide bell on the Stepping Sands
+[game 588s | wall 647s] trigger tide:low
+[game 591s | wall 650s] footpath to -126,81: 11 steps
+[game 595s | wall 653s] L8 hp254 | mq04_wreck active - Walk into the Marigold while the sea is out
+[game 595s | wall 653s] footpath to -170,54: 24 steps
+[game 604s | wall 663s] boss start rustjaw (L8 hp254/254 driftSword)
+[game 604s | wall 663s] trigger wreck:entered
+[game 632s | wall 695s] level 9
+[game 632s | wall 695s] boss end rustjaw won=true after 28s, 10 warnings, 5 rolls
+[game 632s | wall 695s] open the bag to wear anchor
+[game 632s | wall 697s] wearing anchor
+[game 632s | wall 697s] L9 hp276 | mq04_wreck active - Loot the captain's chest
+[game 632s | wall 697s] L9 hp276 | mq04_wreck active - Loot the captain's chest
+[game 633s | wall 697s] L9 hp276 | mq04_wreck active - The sea is coming back. Get out!
+22:21:37 shot 06-complete-mq04_wreck.jpg
+[game 650s | wall 714s] QUEST COMPLETE mq04_wreck
+[game 650s | wall 714s] trigger wreck:escaped
+[game 650s | wall 714s] L9 hp276 | mq05_lamp available - Talk to Keeper Fitch
+[game 650s | wall 714s] route to -120,-136: swim the water -> Driftwood Isle / sail Driftwood Isle -> Lighthouse Rock / walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 650s | wall 715s] SHOT complete-mq04_wreck
+[game 666s | wall 731s] route to -120,-136: swim the water -> Lighthouse Rock / walk Lighthouse Rock -> the foot of the keeper's path / trail the foot of the keeper's path -> the top of the keeper's path
+[game 721s | wall 787s] quest start mq05_lamp
+[game 721s | wall 789s] L9 hp276 | mq05_lamp active - Set the lens in the lighthouse lamp
+[game 726s | wall 794s] trigger lighthouse:lit
+[game 726s | wall 794s] L9 hp276 | mq05_lamp active - Hear what Keeper Fitch has to say
+[game 726s | wall 794s] footpath to -120,-136: 5 steps
+[game 727s | wall 799s] level 10
+[game 727s | wall 799s] QUEST COMPLETE mq05_lamp
+[game 727s | wall 799s] SHOT complete-mq05_lamp
+22:23:04 shot 07-complete-mq05_lamp.jpg
+[game 727s | wall 805s] quest start mq06_skimmer
+[game 727s | wall 807s] quest start sq_ghost
+[game 727s | wall 808s] L10 hp298 | mq06_skimmer active - Dive into the Coral Gardens around Halo Atoll
+[game 727s | wall 808s] route to 70,105: zip the top of the keeper's path -> Lighthouse Rock / sail Lighthouse Rock -> Halo Atoll
+[game 736s | wall 817s] route to 70,105: sail Lighthouse Rock -> Halo Atoll
+[game 742s | wall 823s] route to 70,105: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> Halo Atoll
+[game 768s | wall 850s] route to 70,105: swim the water -> Halo Atoll
+[game 780s | wall 861s] L10 hp274 | mq06_skimmer active - Cut the 4 ghost-net anchors in the Coral Gardens
+[game 816s | wall 898s] whistle for the Sandpiper
+[game 816s | wall 898s] board the Sandpiper
+[game 816s | wall 898s] trigger boat:launched
+[game 895s | wall 977s] level 11
+[game 970s | wall 1053s] DIED (2) at L11 in atoll
+[game 972s | wall 1055s] pressed Enter on the death card
+[game 972s | wall 1055s] respawned
+[game 972s | wall 1055s] trigger tide:low
+[game 1073s | wall 1156s] whistle for the Sandpiper
+[game 1074s | wall 1157s] board the Sandpiper
+[game 1074s | wall 1157s] trigger boat:launched
+[game 1081s | wall 1164s] over the spot: over the side
+22:33:20 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+[game 1324s | wall 0s] story bot on (desktop), 1440x900
+[game 1324s | wall 0s] route graph: 78 spots, 83 ways
+[game 1327s | wall 4s] L11 hp320 | mq06_skimmer active - Cut the 4 ghost-net anchors in the Coral Gardens
+[game 1327s | wall 4s] whistle for the Sandpiper
+[game 1328s | wall 5s] board the Sandpiper
+[game 1328s | wall 5s] trigger boat:launched
+[game 1334s | wall 11s] over the spot: over the side
+[game 1350s | wall 27s] trigger skimmer:freed
+[game 1350s | wall 27s] QUEST COMPLETE mq06_skimmer
+[game 1350s | wall 27s] quest start mq07_below
+[game 1350s | wall 27s] L11 hp320 | mq07_below active - Ride Skimmer down through the floor of the sea
+[game 1350s | wall 27s] dive spot -5,55
+[game 1350s | wall 28s] SHOT complete-mq06_skimmer
+22:34:00 shot 08-complete-mq06_skimmer.jpg
+[game 1359s | wall 37s] whistle for the Sandpiper
+[game 1360s | wall 37s] board the Sandpiper
+[game 1360s | wall 37s] trigger boat:launched
+[game 1405s | wall 83s] trigger tide:low
+[game 1585s | wall 262s] DIED (3) at L11 in atoll
+[game 1587s | wall 264s] pressed Enter on the death card
+[game 1587s | wall 264s] respawned
+[game 1589s | wall 266s] board the Sandpiper
+[game 1589s | wall 266s] trigger boat:launched
+22:41:30 storyrun desktop: HEAD 8cfa82d served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+22:41:53 driver restarted: playing on from the run's own save (desktop)
+[game 1778s | wall 0s] story bot on (desktop), 1440x900
+[game 1778s | wall 0s] route graph: 78 spots, 83 ways
+[game 1778s | wall 0s] L11 hp320 | mq07_below active - Ride Skimmer down through the floor of the sea
+[game 1778s | wall 0s] dive spot -5,55
+[game 1831s | wall 53s] trigger tide:low
+[game 1944s | wall 166s] over the spot: over the side
+[game 1966s | wall 188s] L11 hp320 | mq07_below active - Find Elder Lumen in Lanternroot
+[game 1966s | wall 188s] footpath to -78,92: 46 steps
+[game 1975s | wall 198s] trigger deep:arrived
+[game 1976s | wall 198s] footpath to -78,92: 10 steps
+[game 1978s | wall 203s] level 12
+[game 1978s | wall 203s] QUEST COMPLETE mq07_below
+22:45:18 shot 09-complete-mq07_below.jpg
+[game 1978s | wall 204s] SHOT complete-mq07_below
+[game 1978s | wall 207s] quest start mq08_beacons
+[game 1978s | wall 209s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1978s | wall 209s] footpath to -15,170: 55 steps
+[game 1978s | wall 209s] L12 hp342 | mq08_beacons active - Light the 3 great lanterns around Lanternroot
+[game 1978s | wall 209s] footpath to -15,170: 55 steps
+[game 1989s | wall 219s] footpath to -15,170: 39 steps
+[game 1999s | wall 229s] footpath to -15,170: 32 steps
+[game 2015s | wall 246s] footpath to -15,170: 6 steps
+[game 2052s | wall 284s] footpath to -140,-10: 150 steps
+[game 2062s | wall 294s] footpath to -140,-10: 132 steps
+[game 2070s | wall 302s] footpath blocked near -28,134; round it
+[game 2071s | wall 302s] footpath to -140,-10: 132 steps
+[game 2081s | wall 312s] footpath to -140,-10: 111 steps
+[game 2091s | wall 323s] footpath to -140,-10: 98 steps
+[game 2101s | wall 333s] footpath to -140,-10: 74 steps
+[game 2111s | wall 343s] footpath to -140,-10: 59 steps
+[game 2126s | wall 358s] footpath to -140,-10: 30 steps
+[game 2129s | wall 361s] level 13
+[game 2136s | wall 368s] footpath to -140,-10: 9 steps
+[game 2146s | wall 378s] footpath to -140,-10: 5 steps
+[game 2156s | wall 389s] footpath to -140,-10: 4 steps
+[game 2160s | wall 392s] footpath to -150,-150: 77 steps
+[game 2170s | wall 402s] footpath to -150,-150: 71 steps
+[game 2180s | wall 413s] footpath to -150,-150: 47 steps
+[game 2190s | wall 423s] footpath to -150,-150: 20 steps
+[game 2202s | wall 435s] L13 hp364 | mq08_beacons ready - Return to Elder Lumen
+[game 2202s | wall 435s] route to -78,92: walk The Standing Kelp -> The Standing Kelp / lift The Standing Kelp -> Lighthouse Rock / walk Lighthouse Rock -> Lighthouse Rock / sail Lighthouse Rock -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> Lanternroot
+[game 2228s | wall 462s] route to -78,92: sail Lighthouse Rock -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> Lanternroot
+[game 2228s | wall 462s] whistle for the Sandpiper
+[game 2230s | wall 463s] board the Sandpiper
+[game 2230s | wall 463s] trigger boat:launched
+[game 2234s | wall 468s] route to -78,92: sail the water -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> Lanternroot
+[game 2250s | wall 484s] the Sandpiper is aground; wading out to whistle her off
+[game 2251s | wall 485s] trigger tide:low
+[game 2252s | wall 486s] route to -78,92: sail Driftwood Isle -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> Lanternroot
+[game 2258s | wall 492s] route to -78,92: swim the water -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> Lanternroot
+[game 2268s | wall 502s] trigger deep:arrived
+22:50:22 shot 10-turnin-mq08_beacons-lumen.jpg
+[game 2271s | wall 508s] SHOT turnin-mq08_beacons-lumen
+[game 2271s | wall 510s] turnin at lumen: "Thanks!"
+[game 2271s | wall 510s] QUEST COMPLETE mq08_beacons
+[game 2271s | wall 510s] L13 hp364 | mq09_gull available - Talk to Harbourmaster Odessa
+[game 2271s | wall 510s] route to -3,-192: walk Lanternroot -> Lanternroot / lift Lanternroot -> Castaway Camp / sail Castaway Camp -> the foot of the stairs at Port Barnacle
+[game 2283s | wall 522s] route to -3,-192: swim the water -> Castaway Camp / sail Castaway Camp -> the foot of the stairs at Port Barnacle
+[game 2309s | wall 548s] whistle for the Sandpiper
+[game 2310s | wall 549s] board the Sandpiper
+[game 2310s | wall 549s] trigger boat:launched
+[game 2313s | wall 552s] route to -3,-192: sail the water -> the foot of the stairs at Port Barnacle
+[game 2313s | wall 552s] route to -3,-192: sail the water -> the foot of the stairs at Port Barnacle
+[game 2320s | wall 559s] the Sandpiper is aground; wading out to whistle her off
+[game 2331s | wall 570s] whistle her off the shoal
+[game 2331s | wall 570s] route to -3,-192: swim the water -> Castaway Camp / sail Castaway Camp -> the foot of the stairs at Port Barnacle
+[game 2335s | wall 574s] whistle her off the shoal
+[game 2337s | wall 576s] route to -3,-192: swim the water -> Driftwood Isle / sail Driftwood Isle -> the foot of the stairs at Port Barnacle
+[game 2343s | wall 582s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2349s | wall 588s] footpath to -3,-192: 7 steps
+[game 2351s | wall 591s] quest start mq09_gull
+[game 2351s | wall 592s] L13 hp364 | mq09_gull active - Board the Grinning Gull as she circles the Crown Stones
+[game 2379s | wall 620s] whistle for the Sandpiper
+[game 2379s | wall 621s] board the Sandpiper
+[game 2379s | wall 621s] trigger boat:launched
+[game 2387s | wall 628s] board the Grinning Gull
+[game 2387s | wall 628s] trigger ship:boarded
+[game 2387s | wall 628s] boss start captainScuttle (L13 hp364/364 anchor)
+[game 2387s | wall 628s] boss start captainScuttle (L13 hp364/364 anchor)
+[game 2409s | wall 653s] level 14
+[game 2412s | wall 658s] boss end captainScuttle won=true after 25s, 17 warnings, 8 rolls
+[game 2412s | wall 658s] L14 hp386 | mq09_gull ready - Return to Harbourmaster Odessa
+[game 2412s | wall 658s] route to -6,-186: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2412s | wall 659s] route to -6,-187: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2412s | wall 659s] route to -5,-187: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2413s | wall 660s] route to -5,-188: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2413s | wall 661s] route to -5,-189: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2414s | wall 661s] route to -4,-189: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2414s | wall 661s] route to -4,-189: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2414s | wall 662s] route to -4,-190: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2415s | wall 663s] route to -4,-191: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2415s | wall 663s] route to -3,-191: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2416s | wall 663s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2416s | wall 663s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2422s | wall 669s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2434s | wall 681s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2440s | wall 687s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2446s | wall 693s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2485s | wall 732s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2497s | wall 744s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2509s | wall 756s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2515s | wall 762s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2557s | wall 804s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2569s | wall 816s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2575s | wall 822s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2581s | wall 828s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2587s | wall 834s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2626s | wall 873s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2638s | wall 885s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2650s | wall 897s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2656s | wall 903s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2662s | wall 909s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2671s | wall 919s] trigger tide:low
+[game 2698s | wall 945s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2710s | wall 957s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2722s | wall 969s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2728s | wall 975s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2734s | wall 981s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2770s | wall 1017s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2782s | wall 1029s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2794s | wall 1041s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2800s | wall 1047s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2806s | wall 1053s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2815s | wall 1063s] route to -3,-193: swim the water -> the foot of the stairs at Port Barnacle
+[game 2816s | wall 1063s] route to -4,-193: swim the water -> the foot of the stairs at Port Barnacle
+[game 2816s | wall 1064s] route to -4,-194: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2817s | wall 1065s] route to -4,-195: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2817s | wall 1065s] route to -5,-195: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2818s | wall 1066s] route to -5,-196: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2819s | wall 1066s] route to -6,-196: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2819s | wall 1067s] route to -6,-197: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2820s | wall 1068s] route to -6,-198: swim the water -> the foot of the stairs at Port Barnacle / walk the foot of the stairs at Port Barnacle -> the foot of the grand stair
+[game 2826s | wall 1074s] route to -6,-198: swim the water -> the foot of the grand stair
+[game 2832s | wall 1080s] route to -6,-198: swim the water -> Turtle Rock / sail Turtle Rock -> the foot of the grand stair
+[game 2836s | wall 1084s] whistle for the Sandpiper
+[game 2844s | wall 1092s] route to -6,-198: swim the water -> Skull Cove / sail Skull Cove -> the foot of the grand stair
+[game 2849s | wall 1097s] route to -6,-197: swim the water -> Skull Cove / sail Skull Cove -> the foot of the grand stair
+[game 2850s | wall 1097s] route to -6,-196: swim the water -> Emberpeak / sail Emberpeak -> the foot of the grand stair
+[game 2850s | wall 1098s] route to -5,-196: swim the water -> Emberpeak / sail Emberpeak -> the foot of the grand stair
+[game 2850s | wall 1098s] route to -5,-195: swim the water -> Emberpeak / sail Emberpeak -> the foot of the grand stair
+[game 2851s | wall 1099s] route to -4,-194: swim the water -> Emberpeak / sail Emberpeak -> the foot of the grand stair
+[game 2852s | wall 1100s] route to -4,-193: swim the water -> Emberpeak / sail Emberpeak -> the foot of the grand stair
+[game 2853s | wall 1101s] route to -3,-193: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2853s | wall 1101s] route to -3,-192: swim the water -> Emberpeak / sail Emberpeak -> the foot of the stairs at Port Barnacle
+[game 2865s | wall 1113s] route to -3,-192: swim the water -> Skull Cove / sail Skull Cove -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1116s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2869s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2869s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1117s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1117s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2870s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2870s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1118s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1118s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2871s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2871s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1119s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1119s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2872s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2872s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1120s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1120s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2873s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2873s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1121s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1121s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2874s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2874s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1122s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1122s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2875s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2875s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1123s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1123s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2876s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2876s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1124s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1124s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2877s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2877s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1125s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1125s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2878s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2878s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1126s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1126s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2879s | wall 1127s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2879s | wall 1127s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1131s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1131s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1131s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1131s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1131s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1131s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1131s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1131s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2883s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2883s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1132s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1132s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1133s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2884s | wall 1133s] route to -68,-48: swim the water -> Gullwing Shoals
+[game 2884s | wall 1133s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2891s | wall 1139s] route to -3,-192: sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2891s | wall 1140s] whistle for the Sandpiper
+[game 2892s | wall 1140s] board the Sandpiper
+[game 2892s | wall 1140s] trigger boat:launched
+[game 2897s | wall 1145s] route to -3,-192: sail the water -> the foot of the stairs at Port Barnacle
+[game 2902s | wall 1150s] the Sandpiper is aground; wading out to whistle her off
+[game 2903s | wall 1151s] route to -3,-192: swim the water -> Gullwing Shoals / sail Gullwing Shoals -> the foot of the stairs at Port Barnacle
+[game 2904s | wall 1153s] board the Sandpiper
+[game 2904s | wall 1153s] trigger boat:launched
+[game 2909s | wall 1157s] route to -3,-192: sail the water -> the foot of the stairs at Port Barnacle
+[game 2909s | wall 1158s] the Sandpiper is aground; wading out to whistle her off
+[game 2911s | wall 1159s] board the Sandpiper
+[game 2911s | wall 1159s] trigger boat:launched
+[game 2922s | wall 1170s] step off the Sandpiper near the foot of the stairs at Port Barnacle
+[game 2923s | wall 1172s] footpath to -3,-192: 7 steps
+[game 2927s | wall 1175s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+23:01:46 storyrun desktop: HEAD 9b897eb served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:01:58 driver restarted: playing on from the run's own save (desktop)
+[game 2921s | wall 0s] story bot on (desktop), 1440x900
+[game 2921s | wall 0s] route graph: 80 spots, 123 ways
+[game 2921s | wall 0s] L14 hp386 | mq09_gull ready - Return to Harbourmaster Odessa
+[game 2921s | wall 0s] route to -3,-192: sail the water -> the foot of the stairs at Port Barnacle
+[game 2932s | wall 11s] step off the Sandpiper near the foot of the stairs at Port Barnacle
+[game 2933s | wall 12s] route to -3,-192: swim the water -> the foot of the stairs at Port Barnacle
+[game 2934s | wall 13s] footpath to -3,-192: 6 steps
+23:02:14 shot 11-turnin-mq09_gull-odessa.jpg
+[game 2935s | wall 16s] SHOT turnin-mq09_gull-odessa
+[game 2935s | wall 18s] turnin at odessa: "Thanks!"
+[game 2935s | wall 18s] QUEST COMPLETE mq09_gull
+[game 2935s | wall 18s] L14 hp386 | mq10_maelstrom available - Talk to Tully
+[game 2935s | wall 18s] footpath to 7,-190: 8 steps
+[game 2937s | wall 20s] quest start mq10_maelstrom
+[game 2937s | wall 22s] quest start sq_delivery
+[game 2937s | wall 23s] L14 hp386 | mq10_maelstrom active - Sail into the Maelstrom and ride the spiral down
+[game 2939s | wall 25s] board the Sandpiper
+[game 2939s | wall 25s] trigger boat:launched
+[game 2974s | wall 60s] L14 hp386 | mq10_maelstrom active - Storm Maelstrom Keep and beat Dread Admiral Maw
+[game 2974s | wall 60s] level 15
+[game 2974s | wall 61s] footpath to 140,-145: 14 steps
+[game 2978s | wall 65s] trigger maelstrom:descended
+[game 2978s | wall 65s] trigger deep:arrived
+[game 2983s | wall 71s] boss start admiralMaw (L15 hp253/408 anchor)
+[game 3011s | wall 103s] boss end admiralMaw won=false after 28s, 22 warnings, 17 rolls
+[game 3012s | wall 103s] DIED (4) at L15 in keep
+[game 3014s | wall 105s] pressed Enter on the death card
+[game 3014s | wall 105s] respawned
+[game 3014s | wall 106s] dive spot for 140,-145: 109,-158
+[game 3014s | wall 106s] whistle for the Sandpiper
+[game 3016s | wall 108s] board the Sandpiper
+[game 3016s | wall 108s] trigger boat:launched
+[game 3035s | wall 126s] over the spot: over the side
+[game 3037s | wall 129s] footpath to 140,-145: 14 steps
+[game 3041s | wall 132s] trigger maelstrom:descended
+[game 3041s | wall 132s] trigger deep:arrived
+[game 3042s | wall 133s] boss start admiralMaw (L15 hp408/408 anchor)
+[game 3042s | wall 133s] boss start admiralMaw (L15 hp408/408 anchor)
+[game 3074s | wall 171s] level 16
+[game 3074s | wall 171s] QUEST COMPLETE mq10_maelstrom
+[game 3074s | wall 171s] boss end admiralMaw won=true after 32s, 22 warnings, 13 rolls
+[game 3074s | wall 171s] L16 hp430 | mq11_ember available - Talk to Smith Brakka
+23:04:51 shot 12-complete-mq10_maelstrom.jpg
+[game 3074s | wall 172s] SHOT complete-mq10_maelstrom
+[game 3086s | wall 184s] route to 161,25: walk Maelstrom Keep -> Keep Riser / riser Keep Riser -> Skull Cove / sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3096s | wall 195s] route to 161,25: swim the water -> Skull Cove / sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3121s | wall 219s] trigger tide:low
+[game 3133s | wall 231s] route to 161,25: sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3139s | wall 237s] route to 161,25: swim the water -> Skull Cove / sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3366s | wall 465s] route to 161,25: sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3372s | wall 471s] route to 161,25: swim the water -> Skull Cove / sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+23:11:23 storyrun desktop: HEAD 0f3c034 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:11:37 driver restarted: playing on from the run's own save (desktop)
+[game 3442s | wall 0s] story bot on (desktop), 1440x900
+[game 3442s | wall 0s] route graph: 92 spots, 151 ways
+[game 3443s | wall 2s] L16 hp430 | mq11_ember available - Talk to Smith Brakka
+[game 3443s | wall 2s] route to 161,25: swim the water -> Skull Cove / sail Skull Cove -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3446s | wall 5s] whistle for the Sandpiper
+[game 3446s | wall 5s] board the Sandpiper
+[game 3446s | wall 5s] trigger boat:launched
+[game 3449s | wall 8s] route to 161,25: sail the water -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3464s | wall 23s] step off the Sandpiper near Castaway Camp
+[game 3472s | wall 31s] route to 161,25: swim the water -> Castaway Camp / lift Castaway Camp -> Lanternroot / walk Lanternroot -> The Bonefields / walk The Bonefields -> Emberroot Forge
+[game 3483s | wall 43s] trigger deep:arrived
+[game 3547s | wall 108s] quest start mq11_ember
+[game 3547s | wall 109s] quest start sq_bones
+[game 3547s | wall 109s] quest start sq_bones
+[game 3547s | wall 111s] L16 hp379 | mq11_ember active - Climb to Emberpeak's caldera
+[game 3547s | wall 111s] route to 213,5: lift Emberroot Forge -> Emberpeak landing / walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3547s | wall 111s] L16 hp379 | mq11_ember active - Climb to Emberpeak's caldera
+[game 3547s | wall 111s] route to 213,5: lift Emberroot Forge -> Emberpeak landing / walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3548s | wall 111s] trigger tide:low
+[game 3560s | wall 124s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3572s | wall 136s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3579s | wall 143s] level 17
+[game 3582s | wall 147s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3609s | wall 174s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3615s | wall 180s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3628s | wall 192s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3640s | wall 204s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3655s | wall 219s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3664s | wall 228s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3670s | wall 235s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3676s | wall 241s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3682s | wall 247s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3694s | wall 259s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3700s | wall 265s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3781s | wall 346s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3799s | wall 365s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3805s | wall 371s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3819s | wall 385s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 3968s | wall 533s] trigger tide:low
+[game 4043s | wall 609s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4049s | wall 615s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4058s | wall 624s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+23:22:10 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+23:24:43 FAIL: the title never showed its play button
+23:24:43 resume attempt 1 failed; closing the browser and trying again
+23:27:23 FAIL: the title never showed its play button
+23:27:23 resume attempt 2 failed; closing the browser and trying again
+23:30:03 FAIL: the title never showed its play button
+23:30:03 resume attempt 3 failed; closing the browser and trying again
+23:30:18 storyrun desktop: HEAD 70255d2 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:32:47 FAIL: the title never showed its play button
+23:32:47 start attempt 1 failed; closing the browser and trying again
+23:35:36 FAIL: the title never showed its play button
+23:35:36 start attempt 2 failed; closing the browser and trying again
+23:38:33 FAIL: the title never showed its play button
+23:38:33 start attempt 3 failed; closing the browser and trying again
+23:41:07 storyrun desktop: HEAD b7cbf36 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:42:58 storyrun desktop: HEAD b7cbf36 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:44:36 storyrun desktop: HEAD b7cbf36 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+23:47:25 storyrun desktop: HEAD 8bdcab5 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5417
+23:47:36 driver restarted: playing on from the run's own save (desktop)
+[game 4064s | wall 0s] story bot on (desktop), 1440x900
+[game 4064s | wall 0s] route graph: 92 spots, 151 ways
+[game 4064s | wall 0s] L17 hp262 | mq11_ember active - Climb to Emberpeak's caldera
+[game 4064s | wall 0s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4076s | wall 12s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4089s | wall 25s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4102s | wall 38s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4114s | wall 50s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4126s | wall 62s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4132s | wall 68s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4138s | wall 74s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4237s | wall 174s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4258s | wall 195s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4270s | wall 207s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4276s | wall 213s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4288s | wall 225s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4300s | wall 237s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4306s | wall 243s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4315s | wall 252s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4330s | wall 267s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4342s | wall 279s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4349s | wall 286s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4355s | wall 292s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4411s | wall 348s] trigger tide:low
+[game 4747s | wall 686s] DIED (5) at L17 in ember
+[game 4749s | wall 688s] pressed Enter on the death card
+[game 4749s | wall 688s] respawned
+[game 4749s | wall 688s] trigger deep:arrived
+[game 4751s | wall 690s] route to 213,5: lift Lanternroot -> Castaway Camp / sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4831s | wall 770s] trigger tide:low
+[game 4964s | wall 903s] STUCK mq11_ember:active:Climb to Emberpeak's caldera (to the Sandpiper 1m) for 900s game time at -50.0,-176.2,115.2 mode ground
+00:02:41 shot 13-stuck.jpg
+00:02:41 STUCK at: "mq11_ember:active:Climb to Emberpeak's caldera (to the Sandpiper 1m) for 900s game time at -50.0,-176.2,115.2 mode ground"
+
+00:11:38 storyrun desktop: HEAD 034b010 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+00:11:52 driver restarted: playing on from the run's own save (desktop)
+[game 4961s | wall 0s] story bot on (desktop), 1440x900
+[game 4961s | wall 0s] route graph: 92 spots, 151 ways
+[game 4961s | wall 0s] L17 hp452 | mq11_ember active - Climb to Emberpeak's caldera
+[game 4961s | wall 0s] route to 213,5: lift Lanternroot -> Castaway Camp / sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4976s | wall 15s] route to 213,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4980s | wall 19s] board the Sandpiper
+[game 4980s | wall 19s] trigger boat:launched
+[game 4982s | wall 21s] route to 213,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 4997s | wall 36s] step off the Sandpiper near the Emberpeak landing
+[game 5001s | wall 40s] level 18
+[game 5010s | wall 50s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5252s | wall 293s] trigger tide:low
+[game 5284s | wall 325s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5297s | wall 338s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5346s | wall 387s] route to 213,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5352s | wall 393s] route to 213,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5364s | wall 405s] route to 213,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5375s | wall 417s] L18 hp474 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 5385s | wall 426s] route to 213,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 5385s | wall 426s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5397s | wall 438s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5406s | wall 447s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5425s | wall 466s] resting before the fight (363/474)
+[game 5449s | wall 490s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5476s | wall 518s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5477s | wall 519s] resting before the fight (402/474)
+[game 5504s | wall 546s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5510s | wall 553s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5517s | wall 559s] resting before the fight (356/474)
+00:22:18 the browser lost the page (url about:blank); resuming from the run's own save (#1)
+[game 5572s | wall 0s] story bot on (desktop), 1440x900
+[game 5572s | wall 0s] route graph: 92 spots, 151 ways
+[game 5572s | wall 0s] L18 hp474 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 5572s | wall 0s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5594s | wall 22s] resting before the fight (406/474)
+[game 5632s | wall 60s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5661s | wall 90s] resting before the fight (221/474)
+[game 5673s | wall 102s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5676s | wall 106s] trigger tide:low
+[game 5685s | wall 114s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5694s | wall 123s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5700s | wall 130s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5815s | wall 245s] resting before the fight (379/474)
+00:26:53 storyrun desktop: HEAD 4591132 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+00:27:06 driver restarted: playing on from the run's own save (desktop)
+[game 5825s | wall 0s] story bot on (desktop), 1440x900
+[game 5825s | wall 0s] route graph: 92 spots, 151 ways
+[game 5826s | wall 0s] L18 hp474 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 5826s | wall 0s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5891s | wall 66s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5912s | wall 86s] resting before the fight (381/474)
+[game 5937s | wall 112s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5945s | wall 120s] level 19
+[game 5955s | wall 132s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5962s | wall 139s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 5982s | wall 159s] held under the bank short of the Emberpeak landing: footpath up, 17 steps
+[game 6037s | wall 214s] held under the bank short of the Emberpeak landing: footpath up, 14 steps
+[game 6046s | wall 223s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6052s | wall 229s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6058s | wall 235s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6068s | wall 245s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6080s | wall 258s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6090s | wall 267s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6098s | wall 275s] resting before the fight (348/496)
+[game 6110s | wall 288s] trigger tide:low
+[game 6139s | wall 317s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6212s | wall 391s] resting before the fight (305/496)
+[game 6255s | wall 434s] held under the bank short of the Emberpeak landing: footpath up, 15 steps
+[game 6261s | wall 441s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6267s | wall 447s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6271s | wall 451s] resting before the fight (440/496)
+[game 6287s | wall 467s] held under the bank short of the Emberpeak landing: footpath up, 16 steps
+[game 6306s | wall 486s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6318s | wall 498s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6330s | wall 510s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6345s | wall 525s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6356s | wall 536s] resting before the fight (441/496)
+[game 6357s | wall 537s] resting before the fight (438/496)
+[game 6370s | wall 550s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6382s | wall 562s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6412s | wall 592s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6446s | wall 626s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+00:38:07 storyrun desktop: HEAD 89b00ba served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+00:38:21 driver restarted: playing on from the run's own save (desktop)
+[game 6464s | wall 0s] story bot on (desktop), 1440x900
+[game 6464s | wall 0s] route graph: 92 spots, 151 ways
+[game 6464s | wall 0s] L19 hp496 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 6464s | wall 0s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6476s | wall 12s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6490s | wall 27s] resting before the fight (410/496)
+[game 6499s | wall 36s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6506s | wall 43s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6524s | wall 61s] route to 205,5: walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6533s | wall 71s] level 20
+[game 6534s | wall 73s] resting before the fight (459/518)
+[game 6537s | wall 76s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6549s | wall 88s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6571s | wall 110s] trigger tide:low
+[game 6618s | wall 157s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6624s | wall 163s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6687s | wall 226s] resting before the fight (460/518)
+[game 6688s | wall 228s] resting before the fight (460/518)
+[game 6718s | wall 257s] resting before the fight (414/518)
+[game 6745s | wall 284s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6822s | wall 362s] resting before the fight (415/518)
+[game 6845s | wall 385s] DIED (6) at L20 in ember
+[game 6847s | wall 387s] pressed Enter on the death card
+[game 6847s | wall 387s] respawned
+[game 6848s | wall 388s] route to 205,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6852s | wall 392s] board the Sandpiper
+[game 6852s | wall 392s] trigger boat:launched
+[game 6854s | wall 394s] route to 205,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6884s | wall 425s] step off the Sandpiper near the Emberpeak landing
+[game 6891s | wall 431s] route to 205,5: walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6897s | wall 437s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6903s | wall 443s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6914s | wall 454s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6920s | wall 460s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6926s | wall 466s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 6973s | wall 514s] resting before the fight (414/518)
+[game 6991s | wall 531s] trigger tide:low
+[game 6993s | wall 534s] DIED (7) at L20 in ember
+[game 6996s | wall 536s] pressed Enter on the death card
+[game 6996s | wall 536s] respawned
+[game 6996s | wall 537s] route to 205,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7003s | wall 544s] route to 205,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7009s | wall 550s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7054s | wall 595s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7072s | wall 613s] resting before the fight (381/518)
+[game 7084s | wall 625s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7112s | wall 653s] held under the bank short of Emberpeak: footpath up, 7 steps
+[game 7130s | wall 671s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7151s | wall 692s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7160s | wall 701s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7171s | wall 712s] route to 212,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 7174s | wall 715s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7190s | wall 731s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7215s | wall 756s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7227s | wall 769s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7240s | wall 781s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7252s | wall 793s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7261s | wall 803s] resting before the fight (380/518)
+00:51:55 storyrun desktop: HEAD 9bd1cf8 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+00:52:05 driver restarted: playing on from the run's own save (desktop)
+[game 7268s | wall 0s] story bot on (desktop), 1440x900
+[game 7268s | wall 0s] route graph: 92 spots, 151 ways
+[game 7268s | wall 0s] L20 hp380 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 7268s | wall 0s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7290s | wall 22s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7290s | wall 22s] resting before the fight (359/518)
+[game 7304s | wall 36s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7304s | wall 37s] losing health while resting (247): going on instead
+[game 7310s | wall 43s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7338s | wall 71s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7344s | wall 77s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7356s | wall 89s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7362s | wall 95s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7374s | wall 107s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7383s | wall 116s] resting before the fight (415/518)
+[game 7385s | wall 118s] losing health while resting (322): going on instead
+[game 7387s | wall 120s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7399s | wall 132s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7411s | wall 144s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7417s | wall 150s] trigger tide:low
+[game 7451s | wall 184s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7474s | wall 208s] resting before the fight (420/518)
+[game 7474s | wall 208s] losing health while resting (413): going on instead
+[game 7483s | wall 216s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7502s | wall 236s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7521s | wall 255s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7539s | wall 273s] resting before the fight (431/518)
+[game 7539s | wall 273s] losing health while resting (424): going on instead
+[game 7545s | wall 279s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7560s | wall 294s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7569s | wall 303s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7593s | wall 327s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7603s | wall 337s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7624s | wall 358s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7636s | wall 370s] route to 205,5: walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7642s | wall 376s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7653s | wall 388s] resting before the fight (396/518)
+[game 7659s | wall 393s] losing health while resting (324): going on instead
+[game 7660s | wall 394s] no headway on swim the water -> Emberpeak: footpath to its end, 4 steps
+[game 7674s | wall 408s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7686s | wall 420s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7689s | wall 424s] DIED (8) at L20 in ember
+[game 7692s | wall 426s] pressed Enter on the death card
+[game 7692s | wall 426s] respawned
+[game 7695s | wall 430s] route to 205,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7695s | wall 430s] whistle for the Sandpiper
+[game 7697s | wall 431s] board the Sandpiper
+[game 7697s | wall 431s] trigger boat:launched
+[game 7701s | wall 436s] route to 205,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7732s | wall 466s] the Sandpiper is aground; wading out to whistle her off
+[game 7733s | wall 468s] board the Sandpiper
+[game 7733s | wall 468s] trigger boat:launched
+[game 7738s | wall 473s] the Sandpiper is aground; wading out to whistle her off
+[game 7740s | wall 475s] board the Sandpiper
+[game 7740s | wall 475s] trigger boat:launched
+[game 7745s | wall 480s] the Sandpiper is aground; wading out to whistle her off
+[game 7746s | wall 481s] board the Sandpiper
+[game 7746s | wall 481s] trigger boat:launched
+[game 7752s | wall 486s] the Sandpiper is aground; wading out to whistle her off
+[game 7753s | wall 488s] board the Sandpiper
+[game 7753s | wall 488s] trigger boat:launched
+[game 7758s | wall 493s] the Sandpiper is aground; wading out to whistle her off
+[game 7760s | wall 494s] board the Sandpiper
+[game 7760s | wall 494s] trigger boat:launched
+[game 7765s | wall 499s] the Sandpiper is aground; wading out to whistle her off
+[game 7766s | wall 501s] board the Sandpiper
+[game 7766s | wall 501s] trigger boat:launched
+[game 7771s | wall 506s] the Sandpiper is aground; wading out to whistle her off
+[game 7773s | wall 508s] board the Sandpiper
+[game 7773s | wall 508s] trigger boat:launched
+[game 7778s | wall 513s] the Sandpiper is aground; wading out to whistle her off
+[game 7779s | wall 514s] board the Sandpiper
+[game 7779s | wall 514s] trigger boat:launched
+[game 7785s | wall 519s] the Sandpiper is aground; wading out to whistle her off
+[game 7786s | wall 520s] route to 205,5: swim the water -> Wrecker's Teeth / sail Wrecker's Teeth -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7786s | wall 521s] board the Sandpiper
+[game 7786s | wall 521s] trigger boat:launched
+[game 7792s | wall 526s] route to 205,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7811s | wall 546s] the Sandpiper is aground; wading out to whistle her off
+[game 7813s | wall 548s] board the Sandpiper
+[game 7813s | wall 548s] trigger boat:launched
+[game 7818s | wall 553s] the Sandpiper is aground; wading out to whistle her off
+[game 7822s | wall 556s] route to 205,5: swim the water -> Wrecker's Teeth / sail Wrecker's Teeth -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7822s | wall 556s] board the Sandpiper
+[game 7822s | wall 556s] trigger boat:launched
+[game 7828s | wall 562s] route to 205,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7837s | wall 572s] trigger tide:low
+[game 7852s | wall 587s] step off the Sandpiper near the Emberpeak landing
+[game 7858s | wall 592s] route to 205,5: walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7864s | wall 599s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7878s | wall 612s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7887s | wall 621s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7893s | wall 628s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7908s | wall 643s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 7926s | wall 661s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7938s | wall 673s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7945s | wall 680s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7960s | wall 695s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7970s | wall 704s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7983s | wall 718s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 7989s | wall 724s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8006s | wall 741s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8031s | wall 766s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8037s | wall 772s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8062s | wall 797s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8088s | wall 823s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8100s | wall 835s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8123s | wall 858s] resting before the fight (414/518)
+[game 8130s | wall 865s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8164s | wall 899s] resting before the fight (415/518)
+[game 8166s | wall 902s] losing health while resting (328): going on instead
+[game 8168s | wall 903s] STUCK mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (up the bank to the Emberpeak landing) for 900s game time at 138.0,0.7,25.3 mode air
+01:07:11 shot 14-stuck.jpg
+01:07:11 STUCK at: "mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (up the bank to the Emberpeak landing) for 900s game time at 138.0,0.7,25.3 mode air"
+01:13:59 storyrun desktop: HEAD 746c1a8 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+01:14:14 driver restarted: playing on from the run's own save (desktop)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 151 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8180s | wall 20s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8194s | wall 34s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8210s | wall 51s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8234s | wall 75s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8240s | wall 81s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8252s | wall 93s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8254s | wall 94s] resting before the fight (415/518)
+[game 8256s | wall 96s] losing health while resting (323): going on instead
+[game 8275s | wall 115s] trigger tide:low
+[game 8275s | wall 116s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8287s | wall 128s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8296s | wall 137s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8305s | wall 146s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8317s | wall 158s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8326s | wall 166s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8328s | wall 169s] resting before the fight (463/518)
+[game 8329s | wall 169s] losing health while resting (445): going on instead
+[game 8346s | wall 186s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8387s | wall 228s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 14 steps
+[game 8400s | wall 241s] held on the footpath at 138,20: out by the open side
+[game 8413s | wall 254s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8482s | wall 323s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8488s | wall 329s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8501s | wall 342s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8513s | wall 354s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8543s | wall 385s] resting before the fight (415/518)
+[game 8550s | wall 391s] losing health while resting (357): going on instead
+[game 8550s | wall 391s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 14 steps
+[game 8560s | wall 401s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8566s | wall 408s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8617s | wall 459s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 19 steps
+[game 8622s | wall 464s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8623s | wall 465s] resting before the fight (414/518)
+[game 8630s | wall 472s] held on the footpath at 139,29: out by the open side
+[game 8630s | wall 472s] resting before the fight (369/518)
+[game 8635s | wall 476s] losing health while resting (292): going on instead
+[game 8645s | wall 487s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 21 steps
+[game 8663s | wall 505s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8682s | wall 524s] route to 205,5: walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8688s | wall 530s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8695s | wall 537s] resting before the fight (241/518)
+[game 8695s | wall 537s] trigger tide:low
+[game 8719s | wall 561s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8746s | wall 589s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 15 steps
+[game 8755s | wall 597s] held on the footpath at 138,24: out by the open side
+[game 8755s | wall 597s] no headway on walk Emberpeak -> the Emberpeak landing: footpath to its end, 15 steps
+[game 8764s | wall 606s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8801s | wall 643s] resting before the fight (334/518)
+[game 9001s | wall 844s] resting before the fight (415/518)
+[game 9003s | wall 846s] losing health while resting (323): going on instead
+[game 9029s | wall 872s] DIED (9) at L20 in ember
+[game 9031s | wall 874s] pressed Enter on the death card
+[game 9031s | wall 874s] respawned
+[game 9031s | wall 874s] pressed Enter on the death card
+[game 9031s | wall 874s] respawned
+[game 9037s | wall 880s] route to 205,5: sail Castaway Camp -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 9037s | wall 880s] whistle for the Sandpiper
+[game 9037s | wall 881s] board the Sandpiper
+[game 9037s | wall 881s] trigger boat:launched
+[game 9043s | wall 886s] route to 205,5: sail the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 9058s | wall 902s] step off the Sandpiper near the Emberpeak landing
+[game 9060s | wall 904s] STUCK mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (marker 72m) for 900s game time at 134.6,-0.5,18.2 mode swim
+01:29:19 shot 15-stuck.jpg
+01:29:19 STUCK at: "mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (marker 72m) for 900s game time at 134.6,-0.5,18.2 mode swim"
+[game 9061s | wall 904s] route to 205,5: swim the water -> Emberpeak / walk Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+01:30:50 storyrun desktop: HEAD 634480e served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+01:31:02 driver restarted: playing on from the run's own save (desktop)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> Emberpeak landing / walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8178s | wall 18s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8190s | wall 30s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8199s | wall 39s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8211s | wall 51s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8223s | wall 63s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8238s | wall 78s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8241s | wall 81s] resting before the fight (415/518)
+[game 8242s | wall 82s] losing health while resting (320): going on instead
+[game 8249s | wall 89s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8261s | wall 101s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8267s | wall 107s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8275s | wall 115s] trigger tide:low
+[game 8278s | wall 119s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8278s | wall 119s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8290s | wall 131s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8302s | wall 143s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8302s | wall 143s] resting before the fight (390/518)
+[game 8319s | wall 159s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8337s | wall 177s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8343s | wall 183s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8358s | wall 198s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8376s | wall 216s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8382s | wall 222s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8397s | wall 237s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8399s | wall 240s] resting before the fight (465/518)
+[game 8406s | wall 246s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8412s | wall 252s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+01:35:34 storyrun desktop: HEAD 3b3c95d served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5418
+01:35:46 driver restarted: playing on from the run's own save (desktop)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> Emberpeak landing / walk Emberpeak landing -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8178s | wall 18s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8184s | wall 24s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8196s | wall 36s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8202s | wall 42s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8214s | wall 54s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8275s | wall 115s] trigger tide:low
+[game 8695s | wall 535s] trigger tide:low
+[game 9060s | wall 901s] STUCK mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (gliding for Emberpeak's ledge 1) for 900s game time at 169.2,87.2,24.1 mode air
+01:50:48 shot 16-stuck.jpg
+01:50:48 STUCK at: "mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera (gliding for Emberpeak's ledge 1) for 900s game time at 169.2,87.2,24.1 mode air"
+
+07:14:28 storyrun desktop: HEAD 50d2f82 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5417
+07:14:44 driver restarted: playing on from the run's own save (desktop)
+07:14:48 CAP: 35 minutes ran out at "mq11_ember:active:Beat Cindermaw, Tyrant of the Caldera" ("marker 72m")
+07:14:49 shot 17-cap.jpg
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+07:15:20 storyrun desktop: HEAD 88754c9 served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5417
+07:15:41 driver restarted: playing on from the run's own save (desktop)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+07:15:51 the browser lost the page (url http://localhost:5417/); resuming from the run's own save (#1)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8175s | wall 15s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8181s | wall 21s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8190s | wall 30s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8222s | wall 63s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8234s | wall 75s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8240s | wall 81s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8244s | wall 84s] resting before the fight (415/518)
+[game 8247s | wall 88s] losing health while resting (335): going on instead
+[game 8256s | wall 96s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8262s | wall 102s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8268s | wall 108s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8275s | wall 115s] trigger tide:low
+[game 8283s | wall 123s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8289s | wall 129s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8304s | wall 144s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8325s | wall 165s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8337s | wall 177s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8355s | wall 195s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8379s | wall 219s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8385s | wall 226s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8397s | wall 238s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8409s | wall 250s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8427s | wall 268s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8433s | wall 274s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8445s | wall 286s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8451s | wall 292s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8463s | wall 304s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8475s | wall 316s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8481s | wall 322s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8490s | wall 331s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8502s | wall 343s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8514s | wall 355s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+07:32:50 storyrun desktop: HEAD a1567fc served from /private/tmp/claude-501/s/041042624194/scratchpad/storyrun/desktop/tree on port 5417
+07:33:06 driver restarted: playing on from the run's own save (desktop)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8175s | wall 15s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8181s | wall 21s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8196s | wall 36s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8206s | wall 46s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8221s | wall 61s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+07:34:13 the browser lost the page (url http://localhost:5417/); resuming from the run's own save (#1)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8175s | wall 15s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+07:34:42 the browser lost the page (url http://localhost:5417/); resuming from the run's own save (#2)
+[game 8160s | wall 0s] story bot on (desktop), 1440x900
+[game 8160s | wall 0s] route graph: 92 spots, 149 ways
+[game 8160s | wall 0s] L20 hp518 | mq11_ember active - Beat Cindermaw, Tyrant of the Caldera
+[game 8160s | wall 0s] route to 205,5: swim Emberpeak -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8175s | wall 15s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8190s | wall 30s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8202s | wall 42s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8211s | wall 51s] route to 205,5: swim the water -> the Emberpeak landing / vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8229s | wall 69s] route to 205,5: vent the Emberpeak landing -> Emberpeak's ledge 1 / vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8235s | wall 75s] route to 205,5: vent Emberpeak's ledge 1 -> Emberpeak's ledge 2 / vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8250s | wall 90s] route to 205,5: vent Emberpeak's ledge 2 -> Emberpeak's ledge 3 / vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera / walk the caldera -> Emberpeak
+[game 8257s | wall 97s] route to 212,5: vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 8258s | wall 98s] route to 212,4: vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 8258s | wall 98s] route to 213,4: vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 8259s | wall 100s] route to 213,3: vent Emberpeak's ledge 3 -> Emberpeak's ledge 4 / vent Emberpeak's ledge 4 -> the caldera
+[game 8264s | wall 105s] route to 213,4: vent Emberpeak's ledge 4 -> the caldera
+[game 8265s | wall 106s] route to 212,4: vent Emberpeak's ledge 4 -> the caldera
+[game 8265s | wall 106s] route to 212,5: vent Emberpeak's ledge 4 -> the caldera
+[game 8271s | wall 112s] route to 213,5: vent Emberpeak's ledge 4 -> the caldera
+[game 8275s | wall 115s] trigger tide:low
+[game 8275s | wall 116s] trigger summit:reached
+[game 8278s | wall 119s] L20 hp313 | mq11_ember active - Take the Ember Heart
+[game 8278s | wall 119s] L20 hp279 | mq11_ember active - Bring the Ember Heart to the Emberroot Forge
+[game 8278s | wall 119s] route to 165,22: walk the caldera -> the Emberpeak Slide / zip the Emberpeak Slide -> Emberpeak / walk Emberpeak -> Emberpeak landing / lift Emberpeak landing -> Emberroot Forge / walk Emberroot Forge -> Emberroot Forge
+[game 8319s | wall 160s] trigger deep:arrived
+[game 8327s | wall 168s] no headway on walk Emberroot Forge -> Emberroot Forge: footpath to its end, 10 steps
+07:37:43 shot 18-complete-mq11_ember.jpg
+[game 8329s | wall 171s] QUEST COMPLETE mq11_ember
+[game 8329s | wall 171s] L20 hp256 | mq12_palace available - Talk to Smith Brakka
+[game 8329s | wall 171s] SHOT complete-mq11_ember
+[game 8331s | wall 173s] quest start mq12_palace
+[game 8331s | wall 174s] L20 hp268 | mq12_palace active - Dive into the Trench
+[game 8331s | wall 174s] no footpath round the places we stuck: try them again
+[game 8695s | wall 539s] trigger tide:low
+[game 9115s | wall 959s] trigger tide:low
