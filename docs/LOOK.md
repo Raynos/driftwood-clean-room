@@ -295,7 +295,9 @@ whole. The grade, exposure, toe and fog are not this lane's to move
 | 10.12 | the veil is scene alpha:    | 0 = emitter (the bloom mark),|
 |       | `veilBlend()` makes blended | 1 = line, over 1 = veiled;   |
 |       | draws add their coverage    | water, falls, smoke by their |
-|       | (alpha factors ONE, ONE)    | own opacity; additive: none  |
+|       | (alpha factors ONE, ONE);   | own opacity; an additive     |
+|       | additive draws blend alpha  | draw lifts a glow mark and   |
+|       | with MAX                    | leaves a veil as it is       |
 | 10.12 | `inkOwnLine(reach)` for a   | alpha 2 inside the hull's    |
 |       | body with its own ink hull; | reach (16 m), world line     |
 |       | `SCREEN_DOOR_VEIL` for the  | from .75 to 1.1 of it; door  |

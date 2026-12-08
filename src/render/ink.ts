@@ -92,15 +92,24 @@ export function inkUpdate(u: Record<string, THREE.IUniform>, camera: THREE.Persp
  * target's alpha. One place, for every material of every lane: three sets its blend through
  * `blendFuncSeparate`, and its normal blend's alpha factors (ONE, ONE_MINUS_SRC_ALPHA) leave a covered
  * pixel's alpha at 1, which tells the line nothing. An additive draw's alpha is a weight, not a coverage: it
- * goes on lifting a glow mark toward 1 as it did (so the bloom is as it was) and never lifts alpha past 1.
- * Colour factors are passed through untouched.
+ * lifts a glow mark toward 1 as it did (so the bloom is as it was) and leaves a veil alone. That is the
+ * larger of the two alphas, so its alpha is blended with MAX: no pair of factors holds a veil of 2 (the
+ * sea's underside) under a shaft of light laid over it. Colour factors and equations are passed through.
  */
-export function veilBlend(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
-  const base = gl.blendFuncSeparate.bind(gl);
+export function veilBlend(ctx: WebGLRenderingContext | WebGL2RenderingContext): void {
+  if (!('MAX' in ctx)) return;
+  const gl = ctx;
+  const func = gl.blendFuncSeparate.bind(gl), eq = gl.blendEquationSeparate.bind(gl), eq1 = gl.blendEquation.bind(gl);
+  // three caches the equation it last set and believes it is FUNC_ADD while an additive blend is on: `held`
+  // is true while the alpha equation is ours, and it is handed back before any other blend is set
+  let held = false;
+  gl.blendEquation = (mode: number): void => { held = false; eq1(mode); };
+  gl.blendEquationSeparate = (rgb: number, alpha: number): void => { held = false; eq(rgb, alpha); };
   gl.blendFuncSeparate = (src: number, dst: number, srcA: number, dstA: number): void => {
-    if (srcA === gl.ONE && dstA === gl.ONE_MINUS_SRC_ALPHA) base(src, dst, gl.ONE, gl.ONE);
-    else if (srcA === gl.ONE && dstA === gl.ONE && dst === gl.ONE) base(src, dst, gl.ONE_MINUS_DST_ALPHA, gl.ONE);
-    else base(src, dst, srcA, dstA);
+    const additive = srcA === gl.ONE && dstA === gl.ONE && dst === gl.ONE;
+    if (additive !== held) { eq(gl.FUNC_ADD, additive ? gl.MAX : gl.FUNC_ADD); held = additive; }
+    if (srcA === gl.ONE && dstA === gl.ONE_MINUS_SRC_ALPHA) func(src, dst, gl.ONE, gl.ONE);
+    else func(src, dst, srcA, dstA);
   };
 }
 
