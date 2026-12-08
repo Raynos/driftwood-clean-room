@@ -688,6 +688,22 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       | (`GLASS`: desktop, not      | .55 wisp; bell drawn last    |
 |       | `?glass=0`); no extra draw  | (`drawLast()`), inner far    |
 |       |                             | wall and heart inside it     |
+| 4c    | `fish.ts` `fish()`: a body  | six looks in `FISH` (hw, up, |
+| fish  | lofted nose to tail on the  | dn outlines of 7 keys); 30 x |
+|       | old spine, a hinged jaw     | 22 body; near 4.8-6.8k tris, |
+|       | with teeth in both rows,    | phone 2.6-3.6k drawn; bones  |
+|       | ball eyes under a lid       | + `tail`; bosses keep old    |
+| 4c    | `fan()`: a rayed fin, its   | 20 round (5 rays a face),    |
+| fish  | edge scalloped, forked for a | scallop .12 (angler .32),    |
+|       | tail; `crest()`: a spined   | fork .32; crest dips to .66  |
+|       | back; `leaf()`: a kelp leaf | between spines; leaf rib .6  |
+| 4c    | fish states: the breach     | coil bend .8, strike pitch   |
+| fish  | (`lunge`) coils then throws | .7; flop roll 90 deg, slap   |
+|       | nose up; `sp` 'flop' on its | 13 rad/s, lifts .12 tall;    |
+|       | side; 'hopback'; 'reel'     | hop pitch -1 to 1 in .6 s    |
+| 4c    | lineup: `Creature.mid`,     | a long body stands with its  |
+| fish  | `faceSpan`                  | middle over the disc; a face |
+|       |                             | view no wider than faceSpan  |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles

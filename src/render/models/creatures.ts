@@ -9,6 +9,7 @@ import { glowc } from './flora';
 import { LOOK_NEW } from '../look';
 import { crab } from './crab';
 import { blob, jelly } from './jelly';
+import { FISH as SCULPTED_FISH, fish } from './fish';
 
 export interface CreatureInput {
   /** horizontal speed m/s */
@@ -50,6 +51,9 @@ export interface Creature {
   update(dt: number, s: CreatureInput): void;
   /** how wide it stands, where its rest geometry does not say (a part kept folded away): the lineup frames by it */
   span?: number;
+  /** where its middle lies along z (a fish hangs behind its origin), and how wide a close look at its face is */
+  mid?: number;
+  faceSpan?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -313,7 +317,7 @@ const FISH: Record<string, FishLook> = {
   warden: { a: 0xe8e0f8, b: 0xb8a8e0, belly: 0xfff4fa, fin: 0xff9ad8, len: 5.6, tall: 1.9, wide: 1.5, segs: 4, jaw: 1.1, teeth: true, kind: 'warden', glow: 0xffc8f0 },
   tideeater: { a: 0x6a3ab0, b: 0x2c1668, belly: 0xc8a8ff, fin: 0xff6ab8, len: 16, tall: 5.2, wide: 4.6, segs: 5, jaw: 1.5, teeth: true, kind: 'leviathan', glow: 0x5ff0ff },
 };
-function fish(lookKey: string, rare: boolean): Creature {
+function fishOld(lookKey: string, rare: boolean): Creature {
   const L0 = FISH[lookKey] ?? FISH.snapper;
   const L: FishLook = rare ? { ...L0, a: 0xffd24a, b: 0xe0a020, fin: 0xfff0a0, glow: L0.glow ?? 0xffe07a } : L0;
   const N = L.segs, segLen = (L.len * 0.62) / N, headLen = L.len * 0.38;
@@ -564,7 +568,8 @@ export function makeCreature(archetype: string, look: string, rare: boolean): Cr
     case 'crab': return LOOK_NEW ? crab(look, rare) : crabOld(look, rare);
     case 'blob': return LOOK_NEW ? blob(look, rare) : blobOld(look, rare);
     case 'flyer': return flyer(look, rare);
-    case 'fish': return fish(look, rare);
+    // (the two fish bosses keep their old bodies until the boss pass)
+    case 'fish': return LOOK_NEW && SCULPTED_FISH[look] ? fish(look, rare) : fishOld(look, rare);
     case 'jelly': return LOOK_NEW ? jelly(look, rare) : jellyOld(look, rare);
     case 'plant': return plant(look, rare);
     case 'beast': return beast(look, rare);

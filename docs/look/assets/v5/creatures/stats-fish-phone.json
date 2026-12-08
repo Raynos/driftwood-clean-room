@@ -1,0 +1,38 @@
+{
+ "snapjaw": {
+  "tris": 2588,
+  "draws": 2,
+  "bones": 8,
+  "verts": 1806
+ },
+ "pufferpop": {
+  "tris": 2608,
+  "draws": 2,
+  "bones": 7,
+  "verts": 1999
+ },
+ "reefEel": {
+  "tris": 2724,
+  "draws": 2,
+  "bones": 11,
+  "verts": 1986
+ },
+ "tigerfin": {
+  "tris": 2732,
+  "draws": 2,
+  "bones": 9,
+  "verts": 2078
+ },
+ "kelpStalker": {
+  "tris": 3604,
+  "draws": 2,
+  "bones": 9,
+  "verts": 2561
+ },
+ "trenchAngler": {
+  "tris": 3020,
+  "draws": 2,
+  "bones": 9,
+  "verts": 2196
+ }
+}
