@@ -16,6 +16,7 @@ import { Wake } from './wake';
 import { columnMat } from './worldFx';
 import { LOOK_NEW } from './look';
 import { noiseTex } from './noiseTex';
+import { SEA_SPOUTS } from './seaSurface';
 
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const SPOUT_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -38,9 +39,9 @@ const SPOUT_FRAG = /* glsl */ `varying vec2 vUv; uniform float uT; uniform float
  * width and speed, is thrown up from the foot, tapers to a point as it climbs and is torn along its
  * edges by the shared noise. No steps, no lattice. The foot is a torn skirt of spray.
  */
-const SPOUT_VERT_CEL = /* glsl */ `varying vec2 vUv; varying float vFace;
-  void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFace = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * mv; }`;
-const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; uniform float uT; uniform float uAlpha; uniform sampler2D uNoiseTex;
+const SPOUT_VERT_CEL = /* glsl */ `attribute float aShell; varying vec2 vUv; varying float vFace; varying float vShell;
+  void main(){ vUv = uv; vShell = aShell; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFace = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * mv; }`;
+const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; varying float vShell; uniform float uT; uniform float uAlpha; uniform sampler2D uNoiseTex;
   float ribbon(float pitch, float w, float speed, float ph, float n) {
     // across the ribbon (in turns), and along its own life: born at the foot, pointed where it dies
     float x = fract(vUv.x + vUv.y * pitch - uT * speed + ph) - 0.5;
@@ -52,6 +53,31 @@ const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; unifor
   void main(){
     float n = texture2D(uNoiseTex, vec2(vUv.x * 3.0 + vUv.y * 2.0, vUv.y * 5.0 - uT * 0.5)).r;
     float n2 = texture2D(uNoiseTex, vec2(vUv.x * 2.0 - vUv.y, vUv.y * 2.3 - uT * 0.3)).g;
+    if (vShell > 1.5) {
+      // the crown of spray thrown up and out where the spout meets the sea: whole at the water, torn into teeth above
+      float v = vUv.y + (0.5 - n) * 0.75 + (0.5 - n2) * 0.35;
+      float a = 1.0 - smoothstep(0.42, 0.5, v);
+      vec3 c = mix(vec3(0.62, 0.8, 0.98), vec3(0.9, 0.96, 1.0), smoothstep(0.25, 0.1, v));
+      gl_FragColor = vec4(c, a * 0.95 * uAlpha);
+      #include <colorspace_fragment>
+      return;
+    }
+    if (vShell > 0.5) {
+      // ragged sheets of water peeled off the spout and wound round it: three, of unequal pitch and width, each
+      // torn along both edges and shredded where it thins; the gaps between them show the body behind
+      float tear = n * 0.65 + n2 * 0.5;
+      float sheet = max(ribbon(1.5, 0.11, 0.26, 0.11, tear), max(ribbon(2.3, 0.075, 0.36, 0.52, n2), ribbon(3.1, 0.05, 0.5, 0.83, n)));
+      // (combed along its winding into strands, not a flat sheet)
+      sheet *= 0.35 + 0.65 * smoothstep(0.42, 0.55, texture2D(uNoiseTex, vec2((vUv.x + vUv.y * 1.9) * 9.0, vUv.y * 0.8 - uT * 0.1)).b);
+      float shred = smoothstep(0.34, 0.46, tear + sheet * 0.2);
+      float rim = max(ribbon(1.5, 0.03, 0.26, 0.17, n), ribbon(2.3, 0.02, 0.36, 0.56, n2));
+      vec3 c = mix(vec3(0.3, 0.52, 0.9), vec3(0.62, 0.8, 0.98), smoothstep(0.45, 0.75, vFace + (n - 0.5) * 0.3));
+      c = mix(c, vec3(0.88, 0.95, 1.0), rim);
+      float edge = smoothstep(0.0, 0.05, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
+      gl_FragColor = vec4(c, sheet * shred * 0.9 * edge * uAlpha);
+      #include <colorspace_fragment>
+      return;
+    }
     // (thin, and storm-lit rather than white: the lighthouse lamp is the brightest thing in a storm, critic r3 F3)
     float foam = max(max(ribbon(2.6, 0.058, 0.42, 0.0, n), ribbon(3.4, 0.032, 0.6, 0.31, n2)), max(ribbon(1.8, 0.08, 0.3, 0.63, n), ribbon(4.3, 0.02, 0.75, 0.84, n2)));
     foam = max(foam, max(ribbon(2.2, 0.042, 0.5, 0.47, n2), ribbon(3.0, 0.022, 0.66, 0.16, n)));
@@ -67,6 +93,95 @@ const SPOUT_FRAG_CEL = /* glsl */ `varying vec2 vUv; varying float vFace; unifor
     foam = max(foam, skirt);
     float edge = smoothstep(0.0, 0.015, vUv.y) * smoothstep(1.0, 0.93, vUv.y);
     gl_FragColor = vec4(c, (0.9 + foam * 0.1) * edge * uAlpha);
+    #include <colorspace_fragment>
+  }`;
+
+/**
+ * The cel waterspout's body, one draw: a funnel that tapers to a third of its width at the sea, with a lazy S in
+ * it and a slow corkscrew in its outline; a looser shell round it that the shader tears into sheets; and a crown
+ * of spray flaring out of the sea at its foot. \`aShell\` tells them apart (0, 1, 2).
+ */
+function spoutGeometry(): THREE.BufferGeometry {
+  const SEG = 28, pos: number[] = [], uv: number[] = [], shell: number[] = [], idx: number[] = [];
+  const sway = (y: number): [number, number] => [Math.sin(y * 4.2) * 0.9 * y * (1 - y * 0.5), Math.cos(y * 3.1 + 1) * 0.6 * y * (1 - y * 0.5)];
+  const tube = (rows: number, which: number, y0: number, y1: number, radius: (y: number, a: number) => number) => {
+    const base = pos.length / 3;
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows, y = y0 + (y1 - y0) * v, [sx, sz] = sway(y);
+      for (let i = 0; i <= SEG; i++) {
+        const a = (i / SEG) * Math.PI * 2, r = radius(y, a);
+        pos.push(Math.sin(a) * r + sx, y, Math.cos(a) * r + sz);
+        uv.push(i / SEG, which === 2 ? v : y); shell.push(which);
+      }
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < SEG; i++) {
+      const p0 = base + j * (SEG + 1) + i, p1 = p0 + 1, q0 = p0 + SEG + 1, q1 = q0 + 1;
+      idx.push(p0, p1, q0, p1, q1, q0);
+    }
+  };
+  const body = (y: number) => 0.34 + 0.22 * y + 1.75 * Math.pow(y, 1.7);
+  tube(36, 0, 0, 1, (y, a) => body(y) * (1 + 0.1 * Math.sin(a * 2 + y * 15) * Math.min(1, y * 6)));
+  tube(36, 1, 0.01, 1, (y, a) => body(y) * (1.16 + 0.1 * Math.sin(a * 3 - y * 11)) + 0.1);
+  tube(5, 2, -0.004, 0.06, (y, a) => 0.5 + y * 26 * (1 + 0.18 * Math.sin(a * 5)));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aShell', new THREE.Float32BufferAttribute(shell, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Rain in three curtains (the critic saw it at one depth): three rings round the storm's middle, at 0.36, 0.6
+ * and 0.86 of its reach, one draw. Each is long slanted strokes of rain in lanes, every stroke its own length
+ * and brightness and pointed at its tail, gathered into sheets a few lanes wide with thin air between; each
+ * ring slants and falls at its own rate, so the three slide over each other as the lens moves.
+ */
+const RAIN_RINGS = [0.36, 0.6, 0.86];
+function rainGeometry(): THREE.BufferGeometry {
+  const SEG = 40, pos: number[] = [], uv: number[] = [], lay: number[] = [], idx: number[] = [];
+  RAIN_RINGS.forEach((r, k) => {
+    const base = pos.length / 3;
+    for (let j = 0; j <= 1; j++) for (let i = 0; i <= SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2, rr = r * (j ? 0.94 : 1);
+      pos.push(Math.sin(a) * rr, j - 0.5, Math.cos(a) * rr); uv.push(i / SEG, j); lay.push(k);
+    }
+    for (let i = 0; i < SEG; i++) { const p0 = base + i, p1 = p0 + 1, q0 = p0 + SEG + 1, q1 = q0 + 1; idx.push(p0, p1, q0, p1, q1, q0); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aLayer', new THREE.Float32BufferAttribute(lay, 1));
+  g.setIndex(idx);
+  return g;
+}
+const RAIN_VERT = /* glsl */ `attribute float aLayer; varying vec2 vUv; varying float vLayer; varying float vDist;
+  void main(){ vUv = uv; vLayer = aLayer; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = length(mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const RAIN_FRAG = /* glsl */ `varying vec2 vUv; varying float vLayer; varying float vDist; uniform float uT; uniform float uAlpha; uniform sampler2D uNoiseTex;
+  float rh(float n) { return fract(sin(n * 91.7 + 2.3) * 43758.5453); }
+  float strokes(float lanes, float slant, float len, float speed, float w) {
+    float h = vUv.x * lanes + vUv.y * slant;
+    float lane = floor(h), f = fract(h) - 0.5, r = rh(lane + lanes);
+    float v = vUv.y * len * (0.7 + 0.6 * r) + uT * speed * (0.8 + 0.5 * r) + r * 11.0;
+    float k = floor(v), q = v - k, r2 = rh(lane * 3.1 + k * 17.3);
+    // each stroke falls head first: bright and blunt below, drawn out to a point above
+    float taper = smoothstep(0.0, 0.12, q) * pow(1.0 - q, 0.7) * step(r2, 0.5);
+    float e = clamp(fwidth(vUv.x) * lanes, 0.02, 0.5);
+    return (1.0 - smoothstep(w * taper - e, w * taper + e, abs(f + (r - 0.5) * 0.5))) * taper * (0.5 + 0.8 * r2);
+  }
+  void main(){
+    // lanes by the ring's girth, so a stroke is as wide on each; each ring its own slant and fall
+    float girth = mix(0.36, 0.86, vLayer * 0.5);
+    float lanes = floor(girth * 520.0);
+    float slant = lanes * mix(0.045, 0.07, vLayer * 0.5);
+    float rain = max(strokes(lanes, slant, 5.0, 0.09 + 0.02 * vLayer, 0.2), strokes(floor(lanes * 0.37), slant * 0.37, 2.6, 0.06, 0.16) * 0.8);
+    // sheets: the rain comes in curtains a few lanes wide that drift round the ring
+    float sheet = texture2D(uNoiseTex, vec2(vUv.x * girth * 9.0 + uT * 0.004 + vLayer * 0.37, vUv.y * 0.35 + vLayer * 0.21)).r;
+    float curtain = smoothstep(0.34, 0.62, sheet);
+    // (a curtain the lens stands in is not drawn against the glass: the streaks round the lens are particles)
+    float a = (rain * (0.2 + 0.8 * curtain) + curtain * 0.08) * smoothstep(0.0, 0.04, vUv.y) * smoothstep(1.0, 0.82, vUv.y) * smoothstep(22.0, 70.0, vDist);
+    gl_FragColor = vec4(mix(vec3(0.42, 0.56, 0.9), vec3(0.8, 0.88, 1.0), rain), a * uAlpha);
     #include <colorspace_fragment>
   }`;
 const CLOUD_Y = 104;
@@ -134,17 +249,19 @@ export class SetpieceFx {
     this.cloud = new THREE.Mesh(cb.build(), toonMaterial({ rim: 0.9, noWater: true, noFog: true, emissive: 0x161c58 }));
     this.cloud.visible = false; this.cloud.frustumCulled = false;
     scene.add(this.cloud);
-    this.rainMat = columnMat(0x4a6ad0, 0xbcd4ff, 3.5, -1, 900, 0.2);
-    this.rain = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.86, 1, 28, 1, true), this.rainMat);
+    this.rainMat = LOOK_NEW
+      ? new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uAlpha: { value: 0.2 }, uNoiseTex: { value: noiseTex() } }, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG })
+      : columnMat(0x4a6ad0, 0xbcd4ff, 3.5, -1, 900, 0.2);
+    this.rain = new THREE.Mesh(LOOK_NEW ? rainGeometry() : new THREE.CylinderGeometry(0.8, 0.86, 1, 28, 1, true), this.rainMat);
     this.rain.renderOrder = 12; this.rain.visible = false; this.rain.frustumCulled = false;
     scene.add(this.rain);
     for (let i = 0; i < 4; i++) {
       // the cel look draws the near side only: the far side's ribbons wind the other way, and the two together are chevrons
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: LOOK_NEW ? THREE.FrontSide : THREE.DoubleSide, uniforms: { uT: { value: 0 }, uAlpha: { value: 1 }, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null } }, vertexShader: LOOK_NEW ? SPOUT_VERT_CEL : SPOUT_VERT, fragmentShader: LOOK_NEW ? SPOUT_FRAG_CEL : SPOUT_FRAG });
       // a funnel with a lazy S in it, so it reads as a twister, not a pipe (round under the cel look, ten-sided before)
-      const geo = new THREE.CylinderGeometry(1, 1, 1, LOOK_NEW ? 24 : 10, LOOK_NEW ? 24 : 18, true);
+      const geo = LOOK_NEW ? spoutGeometry() : new THREE.CylinderGeometry(1, 1, 1, 10, 18, true);
       const p = geo.getAttribute('position') as THREE.BufferAttribute;
-      for (let k = 0; k < p.count; k++) { const y = p.getY(k) + 0.5, r = 0.5 + 1.6 * Math.pow(y, 2.2); p.setXYZ(k, p.getX(k) * r + Math.sin(y * 4.2) * 0.9 * y * (1 - y * 0.5), y, p.getZ(k) * r + Math.cos(y * 3.1 + 1) * 0.6 * y * (1 - y * 0.5)); }
+      for (let k = 0; !LOOK_NEW && k < p.count; k++) { const y = p.getY(k) + 0.5, r = 0.5 + 1.6 * Math.pow(y, 2.2); p.setXYZ(k, p.getX(k) * r + Math.sin(y * 4.2) * 0.9 * y * (1 - y * 0.5), y, p.getZ(k) * r + Math.cos(y * 3.1 + 1) * 0.6 * y * (1 - y * 0.5)); }
       const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 13; mesh.visible = false; mesh.frustumCulled = false;
       const top = new THREE.Mesh(new Builder(93 + i).ico(1, 1, (q) => mixc(0x232c58, 0x6a7ab0, sat(q.y + 0.4)), T(0, 0, 0, 0, 0, 0, 3.4, 0.7, 3.4), { jitter: 0.07, wobble: 0.3 }).build(), this.cloud.material);
       top.position.y = 1; mesh.add(top);
@@ -234,7 +351,7 @@ export class SetpieceFx {
       const r = W.r * (0.75 + 0.25 * sat(cell * 2));
       this.cloud.position.set(W.x, CLOUD_Y, W.z); this.cloud.scale.set(r, r * (0.55 + cell * 0.35), r); this.cloud.rotation.y = this.t * 0.02;
       this.rain.position.set(W.x, CLOUD_Y / 2 - 1, W.z); this.rain.scale.set(W.r, CLOUD_Y, W.r);
-      this.rainMat.uniforms.uT.value = this.t * 5; this.rainMat.uniforms.uAlpha.value = 0.2 * sat(cell * 1.6) * (1 - this.stormK * 0.7);
+      this.rainMat.uniforms.uT.value = this.t * 5; this.rainMat.uniforms.uAlpha.value = (LOOK_NEW ? 0.36 : 0.2) * sat(cell * 1.6) * (1 - this.stormK * (LOOK_NEW ? 0.4 : 0.7));
     }
     // rain around the lens
     if (this.stormK > 0.08) {
@@ -249,6 +366,8 @@ export class SetpieceFx {
     for (let i = 0; i < this.spouts.length; i++) {
       const sp = this.spouts[i], s = W.spouts[i];
       sp.mesh.visible = !!s && cam.y > -60;
+      // the sea churns under each spout that stands (seaSurface.ts)
+      if (s && sp.mesh.visible) SEA_SPOUTS.value[i].set(s.x, s.z, s.r); else SEA_SPOUTS.value[i].set(0, 0, 0);
       if (!s || !sp.mesh.visible) continue;
       const base = g.world.sea.level;
       sp.mesh.position.set(s.x, base - 0.5, s.z);

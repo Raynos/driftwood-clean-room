@@ -27,8 +27,32 @@ Built (`src/render/seaSurface.ts`):
 - The deep colour is reached before a shelf's drop, so the drop no
   longer draws a straight outline in the water.
 
-Not yet (rounds 2 and 3): the Maelstrom's breaking ridges and its
-throat, the spouts and the rain's depth, wave faces near the bow.
+## Round 2: the Maelstrom, the storm, colour and far whitecaps
+
+Built (`src/render/seaSurface.ts`, `src/render/setpieceFx.ts`):
+
+- The Maelstrom: seven ridges wound inward with the current, each a
+  wave breaking toward the mouth with a crisp front, feathers combed
+  out behind it and holes in its foam; a pale lip that turns over.
+- Its throat: a funnel that narrows as it goes down, in glass
+  turquoise to deep blue, wound with pointed strokes of white water.
+  From over the sea only its inner side is drawn.
+- Waterspouts: a third as wide at the sea as before, a corkscrew in
+  the outline, strands of water peeled off and wound round the body,
+  a crown of spray at the foot, and rings of foam on the sea round it.
+- Rain in three curtains at 0.36, 0.6 and 0.86 of the storm's reach,
+  each of slanted strokes in sheets. One draw, as before.
+- Colour: cobalt in the deep, a step darker toward the horizon;
+  turquoise over a shoal from the first hand of water (it was mint
+  milk over sand); far less sky laid on the water.
+- Whitecaps are sized to the lens like the wavelets, on three trains,
+  and far off only the trains lying across the view are drawn, so a
+  far cap is a short dash and never a speck or a scratch.
+- The sea from below: its wavelets as bright dashes, small and
+  crowded far off, long overhead, whitest round the sun.
+
+Not yet (round 3): the Maelstrom's ridges as raised water (they are
+flat on the surface), wave faces near the bow, a sun road by day.
 
 ## Shader cost on the phone tier
 
@@ -37,14 +61,19 @@ throat, the spouts and the rain's depth, wave faces near the bow.
 the shared build machine (load average about 50), so only the ratio
 means anything, and a third of it is noise.
 
-| Lens           | Before, ms | Round 1, ms | Texture reads    |
-|----------------|-----------:|------------:|------------------|
-| Over a shoal   | 3.0 to 3.6 |  3.9 to 4.4 | 11 before, 9-10  |
-| Open water     | 3.2 to 3.7 |  2.6 to 4.1 | 11 before, 6     |
-| Low, at helm   | 1.5 to 2.0 |  1.7 to 1.9 | 11 before, 6     |
+| Lens         | Before     | Round 1    | Round 2 |
+|--------------|-----------:|-----------:|--------:|
+| Over a shoal | 3.0 to 3.6 | 3.9 to 4.4 |     3.2 |
+| Open water   | 3.2 to 3.7 | 2.6 to 4.1 |     3.1 |
+| Low, at helm | 1.5 to 2.0 | 1.7 to 1.9 |     1.6 |
 
-Open water costs what it did; a shoal costs about a fifth more. The
+Texture reads: 11 before; now 6 on open water, 9 or 10 over a shoal.
+
+The sea costs about what it did, within the noise (round 1 measured
+a shoal a fifth dearer, round 2 does not). The
 net, the foam's cells, the whitecap strokes and the Maelstrom's arms
 run only on the pixels that can show them. One draw, as before; one
 new 256 x 256 texture, drawn at boot. Both tiers run the same shader:
-the phone needed no cheaper path at this cost.
+the phone needed no cheaper path at this cost. Round 2 adds no draw:
+the spout's strands and crown are in the spout's mesh, the three
+curtains of rain in the rain's.
