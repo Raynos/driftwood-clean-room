@@ -44,8 +44,8 @@ export const FISH: Record<string, FishLook> = {
     hw: [0.42, 0.86, 1.0, 1.0, 0.86, 0.56, 0.2], up: [0.42, 0.86, 1.0, 1.0, 0.84, 0.52, 0.2], dn: [0.42, 0.86, 1.0, 1.0, 0.84, 0.52, 0.2],
     snout: 0, hinge: 0.06, mouthY: 0.1, jut: 0, teeth: 0, tooth: 0, lower: 1, eye: 0xe8962c, eyeR: 0.13, eyeS: 0.1, brow: 0 },
   eel: { kind: 'eel', a: 0x4a6cd0, b: 0x2c4aa6, belly: 0xa9c4f4, fin: 0xf6c63a, fin2: 0xffe27a, len: 2.6, tall: 0.34, wide: 0.24, segs: 5, jaw: 1.0,
-    hw: [1.0, 1.25, 0.95, 0.92, 0.86, 0.7, 0.3], up: [0.9, 1.3, 0.98, 0.92, 0.85, 0.68, 0.3], dn: [1.0, 1.2, 0.95, 0.9, 0.85, 0.68, 0.3],
-    snout: 0, hinge: 0.1, mouthY: 0.08, jut: -0.004, teeth: 6, tooth: 0.13, lower: 0.8, eye: 0xf2b23a, eyeR: 0.2, eyeS: 0.07, brow: 0.5 },
+    hw: [0.5, 1.25, 0.95, 0.92, 0.86, 0.7, 0.3], up: [0.5, 1.3, 0.98, 0.92, 0.85, 0.68, 0.3], dn: [0.62, 1.2, 0.95, 0.9, 0.85, 0.68, 0.3],
+    snout: 0, hinge: 0.1, mouthY: 0.08, jut: -0.004, teeth: 4, tooth: 0.12, lower: 0.6, eye: 0xf2b23a, eyeR: 0.2, eyeS: 0.07, brow: 0.5 },
   shark: { kind: 'shark', a: 0x6b76ac, b: 0x4a548c, belly: 0xf2f2fa, fin: 0x4f5a92, fin2: 0x6b76ac, len: 3.0, tall: 0.75, wide: 0.62, segs: 3, jaw: 1.0,
     hw: [0.28, 0.82, 1.0, 0.96, 0.74, 0.42, 0.14], up: [0.2, 0.74, 1.0, 0.98, 0.76, 0.42, 0.14], dn: [0.24, 0.84, 1.0, 0.94, 0.7, 0.38, 0.13],
     snout: 0.055, hinge: 0.2, mouthY: 0.2, jut: -0.045, teeth: 7, tooth: 0.065, lower: 0.8, eye: 0x20222e, eyeR: 0.085, eyeS: 0.12, brow: 0.6 },
@@ -53,8 +53,8 @@ export const FISH: Record<string, FishLook> = {
     hw: [0.22, 0.6, 0.95, 1.0, 0.86, 0.56, 0.2], up: [0.16, 0.5, 0.92, 1.0, 0.84, 0.5, 0.18], dn: [0.2, 0.56, 0.92, 1.0, 0.82, 0.48, 0.18],
     snout: 0, hinge: 0.2, mouthY: 0.03, jut: 0.004, teeth: 6, tooth: 0.07, lower: 0.9, eye: 0xf0b020, eyeR: 0.1, eyeS: 0.225, brow: 0.7 },
   angler: { kind: 'angler', a: 0x3c2c70, b: 0x221848, belly: 0x4c3280, fin: 0x5a3c8c, fin2: 0x7a58b0, len: 2.0, tall: 1.1, wide: 0.92, segs: 2, jaw: 1.6,
-    hw: [0.62, 0.98, 1.0, 0.9, 0.62, 0.34, 0.14], up: [0.5, 0.92, 1.0, 0.9, 0.6, 0.32, 0.14], dn: [0.62, 1.0, 1.02, 0.9, 0.58, 0.3, 0.12],
-    snout: 0, hinge: 0.27, mouthY: 0.03, jut: 0.03, teeth: 9, tooth: 0.15, lower: 1.2, eye: 0x9adcd0, eyeR: 0.06, eyeS: 0.2, brow: 0.8, glow: 0x5af0d8 },
+    hw: [0.62, 0.98, 1.0, 0.9, 0.62, 0.36, 0.2], up: [0.5, 0.92, 1.0, 0.9, 0.6, 0.36, 0.26], dn: [0.62, 1.0, 1.02, 0.9, 0.58, 0.34, 0.24],
+    snout: 0, hinge: 0.27, mouthY: 0.03, jut: 0.03, teeth: 6, tooth: 0.13, lower: 1.0, eye: 0x9adcd0, eyeR: 0.06, eyeS: 0.2, brow: 0.8, glow: 0x5af0d8 },
 };
 
 export function fish(lookKey: string, rare: boolean): Creature {
@@ -72,7 +72,7 @@ export function fish(lookKey: string, rare: boolean): Creature {
   const DN = (s: number): number => (puffer ? DN0(s) : lerp(DN0(s), Math.max(my, 0.004), sstep(L.snout - 0.03, L.snout + 0.015, s) * (1 - sstep(L.hinge - 0.02, L.hinge + 0.06, s))));
   const J0 = -headLen * 0.25, sFin = 0.3, zJaw = zAt(L.hinge + 0.03);
   const pec = L.tall * (kind === 'shark' ? 0.95 : kind === 'leafy' ? 0.7 : kind === 'eel' ? 0.5 : puffer ? 0.36 : 0.62);
-  const tailLen = kind === 'shark' ? L.tall : kind === 'leafy' ? L.len * 0.5 : kind === 'eel' ? L.tall * 0.9 : puffer ? L.tall * 0.36 : L.tall * 0.8;
+  const tailLen = kind === 'shark' ? L.tall : kind === 'leafy' ? L.len * 0.5 : kind === 'eel' ? L.tall * 1.5 : puffer ? L.tall * 0.36 : L.tall * 0.8;
   const key = `fish:${lookKey}:${rare}`;
   let rig = cache.get(key);
   if (rig) rig = rig.clone();
@@ -151,8 +151,13 @@ export function fish(lookKey: string, rare: boolean): Creature {
           return { y: zAt(s), rx: Math.max(1e-3, HW(sc) * (1.02 + L.jut * 2) * round), rz: Math.max(1e-3, (DN0(sc) - my) * lerp(1, 0.75, t) * round), rb: 0.012, cz: my };
         });
         S.loft(jr, S.n(18, 8), { exact: true, col: (p) => (p.z < my - 0.003 ? mouth : mix(L.belly, L.b, sstep(my + (DN0(0.2) - my) * 0.5, my, p.z) * (kind === 'snapper' || kind === 'angler' ? 0.0 : 0.25))), skin: JAW, m: along });
+        // the eel's two fangs at the front of its muzzle, so its mouth reads head-on: a few spaced teeth, the dark mouth between
+        if (!hull && kind === 'eel') for (const sd of [1, -1]) {
+          const h = L.tooth * L.tall, s0 = L.snout + 0.004;
+          tooth(V(HW(s0) * 0.5 * sd, -my * 0.5, zAt(s0) - 0.004), V(0.05 * sd, -1, 0.22), h * 1.3, h * 0.24, BODY);
+        }
         if (!hull) for (const sd of [1, -1]) for (let k = 0; k < L.teeth; k++) {
-          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.5 * Math.sin(k * 2.4) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.5 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.15 : 0.29;
+          const f = (k + 0.5) / L.teeth, s = lerp(L.snout + 0.012, L.hinge * 0.82, f), big = kind === 'snapper' ? (k === 1 ? 1.5 : 1) : kind === 'angler' ? 1 + 0.25 * Math.sin(k * 2.4) : 1, h = L.tooth * L.tall, fat = kind === 'snapper' ? 0.5 : kind === 'shark' ? 0.42 : kind === 'angler' ? 0.2 : kind === 'eel' ? 0.22 : 0.29;
           // the upper row hangs from the lip, the lower stands on the jaw's rim
           tooth(V(HW(s) * 0.86 * sd, -my * 0.5, zAt(s)), V(0.12 * sd, -1, 0.1), h * (kind === 'snapper' ? 0.45 : 1) * (0.8 + 0.4 * ((k * 7) % 3) / 2), h * fat, BODY);
           const sl = lerp(tip + 0.02, L.hinge * 0.8, f);
@@ -185,15 +190,17 @@ export function fish(lookKey: string, rare: boolean): Creature {
         const F = rb.boneIndex(sd > 0 ? 'finL' : 'finR'), at = V(HW(sFin) * 0.85 * sd, -DN0(sFin) * 0.45, zAt(sFin));
         if (kind === 'shark') blade(M(at.x, at.y, at.z, -0.25, 0, -sd * (Math.PI / 2 + 0.25)).multiply(M(0, 0, 0, 0, -sd * 0.3, 0)), pec * 0.85, pec * 0.4, th, 0.9, finCol(L.fin2, L.fin), F);
         else if (kind === 'leafy') leaf(at, V(sd, -0.2, -0.1), pec * 1.9, pec * 0.27, sd, F, V(0, 0.3, 0.95), 0.25);
+        else if (kind === 'eel') fan(basis(at, V(sd * 0.4, -0.5, -0.78), V(sd * 0.3, 0.25, 1)), pec * 0.85, 0.7, th, L.fin, L.fin2, F, { scallop: ragged }); // (swept back and down: stood out sideways they read as ears head-on)
         else fan(basis(at, V(sd * 0.9, -0.15, -0.42), V(sd * 0.3, 0.25, 1)), pec, puffer ? 0.6 : 0.8, th, L.fin, L.fin2, F, { scallop: ragged });
         // the small pair under the belly
         if (kind === 'snapper' || kind === 'angler') fan(basis(V(HW(0.55) * 0.5 * sd, -DN0(0.55) * 0.85, zAt(0.55)), V(sd * 0.3, -0.6, -0.75), V(sd * 0.7, 0.2, 0.7)), L.tall * 0.22, 0.55, th * 0.8, L.fin, L.fin2, spine, { scallop: ragged, seg: 12 });
         if (kind === 'shark') blade(M(HW(0.6) * 0.5 * sd, -DN0(0.6) * 0.85, zAt(0.6), -0.5, 0, -sd * 2.4), L.tall * 0.3, L.tall * 0.14, L.tall * 0.03, 0.6, L.fin, spine, 0, 6);
       }
-      const tailAt = V(0, 0, zT + segLen * 0.12);
+      // (the angler's fan is set well into a thick tail stalk: set at the end of a pointed body it stood off it)
+      const tailAt = V(0, 0, zT + segLen * (kind === 'angler' ? 0.3 : 0.12));
       if (kind === 'shark') { blade(M(0, 0, tailAt.z, -0.85, 0, 0), L.tall * 1.25, L.tall * 0.3, th, 0.5, L.fin, TAIL); blade(M(0, 0, tailAt.z, -2.25, 0, 0), L.tall * 0.72, L.tall * 0.24, th, 0.4, L.fin, TAIL); }
       else if (kind === 'leafy') { if (!hull || q > 0.5) for (const [ry, len, dy] of [[0, 1.0, 0.1], [0.3, 0.8, -0.06], [-0.28, 0.7, 0.02]] as const) { const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(V(Math.sin(ry) * k * 0.1 * L.len * len * 0.5, dy * L.tall + Math.sin(k * 1.3 + ry * 9) * 0.07 * L.tall * k * 0.4, tailAt.z - k * L.len * 0.085 * len)); S.tube(pts, (t) => [0.012, L.tall * 0.3 * Math.sin(Math.PI * (0.12 + t * 0.86))], 8, S.n(10, 6), { col: (_p, u, v) => mix(mix(L.fin, L.fin2, v), mix(L.fin, 0x2a3410, 0.45), (1 - Math.abs(Math.cos(u * TAU))) * 0.6), skin: TAIL, side: V(1, 0, 0) }); } }
-      else fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, kind === 'eel' ? 0.5 : puffer ? 0.6 : 0.85, th, L.fin, L.fin2, TAIL, { fork: kind === 'eel' || puffer ? 0 : kind === 'angler' ? 0.2 : 0.32, scallop: ragged, root: 0.2 });
+      else fan(basis(tailAt, V(0, 0, -1), V(1, 0, 0)), tailLen, kind === 'eel' ? 0.42 : puffer ? 0.6 : 0.85, th, L.fin, L.fin2, TAIL, { fork: kind === 'eel' || puffer ? 0 : kind === 'angler' ? 0.2 : 0.32, scallop: ragged, root: kind === 'angler' ? 0.34 : 0.2 });
 
       // ---- what each kind is known by
       const top = (s: number, sink = 0.02): THREE.Matrix4 => M(0, UP(s) - sink * L.tall, zAt(s));
@@ -214,10 +221,10 @@ export function fish(lookKey: string, rare: boolean): Creature {
         if (!hull) for (const [s, a, k] of [[0.3, 0, 1.2], [0.42, 0.3, 1], [0.42, -0.3, 1], [0.55, 0, 1.1], [0.36, 0.62, 0.8], [0.36, -0.62, 0.8], [0.66, 0.25, 0.8], [0.66, -0.25, 0.8], [0.2, 0.3, 0.6], [0.2, -0.3, 0.6]] as const) patch(s - 0.045 * k, s + 0.045 * k, a - 0.16 * k, a + 0.16 * k, 0xb4651c, 6, 0.004, BODY);
         fan(basis(V(0, UP(0.74) - 0.02, zAt(0.74)), V(0, 0.75, -0.65), V(1, 0, 0)), L.tall * 0.24, 0.6, th, L.fin, L.fin2, BODY, { seg: 12 });
       } else if (kind === 'eel') {
-        // the frill: a crest behind the head that runs the whole back and round the tail
-        const pts: THREE.Vector3[] = [], n = 14, hf = (t: number): number => L.tall * lerp(0.62, 0.26, Math.pow(t, 0.6)) * Math.sin(Math.PI * (0.1 + t * 0.9)) * (1 + 0.1 * Math.sin(t * 46));
+        // the frill: a sail that stands tallest just behind the head and tapers down the whole back to the tail, thin
+        const pts: THREE.Vector3[] = [], n = 14, hf = (t: number): number => L.tall * lerp(0.8, 0.16, Math.pow(t, 0.5)) * sstep(0, 0.1, t) * (1 - 0.5 * sstep(0.9, 1, t)) * (1 + 0.12 * Math.sin(t * 46));
         for (let k = 0; k <= n; k++) { const t = k / n, s = lerp(0.07, 0.99, t); pts.push(V(0, UP(s) + hf(t) * 0.75, zAt(s))); }
-        S.tube(pts, (t) => [0.014, hf(t)], S.n(6, 4), S.n(40, 20), { col: (_p, u) => (Math.abs(u - 0.5) < 0.25 ? L.fin : L.fin2), skin: spine, side: V(1, 0, 0) });
+        S.tube(pts, (t) => [0.008, hf(t)], S.n(6, 4), S.n(40, 20), { col: (_p, u) => (Math.abs(u - 0.5) < 0.25 ? L.fin : L.fin2), skin: spine, side: V(1, 0, 0) });
         // darker saddles down the back
         if (!hull) for (let i = 0; i < 9; i++) for (const sd of [1, -1]) patch(0.16 + i * 0.09, 0.2 + i * 0.09, sd * 0.35, sd * 1.5, L.b, 5, 0.003);
       } else if (kind === 'shark') {
@@ -293,6 +300,8 @@ export function fish(lookKey: string, rare: boolean): Creature {
       B.finL.rotation.set(0, Math.sin(ph * 0.8 + 1) * 0.15, Math.sin(ph * 0.8) * 0.3 - 0.1 + fl);
       B.finR.rotation.set(0, -Math.sin(ph * 0.8 + 1) * 0.15, -Math.sin(ph * 0.8) * 0.3 + 0.1 + fl);
       for (let i = 0; i < N; i++) B['s' + i].rotation.y = Math.sin(ph - (i + 1) * wave) * amp + bend * (i % 2 ? -1 : 1) * (N > 1 ? 1 : 0.5);
+      // an eel is never straight: a slow wave rides down it in its own height too, so its side view is a curve
+      if (eel) for (let i = 0; i < N; i++) B['s' + i].rotation.x = alive && flopK === 0 ? Math.sin(t * 1.3 - i * 1.25) * 0.2 : 0;
       B.tail.rotation.y = Math.sin(ph - (N + 1) * wave) * amp * 1.3;
       if (B.lure) B.lure.rotation.set(Math.sin(t * 1.9) * 0.2 + (s.atk ? 0.35 : 0), 0, Math.sin(t * 2.7) * 0.25);
       affixGlow(glow, s);

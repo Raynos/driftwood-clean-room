@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Positions are percentages from each tile’s top-left corner.
+
+1. Tile 2, blue-and-yellow predatory fish (x18–36%, y71–78%). The front teeth crowd into a white picket fence. Upper and lower teeth merge across the middle, so the bite loses its shape. Read 5, nothing breaks. Hunt list yes, form. Severity 3.
+2. Tile 12, horned turquoise slime (x59–92%, y50–75%). In the airborne pose the eyes stretch into tall slots and the smile narrows with them. The face looks pulled out of shape along with the body. Read 5, nothing breaks. Hunt list yes, stretched geometry. Severity 3.
+3. Tile 1, purple anglerfish (x4–46%, y70–83%). Head-on, both side fins end in the same deep, square-cut zigzags. They read as saw blades, especially beside the rounded belly. Read 2, silhouette and form. Hunt list yes, stair-stepped edges. Severity 2.
+4. Tile 13, pale moth (x1–49%, y73–86%). In the face view the wings narrow to dark rods for most of their span. The eyespotted wing shape visible from above disappears, leaving a head on two sticks. Read 2, silhouette and form. Hunt list yes, lost shape. Severity 2.
+5. Tile 8, ice jellyfish (x15–37%, y75–87%). Beneath the thick bell, the tentacles look like bent white wires with beads at the joints. In the smaller views only the beads survive clearly. Read 2, detail across distances. Hunt list yes, detail too fine. Severity 2.
+6. Tile 21, purple lure crab (x11–37%, y60–78%). Head-on, the pink lure bulbs and the eyes stack up at nearly the same size and value. It takes a second look to tell which pair is looking back. Read 6, visual emphasis. Hunt list yes, unclear focal point. Severity 2.
+7. Tile 3, moss-backed frog-lizard (x14–36%, y73–80%). A bright blue polygon sits dead centre between two white fangs. Its hard outline and flat colour make it read as a loose gem caught in the mouth. Read 5, nothing breaks. Hunt list yes, part reads as the wrong thing. Severity 2.
+8. Tile 6, striped shark (x16–35%, y66–72%). The yellow brows turn down in angular blocks over the eyes. From the front they read as two patches stuck to the forehead and obscure the shark’s gaze. Read 2, facial form. Hunt list yes, blocky form. Severity 2.
+9. Tile 9, green sail-finned fish (x1–49%, y70–79%). Head-on, the two broad side fins present matching leaf shapes with pointed tips and almost no visible thickness or fold. They overpower the narrow head between them. Read 2, silhouette and form. Hunt list yes, ambiguous shape. Severity 2.
+10. Tile 4, yellow pufferfish (x10–40%, y63–73%). The dark rings around both pupils have conspicuously straight sides and sharp corners. In close-up the eyes read as nuts set into the face. Read 2, close surface detail. Hunt list yes, visible facets. Severity 1.
+
+B. Two that hold up best
+
+- Tile 7, skeletal hound. The white ribs continue the rhythm of the striped tail, making the whole animal legible in profile.
+- Tile 14, carnivorous plant. The yellow lip traces the hinge and opening of the red trap, so the bite reads in both the upright and bent poses.
+
+C. Two weakest, one change each
+
+- Tile 2. Rebuild the tooth rows as a few spaced, tapered fangs with dark mouth visible between them.
+- Tile 12. Concentrate the vertical stretch in the slime around the face so the eyes and smile keep their proportions through the jump.
+tokens used
+15,217
+A. Ten worst faults, worst first. Positions are percentages from each tile’s top-left corner.
+
+1. Tile 2, blue-and-yellow predatory fish (x18–36%, y71–78%). The front teeth crowd into a white picket fence. Upper and lower teeth merge across the middle, so the bite loses its shape. Read 5, nothing breaks. Hunt list yes, form. Severity 3.
+2. Tile 12, horned turquoise slime (x59–92%, y50–75%). In the airborne pose the eyes stretch into tall slots and the smile narrows with them. The face looks pulled out of shape along with the body. Read 5, nothing breaks. Hunt list yes, stretched geometry. Severity 3.
+3. Tile 1, purple anglerfish (x4–46%, y70–83%). Head-on, both side fins end in the same deep, square-cut zigzags. They read as saw blades, especially beside the rounded belly. Read 2, silhouette and form. Hunt list yes, stair-stepped edges. Severity 2.
+4. Tile 13, pale moth (x1–49%, y73–86%). In the face view the wings narrow to dark rods for most of their span. The eyespotted wing shape visible from above disappears, leaving a head on two sticks. Read 2, silhouette and form. Hunt list yes, lost shape. Severity 2.
+5. Tile 8, ice jellyfish (x15–37%, y75–87%). Beneath the thick bell, the tentacles look like bent white wires with beads at the joints. In the smaller views only the beads survive clearly. Read 2, detail across distances. Hunt list yes, detail too fine. Severity 2.
+6. Tile 21, purple lure crab (x11–37%, y60–78%). Head-on, the pink lure bulbs and the eyes stack up at nearly the same size and value. It takes a second look to tell which pair is looking back. Read 6, visual emphasis. Hunt list yes, unclear focal point. Severity 2.
+7. Tile 3, moss-backed frog-lizard (x14–36%, y73–80%). A bright blue polygon sits dead centre between two white fangs. Its hard outline and flat colour make it read as a loose gem caught in the mouth. Read 5, nothing breaks. Hunt list yes, part reads as the wrong thing. Severity 2.
+8. Tile 6, striped shark (x16–35%, y66–72%). The yellow brows turn down in angular blocks over the eyes. From the front they read as two patches stuck to the forehead and obscure the shark’s gaze. Read 2, facial form. Hunt list yes, blocky form. Severity 2.
+9. Tile 9, green sail-finned fish (x1–49%, y70–79%). Head-on, the two broad side fins present matching leaf shapes with pointed tips and almost no visible thickness or fold. They overpower the narrow head between them. Read 2, silhouette and form. Hunt list yes, ambiguous shape. Severity 2.
+10. Tile 4, yellow pufferfish (x10–40%, y63–73%). The dark rings around both pupils have conspicuously straight sides and sharp corners. In close-up the eyes read as nuts set into the face. Read 2, close surface detail. Hunt list yes, visible facets. Severity 1.
+
+B. Two that hold up best
+
+- Tile 7, skeletal hound. The white ribs continue the rhythm of the striped tail, making the whole animal legible in profile.
+- Tile 14, carnivorous plant. The yellow lip traces the hinge and opening of the red trap, so the bite reads in both the upright and bent poses.
+
+C. Two weakest, one change each
+
+- Tile 2. Rebuild the tooth rows as a few spaced, tapered fangs with dark mouth visible between them.
+- Tile 12. Concentrate the vertical stretch in the slime around the face so the eyes and smile keep their proportions through the jump.

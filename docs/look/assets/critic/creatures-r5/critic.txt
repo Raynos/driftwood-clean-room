@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Positions are percentages from each tile’s top-left corner.
+
+1. Tile 20, a blue-and-yellow predatory fish (75%, 25%). In profile, the yellow dorsal fin lies against the back like a thick scalloped lid. The tiny tail barely changes the outline. Read 2, silhouette. Hunt list: form. Severity 3.
+2. Tile 19, an ice jellyfish (25%, 72%). The bell ends in a straight dark slit with a chipped lower lip. Between the round eyes and that rigid opening, the face reads as a cracked helmet. Read 5, part reads wrong. Hunt list: form. Severity 3.
+3. Tile 4, a pink jellyfish (25%, 78%). Below the face, two broad pink ribbons cross into one angular knot. The dark ink picks out each fold, but the main tentacles are hard to trace from bell to tip. Read 2, form. Hunt list: form. Severity 2.
+4. Tile 17, a sail-backed reef fish (25%, 74%). Head-on, the two side fins stick straight out as broad leaf shapes with pinched bases. They make the fish look winged. Read 5, part reads wrong. Hunt list: form. Severity 2.
+5. Tile 6, a moth (25%, 76%). Head-on, each broad patterned wing dwindles to a dark rod for most of its span. The face and antennae remain legible, but the moth loses its defining silhouette. Read 2, silhouette. Hunt list: form. Severity 2.
+6. Tile 11, a blue crab (75%, 26%). Both open claws have swollen palms and blunt, angular hooks. The cel highlight breaks across each knuckle in flat planes, making the pincers look carved from blocks. Read 2, form. Hunt list: visible facets. Severity 2.
+7. Tile 5, a purple anglerfish (25%, 69%). Head-on, the cyan lure sits between the eyes like a nose, while its stalk projects above the skull like a straight spike. The hanging arc disappears in this view. Read 5, part reads wrong. Hunt list: form. Severity 2.
+8. Tile 14, a skeletal hound (74%, 24%). In profile, the pale ribs repeat as thick, evenly spaced bands around a nearly straight-sided torso. They read like straps and give little sense of a rib cage tapering toward the belly. Read 2, form. Hunt list: even spacing. Severity 2.
+9. Tile 1, a green piranha (25%, 74%). In the face view, the oversized white teeth cross the straight yellow lip with almost no visible sockets or change in gum colour. They read as separate spikes pushed into the jaw. Read 4, weight and attachment. Hunt list: form. Severity 2.
+10. Tile 8, a yellow pufferfish (19%, 66%). In the close view, the dark ring around the left eye has long straight sides and sharp corners. The ink makes the polygon outline especially conspicuous. Read 2, close detail. Hunt list: faceted edges. Severity 1.
+
+B. Two that hold up best
+
+- Tile 21, the carnivorous plant. The oversized red snap-trap jaw on a bending green stalk makes its attack readable in silhouette.
+- Tile 3, the cyan slime. The irregular white cap frames the dark, highlighted eyes and keeps the expression clear even in the stretched pose.
+
+C. Two weakest, one change each
+
+- Tile 20. Resculpt the yellow dorsal fin as a tapered sail with a distinct leading edge and a thin trailing edge.
+- Tile 19. Reshape the bell’s lower rim into a curved, translucent skirt that overlaps the tentacle roots and breaks up the helmet-like slit.
+tokens used
+15,062
+A. Ten worst faults, worst first. Positions are percentages from each tile’s top-left corner.
+
+1. Tile 20, a blue-and-yellow predatory fish (75%, 25%). In profile, the yellow dorsal fin lies against the back like a thick scalloped lid. The tiny tail barely changes the outline. Read 2, silhouette. Hunt list: form. Severity 3.
+2. Tile 19, an ice jellyfish (25%, 72%). The bell ends in a straight dark slit with a chipped lower lip. Between the round eyes and that rigid opening, the face reads as a cracked helmet. Read 5, part reads wrong. Hunt list: form. Severity 3.
+3. Tile 4, a pink jellyfish (25%, 78%). Below the face, two broad pink ribbons cross into one angular knot. The dark ink picks out each fold, but the main tentacles are hard to trace from bell to tip. Read 2, form. Hunt list: form. Severity 2.
+4. Tile 17, a sail-backed reef fish (25%, 74%). Head-on, the two side fins stick straight out as broad leaf shapes with pinched bases. They make the fish look winged. Read 5, part reads wrong. Hunt list: form. Severity 2.
+5. Tile 6, a moth (25%, 76%). Head-on, each broad patterned wing dwindles to a dark rod for most of its span. The face and antennae remain legible, but the moth loses its defining silhouette. Read 2, silhouette. Hunt list: form. Severity 2.
+6. Tile 11, a blue crab (75%, 26%). Both open claws have swollen palms and blunt, angular hooks. The cel highlight breaks across each knuckle in flat planes, making the pincers look carved from blocks. Read 2, form. Hunt list: visible facets. Severity 2.
+7. Tile 5, a purple anglerfish (25%, 69%). Head-on, the cyan lure sits between the eyes like a nose, while its stalk projects above the skull like a straight spike. The hanging arc disappears in this view. Read 5, part reads wrong. Hunt list: form. Severity 2.
+8. Tile 14, a skeletal hound (74%, 24%). In profile, the pale ribs repeat as thick, evenly spaced bands around a nearly straight-sided torso. They read like straps and give little sense of a rib cage tapering toward the belly. Read 2, form. Hunt list: even spacing. Severity 2.
+9. Tile 1, a green piranha (25%, 74%). In the face view, the oversized white teeth cross the straight yellow lip with almost no visible sockets or change in gum colour. They read as separate spikes pushed into the jaw. Read 4, weight and attachment. Hunt list: form. Severity 2.
+10. Tile 8, a yellow pufferfish (19%, 66%). In the close view, the dark ring around the left eye has long straight sides and sharp corners. The ink makes the polygon outline especially conspicuous. Read 2, close detail. Hunt list: faceted edges. Severity 1.
+
+B. Two that hold up best
+
+- Tile 21, the carnivorous plant. The oversized red snap-trap jaw on a bending green stalk makes its attack readable in silhouette.
+- Tile 3, the cyan slime. The irregular white cap frames the dark, highlighted eyes and keeps the expression clear even in the stretched pose.
+
+C. Two weakest, one change each
+
+- Tile 20. Resculpt the yellow dorsal fin as a tapered sail with a distinct leading edge and a thin trailing edge.
+- Tile 19. Reshape the bell’s lower rim into a curved, translucent skirt that overlaps the tentacle roots and breaks up the helmet-like slit.

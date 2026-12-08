@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Coordinates are percentages from each tile’s top-left corner.
+
+1. Tile 6, anglerfish (65%, 25%). In profile, a strip of daylight separates the purple tail fan from the pointed body. The fish looks broken in two. Fails read 5, nothing breaks. Hunt list: floating part. Severity 3.
+2. Tile 10, blue crab (24%, 74%). Head-on, the two pincers hide almost the entire animal. Their broad faces and angular tips read as boulders, with barely a slit of mouth between them. Fails read 2, silhouette and form. Hunt list: unreadable shape. Severity 3.
+3. Tile 18, long blue reef fish (75%, 24%). The yellow dorsal fin runs nearly the full length of a ruler-straight blue flank. The tiny tail and shallow head leave a yellow-edged strip as the dominant silhouette. Fails read 2, silhouette and form. Hunt list: blockout form. Severity 2.
+4. Tile 7, purple lantern crab (25%, 66%). In the face view, four pink bulbs rise above the shell. The two eyes have almost the same colour, size and highlight as the two lure tips, so it is hard to tell where the crab is looking. Fails read 2, facial form. Hunt list: no. Severity 2.
+5. Tile 19, green spiny fish (73%, 24%). The tail, side fin and swept dorsal blades all have the same folded-leaf shape. In profile the tail looks like a leaf tied to the fish by its stem. Fails read 2, silhouette and form. Hunt list: unreadable shape. Severity 2.
+6. Tile 5, pufferfish (17%, 68%). In the face view, the dark eye ring, amber iris and pupil form nested polygons. The heavy ring makes every corner visible on an otherwise round face. Fails read 2, close detail. Hunt list: faceted edges. Severity 2.
+7. Tile 3, green biting fish (25%, 74%). Head-on, the lower teeth stand in two bunches of upright white cones. Their bases disappear into a straight yellow lip, making the jaw look studded with pegs. Fails read 2, facial form. Hunt list: blockout form. Severity 2.
+8. Tile 17, skeletal hound (77%, 23%). In profile, bright ribs cross the barrel of the body at nearly equal widths and intervals. They read as hoops strapped around the torso, and the chest loses its taper. Fails read 4, weight. Hunt list: even spacing. Severity 2.
+9. Tile 16, ice jellyfish (25%, 80%). The close-up mouth is a long grey slot with nearly parallel edges. It cuts across the pale face like a gap between two shell pieces. Fails read 5, nothing breaks. Hunt list: visible seam. Severity 2.
+10. Tile 13, flower-backed swamp lizard (24%, 75%). A bright blue, flat-ended polygon sits dead centre between the fangs. In the close view it reads as a plug in the mouth. Fails read 2, close detail. Hunt list: no. Severity 1.
+
+B. Two that hold up best
+
+- Tile 2, horned jellyfish. The forked cyan forehead marking follows the crown’s curvature and draws the eye straight down to the narrow gaze.
+- Tile 21, carnivorous plant. The round red jaw opens wide enough to frame the pink tongue between two arcs of teeth. The bite reads even in the small three-quarter view.
+
+C. Two weakest, one change each
+
+- Tile 6. Extend the body into a tapered tail stalk that visibly joins the fan.
+- Tile 10. Resculpt the pincers into slimmer, curved shears so their openings and the crab’s face both read head-on.
+tokens used
+26,241
+A. Ten worst faults, worst first. Coordinates are percentages from each tile’s top-left corner.
+
+1. Tile 6, anglerfish (65%, 25%). In profile, a strip of daylight separates the purple tail fan from the pointed body. The fish looks broken in two. Fails read 5, nothing breaks. Hunt list: floating part. Severity 3.
+2. Tile 10, blue crab (24%, 74%). Head-on, the two pincers hide almost the entire animal. Their broad faces and angular tips read as boulders, with barely a slit of mouth between them. Fails read 2, silhouette and form. Hunt list: unreadable shape. Severity 3.
+3. Tile 18, long blue reef fish (75%, 24%). The yellow dorsal fin runs nearly the full length of a ruler-straight blue flank. The tiny tail and shallow head leave a yellow-edged strip as the dominant silhouette. Fails read 2, silhouette and form. Hunt list: blockout form. Severity 2.
+4. Tile 7, purple lantern crab (25%, 66%). In the face view, four pink bulbs rise above the shell. The two eyes have almost the same colour, size and highlight as the two lure tips, so it is hard to tell where the crab is looking. Fails read 2, facial form. Hunt list: no. Severity 2.
+5. Tile 19, green spiny fish (73%, 24%). The tail, side fin and swept dorsal blades all have the same folded-leaf shape. In profile the tail looks like a leaf tied to the fish by its stem. Fails read 2, silhouette and form. Hunt list: unreadable shape. Severity 2.
+6. Tile 5, pufferfish (17%, 68%). In the face view, the dark eye ring, amber iris and pupil form nested polygons. The heavy ring makes every corner visible on an otherwise round face. Fails read 2, close detail. Hunt list: faceted edges. Severity 2.
+7. Tile 3, green biting fish (25%, 74%). Head-on, the lower teeth stand in two bunches of upright white cones. Their bases disappear into a straight yellow lip, making the jaw look studded with pegs. Fails read 2, facial form. Hunt list: blockout form. Severity 2.
+8. Tile 17, skeletal hound (77%, 23%). In profile, bright ribs cross the barrel of the body at nearly equal widths and intervals. They read as hoops strapped around the torso, and the chest loses its taper. Fails read 4, weight. Hunt list: even spacing. Severity 2.
+9. Tile 16, ice jellyfish (25%, 80%). The close-up mouth is a long grey slot with nearly parallel edges. It cuts across the pale face like a gap between two shell pieces. Fails read 5, nothing breaks. Hunt list: visible seam. Severity 2.
+10. Tile 13, flower-backed swamp lizard (24%, 75%). A bright blue, flat-ended polygon sits dead centre between the fangs. In the close view it reads as a plug in the mouth. Fails read 2, close detail. Hunt list: no. Severity 1.
+
+B. Two that hold up best
+
+- Tile 2, horned jellyfish. The forked cyan forehead marking follows the crown’s curvature and draws the eye straight down to the narrow gaze.
+- Tile 21, carnivorous plant. The round red jaw opens wide enough to frame the pink tongue between two arcs of teeth. The bite reads even in the small three-quarter view.
+
+C. Two weakest, one change each
+
+- Tile 6. Extend the body into a tapered tail stalk that visibly joins the fan.
+- Tile 10. Resculpt the pincers into slimmer, curved shears so their openings and the crab’s face both read head-on.

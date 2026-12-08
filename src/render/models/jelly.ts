@@ -6,8 +6,8 @@
 //
 // States through CreatureInput: a blob's `small` (a droplet: a teardrop, no fins, flung out stretched,
 // trembling when it is about to run back) and `merged` (two lobes pulling into one); a jelly's shock
-// (the strike of any attack flares the rim and lights its edge), `sp` 'blink' (drawn to a thread of
-// light and out again) and 'fade'; stagger reels both; `ward` and `frenzy` are a rim of light.
+// (the strike of any attack flares the rim and lights its edge), `sp` 'blink' (drawn in to a spark of
+// light, whole, and out again) and 'fade'; stagger reels both; `ward` and `frenzy` are a rim of light.
 
 import * as THREE from 'three';
 import { RigBuilder, type Rig } from '../rig';
@@ -141,7 +141,9 @@ export function blob(lookKey: string, rare: boolean): Creature {
       B.top.rotation.z = Math.sin(t * 3.1) * 0.025 - roll * 0.5;
       B.crest.scale.setScalar(small ? 0.001 : 1);
       B.crest.rotation.x = -wob * 0.6;
-      B.eyes.scale.y = !alive ? 0.12 : dazeK > 0.5 ? 0.4 : s.hurt > 0.5 ? 0.3 : Math.sin(t * 0.7) > 0.985 ? 0.12 : 1;
+      // the face keeps most of its own shape while the body stretches and squashes round it (a living blob's does; a dead one's flattens with it)
+      const keep = alive ? 0.8 : 0, lid = !alive ? 0.12 : dazeK > 0.5 ? 0.4 : s.hurt > 0.5 ? 0.3 : Math.sin(t * 0.7) > 0.985 ? 0.12 : 1;
+      B.eyes.scale.set(lerp(1, 1 / (1 - st * 0.45), keep), lid * lerp(1, 1 / (1 + st), keep), 1);
       if (!affixGlow(glow, s)) { if (back > 0) glow.set(0.75, 1, 0.95, 0.5 * back * (0.6 + 0.4 * Math.sin(t * 22))); else if (mk > 0) glow.set(0.75, 1, 0.95, mk * 0.7); }
       rig.update(dt);
     },
@@ -219,6 +221,9 @@ export function jelly(lookKey: string, rare: boolean): Creature {
         col: (p) => mix(mix(L.a, 0xffffff, 0.5), kind === 'wisp' ? 0xffffff : L.g, sstep(0.9 * R, 0.3 * R, p.distanceTo(heart)) * 0.85),
         skin: (_p, o, _u, v) => { o.a = RIM; o.b = BELL; o.w = rimW(v * (vLip + 0.03)); }, flip: true,
       });
+      // a floor inside the rim, seen through the glass: without it the lens looked down through the front wall and out
+      // of the bell's open underside, a slit of whatever lay behind cut across the face
+      if (see) S.ball([0, -0.05 * R, 0], [0.93 * R, 0.05 * R, 0.93 * R], S.n(16, 8), 3, { col: mix(mix(L.a, 0xffffff, 0.55), kind === 'wisp' ? 0xffffff : L.g, 0.4), skin: on(vLip), v1: 0.5 });
       // and what lives in it: the lantern's warm heart, the wisp's white knot of storm
       if (see) S.ball([0, top * (kind === 'wisp' ? 0.5 : 0.47), 0], [0.5 * R, top * 0.3, 0.5 * R], S.n(12, 7), S.n(8, 5), { col: (p) => (kind === 'wisp' ? hot(0xeaf6ff, 0.3) : p.y > top * 0.5 ? hot(mix(L.g, 0xffffff, 0.3), 0.3) : hot(L.g, 0.18)), skin: BELL });
       // ---- what each kind carries on its bell
@@ -319,11 +324,11 @@ export function jelly(lookKey: string, rare: boolean): Creature {
       dazeK = toward(dazeK, (s.stagger || s.sp === 'dazed') && alive ? 1 : 0, 5, dt);
       if (dazeK > 0) { roll += Math.sin(t * 5) * 0.3 * dazeK; flare = lerp(flare, 0.02, dazeK); rim = lerp(rim, 1.12, dazeK); }
       if (!alive) { const u = ease(sat(s.dead / 0.5)); sy = 1 - u * 0.6; sx = 1 + u * 0.25; rim = 1 + u * 0.3; flare = 0.05; }
-      // a blink draws it to a thread of light and out again; a fade lets it go
+      // a blink draws it in to a spark of light, whole (its depth kept, a little tall), and out again; a fade lets it go
       let thin = 1, all = 1;
       if (alive && s.sp === 'blink') { const u = s.spT ?? 0, k = ease(sat(u < 0.35 ? u / 0.35 : 1 - (u - 0.35) / 0.35)); thin = 1 - 0.95 * k; shock = Math.max(shock, k); }
       if (alive && s.sp === 'fade') all = 1 - 0.98 * ease(sat((s.spT ?? 0) / 1.5));
-      B.bell.scale.set(sx * thin * all, sy * (1 + (1 - thin) * 0.6) * all, sx * thin * all);
+      B.bell.scale.set(sx * thin * all, sy * thin * (1 + (1 - thin) * 0.6) * all, sx * thin * all);
       B.bell.position.y = Math.sin(t * 1.3) * 0.08;
       B.bell.rotation.set(-s.pitch * 0.5 + Math.sin(t * 0.9) * 0.06, 0, roll);
       B.rim.scale.set(rim, 1, rim);

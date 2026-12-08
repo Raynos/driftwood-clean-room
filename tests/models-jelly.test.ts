@@ -99,12 +99,27 @@ describe('jellyfish', () => {
     expect(g.w).toBe(0);
   });
 
-  it('a blinking wisp is drawn to a thread and comes back; a dead one sinks flat', () => {
+  it('a leaping blob stretches, and its face keeps its shape', () => {
+    const c = blob('puddle', false), s = IN();
+    s.atk = 'slam'; s.atkPhase = 0; s.atkU = 0.9; run(c, s, 0.3);
+    const B = c.rig.bones, body = B.body.scale.y / B.body.scale.x;
+    expect(body).toBeGreaterThan(1.5);
+    c.rig.root.updateMatrixWorld(true);
+    const e = B.eyes.matrixWorld.elements, face = Math.hypot(e[4], e[5], e[6]) / Math.hypot(e[0], e[1], e[2]);
+    expect(face).toBeLessThan(1 + (body - 1) * 0.35);
+    expect(face).toBeGreaterThan(1);
+  });
+
+  it('a blinking wisp is drawn in to a spark, whole, and comes back; a dead one sinks flat', () => {
     const c = jelly('wisp', false), s = IN();
     run(c, s, 0.3);
     s.sp = 'blink'; s.spT = 0.35; run(c, s, 1 / 60);
     expect(c.rig.bones.bell.scale.x).toBeLessThan(0.12);
-    expect(c.rig.bones.bell.scale.y).toBeGreaterThan(1.2);
+    expect(c.rig.bones.bell.scale.y).toBeLessThan(0.12);
+    // half way in it is still a bell: no more than half again as tall as it is wide
+    s.spT = 0.175; run(c, s, 1 / 60);
+    expect(c.rig.bones.bell.scale.y / c.rig.bones.bell.scale.x).toBeLessThan(1.5);
+    expect(c.rig.bones.bell.scale.y / c.rig.bones.bell.scale.x).toBeGreaterThan(1.1);
     s.spT = 0.7; run(c, s, 1 / 60);
     expect(c.rig.bones.bell.scale.x).toBeGreaterThan(0.9);
     s.sp = ''; s.dead = 1; run(c, s, 1 / 60);

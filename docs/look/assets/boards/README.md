@@ -37,3 +37,37 @@ the checks in the game itself, and what is still open.
 | Snapvine        | none                       | all: the tangle beside the |
 |                 |                            | ring drawn at the hero,    |
 |                 |                            | the duck, the wilt         |
+
+## Blind critic rounds
+
+`docs/look/assets/critic/creatures-rN/` holds one round each: the numbered
+sheets the critic saw (one tile a creature: three-quarter, a second view,
+its face, one pose; no names), `key.txt` (tile to creature, which the critic
+never sees) and `critic.txt` (its answer). The sheets and key are made by
+`tools/look/critic/round.sh`; the brief is that tool's, with one paragraph
+in front saying the tiles are models on a lineup stage and not frames of
+the game. Every round so far has rated its two worst faults severity 3.
+
+| Round | Severity 3 named            | State                        |
+|-------|-----------------------------|------------------------------|
+| r1    | wisp squeezed flat in its   | fixed: it shrinks whole      |
+|       | blink; eel head-on a mask   | fixed: tapered muzzle        |
+| r2    | angler's tail fan stood off | fixed: a thick tail stalk    |
+|       | its body; bruiser's claws   | fixed: claws carried at its  |
+|       | hid it head-on              | sides                        |
+| r3    | eel's teeth a picket fence; | fixed: spaced fangs          |
+|       | blob's face stretched       | fixed: the face keeps shape  |
+| r4    | stalker crab's eyes lost    | fixed: white eyes, higher    |
+|       | among its lures; angler's   | lures                        |
+|       | teeth two combs             | fixed: six spaced teeth      |
+| r5    | eel's frill a lid; wisp's   | fixed: a tapering sail       |
+|       | rim a slit across its face  | fixed: a floor in the bell   |
+| r6    | Kelp Stalker's tail and     | open                         |
+|       | fins all read as leaves;    |                              |
+|       | Ash Hawk's wings end square | open                         |
+
+Named at severity 1 or 2 in three or more of the six rounds and still open:
+the skink's blue tongue reads as a plug or a gem (five rounds); the
+Pufferpop's eye rings show their corners (all six, mostly severity 1); the
+hound's ribs read as hoops (three, and praised once); the moth's wings are
+rods head-on (three); the Snapjaw's teeth sit outside its lip (three).

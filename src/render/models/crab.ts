@@ -17,6 +17,8 @@ type Deco = 'barnacles' | 'crystals' | 'cracks' | 'crown' | 'hull' | 'lures' | '
 export interface CrabLook {
   shell: number; shell2: number; belly: number; claw: number; leg: number; eye?: number;
   clawL?: number; clawR?: number; legLen?: number; flat?: number; deco?: Deco; glow?: number;
+  /** how far out to its sides it carries its claws at rest (rad): great claws held before the body hide it head-on */
+  spread?: number;
   /** the face: a cheeky open smile, or a scowl with two fangs */
   mood?: 'cheeky' | 'grim';
   /** jagged spikes along the back */
@@ -34,10 +36,10 @@ export interface CrabLook {
 }
 export const CRABS: Record<string, CrabLook> = {
   sand: { shell: 0xf08a50, shell2: 0xd96a3c, belly: 0xffe8c4, claw: 0xee6e5e, leg: 0xee8a5c, deco: 'spots', clawL: 1.32, clawR: 1.32, eyeR: 1.16, stalk: 1.05 },
-  barnacle: { shell: 0x5f77a8, shell2: 0x455a88, belly: 0xb9c6e6, claw: 0x6f84c8, leg: 0x5a6c9c, clawL: 1.85, clawR: 1.85, deco: 'barnacles', mood: 'grim', thick: 1.25, stalk: 0.3, eyeR: 0.8, tips: 0.12 },
+  barnacle: { shell: 0x5f77a8, shell2: 0x455a88, belly: 0xb9c6e6, claw: 0x6f84c8, leg: 0x5a6c9c, clawL: 1.85, clawR: 1.85, spread: 0.75, deco: 'barnacles', mood: 'grim', thick: 1.25, stalk: 0.3, eyeR: 0.8, tips: 0.12 },
   glowback: { shell: 0x3a3a7a, shell2: 0x2a2a5c, belly: 0x6a6ab0, claw: 0x4a4a92, leg: 0x34346c, deco: 'crystals', glow: 0x5ff0ff, mood: 'grim', stalk: 0.55, eyeR: 0.85, tips: 0.3 },
   cinder: { shell: 0x3a2c30, shell2: 0x241a20, belly: 0x5a3a34, claw: 0x4a3034, leg: 0x2c2226, deco: 'cracks', glow: 0xff7a2a, mood: 'grim', clawL: 1.3, clawR: 1.3, stalk: 0.45, eyeR: 0.8, tips: -0.25 },
-  stalker: { shell: 0x7a4a9a, shell2: 0x553078, belly: 0x9a7ac8, claw: 0x8a5ab0, leg: 0x64387e, legLen: 1.9, flat: 0.62, deco: 'lures', glow: 0xff5ad0, clawL: 0.8, clawR: 0.8, mood: 'grim', stalk: 0.22, eyeR: 0.6, tips: 0.45, thick: 0.85 },
+  stalker: { shell: 0x7a4a9a, shell2: 0x553078, belly: 0x9a7ac8, claw: 0x8a5ab0, leg: 0x64387e, legLen: 1.9, flat: 0.62, deco: 'lures', glow: 0xff5ad0, clawL: 0.8, clawR: 0.8, mood: 'grim', stalk: 0.12, eyeR: 0.85, tips: 0.45, thick: 0.85 },
   kingcrab: { shell: 0xe8483a, shell2: 0xb8322e, belly: 0xffd8a8, claw: 0xff6a4a, leg: 0xc23a30, clawR: 2.2, clawL: 0.9, deco: 'crown', mood: 'grim', stalk: 0.7, eyeR: 0.9 },
   rustjaw: { shell: 0xc8643a, shell2: 0x8a4228, belly: 0xe8b888, claw: 0x7a88a8, leg: 0xb8542e, clawR: 2.0, clawL: 1.3, deco: 'hull', mood: 'grim', thick: 1.2, stalk: 0.3, eyeR: 0.85, tips: 0.2, tusks: true, bell: true },
   cindermaw: { shell: 0x2c2024, shell2: 0x1a1216, belly: 0x6a2a20, claw: 0x3a2428, leg: 0x241a1e, clawR: 1.7, clawL: 1.7, deco: 'cracks', glow: 0xff5a1a, mood: 'grim', spikes: 7, thick: 1.2, stalk: 0.4, eyeR: 0.8, tips: -0.25 },
@@ -153,15 +155,17 @@ export function crab(lookKey: string, rare: boolean): Creature {
       }
 
       // ---- eyes: a stalk each, a big ball, iris, pupil and two lights; a heavy lid on a grim one
-      const eyeWhite = L.glow !== undefined ? mix(glowHex, 0xffffff, 0.75) : 0xfff6e4, eyeShade = mix(eyeWhite, shell1, 0.3);
-      const iris = L.eye ?? (L.glow !== undefined ? g : mix(shell2, 0x5a2a10, 0.6));
+      // (a lure crab's eyes are white with a dark iris and a round pupil: lit pink like its lures, nobody could tell which pair looked back)
+      const lured = L.deco === 'lures';
+      const eyeWhite = lured ? 0xfff6fa : L.glow !== undefined ? mix(glowHex, 0xffffff, 0.75) : 0xfff6e4, eyeShade = mix(eyeWhite, shell1, 0.3);
+      const iris = L.eye ?? (lured ? mix(glowHex, 0x4a0a50, 0.55) : L.glow !== undefined ? g : mix(shell2, 0x5a2a10, 0.6));
       for (const s of [1, -1]) {
         const eb = B(s > 0 ? 'eyeL' : 'eyeR'), b0 = V(0.13 * s, by + eyY - 0.03, 0.2), c = V(0.15 * s, by + eyY + stalk - 0.03 + er * 0.6, 0.25);
         S.tube([b0, V(0.136 * s, by + eyY + stalk * 0.35, 0.215), c], (t) => lerp(0.04, 0.032, t), S.n(7, 5), S.n(4, 2), { col: (p) => (p.y > c.y - er * 1.4 ? mix(shell1, shellL, 0.5) : shell1), skin: (p, o) => { o.a = eb; o.b = EYES; o.w = sstep(b0.y, b0.y + 0.1, p.y); } });
         S.ball([c.x, c.y, c.z], er, S.n(16, 8), S.n(10, 5), { col: (p) => (p.y < c.y - er * 0.5 ? eyeShade : eyeWhite), skin: eb });
         if (!hull) {
           S.ball([c.x - 0.012 * s, c.y - 0.004, c.z + er * 0.62], [er * 0.68, er * 0.72, er * 0.42], S.n(10, 6), S.n(5, 3), { col: iris, skin: eb });
-          if (L.glow !== undefined) S.ball([c.x - 0.014 * s, c.y - 0.004, c.z + er * 0.84], [er * 0.14, er * 0.5, er * 0.24], 6, 3, { col: 0x140a14, skin: eb });
+          if (L.glow !== undefined && !lured) S.ball([c.x - 0.014 * s, c.y - 0.004, c.z + er * 0.84], [er * 0.14, er * 0.5, er * 0.24], 6, 3, { col: 0x140a14, skin: eb });
           else S.ball([c.x - 0.014 * s, c.y - 0.004, c.z + er * 0.8], [er * 0.44, er * 0.5, er * 0.28], S.n(10, 6), S.n(5, 3), { col: 0x1a0c10, skin: eb });
           if (near) {
             S.ball([c.x - 0.014 * s + er * 0.27, c.y + er * 0.3, c.z + er * 0.99], er * 0.16, 6, 3, { col: hot(0xffffff, 0.15), skin: eb });
@@ -310,10 +314,11 @@ export function crab(lookKey: string, rare: boolean): Creature {
       if (L.deco === 'lures') {
         const nl = L.lures ?? 4, LU = B('lure');
         for (let i = 0; i < nl; i++) {
-          const f = nl > 1 ? i / (nl - 1) - 0.5 : 0, x = f * 0.6, b = shellPt(x, 0.1 - Math.abs(f) * 0.16, -0.01).p, top = by + CY + RY, rise = 0.34 - Math.abs(f) * 0.12 + (i % 2) * 0.07;
-          const end = V(x * 1.5, top + rise * 0.6, 0.5 - Math.abs(f) * 0.3);
+          // (the lures arc up and out over the shell, the outer pair longest: well clear of the eyes below them)
+          const f = nl > 1 ? i / (nl - 1) - 0.5 : 0, x = Math.sign(f) * (Math.abs(f) * 0.6 + (f ? 0.1 : 0)), b = shellPt(x, 0.1 - Math.abs(f) * 0.16, -0.01).p, top = by + CY + RY, rise = 0.3 + Math.abs(f) * 0.5 + (i % 2) * 0.05;
+          const end = V(x * 1.5, top + rise * 0.85, 0.3 - Math.abs(f) * 0.1);
           S.tube([b, V(x * 1.1, top + rise * 0.7, 0.14), V(x * 1.35, top + rise, 0.34), end], (t) => lerp(0.02, 0.009, t), S.n(5, 4), S.n(8, 4), { col: (_p, _u, v) => (v > 0.8 ? gDim : shell2), skin: (p, o) => { o.a = LU; o.b = BODY; o.w = sstep(b.y, b.y + 0.3, p.y) * 0.9; } });
-          S.ball([end.x, end.y - 0.04, end.z], [0.05, 0.062, 0.05], S.n(8, 5), S.n(5, 3), { col: (p) => (p.y > end.y - 0.02 ? gHot : g), skin: (_p, o) => { o.a = LU; o.b = BODY; o.w = 0.9; } });
+          S.ball([end.x, end.y - 0.03, end.z], [0.042, 0.05, 0.042], S.n(8, 5), S.n(5, 3), { col: (p) => (p.y > end.y - 0.015 ? gHot : g), skin: (_p, o) => { o.a = LU; o.b = BODY; o.w = 0.9; } });
         }
         if (L.eggs && !hull) for (let i = 0; i < 9; i++) { const a = Math.PI + (i - 4) * 0.2; S.ball([Math.sin(a) * 0.34, by - 0.04 - (i % 2) * 0.05, Math.cos(a) * 0.3 - 0.03], 0.05 - (i % 3) * 0.006, 6, 4, { col: i % 2 ? hot(0xffd0e8, 0.35) : hot(glowHex, 0.4), skin: BODY }); }
       }
@@ -378,8 +383,10 @@ export function crab(lookKey: string, rare: boolean): Creature {
       Bn.eyeL.rotation.set(dazeK * Math.cos(t * 9) * 0.3, 0, Math.sin(t * 1.7) * 0.06 + dazeK * Math.sin(t * 9) * 0.34 - (s.aggro ? 0.08 : 0));
       Bn.eyeR.rotation.set(-dazeK * Math.cos(t * 9) * 0.3, 0, Math.sin(t * 1.9 + 1) * 0.06 + dazeK * Math.sin(t * 9) * 0.34 + (s.aggro ? 0.08 : 0));
       Bn.lure.rotation.set(Math.sin(t * 1.6) * 0.07 + (s.aggro ? 0.12 : 0), 0, Math.sin(t * 1.1) * 0.06);
-      Bn.clawL.rotation.set(-cL, -inL, 0); Bn.clawR.rotation.set(-cR, inR, 0);
-      Bn.foreL.rotation.set(cL * 0.6 - fL, inL * 1.4, 0); Bn.foreR.rotation.set(cR * 0.6 - fR, -inR * 1.4, 0);
+      // (the spread turns the whole arm out from the shoulder and leaves the forearm a little open, the pincers ahead and out)
+      const spr = (L.spread ?? 0) * (1 - tuckK) * (alive ? 1 : 0);
+      Bn.clawL.rotation.set(-cL, -inL + spr, 0); Bn.clawR.rotation.set(-cR, inR - spr, 0);
+      Bn.foreL.rotation.set(cL * 0.6 - fL, inL * 1.4 - spr * 0.6, 0); Bn.foreR.rotation.set(cR * 0.6 - fR, -inR * 1.4 + spr * 0.6, 0);
       Bn.foreL.position.z = foreZ + fL * 0.2; Bn.foreR.position.z = foreZ + fR * 0.2;
       Bn.pinL.rotation.x = -oL; Bn.pinR.rotation.x = -oR;
       const reach = out * 1.9, tuckLift = Math.atan2(drop, reach) * tuckK;

@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Positions are percentages from each tile’s left and top edges.
+
+1. Tile 3 — Purple spider crab. Head-on (25%, 72%), the four pink-tipped stalks draw the eye, but none reads clearly as an eye. The claws turn end-on and the face disappears into two stacked purple plates. Read 2, form. Hunt list yes, unclear shape. Severity 3.
+2. Tile 6 — Anglerfish. In the face close-up (25%, 75%), the long white teeth cross the dark lip at uneven heights and merge into two bright combs. Even with the mouth open (75%, 76%), it is hard to trace the jaw. Read 5, picture integrity. Hunt list yes, form break. Severity 3.
+3. Tile 4 — Blue ribbonfish. In profile (75%, 24%), the yellow dorsal fin forms one long strip over a pencil-thin body. Head-on (25%, 67%), it turns into a tall spike over a bulky face. The two views give very different impressions of the fish’s volume. Read 2, form. Hunt list yes, blockout-like form. Severity 2.
+4. Tile 2 — Horned jellyfish. Under the bell (25%, 80%), broad violet ribbons cross thin outlined strands of nearly the same colour. Their roots and overlaps disappear, leaving a hanging knot. Read 1, light at overlaps. Hunt list yes, flat shade. Severity 2.
+5. Tile 12 — Pond lizard. In the front close-up (25%, 76%), the broad muzzle, pale jaw and belly make three shelves. A bright blue piece sits squarely between the lips and reads as a plug. Read 5, picture integrity. Hunt list yes, part reads incorrectly. Severity 2.
+6. Tile 9 — Sail-finned reef fish. Head-on (25%, 74%), the paired fins are broad, pointed leaves meeting the cheeks edge-on. Their dark outlines carry straight through the attachment, making them look pasted to the head. Read 4, weight and attachment. Hunt list yes, form break. Severity 2.
+7. Tile 7 — Dark rock crab. In the front close-up (25%, 77%), both pincers become upright knuckles. The dark cel shade swallows the clefts that make the open claw legible in the three-quarter view. Read 1, light explaining form. Hunt list yes, flat dark shade. Severity 2.
+8. Tile 16 — Ember-winged bird. Seen head-on (25%, 78%), the wings leave the round chest as two thin, nearly straight rods. The broad wing surface visible from above has almost no shoulder volume in front. Read 4, weight and attachment. Hunt list yes, blockout-like form. Severity 2.
+9. Tile 1 — Green piranha. Across the close-up mouth (25%, 74%), the large white teeth look like separate cones planted along the outside of the yellow jaw. Their bases dominate the lip line. Read 5, picture integrity. Hunt list yes, intersecting forms. Severity 2.
+10. Tile 8 — Pufferfish. On the close-up face (25%, 68%), the dark eye rings and pupils have conspicuous straight sides. The ink makes those corners sharper than the spines around the face. Read 2, close surface detail. Hunt list yes, faceted edges. Severity 1.
+
+B. Two strongest tiles
+
+- Tile 18 — Pink jellyfish. The peach crown grades into a rose-coloured lower rim, giving the bell a clear, soft volume even in the flattened pose.
+- Tile 20 — Carnivorous plant. The bend from the rooted stalk into the oversized jaw gives the bite a clear direction in silhouette.
+
+C. Two weakest tiles
+
+- Tile 3 — Resculpt the two central stalk tips as substantial, forward-facing eyes that remain legible between the outer pink lures.
+- Tile 6 — Rebuild the dentition as two tapered rows seated inside the curved lips, with enough space between teeth to see the jaw open.
+tokens used
+19,638
+A. Ten worst faults, worst first. Positions are percentages from each tile’s left and top edges.
+
+1. Tile 3 — Purple spider crab. Head-on (25%, 72%), the four pink-tipped stalks draw the eye, but none reads clearly as an eye. The claws turn end-on and the face disappears into two stacked purple plates. Read 2, form. Hunt list yes, unclear shape. Severity 3.
+2. Tile 6 — Anglerfish. In the face close-up (25%, 75%), the long white teeth cross the dark lip at uneven heights and merge into two bright combs. Even with the mouth open (75%, 76%), it is hard to trace the jaw. Read 5, picture integrity. Hunt list yes, form break. Severity 3.
+3. Tile 4 — Blue ribbonfish. In profile (75%, 24%), the yellow dorsal fin forms one long strip over a pencil-thin body. Head-on (25%, 67%), it turns into a tall spike over a bulky face. The two views give very different impressions of the fish’s volume. Read 2, form. Hunt list yes, blockout-like form. Severity 2.
+4. Tile 2 — Horned jellyfish. Under the bell (25%, 80%), broad violet ribbons cross thin outlined strands of nearly the same colour. Their roots and overlaps disappear, leaving a hanging knot. Read 1, light at overlaps. Hunt list yes, flat shade. Severity 2.
+5. Tile 12 — Pond lizard. In the front close-up (25%, 76%), the broad muzzle, pale jaw and belly make three shelves. A bright blue piece sits squarely between the lips and reads as a plug. Read 5, picture integrity. Hunt list yes, part reads incorrectly. Severity 2.
+6. Tile 9 — Sail-finned reef fish. Head-on (25%, 74%), the paired fins are broad, pointed leaves meeting the cheeks edge-on. Their dark outlines carry straight through the attachment, making them look pasted to the head. Read 4, weight and attachment. Hunt list yes, form break. Severity 2.
+7. Tile 7 — Dark rock crab. In the front close-up (25%, 77%), both pincers become upright knuckles. The dark cel shade swallows the clefts that make the open claw legible in the three-quarter view. Read 1, light explaining form. Hunt list yes, flat dark shade. Severity 2.
+8. Tile 16 — Ember-winged bird. Seen head-on (25%, 78%), the wings leave the round chest as two thin, nearly straight rods. The broad wing surface visible from above has almost no shoulder volume in front. Read 4, weight and attachment. Hunt list yes, blockout-like form. Severity 2.
+9. Tile 1 — Green piranha. Across the close-up mouth (25%, 74%), the large white teeth look like separate cones planted along the outside of the yellow jaw. Their bases dominate the lip line. Read 5, picture integrity. Hunt list yes, intersecting forms. Severity 2.
+10. Tile 8 — Pufferfish. On the close-up face (25%, 68%), the dark eye rings and pupils have conspicuous straight sides. The ink makes those corners sharper than the spines around the face. Read 2, close surface detail. Hunt list yes, faceted edges. Severity 1.
+
+B. Two strongest tiles
+
+- Tile 18 — Pink jellyfish. The peach crown grades into a rose-coloured lower rim, giving the bell a clear, soft volume even in the flattened pose.
+- Tile 20 — Carnivorous plant. The bend from the rooted stalk into the oversized jaw gives the bite a clear direction in silhouette.
+
+C. Two weakest tiles
+
+- Tile 3 — Resculpt the two central stalk tips as substantial, forward-facing eyes that remain legible between the outer pink lures.
+- Tile 6 — Rebuild the dentition as two tapered rows seated inside the curved lips, with enough space between teeth to see the jaw open.

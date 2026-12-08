@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Coordinates are percentages from each tile’s upper left.
+
+1. Tile 5, long-finned predator fish — At (76%, 21%), the tail reads as a leaf and the swept dorsal fins as a second spray of leaves. The tiny tooth line is what finally identifies the head. Read 2, silhouette. Hunt list: yes, form misread. Severity 3.
+2. Tile 8, brown raptor — At (77%, 27%), both wings end in broad, square cuts. The orange rim traces those cuts so clearly that the overhead bird reads like a body strapped to two boards. Read 4, wing weight and structure. Hunt list: yes, blockout form. Severity 3.
+3. Tile 11, blue ribbonfish — At (78%, 22%), the yellow dorsal crest is deeper than the blue body for much of its length. At (25%, 62%), it turns edge-on into a straight yellow bar between the brows. Read 2, form across views. Hunt list: yes, form misread. Severity 2.
+4. Tile 13, horned jellyfish — At (25%, 79%), the thick violet tentacles cross in flat, sharp folds. Their dark edges merge into one angular knot directly beneath the bell. Read 4, weight of the hanging limbs. Hunt list: yes, faceted form. Severity 2.
+5. Tile 7, blue crab — At (62%, 27%) and (88%, 27%), each claw is a solid blue mitt with a small notch. The pincers dominate the front silhouette, but their two gripping fingers are hard to distinguish. Read 2, form. Hunt list: yes, blockout form. Severity 2.
+6. Tile 1, squat green marsh lizard — At (27%, 75%), a bright blue polygon sits dead center between the white fangs. It reads as a loose gem caught in the mouth and takes the eye before the expression does. Read 5, part misread. Hunt list: yes, visual break. Severity 2.
+7. Tile 18, pale moth — At (25%, 76%), the white face has two round violet eyes over a row of pale tooth-like shapes. Head-on, it reads as a little skull, and the nearly edge-on wings do little to recover the moth’s identity. Read 5, face misread. Hunt list: yes, form misread. Severity 2.
+8. Tile 20, ice jellyfish — At (25%, 80%), the tentacles are thin white zigzags ending in dots. In the smaller view at (25%, 30%), the bends and tips are almost all that survive. Read 2, detail at distance. Hunt list: yes, detail too fine. Severity 2.
+9. Tile 6, yellow pufferfish — At (76%, 67%), the close eye has an angular dark outer ring, an angular pupil and a hard white highlight. Those nested corners are the sharpest shapes on an otherwise round face. Read 2, close surface detail. Hunt list: yes, visible facets. Severity 1.
+10. Tile 16, skeletal jackal — At (24%, 74%), the cream brow plates crowd the cyan eyes, and the muzzle ends in a blunt, flat-sided brown nose. The close view loses the long skull shape visible in profile. Read 2, facial form. Hunt list: yes, blockout form. Severity 1.
+
+B. Two that hold up best
+
+- Tile 19, carnivorous plant — The yellow lip gives the bite a clean, continuous outline that survives both the wide-open and snapped-shut poses.
+- Tile 12, horned aqua slime — The pale cap dips between the eyes like a brow, giving the soft body an expression that stays legible through the stretch pose.
+
+C. Two weakest, one change each
+
+- Tile 5 — Resculpt the tail as a broad fish-tail fan with a narrow attachment, so head and tail separate at silhouette distance.
+- Tile 8 — Taper each outer wing into overlapping primary-feather tips so the overhead outline carries the bird’s anatomy.
+tokens used
+27,375
+A. Ten worst faults, worst first. Coordinates are percentages from each tile’s upper left.
+
+1. Tile 5, long-finned predator fish — At (76%, 21%), the tail reads as a leaf and the swept dorsal fins as a second spray of leaves. The tiny tooth line is what finally identifies the head. Read 2, silhouette. Hunt list: yes, form misread. Severity 3.
+2. Tile 8, brown raptor — At (77%, 27%), both wings end in broad, square cuts. The orange rim traces those cuts so clearly that the overhead bird reads like a body strapped to two boards. Read 4, wing weight and structure. Hunt list: yes, blockout form. Severity 3.
+3. Tile 11, blue ribbonfish — At (78%, 22%), the yellow dorsal crest is deeper than the blue body for much of its length. At (25%, 62%), it turns edge-on into a straight yellow bar between the brows. Read 2, form across views. Hunt list: yes, form misread. Severity 2.
+4. Tile 13, horned jellyfish — At (25%, 79%), the thick violet tentacles cross in flat, sharp folds. Their dark edges merge into one angular knot directly beneath the bell. Read 4, weight of the hanging limbs. Hunt list: yes, faceted form. Severity 2.
+5. Tile 7, blue crab — At (62%, 27%) and (88%, 27%), each claw is a solid blue mitt with a small notch. The pincers dominate the front silhouette, but their two gripping fingers are hard to distinguish. Read 2, form. Hunt list: yes, blockout form. Severity 2.
+6. Tile 1, squat green marsh lizard — At (27%, 75%), a bright blue polygon sits dead center between the white fangs. It reads as a loose gem caught in the mouth and takes the eye before the expression does. Read 5, part misread. Hunt list: yes, visual break. Severity 2.
+7. Tile 18, pale moth — At (25%, 76%), the white face has two round violet eyes over a row of pale tooth-like shapes. Head-on, it reads as a little skull, and the nearly edge-on wings do little to recover the moth’s identity. Read 5, face misread. Hunt list: yes, form misread. Severity 2.
+8. Tile 20, ice jellyfish — At (25%, 80%), the tentacles are thin white zigzags ending in dots. In the smaller view at (25%, 30%), the bends and tips are almost all that survive. Read 2, detail at distance. Hunt list: yes, detail too fine. Severity 2.
+9. Tile 6, yellow pufferfish — At (76%, 67%), the close eye has an angular dark outer ring, an angular pupil and a hard white highlight. Those nested corners are the sharpest shapes on an otherwise round face. Read 2, close surface detail. Hunt list: yes, visible facets. Severity 1.
+10. Tile 16, skeletal jackal — At (24%, 74%), the cream brow plates crowd the cyan eyes, and the muzzle ends in a blunt, flat-sided brown nose. The close view loses the long skull shape visible in profile. Read 2, facial form. Hunt list: yes, blockout form. Severity 1.
+
+B. Two that hold up best
+
+- Tile 19, carnivorous plant — The yellow lip gives the bite a clean, continuous outline that survives both the wide-open and snapped-shut poses.
+- Tile 12, horned aqua slime — The pale cap dips between the eyes like a brow, giving the soft body an expression that stays legible through the stretch pose.
+
+C. Two weakest, one change each
+
+- Tile 5 — Resculpt the tail as a broad fish-tail fan with a narrow attachment, so head and tail separate at silhouette distance.
+- Tile 8 — Taper each outer wing into overlapping primary-feather tips so the overhead outline carries the bird’s anatomy.

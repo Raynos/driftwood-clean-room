@@ -1,0 +1,46 @@
+A. Ten worst faults, worst first. Positions are approximate percentages from each tile’s top-left.
+
+1. Tile 21, ice jellyfish (75%, 69%). In the lower-right pose, the dome narrows to a thin upright strip while both eyes and the mouth stay on its face. The whole head looks squeezed flat. Read 5, nothing breaks. Hunt list yes, broken form. Severity 3.
+2. Tile 6, yellow-finned eel (25%, 74%). Head-on, the blue snout hides nearly the whole body. Two white tooth clusters flank a straight red mouth, and the yellow side fins read as ears. I see a tusked mask here. Read 2, silhouette and form. Hunt list yes, unclear shape. Severity 3.
+3. Tile 13, purple spider crab (25%, 66%). Four pink-tipped stalks crowd the forehead. The inner pair and outer pair look enough alike that I lose the eyes among the dangling bulbs. Read 2, face at middle distance. Hunt list yes, unclear shape. Severity 2.
+4. Tile 4, anglerfish (25%, 77%). The white teeth form two jagged combs across the dark face. Several tall teeth cross the visible mouth line, making it hard to tell which jaw owns them. Read 2, facial form. Hunt list no. Severity 2.
+5. Tile 17, ember-winged bird (73%, 25%). Seen from above, each wing ends in a broad, blunt cut. The orange rim traces the squared tip so strongly that the wings read as two paddles. Read 2, silhouette. Hunt list yes, blockout-like form. Severity 2.
+6. Tile 3, skeletal hound (81%, 23%). In profile, the white ribs repeat as thick, nearly parallel bands around a solid plum flank. They read as hoops cinched around the torso. Read 2, anatomical form. Hunt list yes, shape reads incorrectly. Severity 2.
+7. Tile 20, carnivorous flytrap (25%, 76%). The open mouth is bounded by two thick red arcs with a thin yellow lip. The lower arc meets a straight green stalk abruptly, with little visible jaw hinge to carry the head’s weight. Read 4, weight. Hunt list no. Severity 2.
+8. Tile 16, crystal-backed crab (10%, 77%). On the close claw, the light breaks into triangular patches across the knuckle. The shell looks chipped into planes, much like the crystals on its back. Read 1, light explains form. Hunt list yes, visible facets. Severity 2.
+9. Tile 12, pufferfish (25%, 70%). Both close-view eyes have thick, angular brown rings. Their corners stay conspicuous against the round inflated cheek. Read 2, close facial detail. Hunt list yes, faceted edges. Severity 1.
+10. Tile 7, flower-backed marsh lizard (25%, 75%). A bright blue, straight-edged tab sits dead center between the lips. At this size it could be a tongue, a tooth or something caught in the mouth. Read 5, nothing breaks. Hunt list no. Severity 1.
+
+B. Two that hold up best
+
+- Tile 11, horned jellyfish. The broad horned bell tapering into twisted tentacles gives it a distinctive silhouette even in the smallest view.
+- Tile 2, orange crab. The little upturned smile stays legible between the oversized claws in both frontal views.
+
+C. Two weakest, one change each
+
+- Tile 21. Rebuild the narrow pose around a dome that retains its depth as it stretches.
+- Tile 6. Taper the head into a projecting eel muzzle so the jaw has a readable outline head-on.
+tokens used
+26,103
+A. Ten worst faults, worst first. Positions are approximate percentages from each tile’s top-left.
+
+1. Tile 21, ice jellyfish (75%, 69%). In the lower-right pose, the dome narrows to a thin upright strip while both eyes and the mouth stay on its face. The whole head looks squeezed flat. Read 5, nothing breaks. Hunt list yes, broken form. Severity 3.
+2. Tile 6, yellow-finned eel (25%, 74%). Head-on, the blue snout hides nearly the whole body. Two white tooth clusters flank a straight red mouth, and the yellow side fins read as ears. I see a tusked mask here. Read 2, silhouette and form. Hunt list yes, unclear shape. Severity 3.
+3. Tile 13, purple spider crab (25%, 66%). Four pink-tipped stalks crowd the forehead. The inner pair and outer pair look enough alike that I lose the eyes among the dangling bulbs. Read 2, face at middle distance. Hunt list yes, unclear shape. Severity 2.
+4. Tile 4, anglerfish (25%, 77%). The white teeth form two jagged combs across the dark face. Several tall teeth cross the visible mouth line, making it hard to tell which jaw owns them. Read 2, facial form. Hunt list no. Severity 2.
+5. Tile 17, ember-winged bird (73%, 25%). Seen from above, each wing ends in a broad, blunt cut. The orange rim traces the squared tip so strongly that the wings read as two paddles. Read 2, silhouette. Hunt list yes, blockout-like form. Severity 2.
+6. Tile 3, skeletal hound (81%, 23%). In profile, the white ribs repeat as thick, nearly parallel bands around a solid plum flank. They read as hoops cinched around the torso. Read 2, anatomical form. Hunt list yes, shape reads incorrectly. Severity 2.
+7. Tile 20, carnivorous flytrap (25%, 76%). The open mouth is bounded by two thick red arcs with a thin yellow lip. The lower arc meets a straight green stalk abruptly, with little visible jaw hinge to carry the head’s weight. Read 4, weight. Hunt list no. Severity 2.
+8. Tile 16, crystal-backed crab (10%, 77%). On the close claw, the light breaks into triangular patches across the knuckle. The shell looks chipped into planes, much like the crystals on its back. Read 1, light explains form. Hunt list yes, visible facets. Severity 2.
+9. Tile 12, pufferfish (25%, 70%). Both close-view eyes have thick, angular brown rings. Their corners stay conspicuous against the round inflated cheek. Read 2, close facial detail. Hunt list yes, faceted edges. Severity 1.
+10. Tile 7, flower-backed marsh lizard (25%, 75%). A bright blue, straight-edged tab sits dead center between the lips. At this size it could be a tongue, a tooth or something caught in the mouth. Read 5, nothing breaks. Hunt list no. Severity 1.
+
+B. Two that hold up best
+
+- Tile 11, horned jellyfish. The broad horned bell tapering into twisted tentacles gives it a distinctive silhouette even in the smallest view.
+- Tile 2, orange crab. The little upturned smile stays legible between the oversized claws in both frontal views.
+
+C. Two weakest, one change each
+
+- Tile 21. Rebuild the narrow pose around a dome that retains its depth as it stretches.
+- Tile 6. Taper the head into a projecting eel muzzle so the jaw has a readable outline head-on.

@@ -816,7 +816,8 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 |       |                             | `a0-3`, `b0-3`               |
 | 4c    | jelly states: the strike of | rim x1.2, glow .42 in its    |
 | soft  | an attack flares the rim    | own colour; `sp` 'blink' to  |
-|       | and lights its edge         | 5% wide at .35 s; 'fade'     |
+|       | and lights its edge         | 5% of its size at .35 s, to  |
+|       |                             | 1.6 as tall as wide; 'fade'  |
 | 4c    | glass: a vertex below 0 in  | paler by .6 where it faces   |
 | glass | `aChar.w` (`glassy()`);     | the lens (dot > .15), rim    |
 |       | `uGlassA` lets the inside   | light .32 x fresnel^3;       |
@@ -882,6 +883,25 @@ Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 | 4c    | `sp` 'duck': the stalk      | stalk y .28, head .62, leaf  |
 | plant | drawn into the bulb, leaves | tips in to .5 and up .5; in  |
 |       | closed round the head       | or out in .29 s              |
+| 4c    | critic fixes: crab `spread` | bruiser .75: the arm out by  |
+| crit  | (claws held at its sides)   | it, the forearm back by .6   |
+|       | a lure crab's eyes: white,  | stalker stalk .12, eye .85;  |
+|       | dark iris, round pupil,     | lures rise .3 + .5 |f|, end  |
+|       | under higher, smaller lures | at .85 of it, bulb .042      |
+|       | a blob's face keeps .8 of   | eyes bone scaled against     |
+|       | its shape under stretch     | the body's                   |
+|       | the eel's head tapers to a  | nose keys .5 / .5 / .62;     |
+|       | muzzle; 4 teeth a side and  | fins swept back and down     |
+|       | two front fangs             |                              |
+|       | the angler's tail stalk; 6  | end keys .2 / .26 / .24;     |
+|       | spaced teeth a side         | fan set in .3 of a segment   |
+|       | a wisp's blink shrinks it   | see the jelly states row     |
+|       | whole                       |                              |
+|       | the eel's frill is a sail:  | height .8 to .16 of tall by  |
+|       | tallest behind the head,    | root t, .008 thick; tail fan |
+|       | thin; a wave in its height  | 1.5 tall; s0-4 pitch .2 rad  |
+|       | a glass bell has a floor    | a disc .93 R at -.05 R, on   |
+|       | inside its rim              | the rim's weights            |
 
 
 Lane T (Claude Opus 5.5), 2026-12-07, painted surface tiles
