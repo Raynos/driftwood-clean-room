@@ -17,7 +17,7 @@ const P = {
   slate: c(0x6c6878), slate2: c(0x514d60), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
   cobble: c(0xc9b79a), dirt: c(0xa9825a),
   // Port Barnacle under the cel look: warm grey paving, and a cliff that is clearly another, redder stone
-  pave: c(0xd2c0a8), pave2: c(0xc4ae98), cliffWarm: c(0xd8a274), cliffWarm2: c(0xc48c62),
+  pave: c(0xd2c0a8), pave2: c(0xc4ae98), cliffWarm: c(0xdcb48e), cliffWarm2: c(0xc89c78),
   bedSand: c(0xefe6b4), bedGreen: c(0xa9c79b), bedRock: c(0x5f7d8f), bedDeep: c(0x3d5a7a),
   coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
   root: c(0x4b4465), root2: c(0x362f4f), rootMoss: c(0x3f8f86), rootTip: c(0x7ad6d0),
@@ -253,10 +253,16 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const nrmOf: (Float32Array | null)[] = LOOK_NEW ? [vnrm(T.upper, CEIL, 1), vnrm(T.root, -1e9, -1), vnrm(T.lower, -1e9, 1)] : [null, null, null];
   // rock is painted in the shader from a weight per vertex (the steepest face that touches it) and a stone colour
   const rockOf: (Uint8Array | null)[] = [null, null, null];
-  const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): number => {
+  // Port Barnacle stands on cut stone (critic r4: its headland was a straight wedge of earth with turf laid on
+  // the slope): there a bank is stone from about 40 degrees, where elsewhere it is from 50, so its slopes are
+  // faces and the turf keeps to the level tops and their lips (the bedded rock itself is lane K3's modules,
+  // render/cliffRocks.ts, laid over these faces)
+  const STEEP_PORT = 0.75;
+  const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, port = false): number => {
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
     const nx = uy * vz - uz * vy, nyv = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    return 1 - smoothstep(0.6, 0.7, Math.abs(nyv) / (Math.hypot(nx, nyv, nz) || 1));
+    const ny = Math.abs(nyv) / (Math.hypot(nx, nyv, nz) || 1);
+    return port ? 1 - smoothstep(STEEP_PORT, STEEP_PORT + 0.1, ny) : 1 - smoothstep(0.6, 0.7, ny);
   };
   if (LOOK_NEW) {
     const stone = new THREE.Color();
@@ -265,7 +271,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
       const w = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
       const H = (k: number) => Math.max(grid[k], floor);
       const face = (a: number, b: number, c2: number) => {
-        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0));
+        const st = steepOf(X(a % n), H(a), X((a / n) | 0), X(b % n), H(b), X((b / n) | 0), X(c2 % n), H(c2), X((c2 / n) | 0), kind === 0 && T.isle[a] === IS.port && Math.max(H(a), H(b), H(c2)) > 1.2);
         if (st > w[a]) w[a] = st;
         if (st > w[b]) w[b] = st;
         if (st > w[c2]) w[c2] = st;
@@ -401,7 +407,8 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
       let fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
       const fl = Math.hypot(fx, fy, fz) || 1;
       fx /= fl; fy /= fl; fz /= fl;
-      const st = kind === 1 ? 0 : 1 - smoothstep(0.6, 0.72, Math.abs(fy));
+      const port = kind === 0 && isle === IS.port;
+      const st = kind === 1 ? 0 : port ? 1 - smoothstep(STEEP_PORT, STEEP_PORT + 0.1, Math.abs(fy)) : 1 - smoothstep(0.6, 0.72, Math.abs(fy));
       for (const iv of [ia, ib, ic]) {
         const x = sn[iv * 3] + (fx - sn[iv * 3]) * st, y = sn[iv * 3 + 1] + (fy - sn[iv * 3 + 1]) * st, z = sn[iv * 3 + 2] + (fz - sn[iv * 3 + 2]) * st;
         const l = 127 / (Math.hypot(x, y, z) || 1);
@@ -409,7 +416,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else if (kind === 1) rock.push(255, 0, 255, 0); else rock.push(0, 0, 0, 0);
         cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
       }
-      if (rk && Math.abs(fy) < 0.7 && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
+      if (rk && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
         const sg = fy < 0 ? -1 : 1;
         ledges(pos, cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
       }

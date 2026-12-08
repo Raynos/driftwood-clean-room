@@ -554,6 +554,11 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | 3 values; ragged sides      | ragged by +-.25; no core     |
 | 5.9   | perch decks carry the door  | deck 1.5 r, was 1.05 r       |
 |       | steps                       |                              |
+| 5.13  | Port Barnacle stands on cut | `STEEP_PORT` .75: stone from |
+|       | stone: its banks are rock   | ny .75 to .85 (else .6 to    |
+|       | faces, turf on level tops   | .7); shelves to ny .81 there |
+| 5.2   | Port cliff stone is tan     | `cliffWarm` dcb48e, c89c78   |
+|       |                             | (was d8a274, c48c62)         |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 
