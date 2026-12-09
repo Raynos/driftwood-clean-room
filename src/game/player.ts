@@ -214,6 +214,8 @@ export class PlayerController implements PlayerApi {
 
   private coyoteT = 0;
   private jumpBufT = 0;
+  /** jump velocity was applied this tick (a jump, a double jump, a breach hop): the only jumps the watch is fed */
+  private jumpedNow = false;
   private doubleUsed = false;
   private cutEnabled = false;
   private airKind: AirKind = 'fall';
@@ -514,6 +516,7 @@ export class PlayerController implements PlayerApi {
     this.dodgeBufT -= dt;
     this.coyoteT -= dt; this.jumpBufT -= dt; this.landT += dt; this.airT += dt;
     this.unstuckT += dt; this.escapeT += dt;
+    this.jumpedNow = false;
     if (edges && I.jumpPressed) this.jumpBufT = K.jumpBuffer;
     if (edges && I.dodgePressed) this.dodgeBufT = K.dodgeBuffer;
 
@@ -542,7 +545,8 @@ export class PlayerController implements PlayerApi {
     if (du) this.lastDraft = du;
     if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
-    this.trapCheck(dt, I, draft, edges && I.jumpPressed);
+    // (fed only a jump that really started: never one pressed and refused while dodging, swinging, rooted or swimming)
+    this.trapCheck(dt, I, draft, this.jumpedNow);
     this.safety();
   }
 
@@ -788,6 +792,7 @@ export class PlayerController implements PlayerApi {
       v.x += _v.x; v.z += _v.z; vy += Math.max(0, _v.y);
     }
     v.y = vy;
+    this.jumpedNow = true;
     this.jumpBufT = 0;
     this.coyoteT = 0;
     this.cutEnabled = true;
@@ -901,6 +906,7 @@ export class PlayerController implements PlayerApi {
         // breach hop: out of the water and onto ledges / decks
         this.jumpBufT = 0;
         v.y = K.breachSpeed;
+        this.jumpedNow = true;
         this._mode = 'air';
         this.airKind = 'breach';
         this.airT = 0;

@@ -17,6 +17,7 @@ import { notWorld, SAVE_KEY, SAVE_VERSION, Systems, type SaveStorage } from '../
 import { LIFTS, Traversal, ZIPLINES } from '../src/game/traversal';
 import { NO_PROGRESS } from '../src/game/unstuck';
 import { worldStamp } from '../src/game/world-stamp';
+import { THRONE } from '../src/world/layout';
 import { EventBus } from '../src/sim/bus';
 import type { CombatApi, SimContext } from '../src/sim/api';
 import { createProgress } from '../src/sim/progress';
@@ -186,13 +187,21 @@ describe('the no-progress watch', () => {
   }
   const X = -95, Z = 112;
 
-  it('a trap no test sees: pushed one way it waits, pushed back the other way (or a jump under its lid) it is freed', () => {
+  it('a trap no test sees: pushed one way it waits, pushed back the other way (jumping under its lid or not) it is freed', () => {
     const g = ground(X, Z);
     const hs = cage(X, Z, g);
     try {
-      for (const second of [{ moveZ: -1 }, { moveZ: 1, jumpPressed: true, jumpHeld: true }] as Partial<PlayerIntent>[]) {
-        // (for the jump, a lid just over the head: in the open the jump rises, and is no proof of a trap)
-        if (second.jumpPressed) { hs.push(physics.addBox(X, g + 1.9 + 0.2, Z, 0.7, 0.2, 0.7)); physics.sync(); }
+      for (const second of [{ moveZ: -1 }, { moveZ: -1, jumpPressed: true, jumpHeld: true }] as Partial<PlayerIntent>[]) {
+        // (with a lid just over the head: a dead jump alone is no proof of a trap, the opposite dead push is)
+        if (second.jumpPressed) {
+          hs.push(physics.addBox(X, g + 1.9 + 0.2, Z, 0.7, 0.2, 0.7)); physics.sync();
+          // under the lid, pushed one way and jumping: a wall and a ceiling, never a trap
+          const q = rig();
+          q.p.teleport(X, g + 0.05, Z, 0);
+          q.run(0.5);
+          q.run(4, { moveZ: 1, jumpPressed: true, jumpHeld: true });
+          expect(q.resets).toEqual([]);
+        }
         const r = rig();
         r.p.teleport(X, g + 0.05, Z, 0);
         r.run(0.5);
@@ -414,4 +423,78 @@ describe('several builds share one origin: saves', () => {
 it('NO_PROGRESS tells a trap from a wall by a push NO_PROGRESS.spread apart (more than a corner\'s 90 degrees)', () => {
   expect(NO_PROGRESS.spread).toBeGreaterThan(Math.PI / 2 + 0.3);
   expect(NO_PROGRESS.hold).toBeLessThanOrEqual(1.5);
+});
+
+// break-it round three (lane A): rescues of heroes who were not stuck
+describe('no false rescues', () => {
+  const X = -95, Z = 112;
+  /** 6 s pushed +z at a wall, `each` run every 0.4 s (a press, its tick), the rest of the time just pushed */
+  function pushed(r: Rig, each: (r: Rig) => Partial<PlayerIntent>): void {
+    for (let t = 0; t < 6; t += 0.4) { r.run(DT, { moveZ: 1, ...each(r) }); r.run(0.4 - DT, { moveZ: 1, jumpHeld: true }); }
+  }
+  function walksAway(r: Rig): void {
+    const at = r.p.pos.clone();
+    r.run(1.2, { moveZ: -1 });
+    expect(Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z)).toBeGreaterThan(2);
+    expect(r.resets).toEqual([]);
+  }
+  function atWall(test: (r: Rig, g: number) => void, solid?: (g: number) => number | null): void {
+    const g = ground(X, Z);
+    const h = solid ? solid(g) : physics.addBox(X, g + 1.5, Z + 1, 3, 1.5, 0.3);
+    physics.sync();
+    try {
+      const r = rig();
+      r.p.teleport(X, g + 0.05, Z, 0);
+      r.run(0.5);
+      test(r, g);
+    } finally { if (h !== null) physics.remove(h); physics.sync(); }
+  }
+
+  it('dodge and jump pressed together into a wall: 0 rescues in 6 s, and the hero walks away', () => {
+    atWall((r) => { pushed(r, () => ({ dodgePressed: true, jumpPressed: true, jumpHeld: true })); expect(r.resets).toEqual([]); walksAway(r); });
+  });
+
+  it('a swing and a jump into a wall: 0 rescues in 6 s, and the hero walks away', () => {
+    atWall((r) => { pushed(r, (q) => { q.p.plant(0.35); return { jumpPressed: true, jumpHeld: true }; }); expect(r.resets).toEqual([]); walksAway(r); });
+  });
+
+  it('one jump at a leaning rock face (it overhangs the head): 0 rescues in 6 s, and the hero walks away', () => {
+    // a slab 0.6 m thick whose face leans out over the hero: its foot 0.6 m ahead, its top 0.3 m behind the feet
+    const lean = (g: number) => {
+      const pts: number[] = [];
+      for (const x of [X - 3, X + 3]) for (const [y, z] of [[g - 0.5, Z + 0.6], [g + 2.6, Z - 0.3]]) pts.push(x, y, z, x, y, z + 0.6);
+      return physics.addHull(new Float32Array(pts));
+    };
+    atWall((r) => {
+      r.run(1.5, { moveZ: 1 });
+      r.run(DT, { moveZ: 1, jumpPressed: true, jumpHeld: true });
+      r.run(6, { moveZ: 1 });
+      expect(r.resets).toEqual([]);
+      walksAway(r);
+    }, lean);
+  });
+
+  describe('the Throne arena floor is open ground (its ring walls are open sheets, not a closed mesh)', () => {
+    it('standing idle 20 s on its floor: 0 rescues', () => {
+      const r = rig();
+      r.p.teleport(5.14, -212 + 0.05, 9, 0);
+      r.run(20);
+      expect(r.resets).toEqual([]);
+      expect(physics.insideMesh(5.14, -212 + 1.05, 9)).toBeNull();
+    });
+    it('walked at its centre from eight sides: 0 rescues', () => {
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4, sx = THRONE.x + Math.sin(a) * 30, sz = THRONE.z + Math.cos(a) * 30;
+        const g = physics.groundAt(sx, sz, THRONE.floorY + 3);
+        if (g === null) continue;
+        const r = rig();
+        r.p.teleport(sx, g + 0.05, sz, a + Math.PI);
+        let closest = Infinity;
+        r.run(12, { moveX: -Math.sin(a), moveZ: -Math.cos(a) }, () => { closest = Math.min(closest, Math.hypot(r.p.pos.x - THRONE.x, r.p.pos.z - THRONE.z)); return false; });
+        expect(r.resets, `side ${k * 45} deg`).toEqual([]);
+        // (round three found 9-13 rescues a side, and none got closer than 5.1-15.5 m; some sides meet a wall)
+        expect(closest, `side ${k * 45} deg`).toBeLessThan(30);
+      }
+    });
+  });
 });

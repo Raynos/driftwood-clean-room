@@ -432,6 +432,8 @@ export class Physics implements SolidQuery {
   private dirty = true;
   private readonly platforms: Platform[] = [];
   private readonly platformByCollider = new Map<ColliderHandle, Platform>();
+  /** the static trimeshes that are closed (every edge has an even count of faces): the only ones insideMesh counts */
+  private readonly closedMeshes = new Set<ColliderHandle>();
   private readonly ray: RAPIER.Ray;
   private readonly ball = new RAPIER.Ball(0.5);
   private readonly ident = { x: 0, y: 0, z: 0, w: 1 };
@@ -541,13 +543,16 @@ export class Physics implements SolidQuery {
     }
     let idx = indices ?? null;
     if (!idx) { idx = new Uint32Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i; }
-    return this.add(RAPIER.ColliderDesc.trimesh(pos, idx));
+    const h = this.add(RAPIER.ColliderDesc.trimesh(pos, idx));
+    if (closedMesh(pos, idx)) this.closedMeshes.add(h);
+    return h;
   }
 
   remove(handle: ColliderHandle): void {
     const c = this.world.getCollider(handle);
     if (!c) return;
     this.platformByCollider.delete(handle);
+    this.closedMeshes.delete(handle);
     this.world.removeCollider(c, false);
     this.dirty = true;
   }
@@ -684,10 +689,14 @@ export class Physics implements SolidQuery {
   /**
    * The structure trimesh (x, y, z) stands inside, or null (unstuck.ts insideMesh: ray-crossing parity; Rapier's
    * overlap tests see only a trimesh's surface). The terrain's sheets are left out: the land has its own test.
+   * So are the sites' open sheets (roofs, treads, the Throne arena's ring walls): a ring of single walls round a
+   * floor is crossed once by every level ray and read as "inside" (the break-it pass's D1, 1,883 site floors).
+   * Only a closed mesh has an inside.
    */
   insideMesh(x: number, y: number, z: number): ColliderHandle | null {
     this.sync();
-    return insideMesh(RAPIER, this.world, x, y, z, groups(0xffff, G_STRUCT))?.handle ?? null;
+    if (!this.closedMeshes.size) return null;
+    return insideMesh(RAPIER, this.world, x, y, z, groups(0xffff, G_STRUCT), (c) => this.closedMeshes.has(c.handle))?.handle ?? null;
   }
 
   /** Add to `out` every solid a ball at (x, y, z) overlaps. */
@@ -707,4 +716,42 @@ export class Physics implements SolidQuery {
   }
 
   dispose(): void { this.world.free(); }
+}
+
+/**
+ * A closed trimesh: welded at 1 mm, with the twin faces of a two-sided sheet cancelled in pairs, every edge is
+ * shared by an even number of faces (two, for a simple solid). An open sheet has border edges with one face; a
+ * two-sided one (a wall drawn from both sides, the Throne's ring) would pass the edge count, and has no inside.
+ */
+export function closedMesh(pos: Float32Array, idx: Uint32Array): boolean {
+  const weld = new Map<string, number>(), id = new Int32Array(pos.length / 3);
+  for (let i = 0; i < id.length; i++) {
+    const k = `${Math.round(pos[i * 3] * 1000)},${Math.round(pos[i * 3 + 1] * 1000)},${Math.round(pos[i * 3 + 2] * 1000)}`;
+    let v = weld.get(k);
+    if (v === undefined) weld.set(k, v = weld.size);
+    id[i] = v;
+  }
+  // the faces left once twins cancel (same three corners, either way round)
+  const twins = new Map<string, number[]>();
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const a = id[idx[t]], b = id[idx[t + 1]], c = id[idx[t + 2]];
+    if (a === b || b === c || c === a) continue;
+    const k = [a, b, c].sort((p, q) => p - q).join(',');
+    const f = twins.get(k);
+    if (f) f.push(a, b, c); else twins.set(k, [a, b, c]);
+  }
+  const edges = new Map<number, number>(), n = weld.size;
+  let faces = 0;
+  for (const f of twins.values()) {
+    if ((f.length / 3) % 2 === 0) continue;
+    const [a, b, c] = f;
+    faces++;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const k = Math.min(u, v) * n + Math.max(u, v);
+      edges.set(k, (edges.get(k) ?? 0) + 1);
+    }
+  }
+  if (faces < 4) return false;
+  for (const e of edges.values()) if (e % 2) return false;
+  return true;
 }
