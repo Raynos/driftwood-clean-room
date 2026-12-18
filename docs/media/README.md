@@ -107,6 +107,13 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   fixed 60 Hz clock, every stepped frame advances the sim by exactly
   one step and clips are smooth. The HUD's toast and banner timers
   (`setTimeout`) are moved onto the same clock.
+- Clean world (`A.clean(true)`, used by the polished 30 s trailer's
+  `t30-` shots): the world-space HUD drawn into the canvas is hidden.
+  The adapter wraps `actors.update` to hide the foe health bars and the
+  NPC quest markers after each update, hides the combat marks, and
+  drops ground telegraphs (`vfx.telegraph`, which also draws cannon and
+  lightning warnings). `A.clean(false)` puts them back. Play is
+  unchanged: only what is drawn.
 
 ## How it was shot
 
@@ -191,3 +198,9 @@ what its caption says.
 Sizes: this folder is in git, so keep stills at phone resolution (JPEG
 q80), clips under about 3 MB each, trailers under 15 MB, and the whole
 folder under 120 MB.
+
+The polished 30 s trailer (`trailer/driftwood-trailer-30s.mp4`) is
+the one exception to the 15 MB line: it is encoded at about 10 Mbps
+(crf 16, 12 Mbps cap) so water, foam and particles never block, and
+comes to about 40 MB. `tools/media/floors.json` gives it its own cap
+of 45 MB (`trailers.maxMBFor`), which `check.mjs` reads.

@@ -9,7 +9,8 @@
 // (render.mjs, the edit's text supers). Writes <file>.mp4 (landscape
 // 1920x1080) and <file>-portrait.mp4 (1080x1920), <file> being the edit's
 // `file` or <name>-<edit>s: H.264 High, yuv420p, 30 fps, AAC 160k at -16 LUFS,
-// faststart, capped near 3.5 Mbps to stay under about 15 MB for 30 s. Then a
+// faststart, capped near 3.5 Mbps to stay under about 15 MB for 30 s (an edit's
+// `crf`, `maxrate` and `bufsize` override these: `trailer-30` is ~10 Mbps). Then a
 // poster JPEG per file (<file>-poster.jpg, at the edit's `poster` beat,
 // default the middle of the card) and a contact sheet (a frame every half
 // second) in <frames dir>/_edit, outside the repo.
@@ -70,9 +71,13 @@ for (const eid of EDITS) {
   for (const asp of ASPECTS) {
     const seq = [], log = [];
     const want = Math.round(e.beats * PER_BEAT);
-    let cardAt = -1;
+    let cardAt = -1, at = 0;
     for (const s of e.shots) {
-      const n = s.beats === 'rest' ? want - seq.length : Math.round(s.beats * PER_BEAT);
+      // `grid: true`: frames from the beat grid, not per shot, so every cut lands on the frame nearest its beat
+      // with no drift (per shot, 2-beat shots of 34.6 frames round to 35 and the cuts slip 0.1 s by the card)
+      const n = s.beats === 'rest' ? want - seq.length
+        : e.grid ? Math.round((at + s.beats) * PER_BEAT) - Math.round(at * PER_BEAT) : Math.round(s.beats * PER_BEAT);
+      if (s.beats !== 'rest') at += s.beats;
       let fr, name;
       if (s.card) {
         const dir = (s.card === true ? 'card' : 'card-' + s.card) + '-' + asp;
@@ -108,7 +113,7 @@ for (const eid of EDITS) {
     if (sound) inputs.push('-i', wav);
     const cmd = [...inputs, '-filter_complex', chain.join(';'), '-map', '[vout]', ...(sound ? ['-map', `${nv + 1}:a`] : []),
       '-color_range', 'tv', '-t', dur.toFixed(3),
-      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '20', '-maxrate', String(e.maxrate || '3.5M'), '-bufsize', '7M',
+      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(e.crf ?? 20), '-maxrate', String(e.maxrate || '3.5M'), '-bufsize', String(e.bufsize || '7M'),
       '-g', String(FPS), '-r', String(FPS), '-movflags', '+faststart'];
     // the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS
     if (sound) cmd.push('-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', `loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=${(dur - 0.25).toFixed(3)}:d=0.25`);

@@ -1,0 +1,23 @@
+{
+  "about": "The sound-design layer under the trailer-30 score (polish.mjs), in seconds on the trailer's clock; one beat is 0.5769 s (104 bpm). A boom on frame 0 and on each act change (8.08 s the play, 20.19 s the spectacle), a riser into the 8.08 s hit, whooshes ending on the fast cuts, hits on the big impacts (the breaking wave, the lightning, the broadside, the Maelstrom's splash, Old Hunger, the hero's wave), the sting under the card at 25.96 s.",
+  "booms": [
+    [0, 0.9],
+    [8.077, 1.0],
+    [20.192, 0.9]
+  ],
+  "risers": [
+    [8.077, 1.8],
+    [20.192, 1.2]
+  ],
+  "whooshes": [2.308, 4.038, 6.346, 9.231, 10.385, 13.269, 14.423, 16.154, 18.462, 21.346, 22.5, 23.654, 24.808],
+  "hits": [
+    [11.6, 0.7],
+    [13.33, 0.6],
+    [14.83, 0.7],
+    [15.29, 0.6],
+    [21.4, 0.7],
+    [23.85, 0.9],
+    [25.08, 0.8]
+  ],
+  "sting": 25.962
+}

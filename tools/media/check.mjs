@@ -316,7 +316,8 @@ if (probeOk) {
       if (len === undefined) fail('trailers', `${rel(f)}: ${p.secs.toFixed(2)} s, want one of ${(TR.lengths || []).join(', ')} s`);
       const size = p.w + 'x' + p.h;
       if (TR.sizes && !TR.sizes.includes(size)) fail('trailers', `${rel(f)}: ${size}, want one of ${TR.sizes.join(', ')}`);
-      if (TR.maxMB && mb > TR.maxMB) fail('trailers', `${rel(f)}: ${mb.toFixed(1)} MB, over ${TR.maxMB} MB`);
+      const maxMB = TR.maxMBFor?.[basename(f)] ?? TR.maxMB;
+      if (maxMB && mb > maxMB) fail('trailers', `${rel(f)}: ${mb.toFixed(1)} MB, over ${maxMB} MB`);
       const poster = f.replace(/\.[^.]+$/, '') + (TR.poster ?? '-poster') + '.jpg';
       if (!existsSync(poster)) fail('trailers', `${rel(f)}: no poster ${basename(poster)}`);
       else { const s = jpegSize(poster); if (s && s.join('x') !== size) fail('trailers', `${rel(poster)}: ${s.join('x')}, want the trailer's ${size}`); }

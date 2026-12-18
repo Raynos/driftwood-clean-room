@@ -151,6 +151,28 @@ window.MEDIA_ADAPTER = {
     };
     // desktop: play as if the pointer were locked (no "click to play" card)
     Object.defineProperty(g.input, 'pointerLocked', { get: () => A._view === 'd', configurable: true });
+    // a clean world (A.clean, trailer only): the game's world-space HUD is drawn but never seen.
+    // Foe health bars and NPC quest markers are set each frame in actors.update, so they are
+    // hidden right after it; the fight's con rings, head chevrons, feet wedges and wind-up rims
+    // (combat/moments.ts CombatMarks) and the ground telegraph shapes (vfx.telegraph) are off.
+    const act = g.actors, upd = act.update.bind(act);
+    act.update = (...a) => {
+      upd(...a);
+      if (!A._clean) return;
+      act.bars.mesh.visible = false;
+      for (const v of act.npcs.values()) v.marker.visible = false;
+    };
+    const vfx = g.vfx, tel = vfx.telegraph.bind(vfx);
+    vfx.telegraph = (...a) => { if (!A._clean) tel(...a); };
+  },
+
+  _clean: false,
+  /** the world without its HUD (foe bars, rings, markers, telegraphs) for the trailer; off for stills */
+  clean(on = true) {
+    this._clean = on;
+    const g = this.g, marks = g.actions && g.actions.moments && g.actions.moments.marks;
+    if (marks) marks.visible = !on;
+    if (!on && g.actors.bars) g.actors.bars.mesh.visible = true;
   },
 
   /** p portrait touch, l landscape touch, d desktop mouse: the HUD reads input.device and the window */

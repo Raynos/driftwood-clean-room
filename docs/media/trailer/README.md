@@ -12,10 +12,43 @@ are spawned, the hero cannot die, lenses are held.
 
 | File                                                       | Length |
 |------------------------------------------------------------|--------|
+| [driftwood-trailer-30s.mp4](driftwood-trailer-30s.mp4) new | 30 s   |
 | [driftwood-30s.mp4](driftwood-30s.mp4)                     | 30 s   |
 | [driftwood-30s-portrait.mp4](driftwood-30s-portrait.mp4)   | 30 s   |
 | [driftwood-15s.mp4](driftwood-15s.mp4)                     | 15 s   |
 | [driftwood-15s-portrait.mp4](driftwood-15s-portrait.mp4)   | 15 s   |
+
+## The polished 30 s cut (new, 2026-12-18)
+
+![Poster, polished 30 s](driftwood-trailer-30s-poster.jpg)
+
+The new cut, landscape only, beside the older ones until it has been
+watched and approved. It is held to a thirty-point bar (the hero faces
+the lens, no HUD in the world, a moving lens on every shot, every cut
+on the beat) and shows as much of the game as 30 s holds: the whole
+archipelago, Port Barnacle, the sea's ceiling over Lanternroot,
+Glasswater Falls; then the zipline, the tide draining the Stepping
+Sands, Skimmer, the sword's breaking wave, the trident's lightning,
+the Grinning Gull's broadside, a sunset and a lit night under sail,
+the diving bell dropping into the Dry Deep; then a storm at
+Stormwatch, the Maelstrom, the Pearl Warden, Old Hunger rising over
+the Throne of Tides and the hero's wave at it; then the card.
+
+- What: [driftwood-trailer-30s.mp4](driftwood-trailer-30s.mp4),
+  1920x1080, 30 fps, about 10 Mbps (about 40 MB), sound mastered to
+  -14 LUFS with a sound-design layer (booms, risers, whooshes, hits,
+  a sting) under the game's own score and effects.
+- How: the storyboard, the list of what the room is proud of and the
+  bar's table are in [TRAILER-30.md](TRAILER-30.md). Shots are the
+  `t30-` scenes in `tools/media/trailer/shots.js`, the edit is
+  `trailer-30` in `cuts.json`, the sound design is `design-30.json`.
+- Remake: `render.mjs trailer-30`, then `cut.mjs <frames> <out>
+  trailer-30 --aspect l`, then `polish.mjs --video <cut> --score
+  <frames>/trailer-trailer-30.wav --design
+  tools/media/trailer/design-30.json --out
+  docs/media/trailer/driftwood-trailer-30s.mp4`, then `review.mjs
+  <mp4> --out <dir> --card 25.96` (it checks the format and writes a
+  strip per shot to read).
 
 ## The 30 s cut
 
