@@ -632,9 +632,11 @@
       await M.secs(0.2);
     } }),
     S({ name: 't30-ceiling', dur: 3.5, async setup(M, A) {
-      // under the sea: the lens looks up at the ceiling of water and Driftwood Isle's roots, then tilts down to Lanternroot
+      // under the sea: the lens looks up at the ceiling of water and Driftwood Isle's roots, then tilts down to
+      // Lanternroot; from the west, so the root lift's vine runs behind the lens
       A.story('mq08_beacons'); A.clear(); A.place(-74, 110, 0, null, DEEP);
-      move(M, [-36, -146, 138], [-44, -150, 130], [-70, -84, 102], [-80, -166, 95], 3.8, 62);
+      // (the tilt down comes late and fast: half-way down, the far edge of the Deep shows sky and clouds)
+      { const f0 = H.frame; M.cam({ pos: () => lerp3([-150, -150, 150], [-140, -154, 140], glide(k01(f0, 3.8))), at: () => { const k = k01(f0, 3.8), e = k * k * k; return [-80 + 4 * e, -70 - 96 * e, 100 - 4 * e]; }, fov: 62 }); }
       await M.secs(0.1);
     } }),
     S({ name: 't30-falls', dur: 3.5, async setup(M, A) {
@@ -643,10 +645,11 @@
     } }),
     // ------------------------------------------------------------- act 2: the play
     S({ name: 't30-sunset', hour: 18.6, dur: 3, async setup(M, A) {
-      // the Sandpiper sailing into the sunset, the lens off her beam looking ahead into the gold
+      // the Sandpiper sailing into the sunset, the lens off her other beam so she runs left to right, as in the
+      // broadside before her
       A.story('mq05_lamp'); A.give(['bigSail']);
       await sail(M, A, -110, 150, -180, 150, { settle: 1.4 });
-      heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, az: [-1.2, -0.95], d: 10, h: 1.8, ahead: 4, lookUp: 2.4, secs: 3.6, fov: 52, k: 0.35 });
+      heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, az: [1.2, 0.95], d: 10, h: 1.8, ahead: 4, lookUp: 2.4, secs: 3.6, fov: 52, k: 0.35 });
       await M.secs(0.2);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-zipline', dur: 3, async setup(M, A) {
@@ -658,10 +661,11 @@
       await M.secs(0.1);
     } }),
     S({ name: 't30-tide', dur: 3, async setup(M, A) {
-      // the planet pulls the sea off the Stepping Sands, high water to bare sand
+      // the planet pulls the sea off the Stepping Sands, high water to bare sand: from over the open sea to the
+      // south-west, high, so the Twin Palms cable and the palms stay behind the lens
       A.story('mq04_wreck'); A.clear(); A.place(-112, 88, 0);
       A.tide(0.05); await M.frames(30);
-      move(M, [-98, 24, 102], [-104, 19, 95], [-158, 2, 58], [-160, 0, 56], 3.2, 52);
+      move(M, [-160, 28, 114], [-156, 23, 106], [-136, 0, 66], [-138, -1, 64], 3.2, 50);
       await M.secs(0.1);
     }, async action(M, A) { await M.secs(0.3); for (let i = 0; i < 150; i++) { A.tide(Math.min(0.5, A._tide + 0.45 / 75)); await M.frames(1); } } }),
     S({ name: 't30-skimmer', dur: 2.4, async setup(M, A) {
@@ -674,34 +678,43 @@
       await M.secs(0.3);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-sword', dur: 3, async setup(M, A, T2, c) {
+      // two shore foes, both coming at the hero, on the far side of the lens: the hero on the left third, face to
+      // the lens three-quarter, and the lens side-on enough that the breaking wave runs across the frame through
+      // them, not out past the lens's corner
       A.story('mq06_skimmer'); A.tide(0.5); A.level(10);
-      const f = await fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 2.8, 0.5], ['bilgeDeckhand', 3.2, -1.5], ['lostSailor', 3.6, 1.6]]);
-      tough(f.foes);
-      heroCam(M, A, { yaw: f.yaw, az: [1.15, 0.85], d: [5.6, 4.8], h: [1.3, 1.6], ahead: 1.6, lookUp: 1, secs: 3.4, fov: 50 });
+      const f = await fight(M, A, -124, 78, -134, 70, [['barnacleBruiser', 3.4, 0.5], ['bilgeDeckhand', 4.2, 1.3]]);
+      tough(f.foes, 30); face(A, f.yaw);
+      heroCam(M, A, { yaw: f.yaw, az: [1.2, 1.05], d: [6, 5.4], h: [1.2, 1.4], ahead: 1.8, lookUp: 0.9, secs: 3.4, fov: 52 });
       await M.secs(0.3); await hits(M, A, 2, 14);
-    }, async action(M, A) { await M.secs(0.2); await A.tap('skill', M); await M.secs(1.2); await hits(M, A, 3, 14); } }),
+    }, async action(M, A) { await M.secs(0.2); await A.tap('skill', M); await M.secs(1.0); await hits(M, A, 4, 14); } }),
     S({ name: 't30-trident', dur: 3, async setup(M, A) {
       // in the open sand of the Coral Gardens; under water the hero turns to each foe as they strike, and from this
       // side (az -0.9, checked against 0.9 and both rear quarters) the lens has the face, the foes and the lightning
       A.story('mq11_ember'); A.give(['trident', 'breather']);
       const hx = 119, hz = 79, az = -0.9, yaw = ang(hx, hz, 130, 68) + az;
       const f = await fight(M, A, hx, hz, hx + Math.sin(yaw) * 5, hz + Math.cos(yaw) * 5, [['reefEel', 2.8, 0, { y: -10 }], ['tigerfin', 3.8, 1.6, { y: -9.6 }], ['lanternJelly', 3.4, -1.8, { y: -9.4 }]], { y: -10 });
-      tough(f.foes); face(A, f.yaw);
+      tough(f.foes, 30); face(A, f.yaw);
       heroCam(M, A, { yaw: f.yaw, az: [az + 0.15, az - 0.1], d: [5, 4.4], h: 0.9, ahead: 1.5, lookUp: 0.7, secs: 3.4, fov: 52 });
       await M.secs(0.3); await hits(M, A, 5, 14);
     }, async action(M, A) { await M.secs(0.2); await A.tap('skill', M); await M.secs(1.2); await hits(M, A, 3, 14); } }),
-    S({ name: 't30-night', hour: 22.4, dur: 3, async setup(M, A) {
-      A.story('mq09_gull'); A.give(['bigSail', 'boatLantern']);
-      await sail(M, A, -82, -70, -150, -150, { settle: 0.8 });
-      heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, az: [1.25, 1.0], d: 9, h: [1.6, 2.4], ahead: 1, lookUp: 1.8, secs: 3.4, fov: 50, k: 0.35 });
+    S({ name: 't30-night', hour: 22, dur: 3, async setup(M, A) {
+      // the ringed planet at night, high over Lighthouse Rock and its lamp, from the water off Gullwing Shoals: a
+      // low lens craning up and drifting east, the swell under it (a swimmer here is under the opaque night
+      // water and does not read, so the planet is the subject)
+      A.story('mq05_lamp'); A.clear(); A.place(-150, -55, 0, A.sea(-150, -55) - 0.9);
+      move(M, [-152, 3.2, -44], [-146, 5.5, -48], [-128, 22, -112], [-124, 27, -114], 3.4, 62);
       await M.secs(0.2);
-    }, async after(M, A) { A.stick(null); } }),
+    } }),
     S({ name: 't30-bell', dur: 4, async setup(M, A) {
-      // the Sandpiper sealed in her diving bell drops through the sea and out of its ceiling into the Dry Deep
+      // the Sandpiper sealed in her diving bell drops through the sea and out of its ceiling into the Dry Deep, west
+      // of Lanternroot: the lens north of her, looking a little east of south, has Lanternroot's glow on the right
+      // third and keeps the root lift's long diagonal (x -58 to -10, z 90 to 72) out past the right edge
       A.story('mq10_maelstrom'); A.give(['divingBell']);
-      await sail(M, A, -30, 40, -30, 0, { settle: 0.6 }); A.stick(null);
+      await sail(M, A, -140, 0, -140, 30, { settle: 0.6 }); A.stick(null);
       A.g.traversal.dive(); await M.secs(2.2);
-      heroCam(M, A, { of: () => boat(A).pos, follow: true, az: [1.3, 1.0], d: 11, h: [-1, 2], ahead: 0, lookUp: [0, -3], secs: 4.4, fov: 60, k: 0.4 });
+      const b = boat(A).pos, f0 = H.frame, dx = Math.sin(0.17), dz = Math.cos(0.17);
+      M.cam({ pos: () => { const e = glide(k01(f0, 4.4)); return [b.x - dx * 12, b.y + 1 + 2 * e, b.z - dz * 12]; },
+        at: () => { const e = glide(k01(f0, 4.4)); return [b.x + dx * 6, b.y - 1 - 3 * e, b.z + dz * 6]; }, fov: 60 });
       await M.secs(0.1);
     } }),
     S({ name: 't30-broadside', dur: 3.5, async setup(M, A, T2, c) {
@@ -727,7 +740,8 @@
       const dx = spire[0] - cam[0], dz = spire[1] - cam[2], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, px = uz, pz = -ux;
       const mid = [cam[0] + ux * 30, cam[2] + uz * 30];
       every(() => { A.g.setPieces.strikeT = 99; });
-      await sail(M, A, mid[0] - px * 12, mid[1] - pz * 12, mid[0] + px * 20, mid[1] + pz * 20, { storm: spire, peak: 0.95, settle: 3 });
+      // (she runs left to right across the lens, the way the Sandpiper runs in every boat shot before this)
+      await sail(M, A, mid[0] + px * 14, mid[1] + pz * 14, mid[0] - px * 20, mid[1] - pz * 20, { storm: spire, peak: 0.95, settle: 3 });
       const b = boat(A).pos, f0 = H.frame;
       M.cam({ pos: () => { const e = glide(k01(f0, 3.4)); return [cam[0] + px * 4 * e, cam[1], cam[2] + pz * 4 * e]; }, at: () => [b.x * 0.55 + spire[0] * 0.45, 12, b.z * 0.55 + spire[1] * 0.45], fov: 60 });
       await M.secs(0.2);
@@ -740,31 +754,37 @@
       await M.secs(0.2);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-warden', dur: 3, async setup(M, A) {
+      // the Pearl Warden whole, side-on to the hero, the lens pulled back and low so the palace's columns and
+      // glow are behind them, not a bare wall
       A.story('mq12_palace', 1); A.give(['breather', 'trident']); A.level(18);
       const fy = A.ground(165, 165, -100) + 6;
-      const f = await fight(M, A, 165, 155, 165, 165, [['pearlWarden', 5, 0, { y: fy }]], { y: fy });
+      const f = await fight(M, A, 165, 155, 165, 165, [['pearlWarden', 6, 0, { y: fy }]], { y: fy });
+      tough(f.foes, 4);
       await M.secs(1.2); face(A, f.yaw);
-      heroCam(M, A, { yaw: f.yaw, az: [1.0, 1.2], d: 7, h: 1.4, ahead: 2.5, lookUp: 1.5, secs: 3.4, fov: 55 });
+      heroCam(M, A, { yaw: f.yaw, az: [1.25, 1.1], d: [10, 9], h: 2.6, ahead: 3.2, lookUp: 0.6, secs: 3.4, fov: 58 });
       await M.secs(0.2);
     }, async action(M, A) { await hits(M, A, 8, 14, 4); } }),
-    S({ name: 't30-hunger', dur: 3.5, async setup(M, A) {
-      // Old Hunger rises over the Throne as the sea pours down round the arena (the boss is the subject; the hero,
-      // who starts the fight, stands behind the lens). Old Hunger comes up from the wall at z -50 to the beach at
-      // z -24 (bosses.ts WALL, BEACH); the curtain of falling sea sweeps out from the middle over 4 s, so the lens,
-      // 22 m out, starts once it has passed
-      A.story('mq13_crown', 3); A.level(20); A.clear(); A.god(true);
-      const gy = A.place(27, 9, ang(27, 9, 0, -24), null, DEEP);
-      move(M, [21, gy + 1.2, 5], [17, gy + 0.9, 2], [-3, gy + 7, -18], [-3, gy + 9.5, -20], 5.5, 62);
-      A.g.combat.startFinale();
-      await M.secs(2.3);
-    } }),
-    S({ name: 't30-hero', dur: 3, async setup(M, A) {
-      // the heroic shot: the hero, low and three-quarter, throws the sword's breaking wave at Old Hunger
-      A.story('mq13_crown', 3); A.level(20); A.clear(); A.god(true);
-      A.place(0, 22, Math.PI, null, DEEP);
-      A.g.combat.startFinale(); await M.secs(3);
-      heroCam(M, A, { yaw: Math.PI, az: [0.95, 0.7], d: [4.6, 3.8], h: [0.5, 0.7], ahead: 1, lookUp: [1.4, 1.6], secs: 3.4, fov: 55 });
+    S({ name: 't30-finale', dur: 3.5, async setup(M, A) {
+      // the hero and Old Hunger together at the Throne of Tides. In the fight's first two phases he is in the
+      // wall of falling sea or swimming laps round the arena, too high or too close for any lens; in the third
+      // he lies beached on the north side, his head low (bosses.ts BEACH (0, floor, -24), the head 3.5 m ahead
+      // of it), so the fight is put straight into its third phase (the script's own enter()). He is some 25 m
+      // long: the hero stands 23 m off his head, east of the throne, facing him, and the lens is 16 m off the
+      // hero's left side and a touch ahead, looking between them (the throne's seat at (0, -3.6) is behind the
+      // lens's left shoulder): Old Hunger whole on the left, the hero on the right, face on, and the sword's
+      // breaking wave running across the floor into him (the cut takes it mid-swing)
+      A.story('mq13_crown', 3); A.level(20); A.clear(); A.god(true); A.give(['driftSword']);
+      const hx = 22, hz = -14, head = [0, -20.5], yaw = ang(hx, hz, head[0], head[1]);
+      const gy = A.place(hx, hz, yaw, null, DEEP);
+      A.g.combat.startFinale(); await M.secs(1);
+      const boss = A.g.combat.enemies.find((e) => e.defId === 'oldHunger');
+      if (boss && boss.script) { boss.hp = Math.round(boss.maxHp * 0.48); boss.script.enter(boss, 2); }
+      await M.secs(4.2); face(A, yaw);
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      let cx = fz + 0.35 * fx, cz = -fx + 0.35 * fz; const l = Math.hypot(cx, cz); cx /= l; cz /= l;
+      const mid = [hx * 0.5 + head[0] * 0.5, gy + 5, hz * 0.5 + head[1] * 0.5];
+      move(M, [hx + cx * 17, gy + 4.5, hz + cz * 17], [hx + cx * 15.5, gy + 4, hz + cz * 15.5], mid, [mid[0], mid[1] + 0.5, mid[2]], 3.8, 62);
       await M.secs(0.2);
-    }, async action(M, A) { await hits(M, A, 9, 10, 3); } }),
+    }, async action(M, A) { await hits(M, A, 1, 12); await A.tap('skill', M); await M.secs(1.1); await hits(M, A, 4, 12); } }),
   );
 })();

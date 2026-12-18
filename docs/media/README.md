@@ -114,6 +114,14 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   drops ground telegraphs (`vfx.telegraph`, which also draws cannon and
   lightning warnings). `A.clean(false)` puts them back. Play is
   unchanged: only what is drawn.
+- Zipline grip (in clean mode): the game hangs the hero's feet 1.9 m
+  under a zipline cable, which leaves the raised hands a head short of
+  it, with the sword in hand through the hair. The adapter wraps the
+  hero view's `update` and, while riding, lifts the drawn body until
+  the hands meet the cable and hides the sword. The sim is untouched.
+- The polished trailer's card (`trailer.cards.logo30`): the game's
+  logo over Halo Atoll and Emberpeak at golden hour, the tag line and
+  the three verbs on dark plates so they read over sand and leaves.
 
 ## How it was shot
 

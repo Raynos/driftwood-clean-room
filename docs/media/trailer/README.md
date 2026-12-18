@@ -29,10 +29,11 @@ on the beat) and shows as much of the game as 30 s holds: the whole
 archipelago, Port Barnacle, the sea's ceiling over Lanternroot,
 Glasswater Falls; then the zipline, the tide draining the Stepping
 Sands, Skimmer, the sword's breaking wave, the trident's lightning,
-the Grinning Gull's broadside, a sunset and a lit night under sail,
-the diving bell dropping into the Dry Deep; then a storm at
-Stormwatch, the Maelstrom, the Pearl Warden, Old Hunger rising over
-the Throne of Tides and the hero's wave at it; then the card.
+the Grinning Gull's broadside, a sunset under sail, the ringed planet
+over Lighthouse Rock at night, the diving bell dropping into the Dry
+Deep; then a storm at Stormwatch, the Maelstrom, the Pearl Warden,
+and the hero's breaking wave into Old Hunger beached at the Throne of
+Tides; then the card over Halo Atoll and Emberpeak.
 
 - What: [driftwood-trailer-30s.mp4](driftwood-trailer-30s.mp4),
   1920x1080, 30 fps, about 10 Mbps (about 40 MB), sound mastered to
