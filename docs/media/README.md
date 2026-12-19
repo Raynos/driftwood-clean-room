@@ -44,11 +44,12 @@ caption says so and starts "Weak:".
 | [combat/](combat/README.md)     | Weapons, enemies, elites, bosses      |
 | [features/](features/README.md) | One showcase per system               |
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
-| [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
+| [trailer/](trailer/README.md)   | The 30 s trailer, with sound          |
 
 In all: 155 stills (zone 56, golden 20, HUD 25, combat 32, features
 22), each shot in portrait, landscape and desktop (465 takes), 19
-clips with their posters and 4 trailers, about 120 MB.
+clips with their posters, and one trailer in three files (the master, a
+web copy and a silent loop); about 154 MB.
 
 ## What is not here yet
 
@@ -78,7 +79,7 @@ clips with their posters and 4 trailers, about 120 MB.
 - The play-test bots (`tools/bots`, `tools/playbot.js`) run on
   wall-clock timers and would race in stepped clips, so nothing here
   uses them.
-- Sound in the clips: clips are silent by spec. The trailers carry the
+- Sound in the clips: clips are silent by spec. The trailer carries the
   game's own score and effects, rendered offline.
 
 ## Below the floor
@@ -107,9 +108,8 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   fixed 60 Hz clock, every stepped frame advances the sim by exactly
   one step and clips are smooth. The HUD's toast and banner timers
   (`setTimeout`) are moved onto the same clock.
-- Clean world (`A.clean(true)`, used by the polished 30 s trailer's
-  `t30-` shots): the world-space HUD drawn into the canvas is hidden.
-  The adapter wraps `actors.update` to hide the foe health bars and the
+- Clean world (`A.clean(true)`, used by the trailer's `t30-` shots): the
+  world-space HUD drawn into the canvas is hidden. The adapter wraps `actors.update` to hide the foe health bars and the
   NPC quest markers after each update, hides the combat marks, and
   drops ground telegraphs (`vfx.telegraph`, which also draws cannon and
   lightning warnings). `A.clean(false)` puts them back. Play is
@@ -126,15 +126,15 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   drawn body.
 - `A.pose(from, to, face)` draws one of the hero's moves with another's
   pose (the vent's riding pose hides his face behind his arms).
-- The polished trailer's card (`trailer.cards.logo30`): the game's
-  logo over Halo Atoll and Emberpeak at golden hour, the tag line and
+- The trailer's card (`trailer.cards.logo30`): the game's logo over
+  Halo Atoll and Emberpeak at golden hour, the tag line and
   the three verbs on dark plates so they read over sand and leaves.
 
 ## How it was shot
 
-The whole library (stills, clips and trailers) was shot from the
-production build of commit `1151cc4`, the V2 remaster, served locally,
-on 2026-12-08.
+The stills and clips were all shot from the production build of commit
+`1151cc4`, the V2 remaster, served locally, on 2026-12-08. The trailer
+was shot the same way from commit `3e8cef4` on 2026-12-18.
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
@@ -151,10 +151,10 @@ on 2026-12-08.
   audio). CSS animations are paused with the game between frames,
   the game's fixed-step sim takes one step per frame, and the HUD's
   timers run on the same clock.
-- **Trailers** are recorded the same way at 1920x1080 and 1080x1920
-  with the HUD off, cut on a 104 bpm grid (the score's daytime theme),
-  and scored offline from the game's own audio code
-  (`tools/media/trailer/audio.ts`).
+- **The trailer** is recorded the same way at 1920x1080 with the HUD
+  off, cut on a 120 bpm grid, scored offline from the game's own audio
+  code (`tools/media/trailer/audio.ts`), and mastered over a layer of
+  booms, risers and hits (`tools/media/trailer/design-30.json`).
 - Every shot starts from a fresh save with `?media&nt` (the title card
   with `?media` alone), full graphics detail, a seeded RNG, natural
   spawns and natural storm fronts off, and the tide held high unless
@@ -211,11 +211,7 @@ frame, a clipped hero, debug overlays, or a frame that does not show
 what its caption says.
 
 Sizes: this folder is in git, so keep stills at phone resolution (JPEG
-q80), clips under about 3 MB each, trailers under 15 MB, and the whole
-folder under 120 MB.
-
-The polished 30 s trailer (`trailer/driftwood-trailer-30s.mp4`) is
-the one exception to the 15 MB line: it is encoded at about 10 Mbps
-(crf 17, 10 Mbps cap) so water, foam and particles never block, and
-comes to about 40 MB. `tools/media/floors.json` gives it its own cap
-of 45 MB (`trailers.maxMBFor`), which `check.mjs` reads.
+q80), clips under about 3 MB each, and the whole folder under 160 MB.
+The trailer runs at about 10 Mbps so water, foam and particles never
+block. `tools/media/floors.json` (`trailers.files`) caps the master at
+45 MB, the web copy at 24 MB and the loop at 8 MB.

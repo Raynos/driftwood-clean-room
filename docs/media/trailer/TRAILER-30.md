@@ -1,4 +1,4 @@
-# The polished 30 s trailer
+# How the 30 s trailer was made
 
 `driftwood-trailer-30s.mp4`: 1920x1080, 30 fps, about 10 Mbps, -14
 LUFS. Made 2026-12-18 against the shared trailer bar (B1-B30, the
@@ -113,7 +113,7 @@ by eye from its frames, by the lane that made it, not a blind reviewer.
 
 | Item | Pass | Note                                                     |
 |------|------|----------------------------------------------------------|
-| B1   | yes  | 1920x1080, 30 fps, yuv420p, H.264 High, 30.00 s          |
+| B1   | yes  | 1920x1080, 30 fps, yuv420p, H.264 High, 29.97 s          |
 | B2   | yes  | 10.3 Mbps, 39.4 MB                                       |
 | B3   | yes  | -14 LUFS, true peak -2.2 dBTP, no silence                |
 | B4   | yes  | frame 0 is the whole archipelago in daylight             |
