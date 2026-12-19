@@ -45,3 +45,25 @@ cleanly on a tall screen.
   layer of booms, risers and hits. Staging is the same as the stills:
   the story is stepped to the right quest, foes are spawned, the hero
   cannot die, lenses are held.
+
+## Remaking it
+
+One command, with `serve.mjs` running on a build ("Re-shooting it" in
+`../README.md`):
+
+```sh
+node tools/media/shoot.mjs trailer
+```
+
+It records the shots and the card, renders the score, cuts, masters and
+reviews, and replaces the four files here only when the review passes.
+After a change to the edit or the sound alone, `trailer/make.mjs --from
+<frames>` does the same from frames already recorded, in about a minute
+or two.
+
+In this master the card comes up one frame early, on frame 779, so its
+loop was cut by hand to end one frame sooner, at 25.97 s: `make.mjs
+--copies` would catch a frame of the card. Its blurred last frame was
+left off, so it is 899 frames long. Both came from a frame the old cut
+lost at the card; `cut.mjs` keeps it now, and a remade trailer is 900
+frames with the card on frame 780.

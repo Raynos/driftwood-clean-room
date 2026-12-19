@@ -3,7 +3,8 @@
 //
 // A job is { name, asp }: shot `name` of trailer/shots.js recorded in
 // landscape (`l`, 1920x1080 canvas) or portrait (`p`, 1080x1920), or the
-// title card (`card`). Each gets a fresh page (fresh save, fixed clock). A
+// title card (`card`, or `card-<variant>`, one of the adapter's
+// trailer.cards). Each gets a fresh page (fresh save, fixed clock). A
 // shot's frames go through serve.mjs to <frames>/<name>-<asp> as numbered
 // JPEGs; the card's PNG screenshots are written here, to the same folder,
 // so `frames` must be serve.mjs's --out (frameDir asks the server for it).
@@ -28,10 +29,8 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
   if (!existsSync(join(here, 'shots.js'))) return null;
   const SHOTS = src(join(here, 'shots.js'));
   const names = [...SHOTS.matchAll(/\bname:\s*'([\w-]+)'/g)].map((m) => m[1]);
-  // the stills' staging helpers (MS) and shots (MEDIA_SHOTS), so a trailer shot can stage as a still does
-  const STILLS = existsSync(join(kit, 'shots.js')) ? wrap(src(join(kit, 'shots.js')), 'window.MS = MS; window.MEDIA_SHOTS = MEDIA_SHOTS;') : '';
   const BASE = [wrap(src(join(kit, 'runner.js'))), src(join(kit, 'adapter.js')),
-    ...(adapter.inject || []).map((x) => wrap(src(join(root, x.file)), x.after || '')), src(join(here, 'capture.js')), STILLS].join('\n');
+    ...(adapter.inject || []).map((x) => wrap(src(join(root, x.file)), x.after || '')), src(join(here, 'capture.js'))].join('\n');
   const CARD = src(join(here, 'card.js'));
   const size = (asp) => (asp === 'p' ? [540, 960] : [960, 540]);
   const open = async (P, item, asp) => {
@@ -43,14 +42,14 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
 
   /** record one job; resolves to its log line, throws when it fails */
   async function work(P, { name, asp }) {
-    // `card`, or `card-<variant>`: one of the adapter's trailer.cards
-    const cv = /^card(?:-([\w]+))?$/.exec(name);
+    const cv = /^card-?(\w*)$/.exec(name);
     if (cv) {
       const out = join(frames, name + '-' + asp);
+      rmSync(out, { recursive: true, force: true });
       mkdirSync(out, { recursive: true });
       await open(P, { card: true, trailer: true }, asp);
       await P.eval(BASE + '\n' + CARD + '\n1');
-      const s = await P.eval(`CARD.setup(${JSON.stringify(cv[1] || '')}).then(() => CARD.status)`, 300000);
+      const s = await P.eval(`CARD.setup(${JSON.stringify(cv[1])}).then(() => CARD.status)`, 300000);
       if (s !== 'ready') throw new Error(name + '-' + asp + ': ' + s + ' ' + (await P.eval('CARD.error').catch(() => '')));
       for (let i = 0; i < cardFrames; i++) {
         await P.eval(`CARD.step(${i})`, 30000);
@@ -62,24 +61,6 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
     }
     await open(P, { trailer: true, name }, asp);
     await P.eval(BASE + '\n' + SHOTS + `\nTRAILER.start(${JSON.stringify(name)}); 1`);
-    // a `screen` shot keeps the HUD: a screenshot per frame, the page stepped between them (capture.js)
-    if (await P.eval(`!!(TRAILER.shots.find((x) => x.name === ${JSON.stringify(name)}) || {}).screen`)) {
-      const out = join(frames, name + '-' + asp);
-      rmSync(out, { recursive: true, force: true });
-      mkdirSync(out, { recursive: true });
-      for (let i = 0; i < 6000; i++) {
-        const ph = await P.eval("TRAILER.status === 'running' ? TRAILER.phase : TRAILER.status");
-        if (ph === 'rec') break;
-        if (ph !== 'setup') throw new Error(`${name}-${asp}: ${ph} ` + (await P.eval('TRAILER.error').catch(() => '')));
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      const n = await P.eval('TRAILER.scrN');
-      for (let i = 0; i < n; i++) {
-        const r = await P.send('Page.captureScreenshot', { format: 'jpeg', quality: 94, captureBeyondViewport: false, optimizeForSpeed: true });
-        writeFileSync(join(out, String(i).padStart(5, '0') + '.jpg'), Buffer.from(r.data, 'base64'));
-        await P.eval('TRAILER.scrStep()', 30000);
-      }
-    }
     const s = await P.eval('TRAILER.done', 600000);
     const info = await P.eval("TRAILER.error + ' ' + TRAILER.notes.join(' ; ')").catch(() => '');
     if (s !== 'done') throw new Error(`${name}-${asp}: ${s} ${info}`);
