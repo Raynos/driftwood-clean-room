@@ -3,8 +3,8 @@
 `driftwood-trailer-30s.mp4`: 1920x1080, 30 fps, about 10 Mbps, -14
 LUFS. Made 2026-12-18 against the shared trailer bar (B1-B30, the
 thirty points every room's polished trailer is held to). This is the
-third pass: blind reviews scored the first two 6/10 (see "What the
-third pass fixed"). The edit is `trailer-30` in
+fourth pass: blind reviews scored the first two 6/10 and the third
+7.5/10 (see "What the fourth pass fixed"). The edit is `trailer-30` in
 `tools/media/trailer/cuts.json`, its shots are the `t30-*` scenes in
 `tools/media/trailer/shots.js`, the card is the adapter's `logo30`,
 and the sound-design layer is `tools/media/trailer/design-30.json`
@@ -52,7 +52,7 @@ count.
 - [ ] Whales and dolphins: never long enough to read
 
 Not on the list but in the cut: the warm-air vent that lifts the hero
-off Driftwood Isle (vent).
+up Emberpeak's flank (vent).
 
 ## The storyboard (B21)
 
@@ -72,12 +72,13 @@ played at that tempo too (below). Times are seconds.
 
 ### 7-18.5 s, the play
 
-5. 7.0, 3 beats, **vent**. The hero rises on a warm-air vent over Halo
-   Atoll. Boom, explore_day state.
+5. 7.0, 3 beats, **vent**. The hero, arms out and face to the lens,
+   climbs from the foot of the frame to its top on a warm-air vent,
+   Halo Atoll below. Boom, explore_day state.
 6. 8.5, 4 beats, **zipline**. Off the lookout, past the lens and away
    towards Emberpeak, the planet overhead.
-7. 10.5, 4 beats, **tide**. The sea drains and the causeway to the
-   Marigold comes up.
+7. 10.5, 4 beats, **tide**. The sea drains at once and the causeway
+   to the Marigold comes up, the planet behind. Slow push.
 8. 12.5, 2 beats, **skimmer**. The hero on Skimmer over the reef.
 9. 13.5, 3 beats, **sword**. One on one with a barnacle bruiser; the
    heavy blow at 14.5 turns him on his back. Combat state.
@@ -88,16 +89,17 @@ played at that tempo too (below). Times are seconds.
 
 ### 18.5-26 s, the spectacle
 
-12. 18.5, 3 beats, **maelstrom**. The Sandpiper on the rim. Boom,
-    finale state.
-13. 20.0, 3 beats, **bell**. The bell drops out of the sea's ceiling
-    over Lanternroot.
+12. 18.5, 3 beats, **maelstrom**. The Sandpiper on the rim, a small
+    orbit. Boom, finale state.
+13. 20.0, 3 beats, **bell**. The bell sinks through the Dry Deep
+    past Lanternroot.
 14. 21.5, 3 beats, **warden**. Two thrusts, a sweep, then lightning
     into the Pearl Warden.
 15. 23.0, 4 beats, **finale**. The hero charges into Old Hunger's
     opening jaws, the lens running with him. Boom, roar.
 16. 25.0, 2 beats, **hunger**. All of Old Hunger's head and the hero
-    before it: the wave flies, the hit at 25.5, his jaw drops.
+    before it: the wave flies, the hit at 25.5 snaps his jaw shut
+    and throws his head up and back.
 
 ### 26-30 s, the card
 
@@ -127,7 +129,8 @@ by eye from its frames, by the lane that made it, not a blind reviewer.
 |      |      | little short of the Warden, the spark bridges it         |
 | B12  | yes  | no foe bars, markers, rings or telegraphs                |
 | B13  | yes  | stray cables folded away; only the ridden line is drawn  |
-| B14  | yes  | no seam seen; the bell starts below the sea's ceiling    |
+| B14  | part | a faint line on the sea in the card's first two frames;  |
+|      |      | the bell starts below the sea's ceiling                  |
 | B15  | yes  | every underwater shot has a subject                      |
 | B16  | yes  | two sailing shots and the bell, all different            |
 | B17  | yes  | every lens moves on an eased glide                       |
@@ -145,6 +148,27 @@ by eye from its frames, by the lane that made it, not a blind reviewer.
 | B28  | yes  | Maelstrom, bell, Warden, the charge, the blow            |
 | B29  | yes  | no hole at a change of state, card included              |
 | B30  | yes  | booms, risers, whooshes, hits, sting                     |
+
+## What the fourth pass fixed
+
+Only the shots the third review named were shot again.
+
+- Vent: the riding pose holds both arms up before the face. The
+  adapter's `pose('updraft', 'fall', 'smile')` draws the falling pose
+  for it, the lens climbs slower than he does, and only the far side of
+  each column of air is drawn, so nothing washes over his face.
+- Hunger: the shot starts later in the swing, the burst is bigger, and
+  flash, ring and recoil fall together on 25.5. The game places the
+  boss afresh each step and opens his bite in one frame, so the recoil
+  and the jaw are put on his bones.
+- Trident and Skimmer: lenses turned to the reef, off the pale void
+  where the sea floor ends.
+- Bell: starts after the sky's clouds and the tree's far model swap.
+- Tide: the drain starts with the shot; a push, no cropped bell frame.
+- Maelstrom: a small orbit. Warden: wider, the tail in the frame.
+- Zone: tilted up, Emberpeak's peak whole; new poster from it.
+- Card: the logo lands in half the time and covers a line the game
+  draws on the sea there; it shows for the card's first two frames.
 
 ## What the third pass fixed
 

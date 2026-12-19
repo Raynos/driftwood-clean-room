@@ -169,6 +169,7 @@ window.MEDIA_ADAPTER = {
     // hands close on the cable and the sword is put away for the ride (drawn only; the sim is untouched)
     const hero = g.hero, hup = hero.update.bind(hero), hand = new (g.gfx.camera.position.constructor)();
     hero.update = (dt, now, s) => {
+      if (A._clean && A._pose && s.move === A._pose[0]) s = { ...s, move: A._pose[1] };
       const r = hup(dt, now, s), m = hero.melee && hero.melee.mesh;
       // (a rider of hot air turns slowly on the spot, and so his back on the lens: held to his heading)
       if (A._clean && s.move === 'updraft') { hero.body.rig.bones.body.rotation.y = 0; hero.root.updateMatrixWorld(true); }
@@ -213,6 +214,12 @@ window.MEDIA_ADAPTER = {
     });
   },
 
+  _pose: null,
+  /**
+   * Draw the hero's move `from` with the pose of move `to` (clean mode, drawn only), wearing `face` (a humanoid
+   * expression). A rider of hot air holds both arms up before his face, as if from a glider that is not there.
+   */
+  pose(from, to, face = null) { this._pose = [from, to]; this.g.hero.body.setExpression(face); },
   _sheathed: false,
   /** no blade in the hero's hand (clean mode): a walk through a village, a seat at a fire */
   sheathe() { this._sheathed = true; },
@@ -487,7 +494,7 @@ window.MEDIA_ADAPTER = {
         html: '<div class="tc-logo"><div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div>'
           + '<div class="tag">The sea is held up. Go and see what is under it.</div></div><div class="tc-end2">Wash up · Set sail · Go deeper</div></div>',
         css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.38),rgba(10,16,48,0) 70%)}'
-          + ' .tcard .tc-logo{animation:tc-in .9s cubic-bezier(.2,1.2,.3,1) both}'
+          + ' .tcard .tc-logo{animation:tc-in .45s cubic-bezier(.2,1.2,.3,1) both}'
           + ' .tcard .dw-logo{margin-top:0}'
           + ' .tcard .dw-logo .tag{display:inline-block;margin-top:1.2vh;padding:.45em 1.1em;border-radius:999px;background:rgba(8,14,40,.62);'
           + 'color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);box-shadow:0 4px 18px rgba(8,14,40,.35);animation:tc-fade .8s .45s both}'
@@ -497,7 +504,7 @@ window.MEDIA_ADAPTER = {
           A.clear();
           A.place(70, 105, Math.PI);
           const t0 = window.__media.frame;
-          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [4 + t * 1.2, 40 + t * 0.15, 132 - t * 0.9]; }, at: [96, 4, 96], fov: 50 });
+          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [4 + t * 1.8, 40 + t * 0.2, 132 - t * 1.4]; }, at: [99.5, 4, 104.5], fov: 50 });
           await M.secs(0.5);
         },
       },

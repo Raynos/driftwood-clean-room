@@ -1289,7 +1289,7 @@
         },
         {
           "shot": "t30-bell",
-          "in": 61,
+          "in": 108,
           "beats": 3
         },
         {
@@ -1304,7 +1304,7 @@
         },
         {
           "shot": "t30-hunger",
-          "in": 12,
+          "in": 0,
           "beats": 2
         },
         {
@@ -1512,12 +1512,12 @@
         {
           "at": 40,
           "sfx": "tide_rush",
-          "gain": 0.9
+          "gain": 0.7
         },
         {
           "at": 40,
           "sfx": "splash_big",
-          "gain": 0.9
+          "gain": 0.5
         },
         {
           "at": 40.6,
@@ -1575,13 +1575,13 @@
           "gain": 0.6
         },
         {
-          "at": 50,
+          "at": 50.7,
           "sfx": "wave_cast",
           "gain": 1
         },
         {
-          "at": 50.3,
-          "sfx": "tide_rush",
+          "at": 50.2,
+          "sfx": "swing_heavy",
           "gain": 0.7
         },
         {

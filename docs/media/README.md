@@ -124,6 +124,8 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   zipline shot keeps them), and `A.sheathe()` draws the hero with no
   blade in hand. In clean mode a warm-air vent no longer spins the
   drawn body.
+- `A.pose(from, to, face)` draws one of the hero's moves with another's
+  pose (the vent's riding pose hides his face behind his arms).
 - The polished trailer's card (`trailer.cards.logo30`): the game's
   logo over Halo Atoll and Emberpeak at golden hour, the tag line and
   the three verbs on dark plates so they read over sand and leaves.

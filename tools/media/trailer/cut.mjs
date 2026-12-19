@@ -55,7 +55,9 @@ function framesOf(dir, start, n) {
 /** a card's frames as JPEG (the concat demuxer takes one image format; the card is PNG screenshots) */
 function cardFrames(dir, n) {
   const src = join(FR, dir), dst = join(FR, dir + '-jpg');
-  if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length) {
+  // made again when the card was shot again: an old JPEG set would silently stand in for the new take
+  const stale = () => statSync(join(src, '00000.png')).mtimeMs > statSync(join(dst, '00000.jpg')).mtimeMs;
+  if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length || stale()) {
     mkdirSync(dst, { recursive: true });
     ff('-i', join(src, '%05d.png'), '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dst, '%05d.jpg'));
   }
@@ -97,7 +99,9 @@ for (const eid of EDITS) {
     }
     if (seq.length !== want) throw new Error(`${eid} ${asp}: ${seq.length} frames, want ${want}`);
     const lst = join(work, `${eid}-${asp}.txt`);
-    writeFileSync(lst, seq.map(entry).join('') + `file '${seq[seq.length - 1]}'\n`);
+    // the last frame is listed again: the rounded durations end a hair early, which cost the cut its last frame
+    const end = seq[seq.length - 1];
+    writeFileSync(lst, [...seq, end, end].map(entry).join(''));
     const size = asp === 'l' ? '1920:1080' : '1080:1920';
     const base = (e.file || `${cuts.name || 'trailer'}-${eid}s`) + (asp === 'l' ? '' : '-portrait');
     const out = join(OUT, base + '.mp4'), wav = join(FR, `trailer-${eid}.wav`), dur = seq.length / FPS;
@@ -117,7 +121,7 @@ for (const eid of EDITS) {
     chain.push(`[v${nv}]format=yuv420p[vout]`);
     if (sound) inputs.push('-i', wav);
     const cmd = [...inputs, '-filter_complex', chain.join(';'), '-map', '[vout]', ...(sound ? ['-map', `${nv + 1}:a`] : []),
-      '-color_range', 'tv', '-t', dur.toFixed(3),
+      '-color_range', 'tv', '-frames:v', String(seq.length), '-t', dur.toFixed(3),
       '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(e.crf ?? 20), '-maxrate', String(e.maxrate || '3.5M'), '-bufsize', String(e.bufsize || '7M'),
       '-g', String(FPS), '-r', String(FPS), '-movflags', '+faststart'];
     // the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS

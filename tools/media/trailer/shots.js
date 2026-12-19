@@ -675,6 +675,24 @@
     A.place(hx, hz, yaw, null, DEEP); face(A, yaw); untouched(A); soft(A, 0.85);
     return { yaw, boss };
   };
+  /**
+   * Old Hunger takes the wave on the jaw as it reaches him, and reels. The game books the hit only when the wave has
+   * gone on to the hit circle inside his mouth, a quarter second after it is gone from sight: here the burst, the
+   * flush and the recoil come at the touch, and the late flush is dropped. His near lure swings over his face with
+   * the next bite, so his lures are drawn small.
+   */
+  const BLOW = 17, this_ = { q: null };
+  const reel = (M, A, q) => {
+    const g = A.g, v = g.actors.enemies.get(q.boss.id), P = g.player.pos, dx = Math.sin(q.yaw), dz = Math.cos(q.yaw);
+    const rig = v.creature.rig, V = P.constructor, at = new V(P.x + dx * 3.4, P.y + 1.7, P.z + dz * 3.4), dir = new V(dx, 0.5, dz);
+    const flush = rig.flash; rig.flash = () => {};
+    g.vfx.hit(at, dir, 0xbfefff, true);
+    g.vfx.p(4, at.x, at.y, at.z, 0, 0, 0, 0.3, 0xffffff, 6, 1.5); g.vfx.p(2, at.x, at.y, at.z, 0, 0, 0, 0.45, 0xbfefff, 0.6, 5);
+    g.vfx.burst(at, { type: 1, n: 26, color: 0xbfefff, color2: 0xffffff, speed: [4, 13], dir, spread: 1.5, up: 4, life: [0.35, 0.8], size: [0.16, 0.36], sizeEnd: 0, gravity: 12 });
+    g.vfx.splash(at.x, at.y - 1.2, at.z, 1.6); q.gape = 0.04;
+    const f0 = H.frame;
+    every(() => { const t = (H.frame - f0) / 60, k = Math.min(1, t / 0.12) * Math.exp(-Math.max(0, t - 0.2) * 1.2); q.back = k; if (t < 0.1) flush.call(rig, 1); });
+  };
   /** every t30 shot: the world's HUD off first, and no cable across the frame but the one being ridden */
   const S = (o) => ({ ...o, async setup(M, A, T2, c) { A.clean(true); if (!o.cables) A.noCables(); await o.setup(M, A, T2, c); A.hideClutter(); } });
 
@@ -700,11 +718,16 @@
     }, async after(M, A) { A.stick(null); } }),
     // ------------------------------------------------------------- act 2: the play
     S({ name: 't30-vent', dur: 2.4, async setup(M, A) {
-      // thrown up Emberpeak by a vent of hot air: the lens climbs beside the hero, Halo Atoll and Mossback below
-      A.story('mq11_ember'); A.clear(); A.sheathe();
+      // thrown up Emberpeak by a vent of hot air, arms out: he climbs through the frame from its foot to its top, the
+      // lens rising slower than he does off his front quarter, Halo Atoll and Mossback below
+      A.story('mq11_ember'); A.clear(); A.sheathe(); A.pose('updraft', 'fall', 'smile');
       A.place(156.5, 21, -1.57, null, 30); face(A, Math.atan2(2.5, -5.5) + 0.5); await M.secs(1.5);
+      // only the far side of each column of air is drawn: the near one is a brown wash over his face
+      const fx = Object.values(A.g).find((v) => v && v.manta && v.dome && v.group);
+      for (const m of fx.group.children) if (m.renderOrder === 12 && m.material.uniforms?.uCols) m.material.side = 1;
       const P = A.g.player, f0 = H.frame; let y = P.pos.y;
-      M.cam({ pos: () => { y += (P.pos.y - y) * 0.3; const k = 0.85 - 0.1 * k01(f0, 2.6); return [156.5 + 2.5 * k, y + 1.4, 21 - 5.5 * k]; }, at: () => [156.5 - 0.9, y + 0.9, 21 - 0.4], fov: 60 });
+      const up = () => 1.5 - 2.3 * Math.min(1.2, (H.frame - f0 - 6) / 90);
+      M.cam({ pos: () => { y += (P.pos.y - y) * 0.3; return [156.5 + 1.9, y + 1.2 + up(), 21 - 4.3]; }, at: () => [156.5 - 0.9, y + 0.8 + up(), 21 - 0.4], fov: 60 });
       await M.frames(6);
     } }),
     S({ name: 't30-zipline', cables: true, dur: 4, async setup(M, A) {
@@ -722,8 +745,8 @@
       // the planet pulls the sea off the Stepping Sands: from deep water to a bare road to the wreck of the
       // Marigold, Stiltwick behind her, the planet coming up
       A.story('mq04_wreck'); A.clear(); A.place(-60, 100, 0);
-      A.tide(0.05); await M.frames(30);
-      move(M, [-112, 13, 88], [-118, 10, 84], [-158, 0, 57], [-160, 0, 56], 3.2, 52);
+      A.tide(0.14); await M.frames(30);
+      move(M, [-115, 13, 86], [-127, 10.5, 78], [-158, 1.5, 57], [-162, 1.5, 54.5], 2.6, 52);
       await M.secs(0.1);
     }, async action(M, A) { for (let i = 0; i < 150; i++) { A.tide(Math.min(0.5, A._tide + 0.45 / 100)); await M.frames(1); } } }),
     S({ name: 't30-skimmer', dur: 2, async setup(M, A) {
@@ -732,7 +755,7 @@
       const yaw = ang(118, 84, 170, 40);
       A.place(118, 84, yaw, -11); await M.frames(10); A.g.traversal.callManta(); await M.frames(20);
       run(A, yaw); await M.secs(0.5);
-      heroCam(M, A, { yaw, follow: true, followYaw: true, ky: 0.05, az: [0.75, 0.55], d: [9.6, 9], h: 2.3, lookUp: 0.3, secs: 2.6, fov: 55, k: 0.3 });
+      heroCam(M, A, { yaw, follow: true, followYaw: true, ky: 0.05, az: [0.27, 0.215], d: [8.8, 8], h: 2.4, lookUp: 0.3, secs: 2.6, fov: 55, k: 0.3 });
       await M.secs(0.3);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-sword', dur: 2.4, async setup(M, A) {
@@ -769,7 +792,7 @@
       const f = await fight(M, A, hx, hz, hx + Math.sin(yaw) * 5, hz + Math.cos(yaw) * 5, [['reefEel', 2.5, 0, { y: -9.2 }], ['lanternJelly', 4.6, -1.8, { y: -8.7 }]], { y: -10 });
       tough(f.foes, 30); face(A, f.yaw); untouched(A); pin(A, f.foes); late(A); soft(A, 0.7);
       hold(A);
-      heroCam(M, A, { yaw: f.yaw, az: [-1.05, -0.9], d: [6, 5.2], h: 0.9, ahead: 2.2, lookUp: 0.8, secs: 3, fov: 54 });
+      heroCam(M, A, { yaw: f.yaw, az: [-0.64, -0.52], d: [7.2, 6.5], h: 0.9, ahead: 2.8, lookUp: 0.8, secs: 3, fov: 54 });
       await M.secs(0.3); await hits(M, A, 5, 14);
     }, async action(M, A) { await M.secs(0.2); await A.tap('skill', M); await M.secs(0.9); await hits(M, A, 3, 14); } }),
     // ------------------------------------------------------------- act 3: the spectacle
@@ -782,15 +805,20 @@
       await M.secs(0.3);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-hunger', dur: 2.4, async setup(M, A) {
-      // the blow: the breaking wave thrown point-blank into his jaw, the lens close off the hero's front quarter
+      // the blow: the breaking wave thrown point-blank into his jaw, all of his head in the frame
       // (a plain swing never reaches him: his hit circle sits well inside his mouth)
-      const q = await hunger(M, A, 16.4, 0.9); hold(A); late(A, 0);
+      const q = await hunger(M, A, 16.4, 0.9); hold(A); late(A, 0); this_.q = q;
+      // his mouth stays a little open until the blow knocks it shut and him back: the game's own bite opens and
+      // closes in one frame, and his body is placed afresh each step, so both are put on his bones
+      const c = A.g.actors.enemies.get(q.boss.id).creature, { jaw, body } = c.rig.bones, root = A.g.actors.enemies.get(q.boss.id).root, upd = c.update.bind(c); let j = 0.26;
+      c.rig.bones.lure.scale.setScalar(0.45); q.gape = 0.26; q.back = 0;
+      c.update = (dt, st) => { upd(dt, st); j += (q.gape - j) * 0.3; jaw.rotation.x = j; body.position.z -= 3 * q.back / root.scale.z; body.rotation.x -= 0.1 * q.back; };
       heroCam(M, A, { yaw: q.yaw, az: [-1.25, -1.12], d: [13, 11], h: 1.6, ahead: 6.5, lookUp: [3.6, 3.4], secs: 2.6, fov: 62 });
       await M.secs(0.3); await hits(M, A, 1, 10);
-    }, async action(M, A) { await M.frames(10); await A.tap('skill', M); await M.secs(1.6); } }),
+    }, async action(M, A) { await M.frames(10); await A.tap('skill', M); await M.frames(BLOW); reel(M, A, this_.q); await M.secs(1.2); } }),
     S({ name: 't30-zone', hour: 10, dur: 4, async setup(M, A) {
       A.story('mq05_lamp'); A.clear(); A.place(-70, 108, 0);
-      move(M, [-266, 182, 318], [-192, 124, 232], [0, -10, 0], [-22, -16, 22], 4.4, 55);
+      move(M, [-266, 182, 318], [-192, 124, 232], [0, 34, 0], [-22, 42, 22], 4.4, 64);
       await M.secs(0.2);
     } }),
     S({ name: 't30-port', hour: 10.5, dur: 3.5, async setup(M, A) {
@@ -799,7 +827,7 @@
       await M.secs(0.2);
     } }),
     // ------------------------------------------------------------- act 2: the play
-    S({ name: 't30-bell', dur: 4, async setup(M, A) {
+    S({ name: 't30-bell', dur: 5.6, async setup(M, A) {
       // the Sandpiper sealed in her diving bell drops through the sea and out of its ceiling into the Dry Deep, west
       // of Lanternroot: the lens north of her, looking a little east of south, has Lanternroot's glow on the right
       // third and keeps the root lift's long diagonal (x -58 to -10, z 90 to 72) out past the right edge
@@ -816,7 +844,7 @@
       // the Sandpiper on the rim of the Maelstrom, the funnel open beside her and the Gull and the port far off; she
       // is still above the sea's level here (lower down, the water's tint turns her the colour of the wall)
       A.story('mq10_maelstrom'); await sail(M, A, 186, -165, 186, -125, { settle: 0.4 }); await M.secs(0.4);
-      heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, ky: 0.05, az: [-1.2, -1.0], d: 15, h: [10, 9], ahead: 3, side: 8, lookUp: -2, secs: 3.4, fov: 60, k: 0.3 });
+      heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, ky: 0.05, az: [-1.4, -0.8], d: [16, 14], h: [10.5, 8.5], ahead: 3, side: 8, lookUp: -2, secs: 3.4, fov: 60, k: 0.3 });
       await M.secs(0.2);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 't30-warden', dur: 3, async setup(M, A) {
@@ -827,7 +855,7 @@
       const f = await fight(M, A, 165, 155, 165, 165, [['pearlWarden', 4.3, 0, { y: fy }]], { y: fy });
       tough(f.foes, 30); untouched(A); hold(A); pin(A, f.foes, 0.4); late(A); soft(A, 0.45);
       await M.secs(1.2); face(A, f.yaw);
-      heroCam(M, A, { yaw: f.yaw, az: [1.25, 1.1], d: [9.4, 8.6], h: 2.5, ahead: 3, lookUp: 0.5, secs: 3.4, fov: 58 });
+      heroCam(M, A, { yaw: f.yaw, az: [1.25, 1.1], d: [9.4, 8.6], h: 2.5, ahead: 3, lookUp: [-0.2, -0.4], secs: 3.4, fov: 61 });
       await M.secs(0.2);
     }, async action(M, A) { await hits(M, A, 8, 14, 4); } }),
   );
