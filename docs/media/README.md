@@ -119,6 +119,11 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   it, with the sword in hand through the hair. The adapter wraps the
   hero view's `update` and, while riding, lifts the drawn body until
   the hands meet the cable and hides the sword. The sim is untouched.
+- Two more switches for the `t30-` shots, both drawing only:
+  `A.noCables()` folds the zipline cables and root-lift lines away (the
+  zipline shot keeps them), and `A.sheathe()` draws the hero with no
+  blade in hand. In clean mode a warm-air vent no longer spins the
+  drawn body.
 - The polished trailer's card (`trailer.cards.logo30`): the game's
   logo over Halo Atoll and Emberpeak at golden hour, the tag line and
   the three verbs on dark plates so they read over sand and leaves.
@@ -209,6 +214,6 @@ folder under 120 MB.
 
 The polished 30 s trailer (`trailer/driftwood-trailer-30s.mp4`) is
 the one exception to the 15 MB line: it is encoded at about 10 Mbps
-(crf 16, 12 Mbps cap) so water, foam and particles never block, and
+(crf 17, 10 Mbps cap) so water, foam and particles never block, and
 comes to about 40 MB. `tools/media/floors.json` gives it its own cap
 of 45 MB (`trailers.maxMBFor`), which `check.mjs` reads.

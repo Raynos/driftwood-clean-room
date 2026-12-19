@@ -26,14 +26,13 @@ The new cut, landscape only, beside the older ones until it has been
 watched and approved. It is held to a thirty-point bar (the hero faces
 the lens, no HUD in the world, a moving lens on every shot, every cut
 on the beat) and shows as much of the game as 30 s holds: the whole
-archipelago, Port Barnacle, the sea's ceiling over Lanternroot,
-Glasswater Falls; then the zipline, the tide draining the Stepping
-Sands, Skimmer, the sword's breaking wave, the trident's lightning,
-the Grinning Gull's broadside, a sunset under sail, the ringed planet
-over Lighthouse Rock at night, the diving bell dropping into the Dry
-Deep; then a storm at Stormwatch, the Maelstrom, the Pearl Warden,
-and the hero's breaking wave into Old Hunger beached at the Throne of
-Tides; then the card over Halo Atoll and Emberpeak.
+archipelago, Port Barnacle, the camp by firelight and Lanternroot
+under the sea; then the warm-air vent, the zipline, the tide draining
+off the Marigold's causeway, Skimmer, a barnacle bruiser turned on his
+back, the Grinning Gull's broadside and the trident's lightning; then
+the Maelstrom, the diving bell dropping into the Dry Deep, the Pearl
+Warden, and the hero charging Old Hunger at the Throne of Tides; then
+the card over Halo Atoll and Emberpeak.
 
 - What: [driftwood-trailer-30s.mp4](driftwood-trailer-30s.mp4),
   1920x1080, 30 fps, about 10 Mbps (about 40 MB), sound mastered to
@@ -46,10 +45,11 @@ Tides; then the card over Halo Atoll and Emberpeak.
 - Remake: `render.mjs trailer-30`, then `cut.mjs <frames> <out>
   trailer-30 --aspect l`, then `polish.mjs --video <cut> --score
   <frames>/trailer-trailer-30.wav --design
-  tools/media/trailer/design-30.json --out
-  docs/media/trailer/driftwood-trailer-30s.mp4`, then `review.mjs
-  <mp4> --out <dir> --card 25.96` (it checks the format and writes a
-  strip per shot to read).
+  tools/media/trailer/design-30.json --out <polished>`, then
+  `levels.mjs <polished> --design tools/media/trailer/design-30.json
+  --out docs/media/trailer/driftwood-trailer-30s.mp4` (it rides the
+  loudness act by act), then `review.mjs <mp4> --out <dir> --card 26`
+  (it checks the format and writes a strip per shot to read).
 
 ## The 30 s cut
 

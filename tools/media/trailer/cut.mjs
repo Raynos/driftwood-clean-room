@@ -36,7 +36,11 @@ if (argv.length < 2) { console.error('usage: cut.mjs <frames dir> <out dir> [30 
 const FR = resolve(argv[0]), OUT = resolve(argv[1]);
 const cuts = JSON.parse(readFileSync(join(HERE, 'cuts.json'), 'utf8'));
 const EDITS = argv.slice(2).length ? argv.slice(2) : Object.keys(cuts.edits);
-const FPS = cuts.fps, PER_BEAT = (FPS * 60) / cuts.bpm;
+const FPS = cuts.fps;
+let PER_BEAT = (FPS * 60) / cuts.bpm; // per edit: an edit may carry its own `bpm`
+// One frame in a concat list. The framerate option matters: without it the demuxer stamps each JPEG at
+// 25 fps, and the 30 fps encode then drops one frame in six and shows its neighbour twice.
+const entry = (p) => `file '${p}'\noption framerate ${FPS}\nduration ${(1 / FPS).toFixed(6)}\n`;
 const ff = (...a) => execFileSync(FFMPEG, ['-loglevel', 'error', '-y', ...a], { stdio: 'inherit' });
 const work = join(FR, '_edit');
 mkdirSync(OUT, { recursive: true }); mkdirSync(work, { recursive: true });
@@ -69,6 +73,7 @@ for (const eid of EDITS) {
   const e = cuts.edits[eid];
   if (!e) throw new Error('no edit ' + eid + ' in cuts.json');
   for (const asp of ASPECTS) {
+    PER_BEAT = (FPS * 60) / (e.bpm || cuts.bpm);
     const seq = [], log = [];
     const want = Math.round(e.beats * PER_BEAT);
     let cardAt = -1, at = 0;
@@ -92,13 +97,13 @@ for (const eid of EDITS) {
     }
     if (seq.length !== want) throw new Error(`${eid} ${asp}: ${seq.length} frames, want ${want}`);
     const lst = join(work, `${eid}-${asp}.txt`);
-    writeFileSync(lst, seq.map((p) => `file '${p}'\nduration ${(1 / FPS).toFixed(6)}\n`).join('') + `file '${seq[seq.length - 1]}'\n`);
+    writeFileSync(lst, seq.map(entry).join('') + `file '${seq[seq.length - 1]}'\n`);
     const size = asp === 'l' ? '1920:1080' : '1080:1920';
     const base = (e.file || `${cuts.name || 'trailer'}-${eid}s`) + (asp === 'l' ? '' : '-portrait');
     const out = join(OUT, base + '.mp4'), wav = join(FR, `trailer-${eid}.wav`), dur = seq.length / FPS;
     const sound = existsSync(wav);
     // the supers: one looped PNG each, faded in and out, laid over between its beats
-    const beat = 60 / cuts.bpm, inputs = ['-f', 'concat', '-safe', '0', '-i', lst];
+    const beat = 60 / (e.bpm || cuts.bpm), inputs = ['-f', 'concat', '-safe', '0', '-i', lst];
     const chain = [`[0:v]scale=${size}:flags=lanczos:in_range=pc:out_range=tv,fps=${FPS}` + (e.fadeIn ? `,fade=t=in:st=0:d=${(e.fadeIn * beat).toFixed(3)}` : '') + '[v0]'];
     (e.supers || []).forEach((sp, k) => {
       const png = join(FR, `super-${eid}-${k}-${asp}.png`);

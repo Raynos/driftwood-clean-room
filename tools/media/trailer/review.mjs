@@ -25,12 +25,19 @@ const opt = (n, d) => {
   return v;
 };
 const OUT = resolve(opt('out', 'tmp/trailer-review'));
-const CARD = opt('card') !== undefined ? Number(opt('card', 0)) : null;
+// read --card once: opt() removes the flag, so a second call would return the default (0) and
+// mark every shot as the card, switching off the long-shot and freeze checks
+const CARD_ARG = opt('card');
+const CARD = CARD_ARG !== undefined ? Number(CARD_ARG) : null;
 const WANT = Number(opt('len', 30));
 const MIN_MBPS = Number(opt('min-mbps', 7));
+// --cuts 2,4,6.0,...: the edit's own cut times (cut.mjs prints them). Scene detection misses cuts
+// between shots of one palette (an arena, a yard) and so merges them into one long shot; given the
+// list, the shots are its cuts plus any detected cut more than 0.1 s from one (a flash, a glitch).
+const KNOWN = (opt('cuts') || '').split(',').filter(Boolean).map(Number).filter((t) => t > 0.05);
 const FILE = args[0];
 if (!FILE) {
-  console.error('usage: review.mjs <trailer.mp4> --out <dir> [--card <s>] [--len 30] [--min-mbps 7]');
+  console.error('usage: review.mjs <trailer.mp4> --out <dir> [--card <s>] [--cuts <t,t,...>] [--len 30] [--min-mbps 7]');
   process.exit(1);
 }
 rmSync(OUT, { recursive: true, force: true });
@@ -71,17 +78,24 @@ for (const line of stats.split('\n')) {
     cur = byT.get(t);
     continue;
   }
-  m = line.match(/signalstats\.(YAVG|YLOW|YHIGH)=([\d.]+)/);
+  m = line.match(/signalstats\.(YAVG|YLOW|YHIGH|YDIF)=([\d.]+)/);
   if (m && cur) cur[m[1]] = Number(m[2]);
 }
 // YLOW/YHIGH are the 10th and 90th percentiles: a frame's spread without its outliers
-const frames = [...byT.values()].sort((x, y) => x.t - y.t).map((x) => ({ t: x.t, YAVG: x.YAVG, YMIN: x.YLOW, YMAX: x.YHIGH }));
+const frames = [...byT.values()].sort((x, y) => x.t - y.t).map((x) => ({ t: x.t, YAVG: x.YAVG, YMIN: x.YLOW, YMAX: x.YHIGH, YDIF: x.YDIF }));
 const f0 = frames[0] || {};
 r.firstFrame = { yavg: f0.YAVG, range: f0.YMAX - f0.YMIN };
 if (!(f0.YAVG > 45 && f0.YMAX - f0.YMIN > 50)) fails.push(`frame 0 is dark or flat (YAVG ${f0.YAVG}, range ${f0.YMAX - f0.YMIN}): it is the cover`);
 const flat = frames.filter((x) => x.YMAX - x.YMIN < 18 || x.YAVG < 22 || x.YAVG > 225);
 r.flatFrames = flat.map((x) => +x.t.toFixed(2));
 if (flat.length) fails.push(`${flat.length} black, white or flat frames, first at ${flat[0].t.toFixed(2)} s`);
+
+// A repeated frame barely differs from the one before it, while both its neighbours move. A few are
+// chance; one in six is an encode that dropped frames (cut.mjs, the concat list's framerate).
+const moving = frames.filter((x) => CARD === null || x.t < CARD);
+const repeats = moving.filter((x, i) => i > 1 && i < moving.length - 1 && x.YDIF < 0.35 * Math.min(moving[i - 1].YDIF, moving[i + 1].YDIF));
+r.repeatedFrames = repeats.length;
+if (repeats.length > 0.05 * moving.length) fails.push(`${repeats.length} of ${moving.length} frames repeat the one before (the picture hitches)`);
 
 const fz = log(['-i', FILE, '-an', '-vf', 'freezedetect=n=0.002:d=0.5', '-f', 'null', '-']);
 const starts = [...fz.matchAll(/freeze_start: ([\d.]+)/g)].map((m) => Number(m[1]));
@@ -91,7 +105,10 @@ for (const [s, e] of r.freezes) if (CARD === null || s < CARD - 0.05) fails.push
 
 const sc = log(['-i', FILE, '-an', '-vf', "select='gt(scene,0.28)',showinfo", '-f', 'null', '-']);
 const cuts = [...sc.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1])).filter((t) => t > 0.05);
-const edges = [0, ...cuts, dur];
+// the card's start is a known cut too, even when its backdrop looks like the shot before it
+const known = [...KNOWN, ...(CARD !== null && CARD < dur && KNOWN.every((k) => Math.abs(k - CARD) > 0.1) ? [CARD] : [])];
+const extra = cuts.filter((t) => known.every((k) => Math.abs(k - t) > 0.1));
+const edges = [0, ...[...known, ...extra].sort((x, y) => x - y), dur];
 r.shots = edges.slice(0, -1).map((s, i) => ({ at: +s.toFixed(2), secs: +(edges[i + 1] - s).toFixed(2) }));
 for (const s of r.shots) {
   const isCard = CARD !== null && s.at >= CARD - 0.1;
@@ -106,7 +123,7 @@ if (a) {
   const TP = Number([...eb.matchAll(/Peak:\s+(-?[\d.]+) dBFS/g)].pop()?.[1]);
   r.sound = { lufs: I, truePeak: TP };
   if (!(I > -15.5 && I < -12.5)) fails.push(`loudness ${I} LUFS, want -14 +/- 1.5`);
-  if (!(TP <= -0.5)) fails.push(`true peak ${TP} dBTP, want <= -0.5`);
+  if (!(TP <= -1)) fails.push(`true peak ${TP} dBTP, want <= -1`);
   const sil = log(['-i', FILE, '-vn', '-af', 'silencedetect=n=-45dB:d=0.4', '-f', 'null', '-']);
   r.silences = [...sil.matchAll(/silence_start: ([\d.]+)/g)].map((m) => +Number(m[1]).toFixed(2)).filter((t) => t < dur - 0.6);
   for (const t of r.silences) fails.push(`sound drops out at ${t} s`);

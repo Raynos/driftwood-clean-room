@@ -170,9 +170,11 @@ window.MEDIA_ADAPTER = {
     const hero = g.hero, hup = hero.update.bind(hero), hand = new (g.gfx.camera.position.constructor)();
     hero.update = (dt, now, s) => {
       const r = hup(dt, now, s), m = hero.melee && hero.melee.mesh;
+      // (a rider of hot air turns slowly on the spot, and so his back on the lens: held to his heading)
+      if (A._clean && s.move === 'updraft') { hero.body.rig.bones.body.rotation.y = 0; hero.root.updateMatrixWorld(true); }
       if (!A._clean) { if (m) m.visible = true; return r; }
       const zip = s.move === 'zip';
-      if (m) m.visible = !zip;
+      if (m) m.visible = !zip && !A._sheathed;
       if (zip) {
         const cable = s.y + 1.9 + 0.12, left = hero.body.rig.bones.handL;
         hero.handR(hand); let y = hand.y;
@@ -182,6 +184,38 @@ window.MEDIA_ADAPTER = {
       return r;
     };
   },
+
+  /**
+   * The ziplines' cables and the root lifts' lines out of the picture (trailer only): they cross most wide
+   * framings as hard black diagonals. Their vertices in the traversal meshes are folded onto one point far
+   * below the world; the posts, masts and landings stay.
+   */
+  noCables() {
+    const g = this.g, fx = g.traversalFx || Object.values(g).find((v) => v && v.manta && v.dome && v.group);
+    if (!fx || fx.__noCables) return;
+    fx.__noCables = true;
+    const lines = [...fx.trav.zips.map((z) => [z.cable.map((c) => [c.x, c.y + 0.12, c.z]), 0.1]), ...fx.trav.lifts.map((l) => [l.path.map((c) => [c.x, c.y + 2.7, c.z]), 1.6])];
+    const near = (x, y, z) => lines.some(([c, r]) => {
+      for (let i = 0; i + 1 < c.length; i++) {
+        const a = c[i], b = c[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)));
+        if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) < r) return true;
+      }
+      return false;
+    });
+    fx.group.traverse((m) => {
+      const q = m.isMesh && m.castShadow && m.geometry.attributes.position;
+      if (!q || m.parent !== fx.group) return;
+      const ix = m.geometry.index, n = ix ? ix.count : q.count, cut = new Set(), at = (i) => (ix ? ix.getX(i) : i);
+      for (let i = 0; i < n; i += 3) if ([0, 1, 2].every((k) => near(q.getX(at(i + k)), q.getY(at(i + k)), q.getZ(at(i + k))))) for (const k of [0, 1, 2]) cut.add(at(i + k));
+      for (const i of cut) q.setXYZ(i, 0, -9000, 0);
+      if (cut.size) q.needsUpdate = true;
+    });
+  },
+
+  _sheathed: false,
+  /** no blade in the hero's hand (clean mode): a walk through a village, a seat at a fire */
+  sheathe() { this._sheathed = true; },
 
   _clean: false,
   /** the world without its HUD (foe bars, rings, markers, telegraphs) for the trailer; off for stills */
