@@ -5,7 +5,7 @@ import { GameWorld } from '../src/world/world';
 import { KIT, WEAPON_FEEL } from '../src/game/combat/kit';
 import { SKILLS } from '../src/game/actions';
 import { MELEE_WEAPONS, RANGED_WEAPONS } from '../src/data/items';
-import { AMBUSH_AT, AMBUSH_R, ambushDue, ambushSpots } from '../src/game/combat/ambush';
+import { AMBUSH_AT, AMBUSH_BACK, AMBUSH_R, ambushDue, ambushSpots } from '../src/game/combat/ambush';
 import { safeZoneAt } from '../src/sim/combat/safe';
 
 describe('the kit', () => {
@@ -31,6 +31,11 @@ describe('the meadow stair ambush', () => {
     expect(ambushDue({ ...base, inCombat: true })).toBe(false);
     expect(ambushDue({ ...base, level: 9 })).toBe(false);
     expect(ambushDue({ ...base, x: AMBUSH_AT.x + AMBUSH_R + 1 })).toBe(false);
+    // off the stair, on any way home: 5.5 m off, down the bank, was the tracker's own (halfway review #15)
+    const bank = { ...base, x: AMBUSH_AT.x + 5.5, open: true };
+    expect(ambushDue({ ...bank, back: AMBUSH_BACK })).toBe(true);
+    expect(ambushDue({ ...bank, back: 2 })).toBe(false);
+    expect(ambushDue({ ...bank, back: 9, open: false })).toBe(false);
   });
   it('the pair come up on open meadow ground, out of the camp, near the hero\'s height', () => {
     const w = new GameWorld();
