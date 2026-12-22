@@ -34,7 +34,7 @@ All filmed in both forms unless it says otherwise.
 | somebody | he beats on the wall of water | |
 | broadside | | |
 | the_crown | both faces seen as he takes it | |
-| hunger_comes | rises beside the chair | |
+| hunger_comes | by the fight lane: beside the chair | |
 | supper | hug, bowl, faces, no marks | |
 | Rustjaw | | |
 | Scuttle | | on a phone a rail hides much of him |
@@ -84,3 +84,7 @@ two look at each other, mouths move with the voice, and nobody moved more than
   shows an answer taken for lost while the page was busy; whether a player ever
   met it is not known.
 - near: a second after leaving Teo on a phone, one frame was all sand.
+- fight: Old Hunger's entrance is yours (`33f6a653`). I had also moved Kit off
+  the dais in `hunger.ts`; the two together put the beast off a phone's edge,
+  so mine is out again. With yours alone, on a phone, about half his face is
+  past the left edge two seconds into play.
