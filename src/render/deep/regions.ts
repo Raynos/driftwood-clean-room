@@ -211,7 +211,7 @@ const FIND: Record<FindKind, (s: Site, M: THREE.Matrix4, k: number, c: number) =
     const sh = [0xe8a0c0, 0xb8a0f0, 0xf0c0a0][Math.floor(k * 3) % 3];
     for (const [rx, y] of [[0.12, 0.35], [-0.95, 1.35]] as const) for (let i = -3; i <= 3; i++) { const a = i * 0.33; s.b.ico(1.1, 1, (p) => mixc(sh, 0xfff2f6, Math.max(0, Math.min(1, p.distanceTo(P(M, 0, 0.5, 0)) / 3.6))), M.clone().multiply(T(0, y, -0.9, rx, 0, 0)).multiply(T(Math.sin(a) * 1.7, 0, Math.cos(a) * 1.7, 0, a, 0, 0.62, 0.36, 1.25)), { jitter: 0.02 }); }
     s.b.ico(0.72, 2, glowc(c, 1), M.clone().multiply(T(0, 0.95, 0.5)), { jitter: 0 }); s.solidCyl(2.3, 1.6, M, 8);
-    s.solid(4, 2.6, 0.7, M.clone().multiply(T(0, 2.3, -1.6, -0.95 + Math.PI / 2, 0, 0))); // (and the valve that stands open over it)
+    s.solid(3.8, 0.7, 3.4, M.clone().multiply(T(0, 1.35, -0.9, -0.95)).multiply(T(0, 0, 1.6))); // (and the valve that stands open over it)
   },
   cairn(s, M, k, c) {
     let y = 0; for (let i = 0; i < 5; i++) { const r = 1.3 - i * 0.2; s.b.ico(r, 1, i % 2 ? 0x7a6cb8 : 0x9a88d0, M.clone().multiply(T(Math.sin(i * 2.4 + k * 6) * 0.16, y + r * 0.45, Math.cos(i * 1.9) * 0.16, 0, i, 0.06, 1, 0.52, 0.92)), { jitter: 0.03 }); y += r * 0.86; }
@@ -232,12 +232,12 @@ const FIND: Record<FindKind, (s: Site, M: THREE.Matrix4, k: number, c: number) =
     s.solid(3.1, 5.4, 1.7, M.clone().multiply(T(0, 2.3, 0)));
   },
   jars(s, M, k, c) {
-    const col = [0xe08a5a, 0xc8683e, 0xf0b070]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 5, r = i ? 1.5 + (i % 2) * 0.5 : 0, lie = i % 3 === 2, h = 0.8 + (i % 3) * 0.16, m = M.clone().multiply(T(Math.sin(a) * r, lie ? 0.55 : 0, Math.cos(a) * r, lie ? 1.45 : 0.04, a, 0, h)); s.b.lathe([[0.25, 0], [0.5, 0.3], [0.8, 1.0], [0.72, 1.55], [0.32, 1.95], [0.3, 2.2], [0.44, 2.35], [0.3, 2.3]], 12, col[i % 3], m, { jitter: 0.02 }).lathe([[0.79, 0.86], [0.83, 0.98], [0.8, 1.12]], 12, 0x4a5aa8, m); }
-    s.b.ico(0.3, 1, glowc(c, 1), M.clone().multiply(T(0, 2.05, 0))); s.solidCyl(1.5, 1.7, M, 8);
+    const col = [0xe08a5a, 0xc8683e, 0xf0b070]; for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 5, r = i ? 1.5 + (i % 2) * 0.5 : 0, lie = i % 3 === 2, h = 0.8 + (i % 3) * 0.16, m = M.clone().multiply(T(Math.sin(a) * r, lie ? 0.55 : 0, Math.cos(a) * r, lie ? 1.45 : 0.04, a, 0, h)); s.b.lathe([[0.25, 0], [0.5, 0.3], [0.8, 1.0], [0.72, 1.55], [0.32, 1.95], [0.3, 2.2], [0.44, 2.35], [0.3, 2.3]], 12, col[i % 3], m, { jitter: 0.02 }).lathe([[0.79, 0.86], [0.83, 0.98], [0.8, 1.12]], 12, 0x4a5aa8, m); s.solidCyl(0.78 * h, (lie ? 1.0 : 2.1) * h, M.clone().multiply(T(Math.sin(a) * (lie ? r + 0.7 : r), 0, Math.cos(a) * (lie ? r + 0.7 : r))), 6); }
+    s.b.ico(0.3, 1, glowc(c, 1), M.clone().multiply(T(0, 2.05, 0)));
   },
   wheel(s, M, k) { // a paddle wheel, or a ship's great wheel, half in the sand
     const W = M.clone().multiply(T(0, 2.2, 0, 0, 0, 0.3 + k)), R = 3.6; s.b.add(new THREE.TorusGeometry(R, 0.3, 7, 26), 0xb0704a, W, { jitter: 0.03 }).add(new THREE.TorusGeometry(R * 0.4, 0.24, 6, 16), 0xe0a848, W, { jitter: 0.02 });
-    for (let i = 0; i < 8; i++) s.b.cyl(0.13, 0.17, R + 0.95, 6, 0x945a3e, W.clone().multiply(T(0, 0, 0, 0, 0, (i / 8) * 6.283)), { jitter: 0.03 }); s.solid(6.6, 5.4, 0.7, M.clone().multiply(T(0, 2.4, 0)));
+    for (let i = 0; i < 8; i++) s.b.cyl(0.13, 0.17, R + 0.95, 6, 0x945a3e, W.clone().multiply(T(0, 0, 0, 0, 0, (i / 8) * 6.283)), { jitter: 0.03 }); s.solid(7.6, 5.4, 0.7, M.clone().multiply(T(0, 2.4, 0)));
   },
   vent(s, M, _k, c) { // chimneys that breathe light
     for (const [x, z, h, r] of [[0, 0, 4.6, 1.1], [1.7, 0.5, 2.9, 0.8], [-1.3, 0.9, 2.2, 0.75]]) { const m = M.clone().multiply(T(x, -0.4, z)); s.b.lathe([[r * 1.5, 0], [r * 1.05, h * 0.3], [r * 0.95, h * 0.7], [r * 1.12, h], [r * 0.7, h * 1.02], [r * 0.6, h * 0.9]], 10, (p) => mixc(0x54408e, 0xa07ad0, Math.max(0, Math.min(1, (p.y - P(M, 0, 0, 0).y) / h))), m, { jitter: 0.03 }).cyl(r * 0.68, r * 0.62, 0.1, 10, glowc(c, 1.05), m.clone().multiply(T(0, h * 0.92, 0))); }

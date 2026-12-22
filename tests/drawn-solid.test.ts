@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { initPhysics, Physics } from '../src/game/physics';
 import { placeSolids } from '../src/game/solids';
 import { buildCliffRocks } from '../src/render/cliffRocks';
-import { loadKit } from '../src/render/kit/pieces';
+import { kitGeometry, loadKit } from '../src/render/kit/pieces';
 import { Site } from '../src/render/models/kit';
 import { Scatter } from '../src/render/scatter';
 import { buildSites, type BuiltSite } from '../src/render/sites';
@@ -28,13 +28,13 @@ const fsName = 'node:fs';
 const { readFileSync } = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string): Uint8Array };
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 /** places left, by layer; lower them when they drop, never raise them */
-const CEILING = { ghosts: 70, glass: 28 };
+const CEILING = { ghosts: 65, glass: 23 };
 
 const T = getTerrain();
 let physics: Physics, bare: Physics, drawn: RAPIER.World, sites: BuiltSite[];
 const owner = new Map<number, string>();
 /** the kit's pieces and where each stands, to name what is in the way */
-const placed: { name: string; x: number; y: number; z: number }[] = [];
+const placed: { name: string; x: number; y: number; z: number; m: THREE.Matrix4; at: string }[] = [];
 const nameAt = (h: { x: number; y: number; z: number }): string => { let b = '', d = 6; for (const p of placed) { const e = Math.hypot(p.x - h.x, (p.y - h.y) * 0.5, p.z - h.z); if (e < d) { d = e; b = p.name + ' ' + e.toFixed(1); } } return b; };
 beforeAll(async () => {
   // the kit, read from the disk as the page reads it from the net
@@ -46,7 +46,7 @@ beforeAll(async () => {
   if (was.document) G.document = was.document;
   await initPhysics();
   const make = Site.prototype.build;
-  Site.prototype.build = function (this: Site) { for (const k of (this as unknown as { kit: { name: string; m: THREE.Matrix4 }[] }).kit) placed.push({ name: k.name, x: k.m.elements[12], y: k.m.elements[13], z: k.m.elements[14] }); return make.call(this); };
+  Site.prototype.build = function (this: Site) { for (const k of (this as unknown as { kit: { name: string; m: THREE.Matrix4 }[] }).kit) placed.push({ name: k.name, x: k.m.elements[12], y: k.m.elements[13], z: k.m.elements[14], m: k.m, at: (this as unknown as { name: string }).name }); return make.call(this); };
   sites = buildSites(T); Site.prototype.build = make; physics = new Physics(T);
   placeSolids(physics, sites, new Scatter(T)); physics.update(1 / 60);
   // (the scatter's trunks and rocks are drawn by the scatter: the glass is asked of the sites alone)
@@ -128,8 +128,8 @@ describe('what is drawn is what stops you', () => {
               hits.push({ kind: 'ghosts', what: owner.get(lo.collider.handle) ?? '?', x: x + dx * t, y: y + 1, z: z + dz * t, n: 1, thick });
             }
             const gl = cl && ch ? bare.raycast(x, y + 0.7, z, dx, 0, dz, far - 0.4) : null, gh = gl ? bare.raycast(x, y + 1.3, z, dx, 0, dz, far - 0.4) : null;
-            // (a rail is drawn between the two)
-            if (gl && gh && !lo && !hi && ![0.3, 0.5, 0.85, 0.95, 1.05].some((h) => sees(x, y + h, z, dx, dz, far))) {
+            // (a rail or a rope at the hip is drawn between the two)
+            if (gl && gh && !lo && !hi && ![0.3, 0.5, 0.85, 0.89, 0.92, 0.95, 0.98, 1.01, 1.05, 1.1].some((h) => sees(x, y + h, z, dx, dz, far))) {
               // (the land itself is drawn elsewhere)
               const px = x + dx * (gl.dist + 0.1), pz = z + dz * (gl.dist + 0.1), land = y > CEIL ? T.upperAt(px, pz) : T.lowerAt(px, pz);
               if (land > y + 0.5) continue;
@@ -151,5 +151,27 @@ describe('what is drawn is what stops you', () => {
     expect(looked).toBeGreaterThan(1000);
     expect(count('ghosts')).toBeLessThanOrEqual(CEILING.ghosts);
     expect(count('glass')).toBeLessThanOrEqual(CEILING.glass);
+  }, 600_000);
+
+  it('nothing that stands on the ground hangs over it or is sunk in it', () => {
+    const STANDS = /^(crate|barrel|bench|stool|table|cart|bollard|sack|pot|jar|urn|basket|coil|rope-coil|lantern-post|fish-rack|boulder|shore-boulder|slab|anchor|chest|stall|brazier|deep-brazier|cap-cottage|port-house|port-tavern|woodpile|log|bone|throne-column|shell)/;
+    const v = new THREE.Vector3(), out: string[] = []; let n = 0;
+    const under = (x: number, y: number, z: number) => {
+      if ((y > CEIL ? T.upperAt(x, z) : T.lowerAt(x, z)) > y - 0.05) return 0;
+      const g = physics.groundAt(x, z, y - 0.02), h = drawn.castRay(new RAPIER.Ray({ x, y: y - 0.02, z }, { x: 0, y: -1, z: 0 }), 30, true);
+      return Math.min(g === null ? 99 : y - g, h ? h.timeOfImpact : 99);
+    };
+    for (const p of placed) {
+      if (!STANDS.test(p.name) || (p.name === 'bone-vertebra' && p.y > T.lowerAt(p.x, p.z) + 1.5)) continue; // (the spine is held up by its ribs)
+      const g = kitGeometry(p.name); if (!g) continue; n++;
+      const P = g.getAttribute('position'), pts: THREE.Vector3[] = []; let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(p.m); pts.push(v.clone()); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+      const low = pts.filter((q) => q.y < lo + 0.12), gap = Math.min(...low.map((q) => under(q.x, q.y, q.z)));
+      const deep = Math.min(...pts.filter((q) => q.y > hi - 0.2).map((q) => (q.y > CEIL ? T.upperAt(q.x, q.z) : T.lowerAt(q.x, q.z)) - q.y));
+      if (gap > 0.15) out.push(`hangs ${gap.toFixed(2)} ${p.at} ${p.name} ${[p.x, p.y, p.z].map((c) => c.toFixed(1)).join()}`);
+      if (deep > 0) out.push(`sunk ${deep.toFixed(2)} ${p.at} ${p.name} ${[p.x, p.y, p.z].map((c) => c.toFixed(1)).join()}`);
+    }
+    if (env.DRAWN) console.log(out.map((l) => 'DRAWN| ' + l).join('\n') + `\nDRAWN| of ${n} things that stand, ${out.length} do not`);
+    expect(out).toEqual([]);
   }, 600_000);
 });

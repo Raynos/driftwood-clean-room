@@ -99,6 +99,8 @@ describe('control always comes back', () => {
         // hands off, but for the page of a talk: the longest ride is the Maelstrom's, 14 s
         Object.assign(g.I, emptyIntent());
         g.run(30);
+        // (a boat left drifting may only now have come to the whirlpool: the ride down is let finish)
+        for (let k = 0; k < 20 && g.sp.maelstrom.phase !== 'idle'; k++) g.run(1);
         const say = `${did.join(' ')} -> ${g.p.mode} at ${g.p.pos.toArray().map((v) => v.toFixed(1))}`;
         expect(g.p.alive, say).toBe(true);
         expect(['ground', 'air', 'swim', 'sail', 'ride'], say).toContain(g.p.mode);
