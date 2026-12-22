@@ -35,7 +35,7 @@ export class FoeView implements Creature {
   readonly height: number;
   /** how long it lies dead before it is taken away */
   readonly deathT: number;
-  protected t = Math.random() * 3; private wait = 4 + Math.random() * 6; private hitT = 1e6; private bank = 0; private tilt = 0; private flare = 0; private hurt = 0; private small?: boolean = false; private age = 0;
+  protected t = Math.random() * 3; private wait = 4 + Math.random() * 6; private hitT = 1e6; private bank = 0; private tilt = 0; private flare = 0; private hurt = 0; private hp = 0; private small?: boolean = false; private age = 0;
 
   constructor(kit: FoeKit, readonly look: FoeLook) {
     this.body = new FoeBody(kit, { reach: look.reach, inkTo: look.inkTo, ink: look.ink, wound: look.wound ?? 0xff5a86 });
@@ -46,6 +46,8 @@ export class FoeView implements Creature {
   update(dt: number, s: CreatureInput): void {
     const e = s.e; if (!e) return;
     const L = this.look, P = this.play, was = P.clip, w = this.choose(e, s);
+    // broken: first the blow that did it (`fall`), then the daze
+    if (w.clip === 'stagger' && P.has('fall') && ((e.vars.broken ?? 0) > 0 || e.ai === 'stagger') && was !== 'stagger' && !(was === 'fall' && this.t >= P.get('fall')!.dur)) { w.clip = 'fall'; w.blend = 0.05; }
     if (w.t >= 0) this.t = w.t; else {
       if (w.clip !== was) this.t = 0;
       this.t += dt * w.rate; if (this.t < 0) this.t += P.get(w.clip)?.dur ?? 1;
@@ -59,13 +61,15 @@ export class FoeView implements Creature {
     // a blow: it goes with it, by the side it came from
     if (e.alive && e.hitT < this.hitT - 1e-4) {
       const d = e.hitDir, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw), l = Math.hypot(d.x, d.z) || 1;
-      P.flinch(-(d.x * sy + d.z * cy) / l, -(d.x * cy - d.z * sy) / l, e.atk && e.ai !== 'recover' ? 0.55 : 1);
+      P.flinch(-(d.x * sy + d.z * cy) / l, -(d.x * cy - d.z * sy) / l, (e.atk && e.ai !== 'recover' ? 0.55 : 1) * (e.boss || e.elite ? 1.2 + Math.min(0.4, Math.max(0, this.hp - e.hp) / e.maxHp * 12) : 1));
     }
-    this.hitT = e.hitT;
+    this.hitT = e.hitT; this.hp = e.hp;
     P.show(w.clip, this.t, w.blend, dt); this.body.setPose(P.out);
     // a soft body: the turn of `sq` about x, over 90 degrees, is how far it is stretched (+) or squashed (-)
     const sq = this.body.bone.sq;
     if (sq) { const k = Math.max(0.1, 1 + (Math.asin(Math.max(-1, Math.min(1, sq.quaternion.x))) * 4) / Math.PI), r = Math.min(1.7, 1 / Math.sqrt(k)); this.body.root.scale.set(r, k, r); }
+    // and the turn of `puff`: how much bigger all of it is
+    const pf = this.body.bone.puff; if (pf) this.body.root.scale.setScalar(1 + (Math.asin(Math.max(-1, Math.min(1, pf.quaternion.x))) * 4) / Math.PI);
     // a droplet of a split jelly has no umbrella, and shivers before it runs back to its twin (3.5 s, the sim's)
     if (s.small !== this.small) { this.small = s.small; this.age = 0; this.body.bone.umb?.scale.setScalar(s.small ? 0.001 : 1); }
     if (s.small && (this.age += dt) > 2.8) this.body.root.scale.x *= 1 + 0.06 * Math.sin(this.age * 26);

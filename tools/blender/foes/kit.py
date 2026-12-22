@@ -59,6 +59,37 @@ def line(sk, P, joints, soft):
     W[:, sk.index[joints[-1]]] += rest; return W
 
 
+def fitted(wants, size):
+    """the charts as large as the atlas can hold, all by the same factor (Body.pack's own way of laying them)"""
+    def fits(f):
+        k = size / 1024; sky = np.zeros(size, int)
+        for _, (w, h) in sorted(wants.items(), key=lambda q: (-q[1][1], -q[1][0])):
+            w, h = int(int(w * f) * k), int(int(h * f) * k)
+            if w > size or w < 1: return False
+            tops = np.lib.stride_tricks.sliding_window_view(sky, w).max(1); x = int(np.argmin(tops)); y = int(tops[x])
+            if y + h > size: return False
+            sky[x:x + w] = y + h
+        return True
+    f = max((q for q in np.arange(0.5, 4.0, 0.03) if fits(q)), default=1.0); return {n: (int(w * f), int(h * f)) for n, (w, h) in wants.items()}
+
+
+def occlusion(b, size, reach, dirs=140, px=420):
+    """how open each texel of the atlas is to the sky all round it (1 open), up to `reach` metres: the creature's depth seen from many
+    sides, no Blender: a few seconds on one core (the Cycles bake waited for a slot)"""
+    from preview import _lib, _p
+    S = min(size, 1024); uv = (b.uv * S)[b.idx]; tri = np.ascontiguousarray(np.concatenate([uv, np.zeros(uv.shape[:2] + (1,))], 2).reshape(-1, 9).astype(np.float32)); zb = np.full(S * S, -1.0, np.float32); idb = np.full(S * S, -1, np.int32); ba = np.zeros((S * S, 2), np.float32); _lib.raster(_p(tri), len(tri), S, S, _p(zb), _p(idb), _p(ba), 0)
+    h = np.flatnonzero(idb >= 0); t = b.idx[idb[h]]; w = np.stack([1 - ba[h].sum(1), ba[h][:, 0], ba[h][:, 1]], 1)[..., None]; P = (b.pos[t] * w).sum(1); N = unit((b.N[t] * w).sum(1)); C = b.pos.mean(0); R = np.linalg.norm(b.pos - C, axis=1).max() * 1.02; k = px / (2 * R); bias = 2.6 * R * 2 / px; got, tot = np.zeros(len(h)), np.zeros(len(h))
+    for i in range(dirs):
+        y = 1 - 2 * (i + 0.5) / dirs; a = i * 2.399963; d = np.array([np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)]); u = unit(np.cross(d, [0.31, 0.2, 0.9])); v = np.cross(d, u); M = np.stack([u, v, d], 1); q = (b.pos - C) @ M; q = np.stack([q[:, 0] * k + px / 2, q[:, 1] * k + px / 2, (q[:, 2] + R) / (2 * R)], 1); tr = np.ascontiguousarray(q[b.idx].reshape(-1, 9).astype(np.float32)); zz = np.full(px * px, -1.0, np.float32); ii = np.full(px * px, -1, np.int32); bb = np.zeros((px * px, 2), np.float32); _lib.raster(_p(tr), len(tr), px, px, _p(zz), _p(ii), _p(bb), 0)
+        c = N @ d; m = c > 0.05; g = (P[m] + N[m] * bias * 0.6 - C) @ M; x = np.clip((g[:, 0] * k + px / 2).astype(int), 0, px - 1); yy = np.clip((g[:, 1] * k + px / 2).astype(int), 0, px - 1); up = zz[yy * px + x] * 2 * R - R - g[:, 2]; shut = (up > bias * 0.5) & (up < reach); tot[m] += c[m]; got[m] += c[m] * (1 - shut * (1 - 0.35 * np.clip(up / reach, 0, 1)))
+    o = np.ones(S * S, np.float32); o[h] = got / np.maximum(tot, 1e-6); o = o.reshape(S, S); m = (idb >= 0).reshape(S, S)
+    for _ in range(6):                                                                                  # past the edges of the charts
+        acc = np.zeros_like(o); n = np.zeros_like(o)
+        for sh in ((0, 1), (0, -1), (1, 0), (-1, 0)): mm = np.roll(m, sh, (0, 1)); acc += np.roll(o, sh, (0, 1)) * mm; n += mm
+        new = ~m & (n > 0); o[new] = (acc / np.maximum(n, 1))[new]; m |= new
+    q = o.copy(); [q.__iadd__(np.roll(o, sh, (0, 1))) for sh in ((0, 1), (0, -1), (1, 0), (-1, 0))]; q /= 5; return np.repeat(np.repeat(q, size // S, 0), size // S, 1) if size != S else q
+
+
 class Foe:
     def __init__(self, name, sk, lod, size=1024):
         self.name, self.sk, self.lod, self.b = name, sk, lod, Body(sk, size); self.size = size; self.blobs = []; self.charts = {}; self.field = {}
@@ -84,9 +115,9 @@ class Foe:
                 m = c['part'] == i; F = c['F'][m]; uv = c['uv'][m]; key = np.concatenate([F.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
                 P = sdf.project(q['f'], c['P'][u[:, 0].astype(int)], 3, q['h'] * 0.2); N = sdf.normal(q['f'], P, q['h'] * 0.6); W = self.bone(P, q['W']) if isinstance(q['W'], str) else q['W'](P)
                 self.b._push((q['name'], 'sculpt'), P, uv.reshape(-1, 2)[first], W, q['mark'], q['ink'], inv.reshape(-1, 3), 1 + i, N)
-        self.b.pack(self.charts); self.b.finish(); b = self.b; b.geoN = b.N.copy(); return b
+        self.b.pack(fitted(self.charts, self.b.size)); self.b.finish(); b = self.b; b.geoN = b.N.copy(); return b
 
-    def ao(self, reach): b = self.b; return blender('ao', dict(pos=b.pos.astype(np.float32), idx=b.idx.astype(np.int32), uv=b.uv.astype(np.float32), size=np.array(self.size), reach=np.array(reach)))['ao']
+    def ao(self, reach): return occlusion(self.b, self.size, reach)
 
 
 def attrs(b):

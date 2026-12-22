@@ -16,7 +16,7 @@ class Kind:
     def __init__(self, name, **k):
         self.name = name; self.size, self.cl, self.cr, self.stalk, self.er, self.thick, self.leg, self.high = 1.0, 1.0, 1.0, 0.44, 0.23, 1.0, 1.0, 0.0
         self.shell, self.shell2, self.shell3, self.belly, self.claw, self.claw2, self.tip, self.legc, self.legc2, self.iris = 0xF58A3C, 0xD9542E, 0xFFC070, 0xFFF0D0, 0xFF6E54, 0xD23C48, 0xFFF3E0, 0xF08048, 0xB8402E, 0x7A3A1E
-        self.extra = self.dress = self.bones = None; self.mouth = 'smirk'; self.mark = 'spots'; self.__dict__.update(k)
+        self.extra = self.dress = self.bones = self.palm = self.finger = None; self.arch, self.legt = 0.0, 0.0; self.mouth = 'smirk'; self.mark = 'spots'; self.__dict__.update(k)
 
 
 def place(K):
@@ -25,7 +25,7 @@ def place(K):
     for s, n, c in ((1, 'L', K.cl), (-1, 'R', K.cr)):
         d = c - 1; o['arm1' + n] = A(s * 0.62, 0.58 + h, 0.44); o['arm2' + n] = A(s * (1.10 + 0.22 * d), 0.56 + h * 0.8 + 0.06 * d, 0.70 - 0.05 * d); o['palm' + n] = A(s * (1.02 + 0.36 * d), 0.66 + h * 0.6 + 0.14 * d, 1.04 - 0.02 * d); o['fing' + n] = o['palm' + n] + A(0, 0.10, 0.50) * c
         o['stalk' + n] = A(s * 0.22, 0.98 + h, 0.60); o['eye' + n] = A(s * (0.24 + 0.10 * K.stalk), 1.02 + h + K.stalk, 0.70); o['lid' + n] = o['eye' + n]
-        for i, z in enumerate(LZ): g = K.leg; o[f'hip{i}{n}'] = A(s * 0.66, 0.56 + h, z * 0.80); o[f'knee{i}{n}'] = A(s * (1.22 + 0.10 * (i == 1)) * (0.6 + 0.4 * g), 0.80 + h, z * 1.35); o[f'foot{i}{n}'] = A(s * (1.58 + 0.12 * (i == 1)) * (0.45 + 0.55 * g), 0.0, z * 1.85)
+        for i, z in enumerate(LZ): g = K.leg; o[f'hip{i}{n}'] = A(s * 0.66, 0.56 + h, z * 0.80); o[f'knee{i}{n}'] = A(s * (1.22 + 0.10 * (i == 1)) * (0.6 + 0.4 * g), 0.80 + h + K.arch, z * 1.35); o[f'foot{i}{n}'] = A(s * (1.58 + 0.12 * (i == 1)) * (0.45 + 0.55 * g), 0.0, z * 1.85)
     o['jaw'] = A(0, 0.52 + h, 0.55); return {k: v * K.size for k, v in o.items()}
 
 
@@ -65,14 +65,22 @@ def build(K, lod):
     p = place(K); S = K.size; sk = Rig(bones(K)); w = Foe(K.name, sk, lod, K.__dict__.get('atlas', 512)); w.K, w.p = K, p; k = w.k; R = 'root'; big = K.__dict__.get('tris', 1.0); T = lambda d, m: (int(d * big), int(m * big)); Z = lambda f: F(lambda P: S * f.f(P / S), f.lo * S, f.hi * S)
     w.blob('shell', Z(shell(K)), R, k(*T(560, 300)), 0.050 * S, tex=1.35, sym=K.mark != 'none'); w.blob('body', Z(body(K)), R, k(*T(300, 160)), 0.050 * S, tex=1.35)
     for s, n, c in ((1, 'L', K.cl), (-1, 'R', K.cr)):
-        q = 0.8 + 0.45 * (c - 1); w.blob('palm' + n, put(palm(), p['palm' + n], c * S, s), 'palm' + n, k(*T(230 * q, 130 * q)), 0.036 * c * S, sym=False, tex=1.2); w.blob('fing' + n, put(finger(), p['palm' + n], c * S, s), 'fing' + n, k(*T(120 * q, 74 * q)), 0.032 * c * S, sym=False, tex=1.2)
+        q = 0.8 + 0.45 * (c - 1); w.blob('palm' + n, put((K.palm or palm)(), p['palm' + n], c * S, s), 'palm' + n, k(*T(230 * q, 130 * q)), 0.036 * c * S, sym=False, tex=1.2); w.blob('fing' + n, put((K.finger or finger)(), p['palm' + n], c * S, s), 'fing' + n, k(*T(120 * q, 74 * q)), 0.032 * c * S, sym=False, tex=1.2)
         a, b_, e = p['arm1' + n] - A(s * 0.14, 0, 0.10) * S, p['arm2' + n], p['palm' + n]; t = K.thick * S * (0.8 + 0.2 * c); q = tube([a, (a + b_) / 2 + A(s * .02, -.02, 0) * S, b_, (b_ + e) / 2, e + A(0, 0, 0.10) * S * c], np.array([0.13, 0.12, 0.155, 0.125, 0.15]) * t, C=k(8, 6), R=k(9, 7), up=(0, 1, 0)); w.grid('arm' + n, q, line(sk, q.P, ['arm1' + n, 'arm2' + n, 'palm' + n], 0.10 * S), 'arm', (60, 90))
         for i in range(3):
-            hp, kn, ft = (p[f'{j}{i}{n}'] for j in ('hip', 'knee', 'foot')); q = tube([hp - A(s * 0.12, 0, 0) * S, (hp + kn) / 2 + A(0, 0.05, 0) * S, kn, kn * 0.52 + ft * 0.48 + A(s * 0.09, 0.03, 0) * S, ft], np.array([0.115, 0.120, 0.105, 0.075, 0.012]) * K.thick * S, np.array([0.13, 0.15, 0.13, 0.09, 0.012]) * K.thick * S, C=k(6, 5), R=k(9, 7), up=(0, 1, 0)); w.grid(f'leg{i}{n}', q, line(sk, q.P, [f'hip{i}{n}', f'knee{i}{n}'], 0.09 * S)if False else lw(sk, q.P, f'hip{i}{n}', f'knee{i}{n}', p, S), 'leg', (56, 150))
+            hp, kn, ft = (p[f'{j}{i}{n}'] for j in ('hip', 'knee', 'foot')); q = tube([hp - A(s * 0.12, 0, 0) * S, (hp + kn) / 2 + A(0, 0.05, 0) * S, kn, kn * 0.52 + ft * 0.48 + A(s * 0.09, 0.03, 0) * S, ft], np.array([0.115, 0.120, 0.105, 0.075, 0.012]) * (K.legt or K.thick) * S, np.array([0.13, 0.15, 0.13, 0.09, 0.012]) * (K.legt or K.thick) * S, C=k(6, 5), R=k(9, 7), up=(0, 1, 0)); w.grid(f'leg{i}{n}', q, line(sk, q.P, [f'hip{i}{n}', f'knee{i}{n}'], 0.09 * S)if False else lw(sk, q.P, f'hip{i}{n}', f'knee{i}{n}', p, S), 'leg', (56, 150))
         e0, e1 = p['stalk' + n] - A(0, 0.10, 0.02) * S, p['eye' + n]; q = tube([e0, (e0 + e1) / 2, e1], np.array([0.085, 0.066, 0.075]) * S * (K.er / 0.23) ** 0.5, C=k(7, 5), R=k(5, 4), up=(0, 0, 1)); w.grid('stalk' + n, q, w.bone(q.P, 'stalk' + n), 'stalk', (40, 50))
         L = look(s); q = globe(p['eye' + n], K.er * S, k(8, 6), k(12, 9), L); w.grid('eye' + n, q, w.bone(q.P, 'stalk' + n), 'eye', (96, 64), ink=0.8, mark=(0, 0.3, 0, 0)); q = lid(p['eye' + n], (K.er + 0.022) * S, L, k(5, 4), k(11, 8)); w.grid('lid' + n, q, w.bone(q.P, 'lid' + n), 'lid', (60, 40), ink=0.6)
     if K.extra: K.extra(w, k, p, S)
     w.build(K.__dict__.get('square', 330)); return w
+
+
+def many(fs): return F(lambda P: np.min([f.f(P) for f in fs], 0), np.min([f.lo for f in fs], 0), np.max([f.hi for f in fs], 0))
+
+
+def plates(P, n, seed, box=1.0):
+    """cracked ground: for each point how far it is from the nearest edge between two plates"""
+    s = (np.random.default_rng(seed).random((n, 3)) * 2 - 1) * box; d = np.sort(np.linalg.norm(P[:, None] - s[None], axis=2), axis=1); return d[:, 1] - d[:, 0]
 
 
 def look(s): return unit(A(s * 0.10, -0.04, 1))

@@ -24,7 +24,7 @@ def reef(S):
 
 
 def extra(w, k, p, S):
-    w.blob('reef', reef(S), 'root', k(760, 360), 0.030 * S, sym=False, tex=1.2)
+    w.blob('reef', reef(S), 'root', k(340, 300), 0.030 * S, sym=False, tex=1.2)
     for i in range(3):                                                                            # the little combs that sweep for supper
         q, n, r = seats()[i]; o = (q + n * r * 0.95) * S; t = unit(np.cross(n, A(0, 0, 1))); g = fin([o - t * r * 0.22 * S, o + t * r * 0.22 * S], [o + (t * x * r + n * r * y + A(0, 0, 0.35 * r)) * S for x, y in ((-0.95, 0.75), (-0.4, 1.15), (0.4, 1.15), (0.95, 0.75))], R=3, sub=2, dip=0.3); w.grid(f'comb{i}', g, w.bone(g.P, f'comb{i}'), 'comb', (60, 40), ink=0, us=g.u, vs=np.linspace(0, 1, 3), mark=(0, 0.6, 0, 0))
 
@@ -43,7 +43,7 @@ def more(o, g, t):
     for i in range(3): o[f'comb{i}'] = (g('comb') * (1 - 0.2 * i), 0, g('combR'))
 
 
-KIND = C.Kind('bruiser', size=0.82, cl=1.60, cr=1.72, stalk=0.26, er=0.20, thick=1.25, high=0.06, mouth='scowl', mark='plain', tris=0.95, square=300, atlas=512, extra=extra, dress=dress, bones=xbones, more=more,
+KIND = C.Kind('bruiser', size=0.82, cl=1.60, cr=1.72, stalk=0.26, er=0.20, thick=1.25, high=0.06, mouth='scowl', mark='plain', tris=0.62, square=300, atlas=512, extra=extra, dress=dress, bones=xbones, more=more,
               shell=0x4C5FC0, shell2=0x2E3A8C, shell3=0x9CC0FF, belly=0xFFE4C4, claw=0x7C9CF0, claw2=0x3C50B0, tip=0xFFF1DC, legc=0x4A62BE, legc2=0x2A367E, iris=0xF0A020)
 def bones(): return C.bones(KIND)
 def build(lod): return C.build(KIND, lod)

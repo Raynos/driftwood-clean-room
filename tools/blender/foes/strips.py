@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import kit, preview                                        # noqa: E402,E401
+from anim import puffed                                    # noqa: E402
 
 a = sys.argv[1:]
 def opt(n, d):
@@ -22,5 +23,5 @@ for w in want or by:
         for i in range(n):
             k = round(i * c.N / n) % c.N if c.loop else round(i * (c.N - 1) / (n - 1)); Q, P = c.Q[k], c.P[k]
             if c.add: Q = np.array([preview.qmul(gq.Q[0, b], Q[b]) for b in range(len(Q))]); P = gq.P[0] + P
-            cells.append(preview.draw(f.b, f.sk, tex, Q=Q, P=P, yaw=y, pitch=6, W=px, H=px, hurt=hurt, ss=2, **V)); t = k / 30 if not c.loop else k * c.dur / c.N; mk = '' if not c.marks else ' wind' if t < c.marks[0] - 0.01 else ' HIT' if t <= c.marks[1] + 0.01 else ' rec'; labels.append(f'{w} {t:.2f}{mk}')
+            cells.append(preview.draw(f.b, f.sk, tex, Q=Q, P=P, yaw=y, pitch=6, W=px, H=px, hurt=hurt, ss=2, **puffed(V, f.sk, Q))); t = k / 30 if not c.loop else k * c.dur / c.N; mk = '' if not c.marks else ' wind' if t < c.marks[0] - 0.01 else ' HIT' if t <= c.marks[1] + 0.01 else ' rec'; labels.append(f'{w} {t:.2f}{mk}')
 preview.sheet(cells, n, f'{out}/{name}-{"-".join(want[:2]) if want else "all"}.jpg', labels); print(f'{time.time() - t0:.1f} s')

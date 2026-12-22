@@ -6,28 +6,29 @@
 //        [--cell 480x360] [--cols 4] [--at x,z[,y]] [--hero 4] [--day 0.25]
 // A cell is state[:attack][@seconds]: idle, guard, move, atk, open, stagger, dead, enter, tuck, hitF|hitB|hitL|hitR, flip, kill (by a real blow, thrown).
 // `;small=1`: a droplet of a split jelly.
+// `--jobs file`: many sheets out of one browser: a line each of the arguments above (tier and --old are the run's).
 // `;k=v` on a cell changes yaw, dist, up or hp for that one. The sim's own step is held: only the view runs.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; }, has = (n) => args.includes('--' + n);
-const base = opt('url', 'http://localhost:5493/'), session = opt('session', 'dw-foes'), tier = opt('tier', 'desktop'), out = opt('out', 'tmp/foes/shots/a.jpg');
+let args = process.argv.slice(2); const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; }, has = (n) => args.includes('--' + n);
+const base = opt('url', 'http://localhost:5493/'), session = opt('session', 'dw-foes'), tier = opt('tier', 'desktop'), old = has('old'), jobs = opt('jobs');
 const [W, H] = opt('cell', tier === 'phone' ? '300x650' : '480x360').split('x').map(Number);
 const env = { ...process.env, AGENT_BROWSER_ARGS: '--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --use-mock-keychain --password-store=basic --mute-audio --use-angle=metal --enable-unsafe-swiftshader' }; delete env.AGENT_BROWSER_HEADED;
 const ab = (...a) => execFileSync('agent-browser', ['--session', session, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const run = (js) => { let v = execFileSync('agent-browser', ['--session', session, 'eval', '--stdin'], { input: js, encoding: 'utf8', maxBuffer: 1 << 28, env }).trim(); for (let i = 0; i < 2 && typeof v === 'string'; i++) { try { v = JSON.parse(v); } catch { break; } } return v; };
 const num = (n, d) => Number(opt(n, d));
-const O = { id: opt('id', 'pearlWarden'), W, H, cols: num('cols', 4), dist: num('dist', 9), yaw: num('yaw', -35), up: num('up', 1), hp: num('hp', 1), fov: num('fov', 45), at: opt('at')?.split(',').map(Number), hero: num('hero', 0), day: num('day', 0.25), look: num('look', 0), rare: has('rare'), elite: has('elite'),
-  cells: opt('cells', 'idle@1,guard@0.6').split(',').map((c) => { const [a, ...kv] = c.split(';'), [s, t] = a.split('@'), [st, atk] = s.split(':'); return { label: a, st, atk, t: Number(t ?? 0.5), ...Object.fromEntries(kv.map((q) => { const [k, v] = q.split('='); return [k, Number(v)]; })) }; }) };
-const PAGE = `(async () => {
+const OPTS = () => ({ id: opt('id', 'pearlWarden'), W, H, cols: num('cols', 4), dist: num('dist', 9), yaw: num('yaw', -35), up: num('up', 1), hp: num('hp', 1), fov: num('fov', 45), at: opt('at')?.split(',').map(Number), hero: num('hero', 0), day: num('day', 0.25), look: num('look', 0), rare: has('rare'), elite: has('elite'),
+  cells: opt('cells', 'idle@1,guard@0.6').split(',').map((c) => { const [a, ...kv] = c.split(';'), [s, t] = a.split('@'), [st, atk] = s.split(':'); return { label: a, st, atk, t: Number(t ?? 0.5), ...Object.fromEntries(kv.map((q) => { const [k, v] = q.split('='); return [k, Number(v)]; })) }; }) });
+const PAGE = (O) => `(async () => {
   const O = ${JSON.stringify(O)}, d = window.__dw, g = d.game, C = g.combat, V = g.player.pos.constructor, raf = window.__raf ??= window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = () => 0; await new Promise((r) => setTimeout(r, 200));
   const { bossLairs } = await import('/src/sim/combat/lairs.ts'), { DEFS } = await import('/src/sim/combat/defs.ts');
   const L = bossLairs(g.world.terrain).find((l) => l.id === O.id) ?? { x: -70, z: 103 };
   const [x, z, y0] = O.at ?? [L.x, L.z, L.y]; const y = y0 ?? L.y ?? g.world.groundAt(x, z, 400);
   document.getElementById('ui').style.display = 'none';
-  C.naturalSpawns = false; for (const e of [...C.enemies]) C.despawn(e, 1e9);
+  C.naturalSpawns = false; for (const e of [...C.enemies]) C.despawn(e, 1e9); if (window.__foe) C.enemies.length = 0;
   const e = window.__foe = C.spawn(O.id, x, y, z, { rare: O.rare, elite: O.elite }); e.yaw = 0; const home = e.pos.clone();
   C.step = () => {}; g.setPieces.step = () => {}; g.quests.step = () => {};
   g.world.env.held = true; g.player.step = () => {};
@@ -51,7 +52,7 @@ const PAGE = `(async () => {
   const frame = () => { now += DT * 1000; g.hitStop = 0; g.frame(now); };
   if (H) { C.enemies.filter((q) => q !== e).forEach((q) => C.despawn(q, 1e9)); }
   // the files first
-  reset(O.cells[0]); for (let i = 0; i < 80; i++) { drive({ st: 'idle' }, 0.5); place(O.cells[0]); frame(); await new Promise((r) => setTimeout(r, 50)); if (i > 20 && (${has('old')} || C.__v3 !== undefined || i > 45)) break; }
+  reset(O.cells[0]); for (let i = 0; i < 80; i++) { drive({ st: 'idle' }, 0.5); place(O.cells[0]); frame(); await new Promise((r) => setTimeout(r, 50)); if (i > 20 && (${old} || C.__v3 !== undefined || i > 45)) break; }
   let n = 0, st = null;
   for (const c of O.cells) {
     reset(c); for (let i = 0; i < 12; i++) { drive({ st: c.st === 'idle' || c.st === 'enter' ? 'idle' : 'guard' }, 0); place(c); frame(); }
@@ -65,11 +66,15 @@ const PAGE = `(async () => {
 })()`;
 try {
   ab('open', 'about:blank'); ab('set', 'viewport', ...(tier === 'phone' ? ['390', '844', '2'] : ['1200', '900', '1']));
-  ab('open', `${base}?nt&new&res=1&${tier === 'phone' ? 'tier=phone&touch' : 'tier=desktop'}${has('old') ? '&foes=old' : ''}`);
+  ab('open', `${base}?nt&new&res=1&${tier === 'phone' ? 'tier=phone&touch' : 'tier=desktop'}${old ? '&foes=old' : ''}`);
   for (let i = 0; i < 90; i++) { if (run('!!(window.__dw && __dw.game && __dw.game.frames > 5)') === true) break; execFileSync('sleep', ['2']); }
-  console.log(JSON.stringify(run(PAGE)));
-  mkdirSync(dirname(out), { recursive: true }); let b = ''; const n = run('window.__sheet.length');
-  for (let i = 0; i < n; i += 400000) b += run(`window.__sheet.slice(${i}, ${i + 400000})`);
-  writeFileSync(out, Buffer.from(b.split(',')[1], 'base64')); console.log(out);
+  for (const line of jobs ? readFileSync(jobs, 'utf8').split('\n').filter((l) => l.trim()) : [null]) {
+    if (line) args = line.trim().split(/\s+/);
+    const out = opt('out', 'tmp/foes/shots/a.jpg');
+    console.log(out, JSON.stringify(run(PAGE(OPTS()))));
+    mkdirSync(dirname(out), { recursive: true }); let b = ''; const n = run('window.__sheet.length');
+    for (let i = 0; i < n; i += 400000) b += run(`window.__sheet.slice(${i}, ${i + 400000})`);
+    writeFileSync(out, Buffer.from(b.split(',')[1], 'base64'));
+  }
   console.log(ab('errors').split('\n').slice(0, 12).join('\n'));
 } finally { try { ab('close'); } catch { /* gone */ } }

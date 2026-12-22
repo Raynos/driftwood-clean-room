@@ -23,6 +23,8 @@ def common(calm=CALM, guard=GUARD, limp=LIMP, w=1.0, walk=0.60, speed=3.2):
         Clip('side', walk, [(0, K(guard, roll=-6))], loop=True, base=K(guard, roll=-6), wave=run(0.34, 0)),
         Clip('stagger', 1.8, [(0, limp)], loop=True, base=limp, wave=lambda t: dict(roll=7 * sin(t, 1.8), yaw=5 * sin(t, 1.8, 0.25), y=0.03 * sin(t, 0.9), eyesL=20 * sin(t, 0.9), eyesR=20 * sin(t, 0.9, 0.5), splayL=16 * sin(t, 0.9, 0.25), splayR=16 * sin(t, 0.9, 0.75))),
         Clip('reel', 0.9, [(0, K(limp, y=-0.14)), (0.45, dict(roll=8))], loop=True, base=K(limp, y=-0.14), wave=lambda t: dict(eyes=14 * sin(t, 0.45), up=8 * sin(t, 0.45), roll=6 * sin(t, 0.9))),
+        # broken: the blow lifts it off its feet and drops it flat, legs out
+        Clip('fall', 0.75, [(0, guard), (0.07, dict(y=0.34, pitch=-30, z=-0.20, up=96, out=60, grip=50, eyes=-30, lid=-40, air=0.6)), (0.22, dict(y=0.30, pitch=-26, z=-0.34)), (0.38, dict(y=-0.50, pitch=14, up=-24, out=64, air=0, wide=0.34, eyes=40, lid=80)), (0.50, dict(y=-0.26, pitch=2, wide=0.24, eyes=0)), (0.75, K(limp, z=-0.30, air=0))], base=guard, wave=lambda t: dict(kick=t / 0.3)),
         # on its back: legs at the sky, claws beating the sand
         Clip('flipped', 0.9, [(0, dict(roll=178, y=-0.10, air=1, up=20, out=40, grip=24, lid=-40, eyes=-24))], loop=True, base=dict(roll=178, y=-0.10, air=1, up=20, out=40, grip=24, lid=-40, eyes=-24), wave=lambda t: dict(kick=t / 0.45, roll=9 * sin(t, 0.9), upL=34 * sin(t, 0.45), upR=34 * sin(t, 0.45, 0.5), splay=10 * sin(t, 0.45), pitch=5 * sin(t, 0.45))),
         # knocked up off its feet, over, down on its back, and the legs fold one after another

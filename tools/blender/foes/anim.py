@@ -27,6 +27,12 @@ def arc(a, b):
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
 
 
+def puffed(V, sk, Q):
+    """the view a puffed-up creature is seen by (bone `puff`, see view.ts)"""
+    if 'puff' not in sk.index: return V
+    k = 1 + 4 / np.pi * np.arcsin(np.clip(np.asarray(Q[sk.index['puff']])[0], -1, 1)); return dict(V, at=tuple(np.asarray(V['at'], float) / k), span=V['span'] / k)
+
+
 class Clip:
     def __init__(self, name, dur, keys, loop=False, marks=None, lag=None, wave=None, base=None, loose=1.0, speed=0.0, add=False):
         """keys [(t, {control: value})]; `base` the controls it rests in; `add`: laid over whatever else plays (a flinch): its first pose is nothing"""
@@ -38,6 +44,7 @@ class Clip:
             ks = [(t, d[n]) for t, d in self.keys if n in d]; b = self.base.get(n, 0.0)
             if not ks: ks = [(0.0, b)]
             elif not self.loop and ks[0][0] > 1e-6: ks = [(0.0, b)] + ks
+            if self.marks and self.marks[0] > 0.1 and len(ks) > 1 and ks[0][0] < 1e-6 and ks[1][0] > self.marks[0] + 1e-3: ks = [ks[0], (self.marks[0] - 0.02, ks[0][1])] + ks[1:]    # what only the blow moves does not creep there all through the wind-up
             out[n] = curve([t for t, _ in ks], [float(v) for _, v in ks], self.dur if self.loop else None)
         return out
 

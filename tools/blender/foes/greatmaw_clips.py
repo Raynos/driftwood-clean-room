@@ -1,0 +1,24 @@
+"""greatmaw_clips.py: a king at table. `arm` lifts a vine from the shoulder, `curl` rolls it up joint by joint, `armX`/`bend` swing it ahead."""
+import plants as V
+from anim import Clip, sin
+from plants import K_ as K
+from greatmaw import KIND, NA
+
+rig = V.rigger(KIND); SPR = [(['n0'], 60, 5), (['n1'], 60, 5), (['beard'], 40, 4), (['crown'], 90, 7), (['aL3', 'aL4'], 90, 8), (['aR3', 'aR4'], 90, 8)]
+CALM = dict(lean=8, lid=26, jaw=10, cross=10, head=4, writhe=4, tongue=6); G = dict(lean=-12, bow=8, head=2, gape=14, jaw=10, lid=4, cross=34, leaf=8, arm=14, curl=6, writhe=6, armX=10)
+SORE = K(G, lean=22, bow=22, head=16, jaw=24, lid=26, lidR=16, cross=20, side=-10, armL=-20, curlL=-8, crown=-16, tongue=14, tongueY=16)
+CLIPS = V.common(CALM, G, T=1.5, k=0.7) + [
+    # it licks its lashes, one side and then the other
+    Clip('idle2', 3.6, [(0, CALM), (0.5, dict(gape=34, tongue=-14, tongueY=-34)), (1.3, dict(tongueY=36)), (1.9, dict(gape=30, tongue=-20)), (2.2, dict(gape=0, tongue=6, tongueY=0, lid=50, head=-8)), (3.6, CALM)], base=CALM, wave=lambda t: dict(ph=t / 3.6, sway=4)),
+    Clip('idleH', 2.2, [(0, SORE)], loop=True, base=SORE, wave=lambda t: dict(ph=t / 2.2, sway=7, lean=6 * sin(t, 1.1), jaw=9 * sin(t, 1.1, 0.2), headR=7 * sin(t, 2.2))),
+    # a big flower asleep in the glade; one eye; then all of it
+    Clip('enter', 3.0, [(0, K(CALM, coil=1, leaf=62, lid=92, jaw=0, arm=-30, curl=-40, crown=40, gape=0, head=0, lean=0)), (0.55, dict(lid=92)), (0.7, dict(lidL=-60)), (1.05, dict(lidL=-60, leaf=60)), (1.25, dict(lidL=0, lid=70, leaf=66, coil=1)), (1.65, dict(coil=0, lean=-34, head=-30, gape=96, leaf=-14, arm=70, curl=20, lid=-14, crown=-20, tongue=-10)), (2.4, dict(coil=0, lean=-28, gape=90, arm=74, leaf=-10, tongue=-16)), (3.0, K(G, coil=0, crown=0, tongue=0))], base=CALM, wave=lambda t: dict(ph=t / 1.5, headR=5 * sin(t, 0.10), tongueY=20 * sin(t, 0.18)) if 1.65 < t < 2.4 else dict(ph=t / 1.5)),
+    # chomp: the trap opens flat, back over its own neck, arms thrown wide out of the way: a bed with teeth. Then the bed shuts
+    Clip('atk_chomp', 2.05, [(0, G), (0.30, dict(coil=0.30, lean=-34, head=-26, gape=90, lid=-14, arm=40, armY=-40, curl=0, tongue=-10)), (0.82, dict(coil=0.42, lean=-52, head=-34, gape=140, arm=50, armY=-60, tongue=-24, leaf=30)), (0.90, dict(coil=0.43)), (1.0, dict(coil=0, lean=112, bow=0, head=0, gape=96, leaf=-14, armY=10, arm=10)), (1.09, dict(gape=0, jaw=-2)), (1.15, dict(lean=108, headR=18)), (1.45, dict(lean=64, headR=-14, jaw=12)), (2.05, K(G, headR=0, armY=0, coil=0, tongue=0))], base=G, marks=(0.9, 1.15), wave=lambda t: dict(ph=t, side=3 * sin(t, 0.09) if 0.3 < t < 0.9 else 0)),
+    # vine: one arm goes straight up like a mast, taller than all the rest, and the head looks up at it; then the mast comes down on you
+    Clip('atk_vine', 2.4, [(0, G), (0.35, dict(armR=-4, curlR=14, side=-24, turn=-24, head=-16, lid=0)), (0.95, dict(armR=-6, curlR=18, side=-34, turn=-34, lean=-24, head=-26, gape=0, armL=-24)), (1.10, dict(armR=-6, curlR=19, armXR=0, bendR=0, armYR=0)), (1.19, dict(armR=0, curlR=-2, armXR=30, bendR=6, armYR=66, side=24, turn=30, lean=50, head=0, gape=40)), (1.26, dict(armR=-16, curlR=-6)), (1.40, dict(armR=-14)), (1.8, dict(lean=26, side=10)), (2.4, K(G, armR=0, curlR=0, armXR=0, armYR=0, bendR=0, side=0, turn=0, armL=0))], base=G, marks=(1.1, 1.4), wave=lambda t: dict(ph=t, armR=3 * sin(t, 0.10) if 0.5 < t < 1.1 else 0)),
+    # seeds: shut tight, it swells and nods, once, twice, chin on its chest; then nose straight up and out they go
+    Clip('atk_seeds', 2.0, [(0, G), (0.25, dict(gape=0, jaw=-3, lean=46, bow=26, head=26, lid=60, arm=-20, curl=-14, leaf=-8)), (0.45, dict(lean=20, bow=12, head=8)), (0.68, dict(lean=56, bow=30, head=34, lid=70, arm=-26, curl=-20)), (0.90, dict(lean=-50, bow=-10, head=-56, lid=80)), (1.0, dict(lean=-54, head=-60)), (1.06, dict(gape=80, lean=-20, head=-70, lid=-10, leaf=40, arm=30, curl=0)), (1.2, dict(gape=66)), (1.5, dict(lean=6, gape=20, head=-10)), (2.0, G)], base=G, marks=(1.0, 1.2), wave=lambda t: dict(ph=t, headR=5 * sin(t, 0.10) if 0.6 < t < 1.0 else 0)),
+    # thorns: it goes down into itself, arms wound round, leaves shut: a bud with a crown, shaking; and the bud bursts
+    Clip('atk_thorns', 3.2, [(0, G), (0.40, dict(coil=0.7, leaf=50, gape=0, jaw=0, lid=40, arm=-40, curl=-34, armY=20, lean=0, crown=30)), (1.05, dict(coil=1.05, leaf=78, arm=-52, curl=-52, armY=36, crown=46, lid=70)), (1.20, dict(coil=1.06, leaf=80)), (1.30, dict(coil=0, leaf=-24, arm=20, curl=4, armY=-20, crown=-30, lean=-26, head=-30, gape=90, lid=-20)), (2.2, dict(leaf=-20, arm=24, lean=-20, gape=76)), (2.6, dict(lean=26, gape=20, head=10, arm=0, lid=40)), (3.2, K(G, coil=0, crown=0, armY=0))], base=G, marks=(1.2, 2.2), wave=lambda t: dict(ph=t, rust=7, tip=1.8 * sin(t, 0.08)) if 0.5 < t < 1.2 else dict(ph=t * 2, writhe=8, headR=6 * sin(t, 0.12)) if 1.25 < t < 2.2 else dict(ph=t)),
+]

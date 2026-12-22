@@ -67,10 +67,11 @@ describe.each(Object.entries(FOE_LOOKS) as [EnemyId, NonNullable<(typeof FOE_LOO
     expect(off()).toBeLessThan(0.01);
   });
   it('is inside the budget', () => {
-    const big = bossById(id)?.kind === 'boss', tris = (f: string): number => { const j = json(buf(f)); return j.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + j.accessors[p.indices].count / 3, 0), 0); };
+    // (a named elite stands alone in its fight: Cindermaw, the Mother, Greatmaw, the Rider, Old Pincer)
+    const kind = bossById(id)?.kind, most = (boss: number, elite: number, common: number): number => (kind === 'boss' ? boss : kind === 'elite' ? elite : common), tris = (f: string): number => { const j = json(buf(f)); return j.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + j.accessors[p.indices].count / 3, 0), 0); };
     const f = `public/foes/${L.file}`, kb = (x: string): number => readFileSync(x).length / 1024;
-    expect(tris(`${f}.glb`)).toBeLessThan(big ? 25000 : 5200); expect(tris(`${f}.phone.glb`)).toBeLessThan(big ? 9000 : 3000);
-    expect(kb(`${f}.phone.glb`) + kb(`${f}.phone.webp`) + kb(`${f}.clips.glb`)).toBeLessThan(big ? 900 : 260);
+    expect(tris(`${f}.glb`)).toBeLessThan(most(25000, 7000, 3200)); expect(tris(`${f}.phone.glb`)).toBeLessThan(most(9000, 4000, 2500));
+    expect(kb(`${f}.phone.glb`) + kb(`${f}.phone.webp`) + kb(`${f}.clips.glb`)).toBeLessThan(most(900, 400, 260));
   });
 });
 
