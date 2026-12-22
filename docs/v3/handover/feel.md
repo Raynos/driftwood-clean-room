@@ -102,3 +102,16 @@ those change no rules.
 
 Pictures: `docs/v3/art/feel/`. `pair-*` is before on the left, after on the
 right; the "before" strips were taken with the old tool, which skipped frames.
+
+Last looks (12-22, on the merged tree):
+
+- A person thrown on his back (`way: 'man'`) lies along the slope between his
+  feet and his head (`actors.ts`, `LIES`): the deckhand had hung 14 cm above it.
+- The boss's break mark is seen on all four screens, 0 faults
+  (`boss-break-four-screens.jpg`). A boss's shudder is tested in numbers only
+  (`tests/recoil.test.ts`): no clear picture of it was got, as Rustjaw fills
+  the lens in his wreck.
+- On the V3 pirates the hit flash turns the whole body white for the freeze.
+  It may be too strong; it is the hero lane's `flash`.
+- `fights.mjs` and `tools/polish` build in the same folder: one at a time.
+  `real-boss.sh` wants vite on `--host 127.0.0.1`, and no edits while it runs.
