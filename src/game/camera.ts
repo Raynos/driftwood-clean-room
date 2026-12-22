@@ -486,7 +486,11 @@ export class CameraRig {
       if (f < 0.5 && !this.scripted && lensIn(this.world as never, cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(this.tpP);
     }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    { const c = cam.position; let now = lensIn(this.world as never, c.x, c.y, c.z); if (now === 1 && f < 0.5) now = this.edgeOff(c); this.solid.step(dt, now, c.x, c.y, c.z, dir?.owner ?? null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
+    { const c = cam.position; let now = lensIn(this.world as never, c.x, c.y, c.z); if (now === 1 && f < 0.5) now = this.edgeOff(c);
+      // the hero carried by script through a post (up to a zipline's launch), and the lens drawn in to them: it waits where it last stood clear
+      if (now === 2 && f < 0.5 && !this.scripted && this.waited < 0.6 && this.lastClear.distanceTo(this.pivot) < 9 && !lensIn(this.world as never, this.lastClear.x, this.lastClear.y, this.lastClear.z)) { c.copy(this.lastClear); this.waited += dt; now = 0; }
+      else if (now === 0) { this.lastClear.copy(c); this.waited = 0; }
+       this.solid.step(dt, now, c.x, c.y, c.z, dir?.owner ?? null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
   }
 
   /** where the boom starts this frame: the pivot, moved out to the shoulder as far as there is room */
@@ -587,6 +591,7 @@ export class CameraRig {
     this.curDist = Math.min(this.curDist, free);
   }
 
+  private readonly lastClear = new THREE.Vector3(1e9, 0, 0); private waited = 0;
   /** The near plane cuts a face though the lens is clear of it (crushed on a moving deck, or half way into a shot): the least step that clears it. */
   private edgeOff(c: THREE.Vector3): LensIn {
     for (const r of [0.03, 0.06, 0.1, 0.15, 0.2, 0.3]) for (let i = 0; i < 10; i++) {

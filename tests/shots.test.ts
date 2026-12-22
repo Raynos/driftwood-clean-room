@@ -129,6 +129,12 @@ describe('the lens', () => {
     for (let i = 0; i < 110; i++) { D.step(DT, 1.6); expect(S.solid(D.pose!.pos)).toBe(false); expect(S.clear(D.pose!.pos, boss.clone().setY(3))).toBe(true); }
   });
 
+  it('with a wall on every side it comes in along its line, and never stands in the wall (Maelstrom Keep, mq07: 4.8 s in the rock before)', () => {
+    S.wall = (p) => Math.hypot(p.x - boss.x, p.z - boss.z) > 4.5 && p.y > -1;
+    D.play({ ...SCENE, shots: [{ t: 0, name: 'close', frame: ['boss+1', 'boss+3'], az: 150, el: -4, fov: 20 }, { t: 2, name: 'by hand', frame: ['boss+1'], from: [0, 1, 0], az: 0, el: 0, fov: 40 }] }, opts());
+    for (let i = 0; i < 220; i++) { D.step(DT, 1.6); expect(S.solid(D.pose!.pos), `${D.time.toFixed(2)} s at ${D.pose!.pos.toArray()}`).toBe(false); }
+  });
+
   it('goes to the highest rank showing, and back to the next when that one lets go', () => {
     const at = (x: number) => ({ pos: new Vector3(x, 0, 0), look: new Vector3(x, 0, 1), fov: 60 });
     D.show('talk', at(1), { rank: 'talk', hold: true, in: 0 });

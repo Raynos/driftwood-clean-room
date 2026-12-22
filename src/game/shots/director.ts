@@ -177,7 +177,7 @@ export class Director {
       if (this.k <= 0) this.pose = null;
       return;
     }
-    const want = top ? top.pose : this.scenePose(r!, aspect), inn = top ? top.o.in ?? 0.8 : r!.def.shots[0].ease ?? 0;
+    const want = top ? top.pose : this.outOfWall(r!, this.scenePose(r!, aspect), dt), inn = top ? top.o.in ?? 0.8 : r!.def.shots[0].ease ?? 0;
     if (this.owner !== id) {
       // from another's lens a blend starts at that lens; from play, the rig blends (k)
       this.from = this.owner && this.pose && inn > 0 && this.stage.clear(this.pose.pos, want.pos) ? { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov } : null;
@@ -201,6 +201,21 @@ export class Director {
     if (r.swings[i] === undefined) r.swings[i] = this.swing(r, i, aspect);
     return r.score.pose(r.t, aspect, r.swings);
   }
+  /** No side was free of the walls (or the shot was put there by hand): in along its own line until the lens is clear, and out again slowly. */
+  private outOfWall(r: Run, p: Pose, dt: number): Pose {
+    const { i } = r.score.at(r.t), way = this.side.copy(p.look).sub(p.pos), L = way.length();
+    if (this.wallShot !== i || this.wallRun !== r) { this.wallShot = i; this.wallRun = r; this.inward = 0; }
+    let need = 0;
+    const far = Math.min(L * 0.75, 8);
+    while (need < far && this.stage.solid(this.spot.copy(p.pos).addScaledVector(way, need / L))) need += 0.15;
+    if (need >= far) need = 0; // (all of it in the rock: no better place that way)
+    this.inward = Math.max(need, this.inward - dt * 0.5);
+    if (this.inward > 0) p.pos.addScaledVector(way, Math.min(far, this.inward) / L);
+    return p;
+  }
+  private readonly spot = new Vector3();
+  private inward = 0; private wallShot = -1; private wallRun: Run | null = null;
+
   private swing(r: Run, i: number, aspect: number): number {
     const d = r.def.shots[i], end = r.def.shots[i + 1]?.t ?? r.def.length, own = aspect < 1 ? { ...d, ...d.tall } : d;
     if (own.from) return 0; // (put there by hand)

@@ -3,7 +3,7 @@
 // SNAP_SHARE holds how often (the rig before this one: 0.0143; this one: 0.0068, over 167,040 frames). A bot plays all over the zone (tools/bots/camwalk.ts) with the
 // game's own hero, rig and colliders. CAMSOLID=1 plays the full fifteen minutes and prints the numbers.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { CameraRig } from '../src/game/camera';
 import { lensIn } from '../src/game/lens';
 import { buildSnagWorld, type SnagWorld } from '../tools/bots/snagwalk';
@@ -36,5 +36,16 @@ describe('the lens', () => {
       expect(c.distanceTo(new Vector3(x, 40.5, 60))).toBeLessThan(0.31);
     }
     w.physics.remove(box);
+  });
+
+  it('the hero carried by script through a post: the lens waits outside it (the Mossback and Emberpeak ziplines)', () => {
+    const box = w.physics.addBox(60, 41, 60, 0.7, 2, 0.7), cam = new PerspectiveCamera(60, 1.6, 0.3, 500), r = new CameraRig(cam, w.world);
+    const tg = { pos: new Vector3(57, 40, 60), eye: 1.6, speed: 0, moveYaw: Math.PI / 2, lift: 0, air: false };
+    r.snapBehind(Math.PI / 2);
+    for (let i = 0; i < 60; i++) r.update(1 / 60, tg, 10, false);
+    r.solid.reset();
+    for (let i = 0; i < 120; i++) { tg.pos.x += 3 / 60; r.update(1 / 60, tg, 10, false); }
+    w.physics.remove(box);
+    expect(r.solid.inside).toBe(0);
   });
 });
