@@ -14,6 +14,7 @@ import type { QuickId } from './lines';
 import { SAILORS } from './people';
 import { Sailors } from './sailors';
 import { SailorView } from './sailorView';
+import { groundBy, wayBlocked } from './footing';
 import { Folk, ROUNDS, type FolkState, type V2 } from './rounds';
 import { DAY_FRACTION } from '../../world/env';
 import { Signal } from './signal';
@@ -162,26 +163,13 @@ export class Life {
     this.stormSrc = src;
   }
 
-  /** the ground under a walker (the deep folk walk under the island, so look down from where they stand) */
-  private ground(x: number, z: number, y: number): number {
-    const gy = this.g.world.groundAt(x, z, y + 1.6);
-    return Number.isFinite(gy) ? gy : -Infinity;
-  }
+  private ground(x: number, z: number, y: number): number { return groundBy(this.g.world, x, z, y); }
   /** a way a villager cannot walk: a drop, a wall, or water */
   private blocked(a: V2, b: V2): boolean {
     // start from the level of the nearest villager (the deep folk live under the island)
-    const W = this.g.world;
     let ny = 0, nd = Infinity;
     for (const n of this.g.quests.npcs) { const d = Math.hypot(n.pos.x - a[0], n.pos.z - a[1]); if (d < nd) { nd = d; ny = n.pos.y; } }
-    const y0 = this.ground(a[0], a[1], ny + 0.5);
-    let y = y0;
-    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
-    for (let i = 1; i <= n; i++) {
-      const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, gy = this.ground(x, z, y + 0.7);
-      if (!Number.isFinite(gy) || Math.abs(gy - y) > 0.65 || (gy > -50 && gy < W.sea.surfaceAt(x, z) - 0.3)) return true;
-      y = gy;
-    }
-    return false;
+    return wayBlocked(this.g.world, a, b, ny);
   }
 
   /** the folk go round their work; their bodies follow (src/render/actors.ts reads anim and speed) */

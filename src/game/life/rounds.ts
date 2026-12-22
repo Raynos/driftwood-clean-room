@@ -4,7 +4,9 @@
 // cover; a fight nearby makes them flinch and back away. Pure: life.ts moves their bodies.
 //
 // Always findable (tests/life-rounds.test.ts pins each rule):
-// - someone with a quest mark (to give, to hand in, a talk step) goes back to their post and waits;
+// - someone with a quest mark (to give, to hand in, a talk step) goes back to their post and waits, in a storm
+//   and in a fight too: the mark on the map is their post;
+// - nobody runs or shelters where the hero cannot walk up to them (tests/folk-reach.test.ts);
 // - someone the hero is close to, or talking with, stops and stays;
 // - nobody ever strays more than ROAM metres from their post.
 
@@ -31,7 +33,7 @@ export interface RoundDef {
   stops: RoundStop[];
   /** lanterns they light at dusk (they stand at each a moment) */
   lamps?: RoundStop[];
-  /** where they wait out a storm (null: they have a roof already, or live under the sea) */
+  /** where they wait out a storm, one spot each, so the hero can talk to any of them (null: no need of one) */
   shelter: V2 | null;
 }
 
@@ -40,88 +42,86 @@ export const STAY_R = 4;
 export const FIGHT_R = 12;
 export const WALK = 1.35;
 export const FLEE = 3.2;
+/** how far from their post a fight drives them at most */
+export const BACK_OFF = 3;
 
 const at = (x: number, z: number, tx: number, tz: number): number => Math.atan2(tx - x, tz - z);
 const S = (x: number, z: number, tx: number, tz: number, secs: number, pose: Pose, prop: string, via?: V2[]): RoundStop => ({ x, z, face: at(x, z, tx, tz), secs, pose, prop, via });
 /** the post: as npcs.ts places them, facing what they face */
 const P = (x: number, z: number, tx: number, tz: number, secs: number, pose: Pose, prop: string): RoundStop => S(x, z, tx, tz, secs, pose, prop);
 
-const CAMP_COVER: V2 = [-72.4, 100.6];
-const QUAY_COVER: V2 = [-6.4, -197.8];
-const TOWN_COVER: V2 = [6.2, -229.8];
-const STILT_COVER: V2 = [-225.8, -2.4];
 
 /** Every named NPC's round. Posts match src/sim/quests/content/npcs.ts (the test checks). */
 const SURFACE_ROUNDS: Record<string, RoundDef> = {
   // ---- Castaway Camp
   nana: {
     stops: [P(-71, 101, -70, 110, 50, 'work', 'stall'), S(-71.3, 103.2, -70, 105, 22, 'work', 'kettle'), S(-73.4, 102.6, -75.5, 97.5, 12, 'idle', 'hut')],
-    shelter: CAMP_COVER,
+    shelter: [-72.6, 100.4],
   },
   pip: {
     stops: [P(-66, 99, -72, 104, 45, 'talk', 'desk'), S(-66.7, 103.4, -65, 103, 14, 'work', 'bounty board', [[-67.4, 100.8]])],
     lamps: [S(-67.2, 97.4, -67.6, 96.4, 4, 'work', 'lantern'), S(-64.8, 105.7, -63.9, 106.4, 4, 'work', 'lantern', [[-67.4, 100.8], [-66.7, 104.6]]), S(-73.4, 107.8, -74.2, 108.6, 4, 'work', 'lantern', [[-70.6, 108.4]])],
-    shelter: [-73.0, 101.4],
+    shelter: [-73.2, 102.4],
   },
   juno: {
     stops: [P(-76, 108, -60, 125, 70, 'work', 'easel'), S(-74.6, 106.6, -76.1, 109, 14, 'idle', 'painting'), S(-79.2, 111.6, -86, 118, 16, 'idle', 'the view')],
-    shelter: [-77.0, 103.0],
+    shelter: [-75.6, 102.8],
   },
   // ---- Lighthouse Rock
   fitch: {
     stops: [P(-120, -136, -125, -120, 40, 'idle', 'cottage'), S(-123.4, -135.6, -125, -135, 24, 'work', 'lighthouse lamp'), S(-125, -137.4, -125, -142, 10, 'work', 'tower door')],
     lamps: [S(-121.6, -134.3, -121.4, -135.2, 4, 'work', 'lantern'), S(-128.6, -134.8, -129.2, -135.8, 4, 'work', 'lantern')],
-    shelter: [-119.4, -137.6],
+    shelter: [-119.6, -137.8],
   },
   // ---- Port Barnacle quay
   odessa: {
     stops: [P(-3, -192, 0, -170, 50, 'idle', 'harbour office'), S(-5.6, -186.4, -5.6, -170, 20, 'idle', 'the moorings')],
-    shelter: QUAY_COVER,
+    shelter: [-6.6, -198.0],
   },
   tully: {
     stops: [P(7, -190, 5, -175, 45, 'work', 'workbench'), S(7.9, -187.7, 9.6, -186.6, 26, 'work', 'hull on the slip'), S(12.4, -195.6, 15.5, -198.4, 12, 'idle', 'boat shed')],
-    shelter: [12.6, -196.2],
+    shelter: [12.0, -199.2],
   },
   marisol: {
     stops: [P(-7, -198, 0, -186, 50, 'talk', 'fish stall'), S(-10.2, -193.4, -11.2, -191.6, 16, 'work', 'fish crates')],
-    shelter: QUAY_COVER,
+    shelter: [-5.4, -196.4],
   },
   rook: {
     stops: [P(6, -200, 0, -190, 30, 'work', 'crates'), S(11.2, -191.6, 12.4, -190.4, 22, 'work', 'cargo stack')],
     lamps: [S(-2.9, -187.6, -3.6, -187, 4, 'work', 'lantern', [[1, -193]]), S(3.6, -187.6, 4.2, -187, 4, 'work', 'lantern')],
-    shelter: [7.6, -200.2],
+    shelter: [7.4, -200.4],
   },
   ines: {
     stops: [P(-9, -190, -5, -175, 60, 'idle', 'bollard'), S(-8, -176.5, -8, -160, 26, 'idle', 'pier end', [[-8, -186]])],
-    shelter: [-11.0, -193.0],
+    shelter: [-11.2, -193.2],
   },
   // ---- Port Barnacle upper town
   barnaby: {
     stops: [P(5, -226, 0, -214, 50, 'talk', 'tavern step'), S(9.0, -228.8, 9.8, -229.6, 15, 'work', 'ale barrels')],
     lamps: [S(4.4, -219.2, 5, -218.5, 4, 'work', 'lantern'), S(-4.4, -218.7, -5, -218, 4, 'work', 'lantern')],
-    shelter: TOWN_COVER,
+    shelter: [6.8, -230.4],
   },
   quill: {
     stops: [P(-6, -221, 0, -210, 50, 'work', 'map table'), S(-2.6, -221.6, 0, -223, 15, 'idle', 'fountain')],
-    shelter: [-9.6, -221.4],
+    shelter: [-9.8, -221.2],
   },
   margo: {
     stops: [P(2, -231, 0, -215, 50, 'idle', 'bell rope'), S(2.0, -226.0, 0, -223, 30, 'sit', 'fountain rim')],
-    shelter: TOWN_COVER,
+    shelter: [2.4, -232.0],
   },
   // ---- Stiltwick
   wren: {
     stops: [P(-222, -2, -210, 5, 50, 'talk', 'chowder pot'), S(-225.6, -2.0, -229, -1.5, 15, 'idle', 'long house')],
-    shelter: STILT_COVER,
+    shelter: [-226.0, -2.6],
   },
   teo: {
     stops: [P(-229, -10, -240, -20, 30, 'idle', 'lookout'), S(-216.2, -4.4, -200, -4, 30, 'cheer', 'landing edge', [[-221, -6]])],
     lamps: [S(-220.9, 0.8, -220.5, 1.6, 4, 'work', 'lantern'), S(-223.6, -10.6, -224, -11.5, 4, 'work', 'lantern')],
-    shelter: [-227.0, -3.4],
+    shelter: [-228.4, -4.8],
   },
   hollis: {
     stops: [P(-219, -8, -205, -20, 40, 'work', 'nets'), S(-217.6, -10.4, -218.5, -11.5, 26, 'work', 'drying racks')],
-    shelter: STILT_COVER,
+    shelter: [-231.2, -4.2],
   },
   // ---- Hermit's Islet
   gus: {
@@ -186,6 +186,8 @@ export interface FolkState {
   wayTo: 'stop' | 'lamp' | 'shelter' | 'away' | 'post';
   lamp: number;
   litNight: boolean;
+  /** where a fight has driven them, step by step: the way home */
+  trail: V2[];
   flinch: number;
   calm: number;
 }
@@ -212,9 +214,11 @@ export class Folk {
   readonly list: FolkState[] = [];
   readonly events: FolkEvent[] = [];
   private posts = new Map<string, RoundStop>();
+  private readonly blocked: (a: V2, b: V2) => boolean;
 
   /** `blocked(a, b)`: the way between two points is not walkable (the wiring asks the physics); such stops are dropped */
   constructor(private rounds: Record<string, RoundDef>, ids: readonly string[], blocked: (a: V2, b: V2) => boolean = () => false) {
+    this.blocked = blocked;
     for (const id of ids) {
       const r = rounds[id];
       if (!r) continue;
@@ -223,8 +227,10 @@ export class Folk {
       const ok = (st: RoundStop, from: RoundStop): boolean => { const pts: V2[] = [[from.x, from.z], ...(st.via ?? []), [st.x, st.z]]; for (let i = 0; i + 1 < pts.length; i++) if (blocked(pts[i], pts[i + 1])) return false; return true; };
       r.stops = [post, ...r.stops.slice(1).filter((s) => ok(s, post))];
       if (r.lamps) r.lamps = r.lamps.filter((s) => ok(s, post));
+      // no cover they can walk to: they stay at their post
+      if (r.shelter && blocked([post.x, post.z], r.shelter)) r.shelter = null;
       this.posts.set(id, post);
-      this.list.push({ id, x: post.x, z: post.z, yaw: post.face, speed: 0, pose: post.pose, why: 'round', prop: post.prop, stop: 0, left: post.secs * (0.3 + 0.7 * hash(id)), way: [], wayTo: 'stop', lamp: -1, litNight: false, flinch: 0, calm: 0 });
+      this.list.push({ id, x: post.x, z: post.z, yaw: post.face, speed: 0, pose: post.pose, why: 'round', prop: post.prop, stop: 0, left: post.secs * (0.3 + 0.7 * hash(id)), way: [], wayTo: 'stop', lamp: -1, litNight: false, trail: [], flinch: 0, calm: 0 });
     }
   }
 
@@ -250,31 +256,39 @@ export class Folk {
       if (f.why !== 'fight') { f.flinch = 0.5; f.why = 'fight'; }
       f.calm = 0;
       const ax = f.x - foe.x, az = f.z - foe.z, d = Math.hypot(ax, az) || 1;
-      let tx = f.x + (ax / d) * 5, tz = f.z + (az / d) * 5;
-      const pd = Math.hypot(tx - post.x, tz - post.z);
-      if (pd > ROAM * 0.5) { tx = post.x + ((tx - post.x) / pd) * ROAM * 0.5; tz = post.z + ((tz - post.z) / pd) * ROAM * 0.5; }
       f.yaw = Math.atan2(foe.x - f.x, foe.z - f.z);
       if (f.flinch > 0) { f.speed = 0; f.pose = 'hurt'; return; }
-      const md = Math.hypot(tx - f.x, tz - f.z);
-      if (md > 0.3 && d < FIGHT_R) { const k = Math.min(1, (FLEE * dt) / md); f.x += (tx - f.x) * k; f.z += (tz - f.z) * k; f.speed = FLEE; f.pose = 'run'; }
-      else { f.speed = 0; f.pose = 'idle'; }
+      f.speed = 0; f.pose = 'idle';
+      // someone the hero needs stands their ground
+      if (F.waiting(f.id) && Math.hypot(f.x - post.x, f.z - post.z) < 1) return;
+      // away from it, or aslant, half a metre at a time over ground they can walk
+      const from: V2 = [f.x, f.z], look = 1;
+      for (const turnBy of [0, 0.6, -0.6, 1.2, -1.2]) {
+        const c = Math.cos(turnBy), sn = Math.sin(turnBy), ux = (ax * c + az * sn) / d, uz = (az * c - ax * sn) / d;
+        if (Math.hypot(f.x + ux * look - post.x, f.z + uz * look - post.z) > BACK_OFF) continue;
+        if (this.blocked(from, [f.x + ux * look, f.z + uz * look])) continue;
+        const last = f.trail.at(-1) ?? [post.x, post.z];
+        if (Math.hypot(last[0] - f.x, last[1] - f.z) > 0.8) f.trail.push(from);
+        f.x += ux * FLEE * dt; f.z += uz * FLEE * dt; f.speed = FLEE; f.pose = 'run';
+        break;
+      }
       return;
     }
-    if (f.why === 'fight') { f.calm += dt; if (f.calm < 3) { f.speed = 0; f.pose = 'idle'; return; } this.go(f, [post.x, post.z], [], 'post'); f.why = 'round'; f.stop = 0; }
+    if (f.why === 'fight') { f.calm += dt; if (f.calm < 3) { f.speed = 0; f.pose = 'idle'; return; } this.go(f, [post.x, post.z], [...f.trail].reverse(), 'post'); f.trail = []; f.why = 'round'; f.stop = 0; }
     if (hero < STAY_R && f.way.length) { f.speed = 0; f.pose = 'idle'; f.why = 'hero'; f.yaw = Math.atan2(F.hx - f.x, F.hz - f.z); return; }
+    // ---- a quest mark: back to the post, and wait there
+    if (F.waiting(f.id)) {
+      if (f.why !== 'quest') { const way = f.why === 'round' && f.way.length && f.wayTo === 'post' ? f.way : [...(f.why === 'storm' ? [] : this.back(f)), [post.x, post.z] as V2]; f.why = 'quest'; f.stop = 0; f.left = post.secs; f.way = Math.hypot(f.x - post.x, f.z - post.z) > 0.2 ? way : []; f.wayTo = 'post'; f.prop = ''; }
+      if (!this.walk(f, dt)) { f.speed = 0; f.pose = post.pose; f.prop = post.prop; f.yaw = turn(f.yaw, post.face, dt); }
+      return;
+    }
     // ---- a storm: under cover until it passes
     if (r.shelter && F.storm(post.x, post.z) > 0.35) {
-      if (f.why !== 'storm') { f.why = 'storm'; this.go(f, r.shelter, [], 'shelter'); }
+      if (f.why !== 'storm') { f.why = 'storm'; this.go(f, r.shelter, f.stop || f.way.length ? [...this.back(f), [post.x, post.z]] : [], 'shelter'); f.stop = 0; }
       if (!this.walk(f, dt)) { f.speed = 0; f.pose = 'idle'; f.prop = 'cover'; }
       return;
     }
     if (f.why === 'storm') { f.why = 'round'; f.stop = 0; this.go(f, [post.x, post.z], [], 'post'); }
-    // ---- a quest mark: back to the post, and wait there
-    if (F.waiting(f.id)) {
-      if (f.why !== 'quest') { f.why = 'quest'; f.stop = 0; f.left = post.secs; if (Math.hypot(f.x - post.x, f.z - post.z) > 0.2) this.go(f, [post.x, post.z], this.back(f), 'post'); }
-      if (!this.walk(f, dt)) { f.speed = 0; f.pose = post.pose; f.prop = post.prop; f.yaw = turn(f.yaw, post.face, dt); }
-      return;
-    }
     if (f.why === 'quest') f.why = 'round';
     // ---- dusk: the lamplighter goes round the lanterns once a night
     if (!F.night && !F.dusk) f.litNight = false;
