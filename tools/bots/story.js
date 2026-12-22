@@ -319,6 +319,8 @@
       const nk = (legs || []).map((l) => l.way.id).join('|');
       if (key !== R.key || nk !== R.legIds) { R.i = 0; R.pi = 1; if (legs && legs.length) say(`route to ${key}: ${legs.map(legName).join(' / ')}`); }
       R.legs = legs || []; R.key = key; R.legIds = nk; R.t = 6;
+      // pulled off the way by a fight (the same legs, but no longer on the one in hand): from its start again
+      { const c = R.legs[R.i]; if (R.i > 0 && c && (c.kind === 'stair' || c.kind === 'trail') && !R.ways.onLeg(c, P.pos) && Math.hypot(c.from.pos.x - P.pos.x, c.from.pos.z - P.pos.z) > 3) { R.i = 0; R.pi = 1; } }
     }
     // a sea lane ahead and the boat at hand (or we are already in the water): get aboard first
     const k = R.legs.findIndex((l, j) => j >= R.i && l.kind === 'sail');
