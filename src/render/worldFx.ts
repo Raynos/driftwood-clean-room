@@ -204,13 +204,18 @@ export class WorldFx {
   /** set true once the lens is back in the lighthouse */
   lighthouseLit = false;
 
-  /** The lighthouse beam: sweeps once, then holds on the Crown Stones (the quest's clue). */
+  private poolK = 0;
+  private pool: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> | null = null;
+  /** What the beam points at once it has swung round: a place under the sea (the story's clue). Null: it turns, like any lighthouse. */
+  beamAt: THREE.Vector3 | null = new THREE.Vector3(0, -30, 0);
+
+  /** The lighthouse beam: comes round once as it is lit, then tips down into the sea and holds there. */
   setLighthouse(lamp: THREE.Vector3): void {
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 } },
+      transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 }, uFar: { value: 0 } },
       // a soft shaft: bright through its middle, gone at its silhouette, fading with distance from the lamp
       vertexShader: 'varying float vU; varying vec3 vN; varying vec3 vV; void main(){ vU = position.z; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'varying float vU; varying vec3 vN; varying vec3 vV; uniform float uK; void main(){ float core = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float a = pow(1.0 - smoothstep(0.0, 260.0, vU), 1.6) * core * uK; gl_FragColor = vec4(1.0, 0.9, 0.58, a); }',
+      fragmentShader: 'varying float vU; varying vec3 vN; varying vec3 vV; uniform float uK; uniform float uFar; void main(){ float core = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float a = mix(pow(1.0 - smoothstep(0.0, 260.0, vU), 1.6), 0.55, uFar) * core * uK; gl_FragColor = vec4(1.0, 0.9, 0.58, a); }',
     });
     const g = new THREE.CylinderGeometry(7, 0.7, 260, 20, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 130);
     const grp = new THREE.Group();
@@ -219,6 +224,15 @@ export class WorldFx {
     const orb = new THREE.Mesh(new THREE.OctahedronGeometry(1.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6) }));
     grp.add(a, b, orb); grp.position.copy(lamp); grp.rotation.x = 0.05; grp.visible = false;
     this.group.parent!.add(grp);
+    // where it goes into the sea: a pool of light, seen from anywhere on the water
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, uT: { value: 0 } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy / 15.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vP; uniform float uK; uniform float uT; void main(){ float r = length(vP), a = atan(vP.y, vP.x); float edge = 0.86 + 0.05 * sin(a * 5.0 + uT) + 0.04 * sin(a * 9.0 - uT * 1.7); float k = smoothstep(edge, edge - 0.12, r) * 0.45 + smoothstep(0.6, 0.0, r) * 0.55 + smoothstep(0.05, 0.0, abs(r - edge + 0.05)) * 0.5; gl_FragColor = vec4(vec3(1.0, 0.9, 0.62), k * uK); }',
+    }));
+    pool.rotation.x = -Math.PI / 2; pool.renderOrder = 13; pool.visible = false;
+    this.group.parent!.add(pool); this.pool = pool;
+
     this.beam = grp; this.beamMat = m;
   }
 
@@ -242,13 +256,34 @@ export class WorldFx {
     this.t += dt; this.acc += dt;
     if (this.beam && this.beamMat) {
       this.beam.visible = this.lighthouseLit && cam.y > CEIL;
+      if (!this.beam.visible && this.pool) this.pool.visible = false;
       if (this.lighthouseLit) {
-        // one full sweep on lighting, then a slow sway about the bearing of the Crown Stones
-        const target = Math.atan2(0 - this.beam.position.x, 0 - this.beam.position.z);
+        const p = this.beam.position, to = this.beamAt;
+        this.beam.children[1].visible = !to; // pointing at something it is one beam; turning, two
         this.beamA = Math.min(this.beamA + dt, 1e6);
-        const sweep = Math.max(0, 1 - this.beamA / 5);
-        this.beam.rotation.y = target + sweep * sweep * 6.283 + Math.sin(this.t * 0.25) * 0.1;
-        this.beamMat.uniforms.uK.value = 0.1 + night * 0.4;
+        // level for one full turn, slowing; then it dips, and lies still with only a breath of sway
+        const sweep = Math.max(0, 1 - this.beamA / 5), dip = Math.min(1, Math.max(0, (this.beamA - 3.6) / 2.4)), k = dip * dip * (3 - 2 * dip);
+        let yaw: number, down = 0.05;
+        if (to) {
+          const far = Math.hypot(to.x - p.x, to.z - p.z);
+          yaw = Math.atan2(to.x - p.x, to.z - p.z) + sweep * sweep * 6.283 + Math.sin(this.t * 0.25) * 0.012;
+          down += (Math.atan2(p.y - to.y, far) - 0.05) * k;
+          this.beam.scale.z = 1 + (Math.hypot(far, p.y - to.y) / 260 - 1) * k;
+        } else { yaw = this.beam.rotation.y + dt * 0.5; this.beam.scale.z = 1; }
+        // (a new place to point at: it swings there, it does not jump)
+        const was = this.beam.rotation, turn = Math.atan2(Math.sin(yaw - was.y), Math.cos(yaw - was.y));
+        const most = sweep > 0 || !to ? 1 : 1 - Math.exp(-dt * 1.2);
+        was.order = 'YXZ'; was.y += turn * most; was.x += (down - was.x) * (sweep > 0 ? 1 : 1 - Math.exp(-dt * 1.6));
+        this.beamMat.uniforms.uK.value = (to ? 0.2 : 0.1) + night * 0.4;
+        this.beamMat.uniforms.uFar.value = to ? k : 0;
+        const pool = this.pool!, d = this.poolK += ((to && k >= 1 ? 1 : 0) - this.poolK) * Math.min(1, dt * 1.5);
+        pool.visible = d > 0.01;
+        if (to && pool.visible) {
+          // the point where the shaft meets the surface, on its way down to what it seeks
+          const u = (p.y - 0.4) / (p.y - to.y);
+          pool.position.set(p.x + (to.x - p.x) * u, 0.55, p.z + (to.z - p.z) * u);
+          pool.material.uniforms.uK.value = d * (0.35 + night * 0.4); pool.material.uniforms.uT.value = this.t;
+        }
       } else this.beamA = 0;
     }
     for (const m of this.mats) m.uniforms.uT.value = this.t;

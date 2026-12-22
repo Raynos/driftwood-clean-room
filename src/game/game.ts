@@ -57,6 +57,9 @@ const STEP = 1 / 60;
 export type Combat = ReturnType<typeof createCombat>;
 export type Quests = ReturnType<typeof createQuests>;
 
+/** where the lighthouse beam goes into the sea (mq05 on) */
+const BEAM_NET = new THREE.Vector3(74, -12, 105), BEAM_THRONE = new THREE.Vector3(0, -30, 0);
+
 export class Game {
   readonly world: GameWorld;
   readonly bus = new EventBus();
@@ -413,6 +416,8 @@ export class Game {
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
+    // the light looks for what Marin went down to: the ray in the net, then the Throne under the Crown Stones; found, it is a lighthouse again
+    this.worldFx.beamAt = this.quests.flag('ending_seen') ? null : this.quests.questState('mq06_skimmer').state === 'done' ? BEAM_THRONE : BEAM_NET;
     this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night);
     {
       const b = this.systems.sailing ? this.systems.boat : null;
