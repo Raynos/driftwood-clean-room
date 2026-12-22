@@ -16,7 +16,9 @@
   function sea(depth, yaw = SEA.yaw) {
     holster(); walk(0, 0);
     H.place(SEA.x, SEA.z, yaw, g.world.sea.surfaceAt(SEA.x, SEA.z) - 1.35 - depth);
-    g.progress.restore();
+    g.progress.restore(); g.bus.emit('trigger', { id: 'breath:refill' });
+    // (a drowned hero gives numbers too, and they mean nothing: 20 s of breath, a fresh lungful each dive)
+    if (!g.player.alive || g.player.mode !== 'swim') throw new Error('not swimming: ' + g.player.mode);
   }
   const P = (window.__probe = {});
 
@@ -141,6 +143,7 @@
     let under = 0, flips = 0, was = g.player.underwater, n = 480; const depths = [];
     H.step(n, () => { g.cam.pitch = 0.04; const u = g.player.underwater; if (u) under++; if (u !== was) flips++; was = u; depths.push(surf() - g.player.pos.y - 1.6); });
     walk(0, 0);
+    if (g.player.mode !== 'swim') throw new Error('skim ended in ' + g.player.mode);
     return { startsUnder: from, mode: g.player.mode, underShare: r2(under / n), flips, headDepthMean: r2(depths.reduce((a, b) => a + b, 0) / n) };
   };
 

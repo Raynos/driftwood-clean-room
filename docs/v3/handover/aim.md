@@ -11,8 +11,10 @@ See `git log -- src/game/aim.ts src/game/swim.ts src/game/currents.ts`.
   pressed early wait, recoil comes back, aim help sees walls and lets go, the
   gun has weight, look speed matches the zoom, real hands and guns.
 - Swimming: turn-round, glide, no sinking with the look at rest, skimming,
-  hauling out onto ledges, gun and dive buttons together.
-- Sea currents: `src/game/currents.ts`. None is laid yet.
+  hauling out onto ledges, gun and dive buttons together (`44c566e`,
+  `c50be06`).
+- Sea currents: `src/game/currents.ts`, drawn as flowing ribbons by
+  `src/render/currentFx.ts`, one draw call each in range. None is laid yet.
 
 ## Numbers (real input, `tools/aim/measure.mjs`, feel a)
 
@@ -20,7 +22,7 @@ See `git log -- src/game/aim.ts src/game/swim.ts src/game/currents.ts`.
 |----------------------------------|---------------|---------------|
 | Early clicks that fire, of 7     | 3 -> 7        | 3 -> 7        |
 | Point slides on the draw (mean)  | 5.85 -> 0 deg | 16.75 -> 0.01 |
-| Point slides on the holster      | 4.87 -> 0.25  | 15.51 -> 0.08 |
+| Point slides on the holster      | 4.87 -> 0.25  | 15.51 -> 0.29 |
 | Flintlock kick left after 1.2 s  | 2.86 -> 0 deg | 2.86 -> 0     |
 | Turn round under water           | 0.60 -> 0.30 s| 0.90 -> 0.30 s|
 | Turn round afloat                | 0.52 -> 0.30 s| 0.72 -> 0.30 s|
@@ -45,6 +47,9 @@ shot pressed in the draw fires, swim turn-round 0.90 -> 0.30 s.
 | Kick, and return   | 1x, fair  | 0.6x fast| 1.7x slow|
 | Gun trails a turn  | some      | little   | a lot    |
 | Aim help           | middling  | most     | least    |
+| Flintlock climb    | 1.7 deg   | 1.0 deg  | 2.9 deg  |
+| Help, foe 4 deg off| 2.68 deg  | 3.85 deg | 0.55 deg |
+| Pad turn, wide     | 157 deg/s | 237 deg/s| 112 deg/s|
 
 ## What other lanes must know
 - **screen:** draw `AIM_FIELDS` (aimFeel.ts); read `game.actions.aim.prefs.v`,
@@ -71,6 +76,9 @@ shot pressed in the draw fires, swim turn-round 0.90 -> 0.30 s.
   tilt. Compare looks through `eyes.aimLook`, never by pitch.
 - Measure swimming at (160, 120), yaw 1.18. The old spot, (20, 60), runs up a
   beach, and its rise and skim numbers were wrong.
+
+- A hero has 20 s of breath: a long probe drowns them, and a dead hero still
+  gives numbers. `sea()` in `tools/aim/probes.js` refills and checks.
 
 ## Open
 - Jake picks a feel. Nobody has tried any of them on a real iPhone, and gyro
