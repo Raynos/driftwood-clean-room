@@ -297,7 +297,7 @@ export class SetpieceFx {
     }
     S.onStrikeWarn.push((p, secs) => {
       const at = p as THREE.Vector3, me = g.player.pos as THREE.Vector3, swims = g.player.mode === 'swim';
-      vfx.telegraph({ kind: 'circle', r: 3 }, swims ? at.clone().setY(at.y + 0.25) : at, 0, secs, null, 0xbfe0ff);
+      vfx.telegraph({ kind: 'circle', r: 3 }, swims ? at.clone().setY(at.y + 0.25) : at, 0, secs, null, swims ? 0xffe45a : 0xbfe0ff);
       if (!swims || Math.hypot(at.x - me.x, at.z - me.z) > 12 || this.t < this.divedAt) return;
       this.divedAt = this.t + 45;
       g.bus.emit('toast', { text: 'Lightning! Dive, and it breaks on the water', kind: 'warn' });
