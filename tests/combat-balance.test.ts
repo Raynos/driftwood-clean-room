@@ -56,7 +56,7 @@ describe('balance, bands 7-15', () => {
       }
     }
     console.log('[balance] camps at skill 0.6\n' + rows.join('\n'));
-  }, 120_000);
+  }, 480_000); // (its own work is 100 s; a shared Mac may be four times slower)
 
   it('no affixed elite kills a 0.6 player who rolls on tells', () => {
     const rows: string[] = [];
@@ -76,7 +76,7 @@ describe('balance, bands 7-15', () => {
       }
     }
     console.log('[balance] closest elite fights at skill 0.6\n' + rows.join('\n'));
-  }, 120_000);
+  }, 480_000); // (its own work is 100 s; a shared Mac may be four times slower)
 
   it('the new beast, plant and fish attacks punish a masher', () => {
     const rows: string[] = [];
@@ -95,5 +95,5 @@ describe('balance, bands 7-15', () => {
       }
     }
     console.log('[balance] masher vs skill 0.8\n' + rows.join('\n'));
-  }, 120_000);
+  }, 480_000); // (its own work is 100 s; a shared Mac may be four times slower)
 });
