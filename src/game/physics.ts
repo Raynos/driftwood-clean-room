@@ -9,6 +9,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { RayHit } from '../sim/api';
+import { within } from '../render/fetchPacked';
 import type { SolidQuery } from '../world/world';
 import { CEIL, CELL, EXTENT } from '../world/layout';
 import type { Terrain } from '../world/terrain';
@@ -21,7 +22,7 @@ export function initPhysics(): Promise<void> {
   return (ready ??= (async () => {
     // (the built page fetches it as a file of its own, vite.config.ts: a line that drops is tried again)
     for (let i = 0; ; i++) {
-      try { await RAPIER.init(); return; } catch (e) { if (i >= 3) throw e; await new Promise((f) => setTimeout(f, 800 * 2 ** i)); }
+      try { await within(RAPIER.init(), 45_000); return; } catch (e) { if (i >= 3) throw e; await new Promise((f) => setTimeout(f, 800 * 2 ** i)); }
     }
   })());
 }

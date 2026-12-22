@@ -721,6 +721,16 @@ describe('storms', () => {
     expect(S.hp).toBeGreaterThan(S.maxHp * 0.14);
   });
 
+  it('lightning over the hole in the sea, which has no surface, keeps to real places', () => {
+    const r = rig({ frozen: true }), at: Vector3[] = [];
+    r.sp.onStrikeWarn.push((p) => at.push(p.clone())); r.sp.onStrike.push((p) => at.push(p.clone()));
+    expect(r.world.sea.surfaceAt(MAELSTROM.x, MAELSTROM.z)).toBe(-Infinity);
+    r.sp.strikeAt(MAELSTROM.x, MAELSTROM.z);
+    r.run(1.2);
+    expect(at.length).toBe(2);
+    for (const p of at) expect(Number.isFinite(p.x + p.y + p.z)).toBe(true);
+  });
+
   it('a storm never strikes inside a settlement, nor hurts a hero standing in one (review W1)', () => {
     const r = rig({ frozen: true });
     r.stand(-70, 103); // Castaway Camp

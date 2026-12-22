@@ -4,10 +4,12 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HERO_FACE, type FacePlace } from './charMat';
-import { fetchPacked, loadGlb } from '../fetchPacked';
+import { fetchPacked, loadGlb, within } from '../fetchPacked';
 import { pageTier } from '../tier';
 import { clipBank, type ClipBank } from './clips';
 
+/** a picture that has not come by now is not coming (ms) */
+const PICTURE = 30_000;
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const HERO_V3: boolean = Q.get('hero') !== 'old';
 
@@ -27,9 +29,9 @@ export async function loadChar(name: string, tier: 'phone' | 'desktop', clips = 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = `${import.meta.env.BASE_URL ?? '/'}chars/`, p = tier === 'phone' ? '.phone' : '';
   const [body, cg, map] = await Promise.all([
     loadGlb(loader, `${base}${name}${p}.glb`), fetchPacked(`${base}${clips}.clips.glb`),
-    skin ? new T.TextureLoader().loadAsync(`${base}${name}${p}.webp`) : Promise.resolve(null),
+    skin ? within(new T.TextureLoader().loadAsync(`${base}${name}${p}.webp`), PICTURE) : Promise.resolve(null),
   ]);
-  await (map?.image as HTMLImageElement | undefined)?.decode?.().catch(() => {}); // (unpacked here, off the thread, and not as it is first drawn)
+  await within((map?.image as HTMLImageElement | undefined)?.decode?.() ?? Promise.resolve(), 3000).catch(() => {}); // (unpacked here, off the thread, and not as it is first drawn)
   if (map) { map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter; }
   const x = (body.parser.json as { extras?: { face?: FacePlace; far?: number } }).extras, far = x?.far !== undefined ? ((await body.parser.getDependency('accessor', x.far)) as THREE.BufferAttribute) : null;
   return { body, bank: clipBank(cg), map, face: x?.face ?? HERO_FACE, far };

@@ -375,11 +375,22 @@ export class WalkMap {
    * `hop`: by drops and jumps too, where the ground does not join (a villager takes none).
    */
   path(a: P3, b: P3, max = 400, hop = false): WalkPath | null {
+    // (a way half found keeps its notes: those this walk writes over are put back after it)
+    const s = this.slow, looked = this.looked, back: number[] = [];
+    if (s?.run) this.under = { run: s.run, back };
     const w = this.find(a, b, max, hop);
-    try { for (;;) { const r = w.next(); if (r.done) return r.value; } } finally { this.loose = true; }
+    try { for (;;) { const r = w.next(); if (r.done) return r.value; } } finally {
+      this.loose = true;
+      if (this.under) {
+        for (let i = 0; i < back.length; i += 4) { const q = back[i]; this.cost[q] = back[i + 1]; this.from[q] = back[i + 2]; this.shut[q] = back[i + 3]; this.seen[q] = this.under.run; }
+        this.under = null; this.looked = looked;
+      }
+    }
   }
+  /** the way half found that a walk is being found on top of, and what the walk wrote over: cell, cost, from, shut */
+  private under: { run: number; back: number[] } | null = null;
 
-  private slow: { a: P3; b: P3; max: number; hop: boolean; work: Generator<void, WalkPath | null, void>; run: number; again: number } | null = null;
+  private slow: { a: P3; b: P3; max: number; hop: boolean; work: Generator<void, WalkPath | null, void>; run: number } | null = null;
   /**
    * path(), a part at a time: about `floors` of the map are looked at in a call, and undefined says there is more to do
    * (ask again for the same way, next frame). The longest way on the islands takes 0.15 s in one go, a hitch each time a quest moves on.
@@ -387,17 +398,15 @@ export class WalkMap {
   pathIn(floors: number, a: P3, b: P3, max = 400, hop = false): WalkPath | null | undefined {
     let w = this.slow;
     const same = !!w && w.max === max && w.hop === hop && w.a.x === a.x && w.a.y === a.y && w.a.z === a.z && w.b.x === b.x && w.b.y === b.y && w.b.z === b.z;
-    // (a villager's walk asked for in between has written over this one's notes: it begins again, and the third time goes through)
-    const lost = same && w!.run !== this.run;
-    if (!w || !same || lost) {
-      w = this.slow = { a: { x: a.x, y: a.y, z: a.z }, b: { x: b.x, y: b.y, z: b.z }, max, hop, work: this.find(a, b, max, hop), run: 0, again: lost ? w!.again + 1 : 0 };
+    if (!w || !same) {
+      w = this.slow = { a: { x: a.x, y: a.y, z: a.z }, b: { x: b.x, y: b.y, z: b.z }, max, hop, work: this.find(a, b, max, hop), run: 0 };
     }
     try {
-      for (let n = 0; n < floors || w.again > 2; n += SLICE) {
+      for (let n = 0; n < floors; n += SLICE) {
         this.loose = hop;
         const r = w.work.next();
         if (r.done) { this.slow = null; return r.value; }
-        w.run = this.run;
+        w.run ||= this.run;
       }
       return undefined;
     } finally { this.loose = true; }
@@ -417,8 +426,9 @@ export class WalkMap {
       const n = Math.max(this.sheets[0].size, this.sheets[1].size) + 32768;
       this.cost = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint16Array(n); this.shut = new Uint16Array(n); this.run = 0;
     }
-    if (++this.run > 65000) { this.seen.fill(0); this.shut.fill(0); this.run = 1; }
-    const { cost, from, seen, shut, run } = this;
+    if (++this.run > 65000) { this.seen.fill(0); this.shut.fill(0); this.run = 1; this.slow = this.under = null; } // (a way half found begins again)
+    const { cost, from, seen, shut, run, under } = this;
+    const keep = (q: number): void => { if (under && seen[q] === under.run) under.back.push(q, cost[q], from[q], shut[q]); };
     const c1 = S.cellOf(s1), ti = c1 % N, tj = (c1 - ti) / N;
     const left = (id: number): number => { const c = S.cellOf(id), i = c % N; return Math.hypot(i - ti, (c - i) / N - tj) * CELL; };
     // a binary heap of floors by cost + what is left
@@ -429,7 +439,7 @@ export class WalkMap {
       if (n) { let i = 0; for (;;) { let m = 2 * i + 1; if (m >= n) break; if (m + 1 < n && hf[m + 1] < hf[m]) m++; if (hf[m] >= f) break; hk[i] = hk[m]; hf[i] = hf[m]; i = m; } hk[i] = k; hf[i] = f; }
       return top;
     };
-    cost[s0] = 0; from[s0] = -1; seen[s0] = run; push(s0, left(s0));
+    keep(s0); cost[s0] = 0; from[s0] = -1; seen[s0] = run; push(s0, left(s0));
     for (let n = 1; hk.length; n++) {
       if (n % SLICE === 0) yield;
       const u = pop();
@@ -441,7 +451,7 @@ export class WalkMap {
         if (shut[q] === run || (seen[q] === run && cost[q] <= c)) return;
         const f = left(q);
         if (c + f > max) return;
-        cost[q] = c; from[q] = u; seen[q] = run; push(q, c + f * HASTE);
+        keep(q); cost[q] = c; from[q] = u; seen[q] = run; push(q, c + f * HASTE);
       };
       this.near(S, u, go);
       if (over && S.flag[S.cellOf(u)] & EDGE) for (const h of this.links[si].get(l[u]) ?? []) if (h.a === u) go(h.b, h.cost);

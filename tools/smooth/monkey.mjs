@@ -6,8 +6,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DESK, opt, out, PHONE, REPO, SIDE, withGame } from './lib.mjs';
+/** an error says where it came from (three.js logs, and does not throw) */
+const WHENCE = `{const e=console.error;console.error=(m,...a)=>e((new Error().stack??'').split('\\n').slice(2,14).map((l)=>l.trim().split(' ')[1]).join(' < ')+' | '+m,...a);}`;
 await withGame(async ({ page, tree, say }) => {
-  const F = opt('tier') === 'desktop' ? DESK : PHONE, p = await page(F, { query: 'sound' }), missing = new Set(), url = new Map();
+  const F = opt('tier') === 'desktop' ? DESK : PHONE, p = await page(F, { query: 'sound', early: WHENCE }), missing = new Set(), url = new Map();
   await p.send('Network.enable');
   p.onEvent((m) => {
     if (m.method === 'Network.requestWillBeSent') url.set(m.params.requestId, m.params.request.url);
@@ -21,12 +23,12 @@ await withGame(async ({ page, tree, say }) => {
   for (let t = 0; t < mins * 60; t += 20) {
     try { r = await p.eval('MK.play(20)', 420000); } catch (e) { bad.push({ what: 'the page stopped answering: ' + String(e).slice(0, 200) }); say(bad.at(-1).what, r?.last); break; }
     for (const b of r.bad) { bad.push(b); say('BAD', b.what, '\n         at', b.at, b.pos?.join(','), b.mode, '| before:', b.before?.join(' > ')); }
-    for (const e of p.errors.slice(err)) say('ERROR', e.slice(0, 400), '| at', r.last); err = p.errors.length;
+    for (const e of p.errors.slice(err)) say('ERROR', e.slice(0, 1800), '| at', r.last); err = p.errors.length;
     if (r.turn !== turn) { turn = r.turn; side = !side; const w = side ? SIDE : F; await p.send('Emulation.setDeviceMetricsOverride', { width: w.w, height: w.h, deviceScaleFactor: w.dpr, mobile: false }); }
     if ((t / 20) % 6 === 5) say(`${((r.frame / 60) / 60).toFixed(1)} min played, ${bad.length} bad, ${p.errors.length} errors, ${missing.size} missing; ${r.last}`);
     if (r.frame > mins * 3600) break;
   }
-  const errors = [...new Set(p.errors)];
+  const errors = [...new Set(p.errors.map((e) => e))];
   out(`monkey-${tree.label}-${seed}.json`, { seed, mins, played: r?.frame / 3600, did: r?.done, bad, errors, missing: [...missing] });
   console.log(`${(r?.frame / 3600).toFixed(1)} minutes at random (seed ${seed}): ${JSON.stringify(r?.done)}\nbad ${bad.length}, console errors ${errors.length}, missing files ${missing.size}`);
   for (const e of errors) console.log('  error', e.slice(0, 240)); for (const m of missing) console.log('  missing', m);

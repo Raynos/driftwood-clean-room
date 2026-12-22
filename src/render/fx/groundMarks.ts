@@ -195,10 +195,10 @@ export class GroundMarks {
     for (const [k, y] of at) { ord.set(k, o); P[o * 3] = (Math.floor(k / 8192) - 4096) * cell; P[o * 3 + 1] = y + LIFT; P[o * 3 + 2] = ((k % 8192) - 4096) * cell; o++; }
     for (const [k, a] of ord) {
       const b = ord.get(k + 8192), d = ord.get(k + 1), e = ord.get(k + 8193);
-      if (b === undefined || d === undefined || e === undefined || Number.isNaN(P[a * 3 + 1] + P[b * 3 + 1] + P[d * 3 + 1] + P[e * 3 + 1])) continue;
+      if (b === undefined || d === undefined || e === undefined || !Number.isFinite(P[a * 3 + 1] + P[b * 3 + 1] + P[d * 3 + 1] + P[e * 3 + 1])) continue;
       idx.push(a, d, b, b, d, e);
     }
-    for (let i = 0; i < n; i++) if (Number.isNaN(P[i * 3 + 1])) P[i * 3 + 1] = p.y; // (in no face)
+    for (let i = 0; i < n; i++) if (!Number.isFinite(P[i * 3 + 1])) P[i * 3 + 1] = p.y; // (in no face)
     m.geo.dispose(); // (its size changes as it moves)
     m.geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.geo.setIndex(idx);
   }

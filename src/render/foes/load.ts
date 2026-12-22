@@ -3,10 +3,12 @@
 // stands in. `?foes=old` keeps V2's.
 
 import * as THREE from 'three';
-import { fetchPacked, loadGlb } from '../fetchPacked';
+import { fetchPacked, loadGlb, within } from '../fetchPacked';
 import { pageTier } from '../tier';
 import { clipBank, type ClipBank } from '../chars/clips';
 
+/** a picture that has not come by now is not coming (ms) */
+const PICTURE = 30_000;
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const FOES_V3 = Q.get('foes') !== 'old' && Q.get('look') !== 'old';
 
@@ -21,9 +23,9 @@ export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<
   const [body, cg, map] = await Promise.all([
     loadGlb(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), `${base}${p}.glb`),
     fetchPacked(`${base}.clips.glb`),
-    new THREE.TextureLoader().loadAsync(`${base}${p}.webp`),
+    within(new THREE.TextureLoader().loadAsync(`${base}${p}.webp`), PICTURE),
   ]);
-  await (map.image as HTMLImageElement).decode?.().catch(() => {}); // (unpacked off the thread, not as it is first drawn)
+  await within((map.image as HTMLImageElement).decode?.() ?? Promise.resolve(), 3000).catch(() => {}); // (unpacked off the thread, not as it is first drawn)
   map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
   let geometry: THREE.BufferGeometry | null = null;
   body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) geometry = m.geometry; });

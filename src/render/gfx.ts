@@ -16,6 +16,7 @@ import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
 import { weld } from './weld';
+import { worn } from './worn';
 import { shadowSpecimens, specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
@@ -104,6 +105,7 @@ export class Gfx {
     this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
     this.terrain.upper.add(buildCliffRocks(world.terrain)); // jointed rock on the islands' cliffs (lane K3, cliffRocks.ts)
     this.guardStill();
+    worn.keep = this.tier.name !== 'phone';
     if (this.tier.name === 'phone') this.unseen.small = 0.004; // (5 points of the phone's glass)
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
@@ -165,6 +167,7 @@ export class Gfx {
   /** Render one frame. focus = where shadows centre (the player). */
   frame(dt: number, focus: THREE.Vector3): void {
     this.resize();
+    worn.frame(dt);
     const env = this.world.env, sea = this.world.sea, cam = this.camera;
     U.uTime.value += dt;
     U.uSeaLevel.value = sea.level;

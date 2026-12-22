@@ -1,6 +1,7 @@
 // A V3 character's body in the scene: the skeleton and meshes from its GLB, the toon skin, the ink hull, the
 // sockets gear hangs from, and the springs that swing hair and cloth. It takes a Pose and shows it.
 
+import { worn } from '../worn';
 import * as THREE from 'three';
 import type { Pose } from './clips';
 import type { CharKit } from './load';
@@ -50,7 +51,7 @@ export class CharBody {
     const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.1);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material): THREE.SkinnedMesh => { const s = new THREE.SkinnedMesh(g, m); s.boundingSphere = bounds; s.frustumCulled = true; s.bind(skeleton); return s; };
     this.mesh = mk(bodyG!, material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.root.add(this.mesh);
-    this.near = bodyG!;
+    this.near = bodyG!; worn.by(this.mesh, kit.map);
     if (kit.far) { const g = this.farG = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(this.near.attributes)) g.setAttribute(n, a); g.setIndex(kit.far); }
     if (bodyG!.getAttribute('_hull')) {
       const h = this.hull = mk(bodyG!, charHull(kit.map, kit.face.mark === 'blank')), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);

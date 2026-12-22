@@ -22,6 +22,15 @@ describe('the first load', () => {
     n = 0; await expect(fetchPacked('a.glb', async () => { n++; return new Response('', { status: 404 }); })).rejects.toThrow('404'); expect(n).toBe(1);
     vi.useRealTimers();
   });
+  it('gives up a line that has gone dead, and asks again', async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const dead = (q?: AbortSignal | null) => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); q?.addEventListener('abort', () => c.error(new Error('aborted'))); } }));
+    const got = fetchPacked('a.glb', async (_u, o) => (++n < 2 ? dead(o?.signal) : new Response(glb)));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(bytes(await got)).toEqual([...glb]); expect(n).toBe(2);
+    vi.useRealTimers();
+  });
   it('takes the physics out of the script', () => {
     const plugin = (config as unknown as { plugins: { name: string; transform?: (this: unknown, code: string, id: string) => { code: string } | null }[] }).plugins.find((p) => p.name === 'dw-physics-apart')!;
     const f = new URL('../node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs', import.meta.url).pathname; let wasm: Uint8Array = new Uint8Array(0);

@@ -1,6 +1,7 @@
 // A V3 creature's body in the scene: skeleton, skin, ink hull. It takes a Pose and shows it. It stands in for a V2 `Rig`
 // where actors.ts asks for one (flash, tint, dispose).
 
+import { worn } from '../worn';
 import * as THREE from 'three';
 import type { Pose } from '../chars/clips';
 import type { FoeKit } from './load';
@@ -27,7 +28,7 @@ export class FoeBody {
     const { material, uniforms } = foeSkin(kit.map, o.inkTo, o.wound); this.material = material; this.uniforms = uniforms;
     const skeleton = new THREE.Skeleton(this.bones), bounds = new THREE.Sphere(new THREE.Vector3(), o.reach);
     const mk = (m: THREE.Material): THREE.SkinnedMesh => { const s = new THREE.SkinnedMesh(kit.geometry, m); s.boundingSphere = bounds; s.frustumCulled = true; s.bind(skeleton); return s; };
-    this.mesh = mk(material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.root.add(this.mesh);
+    this.mesh = mk(material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.root.add(this.mesh); worn.by(this.mesh, kit.map);
     this.hull = mk(foeHull(kit.map, o.inkTo, o.ink));
     const lod = new THREE.LOD(); lod.addLevel(this.hull, 0); lod.addLevel(new THREE.Object3D(), o.inkTo); this.root.add(lod);
   }

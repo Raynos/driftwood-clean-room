@@ -67,7 +67,7 @@
       L.n.link++; L.live.add(a[0]);
       const t = (parts.get(a[0]) ?? []).join('\n'), d = [...new Set([...t.matchAll(/^#define ((?:USE_|DOUBLE|FLIP|TOON|DEPTH_P|ALPHA|OPAQUE)\w*)/gm)].map((m) => m[1].replace('USE_', '')))], name = /#define SHADER_NAME (\S+)/.exec(t)?.[1] ?? /#define SHADER_TYPE (\S+)/.exec(t)?.[1] ?? '?';
       const label = `${name} ${hash(t)} [${d.join(' ')}]`; (L.made ??= []).push(label);
-      if (L.on) note('program', `${label} for ${window.__drawing?.() ?? '?'}`);
+      if (L.on) note('program', `${label} for ${window.__drawing?.() ?? '?'}: ${[...new Set([...t.matchAll(/^\s*uniform [\w ]+? (u[A-Z][^;]*);/gm)].map((m) => m[1]))].slice(-14).join(', ')}`);
       return was.apply(this, a);
     });
     wrap('deleteProgram', function (was, a) { L.live.delete(a[0]); return was.apply(this, a); });

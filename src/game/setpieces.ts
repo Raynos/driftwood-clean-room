@@ -1345,7 +1345,8 @@ export class SetPieces {
   strikeAt(x: number, z: number): Strike {
     const s = this.strikePool.pop() ?? { x: 0, y: 0, z: 0, t: 0, warn: 0 };
     s.x = x; s.z = z;
-    s.y = this.surfaceY(x, z);
+    const y = this.surfaceY(x, z);
+    s.y = Number.isFinite(y) ? y : 0;
     s.t = 0; s.warn = this.atSea ? ST_.strikeWarnSea : ST_.strikeWarn;
     this.storm.strikes.push(s);
     for (const fn of this.onStrikeWarn) fn(_v.set(s.x, s.y, s.z), s.warn);
@@ -1473,7 +1474,7 @@ export class SetPieces {
         }
         _v.set(x, 0, z);
         if (pushOutOfSafe(_v, ST_.strikeR + 1)) { x = _v.x; z = _v.z; }
-        this.strikeAt(x, z);
+        if (Number.isFinite(this.surfaceY(x, z))) this.strikeAt(x, z); // (the Maelstrom's throat has no surface to strike)
       }
     } else this.strikeT = Math.max(this.strikeT, 2);
   }

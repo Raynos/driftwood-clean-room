@@ -64,6 +64,13 @@ describe('marks in the world', () => {
       for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(m.matrix); expect(Math.abs(v.y - plane(v.x, v.z))).toBeLessThan(0.1); }
     }
   });
+  it('a mark on the sea whose rim hangs over the hole in it has only real places', () => {
+    const g = new GroundMarks({ groundAt: () => -20, seaAt: (x) => (x > 1 ? -Infinity : 0), deckAt: () => null });
+    g.add({ kind: 'circle', r: 3 }, { x: 0, y: 0, z: 0 }, 0, 1, null, 0xffffff, null);
+    const geo = (g.group.children[0] as THREE.Mesh).geometry; geo.computeBoundingSphere();
+    expect(Number.isFinite(geo.boundingSphere!.radius)).toBe(true);
+    expect(geo.index!.count).toBeGreaterThan(0);
+  });
   it('lies on the swell over deep water, and goes when the blow has landed', () => {
     const g = new GroundMarks({ groundAt: () => -20, seaAt: (x) => Math.sin(x) * 0.4, deckAt: () => null });
     g.add({ kind: 'circle', r: 3 }, { x: 0, y: 0, z: 0 }, 0, 0.9, null, 0xbfe0ff, null);

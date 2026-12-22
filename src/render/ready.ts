@@ -32,11 +32,14 @@ function build(k: Kind): void {
 /** One call a frame. `playing`: the hero is in the player's hands. */
 export class Ready {
   private at = 0; private wait = 0;
-  constructor(private readonly list: readonly Kind[]) {}
+  /** `first`: other things made at first sight (the Deep's picture for the small map), done before the bodies */
+  constructor(private readonly list: readonly Kind[], private readonly first: (() => void)[] = []) {}
   get left(): number { return this.list.length - this.at; }
   frame(playing: boolean): void {
-    if (this.at >= this.list.length || ++this.wait < (playing ? APART_PLAY : APART)) return;
+    if ((this.at >= this.list.length && !this.first.length) || ++this.wait < (playing ? APART_PLAY : APART)) return;
     this.wait = 0;
+    const f = this.first.shift();
+    if (f) { try { f(); } catch (e) { console.warn('[dw] not made ahead', e); } return; }
     const k = this.list[this.at++];
     try { build(k); } catch (e) { console.warn(`[dw] ${k.look} was not built ahead`, e); }
   }
