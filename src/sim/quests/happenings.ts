@@ -216,7 +216,7 @@ export class HappeningRunner {
     this.run = run;
     switch (def.type) {
       case 'storm': {
-        const a = ctx.rand() * Math.PI * 2;
+        const a = this.openWater(p.x, p.z, ctx.rand() * Math.PI * 2);
         run.x = clampCube(p.x + Math.cos(a) * 150);
         run.z = clampCube(p.z + Math.sin(a) * 150);
         const dx = p.x - run.x, dz = p.z - run.z, d = Math.hypot(dx, dz) || 1;
@@ -260,6 +260,26 @@ export class HappeningRunner {
     ctx.bus.emit('sfx', { name: def.type === 'storm' ? 'thunder' : 'quest_start' });
     this.host.toast(`${def.name.replace(/!$/, '')}! ${def.text.replace('{site}', site.name)}`, 'info');
     return true;
+  }
+
+  /** The bearing nearest `a` with a clear sail of 150 m from here: a storm behind an island, or off the edge of the chart, cannot be sailed to. */
+  private openWater(x: number, z: number, a: number): number {
+    const T = this.ctx.world.terrain;
+    let best = a, most = -1;
+    for (let i = 0; i < 24; i++) {
+      const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12);
+      let far = 0;
+      for (let d = 10; d <= 150; d += 5) {
+        const X = x + Math.cos(b) * d, Z = z + Math.sin(b) * d;
+        if (Math.abs(X) > 235 || Math.abs(Z) > 235) break;
+        // (the water he stands in may be shoal; past it, a keel's depth at low tide)
+        if (T.upperAt(X, Z) > -7) { if (d > 30) break; continue; }
+        far = d;
+      }
+      if (far > most) { best = b; most = far; }
+      if (far >= 150) break;
+    }
+    return best;
   }
 
   private spawnWave(run: Run): void {

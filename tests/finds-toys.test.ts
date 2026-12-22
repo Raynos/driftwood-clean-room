@@ -60,3 +60,14 @@ it.each([
   expect(p.mode).toBe('ground');
   expect(p.pos.y).toBeGreaterThan(aim!.y - 0.5);
 });
+
+it('a storm comes up where a boat can sail to it', () => {
+  const h = harness(world, { level: 20 });
+  for (const [x, z] of [[60, 150], [-20, 60], [0, -170], [-110, 160], [110, 40], [-170, 60]]) for (let k = 0; k < 6; k++) {
+    h.player.pos.set(x, 0.5, z);
+    expect(h.q.startHappening('storm_front')).toBe(true);
+    const s = h.q.happening!, d = Math.hypot(s.x - x, s.z - z);
+    expect(d, `${x},${z}`).toBeGreaterThan(100);
+    for (let t = 30; t < d; t += 5) expect(T.upperAt(x + (s.x - x) * t / d, z + (s.z - z) * t / d), `land on the way from ${x},${z}`).toBeLessThan(-4);
+  }
+});
