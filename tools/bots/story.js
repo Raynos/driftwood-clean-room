@@ -592,15 +592,18 @@
   let atkT = 0, potT = 0;
   const BOSSES = ['rustjaw', 'captainScuttle', 'admiralMaw', 'emberTyrant', 'pearlWarden', 'oldHunger'];
   const alive = (e) => e.alive && e.hp > 0 && !e.removed;
+  const HUNT = { id: 0, d: 0, t: 0 }, FAR = {};
   function fightStep(only) {
     if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted' || P.inUpdraft || P.gliding) return false;
     const foes = g.combat.enemies.filter(alive);
     const near = (e) => d2(e.pos, P.pos);
     let list = foes.filter((e) => e.aggro && near(e) < 16 && Math.abs(e.pos.y - P.pos.y) < 6);
-    if (only) { const want = foes.filter((e) => only.includes(e.defId) && near(e) < 45); list = list.concat(want); }
-    // a foe on the deck above cannot be hit: after 20 s with no harm done, walk on for a while
+    // (one up a cliff is not run at: the way there is the route's)
+    if (only) { const want = foes.filter((e) => only.includes(e.defId) && near(e) < 45 && Math.abs(e.pos.y - P.pos.y) < 6); list = list.concat(want); }
+    // a foe on the deck above cannot be hit: after 20 s with no harm done, walk on for a while;
+    // and one no nearer after 6 s of running at it is left for 20 s, as a player would turn away
     const F = SR.futile ??= { id: -1, hp: 0, t: 0, skip: new Map() };
-    list = list.filter((e) => !(F.skip.get(e.id) > g.time));
+    list = list.filter((e) => !(F.skip.get(e.id) > g.time) && !(FAR[e.id] > g.time));
     if (!list.length) return false;
     list.sort((a, b) => near(a) - near(b));
     const e = list[0];
@@ -608,6 +611,8 @@
     else if (near(e) < 6 && g.time - F.t > 20) { F.skip.set(e.id, g.time + 25); F.id = -1; note(`${e.defId} out of reach at ${[P.pos.x, P.pos.y, P.pos.z].map(Math.round)}: walking on`); return false; }
     const reach = (e.radius || 0.8) + 1.3;
     SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
+    if (HUNT.id !== e.id || near(e) < HUNT.d - 1 || near(e) <= reach + 0.5) { HUNT.id = e.id; HUNT.d = near(e); HUNT.t = g.time; }
+    else if (g.time - HUNT.t > 6) { FAR[e.id] = g.time + 20; HUNT.id = 0; note(`cannot get to ${e.defId}: leaving it`); }
     if (near(e) > reach) steer(e.pos.x, e.pos.z, { r: reach, sprint: near(e) > 8, ty: e.pos.y });
     else IN.stick(0, 0);
     atkT -= TICK;
