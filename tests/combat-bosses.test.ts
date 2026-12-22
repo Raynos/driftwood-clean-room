@@ -118,6 +118,29 @@ describe('bosses', () => {
     expect(s.events('enemy:telegraph').filter((t) => t.id === e.id).length).toBeGreaterThan(0);
   });
 
+  it('a hero who drifts out of the arena is told, and has seven seconds to come back before the boss heals', () => {
+    const s = bossSim(6);
+    lowTide(s.world);
+    const at = (d: number) => s.player.pos.set(-172, -2.6, 52 + d);
+    at(6);
+    const e = s.combat.spawn('rustjaw', -172, -2.6, 52) as Enemy;
+    s.step(0.5 + BOSS_INTRO);
+    for (let i = 0; i < 5; i++) s.combat.strike(e.id, 'driftSword', 5, 'slash');
+    const hurt = e.hp, ends = () => s.events('boss:end').length, said: string[] = [], told = () => said.length;
+    s.ctx.bus.on('toast', (t) => { if (/rest and heal/.test(t.text)) said.push(t.text); });
+    expect(hurt).toBeLessThan(e.maxHp);
+    const rim = 34;
+    // over the edge for five seconds, twice: told each time, and the fight goes on
+    for (let n = 1; n <= 2; n++) {
+      at(rim); s.step(5);
+      expect([ends(), told(), e.hp < e.maxHp]).toEqual([0, n, true]);
+      at(6); s.step(1);
+    }
+    // and for good: he goes home and heals
+    at(rim); s.step(7.5);
+    expect([ends(), e.hp]).toEqual([1, e.maxHp]);
+  });
+
   it('Bosun Rustjaw resets to full when the player dies', () => {
     const s = bossSim(6);
     lowTide(s.world);
@@ -132,13 +155,13 @@ describe('bosses', () => {
     expect(s.events('boss:end')).toEqual([{ defId: 'rustjaw', won: false }]);
     expect(e.hp).toBe(e.maxHp);
     expect(s.combat.activeBoss).toBeNull();
-    // and again when leashed out
+    // and again when leashed out (far past the edge there is no waiting)
     s.player.alive = true; s.player.mode = 'ground';
     s.player.pos.set(-172, -2.6, 52 + 6);
     s.step(0.5);
     expect(s.combat.activeBoss).toBe(e);
     s.combat.strike(e.id, 'driftSword', 5, 'slash');
-    s.player.pos.set(-172, 2, 52 + 40);
+    s.player.pos.set(-172, 2, 52 + 52);
     s.step(0.2);
     expect(e.hp).toBe(e.maxHp);
     expect(s.events('boss:end').length).toBe(2);

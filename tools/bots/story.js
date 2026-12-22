@@ -522,8 +522,17 @@
       else { IN.stick(0, 0); if (g.time > (R.aground.wT || 0)) { IN.tap('whistle'); R.aground.wT = g.time + 4; say('whistle her off the shoal'); } else SR.state = 'waiting for her'; return; }
     }
     if (p && p.kind === 'board') { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('board the Sandpiper'); } return; }
+    // (pushing at the same rock for a while: a person turns round. That shore is left alone, and so is walking to her)
+    const H = (R.held ??= { x: 0, z: 0, t: 0, last: -99 });
+    if (g.time - H.last > 3 || Math.hypot(P.pos.x - H.x, P.pos.z - H.z) > 5) { H.x = P.pos.x; H.z = P.pos.z; H.t = g.time; }
+    H.last = g.time;
+    if (g.time - H.t > 14) {
+      H.t = g.time; R.noWalk = g.time + 40; R.wadeTo = null;
+      const at = SR.shoreAt; if (at) R.badWhistle.push({ x: at.x, z: at.z });
+      say(`no headway to the boat at ${Math.round(P.pos.x)},${Math.round(P.pos.z)}: another way`);
+    }
     const bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
-    if (bd < 40 && Math.abs(b.pos.y - P.pos.y) < 15) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
+    if (bd < 40 && !(R.noWalk > g.time) && Math.abs(b.pos.y - P.pos.y) < 15) { SR.state = `to the Sandpiper ${Math.round(bd)}m`; steer(b.pos.x, b.pos.z, { r: 1.0 }); return; }
     // the game says when she can't reach a spot ("Find open water"): never whistle within 25 m of one again
     const bad = (p) => R.badWhistle.some((w) => Math.hypot(p.x - w.x, p.z - w.z) < 12);
     if (R.wadeTo && Math.hypot(R.wadeTo.x - P.pos.x, R.wadeTo.z - P.pos.z) > 60) R.wadeTo = null;
@@ -531,6 +540,7 @@
     const shore = P.mode !== 'swim' && P.pos.y - SEA.level < 3.5 && P.pos.y > SEA.level - 2 && !bad(P.pos);
     const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface' && !bad(s.landing)).sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos))[0];
     if (water && bad(water)) water = null;
+    SR.shoreAt = s0 ? s0.landing : null;
     const walkTo = (t, why) => { SR.state = why; if (Math.hypot(t.x - P.pos.x, t.z - P.pos.z) > 30 && R.ways && !wet(t) && !R.inWalk) { R.inWalk = true; try { goTo({ x: t.x, y: t.y ?? P.pos.y, z: t.z }, { r: 2 }); } finally { R.inWalk = false; } } else steer(t.x, t.z, { r: 1.5 }); };
     // the boat is whistled from the shore: in the water the phone shows no whistle for her (and once
     // Skimmer is ours a whistle there calls Skimmer), and high on a quay at low tide she can't come

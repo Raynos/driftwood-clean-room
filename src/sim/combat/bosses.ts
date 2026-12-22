@@ -53,6 +53,10 @@ export const RUSTJAW_DAZE = 2.4;
 export const RUSTJAW_DAZED_TAKEN = 1.5;
 /** Maw's pace in his last phase (balance: a 0.6 player at his level wins with a death at most) */
 export const MAW_ENRAGE = 1.15;
+/** leaving a boss: metres past the arena's rim where it is noticed, where it is over at once, and the seconds between */
+const STRAY = { edge: 10, far: 34, secs: 7 };
+/** a boss's name in the middle of a sentence */
+const bossCall = (id: EnemyId): string => (bossById(id)?.name ?? 'your foe').replace(/^The /, 'the ');
 /** seconds the arena's hazards take to die down after the boss falls */
 export const DEFEAT_FADE = 2.5;
 /** seconds nobody picks a fight after a boss falls */
@@ -203,10 +207,17 @@ export abstract class BossBase implements BossScript {
   }
 
   /** Leash / wipe / hold. false = do nothing else this frame. */
+  /** when the hero strayed past the arena's edge, by the fight's clock (0: is inside) */
+  private strayAt = 0;
   keep(e: Enemy): boolean {
     const P = this.c.ctx.player;
     const { dh, dy } = this.playerDist(e);
-    if (!P.alive || P.mode === 'dead' || dh > this.ar + 10 || dy > this.vert + 20) { this.wipe(e); return false; }
+    if (!P.alive || P.mode === 'dead' || dh > this.ar + STRAY.far || dy > this.vert + 20) { this.wipe(e); return false; }
+    // (a fight that drifts over an edge nobody can see is not left: they are told, and have a while to turn round. It
+    // went back to full health without a word)
+    if (dh <= this.ar + STRAY.edge) this.strayAt = 0;
+    else if (!this.strayAt) { this.strayAt = this.c.time; this.c.emit('toast', { text: `Go back, or ${bossCall(e.defId)} will rest and heal!`, kind: 'warn' }); }
+    else if (this.c.time - this.strayAt > STRAY.secs) { this.wipe(e); return false; }
     if (!this.c.playerValid() || this.c.peace > 0) {
       if (e.ai === 'windup') { cancelAttack(this.c, e); e.ai = 'chase'; }
       if (e.ai === 'attack' || e.ai === 'recover') { stepAttack(this.c, e, 0); }
@@ -219,7 +230,7 @@ export abstract class BossBase implements BossScript {
   wipe(e: Enemy): void {
     this.c.emit('boss:end', { defId: e.defId, won: false });
     if (this.c.activeBoss === e) this.c.activeBoss = null;
-    this.engaged = false;
+    this.engaged = false; this.strayAt = 0;
     this.reset(e);
   }
 
