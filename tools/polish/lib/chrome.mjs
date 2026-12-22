@@ -45,7 +45,7 @@ export async function openBrowser(session, baseUrl, dir) {
   const ping = setInterval(() => ab(session, 'get', 'url').catch(() => {}), 45000);
 
   /** a fresh page of the game, booted and handed over at the first frame of play */
-  async function page(form, { query = '', render = false, title = false, early = '', before = null, clock = true, kit = true } = {}) {
+  async function page(form, { query = '', render = false, title = false, early = '', before = null, clock = true, kit = true, seed, save = null } = {}) {
     const F = typeof form === 'string' ? FORMS[form] : form;
     const { browserContextId } = await send('Target.createBrowserContext', { disposeOnDetach: true });
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
@@ -62,7 +62,9 @@ export async function openBrowser(session, baseUrl, dir) {
     await s('Emulation.setFocusEmulationEnabled', { enabled: true });
     await s('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: F.dpr ?? 1, mobile: false });
     if (early) await s('Page.addScriptToEvaluateOnNewDocument', { source: early });
-    if (clock) await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__MEDIA_OPTS=${JSON.stringify({ touch: F.touch, virtualNow: true })};\n${INIT}\n;if(window.__media)window.__media.fast=true;` });
+    if (clock) await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__MEDIA_OPTS=${JSON.stringify({ touch: F.touch, virtualNow: true, ...(seed ? { seed } : {}) })};\n${INIT}\n;if(window.__media)window.__media.fast=true;` });
+    // a save to play on from, put where the game looks for it (a page's own storage starts empty)
+    if (save) await s('Page.addScriptToEvaluateOnNewDocument', { source: `if(location.protocol!=='about:')localStorage.setItem('driftwood-save-v3',${JSON.stringify(save)})` });
     const P = {
       form: F, errors, send: s,
       /** hear the browser's own events for this page; returns the way to stop */
@@ -91,7 +93,7 @@ export async function openBrowser(session, baseUrl, dir) {
     };
     try {
       await before?.(P);
-      await s('Page.navigate', { url: `${baseUrl}?${clock ? 'media&' : ''}new${title ? '' : '&nt'}&tier=${F.tier}${F.touch ? '&touch' : ''}${query ? '&' + query : ''}` });
+      await s('Page.navigate', { url: `${baseUrl}?${clock ? 'media&' : ''}${save ? 'on' : 'new'}${title ? '' : '&nt'}&tier=${F.tier}${F.touch ? '&touch' : ''}${query ? '&' + query : ''}` });
       if (!kit) return P; // (the caller watches it load)
       const t0 = Date.now();
       for (;;) {

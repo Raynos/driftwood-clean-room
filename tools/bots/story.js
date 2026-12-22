@@ -12,7 +12,7 @@
 // Eval once per page load (tools/storyrun.sh does it): window.__layout = 'phone' | 'desktop' first.
 // Status lives in window.__sr; the shell polls it for screenshots, the log and where it stuck.
 (() => {
-  if (window.__sr && window.__sr.iv) clearInterval(window.__sr.iv);
+  if (window.__sr && window.__sr.iv) { clearInterval(window.__sr.iv); clearInterval(window.__sr.iv2); }
   const D = window.__dw, g = D.game, q = g.quests, P = g.player, S = g.systems, pr = g.progress;
   const MAIN = D.defs.main, PLACES = D.defs.places;
   const LAYOUT = window.__layout === 'desktop' ? 'desktop' : 'phone';
@@ -173,13 +173,28 @@
   const SEA = D.world.sea, TER = D.world.terrain;
   /** a point in open water: under the surface, or on the sea with no land under it */
   const wet = (t) => { const sf = SEA.surfaceAt(t.x, t.z); return sf > -1e9 && (t.y < sf - 1.2 || TER.upperAt(t.x, t.z) < sf - 2.5) && t.y > -78; };
+  /** the bearing with the most open water round the boat, 30 m out */
+  function openWater() {
+    let best = null, far = -1;
+    for (let a = 0; a < 6.28; a += 0.26) { let r = 0; while (r < 60 && TER.upperAt(P.pos.x + Math.sin(a) * (r + 3), P.pos.z + Math.cos(a) * (r + 3)) < SEA.level - 2.5) r += 3; if (r > far) { far = r; best = { x: P.pos.x + Math.sin(a) * 30, z: P.pos.z + Math.cos(a) * 30 }; } }
+    return best;
+  }
   /** to a point in the sea: sail near (when it is far), step off over it, swim to it */
   function goSea(t, r) {
     const flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
     const ty = Math.min(t.y, SEA.surfaceAt(t.x, t.z) - 0.6);
     if (S.sailing) {
       if (flat < 10) { IN.stick(0, 0); if (useT <= 0) { IN.tap('interact'); useT = 1.5; say('over the spot: over the side'); } return false; }
-      SR.leg = 'sail to the spot'; steer(t.x, t.z, { r: 6 }); return false;
+      SR.leg = 'sail to the spot';
+      // nose on the land and no way on for 3 s: hard about for a moment, as anyone at a tiller does
+      R.gr = R.gr || { x: P.pos.x, z: P.pos.z, t: g.time, off: 0 };
+      if (Math.hypot(P.pos.x - R.gr.x, P.pos.z - R.gr.z) > 4) Object.assign(R.gr, { x: P.pos.x, z: P.pos.z, t: g.time });
+      else if (g.time - R.gr.t > 3 && g.time > R.gr.off) { R.gr.off = g.time + 4; R.gr.t = g.time + 4; R.gr.way = openWater(); }
+      if (g.time < R.gr.off && R.gr.way) { SR.state = 'turning her about'; steer(R.gr.way.x, R.gr.way.z, { r: 1 }); return false; }
+      // the lane the tracker's arrow follows bends round the isles between
+      const W = D.hud.ways, L = W && W.legs && W.legs[0], tq = q.tracked(), mv = mainView();
+      if (L && L.kind === 'sail' && tq && mv && tq.id === mv.def.id && flat > 40) steer(W.aim.x, W.aim.z, { r: 2 }); else steer(t.x, t.z, { r: 6 });
+      return false;
     }
     if (P.mode === 'swim' || flat < 30 || !pr.has('boat')) {
       SR.leg = 'swim'; if (flat < r && Math.abs(ty - P.pos.y) < 2) { IN.stick(0, 0); swimVert(0, 0); return true; }
@@ -220,6 +235,9 @@
   }
   /** A* over the ground in 2 m cells, every step no steeper than the hero can walk (50 degrees, kept to 45) */
   function footPath(t, relaxed = false, C = 2) {
+    // the game's own walk map first: the way its trail and arrow show
+    const map = R.ways && R.ways.map, seen = map && !R.footBlock.length && map.path(P.pos, t, 900, true);
+    if (seen) return seen.pts;
     const fine = C === 1; // 1 m cells: a narrow gorge floor the 2 m cells straddle
     const T = D.world.terrain, deep = P.pos.y < CEIL;
     const h = (x, z) => { const v = deep ? T.lowerAt(x, z) : T.upperAt(x, z); return Number.isFinite(v) ? v : null; };
@@ -552,11 +570,12 @@
       if (LAYOUT === 'desktop') IN.key('Space'); else if (box) IN.click(box.querySelector('.tx') || box);
       return true;
     }
-    const kinds = v.options.map((o) => o.kind || '');
+    // (an offer's own choices are up from its first page, over the words' "read on")
+    const opts = v.final || v.options, kinds = opts.map((o) => o.kind || '');
     const mv = mainView();
     let pick = kinds.indexOf('turnin');
     if (pick < 0 && SHOP.want && kinds.includes('shop')) pick = kinds.indexOf('shop');
-    if (pick >= 0 && v.options[pick].text === 'Pay up!') pick = 0; // bounty pay-out: take it
+    if (pick >= 0 && opts[pick].text === 'Pay up!') pick = 0; // bounty pay-out: take it
     if (pick < 0 && kinds.includes('accept')) {
       const mine = mv && mv.def.giver === v.npcId && (!mv.v || mv.v.state === 'available' || mv.v.state === 'none');
       pick = mine ? kinds.indexOf('accept') : kinds.indexOf('bye');
@@ -570,7 +589,7 @@
       return true;
     }
     if (SR.shotReq) return true;
-    if (kinds[pick] === 'accept' || kinds[pick] === 'turnin') say(`${kinds[pick]} at ${v.npcId}: "${v.options[pick].text}"`);
+    if (kinds[pick] === 'accept' || kinds[pick] === 'turnin') say(`${kinds[pick]} at ${v.npcId}: "${opts[pick].text}"`);
     if (LAYOUT === 'desktop') IN.key('Digit' + (pick + 1)); else IN.click(ops[pick]);
     return true;
   }
@@ -591,7 +610,7 @@
   }
 
   // ------------------------------------------------------------------ fighting
-  let atkT = 0, potT = 0;
+  let potT = 0;
   const BOSSES = ['rustjaw', 'captainScuttle', 'admiralMaw', 'emberTyrant', 'pearlWarden', 'oldHunger'];
   const alive = (e) => e.alive && e.hp > 0 && !e.removed;
   const HUNT = { id: 0, d: 0, t: 0 }, FAR = {};
@@ -615,37 +634,90 @@
     SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
     if (HUNT.id !== e.id || near(e) < HUNT.d - 1 || near(e) <= reach + 0.5) { HUNT.id = e.id; HUNT.d = near(e); HUNT.t = g.time; }
     else if (g.time - HUNT.t > 6) { FAR[e.id] = g.time + 20; HUNT.id = 0; note(`cannot get to ${e.defId}: leaving it`); }
-    if (near(e) > reach) steer(e.pos.x, e.pos.z, { r: reach, sprint: near(e) > 8, ty: e.pos.y });
-    else IN.stick(0, 0);
-    atkT -= TICK;
-    if (near(e) < reach + 1.4 && Math.abs(e.pos.y - P.pos.y) < 3 && atkT <= 0) { IN.tap('attack'); atkT = 0.25; }
+    // from afar the way there is walked; close in the hands take over, sixty times a second
+    if (near(e) > 8 + reach) { SR.foe = null; steer(e.pos.x, e.pos.z, { r: reach, sprint: true, ty: e.pos.y }); }
+    else { SR.foe = e; SR.foeUntil = performance.now() + 200; }
     return true;
   }
-  // a decent player reads the warning shapes: with probability SR.skill it rolls across the aim just
-  // before the blow lands (or hops a ring), through the stick and the dodge (jump) button
+  // ---- hands and eyes in a fight, sixty times a second: the reading of tools/bots/real-boss.js (which measured the
+  // bosses), through the same keys and touches as the rest. With probability SR.skill a player reads a blow's warning
+  // and rolls out of it just before it lands, off by a hand's error, or jumps a wave; the others he swings through.
   SR.skill = window.__skill ?? 0.6; SR.tele = 0; SR.dodges = 0; SR.dodgeUntil = 0;
+  const CB = g.combat, plans = new Map(), volleys = new Map(), gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
+  let jumpAt = -1, holdFrom = -1, tapAt = 0, veerT = 0, sideT = 0; const sideP = P.pos.clone();
   g.bus.on('enemy:telegraph', (t) => {
-    if (S.dead || S.sailing || SR.skill <= 0) return; // in the water the dodge is a swim dash
-    const src = g.combat.enemies.find((x) => x.id === t.id);
-    if (!src || d2(src.pos, P.pos) > 26) return;
+    if (S.dead || S.sailing || SR.skill <= 0) return;
+    const s = t.shape, dx = P.pos.x - t.pos.x, dz = P.pos.z - t.pos.z, dist = Math.hypot(dx, dz) || 1;
+    if (dist > 30) return;
     SR.tele++;
-    if (Math.random() > SR.skill) return;
-    const dx = P.pos.x - src.pos.x, dz = P.pos.z - src.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (t.shape.kind === 'ring') {
-      const a = src.atk, r0 = t.shape.r0 ?? 0, r1 = t.shape.r1 ?? 20, act = a ? a.active : 1;
-      if (d < r1) setTimeout(() => dodgeNow(null), Math.max(0, (t.duration + act * Math.max(0, (d - r0) / Math.max(1, r1 - r0)) - 0.2) * 1000));
-      return;
-    }
-    const side = Math.random() < 0.5 ? 1 : -1;
-    const dir = { x: (-dz / d) * side, z: (dx / d) * side };
-    setTimeout(() => dodgeNow(dir), Math.max(120, (t.duration - 0.14) * 1000));
+    if (Math.random() >= SR.skill) return;
+    // (under the slam itself it is rolled, like any blow; farther out its wave is jumped)
+    if (s.kind === 'ring' && dist > (s.r0 ?? 0) + 0.3) { if (dist < s.r1) jumpAt = CB.time + t.duration + 0.35 * Math.max(0, (dist - s.r0) / (s.r1 - s.r0)) - 0.15 + gauss() * 0.04; return; }
+    plans.set(t.id + (t.attackId.includes(':') ? t.attackId + CB.time : ''), { id: t.id, hits: CB.time + t.duration, from: CB.time + 0.25, off: gauss() * 0.09, shape: s.kind === 'ring' ? { kind: 'circle', r: s.r0 } : s, pos: t.pos, yaw: t.yaw, side: Math.random() < 0.5 ? 1 : -1 });
   });
-  function dodgeNow(dir) {
-    if (S.dead || q.dialog) return;
-    SR.dodges++; SR.dodgeUntil = performance.now() + 450;
-    if (!dir) { IN.tap(P.mode === 'swim' ? 'dodge' : 'jump'); return; }
-    const [sx, sy] = stickFor(dir.x, dir.z); IN.stick(sx, sy); IN.tap('dodge');
+  /** the roll that answers what is about to land, or null */
+  function look() {
+    const t = CB.time;
+    for (const [k, p] of plans) {
+      const e = CB.enemies.find((x) => x.id === p.id), dash = e && e.cur && (e.cur.fx === 'dash' || e.cur.fx === 'leap');
+      if (!e || !e.alive || t > p.hits + (dash ? 2 : 0.2) || (dash && t > p.hits + 0.1 && e.ai !== 'attack')) { plans.delete(k); continue; }
+      if (t < p.from) continue;
+      // a charge is seen coming: it lands when it gets here, not when its warning ends
+      const at = p.shape.follow || dash ? e.pos : p.pos, dx = P.pos.x - at.x, dz = P.pos.z - at.z, dist = Math.hypot(dx, dz) || 1, s = p.shape;
+      const eta = Math.max(0, p.hits - t) + (dash ? Math.max(0, dist - e.radius - 0.8) / (e.cur.speed || 14) : 0);
+      if (eta > 0.16 + p.off) continue;
+      plans.delete(k); holdFrom = p.id;
+      if (!dash && dist > (s.kind === 'circle' ? s.r + 1 : s.kind === 'cone' ? s.r + 1.5 : 99)) continue;
+      if (s.kind === 'line' && !dash) { const off = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw), k2 = off >= 0 ? 1 : -1; if (Math.abs(off) > s.width / 2 + 1.5) continue; return { x: Math.cos(p.yaw) * k2, z: -Math.sin(p.yaw) * k2 }; }
+      return s.kind === 'circle' && !dash ? { x: dx / dist, z: dz / dist } : { x: (-dz / dist) * p.side, z: (dx / dist) * p.side };
+    }
+    for (const b of CB.projectiles) {
+      if (b.owner === 'player' || b.fromPlayer) continue;
+      const dx = P.pos.x - b.pos.x, dy = P.pos.y + 1 - b.pos.y, dz = P.pos.z - b.pos.z, v2 = b.vel.x ** 2 + b.vel.y ** 2 + b.vel.z ** 2 || 1, tc = (dx * b.vel.x + dy * b.vel.y + dz * b.vel.z) / v2;
+      if (tc < 0 || tc > 0.4 || Math.hypot(dx - b.vel.x * tc, dy - b.vel.y * tc, dz - b.vel.z * tc) > 1.1) continue;
+      const key = Math.round(t * 1.5); // one read for a volley, not one a spark
+      if (!volleys.has(key)) volleys.set(key, Math.random() < SR.skill ? 0.16 + gauss() * 0.09 : -1);
+      if (tc > volleys.get(key)) continue;
+      const h = Math.hypot(b.vel.x, b.vel.z) || 1, k2 = Math.random() < 0.5 ? 1 : -1;
+      return { x: (-b.vel.z / h) * k2, z: (b.vel.x / h) * k2 };
+    }
+    return null;
   }
+  /** what to hit of a foe: its middle, or the nearest of Old Hunger's limbs */
+  function aimAt(e) {
+    const parts = e.defId === 'oldHunger' ? (e.parts || []).filter((p) => p.alive) : [];
+    if (parts.length) { const p = parts.sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos))[0]; return { x: p.pos.x, y: p.pos.y, z: p.pos.z, r: p.radius }; }
+    return { x: e.pos.x, y: e.pos.y + (e.height || 1) * 0.5, z: e.pos.z, r: e.radius || 0.8 };
+  }
+  function hands() {
+    if (SR.halt || S.dead || q.dialog || g.paused || S.sailing || SR.shotReq || SR.ending || g.director.holds || P.mode === 'scripted') { plans.clear(); jumpAt = -1; return; }
+    if (performance.now() < SR.dodgeUntil) return;
+    const roll = P.dodging ? null : look();
+    if (roll) { SR.dodges++; SR.dodgeUntil = performance.now() + 120; const [sx, sy] = stickFor(roll.x, roll.z); IN.stick(sx, sy); IN.tap('dodge'); return; }
+    if (jumpAt >= 0 && CB.time >= jumpAt) { jumpAt = -1; IN.tap(P.mode === 'swim' ? 'dodge' : 'jump'); }
+    const e = SR.foe;
+    if (!e || !e.alive || performance.now() > SR.foeUntil) return;
+    const a = aimAt(e), dx = a.x - P.pos.x, dz = a.z - P.pos.z, dist = Math.hypot(dx, dz) || 1, dy = a.y - (P.pos.y + 1), swim = P.mode === 'swim';
+    // having rolled out of a blow, nobody walks back into it while it is still swinging
+    const hf = holdFrom >= 0 ? CB.enemies.find((x) => x.id === holdFrom) : null;
+    const wait = !!hf && hf.alive && (hf.ai === 'windup' || hf.ai === 'attack') && !(hf.cur && (hf.cur.fx === 'dash' || hf.cur.fx === 'leap'));
+    if (!wait) holdFrom = -1;
+    veerT -= 1 / 60;
+    if (dist > a.r + 1.5 && !wait) {
+      const yaw = Math.atan2(dx, dz) + (veerT > 0 ? 1.1 : 0), [sx, sy] = stickFor(Math.sin(yaw), Math.cos(yaw));
+      IN.stick(sx, sy);
+      if ((sideT += 1 / 60) > 1) { if (P.pos.distanceTo(sideP) < 0.4) { veerT = 1; if (!swim) IN.tap('jump'); } sideP.copy(P.pos); sideT = 0; }
+    } else IN.stick(0, 0);
+    swimVert(swim ? dy * 1.6 : 0, dist);
+    if ((nav.fightCam = (nav.fightCam || 0) - 1 / 60) <= 0) {
+      nav.fightCam = 0.25;
+      let d = Math.atan2(dx, dz) - g.cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > 0.5) IN.turn(d * 0.8);
+      if (swim) IN.tilt(Math.max(-0.6, Math.min(0.6, Math.atan2(dy, dist))));
+    }
+    if ((tapAt -= 1 / 60) <= 0 && dist < a.r + 2.9 && Math.abs(dy) < 2.3 + a.r) { tapAt = 0.18; IN.tap(g.actions.fighter.skillCd <= 0 && Math.random() < 0.15 ? 'skill' : 'attack'); }
+  }
+  SR.iv2 = setInterval(() => { try { hands(); } catch (err) { say('ERR ' + (err && err.stack || err)); } }, 1000 / 60);
   // gear: a stronger melee weapon goes on through the bag, as a player does it (open the bag, tap the
   // weapon, tap it again to wear it, close the bag)
   let ITEMS = null;
@@ -682,7 +754,7 @@
       SHOP.t -= TICK; if (SHOP.t > 0) return true; SHOP.t = 0.4;
       const rows = [...document.querySelectorAll('.row')].filter((r) => /Coconut/.test(r.querySelector('b')?.textContent || ''));
       const btn = rows[0] && rows[0].querySelector('.sbtn');
-      if (btn && !btn.classList.contains('off') && pr.count('coconut') < 10 && SHOP.n < 12) { IN.click(btn); SHOP.n++; return true; }
+      if (btn && !btn.classList.contains('off') && pr.count('coconut') < 8 && SHOP.n < 12) { IN.click(btn); SHOP.n++; return true; }
       say(`bought coconuts: now ${pr.count('coconut')}, ${pr.sheet.dollars} sand dollars left`);
       SHOP.want = false; SHOP.n = 0; SHOP.vendor = null; closePanel(); return true;
     }
@@ -690,7 +762,7 @@
       if (g.time > SHOP.until) { SHOP.want = false; SHOP.vendor = null; return false; }
       goTalk(SHOP.vendor); SR.state = 'to buy coconuts from ' + SHOP.vendor; return true;
     }
-    if (pr.count('coconut') >= 3 || pr.sheet.dollars < 60 || g.time < (SHOP.next || 0)) return false;
+    if (pr.count('coconut') >= 4 || pr.sheet.dollars < 30 || g.time < (SHOP.next || 0)) return false;
     const v = q.npcs.filter((n) => vendorOf(n) && n.visible !== false && Math.abs(n.pos.y - P.pos.y) < 30 && d2(n.pos, P.pos) < 140).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos))[0];
     SHOP.next = g.time + 60;
     if (!v) return false;
@@ -851,11 +923,17 @@
       SR.state = 'into the Maelstrom'; steer(140, -145, { r: 0.5 });
     },
     // down through the floor of the sea: out over open water, then down until the water lets go
-    'mq07_below#0': () => {
+    'mq07_below#0': (def, v) => {
       if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
       if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return; }
-      // on Skimmer already: the tracker says to ride her down
-      if (P.mode === 'ride') { SR.state = `riding down ${Math.round(P.pos.y)}m`; steer(64, -4, { r: 3 }); IN.hold('jump', false); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', d2({ x: 64, z: -4 }, P.pos) < 40 || P.pos.y < -60); return; }
+      // the tracker: "Dive, then whistle for Skimmer", then "Look down and ride, right through the floor"
+      if (P.mode === 'ride') {
+        const m = v && v.marker || { x: 64, z: -4 }, near = d2(m, P.pos) < 30 || P.pos.y < -20;
+        SR.state = `riding down ${Math.round(P.pos.y)}m`;
+        if (near) { IN.stick(0, 0); IN.hold('jump', false); } else steer(m.x, m.z, { r: 3 });
+        IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', near); return;
+      }
+      if (P.mode === 'swim' && pr.has('mantaWhistle')) { SR.state = 'whistling for Skimmer'; if (!P.underwater) { IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return; } IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', false); IN.stick(0, 0); if (g.time > (R.mantaT || 0)) { IN.tap('whistle'); R.mantaT = g.time + 5; say('whistle for Skimmer'); } return; }
       if (!R.dive) { const l = npcPos('lumen'); R.dive = diveSpot(l.x, l.z); say(`dive spot ${R.dive && [Math.round(R.dive.x), Math.round(R.dive.z)]}`); }
       const t = R.dive, flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
       if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: t.x, y: SEA.level - 0.5, z: t.z }, 6); return; }
@@ -926,6 +1004,7 @@
       const paper = g.paused && document.querySelector('.note');
       if (paper && g.time - (SR.readT ?? -9) > 2) { SR.readT = g.time; if (LAYOUT === 'desktop') IN.key('KeyE'); else IN.click(paper); return; }
       if (g.paused) { IN.release(); SR.state = 'paused'; return; }
+      if (g.director.holds) { IN.release(); SR.state = 'watching a scene'; return; }
       potionStep();
       if (!SR.dieNow && fightStep()) return;
       if (SR.dieNow && S.dead === false && PLAN['mq02_boat#0'] && SR.step.startsWith('mq02_boat:active')) { PLAN['mq02_boat#0'](); return; }
