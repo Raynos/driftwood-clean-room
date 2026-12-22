@@ -190,7 +190,10 @@
   const over = async (M, A) => { await M.secs(0.5); while (A.g.director.scene) { A.g.director.stop(); await M.secs(0.5); } };
   const scene = async (M, A, { id = null, scene: name, from, start }) => {
     const D = A.g.director;
+    // (stepping the story starts the scenes it passes, and one still running moves the hero and the lens away)
+    if (id) { A._scenes = false; A._cues = false; }
     if (start) await start();
+    A._scenes = true; A._cues = true;
     const P = A.g.player.pos; T.note(`${name}: hero at ${P.x.toFixed(0)}, ${P.y.toFixed(0)}, ${P.z.toFixed(0)}`);
     if (id && !window.__dw.scene(id)) throw new Error(id + ' would not play');
     if (!(await M.until(() => D.scene === name, 1800))) throw new Error(name + ' never began');
@@ -202,7 +205,7 @@
     // The story in thirteen shots (docs/media/trailer/TRAILER-V3.md)
     S({ name: 'v3-storm', dur: 3.4, async setup(M, A) { await scene(M, A, { id: 'intro', scene: 'sail_in', from: 0.5 }); } }),
     S({ name: 'v3-launch', dur: 2.6, async setup(M, A) {
-      await scene(M, A, { id: 'mq02.scene', scene: 'launch', from: 1.6, async start() { A.story('mq02_boat', 9); A.clear(); await M.secs(1); } });
+      await scene(M, A, { id: 'mq02.scene', scene: 'launch', from: 1.6, async start() { A.story('mq02_boat', 9); A.clear(); A.sail(-48.2, 122.3, 0.56); await M.secs(1); } }); // (Kit at the tiller: the scene does not put him there)
     } }),
     S({ name: 'v3-drain', dur: 2.6, async setup(M, A) {
       // the planet pulls the sea off the Stepping Sands: from deep water to a bare road to the wreck of the Marigold

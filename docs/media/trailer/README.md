@@ -5,10 +5,10 @@ water](driftwood-trailer-30s-poster.jpg)
 
 ## Driftwood Isle V3 in 30 s
 
-A boy in a very small boat shouts at a storm. He is looking for his
-sister. The sea walks away from a wreck, there is a second sky under the
-water, a pirate ship opens fire, and somebody is sitting inside a wall of
-light: "...You're late."
+A boy in a very small boat shouts at a storm in the night. He is looking
+for his sister. The sea walks away from a wreck, there is a second sky
+under the water, a pirate ship opens fire, and somebody is sitting inside
+a wall of light: "...You're late."
 
 The words are the game's own recorded lines, the music is its own theme
 (Tidecaller), and the pictures are its own scenes and fights.
@@ -17,7 +17,7 @@ The words are the game's own recorded lines, the music is its own theme
 
 | File                               | What it is               | Size    |
 |------------------------------------|--------------------------|---------|
-| `driftwood-trailer-30s.mp4`        | The master, 1080p, sound | 39.2 MB |
+| `driftwood-trailer-30s.mp4`        | The master, 1080p, sound | 38.8 MB |
 | `driftwood-trailer-30s-web.mp4`    | The same, for a website  | 22.9 MB |
 | `driftwood-trailer-30s-loop.mp4`   | 720p, silent, no card    | 7.6 MB  |
 | `driftwood-trailer-30s-poster.jpg` | The poster               | 0.3 MB  |
@@ -30,9 +30,9 @@ All are H.264 High at 30 fps.
 - Every shot is a scene in `tools/media/trailer/shots.js` (the `v3-`
   ones). The edit, with its voices and music, is `trailer-30` in
   `cuts.json`.
-- Filmed on the frozen build of 22 December 2026 (`d87eba03`). One shot,
-  Marin's "You're late", is from that morning's build: the new recording
-  began with the camera still flying down to the Throne.
+- Filmed on 22 December 2026 from commit `a7e9b133`, all fourteen takes,
+  with the opening in its night storm. The first frame is the cover: Kit
+  on the boat with his fist up.
 
 ## Remaking it
 

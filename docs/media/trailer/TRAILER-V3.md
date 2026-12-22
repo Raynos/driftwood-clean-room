@@ -10,7 +10,7 @@ not a grid. The music stops dead at 25.0 and comes back under the title.
 
 | Time      | Picture                          | Words                       |
 |-----------|----------------------------------|-----------------------------|
-| 0.0-3.2   | The storm: a very small boat     | Kit: "Is that all you've    |
+| 0.0-3.2   | A storm at night, a small boat   | Kit: "Is that all you've    |
 |           |                                  | got?"                       |
 | 3.2-5.6   | The launch, the bay in the sun   | none                        |
 | 5.6-9.2   | The sea walks away from a wreck  | Kit: "The whole sea just…   |

@@ -3,8 +3,8 @@
 `driftwood-trailer-30s.mp4`: 1920x1080, 30 fps, about 10 Mbps, -14
 LUFS. Made 2026-12-18 against the shared trailer bar (B1-B30, the
 thirty points every room's polished trailer is held to). This is the
-fourth pass: blind reviews scored the first two 6/10 and the third
-7.5/10 (see "What the fourth pass fixed"). The edit is `trailer-30` in
+fourth pass; each of the first three was reviewed blind and re-cut
+(see "What the fourth pass fixed"). The edit is `trailer-30` in
 `tools/media/trailer/cuts.json`, its shots are the `t30-*` scenes in
 `tools/media/trailer/shots.js`, the card is the adapter's `logo30`,
 and the sound-design layer is `tools/media/trailer/design-30.json`

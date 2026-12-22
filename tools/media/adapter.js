@@ -33,9 +33,11 @@
 window.MEDIA_ADAPTER = {
   // ======================================================== node side (data)
 
+  // (init.js fakes a touch screen in every view, and the game picks its render tier from that
+  // (src/render/tier.ts): so the tier is named, the phone's for p and l, the desktop's for d and the trailer)
   query(item, view) {
-    if (item && item.titleCard) return '';
-    return 'nt';
+    const tier = view === 'd' || (item && item.trailer) ? 'tier=desktop' : 'tier=phone';
+    return item && item.titleCard ? tier : 'nt&' + tier;
   },
 
   views: { p: [402, 874, 2], l: [874, 402, 2], d: [1440, 900, 1] },
@@ -80,6 +82,10 @@ window.MEDIA_ADAPTER = {
   _storm: null,
   _stick: null,
   _timers: [],
+  /** the game's cutscenes and boss entrances may start (A.scene lets one; a stepped story would start them all) */
+  _scenes: false,
+  /** lines said in the middle of play may start (src/story/cues.ts); an item asks with `cues: true` */
+  _cues: false,
 
   async freshStart(item, view, M) {
     const g = this.g;
@@ -90,7 +96,11 @@ window.MEDIA_ADAPTER = {
     this._tide = item.tideRun ? null : (item.tide ?? 0.05);
     this._storm = null;
     this._stick = null;
+    // a trailer shot (it has a name, not an id) stages its scenes itself; a still or clip asks for one
+    this._scenes = !item.id || !!item.scenes;
+    this._cues = !item.id || !!item.cues;
     this.patch();
+    if (!this._cues) this.hush();
     // the one quality tier the game has (src/render/gfx.ts pickQuality), at full detail
     const P = this.dw.panels;
     if (P.settings.quality !== 3) { P.settings.quality = 3; P.applySettings(); }
@@ -128,6 +138,12 @@ window.MEDIA_ADAPTER = {
       if (P.sheet.hp < P.sheet.maxHp * 0.85) P.sheet.hp = Math.max(P.sheet.maxHp * 0.85, Math.min(hp, P.sheet.maxHp));
       return d;
     };
+    // the story keeps quiet while it is stepped by script: no cutscene, no boss entrance, no line in the middle of
+    // play (V3 starts them from the quest engine's own events), unless an item asks for them
+    const D = g.director, play = D.play.bind(D);
+    D.play = (def, o) => (A._scenes ? play(def, o) : false);
+    const Q = g.quests, flag = Q.flag.bind(Q);
+    Q.flag = (id) => (!A._cues && id.startsWith('said:')) || flag(id);
     // camera shake only when an item asks for it
     const shake = g.cam.shake.bind(g.cam);
     g.cam.shake = (k) => { if (A._shake) shake(k); };
@@ -312,7 +328,8 @@ window.MEDIA_ADAPTER = {
     const g = this.g;
     if (!g || !g.__media) return;
     const env = g.world.env;
-    if (this._hour !== null) env.dayPhase = this._hour;
+    // (a cutscene has its own hour: the opening's night, the supper's evening)
+    if (this._hour !== null && !g.director.scene) env.dayPhase = this._hour;
     if (this._tide !== null) env.tidePhase = this._tide;
     if (this._god) { const s = g.progress.sheet; if (s.hp < s.maxHp * 0.85) s.hp = s.maxHp * 0.85; if (!g.player.alive) { /* never */ } }
     if (this._stick) { const I = g.input; I.stickId = 9999; I.stickX = this._stick.x ?? 0; I.stickY = this._stick.y ?? 0; }
@@ -383,10 +400,50 @@ window.MEDIA_ADAPTER = {
     if (C.activeBoss) C.activeBoss = null;
   },
 
+  /** bring the panel's row or heading that starts with `text` to the top of what is seen */
+  scrollTo(text) {
+    const ui = this.g.ui, el = [...ui.querySelectorAll('.scroll *')].find((e) => !e.children.length && e.textContent.trim().startsWith(text));
+    if (!el) throw new Error('no row ' + text);
+    const sc = el.closest('.scroll'); sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 24;
+  },
+
   openPanel(name) { this.dw.panels.open(name); },
+  /**
+   * Lift the map's fog along the way a player would have come: [x, z] points in order, `r` metres round the line
+   * between them, and the places on it (`ids`) found (stepping the story teleports the hero, so the map would show
+   * only where they stand).
+   */
+  charted(realm, pts, ids = [], r = 48) {
+    const F = this.dw.panels.fog;
+    for (const id of ids) this.g.quests.disc.add(id);
+    pts.forEach(([x, z], i) => {
+      const [px, pz] = pts[Math.max(0, i - 1)], n = Math.max(1, Math.ceil(Math.hypot(x - px, z - pz) / 20));
+      for (let k = 0; k <= n; k++) F.reveal(realm, px + ((x - px) * k) / n, pz + ((z - pz) * k) / n, r);
+    });
+  },
   closePanels() { this.dw.panels.close(true); },
 
+  /** no line on the air */
+  hush() { const s = this.dw.story; if (s) s.speaker.hush(); },
+
+  /**
+   * One of the game's own cutscenes (src/game/shots), run to `from` seconds with its own lens, subtitles and
+   * bars. `id` is what __dw.scene takes ('intro', 'mq13.scene'; none: it starts by itself, as a boss's entrance
+   * does when its lair is entered), `name` the director's name for it, `start` sets the stage.
+   */
+  async scene(M, { id = null, name, from, start }) {
+    const D = this.g.director;
+    if (start) await start();
+    M.camFree(); this.hideClutter(); this.hush();
+    this._scenes = true;
+    if (id && !this.dw.scene(id)) throw new Error(id + ' would not play');
+    if (!(await M.until(() => D.scene === name, 1800))) throw new Error(name + ' never began');
+    await M.until(() => D.time >= from || D.scene !== name, 3600);
+    if (D.scene !== name) throw new Error(name + ' was over before ' + from);
+  },
+
   hideClutter() {
+    if (!this._cues) this.hush();
     const ui = this.g.ui;
     for (const sel of ['.toasts', '.loot']) { const e = ui.querySelector(sel); if (e) for (const c of [...e.children]) if (!c.classList.contains('hapclk')) c.remove(); /* (a happening's countdown lives there for good) */ }
     for (const b of ui.querySelectorAll('.banner')) b.remove();
@@ -426,7 +483,7 @@ window.MEDIA_ADAPTER = {
     const q = this.g.quests;
     q.ensure();
     // the items a step's interactables would have handed over (the engine's use() would start set pieces)
-    const GIVES = { chest_marigold: ['lens', 'breather', 'shardWreck'] };
+    const GIVES = { chest_marigold: ['lens', 'shardWreck'] };
     for (let guard = 0; guard < 400; guard++) {
       const def = this.mains().find((d) => (q.st.get(d.id)?.s ?? 'x') !== 'done');
       if (!def) break;
