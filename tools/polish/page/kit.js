@@ -32,6 +32,32 @@
     /** the next frame, drawn, and hold still: for a strip of consecutive frames */
     async next() { PK.draw(true); H.real = 1; await PK.run(1); H.freeze(); return true; },
     async resume(render = false) { H.real = 0; PK.draw(render); H.thaw(); return true; },
+    /** every fight with one foe, from the first blow either way to a death: some story bosses are not `boss` events */
+    watchFoe(id) {
+      const W = (PK.foeRuns = []);
+      PK.each(() => {
+        const r = W[W.length - 1], open = r && r.won === undefined;
+        if (!open) { const e = g.combat.enemies.find((x) => x.defId === id && x.alive && (x.hp < x.maxHp || (x.atk && x.pos.distanceTo(P.pos) < 30))); if (e && P.alive) W.push({ id, e: e.id, t0: H.frame }); return; }
+        const e = g.combat.get(r.e), end = !P.alive ? false : !e || !e.alive ? true : undefined;
+        if (end !== undefined) { r.won = end; r.secs = Math.round((H.frame - r.t0) / 60); }
+      });
+      return true;
+    },
+    /** open ground some 16 m from where the tracked quest points, on its own level */
+    async atLair() {
+      const m = g.quests.tracked().marker;
+      let to = null;
+      for (const r of [16, 13, 19, 10]) for (let k = 0; k < 16 && !to; k++) {
+        const x = m.x + Math.sin(k * 0.3927) * r, z = m.z + Math.cos(k * 0.3927) * r, q = g.player.findOpenGround(x, m.y + 0.5, z);
+        if (q && Math.abs(q.y - m.y) < 3 && Math.hypot(q.x - x, q.z - z) < 1) to = q.clone();
+      }
+      if (!to) { // a lair under water has no floor to stand on: 16 m off, in the water
+        for (let k = 0; k < 16 && !to; k++) { const x = m.x + Math.sin(k * 0.3927) * 16, z = m.z + Math.cos(k * 0.3927) * 16; for (const up of [2, 5, 8]) if (!to && !g.physics.overlapSphere(x, m.y + up, z, 1)) to = { x, y: m.y + up, z }; }
+        if (!to) throw new Error('no open water by the lair');
+      }
+      A.place(to.x, to.z, Math.atan2(m.x - to.x, m.z - to.z), to.y); await PK.run(60);
+      return [to.x, to.y, to.z, m.x, m.y, m.z].map((v) => +v.toFixed(1));
+    },
     /** the main quest at a step, everything before it paid out as play would (tools/media/adapter.js story) */
     /** the step of a quest that fights a boss, found by its objective (the story is being rewritten: numbers move) */
     bossStep(id, boss) { return Math.max(0, D.defs.main.find((q) => q.id === id).steps.findIndex((s) => s.objectives.some((o) => o.kind === 'kill' && o.enemies.includes(boss)))); },
