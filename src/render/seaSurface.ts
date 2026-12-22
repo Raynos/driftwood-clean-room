@@ -20,7 +20,7 @@
 //   and the shore's foam is measured in metres from the waterline, whatever the beach's slope.
 
 import * as THREE from 'three';
-import { CEIL, CELL, EXTENT, MAELSTROM, TIDE_HIGH, TIDE_LOW } from '../world/layout';
+import { CEIL, CELL, EXTENT, MAELSTROM, onIsle, TIDE_HIGH, TIDE_LOW } from '../world/layout';
 import { SWELL_CALM, SWELL_DEPTH, SWELL_L0, SWELL_N, SWELL_RATIO, SWELL_RIDE, SWELL_STORM, SWELL_STORM_MAX, type Sea, WAVES, swellLen, swellTab, waveK, waveW } from '../world/sea';
 import { HEIGHT_UV_GLSL } from './terrainMesh';
 import { TOON_PARS, U } from './toon';
@@ -115,6 +115,8 @@ vec4 swTrain(int j, vec2 p, float t, out float uk, out float id) {
 // the bake"), so whatever a lane stands in the water with a collider gets its collar of foam. The tide moves
 // through 4.5 m, so there are three maps, one for each third of its range: a deck the low water never
 // reaches has no collar until the high water does.
+/** where the Marigold lies (setpieces.ts WRECK) */
+const WRECK_AT = onIsle('wreck', { x: -172, z: 52 });
 const CONTACT_N = 768, CONTACT_SPAN = EXTENT * 2, CONTACT_REACH = 12;
 /** the three bands of height the maps are cut at (low, middle and high water) */
 const CONTACT_BANDS: [number, number][] = [[TIDE_LOW - 0.2, -1.9], [-2.1, -0.3], [-0.5, TIDE_HIGH + 0.3]];
@@ -691,8 +693,13 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // only close in. The slope here is the plain read's, taken from how the bed runs across the screen)
     float sDet = dPx.x * dPy.y - dPx.y * dPy.x, sDx = dFdx(bottom), sDy = dFdy(bottom);
     float shoreLim = min(3.5, 14.0 * length(vec2(sDx * dPy.y - sDy * dPx.y, sDy * dPx.x - sDx * dPy.x)) / max(abs(sDet), 1e-9) + 0.45);
-    bool atShore = hasBed > 0.5 && run < shoreLim;
-    bool atThing = (ct.r < 0.42 || ct.g > 0.1) && uCamUnder < 0.5;
+    // inside the Marigold the sea comes in as water: planks on every side and the sand close under made all of it foam, and on a
+    // phone her flooding hold was a white sheet under a black one, with nobody in it to be seen
+    vec2 inM = P - vec2(${(WRECK_AT.x + 1).toFixed(1)}, ${WRECK_AT.z.toFixed(1)});
+    inM = vec2(dot(inM, vec2(${Math.cos(0.9).toFixed(4)}, ${(-Math.sin(0.9)).toFixed(4)})) / 4.6, dot(inM, vec2(${Math.sin(0.9).toFixed(4)}, ${Math.cos(0.9).toFixed(4)})) / 13.0);
+    bool inHold = dot(inM, inM) < 0.8 + 0.4 * n2;
+    bool atShore = hasBed > 0.5 && run < shoreLim && !inHold;
+    bool atThing = (ct.r < 0.42 || ct.g > 0.1) && uCamUnder < 0.5 && !inHold;
     // ---- the swell: two trains of the ladder, the ones that suit this distance (law 5), one whole and one going
     // out or coming in. Far off longer ones take over, so swells read to the horizon. Each gives the picture its
     // height here (crest light, trough dark), the lean of its face, a band of lit water under the crest on the
