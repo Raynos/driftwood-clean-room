@@ -32,12 +32,12 @@ export const LAUNCH: SceneDef = {
   subs: spoken('mq02.scene', [0.3, 5, 7], 10.6),
 };
 
-/** The Gull bears down: her whole side, then a very small boat in front of it. Origin: the Gull, looking at the boat. */
+/** The Gull bears down: her whole side, then a very small boat in front of it. Origin: the Gull, along her keel. */
 export const BROADSIDE: SceneDef = {
   id: 'broadside', length: 13.4, out: 0.5, yields: true,
   shots: [
     { t: 0, name: 'side', frame: ['gull+2', 'gull+20'], room: 5, az: 208, el: -3, fov: 50, push: 0.82, orbit: 12, tall: { fov: 70 } },
-    { t: 8.5, name: 'bathtub', frame: ['boat+0.5', 'boat+5'], room: 1.8, az: 186, el: 6, fov: 44, push: 0.86, tall: { fov: 58 } },
+    { t: 8.5, name: 'bathtub', frame: ['boat+3.2'], from: 'before+2.2', to: 'before2+1.7', az: 0, el: 0, fov: 44, tall: { fov: 58 } },
   ],
   subs: spoken('mq09.scene', [0.3, 8.6], 13.2),
 };
@@ -169,8 +169,11 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
     at(g) {
       const b = g.systems.boat, s = g.setPieces.gull;
       if (!b) return null;
-      const yaw = Math.atan2(b.pos.x - s.pos.x, b.pos.z - s.pos.z);
-      return { origin: { x: s.pos.x, y: s.pos.y, z: s.pos.z, yaw }, points: { boat: live(b.pos), gull: live(s.pos) }, done: () => g.cam.snapBehind(b.yaw) };
+      // from ahead of her, off the bow on the boat's side: she comes at the lens, whichever way she was sailing
+      const to = Math.atan2(b.pos.x - s.pos.x, b.pos.z - s.pos.z), port = Math.sin(to - s.yaw) > 0, yaw = s.yaw + (port ? 0 : -56 * (Math.PI / 180));
+      // then over the boat's bow, with the ship behind her
+      const off = (d: number, side: number) => (_t: number, o: Vector3) => o.set(b.pos.x + Math.sin(to) * d + Math.cos(to) * side, b.pos.y, b.pos.z + Math.cos(to) * d - Math.sin(to) * side);
+      return { origin: { x: s.pos.x, y: s.pos.y, z: s.pos.z, yaw }, points: { boat: live(b.pos), gull: live(s.pos), before: off(14, 3), before2: off(11, 2) }, done: () => g.cam.snapBehind(b.yaw) };
     },
   },
   'mq04.scene': {
