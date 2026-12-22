@@ -291,6 +291,10 @@ export class PlayerController implements PlayerApi, SwimHost {
     return !this._alive || this.scripted || this.held || this.graceT > 0 || (this.dodgeT >= 0 && this.dodgeT < K.dodgeIframes);
   }
   get dodging(): boolean { return this.dodgeT >= 0; }
+  /** in the slide or leap of a blow of their own */
+  get lunging(): boolean { return this.lng.t > 0; }
+  /** in the air on a second jump: a leap that was meant */
+  get leaping(): boolean { return this._mode === 'air' && this.airKind === 'double'; }
   get rooted(): boolean { return this.rootT > 0; }
   get mounted(): Mount | null { return this.mountRef; }
 
@@ -346,6 +350,7 @@ export class PlayerController implements PlayerApi, SwimHost {
 
   /** A counter cuts the roll short (combat/fighter.ts). */
   endDodge(): void { this.dodgeT = -1; }
+  endLunge(): void { this.lng.t = 0; }
   /** Nothing can hurt the hero for this long (a counter, a finisher). */
   grant(seconds: number): void { this.graceT = Math.max(this.graceT, seconds); }
 

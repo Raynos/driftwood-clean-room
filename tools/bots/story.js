@@ -636,6 +636,8 @@
     // a foe on the deck above cannot be hit: after 20 s with no harm done, walk on for a while;
     // and one no nearer after 6 s of running at it is left for 20 s, as a player would turn away
     const F = SR.futile ??= { id: -1, hp: 0, t: 0, skip: new Map() };
+    // (overboard in the captain's fight: nobody on her deck is hit from the water. Up the net first)
+    if (P.mode === 'swim') list = list.filter((e) => !/^(gull|captainScuttle)/.test(e.defId));
     list = list.filter((e) => !(F.skip.get(e.id) > g.time) && !(FAR[e.id] > g.time));
     if (!list.length) return false;
     list.sort((a, b) => near(a) - near(b));

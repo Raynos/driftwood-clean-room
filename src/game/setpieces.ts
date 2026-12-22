@@ -175,7 +175,7 @@ export function gullDeckW(z: number): number {
 }
 
 /** The Gull's rail: how far inside it a foe's middle is kept, and how long (s) a knocked hero is held in by it. */
-const RAIL = { foe: 0.55, hero: 0.5, stern: -SH2 + 0.9, bow: SH2 - 3, knock: 1.2, dodge: 0.8, back: 1.5 } as const;
+const RAIL = { foe: 0.55, hero: 0.5, stern: -SH2 + 0.9, bow: SH2 - 3, knock: 1.2, dodge: 0.8, hop: 0.1, back: 1.5 } as const;
 /** the deck's height at ship z (stairs left out) */
 export const gullDeckTop = (z: number): number => (z < ZQ ? QUARTER_Y : z > ZF ? FORE_Y : DECK_Y);
 
@@ -872,12 +872,15 @@ export class SetPieces {
   private knockT = 0;
   /**
    * A blow never throws the hero over the side: while a knock lasts, the rail stops them at any height. In the captain's
-   * fight nor does a dodge: a dash in a jump cleared the rail from every edge, and a phone run spent seven minutes in the
-   * sea for it. (A jump with no dash still may.)
+   * fight nor does a dodge, a leaping blow or a hop over a ring of fire: each cleared the rail from every edge, and two
+   * playthroughs went into the sea for it. (A second jump is a leap that was meant, and still goes over.)
    */
   private holdHero(dt: number): void {
     const P = this.player, G = this.gull;
-    if (P.dodging && G.aboard && this.captainOn()) this.knockT = Math.max(this.knockT, RAIL.dodge);
+    if (G.aboard && this.captainOn()) {
+      if (P.dodging || P.lunging) this.knockT = Math.max(this.knockT, RAIL.dodge);
+      else if (P.mode === 'air' && !P.leaping) this.knockT = Math.max(this.knockT, RAIL.hop);
+    }
     if (this.knockT <= 0) return;
     this.knockT -= dt;
     // (standing up on the rail counts: that is where a knock in mid-jump sets them down)
@@ -890,8 +893,9 @@ export class SetPieces {
     if (Math.abs(l.x) > hw && v.x * l.x > -RAIL.back) { v.x = -RAIL.back * Math.sign(l.x); hit = true; }
     if (l.z < RAIL.stern && v.z < RAIL.back) { v.z = RAIL.back; hit = true; }
     if (l.z > RAIL.bow && v.z > -RAIL.back) { v.z = -RAIL.back; hit = true; }
-    // (a dodge drives the body itself: it ends at the rail)
+    // (a dodge or a lunge drives the body itself: it ends at the rail)
     if (hit && P.dodging) P.endDodge();
+    if (hit && P.lunging) P.endLunge();
     if (hit) { const y = P.vel.y; v.applyQuaternion(G.quat); P.vel.set(v.x, y, v.z); }
   }
 
