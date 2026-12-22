@@ -46,11 +46,11 @@ U10 is counted for the first time, so the UI average has one more row in it.
 | U3 | HUD | 7.5 | 8 | Speech low on the phone, chips gone |
 | U10 | Items and shop | ? | 8 | Bought with a click: old, new, price, purse |
 | U11 | Hints | 7.5 | 7.5 | Drowning: told to hit hard and to eat |
-| P2 | No half-done corner | 7.5 | 7.5 | Supper, end card good; the flood is not |
+| P2 | No half-done corner | 7.5 | 7.5 | Supper, end card good; flood is not |
 | P3 | Holds up all round | 7 | 7 | Keep ledge clear; Trench wall still blank |
 | P4 | Nothing clips | 7 | 7 | Boss bodies and rock still cross the lens |
 | P5 | No soft locks | 7.5 | 7 | Down: three of six whole-game bot runs stuck |
-| P7 | Fresh save to end | 7.5 | 7.5 | Three bot runs reached the end, three not |
+| P7 | Fresh save to end | 7.5 | 7.5 | Three bot runs reached the end, 3 not |
 
 **Rows not looked at again, old score kept**
 
@@ -104,7 +104,7 @@ session's own ledgers.
 - `phonefinal7` (`3e558eb2`, phone, seed 7): 480 s in a slot in the rocks by
   the Marigold, (-189.7, 50), in quest 4. Mostly the bot's fault: it was off to
   buy coconuts and pushed at the rock, with the chest 20 m behind it. My own
-  phone run went through this quest without trouble.
+  phone run reached the chest without trouble.
 
 A person may get out sooner, and Settings has "Unstuck".
 
@@ -137,8 +137,8 @@ rule it is not ready. The three whole-game runs that finished were on
 the newest finished phone run is older than it. The one fresh run on
 `4556e469` stuck, and so did both phone runs on `3e558eb2` (item 2). Code has
 also landed since the freeze: `c9a7cdb9` in the Gull's fight and `8accc634` in
-the phone's whistle. I did not review those. Before shipping: free the jetty, and see one phone run reach the end card on
-the very commit that ships.
+the phone's whistle. I did not review those. Before shipping: free the jetty,
+and see one phone run reach the end card on the very commit that ships.
 
 ## Scores of step two, on `3c095d85`
 
