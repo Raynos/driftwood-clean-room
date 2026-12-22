@@ -54,7 +54,7 @@ const leave = () => { const n = queue.shift(); if (n) n(); else seats++; };
 
 const results = [];
 try {
-  browser = await openBrowser(session, `http://127.0.0.1:${port}/`);
+  browser = await openBrowser(session, `http://127.0.0.1:${port}/`, tree.dir);
   results.push(...await Promise.all(parts.map(async (part) => {
     const failed = [], t = Date.now();
     const C = {

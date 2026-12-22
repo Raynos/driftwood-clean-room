@@ -76,7 +76,7 @@
       if (f < 0) return { hit: false };
       const S = by === 'hero' ? R.foe : R.hero, a = S[Math.max(0, f - 1)], base = PK.shape(a.p);
       let freeze = 0, recoil = 0, react = 0, reactAt = 0;
-      for (let k = Math.max(1, f); k < Math.min(S.length, f + 12); k++) if (PK.moved(R.hero[k].p, R.hero[k - 1].p) < 0.002) freeze++; else if (freeze) break;
+      for (let k = Math.max(1, f); k < Math.min(S.length, f + 12); k++) { const both = PK.moved(R.hero[k].p, R.hero[k - 1].p) < 0.002 && PK.moved(R.foe[k].p, R.foe[k - 1].p) < 0.002; if (both) freeze++; else if (freeze) break; }
       for (let k = f; k < Math.min(S.length, f + 24); k++) { recoil = Math.max(recoil, Math.hypot(S[k].x - a.x, S[k].z - a.z)); const m = PK.moved(PK.shape(S[k].p), base); if (m > react) { react = m; reactAt = k - f; } }
       return { hit: true, freeze, stop: R.stop, recoil: Math.round(recoil * 100), react: Math.round(react * 100), reactAt, amount: R.amount };
     },

@@ -18,7 +18,7 @@ export async function treeFor(ref) {
   const dir = join(TMP, 'trees', work ? 'work' : sha), dist = join(dir, 'dist');
   if (work || !existsSync(join(dist, '__polish/items.js'))) {
     rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-    if (work) for (const f of ['src', 'public', 'index.html', 'package.json', 'tsconfig.json', 'vite.config.ts']) cpSync(join(REPO, f), join(dir, f), { recursive: true });
+    if (work) for (const f of ['src', 'public', 'index.html', 'package.json', 'tsconfig.json', 'vite.config.ts', 'tools/bots', 'tools/media']) cpSync(join(REPO, f), join(dir, f), { recursive: true });
     else execFileSync('sh', ['-c', `git -C "${REPO}" archive "${sha}" | tar -x -C "${dir}"`]);
     symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'));
     const vite = await import(pathToFileURL(join(REPO, 'node_modules/vite/dist/node/index.js')).href);

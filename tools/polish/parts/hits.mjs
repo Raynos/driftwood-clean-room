@@ -1,5 +1,5 @@
 // A blow given and a blow taken, frame by frame: the freeze, the shove, the flinch; and whether feet slide.
-// The strips in hits/ are twelve frames from the one before the blow lands, for eyes.
+// The strips in hits/ are the twelve frames after the blow lands, for eyes.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,8 +20,8 @@ export default {
         if (s.error) throw new Error(s.error);
         if (s.t >= 0) {
           const pics = [];
-          for (let i = 0; i < 12; i++) { pics.push(await p.shot(join(dir, `${foe}-${by}-${String(i).padStart(2, '0')}.jpg`))); }
-          execFileSync('magick', ['montage', ...pics, '-geometry', '480x300+2+2', '-tile', '4x3', join(dir, `strip-${by === 'hero' ? 'given-to' : 'taken-from'}-${foe}.jpg`)]);
+          for (let i = 0; i < 12; i++) { pics.push(await p.shot(join(dir, `${foe}-${by}-${String(i).padStart(2, '0')}.jpg`), 88, 'next')); }
+          execFileSync('magick', ['montage', ...pics, '-gravity', 'center', '-crop', '640x480+0+60', '+repage', '-geometry', '480x360+2+2', '-tile', '4x3', join(dir, `strip-${by === 'hero' ? 'given-to' : 'taken-from'}-${foe}.jpg`)]);
           for (const f of pics) execFileSync('rm', [f]);
         }
         return { foe, by, ...(await p.call('blowResult', by)) };
@@ -34,7 +34,7 @@ export default {
     const F = feet.filter((f) => f && f.n), slide = F.length ? Math.max(...F.map((f) => f.mid)) : null;
     return {
       rows: [
-        row('frames the hero freezes on a blow given', given, 'freeze', 2, ''), row('shove of the foe', given, 'recoil', 10, ' cm'), row('flinch of the foe', given, 'react', 8, ' cm'),
+        row('frames both bodies hold still on a blow', given, 'freeze', 2, ''), row('shove of the foe', given, 'recoil', 10, ' cm'), row('flinch of the foe', given, 'react', 8, ' cm'),
         row('shove of the hero', taken, 'recoil', 10, ' cm'), row('flinch of the hero', taken, 'react', 8, ' cm'),
         { area: 'Movement', name: 'slide of a planted foot', value: slide, unit: ' cm', target: '5 cm', pass: slide === null ? null : F.length === 2 && slide < 5, note: F.map((f) => `stick at ${f.k * 100}%: middle ${f.mid} cm, worst ${f.worst} cm over ${f.n} steps`).join('; ') },
       ],

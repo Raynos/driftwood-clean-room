@@ -29,6 +29,8 @@
     },
     /** two real, drawn frames, then hold still for a screenshot */
     async still() { PK.draw(true); H.real = 3; await PK.run(3); H.freeze(); return true; },
+    /** the next frame, drawn, and hold still: for a strip of consecutive frames */
+    async next() { PK.draw(true); H.real = 1; await PK.run(1); H.freeze(); return true; },
     async resume(render = false) { H.real = 0; PK.draw(render); H.thaw(); return true; },
     /** the main quest at a step, everything before it paid out as play would (tools/media/adapter.js story) */
     async story(id, step = 0) { A.story(id, step); await PK.run(30); const s = g.quests.questState(id); return { ...s, level: g.progress.sheet.level }; },
@@ -43,7 +45,14 @@
       if (up > -Infinity && p.y < up - 0.02 && p.y > T.sample(T.root, p.x, p.z)) return 'land';
       if (p.y < T.lowerAt(p.x, p.z) - 0.02) return 'land';
       if (ph.insideMesh(p.x, p.y, p.z) !== null) return 'mesh';
-      return ph.overlapSphere(p.x, p.y, p.z, 0.02) ? 'solid' : null;
+      return PK.solidAt(p, 0.02) ? 'solid' : null;
+    },
+    /** a ball in a solid, trunks and posts up to 0.6 m round left out (they dissolve round the lens, as src/game/lens.ts has it) */
+    solidAt(p, r) {
+      if (!ph.overlapSphere(p.x, p.y, p.z, r)) return false;
+      let thick = false;
+      ph.world.intersectionsWithShape({ x: p.x, y: p.y, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, ph.ball, (c) => { if (c.isSensor() || (c.radius && c.radius() !== undefined && c.radius() <= 0.6)) return true; thick = true; return false; });
+      return thick;
     },
     clear(a, b) { const d = tmp2.copy(b).sub(a), L = d.length(); if (L < 0.3) return true; d.divideScalar(L); return !ph.raycast(a.x, a.y, a.z, d.x, d.y, d.z, L - 0.15); },
     /** in the frame, in front of the lens, with no solid between */
@@ -94,10 +103,10 @@
         if (g.paused || D.hud.cine) return;
         R.play++;
         const why = PK.inside(cam.position);
-        if (why) { R.inside++; R.insideBy[why] = (R.insideBy[why] ?? 0) + 1; if (++insideRun === 1 && R.insideAt.length < 40) R.insideAt.push([...at(cam.position), why, g.cam.shot ? 'shot' : P.mode]); } else { insideRun = 0; if (ph.overlapSphere(cam.position.x, cam.position.y, cam.position.z, cam.near)) R.near++; }
+        if (why) { R.inside++; R.insideBy[why] = (R.insideBy[why] ?? 0) + 1; if (++insideRun === 1 && R.insideAt.length < 40) R.insideAt.push([...at(cam.position), why, g.cam.shot ? 'shot' : P.mode]); } else { insideRun = 0; if (PK.solidAt(cam.position, 0.3)) R.near++; }
       });
     },
-    result() { return { ...PK.R, errs: errs.slice(0, 5), log: (window.__sr?.log ?? []).slice(-12), step: window.__sr?.step, stuck: window.__sr?.stuck }; },
+    result() { const S = g.cam.solid; return { ...PK.R, own: S ? { frames: S.frames, inside: S.inside, clipped: S.clipped } : null, errs: errs.slice(0, 5), log: (window.__sr?.log ?? []).slice(-12), step: window.__sr?.step, stuck: window.__sr?.stuck }; },
 
     // ------------------------------------------------------------------ an inattentive walker, by the stick
     /** push the stick toward a world point (through the camera, as a thumb would) */

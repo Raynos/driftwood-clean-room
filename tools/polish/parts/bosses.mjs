@@ -3,7 +3,7 @@
 const MAIN = [['mq04_wreck', 2, 'rustjaw'], ['mq09_gull', 0, 'captainScuttle'], ['mq10_maelstrom', 1, 'admiralMaw'], ['mq11_ember', 1, 'emberTyrant'], ['mq12_palace', 1, 'pearlWarden'], ['mq13_crown', 2, 'oldHunger']];
 
 export default {
-  id: 'bosses', title: 'Story bosses against a fair player',
+  id: 'bosses', title: 'Story bosses against a fair player', long: true,
   async run(C) {
     const got = await C.each(MAIN, async ([q, step, id]) => {
       const p = await C.page('desktop');
@@ -14,7 +14,7 @@ export default {
         await p.bot({ skill: 0.6 });
         const runs = () => p.eval(`__sr.bossRuns.filter((r)=>r.id===${JSON.stringify(id)}).map(({id,secs,won,tele,dodges,hpLeft})=>({id,secs,won,tele,dodges,hpLeft}))`);
         let r = [], t = 0;
-        for (; t < (C.quick ? 300 : 1200); t += 20) { await p.call('secs', 20); r = await runs(); if (r.some((x) => x.won) || r.filter((x) => x.won === false).length >= 3) break; }
+        for (; t < (C.quick ? 300 : 900); t += 20) { await p.call('secs', 20); r = await runs(); if (r.some((x) => x.won) || r.filter((x) => x.won === false).length >= 3) break; }
         return { id, runs: r, secs: t, level: await p.eval('__dw.game.progress.sheet.level'), log: await p.eval('__sr.log.slice(-6)') };
       } finally { await p.close(); }
     }, (b) => b[2]);

@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { ab, browserUrlAsync, closeSession } from '../../media/cdp.mjs';
 import { REPO } from './tree.mjs';
 
-const read = (p) => readFileSync(join(REPO, p), 'utf8');
-const INIT = read('tools/media/init.js'), ADAPTER = read('tools/media/adapter.js'), KIT = ['kit', 'walk', 'screen', 'bodies'].map((f) => read(`tools/polish/page/${f}.js`)).join('\n;');
-/** the story bot, with the two source modules it imports taken from the build instead */
-const BOT = read('tools/bots/story.js')
+const read = (p, dir = REPO) => readFileSync(join(dir, p), 'utf8');
+const INIT = read('tools/media/init.js'), KIT = ['kit', 'walk', 'screen', 'bodies'].map((f) => read(`tools/polish/page/${f}.js`)).join('\n;');
+/** a tree's own story bot, with the two source modules it imports taken from the build instead */
+const botOf = (dir) => read('tools/bots/story.js', dir)
   .replace("await import('/src/world/ways.ts')", '({ buildWays: () => __dw.hud.ways.ways })')
   .replace("import('/src/data/items.ts')", "import('/__polish/items.js')");
 
@@ -22,7 +22,9 @@ export const FORMS = {
   narrow: { w: 480, h: 900, touch: false, tier: 'desktop', name: 'narrow window 480x900, mouse' },
 };
 
-export async function openBrowser(session, baseUrl) {
+export async function openBrowser(session, baseUrl, dir) {
+  // the bot and the story stager know the story's steps, so they come from the tree under test
+  const BOT = botOf(dir), ADAPTER = read('tools/media/adapter.js', dir);
   const ws = new WebSocket(await browserUrlAsync(session));
   await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = () => bad(new Error('no browser socket')); });
   let id = 0, dead = false;
@@ -70,8 +72,8 @@ export async function openBrowser(session, baseUrl) {
       /** the bot: layout phone | desktop */
       bot: (o = {}) => P.eval(`window.__srNoShots=true;window.__layout=${JSON.stringify(F.touch ? 'phone' : 'desktop')};window.__stuckS=${o.stuck ?? 1e9};window.__skill=${o.skill ?? 0.6};${BOT};__sr.wantDeath=${!!o.wantDeath};PK.armBot();1`),
       /** a real rendered frame, saved as a JPEG */
-      async shot(file, quality = 82) {
-        await P.call('still');
+      async shot(file, quality = 82, step = 'still') {
+        await P.call(step);
         const r = await s('Page.captureScreenshot', { format: 'jpeg', quality });
         writeFileSync(file, Buffer.from(r.data, 'base64'));
         await P.call('resume');
