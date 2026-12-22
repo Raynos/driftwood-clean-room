@@ -1,202 +1,101 @@
 {
-  "about": "The sound-design layer under the trailer-30 score (polish.mjs, then levels.mjs), in seconds on the trailer's clock; one beat is 0.5 s (120 bpm). A boom on frame 0 and on each act change (7 s the play, 18.5 s the spectacle, 23 s Old Hunger), risers into them, whooshes ending on the cuts, hits on the blows that land on screen, the sting under the card at 26 s. `levels` rides the finished mix: quieter under the camp and the lantern village, full for the fights and the boss.",
+  "about": "Under the theme and the voices: a boom on the storm, where the sea is gone, on the drop at 12 s and on each of the Warden's words; air into the cuts; nothing at all while Marin speaks.",
   "booms": [
     [
       0,
-      1.0
+      0.8
     ],
     [
-      3.5,
+      5.2,
       0.6
     ],
     [
-      7,
+      12.0,
       1.0
     ],
     [
-      13.5,
-      0.7
+      20.3,
+      0.9
     ],
     [
-      18.5,
-      1.0
-    ],
-    [
-      23,
-      1.0
+      27.0,
+      0.9
     ]
   ],
   "risers": [
     [
-      7,
-      2.0
-    ],
-    [
-      13.5,
-      1.0
-    ],
-    [
-      18.5,
-      1.2
-    ],
-    [
-      23,
+      12.0,
       1.6
+    ],
+    [
+      25.0,
+      2.2
     ]
   ],
   "whooshes": [
-    2,
-    3.5,
-    5,
-    8.5,
-    9.4,
-    10.5,
-    12.5,
-    15,
-    17,
-    20,
-    21.5,
-    25
+    3.0,
+    8.6,
+    13.2,
+    22.6
   ],
   "hits": [
     [
-      2,
-      0.5
-    ],
-    [
-      7,
-      0.8
-    ],
-    [
-      10.5,
-      0.6
-    ],
-    [
-      13.5,
+      17.0,
       0.7
     ],
     [
-      14.5,
-      0.9
-    ],
-    [
-      16,
-      0.5
-    ],
-    [
-      17.5,
-      0.9
-    ],
-    [
-      18.5,
-      0.9
-    ],
-    [
-      20,
+      18.1,
       0.8
     ],
     [
-      21.53,
-      0.8
-    ],
-    [
-      21.93,
-      0.6
-    ],
-    [
-      22.87,
+      19.2,
       0.9
-    ],
-    [
-      23,
-      0.6
-    ],
-    [
-      25,
-      0.5
-    ],
-    [
-      25.5,
-      1.0
-    ],
-    [
-      26,
-      0.8
     ]
   ],
-  "sting": 26,
   "levels": [
     [
       0,
-      0
-    ],
-    [
-      3.4,
-      0
-    ],
-    [
-      3.7,
-      2
-    ],
-    [
-      4.2,
-      1.5
-    ],
-    [
-      4.6,
       -1
     ],
     [
-      6.8,
+      3,
+      0
+    ],
+    [
+      8.6,
       -1
     ],
     [
-      7,
-      0.5
+      11.9,
+      -1
     ],
     [
-      8.3,
-      1
-    ],
-    [
-      13.4,
-      1
-    ],
-    [
-      13.5,
-      1
-    ],
-    [
-      18.4,
-      1
-    ],
-    [
-      18.5,
+      12,
       1.5
     ],
     [
-      23,
-      2
-    ],
-    [
-      25.9,
-      2
-    ],
-    [
-      26.1,
-      0.5
-    ],
-    [
-      27.5,
+      22.6,
       1.5
     ],
     [
-      29,
-      3.5
+      24.9,
+      2
+    ],
+    [
+      25.0,
+      -3
+    ],
+    [
+      26.9,
+      -3
+    ],
+    [
+      27,
+      1
     ],
     [
       30,
-      3.5
+      1
     ]
   ]
 }

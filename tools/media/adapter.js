@@ -486,26 +486,20 @@ window.MEDIA_ADAPTER = {
     },
     // the title card (trailer/card.js; recorded as `card-<name>`): the game's own title-screen logo (index.html .dw-logo)
     cards: {
-      // the tag line sits on a dark plate so it reads over sand and leaves,
-      // over Halo Atoll with Emberpeak behind it at golden hour; the lens looks east from west of the atoll, so
-      // Driftwood Isle's zipline cables are all behind it
-      logo30: {
-        hour: 17.4,
-        html: '<div class="tc-logo"><div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div>'
-          + '<div class="tag">The sea is held up. Go and see what is under it.</div></div><div class="tc-end2">Wash up · Set sail · Go deeper</div></div>',
-        css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.38),rgba(10,16,48,0) 70%)}'
+      // the lighthouse of Lighthouse Rock at night, lit, over the dark sea: what the story is about
+      light: {
+        hour: 21.4,
+        html: '<div class="tc-logo"><div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">Leave a light on.</div></div></div>',
+        css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.3),rgba(10,16,48,0) 70%)}'
           + ' .tcard .tc-logo{animation:tc-in .45s cubic-bezier(.2,1.2,.3,1) both}'
           + ' .tcard .dw-logo{margin-top:0}'
-          + ' .tcard .dw-logo .tag{display:inline-block;margin-top:1.2vh;padding:.45em 1.1em;border-radius:999px;background:rgba(8,14,40,.62);'
-          + 'color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);box-shadow:0 4px 18px rgba(8,14,40,.35);animation:tc-fade .8s .45s both}'
-          + ' .tcard .tc-end2{margin-top:2.4vh;padding:.5em 1.2em;border-radius:999px;background:rgba(8,14,40,.55);font-weight:900;font-size:min(2.4vw,2.3vh);'
-          + 'letter-spacing:.32em;text-transform:uppercase;color:#ffd86a;text-shadow:0 1px 3px rgba(8,12,40,.9);animation:tc-fade .8s .9s both}',
+          + ' .tcard .dw-logo .tag{display:inline-block;margin-top:1.6vh;color:#ffe9b0;text-shadow:0 1px 3px rgba(8,12,40,.95),0 0 18px rgba(255,200,100,.35);animation:tc-fade .9s .6s both}',
         async scene(M, A) {
-          A.clear();
-          A.place(70, 105, Math.PI);
+          A.story('mq06_skimmer'); A.clear();
+          A.place(-96, -96, Math.PI);
           const t0 = window.__media.frame;
-          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [4 + t * 1.8, 40 + t * 0.2, 132 - t * 1.4]; }, at: [99.5, 4, 104.5], fov: 50 });
-          await M.secs(0.5);
+          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [-52 - t * 1.2, 13 + t * 0.25, -78 - t * 0.9]; }, at: [-112, 25, -134], fov: 50 });
+          await M.secs(1);
         },
       },
     },

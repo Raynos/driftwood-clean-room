@@ -6,11 +6,12 @@
 //
 // A shot: { name, hour, weather, seed, dur, setup(M, A, T, c), action(M, A, T, c), after(M, A, T, c) }.
 // The edit is `trailer-30` in cuts.json, the storyboard
-// docs/media/trailer/TRAILER-30.md. Every name starts `t30-`. What the shots
+// docs/media/trailer/TRAILER-V3.md. Every name starts `v3-`. What the shots
 // keep to:
 //   - the hero, when the subject, is seen from the front or three-quarter
 //     (heroCam's `az` is the lens's bearing from the hero's own facing: 0 is
 //     dead ahead of them); running, riding and sailing shots lead or flank;
+//   - a scene of the game's own keeps its own lens (scene(), below);
 //   - the world's HUD is off (A.clean: no foe bars, rings, markers or
 //     telegraphs);
 //   - every lens moves, on a glide that is already under way at any cut.
@@ -180,69 +181,43 @@
   /** every shot: the world's HUD off first, and no cable across the frame but the one being ridden */
   const S = (o) => ({ ...o, async setup(M, A, T2, c) { A.clean(true); if (!o.cables) A.noCables(); await o.setup(M, A, T2, c); A.hideClutter(); } });
 
+  /**
+   * A cutscene of the game's own (src/game/shots), played to `from` seconds; the shot records from there with the
+   * scene's own lens. `start` sets the stage; `scene` is the director's name for it, `id` the one __dw.scene takes
+   * (none: it starts by itself, as a boss's entrance does when its lair is entered).
+   */
+  const scene = async (M, A, { id = null, scene: name, from, start }) => {
+    const D = A.g.director;
+    if (start) await start();
+    if (id && !window.__dw.scene(id)) throw new Error(id + ' would not play');
+    if (!(await M.until(() => D.scene === name, 1800))) throw new Error(name + ' never began');
+    await M.until(() => D.time >= from || D.scene !== name, 3600);
+    if (D.scene !== name) throw new Error(name + ' was over before ' + from);
+  };
+
   T.shots.push(
-    // ------------------------------------------------------------- act 1: the world
-    S({ name: 't30-camp', hour: 20.3, dur: 3, async setup(M, A) {
-      // Castaway Camp at night: the hero and his friend at the fire, Emberpeak's lava seam and the moon behind
-      A.story('mq03_lighthouse'); A.clear(); A.sheathe();
-      const yaw = ang(-68, 107, -70, 105);
-      A.place(-68, 107, yaw); await M.secs(0.6);
-      A.g.quests.use('campfire_camp'); await M.secs(1.2);
-      heroCam(M, A, { yaw, az: [-1.25, -0.95], d: [7.4, 6.4], h: [1.5, 1.3], ahead: 1.4, lookUp: 1.25, secs: 3.2, fov: 52 });
-      await M.secs(0.2);
+    // The story in thirteen shots (docs/media/trailer/TRAILER-V3.md)
+    S({ name: 'v3-storm', dur: 3.4, async setup(M, A) { await scene(M, A, { id: 'intro', scene: 'sail_in', from: 0.5 }); } }),
+    S({ name: 'v3-launch', dur: 2.6, async setup(M, A) {
+      await scene(M, A, { id: 'mq02.scene', scene: 'launch', from: 1.6, async start() { A.story('mq02_boat', 9); A.clear(); await M.secs(1); } });
     } }),
-    S({ name: 't30-lantern', dur: 3, async setup(M, A) {
-      // Lanternroot: the hero walks out of the lantern village toward the lens, the lens tilting up to the sea that
-      // is its sky
-      A.story('mq08_beacons'); A.clear(); A.sheathe();
-      const yaw = ang(-79, 97, -73, 114);
-      A.place(-79, 97, yaw, null, DEEP); run(A, yaw, { x: 0, y: 0.55 });
-      heroCam(M, A, { yaw, follow: true, az: [0.5, 0.36], d: [5.2, 5.4], h: [0.9, 0.7], side: 0.9, lookUp: [1.7, 3], secs: 3, fov: 62, k: 0.3 });
-      await M.secs(0.5);
-    }, async after(M, A) { A.stick(null); } }),
-    // ------------------------------------------------------------- act 2: the play
-    S({ name: 't30-vent', dur: 2.4, async setup(M, A) {
-      // thrown up Emberpeak by a vent of hot air, arms out: he climbs through the frame from its foot to its top, the
-      // lens rising slower than he does off his front quarter, Halo Atoll and Mossback below
-      A.story('mq11_ember'); A.clear(); A.sheathe(); A.pose('updraft', 'fall', 'smile');
-      A.place(156.5, 21, -1.57, null, 30); face(A, Math.atan2(2.5, -5.5) + 0.5); await M.secs(1.5);
-      // only the far side of each column of air is drawn: the near one is a brown wash over his face
-      const fx = Object.values(A.g).find((v) => v && v.manta && v.dome && v.group);
-      for (const m of fx.group.children) if (m.renderOrder === 12 && m.material.uniforms?.uCols) m.material.side = 1;
-      const P = A.g.player, f0 = H.frame; let y = P.pos.y;
-      const up = () => 1.5 - 2.3 * Math.min(1.2, (H.frame - f0 - 6) / 90);
-      M.cam({ pos: () => { y += (P.pos.y - y) * 0.3; return [156.5 + 1.9, y + 1.2 + up(), 21 - 4.3]; }, at: () => [156.5 - 0.9, y + 0.8 + up(), 21 - 0.4], fov: 60 });
-      await M.frames(6);
+    S({ name: 'v3-tide', dur: 3.8, async setup(M, A) {
+      await scene(M, A, { id: 'mq04.scene', scene: 'sea_leaves', from: 0.4, async start() { A.story('mq04_wreck'); A.clear(); A.place(-128, 84, 3.6); await M.secs(1); } });
     } }),
-    S({ name: 't30-zipline', cables: true, dur: 4, async setup(M, A) {
-      // the Twin Palms zipline, from beside the cable: he leaves the lookout, comes at the lens and sweeps past it
-      A.story('mq03_lighthouse'); A.clear();
-      const a = [-91, 81.5], b = [-8, 128], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
-      A.place(-90.6, 79.9, ang(...a, ...b), null, 30); await M.frames(5);
-      A.g.traversal.startZipline('zip_palms'); await M.secs(1);
-      const P = A.g.player, s = 26, off = -4.5, pos = [a[0] + ux * s + uz * off, 21.7 - 15.9 * (s / l) - 1.2, a[1] + uz * s - ux * off];
-      let at = null;
-      M.cam({ pos: () => pos, at: () => { const q = [P.pos.x + ux * 0.8, P.pos.y + 1.1, P.pos.z + uz * 0.8]; at = at ? lerp3(at, q, 0.35) : q; return at; }, fov: 54 });
-      await M.secs(0.1);
+    S({ name: 'v3-sky', dur: 3.8, async setup(M, A) {
+      await scene(M, A, { id: 'mq07.scene', scene: 'another_sky', from: 6.2, async start() { A.story('mq07_below'); A.clear(); A.place(-79, 97, 0.3, null, DEEP); await M.secs(1); } });
     } }),
-    S({ name: 't30-tide', dur: 2.6, async setup(M, A) {
-      // the planet pulls the sea off the Stepping Sands: from deep water to a bare road to the wreck of the
-      // Marigold, Stiltwick behind her, the planet coming up
-      A.story('mq04_wreck'); A.clear(); A.place(-60, 100, 0);
-      A.tide(0.14); await M.frames(30);
-      move(M, [-115, 13, 86], [-127, 10.5, 78], [-158, 1.5, 57], [-162, 1.5, 54.5], 2.6, 52);
-      await M.secs(0.1);
-    }, async action(M, A) { for (let i = 0; i < 150; i++) { A.tide(Math.min(0.5, A._tide + 0.45 / 100)); await M.frames(1); } } }),
-    S({ name: 't30-skimmer', dur: 2, async setup(M, A) {
-      A.story('mq07_below'); A.clear(); A.sheathe();
-      // out over the deeper reef, away from the lagoon's shallows (toward them Skimmer surfaces)
-      const yaw = ang(118, 84, 170, 40);
-      A.place(118, 84, yaw, -11); await M.frames(10); A.g.traversal.callManta(); await M.frames(20);
-      run(A, yaw); await M.secs(0.5);
-      heroCam(M, A, { yaw, follow: true, followYaw: true, ky: 0.05, az: [0.27, 0.215], d: [8.8, 8], h: 2.4, lookUp: 0.3, secs: 2.6, fov: 55, k: 0.3 });
-      await M.secs(0.3);
-    }, async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-sword', dur: 2.4, async setup(M, A) {
+    S({ name: 'v3-freed', dur: 1.8, async setup(M, A) {
+      await scene(M, A, { id: 'mq06.scene', scene: 'freed', from: 5.2, async start() { A.story('mq06_skimmer'); A.clear(); A.god(true); A.place(68, 48, 0, -8); await M.secs(1); } });
+    } }),
+    S({ name: 'v3-gull', dur: 4.4, async setup(M, A) {
+      await scene(M, A, { id: 'mq09.scene', scene: 'broadside', from: 1.6, async start() {
+        A.story('mq09_gull'); A.clear(); A.god(true);
+        const G = A.g.setPieces.gull, a = G.yaw + 0.7;
+        A.sail(G.pos.x + Math.sin(a) * 62, G.pos.z + Math.cos(a) * 62, G.yaw + Math.PI); await M.secs(0.5);
+      } });
+    } }),
+    S({ name: 'v3-sword', dur: 2.4, async setup(M, A) {
       // one on one with a barnacle bruiser, the lens off the hero's front quarter: his face, the blade and the
       // crab's recoil all in one frame
       A.story('mq06_skimmer'); A.tide(0.5); A.level(10);
@@ -251,96 +226,24 @@
       heroCam(M, A, { yaw: f.yaw, az: [1.0, 0.8], d: [5.2, 4.6], h: 1.1, ahead: 1.3, lookUp: 0.75, secs: 3, fov: 54 });
       await M.secs(0.3); await hits(M, A, 1, 14);
     }, async action(M, A) { await hits(M, A, 8, 14); } }),
-    S({ name: 't30-broadside', dur: 3.6, async setup(M, A) {
-      // the Grinning Gull abeam of the Sandpiper: her guns fire over the sloop and the balls come down round her,
-      // all in frame (the game aims them on a spread that can fall anywhere near the boat)
-      A.story('mq09_gull'); A.clear(); A.god(true); A.level(12);
-      const G = A.g.setPieces.gull, B = () => boat(A);
-      A.place(-64, 110, 0); await M.secs(0.3);
-      const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), rx = -fz, rz = fx;
-      A.sail(G.pos.x + rx * 18, G.pos.z + rz * 18, G.yaw); run(A, G.yaw);
-      A.g.setPieces.volleyT = 0.3;
-      every(() => { for (const s of G.shots) {
-        const left = s.phase === 'warn' ? s.warn - s.t + s.flight : s.flight - s.t, b = B(), k = [[3.5, 4.5], [-3, 4], [7, 3.5]][s.gun];
-        s.to.set(b.pos.x + b.vel.x * left + fx * k[0] + rx * k[1], s.to.y, b.pos.z + b.vel.z * left + fz * k[0] + rz * k[1]);
-      } });
-      await M.secs(0.2);
-      heroCam(M, A, { of: () => B().pos, follow: true, followYaw: true, ofYaw: () => B().yaw, az: [1.3, 1.1], d: [14, 12.5], h: 3, side: -4, lookUp: 2.8, secs: 4, fov: 56, k: 0.35 });
-      await M.secs(0.1);
-    }, async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-trident', dur: 2.4, async setup(M, A) {
-      // under water in the Coral Gardens: the eel takes the thrust, and the chain runs on from it to the jelly
-      // behind, both on the side the hero faces
-      A.story('mq11_ember'); A.give(['trident', 'breather']);
-      const hx = 119, hz = 79, yaw = ang(hx, hz, 130, 68) - 0.9;
-      const f = await fight(M, A, hx, hz, hx + Math.sin(yaw) * 5, hz + Math.cos(yaw) * 5, [['reefEel', 2.5, 0, { y: -9.2 }], ['lanternJelly', 4.6, -1.8, { y: -8.7 }]], { y: -10 });
-      tough(f.foes, 30); face(A, f.yaw); untouched(A); pin(A, f.foes); late(A); soft(A, 0.7);
-      hold(A);
-      heroCam(M, A, { yaw: f.yaw, az: [-0.64, -0.52], d: [7.2, 6.5], h: 0.9, ahead: 2.8, lookUp: 0.8, secs: 3, fov: 54 });
-      await M.secs(0.3); await hits(M, A, 5, 14);
-    }, async action(M, A) { await M.secs(0.2); await A.tap('skill', M); await M.secs(0.9); await hits(M, A, 3, 14); } }),
-    // ------------------------------------------------------------- act 3: the spectacle
-    S({ name: 't30-finale', dur: 2.6, async setup(M, A) {
-      // the charge: the hero runs at Old Hunger across the throne floor, the lens running with him, the eyes, the
-      // teeth and the opening mouth coming in from the left
-      const q = await hunger(M, A, 27, 0.9);
-      run(A, q.yaw);
-      heroCam(M, A, { yaw: q.yaw, follow: true, az: [-1.15, -1.05], d: [9, 8], h: [1.5, 1.1], ahead: 3.4, lookUp: [2.6, 2.4], secs: 2.8, fov: 60, k: 0.3 });
-      await M.secs(0.3);
-    }, async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-hunger', dur: 2.4, async setup(M, A) {
-      // the blow: the breaking wave thrown point-blank into his jaw, all of his head in the frame
-      // (a plain swing never reaches him: his hit circle sits well inside his mouth)
-      const q = await hunger(M, A, 16.4, 0.9); hold(A); late(A, 0); this_.q = q;
-      // his mouth stays a little open until the blow knocks it shut and him back: the game's own bite opens and
-      // closes in one frame, and his body is placed afresh each step, so both are put on his bones
-      const c = A.g.actors.enemies.get(q.boss.id).creature, { jaw, body } = c.rig.bones, root = A.g.actors.enemies.get(q.boss.id).root, upd = c.update.bind(c); let j = 0.26;
-      c.rig.bones.lure.scale.setScalar(0.45); q.gape = 0.26; q.back = 0;
-      c.update = (dt, st) => { upd(dt, st); j += (q.gape - j) * 0.3; jaw.rotation.x = j; body.position.z -= 3 * q.back / root.scale.z; body.rotation.x -= 0.1 * q.back; };
-      heroCam(M, A, { yaw: q.yaw, az: [-1.25, -1.12], d: [13, 11], h: 1.6, ahead: 6.5, lookUp: [3.6, 3.4], secs: 2.6, fov: 62 });
-      await M.secs(0.3); await hits(M, A, 1, 10);
-    }, async action(M, A) { await M.frames(10); await A.tap('skill', M); await M.frames(BLOW); reel(M, A, this_.q); await M.secs(1.2); } }),
-    S({ name: 't30-zone', hour: 10, dur: 4, async setup(M, A) {
-      A.story('mq05_lamp'); A.clear(); A.place(-70, 108, 0);
-      move(M, [-266, 182, 318], [-192, 124, 232], [0, 34, 0], [-22, 42, 22], 4.4, 64);
-      await M.secs(0.2);
+    S({ name: 'v3-rustjaw', dur: 1.6, async setup(M, A) {
+      await scene(M, A, { scene: 'boss_rustjaw', from: 2.2, start() { A.story('mq04_wreck'); A.tide(0.5); A.god(true); A.place(-172, 59, 3.14, -2); } });
     } }),
-    S({ name: 't30-port', hour: 10.5, dur: 3.5, async setup(M, A) {
-      A.story('mq09_gull'); A.clear(); A.place(0, -205, Math.PI);
-      move(M, [46, 58, -120], [14, 26, -156], [2, 10, -222], [-3, 7, -216], 4, 50);
-      await M.secs(0.2);
-    } }),
-    // ------------------------------------------------------------- act 2: the play
-    S({ name: 't30-bell', dur: 5.6, async setup(M, A) {
-      // the Sandpiper sealed in her diving bell drops through the sea and out of its ceiling into the Dry Deep, west
-      // of Lanternroot: the lens north of her, looking a little east of south, has Lanternroot's glow on the right
-      // third and keeps the root lift's long diagonal (x -58 to -10, z 90 to 72) out past the right edge
-      A.story('mq10_maelstrom'); A.give(['divingBell']);
-      await sail(M, A, -140, 0, -140, 30, { settle: 0.6 }); A.stick(null);
-      A.g.traversal.dive(); await M.secs(2.2);
-      const b = boat(A).pos, f0 = H.frame, dx = Math.sin(0.17), dz = Math.cos(0.17);
-      M.cam({ pos: () => { const e = glide(k01(f0, 4.4)); return [b.x - dx * 12, b.y + 1 + 2 * e, b.z - dz * 12]; },
-        at: () => { const e = glide(k01(f0, 4.4)); return [b.x + dx * 6, b.y - 1 - 3 * e, b.z + dz * 6]; }, fov: 60 });
-      await M.secs(0.1);
-    } }),
-    // ------------------------------------------------------------- act 3: the spectacle
-    S({ name: 't30-maelstrom', dur: 2.4, async setup(M, A) {
+    S({ name: 'v3-maelstrom', dur: 2.4, async setup(M, A) {
       // the Sandpiper on the rim of the Maelstrom, the funnel open beside her and the Gull and the port far off; she
       // is still above the sea's level here (lower down, the water's tint turns her the colour of the wall)
       A.story('mq10_maelstrom'); await sail(M, A, 186, -165, 186, -125, { settle: 0.4 }); await M.secs(0.4);
       heroCam(M, A, { of: () => boat(A).pos, follow: true, followYaw: true, ofYaw: () => boat(A).yaw, ky: 0.05, az: [-1.4, -0.8], d: [16, 14], h: [10.5, 8.5], ahead: 3, side: 8, lookUp: -2, secs: 3.4, fov: 60, k: 0.3 });
       await M.secs(0.2);
     }, async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-warden', dur: 3, async setup(M, A) {
-      // the Pearl Warden whole, side-on to the hero, the lens pulled back and low so the palace's columns and
-      // glow are behind them, not a bare wall
-      A.story('mq12_palace', 1); A.give(['breather', 'trident']); A.level(18);
-      const fy = A.ground(165, 165, -100) + 6;
-      const f = await fight(M, A, 165, 155, 165, 165, [['pearlWarden', 4.3, 0, { y: fy }]], { y: fy });
-      tough(f.foes, 30); untouched(A); hold(A); pin(A, f.foes, 0.4); late(A); soft(A, 0.45);
-      await M.secs(1.2); face(A, f.yaw);
-      heroCam(M, A, { yaw: f.yaw, az: [1.25, 1.1], d: [9.4, 8.6], h: 2.5, ahead: 3, lookUp: [-0.2, -0.4], secs: 3.4, fov: 61 });
-      await M.secs(0.2);
-    }, async action(M, A) { await hits(M, A, 8, 14, 4); } }),
+    S({ name: 'v3-warden', dur: 3, async setup(M, A) {
+      await scene(M, A, { scene: 'boss_pearlWarden', from: 7.6, start() { A.story('mq12_palace'); A.give(['breather']); A.god(true); A.place(157, 153, 0.7, null, -200); } });
+    } }),
+    S({ name: 'v3-somebody', dur: 2.8, async setup(M, A) {
+      await scene(M, A, { id: 'mq08.scene', scene: 'somebody', from: 6.6, async start() { A.story('mq08_beacons'); A.clear(); A.place(2, 15, 3.14, null, DEEP); await M.secs(1); } });
+    } }),
+    S({ name: 'v3-late', dur: 2.6, async setup(M, A) {
+      await scene(M, A, { id: 'mq13.scene', scene: 'the_crown', from: 0.25, async start() { A.story('mq13_crown'); A.g.quests.setFlag('lanterns_lit'); A.clear(); A.place(0.5, 6, 3.14, null, DEEP); await M.secs(1); } });
+    } }),
   );
 })();

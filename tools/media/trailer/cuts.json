@@ -6,394 +6,158 @@
   "edits": {
     "trailer-30": {
       "file": "driftwood-trailer-30s",
-      "about": "The polished 30 s landscape trailer (2026-12-18): the world (0-7 s), the play (7-18.5 s), the spectacle (18.5-26 s), the card. Its own tempo: every score state it uses is played at `bpm` (audio.ts), so each cut is on the score's beat and on a whole frame (0.5 s, 15 frames). Storyboard and the bar in docs/media/trailer/TRAILER-30.md; shots t30-* in shots.js; sound design over it in design-30.json (polish.mjs, levels.mjs).",
-      "beats": 60,
+      "about": "V3, 30 s: a boy looks for his sister. A beat is a tenth of a second (bpm 600), so cuts follow the words and the theme, not a grid. `track` is the game's own recorded theme and `voices` its own recorded lines, laid together by score.mjs. Storyboard: docs/media/trailer/TRAILER-V3.md.",
+      "beats": 300,
+      "bpm": 600,
       "crf": 17,
       "maxrate": "10M",
       "bufsize": "20M",
-      "poster": 0,
+      "poster": 240,
       "grid": true,
       "shots": [
         {
-          "shot": "t30-zone",
+          "shot": "v3-storm",
+          "in": 0,
+          "beats": 30
+        },
+        {
+          "shot": "v3-launch",
+          "in": 0,
+          "beats": 22
+        },
+        {
+          "shot": "v3-tide",
+          "in": 0,
+          "beats": 34
+        },
+        {
+          "shot": "v3-sky",
+          "in": 0,
+          "beats": 34
+        },
+        {
+          "shot": "v3-freed",
+          "in": 0,
+          "beats": 12
+        },
+        {
+          "shot": "v3-gull",
+          "in": 0,
+          "beats": 38
+        },
+        {
+          "shot": "v3-sword",
           "in": 20,
-          "beats": 4
+          "beats": 11
         },
         {
-          "shot": "t30-port",
-          "in": 30,
-          "beats": 3
-        },
-        {
-          "shot": "t30-camp",
-          "in": 12,
-          "beats": 3
-        },
-        {
-          "shot": "t30-lantern",
+          "shot": "v3-rustjaw",
           "in": 0,
-          "beats": 4
+          "beats": 11
         },
         {
-          "shot": "t30-vent",
+          "shot": "v3-maelstrom",
           "in": 0,
-          "beats": 3
+          "beats": 11
         },
         {
-          "shot": "t30-zipline",
-          "in": 24,
-          "beats": 4
-        },
-        {
-          "shot": "t30-tide",
-          "in": 4,
-          "beats": 4
-        },
-        {
-          "shot": "t30-skimmer",
+          "shot": "v3-warden",
           "in": 0,
-          "beats": 2
+          "beats": 23
         },
         {
-          "shot": "t30-sword",
-          "in": 24,
-          "beats": 3
-        },
-        {
-          "shot": "t30-broadside",
-          "in": 38,
-          "beats": 4
-        },
-        {
-          "shot": "t30-trident",
+          "shot": "v3-somebody",
           "in": 0,
-          "beats": 3
+          "beats": 24
         },
         {
-          "shot": "t30-maelstrom",
+          "shot": "v3-late",
           "in": 0,
-          "beats": 3
+          "beats": 20
         },
         {
-          "shot": "t30-bell",
-          "in": 108,
-          "beats": 3
-        },
-        {
-          "shot": "t30-warden",
-          "in": 39,
-          "beats": 3
-        },
-        {
-          "shot": "t30-finale",
-          "in": 0,
-          "beats": 4
-        },
-        {
-          "shot": "t30-hunger",
-          "in": 0,
-          "beats": 2
-        },
-        {
-          "card": "logo30",
+          "card": "light",
           "beats": "rest"
         }
       ],
-      "music": [
+      "track": [
         {
+          "file": "public/music/theme.m4a",
+          "from": 0,
           "at": 0,
-          "state": "title",
-          "bar": 8
+          "until": 25.0,
+          "out": 0.12,
+          "gain": 1.0
         },
         {
-          "at": 14,
-          "state": "explore_day",
-          "bar": 24,
-          "gain": 1.5
-        },
-        {
-          "at": 27,
-          "state": "combat",
-          "bar": 8,
-          "gain": 1.5
-        },
-        {
-          "at": 37,
-          "state": "finale",
-          "bar": 8,
-          "gain": 3
-        },
-        {
-          "at": 52,
-          "state": "victory",
-          "bar": 0,
-          "gain": 1.5
+          "file": "public/music/theme.m4a",
+          "from": 12.0,
+          "at": 27.0,
+          "until": 30.0,
+          "out": 1.2,
+          "gain": 0.9
         }
       ],
-      "cues": [
+      "voices": [
         {
-          "at": 4,
-          "sfx": "bell",
-          "gain": 0.45
+          "line": "mq01.scene.1",
+          "at": 1.0
         },
         {
-          "at": 7,
-          "sfx": "discover",
-          "gain": 0.5
+          "line": "mq04.scene.1",
+          "at": 5.4
         },
         {
-          "at": 10,
-          "sfx": "bubbles",
-          "gain": 0.6
+          "line": "mq07.scene.2",
+          "at": 8.75,
+          "from": 1.55,
+          "to": 4.74
         },
         {
-          "at": 10.5,
-          "sfx": "discover",
-          "gain": 0.6
-        },
-        {
-          "at": 14,
-          "sfx": "geyser",
+          "line": "mq06.scene.2",
+          "at": 12.0,
           "gain": 0.9
         },
         {
-          "at": 15,
-          "sfx": "discover",
-          "gain": 0.5
+          "line": "mq09.scene.1",
+          "at": 13.2,
+          "from": 4.05,
+          "to": 8.0
         },
         {
-          "at": 17,
-          "sfx": "zipline",
-          "gain": 0.9
+          "line": "mq12.scene.3",
+          "at": 17.0,
+          "from": 0,
+          "to": 1.18
         },
         {
-          "at": 20,
-          "sfx": "swing_light",
-          "gain": 0.5
+          "line": "mq12.scene.3",
+          "at": 18.1,
+          "from": 1.18,
+          "to": 2.2
         },
         {
-          "at": 21,
-          "sfx": "tide_rush",
-          "gain": 1
+          "line": "mq12.scene.3",
+          "at": 19.2,
+          "from": 2.2,
+          "to": 3.05
         },
         {
-          "at": 22,
-          "sfx": "splash_big",
-          "gain": 0.6
+          "line": "mq12.scene.3",
+          "at": 20.3,
+          "from": 3.05,
+          "to": 5.5
         },
         {
-          "at": 24.5,
-          "sfx": "splash_small",
-          "gain": 0.6
+          "line": "mq08.scene.3",
+          "at": 23.0
         },
         {
-          "at": 25,
-          "sfx": "manta_call",
-          "gain": 0.8
-        },
-        {
-          "at": 25.5,
-          "sfx": "bubbles",
-          "gain": 0.7
-        },
-        {
-          "at": 27,
-          "sfx": "hit_shell",
-          "gain": 0.9
-        },
-        {
-          "at": 27.4,
-          "sfx": "swing_light",
-          "gain": 0.6
-        },
-        {
-          "at": 27.67,
-          "sfx": "hit_shell",
-          "gain": 0.8
-        },
-        {
-          "at": 28.33,
-          "sfx": "hit_shell",
-          "gain": 0.8
-        },
-        {
-          "at": 28.6,
-          "sfx": "swing_heavy",
-          "gain": 0.8
-        },
-        {
-          "at": 29,
-          "sfx": "hit_crit",
-          "gain": 1
-        },
-        {
-          "at": 30.4,
-          "sfx": "cannon",
-          "gain": 0.9
-        },
-        {
-          "at": 31.4,
-          "sfx": "cannon",
-          "gain": 0.9
-        },
-        {
-          "at": 31.9,
-          "sfx": "splash_big",
-          "gain": 0.8
-        },
-        {
-          "at": 32,
-          "sfx": "boat_creak",
-          "gain": 0.6
-        },
-        {
-          "at": 32.7,
-          "sfx": "splash_big",
-          "gain": 0.8
-        },
-        {
-          "at": 33.8,
-          "sfx": "splash_big",
-          "gain": 0.8
-        },
-        {
-          "at": 34.4,
-          "sfx": "thrust",
-          "gain": 0.7
-        },
-        {
-          "at": 35,
-          "sfx": "lightning",
-          "gain": 1
-        },
-        {
-          "at": 35.4,
-          "sfx": "hit_flesh",
-          "gain": 0.8
-        },
-        {
-          "at": 36.4,
-          "sfx": "thrust",
-          "gain": 0.7
-        },
-        {
-          "at": 36.6,
-          "sfx": "hit_flesh",
-          "gain": 0.8
-        },
-        {
-          "at": 37,
-          "sfx": "tide_rush",
-          "gain": 1
-        },
-        {
-          "at": 37.3,
-          "sfx": "splash_big",
-          "gain": 0.8
-        },
-        {
-          "at": 38.2,
-          "sfx": "boat_creak",
-          "gain": 0.7
-        },
-        {
-          "at": 40,
-          "sfx": "tide_rush",
-          "gain": 0.7
-        },
-        {
-          "at": 40,
-          "sfx": "splash_big",
-          "gain": 0.5
-        },
-        {
-          "at": 40.6,
-          "sfx": "bubbles",
-          "gain": 0.7
-        },
-        {
-          "at": 41,
-          "sfx": "discover",
-          "gain": 0.8
-        },
-        {
-          "at": 43.07,
-          "sfx": "hit_shell",
-          "gain": 0.9
-        },
-        {
-          "at": 43.5,
-          "sfx": "thrust",
-          "gain": 0.6
-        },
-        {
-          "at": 43.87,
-          "sfx": "hit_shell",
-          "gain": 0.9
-        },
-        {
-          "at": 44.4,
-          "sfx": "swing_heavy",
-          "gain": 0.7
-        },
-        {
-          "at": 44.67,
-          "sfx": "hit_shell",
-          "gain": 0.9
-        },
-        {
-          "at": 45.73,
-          "sfx": "lightning",
-          "gain": 1
-        },
-        {
-          "at": 46,
-          "sfx": "boss_roar",
-          "gain": 1
-        },
-        {
-          "at": 48,
-          "sfx": "boss_phase",
-          "gain": 0.8
-        },
-        {
-          "at": 49,
-          "sfx": "enemy_slam",
-          "gain": 0.6
-        },
-        {
-          "at": 50.7,
-          "sfx": "wave_cast",
-          "gain": 1
-        },
-        {
-          "at": 50.2,
-          "sfx": "swing_heavy",
-          "gain": 0.7
-        },
-        {
-          "at": 51,
-          "sfx": "hit_crit",
-          "gain": 1
-        },
-        {
-          "at": 51,
-          "sfx": "explosion",
-          "gain": 0.6
-        },
-        {
-          "at": 51.2,
-          "sfx": "boss_down",
-          "gain": 0.8
-        },
-        {
-          "at": 52.2,
-          "sfx": "quest_done",
-          "gain": 0.8
+          "line": "mq13.scene.1",
+          "at": 25.7,
+          "gain": 1.15
         }
-      ],
-      "bpm": 120,
-      "fade": 0.3
+      ]
     }
   }
 }

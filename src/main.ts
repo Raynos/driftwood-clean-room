@@ -1,3 +1,6 @@
+import { playIntro } from './ui/intro';
+import { playStory } from './game/shots/story';
+import type { BlockId } from './story';
 import * as THREE from 'three';
 import { Game } from './game/game';
 import { BoatView } from './render/boatView';
@@ -53,6 +56,8 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
     Ray: THREE.Raycaster, // (tools/mend asks what is drawn at a point of the frame)
     game, hud, panels, front, life, story, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
     day(p: number) { game.world.env.dayPhase = p; },
+    /** a cutscene by its block ('mq13.scene'), or 'intro' */
+    scene(id: string) { return id === 'intro' ? (playIntro(game, hud, () => {}), true) : playStory(game, id as BlockId); },
     tide(p: number) { game.world.env.tidePhase = p; },
     tp(x: number, z: number, y?: number) { game.player.teleport(x, y ?? game.world.groundAt(x, z, 400) + 0.1, z); },
     boatPreview(x: number, z: number, yaw = 0, fill = 1, big = false) {

@@ -25,7 +25,7 @@
     "files": {
       "driftwood-trailer-30s.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 45, "poster": true },
       "driftwood-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 24 },
-      "driftwood-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 26, "audio": false, "maxMB": 8 }
+      "driftwood-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 27, "audio": false, "maxMB": 8 }
     }
   },
   "readme": {

@@ -119,6 +119,7 @@ if (COPIES) {
 // 1. the score, rendered from the game's own audio. The page posts its WAV to a serve.mjs of its own
 let wav = join(frames, `trailer-${E.id}.wav`);
 if (SCORE) copyFileSync(resolve(SCORE), wav);
+else if (E.edit.track) tool('score.mjs', [E.id, wav]);
 else {
   const port = await new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
   const server = spawn(process.execPath, [join(HERE, '../serve.mjs'), '--dir', WORK, '--out', frames, '--port', String(port)], { stdio: 'ignore' });
