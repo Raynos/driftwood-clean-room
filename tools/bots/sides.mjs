@@ -34,7 +34,7 @@ try {
     try {
       p = await B.page(form);
       await p.eval(`(async()=>{const A=MEDIA_ADAPTER,g=__dw.game;
-        ${mq === 'end' ? "A.story('mq13_crown',99);g.quests.setFlag('ending_seen');" : `A.story('${mq}',0);`}A.level(${lvl});
+        ${mq === 'end' ? "A.story('mq13_crown',99);g.quests.setFlag('ending_seen');for(const b of ['rustjaw','captainScuttle','admiralMaw','pearlWarden','hollowMother'])g.progress.firsts.add(b);" : `A.story('${mq}',0);`}A.level(${lvl});
         for(const s of ['driftSword','anchor','trident'])if(g.progress.has(s))g.progress.equip('melee',s);
         g.progress.give('coconut',5,true);A.hour(${hour});A._hour=null;await PK.run(60);
         const def=g.quests.defMap.get('${id}'),n=g.quests.npcs.find((x)=>x.id===def.giver);let to=null;

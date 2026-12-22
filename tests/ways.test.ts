@@ -194,6 +194,18 @@ describe('the tracker', () => {
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
   });
 
+  it('off the Keep mesa and down on the sea floor, sends the hero on from there (V3: "Walk to Keep Riser", 78 m overhead, for ten minutes)', () => {
+    const tr = new WayTracker(W), o = { boat: true, flag: () => true }, wick = deep(-90, 88), p = new Vector3(113, -121, -128);
+    settle(tr, p, wick, o, 1, 'Wick');
+    expect(tr.label).toBe('Walk to Keep Riser');
+    for (let i = 0; i <= 240; i++) { const f = i / 240; tr.update(p.set(113 - 23 * f, -121 - 77 * f * f, -128 + 9 * f), wick, o, 1 / 60, 'Wick'); }
+    // on the slope at its foot, where no walk leads on, and then on the floor
+    settle(tr, p, wick, o, 4, 'Wick');
+    expect(tr.label).not.toBe('Walk to Keep Riser');
+    settle(tr, deep(90, -119), wick, o, 5, 'Wick');
+    expect(tr.label).toBe('Walk to Fleet Riser');
+  });
+
   it('up any trail or stair, once on it, never sends the hero back to its foot (V3: the tracker flipped every 3 s)', () => {
     const bad: string[] = [];
     for (const w of W.ways.filter((x) => (x.kind === 'trail' || x.kind === 'stair') && x.from.layer === 'surface')) for (const back of w.oneWay ? [false] : [false, true]) {

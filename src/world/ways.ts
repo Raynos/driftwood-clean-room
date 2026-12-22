@@ -391,7 +391,7 @@ export class Ways {
   }
   private readonly swims = new Map<string, Vector3[]>();
 
-  /** `scramble`: from where the hero stands no walk leads on, so straight for the nearest spots, by jumping */
+  /** `scramble`: from where the hero stands no walk leads on, so straight for the nearest spots, by jumping (not up a cliff) */
   private find(here: Vector3, target: Vector3, o: RouteOpts, scramble = false): Leg[] | null {
     const H = this.pin('here', here, !!(o.sailing || o.manta)), G = this.pin('there', target), near = flat(here, target);
     if (H.water && G.water && H.layer === G.layer && (H.layer === 'deep' || near < 40)) {
@@ -427,8 +427,8 @@ export class Ways {
       if (this.joins(p, pg) && flat(s.pos, G.pos) < WALK_REACH) join('walk', s, G, [s.pos, G.pos]);
     }
     if (scramble) {
-      const by = this.spots.filter((s) => s.layer === H.layer && !s.water && !this.joins(ph, this.pieceOf(s)) && flat(s.pos, H.pos) < NEAR_SPOT).sort((a, b) => a.pos.distanceTo(H.pos) - b.pos.distanceTo(H.pos));
-      for (const s of by.slice(0, 3)) { join('walk', H, s, [H.pos, s.pos]); this.lines.set(extra.get(H)!.at(-1)!, { pts: [H.pos, s.pos], cost: flat(s.pos, H.pos) * 5 }); }
+      const by = this.spots.filter((s) => s.layer === H.layer && !s.water && !this.joins(ph, this.pieceOf(s)) && flat(s.pos, H.pos) < NEAR_SPOT && s.pos.y - H.pos.y < Math.max(6, flat(s.pos, H.pos) * 0.8)).sort((a, b) => a.pos.distanceTo(H.pos) - b.pos.distanceTo(H.pos));
+      for (const s of by.slice(0, 3)) { join('walk', H, s, [H.pos, s.pos], { id: SCRAMBLE }); this.lines.set(extra.get(H)!.at(-1)!, { pts: [H.pos, s.pos], cost: flat(s.pos, H.pos) * 5 }); }
     }
     // out on a trail or a stair already: on up it, or back down
     if (ph >= 0) for (const w of this.ways) if (w.kind === 'trail' || w.kind === 'stair') {
@@ -851,12 +851,15 @@ export class WayTracker {
     let off = has !== this.had;
     this.had = has;
     if (leg) {
-      const on = this.ways.onLeg(leg, hero);
+      // (on a walk's line, and far under it: off the cliff it runs along)
+      const sunk = leg.kind === 'walk' && hero.y < Math.min(...leg.path.map((q) => q.y)) - 8;
+      const on = !sunk && this.ways.onLeg(leg, hero);
       // was on it and came off (not at either end): fell, or turned back
       if (this.wasOn && !on && hero.distanceTo(leg.from.pos) > 3) off = true;
       this.wasOn = on;
       // on the way it says: nothing to ask again
-      if (on && this.recheck <= 0) this.recheck = 1;
+      // (a scramble is a guess, from a ledge or from mid-fall: asked again till a walk leads on)
+      if (on && this.recheck <= 0 && leg.way.id !== SCRAMBLE) this.recheck = 1;
     }
     if (moved) { this.target.copy(target); this.legs = null; }
     if (moved || off || this.recheck <= 0 || this.from) {
@@ -900,6 +903,9 @@ export class WayTracker {
     return nextTurn(path, p, WALK_TURN);
   }
 }
+
+/** the id of a walk that is only a guess (Ways.find) */
+const SCRAMBLE = 'scramble';
 
 const RIDES: ReadonlySet<WayKind> = new Set(['zip', 'lift', 'riser', 'vent', 'bell']);
 
