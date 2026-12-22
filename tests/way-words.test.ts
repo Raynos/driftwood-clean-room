@@ -43,7 +43,7 @@ describe('the way line', () => {
   });
   it('says what a riser is for, and never sends anybody to the island they stand on', () => {
     expect(plainWay('Walk to Forge Riser', { to: 'Forge Riser', here: 'The Throne of Tides', next: 'riser', goal: 'The Trench' })).toBe('To the Forge Riser: its bubbles lift you up');
-    expect(plainWay('Walk to Driftwood Isle', { to: 'Driftwood Isle', here: 'Driftwood Isle', next: 'sail', goal: 'Lighthouse Rock' })).toBe('Take the boat to Lighthouse Rock');
+    expect(plainWay('Walk to Driftwood Isle', { to: 'Driftwood Isle', here: 'Driftwood Isle', next: 'sail', goal: 'Lighthouse Rock' })).toBe('Walk to the shore, for your boat');
     expect(plainWay('Climb the meadow stair', { to: 'the top of the meadow stair', here: 'Driftwood Isle', next: 'walk', goal: 'x' })).toBe('Climb the meadow stair');
   });
   it('the death card names the place you wake at', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barGone, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
+  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, clearWidth, SLOTS, STANCES, STANCE_SEATS, barGone, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
   type BtnId, type SeatId,
 } from '../src/ui/layout';
 
@@ -30,12 +30,29 @@ describe('the slot tables: one system, three forms', () => {
     expect(STANCE_SEATS.ride.skill).toEqual(['down']);
   });
   it('the stance follows the hero: at sea, astride, aiming, swimming, fighting, or exploring', () => {
-    expect(stanceFor({ mode: 'sail', aim: true, fight: true })).toBe('sail');
+    expect(stanceFor({ mode: 'sail', aim: false, fight: true })).toBe('sail');
     expect(stanceFor({ mode: 'ride', aim: false, fight: false })).toBe('ride');
     expect(stanceFor({ mode: 'ground', aim: true, fight: true })).toBe('aim');
     expect(stanceFor({ mode: 'swim', aim: false, fight: true })).toBe('swim');
     expect(stanceFor({ mode: 'ground', aim: false, fight: true })).toBe('fight');
     expect(stanceFor({ mode: 'air', aim: false, fight: false })).toBe('explore');
+  });
+
+  it('a gun drawn at the tiller or astride has a trigger', () => {
+    for (const mode of ['sail', 'ride', 'swim', 'ground']) for (const form of ['portrait', 'landscape'] as const) {
+      expect(seatsFor(form, stanceFor({ mode, aim: true, fight: false }), new Set<BtnId>(['fire', 'fire2', 'ranged'])).map((p) => p.id), mode).toContain('fire');
+    }
+  });
+  it('on a small phone on its side the boss bar meets neither the menu nor the map', () => {
+    const T = SLOTS.landscape;
+    for (const [w, h] of [[568, 320], [640, 360], [667, 375], [740, 360], [844, 390], [932, 430]]) {
+      const s = hudScale(w, h, 'landscape'), half = clearWidth(T.boss, w, s) / 2;
+      expect(w / 2 + half, `${w}x${h} menu`).toBeLessThan(w - T.mb.x! * s - 4 * 44);
+      expect(w / 2 - half, `${w}x${h} map`).toBeGreaterThan((T.mm.x! + 88) * s);
+      expect(half * 2, `${w}x${h} wide enough to read`).toBeGreaterThan(170);
+      expect(w / 2 + (T.tg.w! * s) / 2, `${w}x${h} target`).toBeLessThan(w - T.mb.x! * s - 4 * 44);
+    }
+    expect(slotStyle(T.boss).width).toMatch(/^min\(/);
   });
 
   for (const form of ['portrait', 'landscape'] as const) {

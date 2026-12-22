@@ -60,6 +60,10 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c =
 interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; up: number; on: boolean; k: number }
 interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
 
+/** way lines that are about where the hero is, not about somewhere to go */
+const HERE = /^(Hold|Step|Dive|Whistle|Let|Steer|Wait|He wakes|Ring|The sea|Swim out|Swim up)/;
+/** astride Skimmer the prompt is the way off her: a phone had none */
+const DISMOUNT = { kind: 'disembark', id: 'skimmer', verb: 'Dismount', label: 'Skimmer' };
 /** how long (s) a happening's chip shows to somebody who is not there, and how near (m) is there */
 const HAP_NEWS = 8, HAP_NEAR = 90;
 /** px a metre of the minimap's picture of the chart */
@@ -337,7 +341,7 @@ export class Hud {
         b.el.classList.remove('unseat');
         b.el.style.order = String(i);
         const lock = this.locked.has(id);
-        (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = (this.roleText(id) ?? slot.name) + (lock ? ' (not yet)' : '');
+        (b.el.querySelector(".key") as HTMLElement).textContent = id === 'boost' ? 'Shift' : slot.key; b.el.title = (this.roleText(id) ?? slot.name) + (lock ? ' (not yet)' : '');
         if (!lock && barGone(id, this.stance, avail)) b.el.classList.add('unseat');
         b.el.classList.toggle('off', !avail.has(id));
         b.el.classList.toggle('lock', lock);
@@ -795,7 +799,9 @@ export class Hud {
       this.trFar = this.tr.querySelector('.qw:not(.qk) em'); this.farS = '';
     }
     // how far, beside the way: the number over the marker, so the two never disagree
-    if (this.trFar && this.farS !== this.far) { this.farS = this.far; this.trFar.textContent = this.far; }
+    // (and none beside a line about here and now: "Hold Z to dive 38 m")
+    const far = HERE.test(way) ? '' : this.far;
+    if (this.trFar && this.farS !== far) { this.farS = far; this.trFar.textContent = far; }
     this.hurtDir(dt);
 
     // ---- minimap
@@ -845,7 +851,7 @@ export class Hud {
     if ((this.frameT -= dt) <= 0) { this.frameT = 0.2; this.frames(); }
 
     // ---- prompt
-    const pr = talking || sys.dead || this.menuOpen || cine ? null : g.setPieces.prompt ?? (g.setPieces.maelstrom.phase !== 'idle' ? null : sys.prompt);
+    const pr = talking || sys.dead || this.menuOpen || cine ? null : g.setPieces.prompt ?? (g.setPieces.maelstrom.phase !== 'idle' ? null : sys.prompt ?? (pl.mode === 'ride' && g.traversal.manta.active ? DISMOUNT : null));
     const ps = pr ? pr.kind + pr.id + pr.verb + pr.label : '';
     if (ps !== this.promptSig) {
       this.promptSig = ps;
@@ -871,6 +877,7 @@ export class Hud {
     const ric = A.aimMode ? 'ui-holster' : P.ranged ?? 'ui-aim';
     if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
     // ---- the stance and what can be pressed in it: the slot tables seat the rest (src/ui/layout.ts)
+    const aboard = pl.mode === 'sail' || pl.mode === 'ride';
     this.stance = stanceFor({ mode: pl.mode, aim: A.aimMode, fight: fightNow || this.fightT < 1.5 });
     // (Shift rides the ray's surge with the ray's own mark, not a sail)
     const surge = this.stance === 'ride' ? 'manta' : 'ui-sail';
@@ -879,14 +886,14 @@ export class Hud {
     if (st === 'aim') av.add('fire').add('fire2');
     else if (st === 'sail' || st === 'ride') av.add('boost');
     else av.add('attack');
-    if (st === 'ride') av.add('down');
-    if (st !== 'sail' && st !== 'ride') av.add('dodge').add('jump').add(pl.mode === 'swim' ? 'down' : 'skill');
+    if (pl.mode === 'ride') av.add('down');
+    if (!aboard) av.add('dodge').add('jump').add(pl.mode === 'swim' ? 'down' : 'skill');
     if (onFoot) av.add('heavy');
     if (P.ranged) av.add('ranged');
     if (st === 'aim' && P.ranged === 'flintlock') av.add('barrel');
     const hurt = S.hp < S.maxHp;
     if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || !this.touchy : st === 'fight') av.add('potion');
-    if (st !== 'sail' && st !== 'ride' && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
+    if (!(aboard && st !== 'aim') && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
     if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (P.has('boat') || (pl.mode === 'swim' && P.has('mantaWhistle')))) av.add('whistle');
     if (g.traversal.canBell) av.add('dive');
     // what the hero has not got yet: on the desktop bar these shrink to a stub (playtest 2, #5)

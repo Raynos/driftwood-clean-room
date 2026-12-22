@@ -83,9 +83,10 @@ export interface Facts {
   fight: boolean;
 }
 export function stanceFor(f: Facts): Stance {
+  // a gun drawn has its trigger wherever the hero stands: at the tiller and astride Skimmer a thumb had none
+  if (f.aim) return 'aim';
   if (f.mode === 'sail') return 'sail';
   if (f.mode === 'ride') return 'ride';
-  if (f.aim) return 'aim';
   if (f.mode === 'swim') return 'swim';
   return f.fight ? 'fight' : 'explore';
 }
@@ -174,6 +175,8 @@ export interface Place {
   y?: number;
   /** width in px at scale 1 */
   w?: number;
+  /** a centred frame's width stops short of the menu's glyphs: their 44 px targets do not shrink with the scale */
+  clear?: boolean;
   hide?: boolean;
   /** the element places itself (the phone's chat sheet, src/ui/chat.css): the slot only clears what another form set */
   own?: boolean;
@@ -213,7 +216,7 @@ const LAND_SLOTS: Record<SlotId, Place> = {
   mm: { at: 'tl', x: 12, y: 10 },
   tr: { at: 'tl', x: 110, y: 12, w: 240 },
   tg: { at: 'tc', y: 12, w: 220 },
-  boss: { at: 'tc', y: 10, w: 330 },
+  boss: { at: 'tc', y: 10, w: 330, clear: true },
   mb: { at: 'tr', x: 6, y: 6 },
   lane: { at: 'tr', x: 12, y: 60, w: 240 },
   loot: { at: 'tl', x: 12, y: 128 },
@@ -267,6 +270,11 @@ export function mirror(p: Place, lefty: boolean): Place {
   return { ...p, at: (p.at[0] + (p.at[1] === 'l' ? 'r' : 'l')) as Anchor };
 }
 
+/** what a clear frame leaves free on either side: the menu's inset (px at scale 1), its four glyphs and a gap (px) */
+const GLYPHS = { x: 6, px: 4 * 44 + 8 };
+/** how wide a clear frame comes out in a window (no safe areas) */
+export const clearWidth = (p: Place, w: number, s: number): number => Math.min((p.w ?? 0) * s, w - 2 * (GLYPHS.x * s + GLYPHS.px));
+
 /** CSS for a slot: px values at scale 1 become `calc(var(--s) * n)` from the safe-area edge. */
 export function slotStyle(p: Place): Record<string, string> {
   const S = (n: number) => `calc(var(--s) * ${n}px)`;
@@ -278,7 +286,7 @@ export function slotStyle(p: Place): Record<string, string> {
   if (hz === 'l') st.left = `calc(var(--sl) + ${S(p.x ?? 0)})`;
   else if (hz === 'r') st.right = `calc(var(--sr) + ${S(p.x ?? 0)})`;
   else { st.left = '50%'; st.translate = '-50% 0'; }
-  st.width = p.w ? S(p.w) : '';
+  st.width = p.w ? (p.clear ? `min(${S(p.w)}, calc(100vw - 2 * (max(var(--sl), var(--sr)) + ${S(GLYPHS.x)} + ${GLYPHS.px}px)))` : S(p.w)) : '';
   return st;
 }
 

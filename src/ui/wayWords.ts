@@ -68,8 +68,8 @@ export function wayWords(f: WayFacts): string | null {
 export function plainWay(label: string, o: { to: string; here: string | null; next: string | null; goal: string | null }): string {
   if (!/^(Walk|Climb|Swim) /.test(label)) return label;
   if (/ Riser$/.test(o.to) && o.next === 'riser') return `To the ${o.to}: its bubbles lift you up`;
-  if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return o.goal ? `Take the boat to ${o.goal}` : 'Go down to the boat';
-  if (o.to === o.here) return o.goal ? `On to ${o.goal}` : label;
+  if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return 'Walk to the shore, for your boat'; // (the metres beside it are to the shore; the line above says where to sail)
+  if (o.to === o.here) return o.goal ? `On towards ${o.goal}` : label;
   return label;
 }
 
