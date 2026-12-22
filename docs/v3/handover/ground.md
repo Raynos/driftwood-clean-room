@@ -17,6 +17,9 @@ shoulder, then back along the boom. The boom looks 0.55 s ahead and comes in at
 
 Trunks and posts up to 0.6 m round are left out of the first two rows: they are
 not drawn near the lens. They are counted apart, as `thin`.
+Measured before the next two changes: under something low the lens now sinks out
+as well as rises (`97a654f`); and a sweep that begins touching something goes on
+with the ball, not a bare line, once clear of it.
 
 **Boat: never stuck** (`src/game/boat.ts`, `Systems.steerToward`). Driven aground
 round every island at low tide, then steered off: every bearing, two run-ins,
@@ -33,8 +36,9 @@ The land changed between the two (Driftwood and Lighthouse grew).
 **The walk map** (`src/world/walkmap.ts`, `Physics.walkProbe`). Half-metre cells,
 every floor, islands and Deep, baked in the game from the placed colliders.
 `tests/walkmap.test.ts` walks 300 random paths with the real mover: none of 150
-fail on the islands, 2 of 150 in the Deep (the Fleet's hull at 12.2,-98.8, and
-101.2,-57.3).
+fail on the islands, 3 of 150 in the Deep (17.4,-54.2; -130.5,106.2; the Fleet's
+hull at 12.2,-98.8). In the Deep it now takes the short steep facets the feet
+take, dear, so only where there is no other way.
 
 **Routes, tracker, villagers on that map** (`f6fb5a9`, `2120b99`). Routes have
 sail and dive legs and use the bell: camp to the Trench is "Sail to The Trench,
@@ -58,25 +62,86 @@ builds, and calls a leg fair only where the body fits.
 The first two "old" counts are from before the fair rule was tightened. Cliffs
 over 50 degrees that can be climbed: 14 before, 15 after, of 1,667.
 
+**Docks** (`53428ad`). All nine are walked from the end to the land and back with
+no jump; four of nine had no way before. `DOCKS` and `dockClear()` are in
+`layout.ts`; scatter keeps clear of them.
+
+**Lost quest routes** (`tools/polish`, part `routes`, 61 markers).
+
+| Polish run               | Before | Last run |
+|--------------------------|-------:|---------:|
+| Markers not reached      |     13 |        0 |
+| Stops on the way         |     24 |       10 |
+| Near plane cut, 16 min   |     18 |        0 |
+| Lens inside a solid      |      0 |        4 |
+
+One clean run is not a promise: mq11 step 2 (up the vents) was lost in the run
+before and reached in the last, with nothing changed there. Cause not found.
+Five of the ten stops are at the start, beside whoever gives the step.
+
+What a player would have hit, now fixed:
+- Lanternroot's hill was cut off by its own rim, 57 degrees; it is 45 now.
+- The quarry's terraces are 5 m each. A ramp 6 m wide cuts through them, south.
+- Sea lanes ran through the Maelstrom. They keep 72 m off unless they go there.
+- Skimmer stopped dead at the Maelstrom's hole. She turns along it. With the
+  chart, a swimmer or a Skimmer rider in the whirl gets the Sandpiper and the
+  ride, as a sailor does.
+- Skimmer could not go through the floor of the sea, which mq07 asks for. Held
+  down there for 0.7 s she lets the hero through, gliding.
+- Dive with no stick now takes Skimmer steeply down, in a spiral.
+- No way was found off the wreck (mq04). Now: over the side, and by water.
+- The caldera's arrow pointed into its rim. It takes the slide.
+- Landings are chosen where the shore can be climbed at low tide too, if there
+  is such a place near.
+- The arrow turns with the path on a swim, and on the walk down to the boat.
+- Last Light had 55 degrees all round. A ramp goes up its south side.
+- The arrow lost its words for 3 s on boarding, and said "Walk to Skull Cove"
+  while Skimmer leapt past it.
+
+What was the follower, not the game (`tools/polish/page/walk.js`): it boarded
+the Gull whenever she passed, walked straight at the boat through a house,
+tapped jump where a ledge wants it held, and dived Skimmer in wide circles.
+The story bot (part `play`) holds the boat's bow on Halo Atoll's inner beach for
+72 s, steering straight at a marker over the land. Driven on at a beach she stays
+beached, by design; steered off, she is free in 2 s.
+
+**On the Gull** (`src/game/player.ts`, `aloft`). As she sailed on, her cabin's
+wall swept over a hero in mid-jump and shut them in it, lens and all. A platform
+now carries the hero in the air over it too. `tests/game-setpieces.test.ts`,
+"the lens on the Gull", four minutes of play: none in the cabin, no frame with
+the ship inside the near plane. In the browser, five runs of two minutes since
+the last change to the lens: none.
+
 **The camera director** (`src/game/shots/`). `game.director` is the one writer of
 scripted shots; `cam.shot` is left for the console and tools, and a test fails
 if any other file in `src` writes it. Scenes are data (`SceneDef`): shots, moves,
 marks, subtitles, a name card, hold to skip, world and tide held, hero safe, one
 way out (`stop`). The sail-in and the bosses' entrances run on it.
-`tests/shots.test.ts` (36 tests).
+`tests/shots.test.ts` (36 tests). Hold to skip was tried in a browser, phone and
+desktop: the scene ends after 0.8 s and nothing stays held.
 
 ## Open
 
 - Camera: cuts are halved, not gone. On the phone the lens is close on the hero
-  more often than before (0.6% of frames against 0.4%). Not looked at in a
-  browser yet. Scripted shots, the boat and rides are not in the bot's play.
+  more often than before (0.6% of frames against 0.4%). Not measured
+  again since the lens learned to sink. Scripted shots, the boat and rides are not in the bot's play.
 - Six snags on the second grid, listed by `tools/bots/snags.sh`. Ceilings for
   it are `OFF_GRID_CEILING` in `tests/snags.test.ts`.
 - Routes are ready 19 to 32 s after load on a busy Mac. Until then the arrow
   points straight at the goal.
 - `tools/bots/story.js` was moved to the new routes and has not been run.
 - Director: Old Hunger's shot, talk, title, ending, lift and Maelstrom shots go
-  through it but have not been looked at since. Hold to skip: tests only.
+  through it but have not been looked at since. On the phone a wreck rib stands
+  in front of Rustjaw in the entrance.
+- Lens inside a solid for 4 frames at 207.6,221.4,1.4 in the last polish run, by
+  the head of the Emberpeak Slide while the hero was moved by script. Not
+  reproduced, not fixed.
+- Two boulders stand on the edge of Last Light's ramp. The walk goes past them.
+- `sq_gerald` step 2 was lost once in a trace at low tide, at -128,63, and
+  reached in every polish run since. Cause not found.
+- Skimmer's spiral and her drop through the sea floor: traced in a browser, not
+  looked at.
+- Throne of Tides: the arena is left and entered by a 2.2 m ledge, a jump.
 
 ## For other lanes
 
@@ -84,20 +149,24 @@ way out (`stop`). The sail-in and the bosses' entrances run on it.
 - `buildWays(T, flights, map)` takes the map, or null for built ways only.
   `Ways.route` takes a `budget`; `thinking` says it needs another call.
 - `Folk.path` is the villagers' way round, set by `life.ts` once the map is done.
-
 - `screen`: read `game.cam.solid` in the polish run: `frames`, `inside`,
   `clipped`, `thin`, `secs`, `longest`, `spots`; `reset()` starts it again.
-- `CameraRig.tooClose` leaves the hero out of the frame when the lens is on him.
-
+- `CameraRig.tooClose` leaves the hero out of the frame when the lens is on them.
 - A scene holds the world with `player.held` and `env.held`. Do not use
   `player.setScripted(true)` for one: foes drop the hero.
 - `director.holds` says a scene has the screen (`hud.cine` does not).
 - Files of yours I touched, small edits: `systems.ts`, `game.ts`, `hud.ts`,
   `intro.ts`, `ending.ts`, `title.ts`, `title.css`, `front.ts`, `setpieceFx.ts`,
-  `env.ts`, `story/story.ts`, `.gitignore`.
+  `env.ts`, `story/story.ts`, `.gitignore`; `life.ts`, `rounds.ts`,
+  `footing.ts`; `layout.ts`, `terrain.ts` (quarry ramp, Lanternroot's pad),
+  `scatter.ts`; `sites.ts`, `sitesSurface.ts`, `sitesGrown.ts` (dock stairs);
+  `traversalFx.ts` (a lift's root dissolves near the lens); `setpieces.ts` (the
+  whirl takes swimmers); `collectibles.ts` (shell_29 moved); `walk.js`;
+  `hud.ts` (`manta` for the tracker); Last Light in `terrain.ts`.
+- `screen`: on the phone "DISCOVERED" overlaps the quest panel; on desktop the
+  near marker draws over the tracker panel.
 
 ## Traps
-
 
 - `tests/camera-solid.test.ts` with `CAMSOLID=1` prints every cut and place.
 - One short seed swings the "lens on the hero" count twofold. Compare several.
