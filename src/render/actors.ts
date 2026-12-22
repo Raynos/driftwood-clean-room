@@ -154,6 +154,8 @@ const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s);
 function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
   const I = T();
   const model = (it.data?.model as string | undefined) ?? '';
+  // (it is part of the place itself: only its glint is drawn)
+  if (model === 'none') return { obj: new THREE.Group(), glint: true, fire: false, bob: false };
   switch (it.kind) {
     case 'chest':
       if (model === 'captainsChest') return { obj: prop('captainsChest', () => {
@@ -186,14 +188,6 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
     case 'lever': return { obj: prop('lever', () => new Builder(3).box(0.5, 0.3, 0.5, 0x6a6460, T(0, 0.15, 0), { jitter: 0.06 }).cyl(0.04, 0.04, 0.9, 5, 0x7a5a3c, T(0, 0.25, 0, 0.5, 0, 0)).ico(0.1, 0, 0xd9483a, T(0, 1.05, 0.43)).build()), glint: true, fire: false, bob: false };
     case 'door': return { obj: prop('door', () => new Builder(4).box(2.2, 3.0, 0.3, 0x6a4a34, T(0, 1.5, 0), { jitter: 0.06 }).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 0.9, 0)).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 2.2, 0)).ico(0.16, 0, 0xffd24a, T(0.7, 1.5, 0.2)).build()), glint: false, fire: false, bob: false };
     case 'lamp':
-      if (model === 'lighthouseLamp') return { obj: prop('lighthouseLamp', () => {
-        // a brass cradle with an empty ring where the lens goes
-        const b = new Builder(41);
-        b.cyl(0.9, 1.1, 0.35, 8, 0x8a6a34, I, { jitter: 0.04 }).cyl(0.22, 0.3, 1.3, 6, 0xd9a03a, T(0, 0.35, 0), { jitter: 0.04 }).cyl(0.6, 0.3, 0.25, 8, 0xb8862a, T(0, 1.55, 0), { jitter: 0.04 });
-        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.box(0.07, 1.5, 0.07, 0xd9a03a, T(Math.cos(a) * 0.62, 2.5, Math.sin(a) * 0.62), { jitter: 0.02 }); }
-        b.lathe([[0.7, 3.25], [0.75, 3.35], [0.4, 3.75], [0.001, 3.9]], 8, 0xc23a3a, I, { jitter: 0.04 }).lathe([[0.66, 1.75], [0.7, 1.85], [0.66, 1.9]], 8, 0xffd870, I);
-        return b.build();
-      }), glint: true, fire: false, bob: false };
       return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
     case 'net': return { obj: prop('net', () => { const b = new Builder(5); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.tube([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(Math.cos(a) * 1.3, 1.5, Math.sin(a) * 1.3), new THREE.Vector3(Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9)], 0.035, 0.035, 3, 0xe8dcc0); } for (const y of [0.6, 1.4, 2.1]) b.lathe([[1.1 - Math.abs(y - 1.4) * 0.35, y], [1.14 - Math.abs(y - 1.4) * 0.35, y + 0.05]], 6, 0xd9c9a0); b.ico(0.16, 0, 0xd9483a, T(0, 2.7, 0)); return b.build(); }), glint: true, fire: false, bob: false };
     case 'rootLift': case 'zipline': return { obj: new THREE.Group(), glint: true, fire: false, bob: false }; // built by TraversalFx
@@ -244,6 +238,8 @@ const PROJ_COLORS: Record<string, [number, number]> = {
 export class Actors {
   /** a scene is on: no marks over anybody's head */
   quiet = false;
+  /** a scene with no foes in it: they stand off, and are not drawn */
+  foesOff = false;
   readonly group = new THREE.Group();
   private enemies = new Map<number, EnemyView>();
   /** lets a bespoke boss view move the rig away from where the sim keeps the body */
@@ -376,7 +372,7 @@ export class Actors {
       const dx = e.pos.x - cam.x, dy = e.pos.y - cam.y, dz = e.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
       const hidden = e.ai === 'hidden' && !(v.v3 && e.vars.shell); // (Rustjaw waits out the tide in his own bell)
       if (v.creature && !v.v3) this.wear(v, foeV3(e, d2));
-      v.root.visible = d2 < 150 * 150 && !hidden;
+      v.root.visible = d2 < 150 * 150 && !hidden && !this.foesOff;
       if (!v.root.visible) { v.spawnT = hidden ? 0 : v.spawnT; continue; }
       // pop in
       if (v.spawnT < 1) { if (v.spawnT === 0 && d2 < 60 * 60) this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.5, e.pos.z), 0.7 * e.scale, 0xffffff); v.spawnT = Math.min(1, v.spawnT + dt * 4); }

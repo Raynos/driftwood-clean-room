@@ -53,7 +53,7 @@ export const NPCS: NpcDef[] = [
 
   // Nana climbs up to the lamp the night it is lit (mq05), and is not at the camp meanwhile
   npc({
-    id: 'nana_rock', name: 'Nana Koa', title: 'Camp Keeper', look: 'nana', at: [-120, -141, 'land'], faces: [-125, -135],
+    id: 'nana_rock', name: 'Nana Koa', title: 'Camp Keeper', look: 'nana', at: [-123.9, -133.9, 'land'], faces: [-126.4, -135.8],
     visibleWhen: { step: ['mq05_lamp', 1] },
     ...chatter('nana_rock'),
   }),

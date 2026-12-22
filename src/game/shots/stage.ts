@@ -13,10 +13,17 @@ const GRACE = 0.5;
 
 export function createDirector(g: Game): Director {
   const w = g.world;
+  // the camp channel's stakes stop no hull and no ray, but one before the lens hides the boat
+  const stakes = Object.entries(g.gfx.sites.find((s) => s.name === 'channel')?.anchors ?? {}).filter(([k]) => k.startsWith('stake')).map(([, p]) => p);
+  const staked = (a: Vector3, b: Vector3): boolean => stakes.some((s) => {
+    const dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((s.x - a.x) * dx + (s.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    return a.y + (b.y - a.y) * u < s.y + 0.4 && Math.hypot(a.x + dx * u - s.x, a.z + dz * u - s.z) < 0.8 * (1 - u) + 0.35;
+  });
   const stage: Stage = {
     clear: (a, b) => {
       const d = a.distanceTo(b);
       if (d < 0.05) return true;
+      if (staked(a, b)) return false;
       // (stops short: what a subject stands on or in is not in its way)
       return w.raycast(a.x, a.y, a.z, (b.x - a.x) / d, (b.y - a.y) / d, (b.z - a.z) / d, Math.max(0.01, d - 0.35)) === null;
     },

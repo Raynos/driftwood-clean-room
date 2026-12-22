@@ -41,17 +41,20 @@ export const BROADSIDE: SceneDef = {
   subs: spoken('mq09.scene', [0.3, 8.6], 13.2),
 };
 
+/** when the great lamp catches */
+const LIT = 2.9;
 /** The lamp is lit. It comes round once, then points down into the sea. Origin: the lamp, looking the way it will point. */
 export const THE_BEAM: SceneDef = {
   id: 'the_beam', length: 13, out: 0.8,
   shots: [
-    { t: 0, name: 'lit', frame: ['hero', 'hero+1.8'], room: 0.5, az: 158, el: 4, fov: 40, push: 0.9 },
+    // up on the gallery, from out over the drop: he has his back to us, and the great lamp dark before him
+    { t: 0, name: 'lit', frame: ['hero+0.4', 'hero+1.9'], room: 0.75, az: -112, el: 4, fov: 40, push: 0.88, orbit: -14, tall: { fov: 50 } },
     { t: 4, name: 'round', frame: ['lamp'], from: [-46, 10, -34], to: [-40, 15, -40], az: 0, el: 0, fov: 56, tall: { fov: 76 } },
     { t: 8.6, name: 'down', frame: ['lamp', 'pool'], from: [168, -26, 60], to: [156, -30, 88], az: 0, el: 0, fov: 54, tall: { from: [84, -14, -30], to: [78, -18, 0], frame: ['pool'], fov: 62 } },
   ],
   subs: spoken('mq05.scene', [0.3, 4.6, 9.4], 12.8),
   // a lamp says nothing at noon; and what it wakes comes in the dark
-  events: [{ t: 0, do: 'dusk' }],
+  events: [{ t: 0, do: 'dusk' }, { t: LIT, do: 'lit' }, { t: 8.6, do: 'down' }],
 };
 
 /** where the nets hold her: over the saddle of the reef, with the drop on one side */
@@ -139,7 +142,7 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       const b = g.systems.boat;
       if (!b) return null;
       // she goes by herself while the lens is on her: the hero's hands are on the tiller, not the player's
-      return { origin: { x: b.pos.x, y: b.pos.y, z: b.pos.z, yaw: b.yaw }, points: { boat: live(b.pos) }, frame: () => { b.speed = Math.max(b.speed, 4.5); }, done: () => g.cam.snapBehind(b.yaw) };
+      return { origin: { x: b.pos.x, y: b.pos.y, z: b.pos.z, yaw: b.yaw }, points: { boat: (t, o) => o.set(b.pos.x + Math.sin(b.yaw) * 4.5 * (t - g.director.time), b.pos.y, b.pos.z + Math.cos(b.yaw) * 4.5 * (t - g.director.time)) }, frame: () => { b.speed = Math.max(b.speed, 4.5); }, done: () => g.cam.snapBehind(b.yaw) };
     },
   },
   'mq09.scene': {
@@ -168,9 +171,19 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       // the pool of light is where the beam crosses the surface on its way down
       const u = lamp.y / (lamp.y - to.y), pool = new Vector3(lamp.x + (to.x - lamp.x) * u, 0, lamp.z + (to.z - lamp.z) * u);
       const yaw = Math.atan2(to.x - lamp.x, to.z - lamp.z);
+      // he climbs the tower between the door and the first shot, and is down again on the brow, by Nana, before the last
+      const up = new Vector3(lamp.x + Math.sin(yaw) * 3.15, 0, lamp.z + Math.cos(yaw) * 3.15), brow = new Vector3(lamp.x - 1.4, 0, lamp.z + 6.2);
+      up.y = g.world.groundAt(up.x, up.z, lamp.y + 0.5) + 0.05; brow.y = g.world.groundAt(brow.x, brow.z, lamp.y - 18) + 0.05;
+      g.player.teleport(up.x, up.y, up.z, yaw + Math.PI);
+      g.worldFx.beamHeld = true;
       return { origin: { x: lamp.x, y: lamp.y, z: lamp.z, yaw }, points: { hero: live(g.player.pos), lamp: live(lamp), pool: live(pool) },
-        frame: () => { g.worldFx.beamK = 2.4; },
-        do: () => { if (g.world.env.night < 0.6) g.world.env.dayPhase = DAY_FRACTION + 0.015; }, done: () => { g.worldFx.beamK = 1; g.cam.snapBehind(yaw); } };
+        frame: (t) => { g.worldFx.beamK = 2.4; g.scenePose = t < LIT ? 'work' : null; },
+        do: (e) => {
+          if (e === 'lit') { g.worldFx.beamHeld = false; g.player.teleport(up.x, up.y, up.z, yaw); return; }
+          if (e === 'down') { g.player.teleport(brow.x, brow.y, brow.z, yaw); return; }
+          if (g.world.env.night < 0.6) g.world.env.dayPhase = DAY_FRACTION + 0.015;
+        },
+        done: () => { g.worldFx.beamK = 1; g.worldFx.beamHeld = false; g.scenePose = null; g.cam.snapBehind(yaw); } };
     },
   },
   'mq06.scene': {

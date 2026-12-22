@@ -31,12 +31,12 @@ const MAIN_OBJECTS: InteractDef[] = [
     toast: "Marin's coat. In one pocket, a lighthouse lens. In the other, a piece of a crown.",
     data: { model: 'captainsChest' },
   },
-  // mq05: the lighthouse lamp (at the tower door; the lead may move it to the lamp room)
+  // mq05: the lighthouse lamp is up in the lamp room, and this is the door to it: the scene (shots/story.ts THE_BEAM) climbs the tower
   {
-    id: 'lighthouse_lamp', kind: 'lamp', at: [-125, -135, 'land'], prompt: 'Set the lens', radius: 2.5,
+    id: 'lighthouse_lamp', kind: 'door', at: [-125.8, -136.4, 'land'], prompt: 'Climb up and set the lens', radius: 2,
     enabledWhen: { active: 'mq05_lamp', items: ['lens'] }, deny: 'The great lamp is dark. It needs a lens.',
     take: [{ item: 'lens' }], flags: ['lighthouse_lit'], emit: 'lighthouse:lit',
-    toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'lighthouseLamp' },
+    toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'none' },
   },
   // mq06: four ghost-net anchors round one great ray (SKIMMER_HELD), on the saddle of the reef north of Halo Atoll
   ...([[58, 49], [80, 54], [61, 44], [74, 50]] as const).map(([x, z], i): InteractDef => ({

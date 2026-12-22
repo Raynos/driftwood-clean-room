@@ -421,6 +421,7 @@ export class Game {
     });
     if (this.recoil.live) this.hero.root.quaternion.premultiply(this.recoil.turn);
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }
+    this.hero.bare = this.director.scene === 'supper';
     this.hero.setWeapons(this.progress.melee, this.progress.swordTier, this.progress.ranged, this.heroHand);
 
     const ct = this.camTarget;
@@ -470,7 +471,7 @@ export class Game {
     }
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing, this.systems.sailing && player.mode === 'sail' ? this.hero.handR(this.handAt) : null);
-    this.actors.quiet = !!this.director.playing && !this.director.playing.yields;
+    { const sc = this.director.playing; this.actors.quiet = !!sc && !sc.yields; this.actors.foesOff = this.actors.quiet && !sc!.free && sc!.foes !== 'act'; }
     this.actors.update(raw, this.rpos, this.gfx.camera.position, held === 0);
     // a save made mid-finale has no beast in it: wake Old Hunger again when the hero walks back into the arena
     if ((this.finaleCheck -= raw) < 0) {

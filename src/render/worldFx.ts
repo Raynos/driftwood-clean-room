@@ -208,6 +208,8 @@ export class WorldFx {
   private pool: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> | null = null;
   /** a scene can turn it up (1: as it is) */
   beamK = 1;
+  /** the lens is in, and the lamp has not caught yet (a scene) */
+  beamHeld = false;
   private glow: THREE.Sprite | null = null;
   /** What the beam points at once it has swung round: a place under the sea (the story's clue). Null: it turns, like any lighthouse. */
   beamAt: THREE.Vector3 | null = new THREE.Vector3(0, -30, 0);
@@ -264,9 +266,9 @@ export class WorldFx {
   update(dt: number, cam: THREE.Vector3, night = 0): void {
     this.t += dt; this.acc += dt;
     if (this.beam && this.beamMat) {
-      this.beam.visible = this.lighthouseLit && cam.y > CEIL;
+      this.beam.visible = this.lighthouseLit && !this.beamHeld && cam.y > CEIL;
       if (!this.beam.visible && this.pool) { this.pool.visible = false; this.glow!.visible = false; }
-      if (this.lighthouseLit) {
+      if (this.lighthouseLit && !this.beamHeld) {
         const p = this.beam.position, to = this.beamAt;
         this.beam.children[1].visible = !to; // pointing at something it is one beam; turning, two
         this.beamA = Math.min(this.beamA + dt, 1e6);
@@ -286,7 +288,10 @@ export class WorldFx {
         this.beamMat.uniforms.uK.value = ((to ? 0.2 : 0.1) + night * 0.4) * this.beamK;
         // the lamp itself, over the panes on whichever side it is seen from
         const G = this.glow!; G.visible = this.beam.visible;
-        G.position.copy(cam).sub(p).setLength(3.4).add(p); G.scale.setScalar((8 + night * 4) * (1 + Math.sin(this.t * 9) * 0.02)); G.material.opacity = 0.35 + night * 0.6;
+        
+        // (beside it, it is a bright room and not a fog over whoever stands there)
+        const near = Math.min(1, Math.max(0, (cam.distanceTo(p) - 6) / 22));
+        G.position.copy(cam).sub(p).setLength(3.4 - 1.4 * (1 - near)).add(p); G.scale.setScalar((8 + night * 4) * (0.35 + 0.65 * near) * (1 + Math.sin(this.t * 9) * 0.02)); G.material.opacity = (0.35 + night * 0.6) * (0.75 + 0.25 * near);
         this.beamMat.uniforms.uFar.value = to ? k : 0;
         const pool = this.pool!, d = this.poolK += ((to && k >= 1 ? 1 : 0) - this.poolK) * Math.min(1, dt * 1.5);
         pool.visible = d > 0.01;

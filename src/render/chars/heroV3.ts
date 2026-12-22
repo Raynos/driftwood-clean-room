@@ -71,7 +71,10 @@ export class HeroV3 {
   private get inHand(): 'melee' | 'ranged' | 'none' { return this.hand === 'ranged' && this.ranged ? 'ranged' : this.attacking || !STOWED.has(this.move) ? 'melee' : 'none'; }
   /** both weapons on his back and belt, whatever he would have in hand (a scene) */
   away = false;
+  /** none on him at all (supper) */
+  bare = false;
   private hang(): void {
+    if (this.melee) this.melee.mesh.visible = !this.bare; if (this.ranged) this.ranged.mesh.visible = !this.bare;
     const h = this.away ? 'none' : this.inHand; if (!this.melee || h === this.laid) return; this.laid = h;
     const put = (m: THREE.Object3D, id: string, held: boolean): void => {
       if (held) { this.char.sock.handR.add(m); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); return; }
