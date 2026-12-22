@@ -138,10 +138,12 @@ describe('routes', () => {
 
   it('every trail is a way, and every route is quick to find', () => {
     for (const t of TRAILS) expect(W.ways.some((w) => w.id === t.id && w.kind === 'trail'), t.id).toBe(true);
-    // the quickest of twenty: the average measures how busy the Mac is
-    let best = Infinity;
-    for (let i = 0; i < 20; i++) { const t0 = performance.now(); W.route(CAMP, FITCH, { boat: true }); best = Math.min(best, performance.now() - t0); }
-    expect(best).toBeLessThan(5);
+    // (counted, not timed: floors of the map looked at. A frame of the tracker's looks at about 10,000)
+    const fresh = buildWays(T, [], M);
+    fresh.route(CAMP, FITCH, { boat: true });
+    expect(fresh.asked).toBeLessThan(150_000);
+    fresh.route(CAMP, FITCH, { boat: true });
+    expect(fresh.asked).toBe(0);
   });
 });
 

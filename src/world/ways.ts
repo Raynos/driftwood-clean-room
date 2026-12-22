@@ -173,8 +173,9 @@ export class Ways {
   /** what the map said of a way (undefined: not asked yet; null: no walk) */
   private readonly lines = new WeakMap<Way, WalkLine | null>();
   private readonly pieces = new Map<Spot, number>();
-  /** floors of the map looked at for the route in hand */
-  private asked = 0; private budget = Infinity;
+  /** floors of the map looked at for the last route */
+  asked = 0;
+  private budget = Infinity;
   /** the last route ran out of its budget: the walks in it are guesses */
   thinking = false;
 
