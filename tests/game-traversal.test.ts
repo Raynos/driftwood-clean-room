@@ -700,5 +700,9 @@ describe('hints', () => {
     const h = r.tr.hint();
     expect(h).toMatch(/riser|root lift/);
     expect(h).toMatch(/\d+ m (north|south|east|west)/);
+    // walking on, it is not said again with every ten metres (second review #14)
+    r.stand(-130, 100, -100);
+    r.run(5);
+    expect([h, null]).toContain(r.tr.hint());
   });
 });
