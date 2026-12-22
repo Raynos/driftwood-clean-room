@@ -35,7 +35,7 @@ export const RISER_SPOTS: readonly RiserSpot[] = [
   { id: 'riser_fleet', name: 'Fleet Riser', x: 42, z: -95, r: 2.5, speed: 15, place: 'fleet' },
   { id: 'riser_keep', name: 'Keep Riser', x: 110.5, z: -135.6, r: 2.2, speed: 15, place: 'keep' },
   { id: 'riser_forge', name: 'Forge Riser', x: 108, z: 28, r: 2.5, speed: 15, place: 'forge' },
-  { id: 'riser_throne', name: 'Throne Riser', x: 0, z: -66, r: 2.5, speed: 15, place: 'throne' },
+  { id: 'riser_throne', name: 'Throne Riser', x: 0, z: -68, r: 2.5, speed: 15, place: 'throne' },
   { id: 'riser_hollow', name: 'Hollow Riser', x: -189, z: 150, r: 2.5, speed: 15, place: 'hollow' },
   { id: 'riser_quarry', name: 'Quarry Riser', x: 173, z: -190, r: 2.5, speed: 15, place: 'quarry' },
   { id: 'riser_palace', name: 'Palace Riser', x: 152, z: 158, r: 2.5, speed: 22, place: 'palace', water: true },

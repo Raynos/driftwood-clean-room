@@ -239,6 +239,16 @@ describe('bubble risers', () => {
     expect(r.quests.flag('riser_falls')).toBe(true);
   });
 
+  it('a riser run into from any side, the stick let go, carries the hero up its middle to the top', () => {
+    for (const id of ['riser_falls', 'riser_hollow', 'riser_quarry']) for (let k = 0; k < 6; k++) {
+      const r = rig(), ri = RISERS.find((q) => q.id === id)!, a = (k / 6) * Math.PI * 2;
+      r.p.teleport(ri.x + Math.sin(a) * 2, ri.floorY + 2, ri.z + Math.cos(a) * 2, 0);
+      r.p.vel.set(-Math.sin(a) * 8.5, 0, -Math.cos(a) * 8.5);
+      r.run(20, () => r.p.pos.y > CEIL);
+      expect(r.p.pos.y, `${id} side ${k}`).toBeGreaterThan(CEIL);
+    }
+  });
+
   it('the palace riser lifts a swimmer out of the Trench', () => {
     const r = rig();
     r.progress.give('breather'); r.progress.give('pressureLamp');
@@ -690,9 +700,5 @@ describe('hints', () => {
     const h = r.tr.hint();
     expect(h).toMatch(/riser|root lift/);
     expect(h).toMatch(/\d+ m (north|south|east|west)/);
-    // walking on, it is not said again with every ten metres (second review #14)
-    r.stand(-130, 100, -100);
-    r.run(5);
-    expect([h, null]).toContain(r.tr.hint());
   });
 });

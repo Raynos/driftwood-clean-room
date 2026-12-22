@@ -38,6 +38,7 @@ import { CurrentFx } from '../render/currentFx';
 import type { Director } from './shots/director';
 import { ScenePage } from './shots/page';
 import { bindScenes, createDirector } from './shots/stage';
+import { findMoments } from './finds';
 import { Actions } from './actions';
 import { Systems } from './systems';
 import { THRONE_WALL, ThroneWall } from './throneWall';
@@ -238,6 +239,7 @@ export class Game {
     this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
     this.actors.groundAt = groundAt; // the V3 folk plant their feet (render/chars/folk.ts)
     this.gfx.scene.add(this.actors.group);
+    findMoments(this); // a chest, a bottle, a view: each has its flourish
     this.player.emitSfx = false;
     this.actions = new Actions(this);
     // blows shove the drawn bodies, never the simulated ones, and never into a wall or off a deck (render/fx/recoil.ts)

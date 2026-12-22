@@ -110,11 +110,14 @@ export const CROWNS: readonly [number, number][] = [[-62, 0xffb070], [-97, 0x6af
 /** the kings: bearing (0 is south, on toward the east), foot, what he holds, the colour of it */
 export const KINGS: readonly [number, number, 'sword' | 'bowl' | 'trident', number][] = [[0.2, -89, 'bowl', 0xffc070], [2.5, -124, 'sword', 0x6af0d8], [5.5, -171, 'trident', 0xff9ac0], [0.35, -201, 'sword', 0xc8a0ff]];
 
-/** a crown of stone round the shaft, open on the east where the riser goes up */
+/** the bearing of the Palace Riser (152, 158) from the middle of the shaft: its column runs right through the ring */
+const RISER_AT = Math.atan2(152 - SHAFT.x, 158 - SHAFT.z) + Math.PI * 2;
+
+/** a crown of stone round the shaft, open on the east where the current goes up, and on the west where the Palace Riser does */
 function crown(s: Site, y: number, c: number, k: number): void {
   const R = 15.6, N = 18;
   for (let i = 0; i < N; i++) {
-    const a = (i + 0.5) / N * 6.283; if (a > 0.95 && a < 1.95) continue;
+    const a = (i + 0.5) / N * 6.283; if ((a > 0.95 && a < 1.95) || Math.abs(a - RISER_AT) < 0.35) continue;
     const m = on(a, R, y + Math.sin(i * 2.7 + k) * 0.18), hi = i % 3 === 1, w = (6.283 * R) / N;
     s.b.box(w * 0.97, 1.7, 1.9, i % 2 ? S1 : S2, m, { jitter: 0.05 }).box(w * 0.985, 0.34, 2.15, GOLD, m.clone().multiply(T(0, 0.95, 0)), { jitter: 0.04 }).box(w * 0.98, 0.3, 2.1, S3, m.clone().multiply(T(0, -0.9, 0)), { jitter: 0.04 });
     s.solid(w, 2, 1.9, m);
@@ -124,7 +127,7 @@ function crown(s: Site, y: number, c: number, k: number): void {
     // struts to the wall, so it is held by something
     if (i % 3 === 2) s.b.tube([V(0, -0.6, -0.8).applyMatrix4(m), V(0, -2.4, -4).applyMatrix4(m), V(0, -6.5, -8.4).applyMatrix4(m)], 0.7, 1.1, 6, S3, { jitter: 0.05 });
   }
-  for (const a of [0.1, 2.5, 3.9, 5.2]) { const p = V(0, 1, 2.5).applyMatrix4(on(a, R, y)); s.light(p.x, p.y, p.z, c, 13, a < 1); }
+  for (const a of [0.1, 2.5, 3.6, 5.2]) { const p = V(0, 1, 2.5).applyMatrix4(on(a, R, y)); s.light(p.x, p.y, p.z, c, 13, a < 1); }
 }
 
 /** a king of stone, sixteen metres from hem to crown, facing +z */

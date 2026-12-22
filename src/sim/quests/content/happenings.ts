@@ -21,7 +21,8 @@ const CHART_HAPPENINGS: HappeningDef[] = [
     sites: [
       { id: 'driftwood_west', name: 'the Driftwood beach', at: [-110, 97, 'land'], band: [2, 4], enemies: ['lostSailor'] },
       { id: 'lighthouse_south', name: 'the Strand', at: [-150.5, -98, 'land'], band: [4, 6], enemies: ['lostSailor'] },
-      { id: 'wreck_rim', name: "Wrecker's Teeth", at: [-192, 48, 'land'], band: [5, 7], enemies: ['lostSailor'] },
+      // (not at the wreck: Bosun Rustjaw comes home there every five minutes, and a boss breaks a happening up)
+      { id: 'shoals_islet', name: 'the Gullwing Shoals', at: [-73, -45, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'stiltwick_beach', name: 'the Stiltwick shore', at: [-213, -12, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'mossback_beach', name: 'the Mossback shore', at: [-25, 177, 'land'], band: [7, 9], enemies: ['lostSailor'] },
       { id: 'port_beach', name: 'the Port Barnacle strand', at: [28, -190, 'land'], band: [8, 11], enemies: ['lostSailor'] },
@@ -60,7 +61,7 @@ const CHART_HAPPENINGS: HappeningDef[] = [
     failText: 'The sea rushed back in over the last of the treasure.',
     sites: [
       { id: 'sands', name: 'the Stepping Sands', at: [-131, 74, 'tidal'], band: [1, 20], spots: [[-128, 74, 'tidal'], [-135, 78, 'tidal'], [-130, 65, 'tidal'], [-143, 72, 'tidal']] },
-      { id: 'wreck', name: "Wrecker's Teeth", at: [-172, 47, 'tidal'], band: [1, 20], spots: [[-162, 46, 'tidal'], [-184, 50, 'tidal'], [-171, 43, 'tidal']] },
+      { id: 'shoals', name: 'the Gullwing Shoals', at: [-67, -28, 'tidal'], band: [1, 20], spots: [[-70, -24, 'tidal'], [-61, -29, 'tidal'], [-76, -31, 'tidal'], [-66, -33, 'tidal']] },
     ],
   },
   {

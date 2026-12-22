@@ -88,6 +88,13 @@ function snapInteractable(world: World, kind: string, at: At, raised?: true | nu
   return p;
 }
 
+/** what a box held, in words: "80 sand dollars, Sea Pearl x2" */
+export function spoils(d: { dollars?: number; give?: readonly { item: ItemId; count?: number }[] }): string {
+  const out = d.dollars ? [`${d.dollars} sand dollars`] : [];
+  for (const g of d.give ?? []) { const n = itemById(g.item)?.name ?? g.item; out.push((g.count ?? 1) > 1 ? `${n} ×${g.count}` : n); }
+  return out.join(', ');
+}
+
 export class QuestSystem implements QuestApi {
   private readonly npcList: NpcState[] = [];
   private readonly iaList: Interactable[] = [];
@@ -1064,6 +1071,7 @@ export class QuestSystem implements QuestApi {
     if (r.oneShot) { this.used.add(id); view.used = true; }
     ctx.bus.emit('interact', { id });
     if (def.collect) this.collected_(def.collect, id);
+    if (def.kind === 'chest' || def.kind === 'cache') { const got = spoils(def); if (got) this.toast(`Inside: ${got}.`, 'loot'); }
     const night = this.night;
     this.credit((o) => o.kind === 'use' && o.ids.includes(id) && (!o.night || night), 1, true);
     if (def.emit) ctx.bus.emit('trigger', { id: def.emit });

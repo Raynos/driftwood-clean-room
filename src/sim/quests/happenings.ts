@@ -7,7 +7,8 @@ import { questXp } from '../../data/balance';
 import type { ItemId } from '../../data/items';
 import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { HAPPENINGS } from './content/happenings';
-import { hintFor, spotProblem } from './positions';
+import type { SolidQuery } from '../../world/world';
+import { slopeOf, spotProblem } from './positions';
 import type { At, HappeningDef, HappeningSite, InteractDef } from './types';
 
 /** What the runner needs from the quest system. */
@@ -255,17 +256,12 @@ export class HappeningRunner {
     const n = run.def.perWave ?? 3;
     const kinds = site.enemies ?? ['sandCrab'];
     const lvl = lvlClamp(this.level(), site.band);
-    const at = site.at!;
+    const taken: { x: number; z: number }[] = [];
     for (let i = 0; i < n; i++) {
       const id = kinds[(run.wave * n + i) % kinds.length];
-      const a = (i / n) * Math.PI * 2 + ctx.rand() * 0.8;
-      const rad = 6 + ctx.rand() * 6;
-      let x = at[0] + Math.cos(a) * rad, z = at[1] + Math.sin(a) * rad;
-      const probe: At = [x, z, at[2]];
-      if (spotProblem(ctx.world, probe) && at[2] !== 'deep') { x = at[0]; z = at[1]; }
-      let y = ctx.world.groundAt(x, z, hintFor(at[2]));
-      if (isFlyer(id)) y += 7;
-      const e = ctx.combat.spawn(id, x, y, z, { level: lvl, tag: TAG(run.def.id), aggro: true, leash: 45 });
+      const at = openSpot(ctx, site.at!, (i / n) * Math.PI * 2 + ctx.rand() * 0.8, taken);
+      taken.push(at);
+      const e = ctx.combat.spawn(id, at.x, at.y + (isFlyer(id) ? 7 : 0), at.z, { level: lvl, tag: TAG(run.def.id), aggro: true, leash: 45 });
       run.ids.add(e.id);
     }
     run.wave++;
@@ -299,8 +295,9 @@ export class HappeningRunner {
       run.dug++;
       this.host.setUsed(id, true);
       const lvl = this.level();
-      this.host.grant(0, 8 + 3 * lvl, this.ctx.rand() < 0.35 ? [{ item: 'pearl' }] : []);
-      this.host.toast('Treasure! Sand dollars, and sand in your boots.', 'loot');
+      const pay = 8 + 3 * lvl, pearl = this.ctx.rand() < 0.35;
+      this.host.grant(0, pay, pearl ? [{ item: 'pearl' }] : []);
+      this.host.toast(`Treasure! ${pay} sand dollars${pearl ? ', a Sea Pearl' : ''}, and sand in your boots.`, 'loot');
       run.progress = run.dug / (run.dug + run.dig.size);
       this.refreshView();
       if (run.dig.size === 0) this.end(true);
@@ -457,6 +454,33 @@ export class HappeningRunner {
     this.end(false, true);
     this.cooldown = typeof d?.cooldown === 'number' && isFinite(d.cooldown) ? Math.max(30, d.cooldown) : FIRST_DELAY;
   }
+}
+
+/** foes of one wave stand this far apart, or one blow takes them all */
+const APART = 2.4;
+/**
+ * Open ground for one of a wave, 6 to 14 m off the middle of the place, toward `a` if there is room there: on the
+ * land itself (never on a roof over it), clear of anything solid, near the middle's own height and in sight of it.
+ */
+export function openSpot(ctx: SimContext, at: At, a: number, taken: readonly { x: number; z: number }[]): { x: number; y: number; z: number } {
+  const W = ctx.world, T = W.terrain, S = (W as { solids?: SolidQuery | null }).solids, deep = at[2] === 'deep';
+  const land = (x: number, z: number) => (deep ? T.lowerAt(x, z) : T.upperAt(x, z));
+  const y0 = land(at[0], at[1]), stand = (x: number, z: number) => W.groundAt(x, z, land(x, z) + 1.2);
+  let near: { x: number; y: number; z: number } | null = null;
+  for (const r of [9, 7, 11, 5.5, 14, 4]) for (let k = 0; k < 16; k++) {
+    const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = at[0] + Math.cos(b) * r, z = at[1] + Math.sin(b) * r, g = land(x, z);
+    if (!(g > -Infinity) || (!deep && g < 0.6) || Math.abs(g - y0) > 4 || slopeOf(W, at[2], x, z) > 0.6) continue;
+    const y = stand(x, z);
+    if (Math.abs(y - g) > 1 || S?.overlapSphere?.(x, y + 1, z, 0.55)) continue;
+    if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < APART)) continue;
+    near ??= { x, y, z };
+    const dx = x - at[0], dy = y - y0, dz = z - at[1], d = Math.hypot(dx, dy, dz);
+    if (W.raycast(at[0], y0 + 1.6, at[1], dx / d, dy / d, dz / d, d - 0.5)) continue;
+    return { x, y, z };
+  }
+  if (near) return near;
+  const i = taken.length, x = at[0] + Math.cos(i * 2.4) * (i ? 2.6 : 0), z = at[1] + Math.sin(i * 2.4) * (i ? 2.6 : 0);
+  return { x, y: stand(x, z), z };
 }
 
 function clampCube(v: number): number { return Math.max(-235, Math.min(235, v)); }

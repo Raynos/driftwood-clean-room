@@ -45,6 +45,21 @@ const ACTS = {
   whale: ['mq08_beacons', 11, 9, 0.05, [-80, 95, -168], start('whale_song'), `(b)=>{const h=b.g.quests.happening,M=window.__m??={t:0};if(!h){M.t||=b.g.time;b.IN.release();return b.g.time-M.t>7;}
     const c=b.g.quests.interactables.find((x)=>x.id==='whale_cache');if(c&&c.visible&&!c.used)return void b.goUse(['whale_cache']);b.goTo({x:h.x,y:b.P.pos.y,z:h.z},{r:5});}`],
 };
+// the rest of the happenings' places, each at the level that meets it: --a ghosts@lastlight
+const SITES = {
+  ghosts: ['ghost_tide', 22, 0.05, { lighthouse_south: ['mq05_lamp', 6, -146, -106], shoals_islet: ['mq05_lamp', 6, -78, -44], stiltwick_beach: ['mq06_skimmer', 7, -222, -8], mossback_beach: ['mq07_below', 9, -14, 184], port_beach: ['mq07_below', 9, 16, -198], ember_beach: ['mq11_ember', 14, 156, 22], lastlight: ['mq12_palace', 17, 219, 215] }],
+  raid: ['pirate_raid', 9, 0.05, { stiltwick: ['mq05_lamp', 6, -214, -10], port: ['mq07_below', 9, 12, -206], lanternroot: ['mq08_beacons', 13, -90, 85, -168] }],
+  frenzy: ['feeding_frenzy', 9, 0.05, { dune_moths: ['mq08_beacons', 11, -25, 165, -168], ember_hawks: ['mq11_ember', 14, 158, 24], quarry_wisps: ['mq12_palace', 17, 190, -200, -190] }],
+};
+for (const [act, [id, hour, tide, at]] of Object.entries(SITES)) for (const [site, [mq, lvl, x, z, y]] of Object.entries(at)) ACTS[`${act}@${site}`] = [mq, lvl, hour, tide, y ? [x, z, y] : [x, z], start(id, site), fight];
+ACTS['ghosts@high'] = ['mq05_lamp', 6, 22, 0.05, [-100, 104], start('ghost_tide', 'driftwood_west'), fight];
+ACTS['dig@shoals'] = ['mq05_lamp', 6, 9, 0.5, [-73, -45], start('low_tide_dig', 'shoals'), ACTS.dig[6].replace(/dig_sands/g, 'dig_shoals')];
+ACTS['race@west'] = ['mq06_skimmer', 7, 9, 0.05, 'sail:-104,56', start('flying_fish_race', 'west'), sail];
+ACTS['race@north'] = ['mq07_below', 9, 9, 0.05, 'sail:-62,-138', start('flying_fish_race', 'north'), sail];
+// every other line, lift and the vents: --a zip@ember
+for (const [z, [x, y, lvl]] of Object.entries({ lookout: [-97, 84, 6], lighthouse: [-124, -132, 6], ember: [205, 6, 14], stormwatch: [-207, -209, 14], mossback: [6, 204, 9] }))
+  ACTS[`zip@${z}`] = [lvl > 9 ? 'mq11_ember' : 'mq06_skimmer', lvl, 9, 0.05, [x, y], '', use(`zip_${z}`)];
+for (const [l, [x, z]] of Object.entries({ driftwood: [-60, 98], ember: [148, 21], lighthouse: [-133, -114] })) ACTS[`lift@${l}`] = ['mq11_ember', 14, 9, 0.05, [x, z], `for(const f of ['lift_driftwood','lift_ember','lift_lighthouse'])g.quests.setFlag(f);`, use(`lift_${l}_top`, `lift_${l}_bottom`)];
 
 const form = opt('form', 'desktop'), want = opt('a', Object.keys(ACTS).join(',')).split(','), port = +opt('port', 5467), max = +opt('max', 260);
 const out = join(REPO, 'tmp/acts', form); mkdirSync(out, { recursive: true });

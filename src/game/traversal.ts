@@ -128,11 +128,12 @@ export function bodyClear(T: Terrain, x: number, y: number, z: number, r = 0.45)
 
 const v3 = (p: P3) => new Vector3(p[0], p[1], p[2]);
 
+/** (a riser holds you to its middle all the way: run into, it used to throw you out of its far side at 15 m) */
 export function buildRisers(T: Terrain): Riser[] {
   return RISER_SPOTS.map((s) => {
     const floorY = T.lowerAt(s.x, s.z);
     const topY = s.water ? K.waterRiserTop : K.riserTop;
-    return { ...s, floorY, topY, updraft: { x: s.x, z: s.z, r: s.r, y0: floorY - 2, y1: topY, speed: s.speed } };
+    return { ...s, floorY, topY, updraft: { x: s.x, z: s.z, r: s.r, y0: floorY - 2, y1: topY, speed: s.speed, hold: topY - 4 } };
   });
 }
 
@@ -242,7 +243,6 @@ export class Traversal {
   private bellParkY = 0;
   private readonly combat: { readonly inCombat: boolean };
   private deepT = 0;
-  private backUp: { t: number; text: string } | null = null;
   /** the riser that breaks through beside a hero no way leads out from (game.ts gives the walk map) */
   wayOut: WayOut | null = null;
   private outDraft: Updraft | null = null;
@@ -740,7 +740,6 @@ export class Traversal {
     const P = this.player, p = P.pos, Q = this.quests;
     const deep = p.y < CEIL - 2 && this.systems.layer === 'deep';
     this.deepT = deep && !this.lift.active ? this.deepT + dt : 0;
-    if (!deep) this.backUp = null;
     // which column are we in
     let riser: string | null = null, vent: string | null = null;
     if (P.inUpdraft) {
@@ -801,10 +800,8 @@ export class Traversal {
         if (d < best) { best = d; bx = b.x; bz = b.z; what = 'root lift'; }
       }
       const known = this.riserUses > 0 || this.risers.some((r) => this.quests.flag(r.id) && Math.hypot(r.x - p.x, r.z - p.z) < 120);
-      if (!(best > 30 && (!known || this.deepT > 90))) return null;
-      // said once, and not again for four minutes: the same words with every ten metres walked was a new toast each time
-      if (!this.backUp || this.deepT > this.backUp.t + 240) this.backUp = { t: this.deepT, text: `To get back up, find a ${what}: about ${Math.round(best / 10) * 10} m ${compass(bx - p.x, bz - p.z)}.` };
-      return this.backUp.text;
+      if (best > 30 && (!known || this.deepT > 90)) return `To get back up, find a ${what}: about ${Math.round(best / 10) * 10} m ${compass(bx - p.x, bz - p.z)}.`;
+      return null;
     }
     // at the foot of Emberpeak with no idea how to climb it
     const v0 = this.vents[0];
