@@ -205,6 +205,20 @@ describe('the tracker', () => {
     }
   });
 
+  it('points down on a dive to the Deep, and up in a vent, not at the far end', () => {
+    const root = PLACES.find((p) => p.id === 'lanternroot')!, to = deep(root.x, root.z), o = { boat: true, skimmer: true };
+    const over = W.route(CAMP, to, o)!.find((l) => l.kind === 'dive')!.path[0], tr = new WayTracker(W);
+    settle(tr, over.clone().add(new Vector3(1, -1, 0)), to, o, 0.1);
+    for (let i = 0; i < 5; i++) tr.update(over.clone().add(new Vector3(1, -4, 0)), to, o, 0.7);
+    expect(tr.label).toBe('Dive to Lanternroot');
+    expect(Math.hypot(tr.aim.x - over.x, tr.aim.z - over.z), 'under the hero').toBeLessThan(12);
+    const v = W.ways.find((w) => w.id === 'vent_1')!, up = new WayTracker(W);
+    settle(up, v.from.pos, v.to.pos, { boat: true }, 0.1);
+    expect(up.legs![0].way.id).toBe('vent_1');
+    up.update(new Vector3(v.path[1].x, v.from.pos.y + 20, v.path[1].z), v.to.pos, { boat: true }, 0.1);
+    expect(up.aim.distanceTo(v.path[1])).toBeLessThan(0.1);
+  });
+
   it('points at the start of a zipline or a lift until the hero rides it', () => {
     for (const w of W.ways.filter((x) => x.kind === 'zip' || x.kind === 'lift' || x.kind === 'riser')) {
       const tr = new WayTracker(W);

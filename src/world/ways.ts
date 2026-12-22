@@ -531,6 +531,8 @@ export class Ways {
   onLeg(leg: Leg, p: Vector3): boolean {
     const pts = leg.path;
     let best = Infinity;
+    // in the column of a vent or a riser, at any height: rising, not fallen
+    if ((leg.kind === 'vent' || leg.kind === 'riser') && p.y > leg.from.pos.y - 3) for (const q of pts) if (Math.hypot(q.x - p.x, q.z - p.z) < 4 && q.y > leg.from.pos.y + 8) return true;
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
       const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
@@ -722,7 +724,8 @@ export class WayTracker {
     const moved = this.target.x !== this.target.x || this.target.distanceTo(target) > 2;
     let leg = this.legs?.[0];
     // done with the leg: at its far end
-    if (leg && hero.distanceTo(leg.to.pos) < 3) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
+    // (or already under water over a dive: not sent back up to where it starts)
+    if (leg && (hero.distanceTo(leg.to.pos) < 3 || (this.legs![1]?.kind === 'dive' && hero.y < 0 && flat(leg.to.pos, hero) < 6))) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
     // aboard, or off the boat again: another way on
     const has = `${o.boat}${!!o.sailing}`;
     let off = has !== this.had;
@@ -749,6 +752,9 @@ export class WayTracker {
     else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
     else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));
     else if ((leg.kind === 'trail' || leg.kind === 'stair') && this.ways.onLeg(leg, hero)) this.aim.copy(along(leg.path, hero, CLIMB_AHEAD));
+    // in a vent: up it, till it is high enough to glide on; on a dive: down right here, not toward a place under an island
+    else if (leg.kind === 'vent' && flat(leg.path[1], hero) < 9 && hero.y < leg.path[1].y - 9 && hero.y > leg.from.pos.y - 3) this.aim.copy(leg.path[1]);
+    else if (leg.kind === 'dive' && leg.path.length > 2) this.aim.copy(hero.y > leg.path[1].y + 10 ? leg.path[1] : this.ahead(leg.path, hero));
     // a zipline, a lift, a vent: where it is boarded until the hero is on it, or the arrow leads off the platform
     // (a spot may be shared: the top of the keeper's path stands for the zipline 3 m off; a vent blows a stride from its ledge)
     else if (RIDES.has(leg.kind) && flat(leg.from.pos, hero) < 6 && Math.abs(leg.from.pos.y - hero.y) < 3) { const b = leg.path[leg.kind === 'vent' ? 1 : 0]; this.aim.set(b.x, leg.from.pos.y, b.z); }

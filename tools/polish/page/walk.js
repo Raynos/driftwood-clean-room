@@ -121,6 +121,8 @@
         let ax = aim.x, az = aim.z;
         if (sailing) {
           if (pr && pr.id === 'gull') use();
+          else if (leg && leg.kind === 'bell') { if (PK.d2(leg.path[0], P.pos) < 8 && t - useAt > 3) { useAt = t; tap('dive'); } }
+          else if (leg && leg.kind === 'dive') { if (PK.d2(leg.path[0], P.pos) < 10) use(); } // over the side, there
           else if ((leg && leg.kind !== 'sail') || (!gull() && PK.shoreNear(aim))) use(); // step off
           const y = PK.clearHeading(Math.atan2(aim.x - P.pos.x, aim.z - P.pos.z));
           jam = PK.d2(P.pos, last) < 0.05 ? jam + 0.05 : 0;
@@ -140,7 +142,9 @@
           const dx = ax - P.pos.x, dz = az - P.pos.z;
           ax = P.pos.x + dx * 0.4 - dz * side; az = P.pos.z + dz * 0.4 + dx * side;
         }
-        if (PK.d2({ x: ax, z: az }, P.pos) > 0.5) PK.push(ax, az, 1); else A.stick({ x: 0, y: 0 });
+        // into a vent 3 m wide slowly, as a player does
+        const gap = PK.d2({ x: ax, z: az }, P.pos), vent = leg && leg.kind === 'vent' && P.pos.y < leg.path[1].y - 9;
+        if (gap > 0.5) PK.push(ax, az, vent ? Math.min(1, 0.25 + gap / 8) : 1); else A.stick({ x: 0, y: 0 });
         const moved = PK.d2(P.pos, last) + Math.abs(P.pos.y - last.y);
         last.copy(P.pos);
         if (moved < 0.02 && !sailing && ['ground', 'air', 'swim'].includes(P.mode) && !(sail && wet)) {

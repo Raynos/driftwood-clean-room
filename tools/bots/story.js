@@ -203,7 +203,7 @@
   /** the route to a point, with the climb onto a build (a deck, the lookout) the graph's walk check misses */
   function planRoute(t) {
     const W = R.ways;
-    let legs = W.route(P.pos, t, routeOpts());
+    let legs = W.route(P.pos, P.pos.clone().set(t.x, t.y, t.z), routeOpts());
     const layer = t.y < -80 ? 'deep' : 'surface';
     const land = W.landAt(t.x, t.z, layer);
     if (t.y - land > 2.2) {
