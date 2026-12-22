@@ -7,6 +7,7 @@
 // body and a cut taken in mid-swing starts from where the arm is.
 
 import type { AttackName, MoveAnim } from '../models/humanoid';
+import type { SwimMotion } from '../../game/swim';
 import { Pose, blendPose, sample, type Clip, type ClipBank } from './clips';
 
 export interface AnimIn {
@@ -16,6 +17,8 @@ export interface AnimIn {
   attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean;
   /** what the right hand holds, and what kind of thing it is */
   hold: 'driftSword' | 'anchor' | 'trident' | 'pistol' | 'long' | null;
+  /** the swimmer's own numbers (game/swim.ts): arm cycle, bank, pitch, dash, haul. Left out, they are guessed from the rest. */
+  swim?: SwimMotion;
 }
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
@@ -51,6 +54,7 @@ export class Animator {
   private atkKey = ''; private atkClip: string | null = null; private atkT = 0; private sinceAtk = 99; private lastAtk = ''; private atkFirst = true;
   private idleT = 0; private fidget: string | null = null; private fidgetN = 0;
   private hurtN = 0; private lean = 0; private pitchS = 0; private accel = 0; private dip = 0; private dipV = 0; private airVy = 0; private bank = 0; private roll = 0;
+  private inT = 9; private upT = 9; private wasHaul = false;
   private carryW = 0; private gripW = 0; private one: string | null = null; private oneT = 0; private time = 0;
   private readonly rArm: Float32Array; private readonly upper: Float32Array; private readonly gripMask: Float32Array;
   readonly I: Record<string, number>;
@@ -94,8 +98,8 @@ export class Animator {
       this.one = null;
       if (moving && was === 'idle' && this.prevSpeed < 7 && s.speed > 2.2) this.shot('start', 0.06);
       else if (m === 'idle' && (was === 'run' || was === 'sprint') && this.prevSpeed > 4) this.shot('stop', 0.09);
-      else if (WATER.has(m) && AIR.has(was) && m !== 'swimIdle') this.shot('dive_in', 0.08);
-      else if ((m === 'swim' || m === 'swimIdle') && (was === 'dive' || was === 'diveIdle')) this.shot('surface', 0.12);
+      else if (!s.swim && WATER.has(m) && AIR.has(was) && m !== 'swimIdle') this.shot('dive_in', 0.08);
+      else if (!s.swim && (m === 'swim' || m === 'swimIdle') && (was === 'dive' || was === 'diveIdle')) this.shot('surface', 0.12);
       if (moving && was !== 'run' && was !== 'sprint' && was !== 'wade') this.phase = AIR.has(was) ? 0.0 : 0.27;
       if (m === 'hurt') this.hurtN++;
       if (AIR.has(was) && GROUND.has(m)) {
@@ -104,6 +108,15 @@ export class Animator {
       }
       this.prevMove = m;
     }
+    // ---- into the water and up out of it, told by the swimmer's own clocks
+    const M = WATER.has(m) ? s.swim : undefined;
+    if (M) {
+      if (M.sinceIn < this.inT && (M.inBy === 'drop' || M.inBy === 'plunge')) this.shot('dive_in', 0.08);
+      else if (M.sinceUp < this.upT && M.sinceDive > 0.5 && M.sinceIn > 0.7) this.shot('surface', 0.12);
+      this.inT = M.sinceIn; this.upT = M.sinceUp;
+      const h = M.haul >= 0; if (h !== this.wasHaul) { this.one = null; this.cut(h ? 0.08 : 0.16); this.wasHaul = h; }
+      if (M.dash >= 0 && this.one) this.one = null;
+    } else this.wasHaul = false;
     if (AIR.has(m)) this.airVy = Math.min(this.airVy, s.vy); else if (!changed) this.airVy = 0;
     // an about-face at a run: he plants and throws himself round
     if (Math.abs(this.spun) > 1.75 && this.prevSpeed > 4.5 && (moving || m === 'idle') && this.one !== 'turn' && this.one !== 'turn_r' && !s.attack) { this.shot(this.spun > 0 ? 'turn' : 'turn_r', 0.07); this.spun = 0; }
@@ -117,7 +130,15 @@ export class Animator {
       if (this.oneT >= cutAt || brk) { const n = this.one; this.one = null; this.cut(n === 'stop' || n === 'land' ? 0.16 : 0.10); if (n === 'start') this.phase = 0.27; if (n === 'turn') this.phase = 0.79; if (n === 'turn_r') this.phase = 0.29; }
     }
     const stance = this.sinceAtk < 4.5 && !!s.hold;
-    if (this.one) { cl = this.one; ct = this.oneT; }
+    // (the game lifts him over the edge; the clip's last third, standing up, plays on as he comes to rest)
+    if (M && M.haul >= 0) { cl = 'climb_out'; ct = M.haul * 0.66; }
+    else if (this.one) { cl = this.one; ct = this.oneT; }
+    else if (M && M.dash >= 0 && m === 'dive') { cl = 'swim_dash'; ct = M.dash * this.c(cl).dur; }
+    else if (M && (m === 'swim' || m === 'swimIdle' || m === 'dive')) {
+      cl = m === 'swimIdle' ? 'tread' : m === 'swim' ? (M.effort > 0.68 ? 'crawl_fast' : 'crawl') : M.effort > 0.72 ? 'kick' : 'breast';
+      // the arms go round on the game's own stroke, so its splash and ripple fall with the hand
+      this.phase = M.stroke; ct = m === 'swimIdle' ? this.time : M.stroke * this.c(cl).dur;
+    }
     else switch (m) {
       case 'idle': {
         this.idleT += dt;
@@ -264,9 +285,11 @@ export class Animator {
     if (Math.abs(this.pitchS) > 0.001) turnRoot(o.q, 0, this.pitchS);
     // under water the body lies along its way and banks into a turn; a dash is a corkscrew
     const dive = m === 'dive' && !s.attack ? 1 : 0;
-    this.bank += ((dive || m === 'swim' ? clamp(s.turn * 1.4, -0.7, 0.7) : m === 'glide' ? clamp(s.turn, -1, 1) * 0.5 : 0) - this.bank) * Math.min(1, dt * 5);
+    const hauling = !!s.swim && s.swim.haul >= 0;
+    this.bank += ((hauling ? 0 : (dive || m === 'swim') && s.swim ? s.swim.bank : dive || m === 'swim' ? clamp(s.turn * 1.4, -0.7, 0.7) : m === 'glide' ? clamp(s.turn, -1, 1) * 0.5 : 0) - this.bank) * Math.min(1, dt * 5);
     if (Math.abs(this.bank) > 0.001) turnRoot(o.q, 2, -this.bank);
-    if (dive) turnRoot(o.q, 0, -s.pitch);
+    if (dive && !hauling) turnRoot(o.q, 0, -(s.swim ? s.swim.pitch : s.pitch));
+    if (s.swim) { const d = s.swim.dash; if (dive && d >= 0) turnOwn(o.q, 1, d * d * (3 - 2 * d) * Math.PI * 2); return; }
     const dash = dive && Math.hypot(s.speed, s.vy) > 8.6;
     if (dash || this.roll > 0) { this.roll += dt / 0.42; if (this.roll >= 1) this.roll = dash ? this.roll - 1 : 0; const r = this.roll; turnOwn(o.q, 1, r * r * (3 - 2 * r) * Math.PI * 2); }
   }

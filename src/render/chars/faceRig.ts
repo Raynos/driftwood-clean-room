@@ -34,7 +34,7 @@ export type ExprName = keyof typeof EXPR;
 export const VISEMES = {
   rest: { mo: 0, mw: 0.62, mr: 0, mt: 0 }, MBP: { mo: 0, mw: 0.55, mr: 0, mt: 0 }, FV: { mo: 0.16, mw: 0.6, mr: 0, mt: 1 },
   AA: { mo: 0.95, mw: 0.78, mr: 0.15, mt: 1 }, EH: { mo: 0.55, mw: 0.85, mr: 0, mt: 1 }, IY: { mo: 0.30, mw: 1.0, mr: 0, mt: 1 },
-  OH: { mo: 0.72, mw: 0.50, mr: 0.9, mt: 0.2 }, UW: { mo: 0.40, mw: 0.32, mr: 1, mt: 0 }, L: { mo: 0.42, mw: 0.7, mr: 0, mt: 1 }, S: { mo: 0.22, mw: 0.8, mr: 0, mt: 1 },
+  OH: { mo: 0.72, mw: 0.50, mr: 0.9, mt: 0 }, UW: { mo: 0.40, mw: 0.32, mr: 1, mt: 0 }, L: { mo: 0.42, mw: 0.7, mr: 0, mt: 1 }, S: { mo: 0.22, mw: 0.8, mr: 0, mt: 1 },
 } as const;
 export type Viseme = keyof typeof VISEMES;
 

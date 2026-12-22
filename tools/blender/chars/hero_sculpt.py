@@ -236,7 +236,8 @@ class Hero:
         P = np.array(V2); W = self.cloth_w(P); c = Cage(P, F2, UV2, W)
         # (the V's two edges meet below the collar: weld them so the cloth is whole)
         c = c.smooth(self.r(1, 2)); c.W = self.cloth_w(c.V)
-        b.cage('shirt', c, 'shirt', CLOTH, group=5)
+        # (no line where cloth folds in the armpit: the hull would show through the fold)
+        aw = c.W[:, [sk.index['armL'], sk.index['armR']]].sum(1); b.cage('shirt', c, 'shirt', CLOTH, group=5, ink=np.clip(1 - 5 * aw * (1 - aw), 0, 1))
         del C1
         # rolled cuffs: a thick band round each sleeve's end
         for s, S in ((1, 'L'), (-1, 'R')):
@@ -294,7 +295,7 @@ class Hero:
         k = rbox(V(0.094, 1.298, 0.058), (0.0165, 0.019, 0.0150), rz(-24) @ ry(40), 2.4, self.r(8, 10), 0.7, 'low'); b.grid('knot', k, solid(sk, k.P, 'chest'), 'scarf', CLOTH, group=11, u=(0.0, 0.2), v=(0.45, 0.6))
         A = [V(0.098, 1.304, 0.044), V(0.150, 1.346, 0.006), V(0.214, 1.352, -0.036), V(0.280, 1.318, -0.066), V(0.352, 1.236, -0.082)]
         B = [V(0.102, 1.296, 0.058), V(0.146, 1.318, 0.054), V(0.192, 1.300, 0.042), V(0.232, 1.248, 0.026)]
-        for nm, path, w, bones, v0 in (('tailA', A, [0.010, 0.028, 0.037, 0.030, 0.002], ['scarfA1', 'scarfA2', 'scarfA3'], 0.62), ('tailB', B, [0.010, 0.022, 0.025, 0.002], ['scarfB1', 'scarfB2', 'scarfB3'], 0.82)):
+        for nm, path, w, bones, v0 in (('tailA', A, [0.010, 0.026, 0.032, 0.026, 0.002], ['scarfA1', 'scarfA2', 'scarfA3'], 0.62), ('tailB', B, [0.010, 0.022, 0.025, 0.002], ['scarfB1', 'scarfB2', 'scarfB3'], 0.82)):
             R = self.r(7, 12); p = tube(path, w, [0.007, 0.0045, 0.004, 0.0015][:len(w)] + [0.0012] * max(0, len(w) - 4), C=self.r(4, 6), up=(0.25, 1, 0.35), R=R, n=1.7, twist=0.5)
             W = chain(sk, p.P, bones, 0.03); W0 = ss(0.0, 0.16, np.repeat(np.linspace(0, 1, R), p.P.shape[1])); W = W * W0[:, None]; W[:, sk.index['chest']] += 1 - W0
             b.grid(nm, p, W, 'scarf', CLOTH, group=12 if nm == 'tailA' else 13, v=(v0, v0 + 0.17))

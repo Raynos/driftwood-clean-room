@@ -8,7 +8,7 @@ import { sample, Pose, footDown } from './clips';
 import { loadChar, type CharKit } from './load';
 import { CharBody } from './body';
 import { weaponModel } from '../models/weapons';
-import { EXPR, type ExprName } from './faceRig';
+import { EXPR, VISEMES, type ExprName, type Viseme } from './faceRig';
 
 export async function runLab(canvas: HTMLCanvasElement): Promise<void> {
   document.getElementById('boot')?.remove();
@@ -33,7 +33,7 @@ export async function runLab(canvas: HTMLCanvasElement): Promise<void> {
   let held: THREE.Object3D | null = null;
   const hold = (id: string | null, tierN = 0): void => { held?.removeFromParent(); held = null; if (id) { held = weaponModel(id, tierN).mesh; body.sock.handR.add(held); } };
 
-  interface Shot { clip: string; t: number; yaw: number; dist?: number; at?: number; fov?: number; travel?: boolean; expr?: ExprName; label?: string; pitch?: number; lift?: number }
+  interface Shot { clip: string; t: number; yaw: number; dist?: number; at?: number; fov?: number; travel?: boolean; expr?: ExprName; say?: Viseme; gaze?: [number, number]; label?: string; pitch?: number; lift?: number }
   /** draw cells, `cols` across, each `w` x `h` */
   const sheet = (shots: Shot[], cols: number, w: number, h: number): void => {
     const rows = Math.ceil(shots.length / cols), W = cols * w, H = rows * h;
@@ -41,7 +41,7 @@ export async function runLab(canvas: HTMLCanvasElement): Promise<void> {
     shots.forEach((s, i) => {
       const x = (i % cols) * w, y = H - (Math.floor(i / cols) + 1) * h, c = kit.bank.clips.get(s.clip);
       if (c) { sample(c, s.t, pose); body.setPose(pose); water.visible = !!c.water; floor.visible = grid.visible = !c.water; }
-      body.face.set(s.expr ?? 'neutral');
+      body.face.set(s.expr ?? 'neutral'); if (s.say) Object.assign(body.face.now, VISEMES[s.say], { clench: 0 }); body.face.gx = s.gaze?.[0] ?? 0; body.face.gy = s.gaze?.[1] ?? 0;
       body.root.position.set(0, 0, s.travel && c ? c.speed * s.t : 0); body.root.updateMatrixWorld(true); body.settle();
       const a = (s.yaw * Math.PI) / 180, d = s.dist ?? 6.6, at = s.at ?? 0.92, pt = ((s.pitch ?? 6) * Math.PI) / 180;
       cam.fov = s.fov ?? 20; cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -58,5 +58,5 @@ export async function runLab(canvas: HTMLCanvasElement): Promise<void> {
     for (const yaw of yaws) for (let i = 0; i < n; i++) shots.push({ clip, t: a + ((b - a) * i) / (c.loop && o.to === undefined ? n : n - 1), yaw, dist: o.dist, at: o.at, pitch: o.pitch });
     sheet(shots, n, w, h); return [n * w, yaws.length * h];
   };
-  Object.assign(window, { __lab: { ready: true, kit, body, sheet, strip, hold, renderer, scene, cam, U, exprs: Object.keys(EXPR), clips: [...kit.bank.clips.keys()], facts: (n: string) => { const { q: _q, p: _p, ...f } = kit.bank.clips.get(n)!; return f; } } });
+  Object.assign(window, { __lab: { ready: true, kit, body, sheet, strip, hold, renderer, scene, cam, U, exprs: Object.keys(EXPR), visemes: Object.keys(VISEMES), clips: [...kit.bank.clips.keys()], facts: (n: string) => { const { q: _q, p: _p, ...f } = kit.bank.clips.get(n)!; return f; } } });
 }

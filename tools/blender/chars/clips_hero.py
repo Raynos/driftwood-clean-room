@@ -153,12 +153,12 @@ clip('dead', [(0, pose(READY, rh=L(aim=(0.1, 0.4, 0.9)))), (0.10, pose(hips=(0, 
 
 # ---- water -----------------------------------------------------------------------------------------
 # The root is 1.35 m under the surface when he floats: these lift him so his back, not only his hair, is out.
-FL = 0.40
+FL = 0.24
 def swimleg(x, z, y, pitch, knee=None): return foot(x, y, z, pitch, knee=knee)
 # upright, sculling, chin and shoulders clear
-TR = pose(body=(6, 0, 0), off=(0, 0.15, 0), hipsR=(4, 0, 0), spine=(4, 0, 0), head=(-6, 0, 0))
+TR = pose(body=(6, 0, 0), off=(0, 0.07, 0), hipsR=(4, 0, 0), spine=(4, 0, 0), head=(-6, 0, 0))
 def tr(a, b, y, r):
-    return merge(TR, L(off=(0, 0.15 + y, 0), spine=(4, r, 0), hipsR=(4, -r * 0.6, 0), lh=L(p=(0.60 + 0.24 * a, -0.34, 0.46 - 0.10 * a), pole=(0.6, -1, -0.5), wrist=(-20 * a, 0, 60), grip=0.08), rh=L(p=(-0.60 - 0.24 * a, -0.34, 0.46 - 0.10 * a), pole=(-0.6, -1, -0.5), wrist=(-20 * a, 0, 60), grip=0.08),
+    return merge(TR, L(off=(0, 0.07 + y, 0), spine=(4, r, 0), hipsR=(4, -r * 0.6, 0), lh=L(p=(0.60 + 0.24 * a, -0.34, 0.46 - 0.10 * a), pole=(0.6, -1, -0.5), wrist=(-20 * a, 0, 60), grip=0.08), rh=L(p=(-0.60 - 0.24 * a, -0.34, 0.46 - 0.10 * a), pole=(-0.6, -1, -0.5), wrist=(-20 * a, 0, 60), grip=0.08),
                        lf=foot(0.05 + 0.03 * b, 0.20 + 0.05 * b, 0.16 * b, 40), rf=foot(-0.05 - 0.03 * b, 0.20 - 0.05 * b, -0.16 * b, 40)))
 clip('tread', [(0, tr(1, 1, 0, 4)), (0.35, tr(0, 0, 0.02, 2)), (0.7, tr(-1, -1, 0, -4)), (1.05, tr(0, 0, 0.02, -2))], 1.4, True, lag=dict(fore=0.06, hand=0.12, head=0.08))
 
@@ -229,8 +229,8 @@ clip('sit', [(0, SIT), (1.6, breathe(SIT, 1))], 3.2, True, lag=dict(head=0.1, ha
 # at the tiller: right hand back on it, left on the sheet, watching the luff
 SAIL = merge(SIT, L(spine=(4, -20, 0), hipsR=(-4, -6, 0), head=(-6, 10, 0), rh=L(p=(-0.52, -0.62, -0.30), pole=(-0.8, 0.4, -0.6), wrist=(0, 0, 30), grip=0.9), lh=L(p=(0.10, -0.20, 0.70), pole=(1, -0.8, 0), grip=0.95)))
 clip('sail', [(0, SAIL), (1.2, merge(SAIL, L(spine=(6, -16, 2), head=(-8, 16, 2), lh=L(p=(0.10, -0.26, 0.62))))), (2.4, merge(SAIL, L(spine=(2, -22, -2), head=(-4, 2, -2))))], 3.6, True, lag=dict(head=0.12, arm=0.1))
-RIDE = pose(body=(56, 0, 0), off=(0, -0.34, 0), hipsR=(6, 0, 0), spine=(-16, 0, 0), head=(-30, 0, 0), lh=L(p=(0.24, 0.74, 0.40), pole=(1, -0.8, 0.1), grip=0.95), rh=L(p=(-0.24, 0.74, 0.40), pole=(-1, -0.8, 0.1), grip=0.95), lf=foot(0.14, 0.14, -0.10, 56, knee=(0.7, 0, 1)), rf=foot(-0.14, 0.14, -0.10, 56, knee=(-0.7, 0, 1)))
-clip('ride', [(0, RIDE), (0.8, merge(RIDE, L(off=(0, -0.32, 0), spine=(-12, 0, 0), head=(-34, 0, 0))))], 1.6, True, lag=dict(head=0.1))
+RIDE = pose(body=(62, 0, 0), off=(0, -0.72, 0), hipsR=(6, 0, 0), spine=(-16, 0, 0), head=(-30, 0, 0), lh=L(p=(0.24, 0.74, 0.40), pole=(1, -0.8, 0.1), grip=0.95), rh=L(p=(-0.24, 0.74, 0.40), pole=(-1, -0.8, 0.1), grip=0.95), lf=foot(0.14, 0.14, -0.10, 56, knee=(0.7, 0, 1)), rf=foot(-0.14, 0.14, -0.10, 56, knee=(-0.7, 0, 1)))
+clip('ride', [(0, RIDE), (0.8, merge(RIDE, L(off=(0, -0.70, 0), spine=(-12, 0, 0), head=(-34, 0, 0))))], 1.6, True, lag=dict(head=0.1))
 ZIP = pose(hips=(0, 0, 0), hipsR=(-10, 0, 0), spine=(-6, 0, 0), head=(-8, 0, 0), lh=L(p=(0.02, 0.985, 0.05), pole=(1, -0.2, -0.2), grip=1), rh=L(p=(-0.02, 0.985, 0.05), pole=(-1, -0.2, -0.2), grip=1), lf=foot(0.0, 0.30, 0.34, 20), rf=foot(0.0, 0.16, 0.14, 34))
 clip('zip', [(0, ZIP), (0.6, merge(ZIP, L(hipsR=(-14, 4, 0), lf=foot(0, 0.36, 0.40, 18), rf=foot(0, 0.20, 0.20, 30))))], 1.2, True)
 GR = pose(body=(46, 0, 0), hipsR=(4, -14, 0), spine=(-12, 20, 0), head=(-34, 0, 0), rh=L(p=(-0.02, 0.98, 0.18), pole=(-1, -0.2, -0.2), grip=1), lh=L(p=(0.34, -0.70, -0.30), pole=(0.8, 0.2, -1), grip=0.7), lf=foot(0, 0.30, 0.10, 44), rf=foot(0, 0.06, -0.26, 60))

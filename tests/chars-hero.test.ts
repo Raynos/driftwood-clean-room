@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { clipBank, Pose, sample, type ClipBank } from '../src/render/chars/clips';
 import { Animator, type AnimIn } from '../src/render/chars/animator';
 import type { MoveAnim } from '../src/render/models/humanoid';
+import type { SwimMotion } from '../src/game/swim';
 
 const fsName = 'node:fs';
 const { readFileSync } = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string): Uint8Array };
@@ -73,5 +74,31 @@ describe('hero V3 animator', () => {
     const z = (ph: number, u: number): number => at(an.update(1 / 60, { ...IN, attack: 'slash1', atkPhase: ph, atkU: u }), 'handR')[0];
     for (let i = 0; i < 6; i++) z(0, i / 6); const wound = z(0, 0.99); for (let i = 0; i < 6; i++) z(1, i / 6); const struck = z(1, 0.99);
     expect(wound).toBeLessThan(-0.2); expect(struck).toBeGreaterThan(0.1);   // from over his right shoulder to his left hip
+  });
+});
+
+describe('hero V3 in the water', () => {
+  const M: SwimMotion = { speed: 4, effort: 0.5, turnRate: 0, bank: 0, pitch: 0, stroke: 0, strokeRate: 1, under: false, skim: false, dash: -1, haul: -1, haulHeight: 0, sinceIn: 9, sinceUp: 9, sinceDive: 9, sinceOut: 9, inBy: 'wade', outBy: 'wade', current: '', carried: 0 };
+  const show = (move: MoveAnim, ...ms: Partial<SwimMotion>[]): string => { const an = new Animator(bank); an.update(1 / 60, { ...IN, move, speed: 4, swim: { ...M } }); for (const m of ms) an.update(1 / 60, { ...IN, move, speed: 4, swim: { ...M, ...m } }); return an.clip; };
+  it('takes each clip from the swimmer, not from a guess', () => {
+    expect(show('swim', {})).toBe('crawl'); expect(show('dive', { under: true })).toBe('breast'); expect(show('dive', { under: true, effort: 0.95 })).toBe('kick');
+    expect(show('dive', { under: true, dash: 0.4 })).toBe('swim_dash'); expect(show('swimIdle', { haul: 0.5 })).toBe('climb_out');
+    expect(show('dive', { sinceIn: 0, inBy: 'plunge' })).toBe('dive_in'); expect(show('swim', { sinceIn: 0, inBy: 'wade' })).toBe('crawl');
+  });
+  it('puts the arms where the stroke is', () => {
+    const an = new Animator(bank), arm = (stroke: number): [number, number, number] => { let p!: Pose; for (let i = 0; i < 30; i++) p = an.update(1 / 60, { ...IN, move: 'swim', speed: 4, swim: { ...M, stroke } }); return at(p, 'handL'); };
+    const far = (a: number[], b: number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const a = arm(0.1), b = arm(0.6); expect(far(a, b)).toBeGreaterThan(0.4); expect(far(arm(0.1), a)).toBeLessThan(0.02);
+  });
+});
+
+describe('hero V3 body', () => {
+  const doc = (f: string): { nodes: { name: string }[]; skins: { joints: number[] }[]; accessors: { count: number }[]; meshes: { primitives: { indices: number; attributes: Record<string, number> }[] }[] } => { const b = readFileSync(f), v = new DataView(b.buffer, b.byteOffset); return JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + v.getUint32(12, true)))); };
+  it('keeps to its triangles, and to the bones the clips drive', () => {
+    for (const [f, most] of [['public/chars/hero.phone.glb', 12000], ['public/chars/hero.glb', 22000]] as const) {
+      const d = doc(f), p = d.meshes[0].primitives[0]; expect(d.accessors[p.indices].count / 3, f).toBeLessThan(most); expect(d.meshes.length).toBe(1);
+      expect(d.skins[0].joints.slice(0, bank.bones.length).map((j) => d.nodes[j].name)).toEqual(bank.bones.map((b) => b.name));
+      expect(Object.keys(p.attributes)).toEqual(expect.arrayContaining(['_MARK', '_HULL']));
+    }
   });
 });

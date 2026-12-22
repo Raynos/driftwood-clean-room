@@ -61,6 +61,7 @@ export class HeroView {
   update(dt: number, now: number, s: {
     x: number; y: number; z: number; yaw: number; move: MoveAnim; speed: number; vy: number; pitch: number; turn: number; armed: boolean;
     attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean; trail: boolean; visible: boolean; ground: 'sand' | 'grass' | 'wood' | 'stone' | 'water';
+    swim?: import('../game/swim').SwimMotion;
   } & Pick<MotionIn, 'slope' | 'ride' | 'gaze'>): number {
     const b = this.body;
     this.root.position.set(s.x, s.y, s.z);

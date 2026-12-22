@@ -172,7 +172,7 @@ class Body:
                 if q not in key: key[q] = len(order); order.append(q)
                 F[f][k] = key[q]
         vi = np.array([q[0] for q in order]); uv = np.array([[q[1], q[2]] for q in order])
-        self._push((name, chart), c.V[vi], uv, c.W[vi], mark, ink, np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]), group if group is not None else 1000 + len(self.parts))
+        self._push((name, chart), c.V[vi], uv, c.W[vi], mark, np.asarray(ink)[vi] if np.ndim(ink) else ink, np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]), group if group is not None else 1000 + len(self.parts))
 
     def pack(self, wants):
         """wants {chart: (w, h) in texels of a 1024 atlas}: each goes as low as the skyline lets it; every chart's uvs move into its place"""

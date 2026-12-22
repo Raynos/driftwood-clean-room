@@ -24,7 +24,7 @@ const CFG: [string, SpringCfg][] = [
 
 interface S { b: THREE.Bone; parent: THREE.Object3D; axis: THREE.Vector3; len: number; tip: THREE.Vector3; vel: THREE.Vector3; cfg: SpringCfg; phase: number }
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _a = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3(), _r = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3();
-const _ci = new THREE.Matrix4(), _sh = new THREE.Vector3(), _p = new THREE.Vector3();
+const _ci = new THREE.Matrix4(), _sh = new THREE.Vector3(), _ar = new THREE.Vector3(), _p = new THREE.Vector3();
 
 export class Springs {
   readonly list: S[] = [];
@@ -32,6 +32,8 @@ export class Springs {
   readonly wind = new THREE.Vector3();
   /** under water: slow and floating */
   water = 0;
+  /** 0..1 his left arm is over his shoulder: the shirt swells out under it */
+  private armUp = 0;
   private t = 0; private fresh = true; private acc = 0;
   private last = new THREE.Vector3();
 
@@ -51,10 +53,11 @@ export class Springs {
   private outside(p: THREE.Vector3, off: number): void {
     const chest = this.body.bone.chest.matrixWorld; _p.copy(p).applyMatrix4(_ci);
     if (_p.y > -0.26 && _p.y < 0.19) {
-      const a = 0.150 + off, b = (_p.z > 0 ? 0.118 : 0.108) + off, k = Math.hypot(_p.x / a, _p.z / b);
+      const a = 0.150 + off + 0.034 * this.armUp, b = (_p.z > 0 ? 0.132 : 0.108) + off + 0.03 * this.armUp, k = Math.hypot(_p.x / a, _p.z / b);
       if (k < 1) { const f = 1 / Math.max(k, 0.2); _p.x *= f; _p.z *= f; p.copy(_p).applyMatrix4(chest); }
     }
-    const d = p.distanceTo(_sh), r = 0.078 + off; if (d < r && d > 1e-4) p.sub(_sh).multiplyScalar(r / d).add(_sh);
+    // the shoulder, and the sleeve when that arm is up
+    for (const [c, R] of [[_sh, 0.078], [_ar, 0.066]] as const) { const d = p.distanceTo(c), r = R + off; if (d < r && d > 1e-4) p.sub(c).multiplyScalar(r / d).add(c); }
   }
 
   settle(): void { this.fresh = true; for (let i = 0; i < 50; i++) this.update(1 / 60); }
@@ -66,7 +69,8 @@ export class Springs {
     _o.setFromMatrixPosition(this.body.root.matrixWorld); if (_o.distanceToSquared(this.last) > 9) this.fresh = true; this.last.copy(_o);
     if (this.fresh) for (const s of this.list) { _pq.setFromRotationMatrix(s.parent.matrixWorld); s.b.quaternion.identity(); s.tip.setFromMatrixPosition(s.b.matrixWorld).addScaledVector(_a.copy(s.axis).applyQuaternion(_pq), s.len); s.vel.set(0, 0, 0); }
     this.fresh = false;
-    _ci.copy(this.body.bone.chest.matrixWorld).invert(); _sh.setFromMatrixPosition(this.body.bone.armL.matrixWorld);
+    _ci.copy(this.body.bone.chest.matrixWorld).invert(); _sh.setFromMatrixPosition(this.body.bone.armL.matrixWorld); _ar.setFromMatrixPosition(this.body.bone.foreL.matrixWorld).lerp(_sh, 0.5);
+    _p.copy(_ar).applyMatrix4(_ci).sub(_v.copy(_sh).applyMatrix4(_ci)); this.armUp = Math.max(0, Math.min(1, _p.y / 0.10 + 0.6));
     this.acc = Math.min(this.acc + dt, 0.1);
     const n = Math.max(1, Math.ceil(this.acc * 60)), h = this.acc / n; this.acc = 0; this.t += dt;
     const gust = 0.75 + 0.25 * Math.sin(this.t * 2.1) + 0.18 * Math.sin(this.t * 5.3), wet = this.water, sp = this.wind.length();
