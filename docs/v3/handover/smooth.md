@@ -285,3 +285,28 @@ Eleven steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
   looked into: run it again before trusting either.
 - An hour's play was not run in one go: three laps of the zone were, and half
   hours at random with three seeds.
+
+## The iPhone that refreshed (12-22)
+
+Jake's iPhone 13 refreshed the page over and over. A real iPhone has not
+been measured; this is the iOS Simulator, which has no memory limit.
+
+- **The refresh, made on purpose.** Closing the page's process is what a
+  phone short of memory does: Safari loads the page anew by itself. The
+  old build came back the same and could die again at the same place.
+- **Three graphics losses within seconds** end in Safari's own "A problem
+  repeatedly occurred", on the old build and the new. No page can stop it.
+- **Memory follows triangles.** So the lighter picture (`game/phone.ts`
+  `lighten`) drops the sun's shadows, starts the plain land sooner and
+  draws fewer plants, as well as fewer points. One step for each trouble
+  of the last day, two at most.
+- **An iPhone as small as a 13 starts one step lighter** (`smallPhone`).
+
+One round, at camp, MB (the Simulator itself holds about 535 of graphics):
+
+| Build                 | Page at load | Page | Graphics | Tris |
+|-----------------------|-------------:|-----:|---------:|-----:|
+| Before                |          718 |  421 |     1030 | 731k |
+| Now                   |          633 |  368 |      981 | 683k |
+| Now, one step lighter |            - |  354 |      845 | 452k |
+

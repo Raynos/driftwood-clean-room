@@ -583,6 +583,8 @@ const GLOW_POOL: Record<string, [number, number]> = {
 };
 
 export class Scatter {
+  /** the share drawn of the plants and corals that thin with distance: under 1 on a phone that has closed the page before (game/phone.ts lighten) */
+  share = 1;
   /** every glowing plant of the lower world, for the lamp map (gfx.ts bakes them with the sites' lamps) */
   readonly lights: LightPoint[] = [];
   /** cel look: what stands on the ground and how hard it shades it, for the baked ground shade (groundShade.ts) */
@@ -1037,7 +1039,7 @@ export class Scatter {
       b.far = Math.hypot(b.bx - cam.x, b.by - cam.y, b.bz - cam.z) - b.br > b.lod;
       if (!b.mesh) continue;
       b.mesh.visible = b.visible;
-      if ((b.thin || b.dry < 1) && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * (hidden ? 1 : b.dry) * (b.thin ? 1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)) : 1)));
+      if ((b.thin || b.dry < 1) && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * this.share * (hidden ? 1 : b.dry) * (b.thin ? 1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)) : 1)));
     }
   }
 }

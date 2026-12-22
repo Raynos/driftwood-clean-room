@@ -10,7 +10,7 @@ import { attachEnding } from './ui/ending';
 import { attachThreats } from './ui/threat';
 import { bootFailed, bootStage } from './front/boot';
 import { Front } from './front/front';
-import { lightness } from './front/again';
+import { lightness, smallPhone, type Light } from './front/again';
 import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
@@ -40,7 +40,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   dropCliffPlans(game.world.terrain);
   if (game.gfx.tier.name === 'phone') { // (all of it is built: what it was built from goes before the shaders and the first picture want their share)
     dropKit(); for (const s of game.gfx.sites) { s.collision = null; s.solids = { hulls: [], sheets: null }; } // (the physics has them)
-    lighten(game, lightness()); // (a phone that has closed this page, or taken its picture away, gets a lighter one)
+    lighten(game, Math.max(lightness(), smallPhone() ? 1 : 0) as Light); // (a phone that has closed this page, or taken its picture away, gets a lighter one)
   }
   // compile every shader before the first visible frame (bible §1.5)
   await bootStage('lamps');

@@ -13,6 +13,8 @@ export const REMEMBER = 24 * 3600e3, ONCE_IN = 10 * 60e3;
 export type Light = 0 | 1 | 2;
 /** the cap on the picture's points a point, by lightness (tier.ts has 2 for a phone) */
 export const LIGHT_DPR = [2, 1.5, 1.15] as const;
+/** by lightness: how far off the land's far forms begin, and the share drawn of what thins with distance (of the usual) */
+export const LIGHT_FAR = [1, 0.7, 0.5] as const, LIGHT_PLANTS = [1, 0.6, 0.35] as const;
 
 export interface Kept { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 const local = (): Kept | null => { try { return localStorage; } catch { return null; } };
@@ -23,6 +25,9 @@ function times(s: Kept | null, now: number): number[] {
 }
 /** How light the picture should be: one step for each trouble of the last day, two at most. */
 export function lightness(now = Date.now(), s: Kept | null = local()): Light { return Math.min(2, times(s, now).length) as Light; }
+/** A phone of a kind that closes the page soonest starts one step lighter: an iPhone as small as a 13 (390 points across;
+ *  Jake's is one, and refreshed over and over). The page cannot ask a phone for its memory, so its size stands for it. */
+export function smallPhone(w = screen.width, h = screen.height): boolean { return Math.min(w, h) <= 390; }
 /** The graphics were taken away, or the page was closed under the player: write it down. Returns the lightness from here on. */
 export function trouble(now = Date.now(), s: Kept | null = local()): Light {
   const l = [...times(s, now), now].slice(-4);

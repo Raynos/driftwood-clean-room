@@ -18,6 +18,8 @@ const FAR_VILLAGE = 130, VILLAGE_ERR = 0.1; // (its posts and spars are thin: at
 const CAST_ERR = 0.08;
 /** a chunk of fewer triangles is left as it is */
 const FEW = 600;
+/** how much sooner the far forms are drawn: under 1 on a phone that has closed the page before (game/phone.ts lighten) */
+export const NEARER = { k: 1 };
 /** the share of its surface a far form must still have: the simplifier may drop a whole thin sheet (a hull's side) and call it no error */
 const SURFACE = 0.85;
 /** a chunk that takes this long (ms) is not coming, and the rest is left whole */
@@ -78,7 +80,7 @@ export function swapFar(mesh: THREE.Mesh, far: THREE.BufferGeometry, line = FAR_
   // (the geometry changes as it is drawn, so it shows a frame later. Nothing this far off is in the shadow map)
   mesh.onBeforeRender = function (...a) {
     was.apply(this, a);
-    const e = a[2].matrixWorld.elements, want = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r > line * (isFar ? 0.9 : 1);
+    const e = a[2].matrixWorld.elements, want = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r > line * NEARER.k * (isFar ? 0.9 : 1);
     if (want !== isFar) { isFar = want; mesh.geometry = want ? far : near; }
   };
   mesh.userData.lod = { near, far }; // (lostContext.ts lets go of both)

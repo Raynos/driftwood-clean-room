@@ -3,7 +3,8 @@
 // lifted, a save not made, a blank canvas); this puts it right.
 
 import type { Game } from './game';
-import { goTo, LIGHT_DPR, mayStartAgain, trouble, type Light } from '../front/again';
+import { goTo, LIGHT_DPR, LIGHT_FAR, LIGHT_PLANTS, mayStartAgain, trouble, type Light } from '../front/again';
+import { NEARER } from '../render/farLand';
 
 /** Away this long (s) in play, the menu is up on the return: the thumbs are not back on the glass yet. */
 export const AWAY_MENU = 2;
@@ -15,8 +16,16 @@ export function onReturn(s: { away: number; inPlay: boolean; menuOpen: boolean; 
   return s.inPlay && !s.menuOpen && !s.held && s.away >= AWAY_MENU ? 'menu' : 'go on';
 }
 
-/** A picture of fewer points: what a phone's graphics memory mostly goes on (the canvas, the scene and every pass are of its size). */
-export function lighten(g: Game, by: Light): void { if (g.gfx.tier.name === 'phone') g.gfx.tier.maxDpr = Math.min(g.gfx.tier.maxDpr, LIGHT_DPR[by]); }
+/** A lighter picture, by how much trouble the phone has had: no sun shadows, plainer land sooner, fewer plants, fewer points. */
+export function lighten(g: Game, by: Light): void {
+  const x = g.gfx;
+  if (x.tier.name !== 'phone' || !by) return;
+  x.tier.maxDpr = Math.min(x.tier.maxDpr, LIGHT_DPR[by]);
+  // (what a phone runs out of follows the triangles of a frame, hardly its points: docs/v3/handover/smooth.md. The shade
+  // baked under trunks, rocks and walls stays: it is no shadow map)
+  x.sky.sunLight.castShadow = false;
+  NEARER.k = Math.min(NEARER.k, LIGHT_FAR[by]); x.scatter.share = Math.min(x.scatter.share, LIGHT_PLANTS[by]);
+}
 
 interface Lock { released: boolean; release(): Promise<void> }
 /**
