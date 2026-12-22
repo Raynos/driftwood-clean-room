@@ -14,9 +14,9 @@ from mesh import Cage, Piece, TAU, V, around, chain, crom, solid, ss, tube, unit
 from rig import DRAFT_BODY as D
 from rig import Skeleton
 
-ARMS = {'arm', 'band', 'cuff', 'palm', 'index', 'fingers', 'thumb', 'bangle', 'claw'}
+ARMS = {'arm', 'slv', 'band', 'cuff', 'palm', 'index', 'fingers', 'thumb', 'bangle', 'claw'}
 LEGS = {'leg', 'boot', 'sole', 'top', 'hem', 'foot', 'toe', 'sandal'}
-HEADS = {'head', 'ear', 'scalp', 'lock', 'bun', 'flower', 'hat', 'tuft', 'beard', 'fin'}
+HEADS = {'head', 'ear', 'scalp', 'lock', 'bun', 'flower', 'hat', 'tuft', 'beard', 'tash', 'nose', 'cap', 'fin'}
 
 
 class Figure(Hero):
@@ -108,6 +108,13 @@ class Figure(Hero):
         for s, S in ((1, 'L'), (-1, 'R')):
             P = np.array([[V(s * (0.0965 + r * math.sin(t)), y, -0.001 + r * 1.04 * math.cos(t)) for t in np.arange(C) / C * TAU] for y, r in prof]); self.b.grid('hem' + S, Piece(P, flip=True), self.trouser_w(P), chart, mark, group=46 if s > 0 else 47)
 
+    def skirt_w(self, P):
+        """cloth over two legs: each side goes with its own thigh, the middle with both, the hem half with the shins"""
+        sk = self.sk; P = np.asarray(P, float).reshape(-1, 3); W = np.zeros((len(P), len(sk.names))); side = ss(-0.10, 0.10, P[:, 0]); k = ss(0.93, 0.66, P[:, 1]) * 0.82; sh = ss(0.56, 0.38, P[:, 1]) * 0.42
+        W[:, sk.index['hips']] = 1 - k
+        for S, s in (('L', side), ('R', 1 - side)): W[:, sk.index['leg' + S]] = k * s * (1 - sh); W[:, sk.index['shin' + S]] = k * s * sh
+        return W
+
     def buckle(self, o=V(0.0, 0.971, 0.1085), size=1.0):
         sk, b = self.sk, self.b; w, h, r = 0.034 * size, 0.0255 * size, 0.0058; path = np.array([o + V(x, y, 0) for x, y in ((w, 0), (w, h), (0, h), (-w, h), (-w, 0), (-w, -h), (0, -h), (w, -h))]); K = []
         for k in range(8): p = path[k]; out = unit(p - o) * V(1, 1, 0); cr = 1.35 if k % 2 else 1.0; K.append([p + out * r * cr, p + V(0, 0, r * 1.1), p - out * r * cr, p - V(0, 0, r)])
@@ -117,6 +124,11 @@ class Figure(Hero):
     def strap_belt(self, prof=((0.990, -0.002), (0.992, 0.0060), (0.988, 0.0085), (0.955, 0.0095), (0.951, 0.0070), (0.952, -0.002)), a=0.1245, f=0.0950, bk=0.0940):
         C = self.r(16, 28); prof = prof if self.hi else [prof[k] for k in (0, 1, len(prof) - 2, len(prof) - 1)]
         P = np.array([[[(a + g) * math.sin(t), y, (f if math.cos(t) > 0 else bk) * math.cos(t) + g * math.cos(t)] for t in np.arange(C) / C * TAU] for y, g in prof]); self.b.grid('belt', Piece(P, flip=True), solid(self.sk, P, 'hips'), 'belt', CLOTH, group=50)
+
+    def shins(self):
+        Hero.legs(self); b = self.b                          # no line where the shin goes into the foot's own top
+        for i, (n, _) in enumerate(b.parts):
+            if n in ('legL', 'legR'): b.ink[i] = ss(0.25, 0.32, b.pos[i][:, 1])
 
     def bare(self):
         """a bare foot with five toes"""
@@ -262,10 +274,7 @@ class Nana(Figure):
         p = tube([o, o + n * 0.030 + v * 0.008, o + n * 0.056 + v * 0.026, o + n * 0.066 + v * 0.034], [0.0045, 0.0040, 0.0075, 0.0030], C=self.r(5, 6), up=u); b.grid('flower10', p, solid(sk, p.P, 'head'), 'gold', CLOTH, group=150, u=(0.3, 0.5), v=(0.82, 0.98))
 
     def bodice(self): self.shirt()
-    def legs(self):
-        super().legs(); b = self.b                          # no line where the shin goes into the foot's own top
-        for i, (n, _) in enumerate(b.parts):
-            if n in ('legL', 'legR'): b.ink[i] = ss(0.25, 0.32, b.pos[i][:, 1])
+    def legs(self): self.shins()
     def arms(self):
         self.only(super().arms, 'bandR')                 # one bangle, of wood
         for i, (n, _) in enumerate(self.b.parts):
@@ -276,13 +285,6 @@ class Nana(Figure):
         rows = [(0.985, 0.118, 0.098, 0.098), (0.950, 0.130, 0.110, 0.110), (0.880, 0.164, 0.138, 0.146), (0.780, 0.196, 0.162, 0.174), (0.640, 0.226, 0.184, 0.196), (0.500, 0.254, 0.206, 0.214), (0.405, 0.274, 0.222, 0.228), (0.398, 0.266, 0.214, 0.220), (0.430, 0.248, 0.198, 0.204)]
         C = self.r(20, 34); ys = [r[0] for r in rows]; P = np.array([[V(*(lambda q: (q[0], y, q[1]))(around(C, a * (1 + 0.012 * math.sin(j * 1.7)) , f, bk, 2.12)[j])) for j in range(C)] for y, a, f, bk in rows]); wave_ = ss(0.95, 0.45, np.array(ys))[:, None] * np.sin(np.arange(C) / C * TAU * 9 + 0.6)[None] * 0.0065; P[..., 0] *= 1 + wave_ * 1.6; P[..., 2] *= 1 + wave_ * 1.6
         p = Piece(P, flip=False); self.b.grid('dress', p, self.skirt_w(P), 'dress', CLOTH, group=6, vs=[0, 0.06, 0.18, 0.36, 0.58, 0.80, 0.95, 0.965, 1.0])
-
-    def skirt_w(self, P):
-        """cloth over two legs: each side goes with its own thigh, the middle with both, the hem half with the shins"""
-        sk = self.sk; P = np.asarray(P, float).reshape(-1, 3); W = np.zeros((len(P), len(sk.names))); side = ss(-0.10, 0.10, P[:, 0]); k = ss(0.93, 0.66, P[:, 1]) * 0.82; sh = ss(0.56, 0.38, P[:, 1]) * 0.42
-        W[:, sk.index['hips']] = 1 - k
-        for S, s in (('L', side), ('R', 1 - side)): W[:, sk.index['leg' + S]] = k * s * (1 - sh); W[:, sk.index['shin' + S]] = k * s * sh
-        return W
 
     def on_skirt(self, x, y, g=0.004):
         """a place on the front of the dress over x"""
@@ -338,32 +340,33 @@ class Nana(Figure):
 class Pip(Figure):
     """9 and three quarters, to be a pirate (docs/v3/art/cast/pip.jpg): a paper hat folded from a map, a shirt two sizes up, a wooden sword"""
     PARTS = 'head locks hat neck shirt tails collar kerchief arms hands shorts legs bare waist sword'
-    FIT_Y = [(-1, -1), (0.09, 0.076), (0.225, 0.165), (0.468, 0.325), (0.606, 0.394), (0.845, 0.600), (0.971, 0.726), (1.12, 0.850), (1.322, 0.985), (1.36, 1.020), (1.424, 1.075), (3, 2.651)]
-    GIRTH = [(0.0, 0.9, 0.9), (0.60, 0.98, 0.98), (0.971, 1.0, 1.02), (1.12, 0.97, 1.0), (1.25, 0.86, 0.90), (1.32, 0.80, 0.84), (2, 0.8, 0.84)]
-    HEAD, CHIN = (0.95, 1.05, 1.0), 1.075
-    ARM = (0.106, 0.985, 0.188, 0.170, 0.86, 0.90); LEG = (0.072, 0.094, 0.84, 0.86); COLLAR = -0.330; RAW = ('toy',)
+    FIT_Y = [(-1, -1), (0.09, 0.076), (0.225, 0.165), (0.468, 0.325), (0.606, 0.394), (0.845, 0.600), (0.971, 0.726), (1.12, 0.850), (1.322, 0.978), (1.36, 1.002), (1.424, 1.046), (3, 2.622)]
+    GIRTH = [(0.0, 0.9, 0.9), (0.60, 0.98, 0.98), (0.971, 1.0, 1.02), (1.12, 1.0, 1.02), (1.21, 0.98, 1.0), (1.27, 1.00, 0.98), (1.32, 0.94, 0.92), (2, 0.9, 0.9)]
+    HEAD, CHIN = (1.02, 1.05, 1.0), 1.044
+    ARM = (0.112, 0.966, 0.188, 0.170, 0.86, 0.90); LEG = (0.072, 0.094, 0.84, 0.86); COLLAR = -0.335; RAW = ('toy',)
     EXTRA = [('hairF', 'head', hp(8, 40, 1.10), 'head'), ('hairT', 'head', V(0.020, 1.690, 0.040), 'head'), ('hairL', 'head', hp(90, 10, 1.05), 'head'), ('hairR', 'head', hp(-90, 10, 1.05), 'head'), ('hairB', 'head', hp(180, 0, 1.05), 'head'),
              ('scarfA1', 'chest', V(-0.012, 1.200, 0.112), 'x'), ('scarfB1', 'chest', V(0.012, 1.200, 0.112), 'x'), ('toy', 'hips', V(0.112, 0.735, 0.085), 'raw')]
-    FACE = dict(eye=(0.0410, 1.5240, 0.0305, 0.0300), mouth=(1.4630, 0.0370), brow=0.0420, iris=(0x1d3a14, 0x7ba63c), line=0x34180f)
+    FACE = dict(eye=(0.0410, 1.5240, 0.0305, 0.0300), mouth=(1.4630, 0.0370), brow=0.0420, iris=(0x1d3a14, 0x7ba63c), line=0x4a2010, brows=0x9a4418, mark='gap')
 
     def arms(self): self.only(super().arms, 'band')
+    def legs(self): self.shins()
 
     def locks(self):
         """ginger, all ends, thrown out under the brim of the hat"""
-        self.cap([(-180, -30), (-150, -28), (-118, -16), (-96, 4), (-76, 10), (-52, 26), (-28, 38), (0, 42), (28, 38), (52, 26), (76, 10), (96, 4), (118, -16), (150, -28), (180, -30)])
+        self.cap([(-180, -30), (-150, -28), (-118, -16), (-96, 4), (-76, 10), (-52, 26), (-28, 38), (0, 42), (28, 38), (52, 26), (76, 10), (96, 4), (118, -16), (150, -28), (180, -30)], ((0, 0.98), (0.35, 1.0), (0.6, 1.06), (0.93, 1.05), (1, 0.95)))
         L = self.lock; R = self.r(7, 10); k = dict(wide=0.28, sharp=1.15, k0=0.4, rows=R)
-        for pts, w, t, b in (([(-20, 62, 1.10), (-14, 42, 1.27), (-2, 22, 1.22), (4, 6, 1.10)], 0.036, 0.018, 'hairF'), ([(4, 62, 1.10), (18, 42, 1.28), (34, 24, 1.26), (44, 12, 1.24)], 0.042, 0.019, 'hairF'), ([(-34, 60, 1.10), (-40, 40, 1.27), (-46, 24, 1.24), (-56, 12, 1.24)], 0.038, 0.018, 'hairF'), ([(38, 56, 1.10), (56, 32, 1.28), (66, 12, 1.30), (80, 2, 1.52)], 0.040, 0.019, 'hairL')):
+        for pts, w, t, b in (([(-20, 50, 1.00), (-14, 38, 1.14), (-3, 20, 1.20), (3, 2, 1.09)], 0.040, 0.018, 'hairF'), ([(4, 50, 1.00), (16, 38, 1.15), (32, 21, 1.22), (46, 4, 1.20)], 0.046, 0.019, 'hairF'), ([(-32, 50, 1.00), (-38, 36, 1.15), (-46, 18, 1.21), (-60, 2, 1.22)], 0.044, 0.018, 'hairF'), ([(38, 48, 1.00), (54, 28, 1.17), (66, 6, 1.24), (84, -6, 1.50)], 0.042, 0.019, 'hairL')):
             L(pts, w, t, b, name='lockF', **k)
         for s, S in ((1, 'hairL'), (-1, 'hairR')):
-            for a, e0, e1, e2, r2, w in ((64, 40, 12, 2, 1.70, 0.036), (84, 40, 6, -6, 1.84, 0.042), (100, 36, -8, -20, 1.72, 0.040), (118, 30, -18, -30, 1.62, 0.038), (78, 20, -14, -30, 1.42, 0.026)): L([(s * a, e0, 1.06), (s * (a + 5), (e0 + e1) / 2 + 4, 1.26), (s * (a + 9), e1, 1.34), (s * (a + 13), e2 + 4, 1.52), (s * (a + 14), e2 + 10 * (r2 > 1.6), r2)], w, w * 0.48, S, name='lockS', **k)
-        for a, e, r, w in ((134, -28, 1.55, 0.038), (152, -36, 1.46, 0.038), (170, -40, 1.42, 0.038), (-172, -38, 1.48, 0.038), (-154, -36, 1.46, 0.038), (-136, -28, 1.55, 0.038)): L([(a, 30, 1.06), (a + 3, 4, 1.26), (a + 5, -18, 1.28), (a + 9, e, r)], w, 0.019, 'hairB', name='lockB', **k)
+            for a, e0, e1, e2, r2, w in ((66, 24, -2, -16, 1.90, 0.044), (84, 22, -10, -26, 2.10, 0.050), (102, 20, -18, -36, 1.98, 0.046), (120, 16, -26, -44, 1.80, 0.044), (76, 16, -20, -42, 1.52, 0.030)): L([(s * a, e0, 1.00), (s * (a + 4), (e0 + e1) / 2 + 2, 1.16), (s * (a + 8), e1, 1.30), (s * (a + 12), e2 - 4, 1.62), (s * (a + 14), e2 + 10 * (r2 > 1.6), r2)], w, w * 0.48, S, name='lockS', **k)
+        for a, e, r, w in ((134, -28, 1.55, 0.038), (152, -36, 1.46, 0.038), (170, -40, 1.42, 0.038), (-172, -38, 1.48, 0.038), (-154, -36, 1.46, 0.038), (-136, -28, 1.55, 0.038)): L([(a, 4, 0.96), (a + 3, -9, 1.10), (a + 5, -22, 1.25), (a + 10, e - 6, r + 0.12)], w * 1.15, 0.021, 'hairB', name='lockB', **k)
         # the tuft that comes up through the hat
-        for i, (path, w) in enumerate((([V(0.018, 1.660, 0.072), V(0.036, 1.735, 0.080), V(0.078, 1.782, 0.070), V(0.130, 1.776, 0.058), V(0.168, 1.735, 0.052)], 0.021), ([V(0.022, 1.655, 0.066), V(0.052, 1.705, 0.058), V(0.098, 1.728, 0.046), V(0.150, 1.690, 0.040)], 0.017))):
+        for i, (path, w) in enumerate((([V(0.020, 1.690, 0.080), V(0.038, 1.760, 0.086), V(0.080, 1.806, 0.074), V(0.132, 1.800, 0.060), V(0.174, 1.755, 0.052)], 0.021), ([V(0.026, 1.690, 0.072), V(0.056, 1.735, 0.064), V(0.104, 1.758, 0.050), V(0.156, 1.716, 0.042)], 0.017))):
             t = tube(path, [w * 0.7, w, w * 0.9, w * 0.55, 0.001][:len(path) - 1] + [0.001], [w * 0.5, w * 0.6, w * 0.5, w * 0.3, 0.001][:len(path) - 1] + [0.001], C=6, up=(0, 0, 1), R=R, n=1.7); m = np.repeat(np.linspace(0, 1, R), 6); W = solid(self.sk, t.P, 'head') * (1 - m[:, None]) + solid(self.sk, t.P, 'hairT') * m[:, None]; self.b.grid(f'tuft{i}', t, W, 'hair', HAIR, group=90 + i, u=(i / 6 + 0.004, (i + 1) / 6 - 0.004), v=(0.2, 0.98))
 
     def hat(self):
         """a sheet of paper folded into a crown with two peaks, its brim turned up before and behind; every face flat, every fold sharp"""
-        R, F, L, B, A, A2 = V(-0.180, 1.545, -0.004), V(0.010, 1.640, 0.138), V(0.176, 1.550, -0.004), V(0.0, 1.600, -0.152), V(-0.058, 1.790, 0.010), V(0.078, 1.712, 0.006); lo = V(0, -0.010, 0)
+        R, F, L, B, A, A2 = V(-0.196, 1.560, -0.004), V(0.012, 1.650, 0.158), V(0.192, 1.566, -0.004), V(0.0, 1.590, -0.176), V(-0.066, 1.812, 0.002), V(0.088, 1.742, 0.0); lo = V(0, -0.010, 0)
         n, m = self.r(3, 6), self.r(3, 5); sk, b = self.sk, self.b; c = V(0, 1.62, 0); seq = [0]
         def face(q, off=0.0, v=(0, 1), u=(0, 1), side=1):
             """a flat face with corners q (bottom left, bottom right, top right, top left as seen from outside)"""
@@ -372,7 +375,7 @@ class Pip(Figure):
             crease = 0.0016 * np.sin(s_ * 9 + t * 5 + seq[0]) * (s_ * (1 - s_) * t * (1 - t) * 16); G = G + N * (off + crease)[..., None]; p = Piece(G, closed=False); g = np.cross(G[0, 1] - G[0, 0], G[1, 0] - G[0, 0]) + np.cross(G[-1, -1] - G[-1, -2], G[-1, -1] - G[-2, -1]); p.flip = bool(np.dot(g, N) * side < 0); b.grid(f'hat{seq[0]}', p, solid(sk, G, 'head'), 'paper', CLOTH, group=200 + seq[0], u=u, v=v); seq[0] += 1
         for k, q in enumerate(([R, F, A, A], [F, L, A2, A2], [F, A2, A, A], [L, B, A2, A2], [B, R, A, A], [B, A2, A, A])): face(q, u=((k % 3) / 3 + 0.01, (k % 3 + 1) / 3 - 0.01), v=(0.02 + 0.28 * (k // 3), 0.27 + 0.28 * (k // 3)))
         # the brim: a band folded up all round, out to a point at each side
-        wl, wr, tl, tr = V(0.176, 1.498, 0.0), V(-0.180, 1.494, 0.0), V(0.226, 1.592, 0.0), V(-0.230, 1.586, 0.0); f0, f1, b0, b1 = V(0.008, 1.622, 0.146), V(0.012, 1.690, 0.156), V(0, 1.545, -0.158), V(0, 1.640, -0.172)
+        wl, wr, tl, tr = V(0.190, 1.516, 0.0), V(-0.194, 1.510, 0.0), V(0.236, 1.602, 0.0), V(-0.240, 1.594, 0.0); f0, f1, b0, b1 = V(0.008, 1.632, 0.156), V(0.014, 1.708, 0.170), V(0, 1.528, -0.180), V(0, 1.650, -0.196)
         for k, q in enumerate(([wr, f0, f1, tr], [f0, wl, tl, f1], [wl, b0, b1, tl], [b0, wr, tr, b1])):
             u = ((k % 2) / 2 + 0.01, (k % 2 + 1) / 2 - 0.01); v = (0.60 + 0.20 * (k // 2), 0.785 + 0.20 * (k // 2)); face(q, 0.0022, v, u); face(q, -0.0022, v, u, -1)
 
@@ -391,7 +394,7 @@ class Pip(Figure):
         o = V(0, 1.212, 0.116); k = rbox(o, (0.0190, 0.0200, 0.0150), None, 2.4, self.r(8, 10), 0.7, 'low'); b.grid('knot', k, solid(sk, k.P, 'chest'), 'scarf', CLOTH, group=11, u=(0.0, 0.2), v=(0.45, 0.6))
         for s, S, v0 in ((-1, 'A', 0.62), (1, 'B', 0.82)):
             t = tube([o + V(s * 0.006, -0.010, 0.002), o + V(s * 0.020, -0.050, 0.010), o + V(s * 0.030, -0.092, 0.008), o + V(s * 0.026, -0.138, 0.002)], [0.009, 0.0225, 0.0240, 0.0020], [0.005, 0.0045, 0.0035, 0.001], C=self.r(4, 6), up=(0, 0, 1), R=self.r(5, 8), n=1.6); m = np.repeat(ss(0, 0.4, np.linspace(0, 1, t.P.shape[0])), t.P.shape[1])[:, None]; b.grid('tail' + S, t, solid(sk, t.P, 'chest') * (1 - m) + solid(sk, t.P, f'scarf{S}1') * m, 'scarf', CLOTH, group=12 + (s > 0), v=(v0, v0 + 0.17))
-        nn, R = self.r(5, 9), self.r(4, 6); G = np.array([[torso_r(math.pi + q * 1.05 * (1 - t) ** 0.9, 1.302 - 0.165 * t, 0.0065 + 0.004 * (1 - abs(q))) for q in np.linspace(-1, 1, nn)] for t in np.linspace(0, 1, R)]); p = Piece(G, closed=False); g = np.cross(G[0, nn // 2 + 1] - G[0, nn // 2], G[1, nn // 2] - G[0, nn // 2]); p.flip = bool(g[2] > 0); b.grid('corner', p, solid(sk, G, 'chest'), 'scarf', CLOTH, group=14 + 200, u=(0.25, 1), v=(0.45, 0.6))
+        nn, R = self.r(5, 9), self.r(4, 6); G = np.array([[torso_r(math.pi + q * 1.22 * (1 - t), 1.306 - 0.175 * t, 0.0065 + 0.004 * (1 - abs(q))) for q in np.linspace(-1, 1, nn)] for t in np.linspace(0, 1, R)]); p = Piece(G, closed=False); g = np.cross(G[0, nn // 2 + 1] - G[0, nn // 2], G[1, nn // 2] - G[0, nn // 2]); p.flip = bool(g[2] > 0); b.grid('corner', p, solid(sk, G, 'chest'), 'scarf', CLOTH, group=14 + 200, u=(0.25, 1), v=(0.45, 0.6))
 
     def waist(self): self.strap_belt(((0.998, -0.002), (1.001, 0.0070), (0.996, 0.0105), (0.944, 0.0105), (0.939, 0.0070), (0.942, -0.002)), 0.1300, 0.1010, 0.1010); self.buckle(V(-0.006, 0.971, 0.1180), 1.30)
 
@@ -403,7 +406,102 @@ class Pip(Figure):
         t = tube([at(-0.008, 0, 0), at(-0.045, 0, 0), at(-0.082, 0, 0)], [0.0110, 0.0098, 0.0110], C=self.r(6, 8), up=f, R=self.r(3, 5)); b.grid('toy2', t, W(t.P), 'wood', CLOTH, group=63, v=(0.80, 0.90)); p = rbox(at(-0.092, 0, 0), (0.0165, 0.0165, 0.0130), M, 2.2, self.r(7, 9), 0.7, 'low'); b.grid('toy3', p, W(p.P), 'wood', CLOTH, group=64, v=(0.92, 1.0))
 
     def charts(self):
-        c = {k: v for k, v in H.CHARTS.items() if k in ('head', 'shirt', 'shorts', 'hair', 'scalp', 'neck', 'leg', 'arm', 'hand', 'sleeve', 'collar', 'scarf', 'belt', 'gold', 'ear')}; c.update(paper=(420, 330), tails=(360, 90), wood=(150, 150), foot=(150, 100)); return c
+        c = {k: v for k, v in H.CHARTS.items() if k in ('head', 'shirt', 'shorts', 'hair', 'scalp', 'neck', 'leg', 'arm', 'hand', 'sleeve', 'collar', 'scarf', 'belt', 'gold', 'ear')}; c.update(shirt=(560, 220), shorts=(380, 240), paper=(380, 290), tails=(340, 80), wood=(130, 130), foot=(140, 90), hair=(280, 200)); return c
 
 
-CAST = dict(marin=Marin, nana=Nana, pip=Pip)
+# ---------------------------------------------------------------------------------------------------- Keeper Fitch
+class Fitch(Figure):
+    """71, to be left alone (docs/v3/art/cast/fitch.jpg): long, stooped, a keeper's coat over a roll-neck, a beard, a lantern and his keys"""
+    PARTS = 'head nose hair beard cap neck roll shirt slv collar lapels skirts arms hands breeches boots waist lamp keys'
+    FIT_Y = [(-1, -1), (0.09, 0.095), (0.30, 0.385), (0.468, 0.545), (0.845, 0.985), (0.971, 1.148), (1.12, 1.318), (1.322, 1.488), (1.36, 1.512), (1.424, 1.556), (3, 3.132)]
+    GIRTH = [(0.0, 1.22, 1.16), (0.60, 1.22, 1.16), (0.971, 1.22, 1.20), (1.12, 1.30, 1.28), (1.21, 1.32, 1.26), (1.27, 1.34, 1.18), (1.32, 1.30, 1.10), (2, 1.2, 1.1)]
+    HEAD, CHIN = (1.04, 0.95, 1.02), 1.552
+    ARM = (0.176, 1.478, 0.282, 0.250, 1.18, 1.16); LEG = (0.092, 0.112, 1.16, 1.14); COLLAR = 0.150; RAW = ('lamp', 'keys')
+    EXTRA = [('beard', 'head', V(0, 1.425, 0.070), 'head'), ('hairL', 'head', hp(100, 0, 1.02), 'head'), ('hairR', 'head', hp(-100, 0, 1.02), 'head'), ('hairB', 'head', hp(180, -8, 1.02), 'head'), ('lamp', 'hips', V(0.128, 1.118, 0.128), 'raw'), ('keys', 'hips', V(-0.078, 1.118, 0.146), 'raw')]
+    FACE = dict(eye=(0.0385, 1.5290, 0.0230, 0.0132), mouth=(1.4600, 0.0330), brow=0.0290, iris=(0x22343e, 0x8fb2be), line=0x3a2018, brows=0xe9e2d8)
+
+    def fit(self, P, name, arm=None):
+        q = super().fit(P, name, arm); P = np.asarray(P)
+        if name == 'head':      # hollow cheeks, a long jaw
+            y, ax, z = P[..., 1], np.abs(P[..., 0]), P[..., 2]; q[..., 0] *= 1 - 0.085 * np.exp(-((y - 1.478) / 0.022) ** 2) * ss(0.02, 0.05, ax); q[..., 1] += 0.0 * z
+        return q
+
+    def nose(self):
+        """long, and bent where a door once hit it"""
+        p = tube([V(0, 1.541, 0.086), V(0, 1.526, 0.104), V(0, 1.508, 0.124), V(0, 1.487, 0.137), V(0, 1.4745, 0.128), V(0, 1.4760, 0.096)], [0.0066, 0.0092, 0.0104, 0.0150, 0.0160, 0.0110], [0.0066, 0.0100, 0.0104, 0.0092, 0.0070, 0.0044], C=self.r(7, 10), up=(0, 0, 1), R=self.r(7, 11), n=2.1); self.b.grid('nose', p, solid(self.sk, p.P, 'head'), 'nose', SKIN, group=70, ink=0.55)
+
+    def hair(self):
+        self.cap_(); L = self.lock; k = dict(rows=self.r(6, 9), wide=0.3, sharp=1.2, k0=0.4)
+        for s, S in ((1, 'hairL'), (-1, 'hairR')):
+            for a, e0, e1, e2, r2, w in ((72, 14, -8, -26, 1.34, 0.026), (92, 14, -8, -14, 1.72, 0.036), (108, 10, -16, -26, 1.66, 0.036), (126, 6, -22, -34, 1.56, 0.034), (84, 4, -20, -40, 1.40, 0.026)): L([(s * a, e0, 0.98), (s * (a + 4), (e0 + e1) / 2, 1.16), (s * (a + 8), e1, 1.27), (s * (a + 13), e2, 1.45), (s * (a + 14), e2 + 7, r2)], w, w * 0.5, S, name='lock', **k)
+        for a in (146, 164, 182, 200, 216): L([(a, 6, 0.98), (a + 3, -10, 1.16), (a + 5, -26, 1.25), (a + 9, -40, 1.42)], 0.036, 0.018, 'hairB', name='lock', **k)
+
+    def cap_(self): Figure.cap(self, [(-180, -26), (-150, -24), (-118, -12), (-96, 6), (-76, 16), (-52, 36), (0, 48), (52, 36), (76, 16), (96, 6), (118, -12), (150, -24), (180, -26)], ((0, 1.02), (0.5, 1.04), (0.93, 1.04), (1, 0.95)))
+
+    def beard(self):
+        """a beard cut with a knife, a moustache that hides what he thinks"""
+        L = self.lock; k = dict(rows=self.r(6, 9), wide=0.42, sharp=1.5, k0=0.35)
+        for a, r2 in ((-84, 1.32), (84, 1.32), (-66, 1.50), (66, 1.50), (-46, 1.68), (46, 1.68), (-27, 1.82), (27, 1.82), (-9, 1.94), (10, 1.90)):
+            e0 = float(np.interp(abs(a), [0, 26, 46, 66, 84], [-50, -47, -38, -22, -4])); e2 = float(np.interp(abs(a), [0, 40, 84], [-60, -58, -46])); L([(a, e0, 0.98), (a * 0.99, e0 - 3, 1.16), (a * 0.94, (e0 + e2) / 2 - 1, 1.34), (a * 0.84, e2, r2 * 0.88), (a * 0.74, e2 - 1, r2)], 0.034, 0.024, 'beard', name='beard', **k)
+        for s in (1, -1): L([(s * 0, -36, 1.00), (s * 12, -39, 1.150), (s * 28, -43, 1.20), (s * 42, -50, 1.22), (s * 50, -58, 1.28)], 0.0200, 0.0170, 'beard', name='tash', rows=self.r(6, 9), wide=0.35, sharp=1.8, k0=0.9)
+
+    def cap(self):
+        """a knitted cap, its edge turned up, the slack of it fallen back"""
+        C = self.r(16, 26); az = np.arange(C) / C * 360 - 180; tilt = np.cos(np.radians(az)); rows = [(24, 1.10), (23, 1.20), (28, 1.262), (38, 1.268), (43, 1.225), (45, 1.150), (54, 1.205), (66, 1.235), (78, 1.245), (89.5, 1.240)]; rows = rows if self.hi else [rows[k] for k in (0, 2, 3, 5, 6, 8, 9)]
+        P = np.array([[hp(a, e - 5 + 4 * t * (90 - e) / 66, r) + V(0, -0.010, -0.034) * float(ss(50, 80, e)) * 0.9 for a, t in zip(az, tilt)] for e, r in rows]); self.b.grid('cap', Piece(P, flip=True), solid(self.sk, P, 'head'), 'knit', CLOTH, group=71)
+
+    def roll(self):
+        """the roll of the jumper's neck"""
+        C = self.r(12, 20); rows = [(1.318, 0.056), (1.316, 0.070), (1.330, 0.0755), (1.352, 0.0730), (1.374, 0.0680), (1.382, 0.0600), (1.374, 0.0500)]; P = np.array([[V(r * math.sin(t), y + 0.010 * -math.cos(t), -0.008 + r * 0.98 * math.cos(t)) for t in np.arange(C) / C * TAU] for y, r in rows]); self.b.grid('roll', Piece(P, flip=True), chain(self.sk, P, ['chest', 'neck'], 0.03), 'rib', CLOTH, group=72)
+
+    def shirt(self): self.only(super().shirt, 'cuff')
+    def slv(self):
+        """the coat's own sleeves, to the wrist, with wide turned cuffs"""
+        sk, b = self.sk, self.b
+        for s, S in ((1, 'L'), (-1, 'R')):
+            sh, d = sk.at('arm' + S), unit(sk.at('fore' + S) - sk.at('arm' + S)); prof = [(0.128, 0.0520), (0.150, 0.0585), (0.185, 0.0575), (0.222, 0.0555), (0.250, 0.0570), (0.285, 0.0560), (0.330, 0.0535), (0.372, 0.0515)]; prof = prof if self.hi else prof[::2] + prof[-1:]
+            p = self.ring(sh, d, prof, self.r(10, 16)); b.grid('slv' + S, p, chain(sk, p.P, ['arm' + S, 'fore' + S, 'twist' + S], [0.045, 0.05]), 'slv', CLOTH, group=7 if s > 0 else 8)
+            prof = [(0.350, 0.0500), (0.352, 0.0640), (0.360, 0.0665), (0.425, 0.0655), (0.432, 0.0610), (0.424, 0.0440)]; p = self.ring(sh, d, prof, self.r(10, 18)); b.grid('cuff' + S, p, chain(sk, p.P, ['fore' + S, 'twist' + S], 0.04), 'sleeve', CLOTH, group=73 if s > 0 else 74)
+
+    def collar(self):
+        """turned up against forty years of wind: twice the height of a shirt's"""
+        Figure.collar(self); b = self.b; P = b.pos[-1].reshape(7, -1, 3); base = P[0]; b.pos[-1] = (base + (P - base) * np.array([1.55, 1.70, 1.70])).reshape(-1, 3)
+
+    def lapels(self):
+        sk, b = self.sk, self.b
+        for s in (1, -1):
+            pts = [V(s * 0.040, 1.262, 0), V(s * 0.066, 1.212, 0), V(s * 0.062, 1.150, 0), V(s * 0.046, 1.080, 0), V(s * 0.040, 1.030, 0)]; path = [H.torso_at(q[0], q[1], True, 0.0085) for q in pts]; n = unit(V(s * 0.35, 0.05, 1)); p = tube(path, [0.013, 0.036, 0.029, 0.014, 0.002], [0.003, 0.0045, 0.0045, 0.004, 0.001], C=6, up=n, R=self.r(6, 10), n=1.3); b.grid('lapel' + 'LR'[s < 0], p, solid(sk, p.P, 'chest') * 0.75 + solid(sk, p.P, 'spine') * 0.25, 'lapel', CLOTH, group=75 + (s > 0))
+
+    def skirts(self):
+        """the coat below the belt, open at the front: one sheet with an inside, wrapped round him"""
+        rows = [(0.990, 0.122, 0.098, 0.098, 0.52), (0.950, 0.132, 0.106, 0.108, 0.53), (0.880, 0.147, 0.116, 0.126, 0.54), (0.780, 0.162, 0.126, 0.142, 0.52), (0.660, 0.178, 0.136, 0.156, 0.50), (0.540, 0.192, 0.145, 0.168, 0.48), (0.478, 0.199, 0.150, 0.174, 0.47)]; n = self.r(13, 23); P = []
+        def arc(y, a, f, bk, g, d):
+            t = np.linspace(g, TAU - g, n); e = 2 / 2.15; w = 1 + 0.030 * np.sin(t * 8 + 0.5) * float(ss(0.93, 0.5, y)); s_, c = np.sin(t), np.cos(t); return np.stack([(a * w - d) * np.sign(s_) * np.abs(s_) ** e, np.full(n, y), (np.where(c > 0, f, bk) * w - d) * np.sign(c) * np.abs(c) ** e], 1)
+        for y, a, f, bk, g in rows: P.append(np.concatenate([arc(y, a, f, bk, g, 0.0), arc(y, a, f, bk, g + 0.012, 0.0085)[::-1]]))
+        y, a, f, bk, g = rows[-1]; P.append(np.concatenate([arc(y - 0.004, a, f, bk, g, 0.003), arc(y - 0.004, a, f, bk, g + 0.012, 0.0055)[::-1]])); P = np.array(P); us = np.concatenate([np.linspace(0, 0.80, n), np.linspace(0.81, 0.99, n), [1.0]]); self.b.grid('coat', Piece(P), self.skirt_w(P), 'coat', CLOTH, group=77, us=us, vs=[0, 0.08, 0.21, 0.40, 0.62, 0.85, 0.97, 1.0])
+
+    def arms(self): self.only(super().arms, 'band')
+    def breeches(self): self.trousers([(0.765, 0.0780, 0.086, 0.094), (0.690, 0.0760, 0.082, 0.086), (0.600, 0.0740, 0.080, 0.078), (0.500, 0.0740, 0.080, 0.076), (0.410, 0.0790, 0.086, 0.086), (0.340, 0.0830, 0.090, 0.090), (0.296, 0.0660, 0.070, 0.074), (0.270, 0.0500, 0.052, 0.058)])
+    def waist(self): self.strap_belt(a=0.1290, f=0.1030, bk=0.1030); self.buckle(V(0.0, 0.971, 0.1165))
+
+    def lamp(self):
+        """the keeper's lantern on his belt (places as worn)"""
+        sk, b = self.sk, self.b; o = V(0.128, 0.988, 0.166); C = self.r(8, 14); W = lambda P: solid(sk, P, 'lamp'); th = np.arange(C) / C * TAU; turn = lambda prof: np.array([[o + V(r * math.sin(t), y, r * math.cos(t)) for t in th] for y, r in prof])
+        turn = (lambda f: lambda prof: o + V(0, 0.02, 0) + (f(prof) - o) * 1.25 - V(0, 0.02, 0) * 1.25)(turn); P = turn([(-0.058, 0.001), (-0.058, 0.0310), (-0.046, 0.0310), (-0.042, 0.0250), (-0.034, 0.0215), (-0.034, 0.001)]); b.grid('lamp0', Piece(P), W(P), 'gold', GOLD, group=78, v=(0.0, 0.3)); P = turn([(-0.036, 0.0185), (0.0, 0.0215), (0.030, 0.0185)]); b.grid('lamp1', Piece(P), W(P), 'glass', (0, 1, 0, 1), group=79, ink=0.0)
+        P = turn([(0.026, 0.001), (0.026, 0.0215), (0.032, 0.0290), (0.040, 0.0280), (0.052, 0.0160), (0.066, 0.0120), (0.070, 0.0060), (0.071, 0.001)]); b.grid('lamp2', Piece(P), W(P), 'gold', GOLD, group=80, v=(0.3, 0.6))
+        for i in range(4): a = i * TAU / 4 + 0.78; q = V(math.sin(a), 0, math.cos(a)) * 0.0269; p = tube([o + q + V(0, -0.055, 0), o + q + V(0, 0.033, 0)], 0.0027, C=4, up=(1, 0, 0.3)); b.grid(f'lamp{i + 3}', p, W(p.P), 'gold', GOLD, group=81 + i, v=(0.3, 0.4))
+        self.hoop('lamp8', o + V(0, 0.092, -0.006), 0.022, 0.0032, 'lamp', 86)
+
+    def hoop(self, name, o, r, t, bone, group, n=(0.25, 0, 1)):
+        n = unit(V(*n)); u = unit(np.cross([0, 1, 0], n)); v = np.cross(n, u); C = self.r(8, 14); G = np.array([[o + (u * math.sin(a) + v * math.cos(a)) * (r + t * math.cos(q)) + n * t * math.sin(q) for a in np.arange(C) / C * TAU] for q in np.linspace(0, TAU, 5)]); self.b.grid(name, Piece(G), solid(self.sk, G, bone), 'gold', GOLD, group=group, v=(0.6, 0.8))
+
+    def keys(self):
+        o = V(-0.078, 1.070, 0.164); self.hoop('keys0', o, 0.0240, 0.0032, 'keys', 87); b, sk = self.b, self.sk
+        for i, (x, l) in enumerate(((-0.014, 0.074), (0.002, 0.086), (0.016, 0.066))):
+            q = o + V(x * 0.6, -0.024, 0.004 * i); e = q + V(x * 0.9, -l, 0.004); d = unit(e - q); self.hoop(f'keys{i * 3 + 1}', q + d * 0.010, 0.0085, 0.0026, 'keys', 88 + i * 3, (0.2 - 0.2 * i, 0, 1)); p = tube([q + d * 0.018, e], 0.0030, C=5, up=(0, 0, 1)); b.grid(f'keys{i * 3 + 2}', p, solid(sk, p.P, 'keys'), 'gold', GOLD, group=89 + i * 3, v=(0.8, 0.9)); p = rbox(e + V(0.007, 0.008, 0), (0.0075, 0.0085, 0.0022), None, 4, 6, 0.2, 'low'); b.grid(f'keys{i * 3 + 3}', p, solid(sk, p.P, 'keys'), 'gold', GOLD, group=90 + i * 3, v=(0.9, 1.0))
+
+    def charts(self):
+        c = {k: v for k, v in H.CHARTS.items() if k in ('head', 'hair', 'scalp', 'neck', 'arm', 'hand', 'sleeve', 'collar', 'belt', 'gold', 'ear', 'boot', 'boottop', 'sole')}; c.update(shirt=(560, 220), hair=(260, 190), neck=(120, 60), arm=(60, 60), knit=(330, 90), rib=(260, 60), slv=(160, 130), lapel=(80, 130), coat=(560, 230), trousers=(300, 210), nose=(70, 70), glass=(50, 40), gold=(120, 80), collar=(300, 70)); return c
+
+
+CAST = dict(marin=Marin, nana=Nana, pip=Pip, fitch=Fitch)

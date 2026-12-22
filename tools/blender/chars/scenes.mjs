@@ -27,19 +27,24 @@ export const PRELUDE = `(() => {
   return P.wait().then(() => 1);
 })()`;
 
+// one of the folk where they live: standing, turning to him, talking, sitting down, and seen from far
+const folk = (id, high, say) => async (P) => {
+  const g = P.g, V = g.rpos.constructor, n = g.quests.npcs.find((x) => x.id === id), wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); window.__dw.story.speaker.hush();
+  g.player.teleport(n.pos.x + 1.2, g.world.groundAt(n.pos.x + 1.2, n.pos.z + 3, 400) + 0.05, n.pos.z + 3, 0); P.at = new V(n.pos.x, n.pos.y, n.pos.z);
+  for (let i = 0; i < 80 && !g.actors.folk(id); i++) { P.step(2); await wait(100); }
+  const f = g.actors.folk(id); if (!f) return 'she never came'; P.step(60); const yaw = () => (g.actors.npcs.get(id).yaw * 180) / Math.PI;
+  P.view = { yaw: yaw() - 20, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; for (let i = 0; i < 4; i++) { P.step(30); P.cell('idle'); }
+  P.view = { yaw: yaw() + 20, dist: 1.7, up: high, fov: 28, pitch: 3 }; window.__dw.story.speaker.say([{ id: 'n1', who: id, say }]); for (let i = 0; i < 8; i++) { P.step(16); P.cell('talk'); }
+  window.__dw.story.speaker.hush(); P.view = { yaw: yaw() + 40, dist: 3.4, up: high * 0.6, fov: 34, pitch: 6 }; f.scene = 'sit'; for (let i = 0; i < 5; i++) { P.step(28); P.cell('sit'); } f.release(); P.step(130); P.view = { yaw: yaw() + 30, dist: 13, up: high * 0.7, fov: 11, pitch: 6 }; P.step(3); P.cell('13 m, near model'); P.view = { ...P.view, dist: 15.5, fov: 9.3 }; P.step(3); P.cell('15.5 m, far model');
+  P.view = { yaw: yaw() + 140, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.step(3); P.cell('behind'); P.view = { yaw: yaw() + 90, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.cell('side');
+  return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y };
+};
+
+// a scene is sent as its source: one made for somebody is [maker, ...what it is told]
 export const SCENES = {
-  // Nana at the camp: standing, turning to him, talking, and seen from far
-  nana: async (P) => {
-    const g = P.g, V = g.rpos.constructor, n = g.quests.npcs.find((x) => x.id === 'nana'), wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); window.__dw.story.speaker.hush();
-    g.player.teleport(n.pos.x + 1.2, g.world.groundAt(n.pos.x + 1.2, n.pos.z + 3, 400) + 0.05, n.pos.z + 3, 0); P.at = new V(n.pos.x, n.pos.y, n.pos.z);
-    for (let i = 0; i < 80 && !g.actors.folk('nana'); i++) { P.step(2); await wait(100); }
-    const f = g.actors.folk('nana'); if (!f) return 'she never came'; P.step(60); const yaw = () => (g.actors.npcs.get('nana').yaw * 180) / Math.PI;
-    P.view = { yaw: yaw() - 20, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; for (let i = 0; i < 4; i++) { P.step(30); P.cell('idle'); }
-    P.view = { yaw: yaw() + 20, dist: 1.7, up: 1.25, fov: 28, pitch: 3 }; window.__dw.story.speaker.say([{ id: 'n1', who: 'nana', say: 'Eat first. Then you may be brave, and not one minute before.' }]); for (let i = 0; i < 8; i++) { P.step(16); P.cell('talk'); }
-    P.view = { yaw: yaw() + 30, dist: 13, up: 0.9, fov: 11, pitch: 6 }; P.step(3); P.cell('13 m, near model'); P.view = { ...P.view, dist: 15.5, fov: 9.3 }; P.step(3); P.cell('15.5 m, far model');
-    P.view = { yaw: yaw() + 140, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; P.step(3); P.cell('behind'); P.view = { yaw: yaw() + 90, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; P.cell('side');
-    return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y };
-  },
+  nana: [folk, 'nana', 1.25, 'Eat first. Then you may be brave, and not one minute before.'],
+  pip: [folk, 'pip', 1.05, 'Permission to come aboard! I have a sword, and a map, and it is on my head!'],
+  fitch: [folk, 'fitch', 1.5, 'Go away! All of you! I am not in!'],
   // Marin on the Throne, state by state
   throne: async (P) => {
     const g = P.g, V = g.rpos.constructor, T = g.throne, wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); g.player.teleport(0, -211.9, 8, Math.PI); T.set('open', 0); P.step(5);

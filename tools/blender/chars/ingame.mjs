@@ -23,7 +23,7 @@ try {
   for (const name of args) {
     const s = SCENES[name]; if (!s) { console.error('no scene ' + name); continue; }
     // started here and asked for after: on a busy Mac a scene outlives the browser tool's own patience
-    run(`window.__r = null; setTimeout(() => (${s.toString()})(window.__play).then((x) => { window.__r = { x: x ?? null }; }, (e) => { window.__r = { x: 'failed: ' + ((e && e.stack) || e) }; }), 20); 1`);
+    run(`window.__r = null; setTimeout(() => (${Array.isArray(s) ? '(' + s[0] + ')(...' + JSON.stringify(s.slice(1)) + ')' : s.toString()})(window.__play).then((x) => { window.__r = { x: x ?? null }; }, (e) => { window.__r = { x: 'failed: ' + ((e && e.stack) || e) }; }), 20); 1`);
     let r = null;
     for (let t = 0; t < 200 && !r; t++) { execFileSync('sleep', ['1.5']); try { r = run('JSON.stringify(window.__r)'); } catch { /* still at it */ } }
     if (!r) { console.error(name + ' never ended'); continue; }

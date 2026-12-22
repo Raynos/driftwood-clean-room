@@ -22,13 +22,15 @@ game). A fresh reviewer has still to judge him.
   planted on slopes, hair, scarf, rope, pouch and pack on springs.
 
 - Speech moves the mouth of whoever speaks, on the loudness of the recording.
-- Marin and Nana Koa have V3 bodies (`FOLK` in `load.ts`), their sheets and
-  frames in `docs/v3/art/cast/`. `?folk=old` brings V2's figures back.
+- Marin, Nana Koa, Pip and Keeper Fitch have V3 bodies (`FOLK` in `load.ts`),
+  their sheets and frames in `docs/v3/art/cast/`. `?folk=old` brings V2's figures back.
 
 | Person | Phone | Desktop | Far, phone / desktop | Files, phone |
 |--------|-------|---------|----------------------|--------------|
 | Marin  | 8,246 | 19,320  | 2,199 / 3,600        | 343 KB       |
 | Nana   | 7,736 | 19,246  | 2,200 / 3,600        | 313 KB       |
+| Pip    | 8,162 | 18,240  | 2,200 / 3,599        | 312 KB       |
+| Fitch  | 9,233 | 20,029  | 2,199 / 3,600        | 333 KB       |
 
 ## For other lanes
 
@@ -37,9 +39,9 @@ game). A fresh reviewer has still to judge him.
   hands her back, `asked` holds an expression. An npc's `anim` may also name a
   clip. `sit` lowers them by itself, `idle` stands them up again; whoever is
   first seen sitting is already down. The root stays at the feet; the seat is
-  0.44 m up for Marin, 0.42 m for Nana.
+  0.44 m up for Marin and Fitch, 0.42 m for Nana, 0.28 m for Pip.
   Marin: throne, slump, bowed, rise, hold, hug_in, hug. Nana: work, cheer,
-  offer (the plate held out).
+  offer (the plate held out). Pip: cheer. Fitch: work, cheer.
 
 - **aim:** his colours are in `src/render/chars/palette.ts` (`HERO_PALETTE`):
   skin `efa772`, sleeve `e7d0a9` with `c2a078` folds and `d08f2a` thread, wrist

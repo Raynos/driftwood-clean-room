@@ -7,8 +7,9 @@ import { Builder, T, mixc } from './geo';
 import { makeCreature, type Creature, type CreatureInput } from './models/creatures';
 import { glowc } from './models/flora';
 import type { ExprName } from './chars/faceRig';
+import { Foe } from './chars/foe';
 import { Folk } from './chars/folk';
-import { folkKit, wantFolk } from './chars/load';
+import { FOES, folkKit, wantFolk } from './chars/load';
 import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
@@ -30,6 +31,7 @@ interface EnemyView {
   root: THREE.Object3D;
   creature: Creature | null;
   human: Humanoid | null;
+  /** a V3 body in place of `human`, once its files are in (chars/foe.ts) */ foe: Foe | null;
   input: CreatureInput;
   yOff: number;
   spawnT: number;
@@ -42,7 +44,7 @@ interface EnemyView {
   water: boolean;
 }
 /** the face a V3 villager wears when nothing is happening */
-const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin' };
+const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin', fitch: 'stern' };
 interface NpcView { n: NpcState; h: Humanoid; /** their V3 body, once its files are in (chars/folk.ts); `h` is then out of the scene */ f: Folk | null; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
 interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
 interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }
@@ -242,7 +244,7 @@ export class Actors {
     bus.on('hit', (h) => {
       const v = this.enemies.get(h.targetId);
       if (!v) return;
-      (v.creature?.rig ?? v.human!.rig).flash(h.crit ? 1.3 : 1);
+      (v.creature?.rig ?? v.foe ?? v.human!.rig).flash(h.crit ? 1.3 : 1);
       v.knock.set(h.dir.x, 0, h.dir.z).multiplyScalar(h.blocked ? 0.15 : h.killed ? 0.9 : h.crit ? 0.65 : 0.45); v.knockT = 0;
       this.focus = v.e; this.focusT = 6;
     });
@@ -284,13 +286,22 @@ export class Actors {
     this.group.add(root);
     const hab = r.habitat ?? 'land';
     return {
-      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), knockT: 9, barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
+      e, root, creature, human, foe: null, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), knockT: 9, barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
       water: hab === 'water',
       input: { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: Math.random() * 10 },
     };
   }
 
-  private syncEnemies(dt: number, cam: THREE.Vector3): void {
+  /** a human enemy with a V3 body gets it as soon as its files are here */
+  private becomeFoe(v: EnemyView): void {
+    const look = (v.e.roster as { look: string }).look; if (!FOES.has(look)) return;
+    const kit = folkKit(look); if (!kit) { wantFolk(look); return; }
+    const f = v.foe = new Foe(kit, look, 1 + v.e.id * 0.61), old = v.root; f.size = v.e.scale; f.groundAt = this.groundAt; addScreenDoor(f.char.material);
+    if (v.e.rare) f.setTint(0xffc83a, 0.22); else if (v.e.elite && !v.e.boss) f.setTint(0xff5a3a, 0.12);
+    f.root.position.copy(old.position); f.root.scale.copy(old.scale); old.removeFromParent(); v.human!.rig.dispose(); v.human = null; v.root = f.root; v.height = f.height; this.group.add(f.root);
+  }
+
+  private syncEnemies(dt: number, cam: THREE.Vector3, hero: THREE.Vector3): void {
     const seen = new Set<number>();
     this.bars.begin();
     for (const e of this.combat.enemies) {
@@ -303,6 +314,7 @@ export class Actors {
       if (!v.root.visible) { v.spawnT = hidden ? 0 : v.spawnT; continue; }
       // pop in
       if (v.spawnT < 1) { if (v.spawnT === 0 && d2 < 60 * 60) this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.5, e.pos.z), 0.7 * e.scale, 0xffffff); v.spawnT = Math.min(1, v.spawnT + dt * 4); }
+      if (v.human && d2 < 60 * 60) this.becomeFoe(v);
       const pop = v.spawnT < 1 ? 1 + Math.sin(v.spawnT * Math.PI) * 0.25 - (1 - v.spawnT) : 1;
       const s = v.input;
       s.time += dt;
@@ -343,6 +355,9 @@ export class Actors {
         h.params.speed = s.speed; h.params.armed = true; h.params.pitch = e.pitch;
         h.setMove(!e.alive ? 'dead' : s.stagger ? 'stagger' : v.water ? (s.speed > 0.5 ? 'dive' : 'diveIdle') : s.speed > 6.5 ? 'sprint' : s.speed > 0.4 ? 'run' : 'idle');
         h.update(dt);
+      } else if (v.foe) {
+        const p = v.root.position, a = atkOn ? e.atk! : null;
+        v.foe.update(dt, { x: p.x, y: p.y, z: p.z, yaw: e.yaw, speed: s.speed, scale: sc, atk: a, atkT: e.atkT, hitT: e.hitT, deadT: e.alive ? -1 : e.deadT, stagger: s.stagger, aggro: e.aggro, gaze: hero, far: Math.sqrt(d2) });
       } else v.creature!.update(dt, s);
       // health bar
       // an elite is named before the first blow: its bar over its head, its frame at the top
@@ -358,7 +373,7 @@ export class Actors {
       if (e.rare && e.alive && Math.random() < dt * 5) this.vfx.p(PT.star, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * v.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.6, 0, 0.6, 0xffe07a, 0.16, 0);
     }
     this.bars.end();
-    for (const [id, v] of this.enemies) if (!seen.has(id)) { this.group.remove(v.root); (v.creature?.rig ?? v.human!.rig).dispose(); this.enemies.delete(id); if (this.focus === v.e) this.focus = null; }
+    for (const [id, v] of this.enemies) if (!seen.has(id)) { this.group.remove(v.root); (v.creature?.rig ?? v.foe ?? v.human!.rig).dispose(); this.enemies.delete(id); if (this.focus === v.e) this.focus = null; }
     if (this.focus && (!this.focus.alive || (this.focusT -= dt) < 0)) this.focus = null;
   }
 
@@ -560,7 +575,7 @@ export class Actors {
       this.discs.begin();
       if (!this.world.inWater(hero.x, hero.y + 0.6, hero.z)) this.discs.add(this.discs, hero.x, hero.y, hero.z, 0.34, discFar(hero.distanceToSquared(cam)));
     }
-    this.syncEnemies(held ? 0 : dt, cam);
+    this.syncEnemies(held ? 0 : dt, cam, hero);
     this.syncProjectiles(dt);
     this.syncHazards(dt);
     this.syncNpcs(dt, hero, cam);

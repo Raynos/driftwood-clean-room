@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cast_paint                                          # noqa: E402
 import glbchar                                             # noqa: E402
 from cast import CAST                                      # noqa: E402
+import pirates                                             # noqa: E402,F401  (adds the enemies to CAST and PAINT)
 from charbuild import ao, atlas, attrs                     # noqa: E402
 from simplify import far                                   # noqa: E402
 from paint import Canvas                                   # noqa: E402
@@ -32,6 +33,7 @@ def main():
     cv, right = canvas(bodies['desktop']); cast_paint.paint(cv, who, None if '--flat' in sys.argv else ao(bodies['desktop'], out, right)); atlas(cv, out, who)
     if '--clips' in sys.argv:
         import clips_cast
+        import clips_pirates                                 # noqa: F401  (theirs)
         clips_cast.write(who, f'{out}/{who}.clips.glb')
     print(f'{time.time() - t0:.0f} s')
 

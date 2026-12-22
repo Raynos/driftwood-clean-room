@@ -42,14 +42,16 @@ export async function loadHeroV3(): Promise<void> {
 
 // ---- the folk: fetched one by one as somebody first comes near, so none of them costs the first load anything
 /** who has a V3 body, by the look the quest data gives them (render/models/looks.ts) */
-export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana']);
+export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana', 'pip', 'fitch']);
+/** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
+export const FOES: ReadonlySet<string> = new Set([]);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';
 const folk = new Map<string, CharKit | 'coming' | 'failed'>();
 /** their files, once they are in */
 export function folkKit(look: string): CharKit | null { const k = folk.get(look); return k && typeof k === 'object' ? k : null; }
 /** ask for somebody's files; a failed download leaves V2's figure in play */
 export function wantFolk(look: string): void {
-  if (!FOLK_V3 || !FOLK.has(look) || folk.has(look)) return;
+  if (!FOLK_V3 || !(FOLK.has(look) || FOES.has(look)) || folk.has(look)) return;
   folk.set(look, 'coming');
   loadChar(look, pageTier().name, look).then((k) => folk.set(look, k), (e) => { folk.set(look, 'failed'); console.warn(`[dw] ${look}'s V3 body did not load`, e); });
 }

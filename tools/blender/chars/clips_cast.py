@@ -129,7 +129,22 @@ def pip():
     return P
 
 
-PEOPLE = dict(marin=marin, nana=nana, pip=pip)
+def fitch():
+    P = Person('fitch'); c = P.clip; b = P.sk.b
+    # bent at the shoulders, neck out like a heron, long arms hung before him
+    S = pose(hips=(0, -0.026, -0.012), hipsR=(4, 0, 0), spine=(25, 0, 0), head=(-12, 0, 0), lf=foot(0.03, 0, 0.03, yaw=16), rf=foot(-0.03, 0, 0.0, yaw=-18), lh=L(p=(0.27, -0.90, 0.20), pole=(0.9, 0, -1), wrist=(4, 0, 6), grip=0.4), rh=L(p=(-0.27, -0.90, 0.22), pole=(-0.9, 0, -1), wrist=(4, 0, -6), grip=0.4))
+    P.common(S, dict(speed=1.05, cyc=0.98, duty=0.64, lift=0.10, lean=9, bounce=0.014, sink=0.034, yaw=5, arms=((0.18, -0.90, 0.30), (0.24, -0.92, -0.04)), back=0.02, kick=24, toeoff=24, reach=0.50, strike=-10, width=0.0, roll=3, over=0.02, fist=0.4), gest=0.6)
+    # at a lamp: the left hand steadies it, the right turns the wick up, and he looks along his nose at it
+    y = b['chest_y'] + 0.10; W = lambda a, t: P.hands(merge(S, L(spine=(-7, 0, 0), head=(2, -4 + 5 * a, 3 * a), lh=L(pole=(1, -0.5, -0.3), wrist=(0, 0, 30), grip=0.4), rh=L(pole=(-1, -0.5, -0.3), wrist=(0, 0, -20 + 34 * a), grip=0.6))), lh=(0.10, y - 0.06, 0.40), rh=(-0.07, y + 0.03 + 0.015 * a, 0.41 + t))
+    c('work', [(0, W(0, 0)), (0.5, W(1, 0)), (1.0, W(0.1, 0)), (1.5, W(1, 0)), (2.3, W(1, -0.03))], 3.0, True, lag=dict(head=0.1))
+    # as near to cheering as he goes: one fist, not high, and down again
+    U = merge(S, L(spine=(-8, 0, 0), head=(4, 0, 0), rh=L(p=(-0.36, 0.10, 0.34), pole=(-1, -0.4, -0.4), wrist=(0, 0, 0), grip=1.0)))
+    c('cheer', [(0, U), (0.22, merge(U, L(rh=L(p=(-0.36, 0.34, 0.30)), head=(-4, 0, 0)))), (0.48, U), (0.70, merge(U, L(rh=L(p=(-0.36, 0.30, 0.30)))))], 1.0, True, lag=dict(head=0.05, hand=0.04))
+    P.sits('sit', 0.44, L(spine=(20, 0, 0), head=(-6, 0, 0), lh=L(p=(0.10, -0.66, 0.56), pole=(1, -0.2, -0.5), wrist=(16, 0, 0), grip=0.4), rh=L(p=(-0.10, -0.66, 0.56), pole=(-1, -0.2, -0.5), wrist=(16, 0, 0), grip=0.4)))
+    return P
+
+
+PEOPLE = dict(marin=marin, nana=nana, pip=pip, fitch=fitch)
 
 
 def write(who, path):

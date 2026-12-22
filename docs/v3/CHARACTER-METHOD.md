@@ -98,8 +98,8 @@ These know nothing of a human body, so import them:
 | `peek.py`     | a preview in numpy                                     |
 
 `pose.py`, `cast.py` and `clips_cast.py` assume two arms and two legs. In the
-game `clips.ts` (`sample`, `Pose`), `springs.ts` and `charMat.ts` are free of
-that too; `CharBody` wants a hand socket on `handL` and `handR`.
+game `clips.ts` (`sample`, `Pose`) and `charMat.ts` are free of that too, but
+`CharBody` hangs sockets on `foreL/R`, `handL/R`, `hips`, `chest` and `head`.
 
 ## Traps
 

@@ -128,7 +128,7 @@ BASE = dict(body=(0, 0, 0), off=(0, 0, 0), hips=(0, 0, 0), hipsR=(0, 0, 0), spin
 def merge(a, b):
     o = {k: (dict(v) if isinstance(v, dict) else v) for k, v in a.items()}
     for k, v in b.items():
-        o[k] = {**o[k], **v} if isinstance(v, dict) else v
+        o[k] = {**(o.get(k) or {}), **v} if isinstance(v, dict) else v
     return o
 
 

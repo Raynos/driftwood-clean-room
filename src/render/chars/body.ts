@@ -53,7 +53,7 @@ export class CharBody {
     this.near = bodyG!;
     if (kit.far) { const g = this.farG = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(this.near.attributes)) g.setAttribute(n, a); g.setIndex(kit.far); }
     if (bodyG!.getAttribute('_hull')) {
-      const h = this.hull = mk(bodyG!, charHull(kit.map)), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);
+      const h = this.hull = mk(bodyG!, charHull(kit.map, kit.face.mark === 'blank')), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);
     }
     // ---- sockets. A held thing lies along its own +Z, its top +Y (models/weapons.ts)
     const out = THREE.MathUtils.degToRad(42);

@@ -13,6 +13,10 @@ export interface SpringCfg {
   off?: number;
   /** 0..1 how much of his own travel it shares: what is left is what a sudden stop can throw */
   carry?: number;
+  /** it is hung by its top: rest is straight down, whichever way the thing it hangs from is turned */
+  hang?: boolean;
+  /** a bone with nothing after it that hangs down as drawn (else it points away from its parent) */
+  down?: boolean;
 }
 /** by bone-name prefix, first match */
 const CFG: [string, SpringCfg][] = [
@@ -21,6 +25,13 @@ const CFG: [string, SpringCfg][] = [
   ['hair', { k: 210, c: 14, g: 0, wind: 0.14, max: 0.45 }],
   ['pony', { k: 120, c: 11, g: 3, wind: 0.25, max: 0.45, off: 0.02, carry: 0.85 }],
   ['rope', { k: 60, c: 6, g: 8, wind: 0.2, max: 0.9 }],
+  ['toy', { k: 170, c: 13, g: 0, wind: 0, max: 0.22, down: true }],
+  ['swing', { k: 46, c: 3.6, g: 0, wind: 0.05, max: 1.2, hang: true }],
+  ['ribbon', { k: 85, c: 8, g: 3, wind: 0.6, max: 0.8, carry: 0.7 }],
+  ['plume', { k: 150, c: 9, g: 0, wind: 0.3, max: 0.4 }],
+  ['lamp', { k: 60, c: 4.5, g: 0, wind: 0.03, max: 0.9, hang: true, down: true }],
+  ['keys', { k: 80, c: 4.5, g: 0, wind: 0.03, max: 0.9, hang: true, down: true }],
+  ['beard', { k: 240, c: 16, g: 0, wind: 0.12, max: 0.22 }],
   ['pouch', { k: 220, c: 15, g: 0, wind: 0, max: 0.3 }],
   ['pack', { k: 300, c: 20, g: 0, wind: 0, max: 0.10 }],
 ];
@@ -47,7 +58,7 @@ export class Springs {
       if (!hit) continue;
       // a bone points at its child, or away from its parent at the end of a chain
       const kid = b.children.find((c) => (c as THREE.Bone).isBone) as THREE.Bone | undefined;
-      const ud = body.rest[b.name], axis = kid ? body.rest[kid.name].clone().sub(ud) : ud.clone().sub(body.rest[(b.parent as THREE.Bone).name]);
+      const ud = body.rest[b.name], axis = hit[1].down ? new THREE.Vector3(0, -0.1, 0) : kid ? body.rest[kid.name].clone().sub(ud) : ud.clone().sub(body.rest[(b.parent as THREE.Bone).name]);
       const len = Math.max(0.04, Math.min(0.16, axis.length()));
       this.list.push({ b, parent: b.parent!, axis: axis.normalize(), len, tip: new THREE.Vector3(), vel: new THREE.Vector3(), cfg: hit[1], phase: i * 1.7 });
     }
@@ -85,7 +96,7 @@ export class Springs {
       const { cfg } = s;
       s.parent.matrixWorld.decompose(_v, _pq, _r);
       _o.copy(s.b.position).applyMatrix4(s.parent.matrixWorld);
-      _d.copy(s.axis).applyQuaternion(_pq);
+      if (cfg.hang) _d.set(0, -1, 0); else _d.copy(s.axis).applyQuaternion(_pq);
       const k = cfg.k * (1 - 0.45 * wet), c = cfg.c * (1 + 0.8 * wet), g = cfg.g * (1 - wet);
       _w.copy(this.wind).multiplyScalar(cfg.wind * gust);
       // a streaming tail ripples: the wave runs down the chain
