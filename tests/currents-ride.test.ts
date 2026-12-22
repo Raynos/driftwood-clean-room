@@ -12,6 +12,7 @@ import { LAIRS } from '../src/sim/combat/spawner';
 import { createProgress } from '../src/sim/progress';
 import { CURRENT_LINES, TRENCH_MOUTH } from '../src/world/currentLines';
 import { Env } from '../src/world/env';
+import { PLACES } from '../src/world/layout';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
 import { browserSolids } from './world-solids';
@@ -49,8 +50,11 @@ describe('riding the currents', () => {
     });
   }
 
-  for (const [name, tide] of [['low', 0.5], ['high', 0]] as const) it(`a dive at the buoy is taken down to the Trench's floor, at ${name} tide`, () => {
-    const s = swimmer(TRENCH_MOUTH.x, null, TRENCH_MOUTH.z, tide), lair = LAIRS.find((l) => l.defId === 'pearlWarden')!;
+  it('the dive buoy rides over the mouth of the way down, on both legs of the quest', () => {
+    for (const id of ['trench', 'palace']) { const p = PLACES.find((q) => q.id === id)!; expect(Math.hypot(p.x - TRENCH_MOUTH.x, p.z - TRENCH_MOUTH.z), id).toBeLessThan(3); }
+  });
+  for (const from of ['trench', 'palace']) for (const [name, tide] of [['low', 0.5], ['high', 0]] as const) it(`a dive at the buoy (${from}) is taken down to the Trench's floor, at ${name} tide`, () => {
+    const at = PLACES.find((q) => q.id === from)!, s = swimmer(at.x, null, at.z, tide), lair = LAIRS.find((l) => l.defId === 'pearlWarden')!;
     s.run(1.2, { vertical: -1 }, () => {});
     let close = Infinity;
     const floor = T.lowerAt(lair.x, lair.z);

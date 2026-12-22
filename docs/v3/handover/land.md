@@ -103,9 +103,10 @@
   and out of the Pearl Warden's (she notices at 18 m).
 - **Proof:** `tests/currents-ride.test.ts`. The game's own body rides each line
   hands off at low and high tide, among the browser's solids, and a dive at
-  the mouth is carried to the floor. All ten fail with the currents off.
-- **For `screen`:** the buoy is not built, so nothing on the surface marks the
-  way down yet. Its place is `TRENCH_MOUTH`, exported from that file.
+  the mouth is carried to the floor. The rides fail with the currents off.
+- **For `screen`:** your dive buoy rides over the mouth on both legs of mq12,
+  and a test holds it there (`TRENCH_MOUTH`). With no quest tracked there is
+  no buoy, so nothing on the surface marks the way down then.
 - **For `ground`:** a dive leg can follow `trench_down` and `trench_up`.
 - Nothing stops a swimmer without the Pressure Lamp from riding down. They are
   warned and crushed below y -90, as before; a stroke across gets out.

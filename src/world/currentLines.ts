@@ -13,8 +13,9 @@ function helix(x: number, z: number, r: number, a0: number, turns: number, y0: n
   return out;
 }
 
-/** Where the way down into the Trench begins, on the surface: the dive buoy's place. */
-export const TRENCH_MOUTH = { x: TRENCH.x, z: TRENCH.z };
+/** Where the way down into the Trench begins, on the surface: between the two places the dive buoy rides (over the
+ *  Trench's marker, then the palace's: src/game/life/buoy.ts). */
+export const TRENCH_MOUTH = { x: TRENCH.x + 2.5, z: TRENCH.z };
 
 export const CURRENT_LINES: CurrentDef[] = [
   // from the buoy straight down to the lip, then winding down the shaft and off into its west arm; it lets go on the
@@ -24,7 +25,7 @@ export const CURRENT_LINES: CurrentDef[] = [
     points: [[TRENCH_MOUTH.x, -4.6, TRENCH_MOUTH.z], [TRENCH_MOUTH.x, -20, TRENCH_MOUTH.z], [158.5, -38, 165.5], ...helix(166, 166, 8, -Math.PI / 2, 1.55, -54, -196), [160, -209, 170], [149, -220, 165], [140, -231, 161], [132, -238, 159.5]],
   },
   // and back up, by the east wall, to the surface a short swim from the buoy
-  { id: 'trench_up', radius: 4, speed: 12, points: [[183, -237, 168], [184, -222, 169], [184, -140, 169], [184, -60, 169], [181, -30, 169], [175, -14, 168], [170, -5.4, 167]] },
+  { id: 'trench_up', radius: 4, speed: 12, points: [[183, -237, 168], [184, -222, 169], [184, -140, 169], [184, -60, 169], [183, -30, 169], [180, -14, 168], [177, -5.4, 167]] },
   // the ring of empty water between Driftwood, the Shoals, Lighthouse Rock, Stiltwick and the wreck
   { id: 'west_ring', radius: 5, speed: 8, closed: true, points: [[-84, -9, 2], [-104, -9, -22], [-122, -9, -46], [-148, -10, -50], [-174, -10, -36], [-178, -10, -12], [-158, -10, 2], [-128, -10, 8], [-102, -9, 10]] },
   // Halo Atoll's outer shelf to the buoy over the Trench, and back
