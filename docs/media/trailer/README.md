@@ -34,6 +34,14 @@ All are H.264 High at 30 fps.
   with the opening in its night storm. The first frame is the cover: Kit
   on the boat with his fist up.
 
+## The 45 s cut
+
+`driftwood-trailer-45s-web.mp4` (1080p at 60 fps, sound, 26.6 MB, with its
+poster) is the action cut, made for a social feed: the lines are on the
+screen, and it ends on where to play. Its storyboard, and how to make it
+again, is [TRAILER-45.md](TRAILER-45.md). It is a separate edit, so the
+command below does not touch it.
+
 ## Remaking it
 
 One command, with `serve.mjs` running on a build ("Re-shooting it" in

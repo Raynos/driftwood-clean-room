@@ -544,6 +544,23 @@ window.MEDIA_ADAPTER = {
     },
     // the title card (trailer/card.js; recorded as `card-<name>`): the game's own title-screen logo (index.html .dw-logo)
     cards: {
+      // the 45 s trailer's: the same lighthouse, closer and rising, at 60 fps, with where to play
+      isle: {
+        hour: 21.4, fps: 60,
+        html: '<div class="tc-logo"><div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div></div></div><div class="tc-play">Play it now in your browser<b>' + (globalThis.CARD_URL || '') + '</b></div>',
+        css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.34),rgba(10,16,48,0) 72%)}'
+          + ' .tcard .tc-logo{animation:tc-slam .5s cubic-bezier(.15,1.3,.35,1) both}'
+          + ' @keyframes tc-slam{0%{transform:scale(1.9);opacity:0}30%{opacity:1}62%{transform:scale(.97)}100%{transform:scale(1);opacity:1}}'
+          + ' .tcard .dw-logo{margin-top:-15vh;transform:scale(1.18)}'
+          + ' .tcard .tc-play{position:absolute;bottom:8vh;text-align:center;font-weight:800;font-size:5.6vh;letter-spacing:.01em;color:#fff;text-shadow:0 1px 3px rgba(8,12,40,.95),0 0 16px rgba(8,12,40,.8);animation:tc-fade .4s .9s both}'
+          + ' .tcard .tc-play b{display:block;margin-top:.5vh;font-weight:900;font-size:7vh;letter-spacing:0;color:#ffd873}',
+        async scene(M, A) {
+          A.story('mq06_skimmer'); A.clear(); A.place(-96, -96, Math.PI);
+          const t0 = window.__media.frame;
+          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [-62 - t * 1.5, 9 + t * 0.7, -84 - t * 1.1]; }, at: [-114, 27, -132], fov: 50 });
+          await M.secs(1);
+        },
+      },
       // the lighthouse of Lighthouse Rock at night, lit, over the dark sea: what the story is about
       light: {
         hour: 21.4,

@@ -344,7 +344,8 @@ if (tsec) {
     for (const [what, got, want] of [['codec', p.codec, TR.codec || 'h264'], ['profile', p.profile, TR.profile || 'High'], ['pixel format', p.pix, TR.pixFmt || 'yuv420p'], ['size', p.w + 'x' + p.h, w.size]]) {
       if (want && got !== want) fail('trailers', `${rel(f)}: ${what} ${got}, want ${want}`);
     }
-    if (Math.abs(p.fps - (TR.fps || 30)) > 0.01) fail('trailers', `${rel(f)}: ${p.fps.toFixed(2)} fps, want ${TR.fps || 30}`);
+    const fps = w.fps || TR.fps || 30; // (a file may name its own)
+    if (Math.abs(p.fps - fps) > 0.01) fail('trailers', `${rel(f)}: ${p.fps.toFixed(2)} fps, want ${fps}`);
     if (w.secs && Math.abs(p.secs - w.secs) > (TR.tolerance ?? 0.25)) fail('trailers', `${rel(f)}: ${p.secs.toFixed(2)} s, want ${w.secs} s`);
     if (w.audio !== undefined && w.audio !== p.audio) fail('trailers', `${rel(f)}: ${p.audio ? 'has an audio track, and should be silent' : 'no audio track'}`);
   }

@@ -27,15 +27,16 @@ export async function frameDir(url, fallback = 'tmp/media-frames') {
 export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Number(process.env.CARD_FRAMES || 150) }) {
   const here = join(kit, 'trailer');
   if (!existsSync(join(here, 'shots.js'))) return null;
-  const SHOTS = src(join(here, 'shots.js'));
+  const SHOTS = ['shots.js', 'shots45.js'].filter((f) => existsSync(join(here, f))).map((f) => src(join(here, f))).join('\n');
   const names = [...SHOTS.matchAll(/\bname:\s*'([\w-]+)'/g)].map((m) => m[1]);
-  const BASE = [wrap(src(join(kit, 'runner.js'))), src(join(kit, 'adapter.js')),
+  // CARD_URL: the address the closing card shows (adapter.js, `isle`); the room does not know where it is hosted
+  const BASE = ['globalThis.CARD_URL = ' + JSON.stringify(process.env.CARD_URL || '') + ';', wrap(src(join(kit, 'runner.js'))), src(join(kit, 'adapter.js')),
     ...(adapter.inject || []).map((x) => wrap(src(join(root, x.file)), x.after || '')), src(join(here, 'capture.js'))].join('\n');
   const CARD = src(join(here, 'card.js'));
   const size = (asp) => (asp === 'p' ? [540, 960] : [960, 540]);
   const open = async (P, item, asp) => {
     const [w, h] = size(asp);
-    await P.viewport(w, h, 2);
+    await P.viewport(w, h, Number(process.env.SHOT_DPR || 2));
     const q = ['media', adapter.query ? adapter.query(item, asp) : ''].filter(Boolean).join('&');
     await P.open(url + '/?' + q);
   };

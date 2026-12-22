@@ -51,11 +51,11 @@
       } catch (e) { C.status = 'error'; C.error = String((e && e.stack) || e); }
     },
     /** every logo animation at time t (ms) */
-    pose(f) { const t = (f / 30) * 1000; for (const a of C.anims) a.currentTime = t; },
+    pose(f) { const t = (f / (W.fps || 30)) * 1000; for (const a of C.anims) a.currentTime = t; },
     /** resolves when frame i is posed (CARD.status back to ready) */
     step(i) {
       C.status = 'stepping';
-      const target = H.frame + 2 * Math.max(0, i - C.frame);
+      const target = H.frame + Math.round(60 / (W.fps || 30)) * Math.max(0, i - C.frame);
       C.frame = i;
       return new Promise((resolve) => {
         // requestAnimationFrame is the frozen pump here: wait for the style change on a timer

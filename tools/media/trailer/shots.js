@@ -201,6 +201,9 @@
     if (D.scene !== name) throw new Error(name + ' was over before ' + from);
   };
 
+  /** the staging helpers, for the other cuts' shot files (shots45.js) */
+  T.lib = { ang, lerp3, glide, k01, val, DEEP, every, move, heroCam, face, run, hits, fight, sail, boat, tough, pin, hold, soft, untouched, hunger, reel, BLOW, this_, S, over, scene };
+
   T.shots.push(
     // The story in thirteen shots (docs/media/trailer/TRAILER-V3.md)
     S({ name: 'v3-storm', dur: 3.4, async setup(M, A) { await scene(M, A, { id: 'intro', scene: 'sail_in', from: 0.5 }); } }),

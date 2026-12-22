@@ -46,16 +46,17 @@ caption says so and starts "Weak:".
 | [combat/](combat/README.md)     | Weapons, enemies, elites, bosses      |
 | [features/](features/README.md) | One showcase per system               |
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
-| [trailer/](trailer/README.md)   | The 30 s trailer, with sound          |
+| [trailer/](trailer/README.md)   | The 30 s and 45 s trailers            |
 
 In all: 194 stills (zone 66, golden 20, HUD 25, combat 39, features
 44), each shot in portrait, landscape and desktop (582 takes), 24
-clips with their posters, and one trailer in three files (the master, a
-web copy and a silent loop); about 145 MB.
+clips with their posters, the 30 s trailer in three files (the master, a
+web copy and a silent loop) and the 45 s one; about 172 MB.
 
 **Spoilers.** Three stills in features/ (they open with "Spoiler")
 and the clip `story-somebody` show who is on the Throne of Tides, and
-how the story ends.
+how the story ends. The 45 s trailer shows who is on the
+Throne, too.
 
 **Reading a caption.** It describes the widest frame, the desktop one.
 Portrait and landscape show the same moment through their own lens, so
