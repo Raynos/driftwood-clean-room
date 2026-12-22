@@ -46,8 +46,8 @@
 
 - Start with `docs/NEXT.md` (this file), then `docs/REMASTER-PLAN.md`'s
   last log entry, then the handover note for the area you take.
-- Fable's weekly limit resets on 13 Dec at 03:00 Panama time. Until then,
-  run lanes on Opus. After it, run at most three or four Fable lanes.
+- Run every lane on Opus 5.6, graphics included. Jake, 22 Dec: it replaces
+  Fable 5.2 everywhere.
 - No lanes or subagents are running. Every lane's work is committed or
   parked under `docs/handover/parked/`.
 
@@ -98,8 +98,8 @@
 - Lanes commit through a private git index, then reset the shared index
   for their paths. Without that reset, the next plain commit reverts their
   work.
-- Running eight Fable lanes at once used the weekly Fable budget in about
-  a day. Three or four at a time last the week.
+- Running eight look lanes at once used a whole weekly budget in about a
+  day (Fable, in V2). Three or four at a time last the week.
 
 ### Bible: what was wrong or missing
 
