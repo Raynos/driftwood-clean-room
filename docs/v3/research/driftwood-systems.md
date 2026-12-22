@@ -1,6 +1,8 @@
 # Driftwood systems and defects (HEAD b91469c)
 
-Read-only. "Verified" means I read the code or ran the test. Nothing was played, no browser was started, and look and sound were not judged. The 6.68/10 is the blind outside review at dca81c8; STORYRUN figures are the room's own.
+Read-only. "Verified" means I read the code or ran the test. Nothing was played,
+no browser was started, and look and sound were not judged. The blind outside
+review was at dca81c8; STORYRUN figures are the room's own.
 
 Tests I ran at normal timeouts all pass: boss rubric, slots, ways, quest-ways, perf, spawner and rounds (62), then unstuck and snags (47, 1 skipped). The perf and `buildWays` failures did not recur, so both look like machine load. I did not run the full suite.
 

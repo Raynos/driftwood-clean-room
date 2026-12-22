@@ -84,24 +84,22 @@ chomp, lash, thorns and dead; dive, grounded and cast; bite and dead. The
 four concept sheets are not yet in git: the boards' bottom rows are from the
 sheets in the working tree.
 
-| Boss        | Score (before, now) | Still short of the sheet          |
-|-------------|---------------------|-----------------------------------|
-| Greatmaw    | 3.5, 5.8; trunk:    | its trunk is longer and thicker,  |
-|             | 5.0, 5.4            | the hibiscus at its middle; the   |
-|             |                     | sheet's lobed, fleshy lips        |
-| Gale-Rider  | 1.6, 3.9; perched:  | it perches out of a fight now,    |
-|             | 3.0, 4.1            | wings folded down its flanks;     |
-|             |                     | the sheet's feather rows          |
-| Pearl       | 1.4, 3.2; dressed:  | it swims upright now, its body    |
-| Warden      | 2.1, 2.5; upright:  | curled under a level head; the    |
-|             | 2.3, 2.8            | sheet's plated thighs and feet    |
-| Old Hunger  | 2.1, 4.6; maw:      | its maw gapes under an arched lip |
-|             | 4.1, 4.4            | now; a heavier head, broad jowls  |
+| Boss         | Now                               | Still short of the sheet |
+|--------------|-----------------------------------|--------------------------|
+| Greatmaw     | its trunk is longer and thicker,  | lobed, fleshy lips       |
+|              | the hibiscus at its middle        |                          |
+| Gale-Rider   | it perches out of a fight, wings  | feather rows             |
+|              | folded down its flanks            |                          |
+| Pearl Warden | it swims upright, its body curled | plated thighs and feet   |
+|              | under a level head                |                          |
+| Old Hunger   | its maw gapes under an arched lip | a heavier head, broad    |
+|              |                                   | jowls                    |
 
-Score pairs and `score.md`: `docs/look/assets/boards/bosses-score/` (the
-Warden's second round in `warden-score/`, the upright Warden and the
-perched Gale-Rider in `stance-score/`; the Greatmaw's trunk and Old
-Hunger's maw in `trunk-maw-brow-score/`).
+Before and now pairs, and what a blind reader said of each (`score.md`):
+`docs/look/assets/boards/bosses-score/` (the Warden's second round in
+`warden-score/`, the upright Warden and the perched Gale-Rider in
+`stance-score/`; the Greatmaw's trunk and Old Hunger's maw in
+`trunk-maw-brow-score/`).
 
 ## Blind critic rounds
 
@@ -142,10 +140,10 @@ lip). The skink's moss is a mantle down its back and flanks now. Still
 open: the hound's ribs read as hoops (three, and praised once); the moth's
 wings are rods head-on (three).
 
-The four mends were scored together on one board against the four sheets:
-4.8 before, 5.2 now (`docs/look/assets/boards/held-score/`). The critic's
+The four mends were compared together on one board with the four sheets,
+and came closer (`docs/look/assets/boards/held-score/`). The critic's
 gap: the hawk's swept brow feathers and wingtips broken into points. Both
 are built now: a hard brow ridge over each round eye, sloping down to the
 beak, three swept feathers flaring back from it and two under the eye;
-the last four primaries split apart. Scored 4.55 before, 4.95 now
+the last four primaries split apart. Closer again
 (`trunk-maw-brow-score/`); its gap: longer, tapered flight feathers.

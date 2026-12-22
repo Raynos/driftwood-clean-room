@@ -37,15 +37,15 @@ Notice 3 · interact 17 · set piece 6 · gap 0. Longest quiet stretch ≈1:13, 
 
 ## B. Combat
 
-| Score | Evidence |
+| Measure | Evidence |
 |---|---|
-| Impact 8/10 | The flash, white arc and twin 21s sold one blade hitting two sailors. |
-| Readability 4/10 | CRUSH had a readable cast bar, but I lost 48 health to a crab I could barely see. |
-| Answers 7/10 | Rolling cleared danger circles and coconut water bought another exchange. |
-| Variety 6/10 | Pincer blocked frontal swings and gulls attacked from above, while most packs folded to repeated slashes. |
-| Kit 6/10 | Whirl rewarded grouping enemies, but I only learned about the held heavy finisher in Settings. |
-| Elites 8/10 | Pincer killed me early and made the rematch feel earned at 43 HP. |
-| Death/restart 8/10 | Returning at full health let me finish the raid before its timer expired. |
+| Impact | The flash, white arc and twin 21s sold one blade hitting two sailors. |
+| Readability | CRUSH had a readable cast bar, but I lost 48 health to a crab I could barely see. |
+| Answers | Rolling cleared danger circles and coconut water bought another exchange. |
+| Variety | Pincer blocked frontal swings and gulls attacked from above, while most packs folded to repeated slashes. |
+| Kit | Whirl rewarded grouping enemies, but I only learned about the held heavy finisher in Settings. |
+| Elites | Pincer killed me early and made the rematch feel earned at 43 HP. |
+| Death/restart | Returning at full health let me finish the raid before its timer expired. |
 
 ## C. Ten worst, ranked
 

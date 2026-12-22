@@ -1,12 +1,13 @@
 # How Driftwood looks and moves today (HEAD b91469c)
 
-**Verdict: keep the renderer, sky, world layout and Blender prop kit. Remake every character, boss and animation as authored assets. Rework grade, shadows, near sea, rock and Deep light.** The room's last full round gained only +0.3.
+**Verdict: keep the renderer, sky, world layout and Blender prop kit. Remake
+every character, boss and animation as authored assets. Rework grade, shadows,
+near sea, rock and Deep light.**
 
 Paths are under `/Users/raynos/projects/game-demos/driftwood-clean-room/`; frames are under its `docs/media/`. Causes come from reading code; "(inferred)" means unproven.
 
-**Scores**
-- Blind outside review R2 (commit dca81c8): 6.68 overall, graphics 7.00, animation 6.50.
-- The room's own scoring against painted targets (round 4, d36eeb3): mean 5.4. Best: Lanternroot 6.3. Worst: storm 4.4, Maelstrom 4.6.
+Against the painted targets (round 4, d36eeb3), Lanternroot comes closest; the
+storm and the Maelstrom are furthest off.
 
 ## 1. The 15 worst faults, by screen and playtime
 
@@ -50,7 +51,9 @@ All characters are built in TypeScript at load: lofted forms, vertex colour, pai
 - **Hurt** is one pose; **death** tips the body over in 0.55 s.
 - **Feet** are planted only when running on level ground. No fingers or jaw.
 
-**Ceiling:** triangles aren't the limit. Sculpting, UV painting, deforming joints and authored timing are. I'd cap this method at 6–7 for animation. The room scored its bosses 2.8–5.4 against their concepts.
+**Ceiling:** triangles aren't the limit. Sculpting, UV painting, deforming
+joints and authored timing are. For animation, I think this method has reached
+its limit. The bosses are still well short of their concepts.
 
 **Motion evidence is thin.** Strips in `docs/look/motion` cover landing, zipline, gaze, boat heel, one folk check and wake. I found none for run, idle, turns, swimming, NPC routines or boss attacks.
 
@@ -86,7 +89,7 @@ The Blender kit ships props without UVs, so painted characters need a new path.
 - Port and Lanternroot buildings, warm lamps on blue: `golden/lanternroot-d.jpg`.
 - Shallow turquoise water from above: `golden/halo-atoll-d.jpg`.
 - Crab silhouettes, ground telegraphs, Nana Koa's painted face.
-- Batching, phone tiers, budget checks, blind scoring.
+- Batching, phone tiers, budget checks, blind comparison.
 
 ## 5. Evolve or rebuild
 

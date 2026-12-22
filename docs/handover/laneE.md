@@ -1,6 +1,6 @@
 # Lane E (engine) handover, 9 Dec
 
-## Commits (engine work, judged by tests, budgets and identical frames, not by the score gate)
+## Commits (engine work, judged by tests, budgets and identical frames, not by the blind gate)
 - 8ce7cf8: the spawn layout is local. Each place lays out its camps from its own seed (a hash of its id) and a fixed
   share (`PLACE_SLOTS`, src/sim/combat/spawner.ts), so new ground in one place moves only that place's camps.
   Camp and slot counts per place are unchanged (Driftwood 13, was 12). tests/spawner-local.test.ts proves it.
@@ -29,7 +29,7 @@ Plan, all in src/render/scatter.ts:
 1. The upper twin batching above (about 100 draws back on islands, both tiers).
 2. Site far-LOD by distance to the nearest point is too conservative for big sites. In the Shell Dunes view,
    Throne (165k) and Lanternroot (152k) stay near at about 170 m (src/render/sites.ts farSwap, FAR_SITE). Changing it
-   changes the look, so it needs scoring.
+   changes the look, so it needs a blind comparison.
 3. The beacons site (r 189, 57k) and other sprawling sites are never far-swapped or culled in parts. Split them by
    cell like cells.ts (src/render/sites.ts buildSites; `bs.radius < 150`).
 Tools: a per-object triangle breakdown is scratchpad/by.js, run through a private budget.mjs `--by <dir>` hook

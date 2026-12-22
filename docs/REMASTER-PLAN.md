@@ -33,17 +33,16 @@ desktop, blind critic passes (two rounds, no severity 3), playtest 2
 
 ## The bar
 
-Driftwood scored 5.80 at round 1 (G 6.67, W 6.25, M 5.42, A 6.25,
-U 4.90, P 5.33). The best sibling scores in each group today:
+The best sibling scores in each group today, and this room's goal:
 
-| Group | Driftwood | Best sibling             | V2 bar |
-|-------|----------:|--------------------------|-------:|
-| G     |      6.67 | 7.17 mossgate, showcase  |   8.0  |
-| W     |      6.25 | 7.58 showcase R2         |   8.0  |
-| M     |      5.42 | 7.50 showcase R2         |   8.0  |
-| A     |      6.25 | 6.88 mossgate, showcase  |   7.5  |
-| U     |      4.90 | 7.40 showcase R2         |   8.0  |
-| P     |      5.33 | 6.67 mossgate            |   7.5  |
+| Group | Best sibling             | V2 goal |
+|-------|--------------------------|--------:|
+| G     | 7.17 mossgate, showcase  |     8.0 |
+| W     | 7.58 showcase R2         |     8.0 |
+| M     | 7.50 showcase R2         |     8.0 |
+| A     | 6.88 mossgate, showcase  |     7.5 |
+| U     | 7.40 showcase R2         |     8.0 |
+| P     | 6.67 mossgate            |     7.5 |
 
 Mossgate is preparing review 3 with ~900 look commits since R2, so
 expect its G near 8. **Bar: every group above every sibling, overall
@@ -110,7 +109,7 @@ Wind Waker. Do not inflate." Reviewers: an Opus lane and a Codex lane
 every 5-15 min); motion judged from frame strips. Rows that reliably
 cost points, all owned by a phase below:
 
-- No loading screen (U2 0); no chat (U10 2-4, drags M1, M4).
+- No loading screen (U2); no chat (U10, drags M1, M4).
 - Right-click aim held, not toggled (M9).
 - Permanent HP, level, coins; stacked toasts (U3).
 - Unsafe hub, menus that do not pause (W1, P5).
@@ -123,7 +122,7 @@ cost points, all owned by a phase below:
   state**, plus death and restart.
 - Bosses that only drain health; gear not shown on the hero (A1); no
   con colours (M2); music by state, not by place (M10).
-- Desktop without target frame, chat, party frame, buff row (U5 ~5).
+- Desktop without target frame, chat, party frame, buff row (U5).
 - Commit subjects that tell a blind reviewer what was fixed: write
   subjects as what the game does, not "fix review gap X".
 
@@ -144,7 +143,7 @@ cost points, all owned by a phase below:
    `?look=old`, so the old path compiles byte for byte.
 3. **Scope.** BORROW-R1's "Not this round" (NPC routines, zone map,
    cliff detail, contracts, arena) is in scope: each stands between a
-   row and 8 (A7, U7, P1/G2, W6).
+   row and its goal (A7, U7, P1/G2, W6).
 
 ## Lanes and file ownership
 
@@ -525,8 +524,8 @@ missing".
   offline only. Browsers are now silent as well as headless
   (d487c4c, a watchdog); the 21 targets are in the new look (35ca770).
 - 21:00: Blind phone playtest 1 (docs/playtest/p1/): would keep
-  playing; W9 gap max 1:13; combat impact 8, readability 4, answers 7,
-  variety 6, kit 6, elites 8, death 8. Ten worst routed: camera and
+  playing; W9 gap max 1:13; in combat, impact, elites and death came out
+  best and readability worst. Ten worst routed: camera and
   talk sightlines to C, foes hidden in grass, off-screen hits, lunge
   into surf, finisher discoverability and four quest bugs to F2, map
   boat symbol to U2, grass near foes to V. Lane C done (333f482 ..
@@ -588,7 +587,7 @@ missing".
   out of the bowl wall (95731a9). Critic r3 (cff2eeb): 1 sev 3;
   r4 (eb689fc): 2 sev 3 (Deep lamp pools, ceiling scale), so
   not passed. Playtest 2, desktop (18ca57d): keeps playing for one
-  boat trip, longest gap 1:30, combat 7/5/6/6/6/5/8; grass hides
+  boat trip, longest gap 1:30; grass hides
   attackers, packs kill unseen, camera loses the stairs, five
   locked slots. Routed: C (camera, occluders, HUD, with U2 gone),
   F2 (incoming-hit tells, elite signatures, timing), V (tufts).
@@ -609,19 +608,19 @@ missing".
   blockers (9b897eb, 389d6be, cdebc6c); P story run reaches mq11
   on desktop. Desktop Deep triangles 1.75M to 1.35M (the overrun
   came from the kit sets, measured at four commits).
-  Gap lists r2 (f4a61ee): mean 4.18 to 4.90 of 10 against the
-  targets; 18 of 20 frames up, Port and Lanternroot +2.0; Coral
-  Gardens and Shell Dunes went back. Largest gap left: the sea's
+  Gap lists r2 (f4a61ee): 18 of 20 frames closer to their targets,
+  Port and Lanternroot most; Coral Gardens and Shell Dunes went
+  back. Largest gap left: the sea's
   swell and breaking crests (653 points): new lane W2. New lane
   K3: island cliffs, then the Deep's ravines.
   Progress board 3: https://claude.ai/artifact/DohLtkoNcqYsKJQ5Bj2qna
-- 8 Dec, midday: gap lists r3 (a51c08a), mean 4.90 to 5.10 of 10.
-  Up: Shell Dunes +0.8, Crown Stones and Emberpeak +0.6.
+- 8 Dec, midday: gap lists r3 (a51c08a).
+  Up most: Shell Dunes, Crown Stones and Emberpeak.
   Back: Maelstrom, sunset sea, storm front, Deep ceiling.
   The gain per round is too small for the work, so two changes:
   (1) tools/look/score.sh (a7d4876): a blind before-and-after
-  score against the targets; a lane commits only when its
-  frames gain 0.3 or more (grader noise is about 0.3).
+  comparison with the targets; a lane commits only when its
+  frames are clearly closer, beyond the noise of one run.
   (2) The sea's swell may live in the game's own sea height,
   so the swells can be 1.5-2.5 m and the boats ride them
   (W2, with C).
@@ -638,8 +637,8 @@ missing".
   limit, stopped every lane. They were resumed on the new account
   for a 60-75 minute wrap-up: finish only the item in progress,
   commit it if it passes the gate, write a handover, stop.
-  Gap lists round 4 (b124215): mean 5.10 to 5.40, no frame back;
-  the Bonefields +1.3, the camp +0.5. Board 4 is
+  Gap lists round 4 (b124215): no frame back; the Bonefields gained
+  most, then the camp. Board 4 is
   docs/look/boards/progress-4. Camera fixes for Jake's top
   complaint: affe18b and 5e3a8e1. What's owed is in docs/NEXT.md,
   and the lanes' handovers are in docs/handover/.

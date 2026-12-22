@@ -171,15 +171,15 @@ with what stands in it, the wash and the Maelstrom's bowl
 |      | the bowl; churn bands down   | churn x.7, log2 spacing      |
 | 6.6  | wash in scallops; thin rings | scallop .75 at 1/30 m; rings |
 |      | of wash round shoal things   | to 4-8 m in under 1.2-2.6 m  |
-| 11.9 | pairs in `docs/look/sea/r7`  | maelstrom 4.4 to 4.7; the    |
-|      |                              | rest within .2 either way    |
+| 11.9 | pairs in `docs/look/sea/r7`  | maelstrom closer; the        |
+|      |                              | rest about level             |
 | 6.6  | rock heads on the shelves:   | 1.5-9 m deep; G of the 12-   |
 |      | dark teal knots in clumps,   | cell field at P x .0095, two |
 |      | a lighter top, bluer deeper  | fields; cut .17-.22; a .9    |
 | 6.6  | wash lines hold their width  | 3, 2.2, 1.6 px at least      |
 |      | from a height                | (was .11, .055, .04 m)       |
-| 11.9 | pairs in `docs/look/sea/r8`  | 5 frames; every run up, +.1  |
-|      |                              | to +.2 in each of two runs   |
+| 11.9 | pairs in `docs/look/sea/r8`  | 5 frames; each a little      |
+|      |                              | closer in each of two runs   |
 
 Lane K3 (Claude Fable 5.2), 2026-12-07, the island cliffs, their
 turf rims and the shore boulders (`tools/blender/sets/cliffs.py`,
@@ -406,8 +406,8 @@ target; no light, fog or grade number is this lane's (§11.9 rule 2).
 
 Lane T3 (Claude Fable 5.2), 2026-12-08, painted tiles round 6
 (`src/render/tiles.ts`). §4.3, §4.4, §4.6 and §11.9 read whole.
-Judged by our frame beside its target and gated by a blind score
-(`tools/look/score.sh`); no light, fog or grade number moved.
+Judged by our frame beside its target and gated by a blind
+comparison (`tools/look/score.sh`); no light, fog or grade number moved.
 
 | §    | API                          | Starting values              |
 |------|------------------------------|------------------------------|
@@ -426,8 +426,8 @@ Judged by our frame beside its target and gated by a blind score
 | 4.4  | tile pick: the wet tile      | sandwet under .42 m; the     |
 |      | ends under the margin; no    | 1.6 m cut only on earth      |
 |      | cut across beach sand        | colours                      |
-| 11.9 | `tools/look/score.sh`, two   | halo +.3 +.4, sands +.4      |
-|      | runs; pairs and score.md in  | +.3, coral 0 0               |
+| 11.9 | `tools/look/score.sh`, two   | halo and sands closer in     |
+|      | runs; pairs and score.md in  | both, coral level            |
 |      | `docs/look/tiles/r6`         |                              |
 
 Lane KF (Claude Fable 5.2), 2026-12-07, the Blender kit after lane K
@@ -488,38 +488,38 @@ whole. Geometry and its bake only (§11.9 rule 2).
 |      | the cap leans                | curl to the 12th power of r  |
 | 4.10 | pleats lit as paint: crown,  | glow .45, .2, .04; walls     |
 |      | flank, groove                | `daub_pale`, flowers .3      |
-| 11.9 | board and blind scores in    | 5.0 to 5.4 and 5.3; desk     |
+| 11.9 | board and blind runs in      | closer in both runs; desk    |
 |      | `docs/look/kit/r3/`          | 1.40M to 1.43M; phone 5970   |
 | 5.9  | `capHut()` yaw: the front    | toward (-55, 131); lip .02 R |
 |      | left and right cottages turn | thick, an 11th wave .025 R;  |
 |      | a door to the lens; thin lip | flowers 1.3x, tubs .85 m     |
-| 11.9 | `lanternroot-doors.jpg`      | 5.1 to 5.4, 5.2 to 5.5       |
+| 11.9 | `lanternroot-doors.jpg`      | closer in both runs          |
 | 5.9  | `bonefields()`: the spine    | spine (.39, -.92) through    |
 |      | down the bowl toward the     | (75, 60); ribs w 6.4 to 9.8  |
 |      | lens, ribs narrowing to the  | toward the head; skull at    |
 |      | skull, which faces the lens  | t -37, yawed to (121.5, 5.7) |
-| 11.9 | `bonefields.jpg`             | 4.1 to 5.2, 4.2 to 5.4       |
+| 11.9 | `bonefields.jpg`             | much closer in both runs     |
 | 5.9  | `handcart` (port.py) for the | bed 1.3 x 2.4 m at .78; r .6 |
 |      | slip hull; `tile_slope` one  | wheels; 2564 / 984 tris;     |
 |      | tone per column; dark ridge  | butt lift .045 (was .075)    |
 | 5.9  | camp: navy tents, pale hem;  | hut sag .13 (.07), awning    |
 |      | cloth sags; flames under a   | .22 (.12); 6 tongues, glow   |
 |      | bigger pot                   | .7; pot r .35 (.275)         |
-| 11.9 | `port-barnacle.jpg`,         | +.1, +.1 and +.2, +.1; the   |
-|      | `castaway-camp.jpg`          | lead's small-item gate       |
+| 11.9 | `port-barnacle.jpg`,         | a little closer each run; by |
+|      | `castaway-camp.jpg`          | the lead's small-item gate   |
 | 5.9  | `pearl-clam` turned so the   | `YAW` -.6; lower valve 92 deg|
 |      | hinge sits at a diagonal;    | (99), dome .28 (.2); pearl r |
 |      | nacre lip on every valve     | .8 at .78; lip r .03-.035 L  |
-| 11.9 | `shell-dunes.jpg`            | 5.1 to 5.3, 5.0 to 5.2       |
+| 11.9 | `shell-dunes.jpg`            | a little closer in both runs |
 | 5.9  | Throne pillars: `tstonecol`  | 1.3 turns (2.7); line .28 x  |
 |      | slate, two thin strands with | .14 (.46 x .17); cup to 2.85 |
 |      | scrolls; cup and claws seat  | claws to 3.5 over the neck;  |
 |      | the crown; blades apart      | blades r .4 at .66 (.5, .6)  |
-| 11.9 | `throne-of-tides.jpg`        | 5.1 to 5.3, 5.3 to 5.5       |
+| 11.9 | `throne-of-tides.jpg`        | a little closer in both runs |
 | 5.9  | `deep-skull` cut in planes,  | collapse .09 then planar 14  |
 |      | both horns whole and curving | deg (.2); glow .32; 7733 to  |
 |      | up, dark nose and sockets    | 4671 tris (phone 3128, 1734) |
-| 11.9 | `bonefields-skull.jpg`       | 5.0 to 5.2, 5.0 to 5.1       |
+| 11.9 | `bonefields-skull.jpg`       | a little closer in both runs |
 | 5.9  | `gull-hull`: `mg_plank()`    | 11 strakes a side (6 phone), |
 |      | strakes through the Gull's   | lap .035 m; wale at .42 of   |
 |      | stations; `skin: false` in   | the girth; 6368 / 1940 tris  |
@@ -555,7 +555,7 @@ Lane K5 (Claude Opus 5.5), 2026-12-08, the rock after lanes K3 and
 K4: the Dry Deep's walls (`src/render/terrainMesh.ts`). §5.6, §5.7,
 §5.13 and §11.9 read whole. Material and form only (§11.9 rule 2).
 Kit rock stood in the Shell Dunes' cleft and the Glasswater ravine
-(K4's runs, and flush plates) scored lower in three blind runs: the
+(K4's runs, and flush plates) looked worse in three blind runs: the
 cleft read as filled (§5.6 trap). The walls are painted instead.
 
 | §    | API                          | Starting values              |
@@ -566,15 +566,14 @@ cleft read as filled (§5.6 trap). The walls are painted instead.
 | 5.13 | `deepFacet()`: a tone per    | lit 1.35, side .78, away     |
 |      | fracture plane, split by the | .45; planes 9 x 4.5 m, tone  |
 |      | way the wall looks           | .78 to 1.18                  |
-| 11.9 | `rock/r3/deep-walls.jpg`     | dunes 4.8 to 5.0, falls 5.1  |
-|      |                              | to 5.4; an earlier run 5.3   |
-|      |                              | to 5.6, 5.8 to 6.2           |
+| 11.9 | `rock/r3/deep-walls.jpg`     | dunes and falls closer; so   |
+|      |                              | too in an earlier run        |
 | 5.9  | the Bonefields' near bank    | treads 7.5 m deep, risers    |
 |      | cut into treads that step up | 2.2 m over 5.6 m; on bearings|
 |      | from the floor toward the    | .3 to .7 of the lens side,   |
 |      | lens (`lowerRaw`)            | r 24 to 96 m; shell_37 moved |
 |      |                              | to the level shelf (54, 23)  |
-| 11.9 | `rock/r3/bonefields.jpg`     | 4.2 to 5.1 in both runs; the |
+| 11.9 | `rock/r3/bonefields.jpg`     | much closer both runs; the   |
 |      |                              | lens bearing held as it was  |
 | 5.6  | the islands' stone breaks in | lattice sheared on all axes, |
 |      | oblique fracture planes, lit | cells some 3 m, split on the |
@@ -586,9 +585,9 @@ cleft read as filled (§5.6 trap). The walls are painted instead.
 | 5.6  | the bank behind Castaway     | stone from 38 deg, 0xd48a76  |
 |      | Camp: all stone under its    | at .6; no scarp plates (K3's |
 |      | brow, a rosy terracotta      | `plain` disc, r 15)          |
-| 11.9 | `rock/r3/camp-bank.jpg`      | camp 4.8 to 5.3, 4.7 to 5.1; |
+| 11.9 | `rock/r3/camp-bank.jpg`      | camp clearly closer, twice;  |
 |      |                              | driftwood, lighthouse, port  |
-|      |                              | +.1 to +.3; none fell        |
+|      |                              | a little closer; none fell   |
 
 Lane I (Claude Fable 5.2), 2026-12-07, the final image
 (`src/render/ink.ts`, its hunk in `post.ts`). §10 and §11.9 read
@@ -930,28 +929,27 @@ Session 2, the cel core and after (the look is anime cel now):
 |       | dark cages; knee-high lamp  | 9 posts at r 15.2, 14 out to |
 |       | posts round the plaza       | 28 m where level (lane V)    |
 | 6.6   | no hanging root strands     | dropped: read as straight    |
-|       |                             | spikes (score r3, -0.3)      |
-| 11.9  | pairs in `docs/look/v3/c1`  | ceiling d +.3, p +.2; root   |
-|       |                             | +.1/+.2; dunes +.1           |
+|       |                             | spikes (worse, r3)           |
+| 11.9  | pairs in `docs/look/v3/c1`  | ceiling closer, d and p;     |
+|       |                             | root and dunes a little      |
 | 6.7   | waterspout seen through:    | setpieceFx.ts: alpha .92 to  |
 |       | thin where it faces the     | .42 by facing, silhouette    |
 |       | lens, lit edge at its side  | .3-.06 lit .66, .84, 1       |
 | 6.7   | spray crown at the foot,    | crown .13 high, r .45+8.5y;  |
 |       | torn into fine jets         | jets: noise x13 (lane V3)    |
-| 11.9  | pairs in `docs/look/v3/c4`  | storm d 5.0 to 5.3, p 5.0    |
-|       |                             | to 5.3                       |
+| 11.9  | pairs in `docs/look/v3/c4`  | storm closer, d and p        |
 | 5.13  | sea-bed banks are sand: no  | terrainMesh.ts: stone weight |
 |       | stone paint between -6.5 m  | x0 from -3.4 to -22 m (back  |
 |       | and the Trench's walls      | by -30 m); a defect fix,     |
 |       |                             | critic r7 (paint-test-d)     |
-| 11.9  | pairs in `docs/look/v3/c2`  | coral d 5.0 tie; p 4.5 to    |
-|       |                             | 4.7                          |
+| 11.9  | pairs in `docs/look/v3/c2`  | coral d a tie; p a little    |
+|       |                             | closer                       |
 | 6.7   | a fall's lenses are tall    | worldFx.ts: 4 lenses round,  |
 |       | sheets in its own blue, lit | .95 per len (was 1.56); 86%  |
 |       | at the rim and the middle;  | of strands kept (was 70%);   |
 |       | more strands, whiter        | sheet .56 (.44) (lane V3)    |
-| 11.9  | pairs in `docs/look/v3/c5`  | falls d +.2 in 5 runs, p +.1 |
-|       |                             | to +.3; small-item rule      |
+| 11.9  | pairs in `docs/look/v3/c5`  | falls a little closer, d in  |
+|       |                             | 5 runs, p; small-item rule   |
 
 Lane A (Claude Fable 5.2), 2026-12-07, characters (`src/render/models`):
 

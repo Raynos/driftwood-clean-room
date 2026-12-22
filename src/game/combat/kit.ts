@@ -1,5 +1,5 @@
 // The kit: every ability the hero has, its one job in a fight, where the HUD shows it is ready, and the line
-// that teaches it in play the first time it matters (playtest p1: kit 6/10, the held heavy found only in
+// that teaches it in play the first time it matters (playtest p1: the held heavy was found only in
 // Settings). Pure data: moments.ts fires the tips (once per save, as quest flags), panels can list the roles.
 
 import type { MeleeId, RangedId } from '../../data/items';

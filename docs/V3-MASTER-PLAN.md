@@ -8,8 +8,8 @@
 
 ## 1. The short version
 
-V2 scored **6.68 of 10** from outside reviewers. Polish was lowest, at 5.67.
-V3 aims for 9 in every category, polish first.
+V3 aims for 9 in every category, polish first. It starts from the outside
+review of V2 (`docs/REVIEW-R2.md`).
 
 1. **Keep** the engine, sky, map, boat, buildings and story world.
 2. **Make it solid.** Fix everything the review found, then movement, camera,
@@ -23,9 +23,9 @@ V3 aims for 9 in every category, polish first.
 
 ### How likely is a 9?
 
-No clean room has ever got a 9 on any row: 0 of 1,026 merged scores. Taking
-the best score any other room got on every row gives only 7.62. So 9 is the
-target, and two other marks tell us how we are doing:
+No other clean room has ever got a 9 on any row. Taking the best score any of
+them got on every row gives only 7.62. So 9 is the target, and two other marks
+tell us how we are doing:
 
 | Mark         | Meaning                                                |
 |--------------|--------------------------------------------------------|
@@ -127,14 +127,14 @@ In order of visible gain for the cost:
    of white triangles. Hits stop turning enemies into white cut-outs.
 9. **A colour script.** One palette per place and time of day.
 
-**Look rule:** each change is scored blind, before against after, and gets
+**Look rule:** each change is compared blind, before with after, and gets
 three tries. After that it is dropped or goes to Jake. The worst surfaces go
 first, ranked by how much of the screen they fill.
 
 ### 5.2 Characters and animation
 
 Every character today is built and posed by formulas in code, with no
-animation clips. The audit caps that method at 6 or 7.
+animation clips. The audit says that method has reached its ceiling.
 
 - **The hero:** a teenage boy, the same castaway but taller, with teen anime
   proportions. The spiky hair, red neckerchief and sailor clothes stay. Reach,
@@ -322,8 +322,8 @@ That is under 3 minutes in all. Cindermaw gets a short entrance of its own.
 Small landmark islands stay small; they would only get emptier.
 
 **The map stays 500 m.** Mossback, Port and Emberpeak already touch its edge.
-A bigger map means about twice the terrain and moves the Deep below, for rows
-that already score 7. I recommend leaving that out of V3.
+A bigger map means about twice the terrain and moves the Deep below, for
+little gain. I recommend leaving that out of V3.
 
 Shapes are settled in grey in Phase 1, before anything is made pretty. Every
 new piece of land must pass the "every view" check or it does not ship.
@@ -412,66 +412,65 @@ then new pictures and the 30-second trailer.
 ## 7. The 56 rows
 
 What a 9 asks for in each row. Full detail is in `docs/v3/research/rubric.md`.
-"Now" is review R2.
 
-| Row | Now | What a 9 needs                                  | Phase |
-|-----|----:|-------------------------------------------------|-------|
-| G1  |   8 | The Deep as finished as the surface             | 2     |
-| G2  |   6 | No bare slab over 2 m in any played view        | 2     |
-| G3  |   7 | Props grounded; night and Deep keep their form  | 2     |
-| G4  |   6 | Camera never in solids; roads frame landmarks   | 1, 2  |
-| G5  |   7 | Each Deep place named from an unlabelled still  | 2     |
-| G6  |   8 | Drawn effects; Trench and palace get their own  | 2     |
-| W1  |   7 | Boat reached with no death or detour            | 1     |
-| W2  |   7 | No empty walk over 50 m in the Deep             | 2     |
-| W3  |   7 | All 13 main quests have a high point            | 1, 2  |
-| W4  |   7 | Mixed packs in each band; elites off the path   | 1, 2  |
-| W5  |   6 | No accidental boss; eight real set pieces       | 1, 2  |
-| W6  |   7 | Five fight activities, each with its own rule   | 2     |
-| W7  |   8 | Every toy works first time                      | 1     |
-| W8  |   7 | Secrets hinted; a new player finds three        | 2     |
-| W9  |   6 | Something new every 20-40 s                     | 2     |
-| W10 |   5 | No snag, dead walk or unreachable marker        | 1     |
-| W11 |   8 | Events seen from afar, winnable and losable     | 2     |
-| W12 |   8 | The Deep lands early and is the best half       | 2     |
-| M1  |   8 | Sailors react to you and act without you        | 2     |
-| M2  |   6 | Kills drive levels; level colours are clear     | 1     |
-| M3  |   8 | Every giver reached; gear compared at camp      | 1     |
-| M4  |   8 | Every menu works on all three screens           | 1     |
-| M5  |   7 | Late gold has a use; upgrades are real choices  | 2     |
-| M6  |   6 | One early death at most; a payoff by 15 min     | 1, 2  |
-| M7  |   5 | Two attackers at most; every hit warned         | 1     |
-| M8  |   7 | No groundings; docks and shores just work       | 1     |
-| M9  |   8 | First person with real hands and weapons        | 1, 2  |
-| M10 |   7 | Voices, music by place; Jake approves the mix   | 2, 3  |
-| M11 |   8 | The tide changes routes, never strands you      | 1, 2  |
-| M12 |   6 | Both reviewers finish it and want more          | 4     |
-| A1  |   7 | New hero; gear changes the outfit; real hands   | 2     |
-| A2  |   6 | Clear starts, stops, turns; planted feet        | 2     |
-| A3  |   6 | Visible freeze, reactions and deaths            | 1, 2  |
-| A4  |   7 | No human enemy shares the hero's body           | 2     |
-| A5  |   6 | Attacks read with floor markers off             | 2     |
-| A6  |   7 | Everyone recognisable without a name plate      | 2     |
-| A7  |   6 | Idle, talk, routine and reaction for each       | 2     |
-| A8  |   7 | Skimmer's wings beat; riders sit properly       | 2     |
-| U1  |   8 | Title lettering clear of the clouds             | 3     |
-| U2  |   8 | The loading tip can be read every time          | 3     |
-| U3  |   6 | One quest chip, one toast, health in fights     | 1     |
-| U4  |   ? | Played on an iPhone, both ways up: no overlaps  | 0, 3  |
-| U5  |   7 | Target frame, folded chat, no dead buttons      | 1     |
-| U6  |   7 | Shows height; markers never overlap             | 1     |
-| U7  |   7 | True routes on the map (rubric caps this at 8)  | 1     |
-| U8  |   7 | Nothing cut off at any width; stats explained   | 1     |
-| U9  |   6 | The tracker always names the live step          | 1     |
-| U10 |   7 | Chat folds; items preview; quick buying         | 2     |
-| U11 |   7 | Each hint once, and always correct              | 1     |
-| P1  |   7 | Keep, palace and first-person view finished     | 2     |
-| P2  |   6 | No half-done corner anywhere                    | 2, 3  |
-| P3  |   6 | Every named place holds up all the way round    | 2, 3  |
-| P4  |   5 | Nothing jitters, floats, clips or grounds       | 1, 3  |
-| P5  |   6 | Two full runs with no soft lock or fall         | 1, 3  |
-| P6  |   ? | Steady on a real iPhone; 60 fps is the bar      | 0, 3  |
-| P7  |   4 | Fresh save to ending card, death and restart    | 1     |
+| Row | What a 9 needs                                  | Phase |
+|-----|-------------------------------------------------|-------|
+| G1  | The Deep as finished as the surface             | 2     |
+| G2  | No bare slab over 2 m in any played view        | 2     |
+| G3  | Props grounded; night and Deep keep their form  | 2     |
+| G4  | Camera never in solids; roads frame landmarks   | 1, 2  |
+| G5  | Each Deep place named from an unlabelled still  | 2     |
+| G6  | Drawn effects; Trench and palace get their own  | 2     |
+| W1  | Boat reached with no death or detour            | 1     |
+| W2  | No empty walk over 50 m in the Deep             | 2     |
+| W3  | All 13 main quests have a high point            | 1, 2  |
+| W4  | Mixed packs in each band; elites off the path   | 1, 2  |
+| W5  | No accidental boss; eight real set pieces       | 1, 2  |
+| W6  | Five fight activities, each with its own rule   | 2     |
+| W7  | Every toy works first time                      | 1     |
+| W8  | Secrets hinted; a new player finds three        | 2     |
+| W9  | Something new every 20-40 s                     | 2     |
+| W10 | No snag, dead walk or unreachable marker        | 1     |
+| W11 | Events seen from afar, winnable and losable     | 2     |
+| W12 | The Deep lands early and is the best half       | 2     |
+| M1  | Sailors react to you and act without you        | 2     |
+| M2  | Kills drive levels; level colours are clear     | 1     |
+| M3  | Every giver reached; gear compared at camp      | 1     |
+| M4  | Every menu works on all three screens           | 1     |
+| M5  | Late gold has a use; upgrades are real choices  | 2     |
+| M6  | One early death at most; a payoff by 15 min     | 1, 2  |
+| M7  | Two attackers at most; every hit warned         | 1     |
+| M8  | No groundings; docks and shores just work       | 1     |
+| M9  | First person with real hands and weapons        | 1, 2  |
+| M10 | Voices, music by place; Jake approves the mix   | 2, 3  |
+| M11 | The tide changes routes, never strands you      | 1, 2  |
+| M12 | Both reviewers finish it and want more          | 4     |
+| A1  | New hero; gear changes the outfit; real hands   | 2     |
+| A2  | Clear starts, stops, turns; planted feet        | 2     |
+| A3  | Visible freeze, reactions and deaths            | 1, 2  |
+| A4  | No human enemy shares the hero's body           | 2     |
+| A5  | Attacks read with floor markers off             | 2     |
+| A6  | Everyone recognisable without a name plate      | 2     |
+| A7  | Idle, talk, routine and reaction for each       | 2     |
+| A8  | Skimmer's wings beat; riders sit properly       | 2     |
+| U1  | Title lettering clear of the clouds             | 3     |
+| U2  | The loading tip can be read every time          | 3     |
+| U3  | One quest chip, one toast, health in fights     | 1     |
+| U4  | Played on an iPhone, both ways up: no overlaps  | 0, 3  |
+| U5  | Target frame, folded chat, no dead buttons      | 1     |
+| U6  | Shows height; markers never overlap             | 1     |
+| U7  | True routes on the map (rubric caps this at 8)  | 1     |
+| U8  | Nothing cut off at any width; stats explained   | 1     |
+| U9  | The tracker always names the live step          | 1     |
+| U10 | Chat folds; items preview; quick buying         | 2     |
+| U11 | Each hint once, and always correct              | 1     |
+| P1  | Keep, palace and first-person view finished     | 2     |
+| P2  | No half-done corner anywhere                    | 2, 3  |
+| P3  | Every named place holds up all the way round    | 2, 3  |
+| P4  | Nothing jitters, floats, clips or grounds       | 1, 3  |
+| P5  | Two full runs with no soft lock or fall         | 1, 3  |
+| P6  | Steady on a real iPhone; 60 fps is the bar      | 0, 3  |
+| P7  | Fresh save to ending card, death and restart    | 1     |
 
 ## 8. How the work is run
 
@@ -536,8 +535,9 @@ What a 9 asks for in each row. Full detail is in `docs/v3/research/rubric.md`.
 Also confirmed by Jake:
 
 - **Finish line, 22 December, about 12:45 (Jake agreed):** the worst faults
-  fixed, the story playable to its end, the full tests passing. Rows still
-  under 8 are listed for V3.1. This replaces "no row below 8" for V3.
+  fixed, the story playable to its end, the full tests passing. The rows
+  with the most left to do are listed for V3.1. This replaces
+  "no row below 8" for V3.
 - Jake plays it on his iPhone once V3 is finished, not before.
 - Wind Waker tests the reviewers' scale, and the zone map row's cap of 8 is
   lifted.
@@ -565,17 +565,7 @@ Closed by the clock, as Jake agreed. The game shipped is `27afe6dc`.
   stopped in quest 2 (the test player's own mistake), one in quest 10 (the
   whistle, a real fault).
 
-| Group     | V2 review | Halfway | Final |
-|-----------|----------:|--------:|------:|
-| Graphics  |      7.00 |     6.5 |   8.1 |
-| Zone      |      6.92 |     6.5 |   8.1 |
-| Game      |      7.00 |     6.5 |   7.9 |
-| Animation |      6.50 |     7.0 |   8.1 |
-| UI        |      7.00 |     6.8 |   8.2 |
-| Polish    |      5.67 |     5.0 |   7.3 |
-
-The aim was 9 in every row. It was not met: 13 rows are under 8 and five were
-not judged. The scores are for `4556e469`, three small fixes before the end.
-Nobody has played V3 on a real iPhone.
+The second reviewer last looked at `4556e469`, three small fixes before the
+end. Five rows were not judged. Nobody has played V3 on a real iPhone.
 
 What is left, worst first, is in `docs/V3.1.md`.

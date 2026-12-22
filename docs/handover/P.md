@@ -1,6 +1,7 @@
 # Lane P handover (story run + music by place), 8 Dec
 
-Commits this session (tools, docs and audio: no score gate applies; each is a defect fix or a tool):
+Commits this session (tools, docs and audio: no blind gate applies; each is a
+defect fix or a tool):
 - 9617bdf Music by place: 11 regions, each with its own theme, bed and motif; fights re-voice it
 - 7fbd628 tools/storyrun.sh: plays a fresh save from the title by touch, keys and clicks only
 - 8d8498b/854187c/def2020 Boards the Gull by input; one death + "Get back up"; shore-only whistle

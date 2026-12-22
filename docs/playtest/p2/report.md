@@ -26,19 +26,22 @@ Fresh save, 1440×900, muted. Enter gave me the default Castaway without a chara
 
 **Count** — 4 notices, 12 interactions, 3 set pieces, 0 gaps over two minutes. Longest interval about 1:30.
 
-I counted eight distinct fights in the timed run, including group pulls. After the buzzer I turned in Washed Ashore, accepted the boat and gull quests, fought gulls at camp and fought again at Twin Palms, bringing the total to at least ten. The scores cover the timed run.
+I counted eight distinct fights in the timed run, including group pulls. After
+the buzzer I turned in Washed Ashore, accepted the boat and gull quests, fought
+gulls at camp and fought again at Twin Palms, bringing the total to at least
+ten. The notes on combat cover the timed run.
 
 ## B. Combat
 
-| Measure | /10 | Evidence |
-|---|---:|---|
-| Impact | 7 | Two 27s rose together from the jellies and both bars visibly shortened on one heavy swing. |
-| Readability | 5 | I could read a lone crab’s orange wind-up, but overlapping circles and leaves swallowed the next attacker. |
-| Answers | 6 | Rolling cleared the strike zone and sometimes took me downhill, costing me the follow-up. |
-| Variety | 6 | The gull made me watch above my head, the crab made me watch my feet, and the jellies rewarded bunching them together. |
-| Kit | 6 | Whirl paid off against the pack, but repeated light and heavy swings cleared it without much timing. |
-| Elites | 5 | The crowned Rainbow Jelly stood out across the beach, but its heavier health bar was more memorable than its moves (no named boss reached). |
-| Death/restart | 8 | Camp restored health and kept my crab credit, though I still had to find the stairs again. |
+| Measure | Evidence |
+|---|---|
+| Impact | Two 27s rose together from the jellies and both bars visibly shortened on one heavy swing. |
+| Readability | I could read a lone crab’s orange wind-up, but overlapping circles and leaves swallowed the next attacker. |
+| Answers | Rolling cleared the strike zone and sometimes took me downhill, costing me the follow-up. |
+| Variety | The gull made me watch above my head, the crab made me watch my feet, and the jellies rewarded bunching them together. |
+| Kit | Whirl paid off against the pack, but repeated light and heavy swings cleared it without much timing. |
+| Elites | The crowned Rainbow Jelly stood out across the beach, but its heavier health bar was more memorable than its moves (no named boss reached). |
+| Death/restart | Camp restored health and kept my crab credit, though I still had to find the stairs again. |
 
 ## C. Ten worst, in order
 
@@ -59,11 +62,11 @@ Nana’s crab dialogue. The sail into camp. Landing one heavy on two jellies. Sp
 
 **Desktop HUD**
 
-- **Target 7/10.** DIVE under the gull’s percentage told me what was coming.
-- **Action bar 5/10.** Keys were legible, but I opened the bag to identify Whirl.
-- **Chat 7/10.** The tide and monster reports gave me reasons to look up.
-- **Map 6/10.** The dotted quest bearing helped more than the blurred coastline.
-- **Bag 8/10.** Worn gear, appearance and skill cooldown shared one screen.
+- **Target.** DIVE under the gull’s percentage told me what was coming.
+- **Action bar.** Keys were legible, but I opened the bag to identify Whirl.
+- **Chat.** The tide and monster reports gave me reasons to look up.
+- **Map.** The dotted quest bearing helped more than the blurred coastline.
+- **Bag.** Worn gear, appearance and skill cooldown shared one screen.
 
 **Looks.** Nana’s hat and flowered dress have more character than the boxy huts. The water has lovely curling foam, but the grass looks like green knives. Sunset makes even the flat-sided wreck worth stopping for.
 

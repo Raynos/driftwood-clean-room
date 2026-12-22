@@ -21,10 +21,10 @@ The facets stay. The remaster gives them light, air and form.
 
 ## What reads as prototype
 
-Graphics scored 6.7 of 10 at `1df6973`, which is still the room's head.
-The audit's read: toy islands, faceted clouds. Like the other one-shot
-rooms it is flat colour on faceted shapes, lit by a sun and an ambient
-term. The room's own captions add: the floor of the sea from above
+The audit read `1df6973`, which is still the room's head. In short: toy
+islands, faceted clouds. Like the other one-shot rooms it is flat
+colour on faceted shapes, lit by a sun and an ambient term. The
+room's own captions add: the floor of the sea from above
 "reads as murky"; the Sunken Palace is "dim and blue"; bosses are small
 in frame; the Emberpeak summit is cut off. In the night golden frame the
 camp's lanterns light nothing around them *(inference, from the still)*.

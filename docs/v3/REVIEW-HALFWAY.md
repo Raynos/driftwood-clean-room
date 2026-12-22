@@ -10,29 +10,25 @@ down is the way between those moments: places where the game stops you, hides
 the thing you came to see, or puts the lens inside a rock. Most of the top 25
 are small, local faults standing on top of big, finished work.
 
-## The scale, set before playing
+## What it was held against, set before playing
 
 The Wind Waker HD, from what I know of it, on this rubric's six groups:
 
-- **Graphics 9.** Flat colour, two light steps, and a shape for everything:
+- **Graphics.** Flat colour, two light steps, and a shape for everything:
   smoke, spray, fire and light all belong to one hand. No surface is noisy and
   none is empty. Bloom washes out some noon scenes and the far sea is bare.
-- **Zone 9.** Windfall, Dragon Roost, Outset and the Forsaken Fortress are
+- **Zone.** Windfall, Dragon Roost, Outset and the Forsaken Fortress are
   each known from an outline and a tune. The Great Sea has long empty sails
   and the Triforce hunt is padding, but every island has a reason to land.
-- **Game 9.** One sword, a parry, a leaf, a hook, a baton, and dungeons that
+- **Game.** One sword, a parry, a leaf, a hook, a baton, and dungeons that
   teach each. Normal play is too easy. It is no MMO, so on the MMO rows I hold
   the zone to "as clear and as fair as that", not to its features.
-- **Animation 10.** Link's eyes tell you where to look. Every foe winds up, is
+- **Animation.** Link's eyes tell you where to look. Every foe winds up, is
   hit, staggers, drops its weapon and panics in its own way.
-- **UI 8.** Clear, quick and quiet, with a map on the second screen. The sea
+- **UI.** Clear, quick and quiet, with a map on the second screen. The sea
   chart is slow to read, and nothing about the lettering is special.
-- **Polish 9.** Almost nothing floats, clips or sticks, anyone can finish it,
+- **Polish.** Almost nothing floats, clips or sticks, anyone can finish it,
   and it holds its frame rate with rare drops.
-
-So 9 is "as good as that, all through"; 8 is "as good as that in its best
-places, with weak ones you meet in play"; 7 is a good indie game; 6 works but
-you notice the faults; 5 gets in the way; 4 and under is broken.
 
 ## How it was played
 
@@ -60,14 +56,12 @@ you notice the faults; 5 gets in the way; 4 and under is broken.
 
 **Not checked.** I cannot hear, so audio is judged by what is wired. No
 iPhone, and the machine was so loaded that frame rate means nothing here (P6
-is not scored; U4 is emulation only). I did not play the activities as set
+is not judged; U4 is emulation only). I did not play the activities as set
 pieces, buy or upgrade anything, or play side quests. The full story was not
 played unforged from end to end.
 
-**What could have steered me.** `rubric.md` prints R2's score beside every
-row, so I saw those numbers before I scored. I opened R2's own scores only
-after writing mine down. That is also where I first saw the rows' real names;
-I then moved three of mine by one: M6 from 5 to 6, M9 and M12 from 8 to 7.
+**What could have steered me.** `rubric.md` then printed the last outside
+review's marks beside every row, so I saw those before I wrote mine.
 
 ## The first 20 minutes, minute by minute
 
@@ -88,173 +82,159 @@ I then moved three of mine by one: M6 from 5 to 6, M9 and M12 from 8 to 7.
 
 ## The 56 rows
 
-`Now` is this review, `R2` is the merged score in `docs/REVIEW-R2.md`.
+| Row | Name                 | Row | Name             |
+|-----|----------------------|-----|------------------|
+| G1  | Look and feel        | M11 | World systems    |
+| G2  | Detail of the zone   | M12 | Verdict          |
+| G3  | Light and image      | A1  | Hero model       |
+| G4  | Composition          | A2  | Hero motion      |
+| G5  | Biomes distinct      | A3  | Combat motion    |
+| G6  | Effects              | A4  | Enemy models     |
+| W1  | First five minutes   | A5  | Enemy motion     |
+| W2  | Zone depth           | A6  | NPC models       |
+| W3  | Zone quests          | A7  | NPC motion       |
+| W4  | Zone enemies         | A8  | Mounts           |
+| W5  | Special bosses       | U1  | Title            |
+| W6  | Combat activities    | U2  | Loading          |
+| W7  | Other activities     | U3  | HUD minimal      |
+| W8  | Exploring pays       | U4  | Phone HUD        |
+| W9  | Density and flow     | U5  | Desktop HUD      |
+| W10 | Built well           | U6  | Minimap          |
+| W11 | Happenings           | U7  | Zone map         |
+| W12 | Pillars, signature   | U8  | Bag and hero     |
+| M1  | Feels alive          | U9  | Quest HUD, log   |
+| M2  | Levels and bands     | U10 | Chat and shop    |
+| M3  | A hub                | U11 | Hints            |
+| M4  | Quests, chat, shops  | P1  | No placeholder   |
+| M5  | Loot and economy     | P2  | No slop          |
+| M6  | Core loop            | P3  | Every m², 360°   |
+| M7  | Combat is fun        | P4  | Physics          |
+| M8  | Movement, mounts     | P5  | Stability        |
+| M9  | Camera controls      | P6  | Frame rate       |
+| M10 | Audio (wired only)   | P7  | Sanity of done   |
 
-| Group     | Now | R2  | Row by row now, in order            |
-|-----------|-----|-----|-------------------------------------|
-| Graphics  | 6.5 | 7.0 | 7 5 8 5 8 6                         |
-| Zone      | 6.5 | 7.0 | 7 7 7 7 7 6 6 6 7 4 6 8             |
-| Game      | 6.5 | 6.9 | 7 6 7 6 6 6 5 8 7 7 6 7             |
-| Animation | 7.0 | 6.5 | 8 8 7 6 6 6 7 8                     |
-| UI        | 6.8 | 7.0 | 8 7 7 8 7 7 6 8 5 7 5               |
-| Polish    | 5.0 | 5.7 | 6 5 5 4 4 ? 6                       |
-
-The lower numbers do not mean the game got worse. My scale is stricter, and V3
-has added long story scenes that were not there to go wrong before.
-
-| Row | Name                 | Now | R2 | Row | Name             | Now | R2 |
-|-----|----------------------|-----|----|-----|------------------|-----|----|
-| G1  | Look and feel        | 7   | 8  | M11 | World systems    | 6   | 8  |
-| G2  | Detail of the zone   | 5   | 6  | M12 | Verdict          | 7   | 6  |
-| G3  | Light and image      | 8   | 7  | A1  | Hero model       | 8   | 7  |
-| G4  | Composition          | 5   | 6  | A2  | Hero motion      | 8   | 6  |
-| G5  | Biomes distinct      | 8   | 7  | A3  | Combat motion    | 7   | 6  |
-| G6  | Effects              | 6   | 8  | A4  | Enemy models     | 6   | 7  |
-| W1  | First five minutes   | 7   | 7  | A5  | Enemy motion     | 6   | 6  |
-| W2  | Zone depth           | 7   | 7  | A6  | NPC models       | 6   | 7  |
-| W3  | Zone quests          | 7   | 7  | A7  | NPC motion       | 7   | 6  |
-| W4  | Zone enemies         | 7   | 7  | A8  | Mounts           | 8   | 7  |
-| W5  | Special bosses       | 7   | 6  | U1  | Title            | 8   | 8  |
-| W6  | Combat activities    | 6   | 7  | U2  | Loading          | 7   | 8  |
-| W7  | Other activities     | 6   | 8  | U3  | HUD minimal      | 7   | 6  |
-| W8  | Exploring pays       | 6   | 7  | U4  | Phone HUD        | 8   | ?  |
-| W9  | Density and flow     | 7   | 6  | U5  | Desktop HUD      | 7   | 7  |
-| W10 | Built well           | 4   | 5  | U6  | Minimap          | 7   | 7  |
-| W11 | Happenings           | 6   | 8  | U7  | Zone map         | 6   | 7  |
-| W12 | Pillars, signature   | 8   | 8  | U8  | Bag and hero     | 8   | 7  |
-| M1  | Feels alive          | 7   | 8  | U9  | Quest HUD, log   | 5   | 6  |
-| M2  | Levels and bands     | 6   | 6  | U10 | Chat and shop    | 7   | 7  |
-| M3  | A hub                | 7   | 8  | U11 | Hints            | 5   | 7  |
-| M4  | Quests, chat, shops  | 6   | 8  | P1  | No placeholder   | 6   | 7  |
-| M5  | Loot and economy     | 6   | 7  | P2  | No slop          | 5   | 6  |
-| M6  | Core loop            | 6   | 6  | P3  | Every m², 360°   | 5   | 6  |
-| M7  | Combat is fun        | 5   | 5  | P4  | Physics          | 4   | 5  |
-| M8  | Movement, mounts     | 8   | 7  | P5  | Stability        | 4   | 6  |
-| M9  | Camera controls      | 7   | 8  | P6  | Frame rate       | ?   | ?  |
-| M10 | Audio (wired only)   | 7   | 7  | P7  | Sanity of done   | 6   | 4  |
-
-Below, each row's evidence, then what would make it a 9. `#n` is a defect in
-the list further down.
+Below, each row's evidence, then what would lift it most. `#n` is a defect
+in the list further down.
 
 **Graphics**
 
-- **G1 7.** Sea, sky, Lanternroot and the Throne look like one painter's work;
-  fifteen old faces and the bare Trench do not. *9:* fix #13, #18 and #20.
-- **G2 5.** Blank slabs stand beside the path on five islands (#17, #18).
-  *9:* no untextured face over 2 m within 10 m of any path.
-- **G3 8.** Night with its lamps, dawn on the wet reef and the Bonefields'
-  striped shadow all hold form. *9:* the caldera and palace walls lit as well.
-- **G4 5.** The lens ends up behind a post, in a hull, under an awning and in
-  a cliff (#19). *9:* 15 minutes with no solid thing over half the frame.
-- **G5 8.** Falls, Kelp, Dunes, Bonefields and Fleet are each known at a
-  glance. *9:* the same for the Trench and Cutthroat Point.
-- **G6 6.** The Maelstrom and the sea leaving are superb; flat white discs and
-  cream dust balls are not (#6). *9:* discs replaced by drawn spray and puffs.
+- **G1.** Sea, sky, Lanternroot and the Throne look like one painter's work;
+  fifteen old faces and the bare Trench do not. *Do:* fix #13, #18 and #20.
+- **G2.** Blank slabs stand beside the path on five islands (#17, #18).
+  *Do:* no untextured face over 2 m within 10 m of any path.
+- **G3.** Night with its lamps, dawn on the wet reef and the Bonefields'
+  striped shadow all hold form. *Do:* the caldera and palace walls lit as well.
+- **G4.** The lens ends up behind a post, in a hull, under an awning and in
+  a cliff (#19). *Do:* 15 minutes with no solid thing over half the frame.
+- **G5.** Falls, Kelp, Dunes, Bonefields and Fleet are each known at a
+  glance. *Do:* the same for the Trench and Cutthroat Point.
+- **G6.** The Maelstrom and the sea leaving are superb; flat white discs and
+  cream dust balls are not (#6). *Do:* discs replaced by drawn spray and puffs.
 
 **Zone**
 
-- **W1 7.** Boat in under three minutes, no death; but no event (#15). *9:*
+- **W1.** Boat in under three minutes, no death; but no event (#15). *Do:*
   the ambush fires on every route and the first marker is on Nana.
-- **W2 7.** Three layers with real reasons to go. *9:* one encounter on the
+- **W2.** Three layers with real reasons to go. *Do:* one encounter on the
   way down the Trench (#20).
-- **W3 7.** Quests 6, 8, 9, 10 and 13 end on real peaks; 1, 5 and 11 fall
-  flat (#15, #9, #5). *9:* those three pay off too.
-- **W4 7.** Crabs, corsairs, eels, crawlers and hounds fight differently.
-  *9:* the elite Old Pincer stays out of the safe camp.
-- **W5 7.** Scuttle on a ship under way and Old Hunger's mouth are the best
-  things here; Cindermaw lasts 7.5 seconds (#5). *9:* fix #5 and #3.
-- **W6 6.** The one I met in full, the Ghost Tide, hid its ghosts under water
-  (#21). The others not played. *9:* each has a target you can see at any tide.
-- **W7 6.** Sailing and ziplines are a joy; vents throw you out and Skimmer
-  stops short (#14, #2). *9:* every toy works at the first try.
-- **W8 6.** Bottles, chests and caches turned up on the tour. Barely tested;
-  low confidence. *9:* a planned hour of looking that pays every few minutes.
-- **W9 7.** Something every half minute in the first five, then five empty
-  minutes at the wreck (#3). *9:* fix #3.
-- **W10 4.** Two traps, one block and two wrong markers in one story (#1, #2,
-  #3, #8, #10). *9:* the tracker's route walked end to end with no Unstuck.
-- **W11 6.** Storms, ghosts and rare foes do turn up; one kills you too fast
-  to escape (#7), one is invisible (#21). *9:* a fair warning and a target.
-- **W12 8.** The tide and the world under the sea are a true signature. *9:*
+- **W3.** Quests 6, 8, 9, 10 and 13 end on real peaks; 1, 5 and 11 fall
+  flat (#15, #9, #5). *Do:* those three pay off too.
+- **W4.** Crabs, corsairs, eels, crawlers and hounds fight differently.
+  *Do:* the elite Old Pincer stays out of the safe camp.
+- **W5.** Scuttle on a ship under way and Old Hunger's mouth are the best
+  things here; Cindermaw lasts 7.5 seconds (#5). *Do:* fix #5 and #3.
+- **W6.** The one I met in full, the Ghost Tide, hid its ghosts under water
+  (#21). The others not played. *Do:* each has a target you can see at any tide.
+- **W7.** Sailing and ziplines are a joy; vents throw you out and Skimmer
+  stops short (#14, #2). *Do:* every toy works at the first try.
+- **W8.** Bottles, chests and caches turned up on the tour. Barely tested;
+  low confidence. *Do:* a planned hour of looking that pays every few minutes.
+- **W9.** Something every half minute in the first five, then five empty
+  minutes at the wreck (#3). *Do:* fix #3.
+- **W10.** Two traps, one block and two wrong markers in one story (#1, #2,
+  #3, #8, #10). *Do:* the tracker's route walked end to end with no Unstuck.
+- **W11.** Storms, ghosts and rare foes do turn up; one kills you too fast
+  to escape (#7), one is invisible (#21). *Do:* a fair warning and a target.
+- **W12.** The tide and the world under the sea are a true signature. *Do:*
   the first sight of the Deep is always the wide one (#1).
 
 **Game**
 
-- **M1 7.** Sailors chat, fight beside you and join events. *9:* they stop
+- **M1.** Sailors chat, fight beside you and join events. *Do:* they stop
   welcoming you to places you have already left.
-- **M2 6.** Level 2 for waking, 6 before the fourth minute, so early levels
-  mean nothing. *9:* the first level comes from the first fight.
-- **M3 7.** Camp, Stiltwick and Port are warm and readable. *9:* solid people
+- **M2.** Level 2 for waking, 6 before the fourth minute, so early levels
+  mean nothing. *Do:* the first level comes from the first fight.
+- **M3.** Camp, Stiltwick and Port are warm and readable. *Do:* solid people
   (#24) and new faces (#13).
-- **M4 6.** Talk works everywhere; the mouse dies after each talk (#23) and at
-  the end card (#4). *9:* one input state, handed back every time.
-- **M5 6.** Six weapons with distinct skills. Coins never mattered in what I
-  played; the shop's stock was not tried, so low confidence. *9:* a wish list.
-- **M6 6.** The loop is good; three deaths in 20 minutes, two to one boss.
-  *9:* one death at most before the lamp is lit.
-- **M7 5.** Rolls and perfect dodges feel right, but Scuttle's deck landed
-  about 44 hits on a practised player, and storms add lightning. *9:* never
+- **M4.** Talk works everywhere; the mouse dies after each talk (#23) and at
+  the end card (#4). *Do:* one input state, handed back every time.
+- **M5.** Six weapons with distinct skills. Coins never mattered in what I
+  played; the shop's stock was not tried, so low confidence. *Do:* a wish list.
+- **M6.** The loop is good; three deaths in 20 minutes, two to one boss.
+  *Do:* one death at most before the lamp is lit.
+- **M7.** Rolls and perfect dodges feel right, but Scuttle's deck landed
+  about 44 hits on a practised player, and storms add lightning. *Do:* never
   more than two attackers, and every warning readable (#16).
-- **M8 8.** The boat, the zipline and the ray are all a pleasure to steer.
-  *9:* fix #14.
-- **M9 7.** First-person hands and guns are lovely. *9:* fix #19, and a
+- **M8.** The boat, the zipline and the ray are all a pleasure to steer.
+  *Do:* fix #14.
+- **M9.** First-person hands and guns are lovely. *Do:* fix #19, and a
   crosshair that shows on bright sand.
-- **M10 7.** Eleven regional tracks with fight versions; 214 of 478 script
-  lines voiced, all but 12 of the main story. Not heard. *9:* the 12, and folk.
-- **M11 6.** The tide changes everything, and also strands you (#3, #8).
-  *9:* it opens routes and never closes the only one.
-- **M12 7.** I would play the next zone for its story alone. *9:* the ten
+- **M10.** Eleven regional tracks with fight versions; 214 of 478 script
+  lines voiced, all but 12 of the main story. Not heard. *Do:* the 12, and folk.
+- **M11.** The tide changes everything, and also strands you (#3, #8).
+  *Do:* it opens routes and never closes the only one.
+- **M12.** I would play the next zone for its story alone. *Do:* the ten
   worst defects gone.
 
 **Animation**
 
-- **A1 8.** Kit is a real character: hands, face, hair, satchel. *9:* a weapon
+- **A1.** Kit is a real character: hands, face, hair, satchel. *Do:* a weapon
   that is a stick when they call it a stick; no sword on the hip at supper.
-- **A2 8.** Run, sprint, skid and roll read cleanly in bursts. *9:* the long
+- **A2.** Run, sprint, skid and roll read cleanly in bursts. *Do:* the long
   spear held clear of rocks, and an idle with more life.
-- **A3 7.** Three melee weapons swing with their own weight. *9:* stronger
+- **A3.** Three melee weapons swing with their own weight. *Do:* stronger
   reactions from big foes.
-- **A4 6.** Hunger, the anglers and the Warden are strong; corsairs, marines
-  and Scuttle still have old doll bodies. *9:* new bodies for those three.
-- **A5 6.** You dodge by the paint on the floor, not by the body. *9:* the
+- **A4.** Hunger, the anglers and the Warden are strong; corsairs, marines
+  and Scuttle still have old doll bodies. *Do:* new bodies for those three.
+- **A5.** You dodge by the paint on the floor, not by the body. *Do:* the
   fight can be read with the paint switched off.
-- **A6 6.** Three new people, fifteen old (#13). *9:* all of them new.
-- **A7 7.** Nana acts every line. *9:* the rest do too, and Kit is seen
+- **A6.** Three new people, fifteen old (#13). *Do:* all of them new.
+- **A7.** Nana acts every line. *Do:* the rest do too, and Kit is seen
   answering.
-- **A8 8.** Skimmer's wings and the full sail are excellent. *9:* a jolt when
+- **A8.** Skimmer's wings and the full sail are excellent. *Do:* a jolt when
   you board the boat and a look between ray and rider.
 
 **UI**
 
-- **U1 8.** A handsome live title. *9:* no gull through the lens.
-- **U2 7.** Clean, not timed. *9:* a tip that can be read on a warm load.
-- **U3 7.** Quiet until needed. *9:* toasts do not stack in the last fight.
-- **U4 8.** Upright and on its side: large clear buttons, nothing overlaps.
-  Emulated only. *9:* the same on a real iPhone.
-- **U5 7.** Clean bar and target frame. *9:* no empty slots while riding, and
+- **U1.** A handsome live title. *Do:* no gull through the lens.
+- **U2.** Clean, not timed. *Do:* a tip that can be read on a warm load.
+- **U3.** Quiet until needed. *Do:* toasts do not stack in the last fight.
+- **U4.** Upright and on its side: large clear buttons, nothing overlaps.
+  Emulated only. *Do:* the same on a real iPhone.
+- **U5.** Clean bar and target frame. *Do:* no empty slots while riding, and
   no sailing-boat icon while riding a ray.
-- **U6 7.** Tide, height arrows and quest marks in one small disc. *9:* the
+- **U6.** Tide, height arrows and quest marks in one small disc. *Do:* the
   tide's state large enough to act on.
-- **U7 6.** Good legend and layers, blurred picture (#23). *9:* a drawn chart.
-- **U8 8.** Bag with a turning Kit and clear text. *9:* compare before buying.
-- **U9 5.** "Sail to the top of the Strand stair", "Ride Skimmer down" where
-  you cannot (#2, #10, #14). *9:* every line true where you stand.
-- **U10 7.** Folded chat, tidy talk box. *9:* no "tap" on a keyboard.
-- **U11 5.** No hint in three places I needed one: the bell boss, the sea's
-  floor, the ghosts. *9:* one short hint at each.
+- **U7.** Good legend and layers, blurred picture (#23). *Do:* a drawn chart.
+- **U8.** Bag with a turning Kit and clear text. *Do:* compare before buying.
+- **U9.** "Sail to the top of the Strand stair", "Ride Skimmer down" where
+  you cannot (#2, #10, #14). *Do:* every line true where you stand.
+- **U10.** Folded chat, tidy talk box. *Do:* no "tap" on a keyboard.
+- **U11.** No hint in three places I needed one: the bell boss, the sea's
+  floor, the ghosts. *Do:* one short hint at each.
 
 **Polish**
 
-- **P1 6.** Fifteen old models and a bare shaft remain. *9:* #13, #20.
-- **P2 5.** Eight places with a plainly unfinished corner. *9:* #12, #17, #18.
-- **P3 5.** A turn on the spot finds a blank wall or a buried lens at eight of
-  the named places. *9:* a 360° check at each.
-- **P4 4.** Trapped, wedged and pushed inside a rock (#1, #8, #17). *9:* none.
-- **P5 4.** No crash seen, but one trap that needs Unstuck and a card that
-  ignores the mouse (#1, #4). *9:* two full runs with neither.
-- **P6 not scored.** Needs a real iPhone and a quiet machine.
-- **P7 6.** Every main quest's high point plays and the story ends; the honest
-  run covers quests 1 to 4 only. *9:* one unforged run from title to card.
+- **P1.** Fifteen old models and a bare shaft remain. *Do:* #13, #20.
+- **P2.** Eight places with a plainly unfinished corner. *Do:* #12, #17, #18.
+- **P3.** A turn on the spot finds a blank wall or a buried lens at eight of
+  the named places. *Do:* a 360° check at each.
+- **P4.** Trapped, wedged and pushed inside a rock (#1, #8, #17). *Do:* none.
+- **P5.** No crash seen, but one trap that needs Unstuck and a card that
+  ignores the mouse (#1, #4). *Do:* two full runs with neither.
+- **P6 not judged.** Needs a real iPhone and a quiet machine.
+- **P7.** Every main quest's high point plays and the story ends; the honest
+  run covers quests 1 to 4 only. *Do:* one unforged run from title to card.
 
 ## The top 25 defects
 

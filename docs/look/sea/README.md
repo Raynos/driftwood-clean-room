@@ -12,7 +12,7 @@ driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom,
 storm-front. From round 4 (lane W2): sunset-sea, crown-stones,
 driftwood-isle, the-whole-zone, castaway-camp, the-maelstrom; round
 5 adds storm-front and halo-atoll. Round 7 (lane W3) adds port-barnacle
-and scores each frame against HEAD's capture (`tools/look/score.sh`,
+and compares each frame with HEAD's capture (`tools/look/score.sh`,
 r7/score.md).
 
 ## Round 1: the open sea, the shoals and the shore
@@ -217,10 +217,10 @@ was five gentle sines. The swell is now the game's own:
   is a crisp line with a narrower fringe of lace, and thin lines of
   wash run out round whatever stands in shoal water.
 
-Scored against HEAD's capture (r7/score.md): the-maelstrom 4.4 to 4.7
-(4.6 to 5.0 in an earlier run); every other frame within 0.2 either
-way. The swell reads from the helm, but the graders still name the
-clouds at sunset-sea and flat open water at crown-stones.
+Compared with HEAD's capture (r7/score.md): the-maelstrom came closer
+to its target, in an earlier run too; every other frame is about level.
+The swell reads from the helm, but the readers still name the clouds at
+sunset-sea and flat open water at crown-stones.
 
 Still short: crown-stones' open water from a height wants long ridges
 with torn crests; the storm's transverse breaker is not built; Halo
@@ -237,11 +237,11 @@ Atoll's rim and the reef shelves are untouched.
   pixels' width, so the rings of surf round Halo Atoll and the sand
   bars read as strokes from the lenses that look down on them.
 
-Two runs against the frames before round 7 (r8/score.md): halo-atoll
-+0.2 and +0.1, driftwood-isle +0.1 and +0.1, stepping-sands-low +0.2
-and +0.1, castaway-camp +0.1 and +0.1, the-whole-zone +0.1 and +0.2:
-every run up, none worse. The graders' gaps there are now the reef's
-coral and the islands' rocks and bluffs, not the water.
+Two runs against the frames before round 7 (r8/score.md): halo-atoll,
+driftwood-isle, stepping-sands-low, castaway-camp and the-whole-zone
+each came a little closer in both, none worse. The readers'
+gaps there are now the reef's coral and the islands' rocks and bluffs,
+not the water.
 
 The straight white slash across the sand at stepping-sands-low comes
 and goes with the order frames are shot in, and HEAD before the swell

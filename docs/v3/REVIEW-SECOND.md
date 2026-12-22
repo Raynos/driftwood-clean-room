@@ -1,7 +1,7 @@
 # Second outside review of V3
 
-**Final scores: `4556e469`**, 2026-12-22. Step two was done on `3c095d85` and
-step one on `19af77cf`; both are kept below. The reviewer built nothing here.
+**Last look: `4556e469`**, 2026-12-22. Step two was done on `3c095d85` and step
+one on `19af77cf`; both are kept below. The reviewer built nothing here.
 The next paragraph was written at step two.
 
 The game is now close to what it wants to be. From the storm to the lighthouse
@@ -10,60 +10,47 @@ real second world, all six bosses are different fights, and the end has a
 shape: the drowned court, the sister on the throne, the thing underneath,
 supper. The two worst faults of this morning, a bowl you could not leave and a
 climax that died in four seconds, are gone. Nothing I met on this build stops
-the story. What keeps it from a nine is mostly one thing: **the camera**. In
+the story. What holds it back is mostly one thing: **the camera**. In
 the biggest fights it shows you rock, sail or the back of a chair when you most
 need to see the boss. After that come small breaks in the best moments: a bowl
 of supper nobody picks up, a white screen as the cabin floods.
 
-## Final scores
+## The last look
 
-On the frozen `4556e469`, looked at 11:54 to 12:15 the same day. This part
-replaces the scores further down; the rest is kept as it was written. A row
-moved only for something seen to change.
-
-| Group     | Halfway | Step two | Final |
-|-----------|---------|----------|-------|
-| Graphics  | 6.5     | 8.0      | 8.1   |
-| Zone      | 6.5     | 8.0      | 8.1   |
-| Game      | 6.5     | 7.8      | 7.9   |
-| Animation | 7.0     | 7.9      | 8.1   |
-| UI        | 6.8     | 8.1      | 8.2   |
-| Polish    | 5.0     | 7.4      | 7.3   |
-
-U10 is counted for the first time, so the UI average has one more row in it.
+On the frozen `4556e469`, looked at 11:54 to 12:15 the same day. Where this part
+and a later one disagree, this one holds; the rest is kept as it was written.
 
 **Rows looked at again**
 
-| Row | Name | Was | Now | What was seen |
-|---|---|---|---|---|
-| G4 | Composition | 7 | 7.5 | Hunger, reunion, supper framed well; fights not |
-| W10 | Built well | 7 | 7 | Two spots clear now; the bot wedged in another |
-| W11 | Happenings | 7 | 8 | The raid chip came where I was, and went |
-| M5 | Loot and economy | 7.5 | 8 | A stocked shop, prices, a goal on the HUD |
-| M9 | Camera controls | 6.5 | 6.5 | Hunger, Rustjaw better; three bosses not |
-| A2 | Moves | 7.5 | 8 | Kit acts now: reaches, leans, hugs |
-| A7 | People at rest | 7.5 | 8 | Marin holds the bowl and smiles at it |
-| U3 | HUD | 7.5 | 8 | Speech low on the phone, chips gone |
-| U10 | Items and shop | ? | 8 | Bought with a click: old, new, price, purse |
-| U11 | Hints | 7.5 | 7.5 | Drowning: told to hit hard and to eat |
-| P2 | No half-done corner | 7.5 | 7.5 | Supper, end card good; flood is not |
-| P3 | Holds up all round | 7 | 7 | Keep ledge clear; Trench wall still blank |
-| P4 | Nothing clips | 7 | 7 | Boss bodies and rock still cross the lens |
-| P5 | No soft locks | 7.5 | 7 | Down: three of six whole-game bot runs stuck |
-| P7 | Fresh save to end | 7.5 | 7.5 | Three bot runs reached the end, 3 not |
+| Row | Name | What was seen |
+|---|---|---|
+| G4 | Composition | Hunger, reunion, supper framed well; fights not |
+| W10 | Built well | Two spots clear now; the bot wedged in another |
+| W11 | Happenings | The raid chip came where I was, and went |
+| M5 | Loot and economy | A stocked shop, prices, a goal on the HUD |
+| M9 | Camera controls | Hunger, Rustjaw better; three bosses not |
+| A2 | Moves | Kit acts now: reaches, leans, hugs |
+| A7 | People at rest | Marin holds the bowl and smiles at it |
+| U3 | HUD | Speech low on the phone, chips gone |
+| U10 | Items and shop | Bought with a click: old, new, price, purse |
+| U11 | Hints | Drowning: told to hit hard and to eat |
+| P2 | No half-done corner | Supper, end card good; flood is not |
+| P3 | Holds up all round | Keep ledge clear; Trench wall still blank |
+| P4 | Nothing clips | Boss bodies and rock still cross the lens |
+| P5 | No soft locks | Three of six whole-game bot runs stuck |
+| P7 | Fresh save to end | Three bot runs reached the end, 3 not |
 
-**Rows not looked at again, old score kept**
+**Rows not looked at again**
 
-- Graphics: G1 8, G2 7.5, G3 8.5, G5 9, G6 8.
-- Zone: W1 8.5, W2 8.5, W3 8, W4 7.5, W5 8.5, W6 7.5, W7 ?, W8 ?, W9 8, W12 9.
-- Game: M1 8, M2 7.5, M3 8, M4 8, M6 8, M7 8, M8 8, M10 ?, M11 8.5, M12 8.
-- Animation: A1 8, A3 8, A4 8, A5 8, A6 8.5, A8 8.
-- UI: U1 9, U2 ?, U4 8, U5 8, U6 8.5, U7 8, U8 8.5, U9 8.
-- Polish: P1 8, P6 ?.
+- Graphics: G1, G2, G3, G5, G6.
+- Zone: W1 to W6, W9, W12.
+- Game: M1 to M4, M6 to M8, M11, M12.
+- Animation: A1, A3 to A6, A8.
+- UI: U1, U4 to U9.
+- Polish: P1.
 
-**Still under 8:** G2 7.5, G4 7.5, W4 7.5, W6 7.5, W10 7, M2 7.5, M9 6.5, U11
-7.5, P2 7.5, P3 7, P4 7, P5 7, P7 7.5. Of these G2, W4, W6 and M2 were not
-looked at again.
+**Rows with the most left to do:** G2, G4, W4, W6, W10, M2, M9, U11, P2, P3, P4,
+P5, P7. Of these G2, W4, W6 and M2 were not looked at again.
 
 **Still not judged:** W7, W8, M10, U2, P6.
 
@@ -131,118 +118,105 @@ points back to the beach, 34 m.
 
 ### Would it stop me shipping?
 
-Nothing I played stops the story. But no row was to ship under 8, and by that
-rule it is not ready. The three whole-game runs that finished were on
-`4c6564e6`, `de717d92` and `c9a7cdb9`; **none was on the frozen commit**, and
-the newest finished phone run is older than it. The one fresh run on
-`4556e469` stuck, and so did both phone runs on `3e558eb2` (item 2). Code has
+Nothing I played stops the story. But the three whole-game runs that finished
+were on `4c6564e6`, `de717d92` and `c9a7cdb9`; **none was on the frozen
+commit**, and the newest finished phone run is older than it. The one fresh run
+on `4556e469` stuck, and so did both phone runs on `3e558eb2` (item 2). Code has
 also landed since the freeze: `c9a7cdb9` in the Gull's fight and `8accc634` in
 the phone's whistle. I did not review those. Before shipping: free the jetty,
 and see one phone run reach the end card on the very commit that ships.
 
-## Scores of step two, on `3c095d85`
+## Step two, row by row, on `3c095d85`
 
-The scale is halfway's, set on The Wind Waker HD: 9 as good all through, 8 as
-good in its best places, 7 a good indie game, 6 works but you notice. `?` is
-not judged and not counted. Numbers in brackets point to the list below.
-Not blind: halfway's group averages and row numbers were on my screen shortly
-before I wrote these down. I scored from my own frames, but cannot rule out
-that they pulled me.
-
-| Group     | Now | Halfway | Judged |
-|-----------|-----|---------|--------|
-| Graphics  | 8.0 | 6.5     | 6 of 6 |
-| Zone      | 8.0 | 6.5     | 10 of 12 |
-| Game      | 7.8 | 6.5     | 11 of 12 |
-| Animation | 7.9 | 7.0     | 8 of 8 |
-| UI        | 8.1 | 6.8     | 9 of 11 |
-| Polish    | 7.4 | 5.0     | 6 of 7 |
+Not blind: halfway's review was on my screen shortly before I wrote this down. I
+worked from my own frames, but cannot rule out that it pulled me. Numbers in
+brackets point to the list below.
 
 **Graphics**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| G1 | Look and feel | 8 | Camp, sea, Deep and supper hold one look |
-| G2 | Detail of the zone | 7.5 | Rich close up; blank cliff on the Rock (11) |
-| G3 | Light and image | 8.5 | Night lamp scene, supper firelight, Deep glow |
-| G4 | Composition | 7 | Scenes framed well; play camera loses it (1, 2) |
-| G5 | Biomes distinct | 9 | Falls, dunes, kelp, forge told apart at a glance |
-| G6 | Effects | 8 | Storm, tide, lava, hits read; blank foam (3) |
+| Row | Name | Evidence |
+|---|---|---|
+| G1 | Look and feel | Camp, sea, Deep and supper hold one look |
+| G2 | Detail of the zone | Rich close up; blank cliff on the Rock (11) |
+| G3 | Light and image | Night lamp scene, supper firelight, Deep glow |
+| G4 | Composition | Scenes framed well; play camera loses it (1, 2) |
+| G5 | Biomes distinct | Falls, dunes, kelp, forge told apart at a glance |
+| G6 | Effects | Storm, tide, lava, hits read; blank foam (3) |
 
 **Zone**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| W1 | First five minutes | 8.5 | Storm, wake, fight; boat at 2:09 (phone) |
-| W2 | Zone depth | 8.5 | Isles, sea, Deep and Trench all played in |
-| W3 | Zone quests | 8 | Each main quest seen does something new |
-| W4 | Zone enemies | 7.5 | Raiders and crabs good; low confidence |
-| W5 | Special bosses | 8.5 | Six, all different; Cindermaw is one now |
-| W6 | Combat activities | 7.5 | Ghost tide is good; saw few: low conf. |
-| W7 | Other activities | ? | Not judged: none played on purpose |
-| W8 | Exploring pays | ? | Not judged: I followed the story |
-| W9 | Density and flow | 8 | Something new every half minute to quest 6 |
-| W10 | Built well | 7 | Throne bowl mended; camera still in rock (2) |
-| W11 | Happenings | 7 | Many chips for far things, for minutes (9) |
-| W12 | Pillars, signature | 9 | Falling through the sea floor; Old Hunger |
+| Row | Name | Evidence |
+|---|---|---|
+| W1 | First five minutes | Storm, wake, fight; boat at 2:09 (phone) |
+| W2 | Zone depth | Isles, sea, Deep and Trench all played in |
+| W3 | Zone quests | Each main quest seen does something new |
+| W4 | Zone enemies | Raiders and crabs good; low confidence |
+| W5 | Special bosses | Six, all different; Cindermaw is one now |
+| W6 | Combat activities | Ghost tide is good; saw few: low conf. |
+| W7 | Other activities | Not judged: none played on purpose |
+| W8 | Exploring pays | Not judged: I followed the story |
+| W9 | Density and flow | Something new every half minute to quest 6 |
+| W10 | Built well | Throne bowl mended; camera still in rock (2) |
+| W11 | Happenings | Many chips for far things, for minutes (9) |
+| W12 | Pillars, signature | Falling through the sea floor; Old Hunger |
 
 **Game**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| M1 | Feels alive | 8 | Sailors talk, fish, fight; some lines repeat |
-| M2 | Levels and bands | 7.5 | Smooth, but level 9 in 8:19 is very quick |
-| M3 | A hub | 8 | The camp, by day and at supper; low confidence |
-| M4 | Quests, chat, shops | 8 | Short, funny, clear talk; no shop seen used |
-| M5 | Loot and economy | 7.5 | Gear grows with the quests; shop unseen: low |
-| M6 | Core loop | 8 | Talk, go, fight, reward, with hardly a gap |
-| M7 | Combat is fun | 8 | Rustjaw and Old Hunger: warned, readable, big |
-| M8 | Movement, mounts | 8 | Boat, zipline, Skimmer; Z dives her now |
-| M9 | Camera controls | 6.5 | Worst thing left in fights (1, 2, 4) |
-| M10 | Audio (wired only) | ? | Not heard. 505 of 505 lines have a file |
-| M11 | Tide changes routes | 8.5 | Quest 4 is the tide; now it waits for you |
-| M12 | Leaves you wanting | 8 | The ending earns it |
+| Row | Name | Evidence |
+|---|---|---|
+| M1 | Feels alive | Sailors talk, fish, fight; some lines repeat |
+| M2 | Levels and bands | Smooth, but level 9 in 8:19 is very quick |
+| M3 | A hub | The camp, by day and at supper; low confidence |
+| M4 | Quests, chat, shops | Short, funny, clear talk; no shop seen used |
+| M5 | Loot and economy | Gear grows with the quests; shop unseen: low |
+| M6 | Core loop | Talk, go, fight, reward, with hardly a gap |
+| M7 | Combat is fun | Rustjaw and Old Hunger: warned, readable, big |
+| M8 | Movement, mounts | Boat, zipline, Skimmer; Z dives her now |
+| M9 | Camera controls | Worst thing left in fights (1, 2, 4) |
+| M10 | Audio (wired only) | Not heard. 505 of 505 lines have a file |
+| M11 | Tide changes routes | Quest 4 is the tide; now it waits for you |
+| M12 | Leaves you wanting | The ending earns it |
 
 **Animation**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| A1 | Hero | 8 | Good face, hair, gear on the back |
-| A2 | Moves | 7.5 | Runs, falls well; Kit stiff in scenes (7) |
-| A3 | Hits and deaths | 8 | Flash, freeze, numbers, thrown bodies |
-| A4 | Human enemies | 8 | Raiders, Maw, Scuttle: own bodies |
-| A5 | Attacks read | 8 | Clear warnings; screen-wide under water (4) |
-| A6 | Recognisable | 8.5 | Nana, Fitch, Lumen, Brakka, Marin at a glance |
-| A7 | People at rest | 7.5 | They cook, sit, talk; nobody eats at supper (5) |
-| A8 | Mounts | 8 | Wings beat, rider lies low at speed |
+| Row | Name | Evidence |
+|---|---|---|
+| A1 | Hero | Good face, hair, gear on the back |
+| A2 | Moves | Runs, falls well; Kit stiff in scenes (7) |
+| A3 | Hits and deaths | Flash, freeze, numbers, thrown bodies |
+| A4 | Human enemies | Raiders, Maw, Scuttle: own bodies |
+| A5 | Attacks read | Clear warnings; screen-wide under water (4) |
+| A6 | Recognisable | Nana, Fitch, Lumen, Brakka, Marin at a glance |
+| A7 | People at rest | They cook, sit, talk; nobody eats at supper (5) |
+| A8 | Mounts | Wings beat, rider lies low at speed |
 
 **UI**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| U1 | Title | 9 | Lovely both ways up, clear of the clouds |
-| U2 | Loading | ? | Not judged: my clock is stepped |
-| U3 | HUD | 7.5 | Clean; arc over boss name, speech mid-screen (9) |
-| U4 | Phone overlap | 8 | 390x844, 844x390 in Chrome, not a real iPhone |
-| U5 | Target frame, chat | 8 | Clear, folded, small |
-| U6 | Minimap | 8.5 | Tide clock and place name in one glance |
-| U7 | Map | 8 | Rumoured names, route drawn, layers in tabs |
-| U8 | Panels | 8.5 | Bag, journal, map fit both ways up |
-| U9 | Tracker | 8 | True nearly always now; one "Dive here" (6) |
-| U10 | Items and shop | ? | Not judged: my tool opened an empty shop |
-| U11 | Hints | 7.5 | Good words; the riser hint repeats |
+| Row | Name | Evidence |
+|---|---|---|
+| U1 | Title | Lovely both ways up, clear of the clouds |
+| U2 | Loading | Not judged: my clock is stepped |
+| U3 | HUD | Clean; arc over boss name, speech mid-screen (9) |
+| U4 | Phone overlap | 390x844, 844x390 in Chrome, not a real iPhone |
+| U5 | Target frame, chat | Clear, folded, small |
+| U6 | Minimap | Tide clock and place name in one glance |
+| U7 | Map | Rumoured names, route drawn, layers in tabs |
+| U8 | Panels | Bag, journal, map fit both ways up |
+| U9 | Tracker | True nearly always now; one "Dive here" (6) |
+| U10 | Items and shop | Not judged: my tool opened an empty shop |
+| U11 | Hints | Good words; the riser hint repeats |
 
 **Polish**
 
-| Row | Name | Now | Evidence |
-|---|---|---|---|
-| P1 | Finished | 8 | Every scene seen ends as it should |
-| P2 | No half-done corner | 7.5 | Flooding cabin on the phone (3) |
-| P3 | Holds up all round | 7 | Trench wall, Keep ledge, Rock cliffs |
-| P4 | Nothing clips | 7 | Dither, camera in bodies, blank fills |
-| P5 | No soft locks | 7.5 | None met on the new build; 30 s out of the bowl |
-| P6 | Frame rate | ? | Not judged: busy Mac, stepped clock |
-| P7 | Fresh save to end | 7.5 | Each part works; not one unbroken run by me |
+| Row | Name | Evidence |
+|---|---|---|
+| P1 | Finished | Every scene seen ends as it should |
+| P2 | No half-done corner | Flooding cabin on the phone (3) |
+| P3 | Holds up all round | Trench wall, Keep ledge, Rock cliffs |
+| P4 | Nothing clips | Dither, camera in bodies, blank fills |
+| P5 | No soft locks | None met on the new build; 30 s out of the bowl |
+| P6 | Frame rate | Not judged: busy Mac, stepped clock |
+| P7 | Fresh save to end | Each part works; not one unbroken run by me |
 
 **Not judged:** W7 and W8 (I followed the story), M10 (I cannot hear), U2 (my
 clock is stepped), U10 (no shop seen in use), P6 (speed). **Low confidence:**
@@ -338,7 +312,7 @@ On 5: one old spot was clear; at the Keep ledge Kit was half sunk in rock, but
 a scene was playing over my staging there. On 9: I landed in the water beside
 the dock.
 
-## What each row under 8 needs to reach 8
+## What the weaker rows need
 
 - **G4, M9, W10, P3, P4 (camera):** items 1 to 4. One rule would do most of
   it: in a fight the lens never enters rock, and both boss and hero stay in
@@ -383,9 +357,9 @@ The best are the storm, the lamp, Marin found, the crown and the supper.
 - **Staged after that, same commit**: the cutscenes of quests 2, 4, 5, 6, 7,
   8, 9 and 13, and fights with Scuttle, Maw and Cindermaw through the media
   adapter.
-- Before scoring, a badly masked file showed the reviewer some of halfway's
-  row numbers, its list of the first 20 minutes and the opening words of its
-  defects 1 to 6. The list below is from the reviewer's own frames.
+- Before step one was written, a badly masked file showed the reviewer some of
+  halfway's review: its list of the first 20 minutes and the opening words of
+  its defects 1 to 6. The list below is from the reviewer's own frames.
 - **Step two, on `3c095d85`**: staged fights with the Pearl Warden (not to the
   end: about 40 % left after 150 s), Old Hunger to his death, Scuttle and
   Cindermaw, all with god mode on, so nothing is said about how hard they are.

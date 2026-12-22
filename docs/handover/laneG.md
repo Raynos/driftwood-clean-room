@@ -4,10 +4,10 @@ Paths: src/render/veg.ts, scatter.ts, models/flora.ts, groundShade.ts,
 tests/ground-shade.test.ts, docs/look/veg/. Tree clean, nothing staged,
 no server, no browser. Scratch: scratchpad/laneG (wip/ equals HEAD).
 
-## Commits (newest first; only e29d5d1 was after the score gate)
+## Commits (newest first; only e29d5d1 was after the blind gate)
 - e29d5d1 long grass hangs over every cliff lip in tufts; broadleaf and
-  flowers at Driftwood's bluff feet. Score: camp 5.2->5.5, 5.3->5.5; camp
-  night +0.2, +0.2; lighthouse +0.2, +0.2. Mean +0.2: small-item rule.
+  flowers at Driftwood's bluff feet. Camp, camp night
+  and lighthouse each closer in both blind runs: small-item rule.
 - 3f02bfe Deep floor rocks under 1.5 m have no collider (snags 9 -> 7).
 - 695853d shrubs and young trees on Emberpeak's fin ledges (cliffTops).
 - b7307c4 coral on the Trench lip's rock (rimTops).
@@ -25,13 +25,13 @@ no server, no browser. Scratch: scratchpad/laneG (wip/ equals HEAD).
 - Lone tufts and flowers on the camp's sand (two rules at the end of the
   "gap list r3" block in scatter.ts celRules) are committed but do not
   show at the camp: the placement loop keeps plants off the camp's pad.
-- Lip grass: the grader calls the longest blades "too stringy" and the
+- Lip grass: the reader calls the longest blades "too stringy" and the
   fringe too uniform. veg.ts lipGrass(): widen and shorten the blades.
 - The shade bake has only been timed on a throttled desktop, not a phone.
 - Halo lagoon coral barely shows from above until W2 clears the water.
 
 ## Next three, biggest first
-1. Camp (grader's biggest gap, about 20% of the frame, x48 y32): a
+1. Camp (the reader's biggest gap, about 20% of the frame, x48 y32): a
    planted slope in tiers behind the camp, with rock shelves showing, and
    a bank of leaves and flowers by the left tent thinning onto the sand.
    scatter.ts: Driftwood rules in celRules(); for the sand, place by hand

@@ -1,29 +1,31 @@
 # Driftwood Isle V3 — outside review
 
-## 1. Scale check
+## 1. What it was held against
 
-**The Legend of Zelda: The Wind Waker HD**, scored from memory.
+**The Legend of Zelda: The Wind Waker HD**, from memory.
 
-| Group | /10 | Reason |
-|---|---:|---|
-| Graphics | 9.5 | Exceptional visual identity. Occasionally excessive bloom. |
-| Zone | 9 | Memorable islands, rewarding discoveries, some empty sailing. |
-| Game | 9 | Excellent tools and encounters. Relatively easy combat. |
-| Animation | 10 | Expressions, anticipation and reactions sell every action. |
-| UI | 9 | Clear priorities, excellent inventory and navigation. |
-| Polish | 9.5 | Extraordinary consistency across an enormous adventure. |
-
-I will happily give a 9. It means exceptional work that holds up throughout ordinary play. A 10 means I struggle to identify a meaningful improvement.
+| Group | What it does |
+|---|---|
+| Graphics | Exceptional visual identity. Occasionally excessive bloom. |
+| Zone | Memorable islands, rewarding discoveries, some empty sailing. |
+| Game | Excellent tools and encounters. Relatively easy combat. |
+| Animation | Expressions, anticipation and reactions sell every action. |
+| UI | Clear priorities, excellent inventory and navigation. |
+| Polish | Extraordinary consistency across an enormous adventure. |
 
 ## 2. Verdict
 
-**Driftwood has an 8/10 visual identity and several genuinely exceptional locations. Its biggest remaining weakness is progression reliability.**
+**Driftwood has a strong visual identity and several genuinely exceptional
+locations. Its biggest remaining weakness is progression reliability.**
 
 The ocean, silhouettes, character designs and Dry Deep give it an identity of its own. The worst pictures reveal inconsistent finishing, especially on large surfaces and in cinematic framing.
 
 I found **two reproducible main-quest locks that survive saving and loading**, alongside several control and navigation failures. Those would take priority over further graphical work.
 
-I read the halfway review, its scoring research, all 16 handovers and the relevant game, simulation, rendering and UI code. I also ran isolated, in-memory tests against the actual quest and input implementations, using mocked player state and simulated events. I changed no files and started no browser or server.
+I read the halfway review, its rubric research, all 16 handovers and the
+relevant game, simulation, rendering and UI code. I also ran isolated, in-memory
+tests against the actual quest and input implementations, using mocked player
+state and simulated events. I changed no files and started no browser or server.
 
 I have not carried forward halfway defects where the current implementation addresses them.
 
@@ -96,99 +98,102 @@ All 19 supplied pictures reviewed. The combat captures appear staged, so I judge
 
 ## 4. All 56 rubric rows
 
-Scores are out of 10. I applied the rubric's ceiling of 6 for unplayed world and game rows. Audio is scored on implemented coverage alone. I have withheld scores that require motion, a real device, sustained play or an actual complete run.
+Audio is judged on implemented coverage alone. I have withheld judgement on rows
+that require motion, a real device, sustained play or an actual complete run.
 
 ### Graphics
 
-| Row | Score | Assessment |
-|---|---:|---|
-| G1 Look and feel | 8 | Cohesive anime adventure with a strong identity. |
-| G2 Detail of zone | 6 | Excellent props separated by conspicuous bare areas. |
-| G3 Light and image | 8 | Gorgeous water and colour. Some clipped highlights. |
-| G4 Composition | 6 | Several key subjects obscured or poorly framed. |
-| G5 Distinct biomes | 8 | Surface, volcanic and Deep worlds read immediately. |
-| G6 Effects | 8 | Outstanding sea and magic. Uneven foam and flashes. |
+| Row | Assessment |
+|---|---|
+| G1 Look and feel | Cohesive anime adventure with a strong identity. |
+| G2 Detail of zone | Excellent props separated by conspicuous bare areas. |
+| G3 Light and image | Gorgeous water and colour. Some clipped highlights. |
+| G4 Composition | Several key subjects obscured or poorly framed. |
+| G5 Distinct biomes | Surface, volcanic and Deep worlds read immediately. |
+| G6 Effects | Outstanding sea and magic. Uneven foam and flashes. |
 
-**Graphics mean — 7.33.** The difference between this and a 9 is consistency across the less glamorous surfaces and camera angles.
+What the graphics most need is consistency across the less glamorous surfaces
+and camera angles.
 
 ### Zone
 
-| Row | Score | Assessment |
-|---|---:|---|
-| W1 First five minutes | not judged | Needs a fresh playthrough. |
-| W2 Zone depth | 6 | Substantial connected surface and lower worlds. |
-| W3 Zone quests | 4 | Strong story compromised by persistent locks. |
-| W4 Zone enemies | 6 | Extensive roster, habitats, elites and encounters. |
-| W5 Special bosses | 6 | Individual mechanics and memorable identities. |
-| W6 Combat activities | 6 | Encounters, bounties, ship fights and echoes. |
-| W7 Other activities | 5 | Varied activities. Tide challenge is exploitable. |
-| W8 Exploring pays | 6 | Vistas, discoveries, collections and rewards. |
-| W9 Density and flow | not judged | Requires timed ordinary exploration. |
-| W10 Built well | 4 | Incorrect destinations and broken route recovery. |
-| W11 Happenings | 5 | Strong event machinery. Storm tracking fails. |
-| W12 Pillars, signature | 6 | Sailing and the Dry Deep are excellent ideas. |
+| Row | Assessment |
+|---|---|
+| W1 First five minutes | Not judged. Needs a fresh playthrough. |
+| W2 Zone depth | Substantial connected surface and lower worlds. |
+| W3 Zone quests | Strong story compromised by persistent locks. |
+| W4 Zone enemies | Extensive roster, habitats, elites and encounters. |
+| W5 Special bosses | Individual mechanics and memorable identities. |
+| W6 Combat activities | Encounters, bounties, ship fights and echoes. |
+| W7 Other activities | Varied activities. Tide challenge is exploitable. |
+| W8 Exploring pays | Vistas, discoveries, collections and rewards. |
+| W9 Density and flow | Not judged. Requires timed ordinary exploration. |
+| W10 Built well | Incorrect destinations and broken route recovery. |
+| W11 Happenings | Strong event machinery. Storm tracking fails. |
+| W12 Pillars, signature | Sailing and the Dry Deep are excellent ideas. |
 
 ### Game and MMO systems
 
-| Row | Score | Assessment |
-|---|---:|---|
-| M1 Feels alive | 5 | Sailors and routines. Duplicate story NPCs. |
-| M2 Levels and bands | 6 | Real progression, bands and encounter scaling. |
-| M3 A hub | 6 | Functional settlements with distinct services. |
-| M4 Quests, chat, shops | 4 | Progression, selling and control-return faults. |
-| M5 Loot and economy | 5 | Meaningful fittings and gear. Quest goods exposed. |
-| M6 Core loop | not judged | Needs sustained play. |
-| M7 Combat is fun | not judged | Timing and responsiveness require play. |
-| M8 Movement, mounts | 4 | Missing touch actions and broken bell recall. |
-| M9 Camera controls | 5 | Extensive aiming support with input-state faults. |
-| M10 Audio coverage | 6 | 13 music tracks and 505 voice manifest entries. |
-| M11 World systems | 5 | Ambitious tide and traversal systems with gaps. |
-| M12 Verdict | not judged | Cannot assess desire to continue after playing. |
+| Row | Assessment |
+|---|---|
+| M1 Feels alive | Sailors and routines. Duplicate story NPCs. |
+| M2 Levels and bands | Real progression, bands and encounter scaling. |
+| M3 A hub | Functional settlements with distinct services. |
+| M4 Quests, chat, shops | Progression, selling and control-return faults. |
+| M5 Loot and economy | Meaningful fittings and gear. Quest goods exposed. |
+| M6 Core loop | Not judged. Needs sustained play. |
+| M7 Combat is fun | Not judged. Timing and responsiveness require play. |
+| M8 Movement, mounts | Missing touch actions and broken bell recall. |
+| M9 Camera controls | Extensive aiming support with input-state faults. |
+| M10 Audio coverage | 13 music tracks and 505 voice manifest entries. |
+| M11 World systems | Ambitious tide and traversal systems with gaps. |
+| M12 Verdict | Not judged. Cannot assess desire to continue after playing. |
 
 ### Animation and models
 
-| Row | Score | Assessment |
-|---|---:|---|
-| A1 Hero model | 8 | Expressive, appealing and well-equipped. |
-| A2 Hero motion | not judged | Still pictures cannot establish footwork. |
-| A3 Combat motion | not judged | Needs full attack and reaction sequences. |
-| A4 Enemy models | 8 | Imaginative silhouettes and strong expressions. |
-| A5 Enemy motion | not judged | Telegraph readability requires motion. |
-| A6 NPC models | 8 | Impressive individual character designs. |
-| A7 NPC motion | not judged | Cannot establish routine or talking quality. |
-| A8 Mounts | not judged | Rider contact and movement need observation. |
+| Row | Assessment |
+|---|---|
+| A1 Hero model | Expressive, appealing and well-equipped. |
+| A2 Hero motion | Not judged. Still pictures cannot establish footwork. |
+| A3 Combat motion | Not judged. Needs full attack and reaction sequences. |
+| A4 Enemy models | Imaginative silhouettes and strong expressions. |
+| A5 Enemy motion | Not judged. Telegraph readability requires motion. |
+| A6 NPC models | Impressive individual character designs. |
+| A7 NPC motion | Not judged. Cannot establish routine or talking quality. |
+| A8 Mounts | Not judged. Rider contact and movement need observation. |
 
 The enemy models are among the game's strongest assets. Greatmaw, Mother and Tyrant have immediately distinguishable personalities even at 480 pixels wide.
 
 ### UI
 
-| Row | Score | Assessment |
-|---|---:|---|
-| U1 Title | not judged | No current title capture. |
-| U2 Loading | not judged | No observed load or transition. |
-| U3 Minimal HUD | not judged | Supplied shots largely suppress ordinary HUD. |
-| U4 Phone HUD | not judged | Requires physical-device verification. |
-| U5 Desktop HUD | 5 | Incorrect mounted shortcut and focus behaviour. |
-| U6 Minimap | 6 | Useful symbols. Boat lacks realm filtering. |
-| U7 Zone map | 7 | Fog, layers, zoom, routes and selectable pins. |
-| U8 Bag and hero | 6 | Equipment and details implemented. Unsafe sales. |
-| U9 Quest HUD and log | 5 | Good guidance machinery with wrong destinations. |
-| U10 Chat and shop | 5 | Functional commerce. Chat fails to return control. |
-| U11 Hints | not judged | Frequency and interference need observation. |
+| Row | Assessment |
+|---|---|
+| U1 Title | Not judged. No current title capture. |
+| U2 Loading | Not judged. No observed load or transition. |
+| U3 Minimal HUD | Not judged. Supplied shots largely suppress ordinary HUD. |
+| U4 Phone HUD | Not judged. Requires physical-device verification. |
+| U5 Desktop HUD | Incorrect mounted shortcut and focus behaviour. |
+| U6 Minimap | Useful symbols. Boat lacks realm filtering. |
+| U7 Zone map | Fog, layers, zoom, routes and selectable pins. |
+| U8 Bag and hero | Equipment and details implemented. Unsafe sales. |
+| U9 Quest HUD and log | Good guidance machinery with wrong destinations. |
+| U10 Chat and shop | Functional commerce. Chat fails to return control. |
+| U11 Hints | Not judged. Frequency and interference need observation. |
 
 ### Polish
 
-| Row | Score | Assessment |
-|---|---:|---|
-| P1 No placeholders | 6 | Some architecture and court figures look temporary. |
-| P2 No slop | 5 | Stippling, obstructions and unfinished surfaces. |
-| P3 Every m², 360° | not judged | Selected angles cannot establish coverage. |
-| P4 Physics | not judged | Needs live traversal and collision testing. |
-| P5 Stability | 3 | Two demonstrated persistent main-story locks. |
-| P6 Frame rate | not judged | No physical-device measurements. |
-| P7 Sanity of done | not judged | No fresh, complete run through restart. |
+| Row | Assessment |
+|---|---|
+| P1 No placeholders | Some architecture and court figures look temporary. |
+| P2 No slop | Stippling, obstructions and unfinished surfaces. |
+| P3 Every m², 360° | Not judged. Selected angles cannot establish coverage. |
+| P4 Physics | Not judged. Needs live traversal and collision testing. |
+| P5 Stability | Two demonstrated persistent main-story locks. |
+| P6 Frame rate | Not judged. No physical-device measurements. |
+| P7 Sanity of done | Not judged. No fresh, complete run through restart. |
 
-**37 rows scored, 19 not judged.** I would not publish a combined overall grade from these partial observations. The play-dependent categories are too important, and the rubric deliberately caps several of the remaining scores.
+**37 rows judged, 19 not.** I would not draw one overall verdict from these
+partial observations. The play-dependent categories are too important.
 
 ## 5. The 15 worst defects
 

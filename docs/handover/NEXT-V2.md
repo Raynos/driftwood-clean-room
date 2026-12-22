@@ -5,9 +5,8 @@ its history: V3 has replaced most of what it describes.
 
 ## V2 remaster: where it stands (9 December 2026, b124215 and later)
 
-- Gap lists round 4 (`docs/look/gaps/r4/`) score the 20 golden frames
-  against their painted targets: a mean of **5.40 of 10**. It was 4.18 at
-  round 2 and 5.10 at round 3, and no frame went back in round 4.
+- Gap lists round 4 (`docs/look/gaps/r4/`) compare the 20 golden
+  frames with their painted targets. No frame went back in round 4.
   - Progress board 4 is in `docs/look/boards/progress-4/`.
   - The final budget, inside every cap, is `docs/look/gaps/r4/budget.md`.
     - Phone: at most 249 draws and 707k triangles.
@@ -94,10 +93,10 @@ its history: V3 has replaced most of what it describes.
 
 ### How the work was run, and what to keep
 
-- Every look change is blind-scored before and after against its target
-  (`tools/look/score.sh`), with two runs. It goes in at +0.3, or under the
-  small-item rule when every run is up and nothing is worse. Grader noise
-  is about ±0.3.
+- Every look change is compared blind, before and after, with its target
+  (`tools/look/score.sh`), in two runs. It goes in when it is clearly
+  closer, or under the small-item rule when every run is up and nothing is
+  worse. One run alone is within the noise.
 - Lanes commit through a private git index, then reset the shared index
   for their paths. Without that reset, the next plain commit reverts their
   work.
@@ -106,8 +105,8 @@ its history: V3 has replaced most of what it describes.
 
 ### Bible: what was wrong or missing
 
-- §11.9's loop (fix one critic fault at a time) gave rounds of about +0.2.
-  A per-change blind before/after score against the target, with two runs,
+- §11.9's loop (fix one critic fault at a time) gave rounds of little gain.
+  A per-change blind before/after comparison with the target, in two runs,
   was what separated real gains from noise. The bible has no such gate.
 - §11.9 bars fog, light and grade changes, but critic round 8 asked for
   "distance shifts value and hue" in the Dry Deep, which is a fog change.

@@ -1,4 +1,4 @@
-// Every kind has a trick of its own (playtest p1: variety 6/10). Crab flips and blob splits are in
+// Every kind has a trick of its own (playtest p1: most packs folded to repeated slashes). Crab flips and blob splits are in
 // combat-feel.test.ts; here: flyers knocked out of a dive, beasts that charge into a wall, plants that
 // root in a closing ring, droplets that merge back, fish that leap out of the surf and hop back.
 import { describe, expect, it } from 'vitest';
