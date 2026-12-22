@@ -299,6 +299,7 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
   const CAMP_BANK: [number, number] = [0.74, 0.8];
   const CAMP_STONE = new THREE.Color(0xd48a76);
   const BANK = on('driftwood', -74, 93);
+  const JETTY = on('driftwood', -61, 113);
   const campBank = (x: number, y: number, z: number): boolean => y > 2.6 && y < 16 && Math.hypot((x - BANK[0]) / 1.4, z - BANK[1]) < 11;
   // where lane K3's modules stand (faces over 50 degrees on these isles) the terrain lays no shelf of its own
   const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse || isle === IS.ember || isle === IS.mossback || isle === IS.wreck;
@@ -332,6 +333,8 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
         if (kind === 0 && LOOK_NEW) w[k] *= Math.max(smoothstep(-6.5, -3.4, H(k)), 1 - smoothstep(-30, -22, H(k)));
         if (w[k] <= 0) continue;
         const x = X(k % n), z = X((k / n) | 0);
+        // (the bank of sand by the camp's jetty is sand, however steep the tide has cut it)
+        if (kind === 0 && H(k) < 2.6 && Math.hypot(x - JETTY[0], z - JETTY[1]) < 14) { out[k * 4 + 3] = 0; continue; }
         if (kind === 0) upperRock(x, z, H(k), T.isle[k], stone, true); else lowerRock(x, z, H(k), stone, true);
         // (the camp's bank is a rosy terracotta, as the painting has it, warmer than the isle's tan)
         if (kind === 0 && T.isle[k] === IS.driftwood && campBank(x, H(k), z)) stone.lerp(CAMP_STONE, 0.6);
@@ -602,7 +605,7 @@ const GROUND_PAINT = /* glsl */ `
       vec2 gpM = vec2(dot(vWPos.xz, gpT), vWPos.y * 1.2);
       float gpSd = dot(normalize(gpNw.xz + 1e-4), vec2(-0.8, 0.6));
       gpStone = cliffStone(vRock.rgb * (gpSd < -0.3 ? 0.84 : gpSd < 0.4 ? 0.95 : 1.05), gpM, vStone, vec2(dot(gpWx.xz, gpT), gpWx.y * 1.2), vec2(dot(gpWy.xz, gpT), gpWy.y * 1.2));
-      gpStone = cliffTide(gpStone, vWPos.y - uSeaLevel, gpF, gpM.x);
+      gpStone = cliffTide(gpStone, vWPos.y - uSeaLevel, gpF, gpM.x, 1.0 - smoothstep(0.55, 0.7, gpNw.y));
     }
     gpStone *= 1.0 - 0.45 * gpLip;
     // turf and sand in broad soft patches, light and dark

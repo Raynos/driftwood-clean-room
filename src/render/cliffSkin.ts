@@ -437,19 +437,22 @@ export function sink(skin: CliffSkin, isle: { x: number; z: number; reach: numbe
   const from = H.slice();
   // which corners may go: those whose land is steep
   const free = (k: number): boolean => Math.hypot(from[k + 1] - from[k - 1], from[k + n] - from[k - n]) / (2 * cell) > 0.8 || Math.max(Math.abs(from[k + 1] - from[k]), Math.abs(from[k - 1] - from[k]), Math.abs(from[k + n] - from[k]), Math.abs(from[k - n] - from[k])) / cell > 1.1;
-  for (let pass = 0; pass < 8; pass++) for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
-    const y = top[j * w + i];
-    if (y < -1e8) continue;
-    const u = (x0 + i * S - origin) / cell, v = (z0 + j * S - origin) / cell, a = Math.floor(u), b = Math.floor(v);
+  const mix4 = (A: Float32Array, K: number[], W: number[]): number => A[K[0]] * W[0] + A[K[1]] * W[1] + A[K[2]] * W[2] + A[K[3]] * W[3];
+  // (turn about: the land comes down behind the rock, and comes back up wherever that would open a gap beside it; the last word
+  // is the gap's, for land that stands through is only the same stone again, where a gap is a hole in the world)
+  for (let pass = 0; pass < 14; pass++) for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+    const y = top[j * w + i], u = (x0 + i * S - origin) / cell, v = (z0 + j * S - origin) / cell, a = Math.floor(u), b = Math.floor(v);
     if (a < 1 || b < 1 || a > n - 3 || b > n - 3) continue;
     const fu = u - a, fv = v - b, k = b * n + a, W = [(1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv], K = [k, k + 1, k + n, k + n + 1];
-    const over = H[K[0]] * W[0] + H[K[1]] * W[1] + H[K[2]] * W[2] + H[K[3]] * W[3] - (y - 0.15);
-    // (a skin far under the land, a buried back edge, is not what is seen there)
-    if (over <= 0 || from[K[0]] * W[0] + from[K[1]] * W[1] + from[K[2]] * W[2] + from[K[3]] * W[3] - y > 3.2) continue;
+    const was = mix4(from, K, W), is = mix4(H, K, W);
+    let by = 0;
+    if (y < was - 3.2) { if (was - is > 0.25 && was > -1) by = was - is - 0.25; }        // open ground (or a buried back edge): it stays
+    else if (pass < 9 && is > y - 0.15) by = y - 0.15 - is;
+    if (!by) continue;
     let sum = 0;
     for (let q = 0; q < 4; q++) if (free(K[q])) sum += W[q] * W[q]; else W[q] = 0;
     if (sum < 0.02) continue;
-    for (let q = 0; q < 4; q++) if (W[q]) H[K[q]] = Math.max(from[K[q]] - 5, H[K[q]] - (over * W[q]) / sum);
+    for (let q = 0; q < 4; q++) if (W[q]) H[K[q]] = Math.min(from[K[q]], Math.max(from[K[q]] - 5, H[K[q]] + (by * W[q]) / sum));
   }
   let moved = 0;
   for (let k = 0; k < H.length; k++) if (H[k] !== from[k]) moved++;

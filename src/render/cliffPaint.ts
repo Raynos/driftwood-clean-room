@@ -122,6 +122,19 @@ export function cliffDrawing(N = 256): Uint8Array {
       for (let c = 0; c < 4; c++) out[o + c] = Math.max(0, Math.min(1, v[c])) * 255;
     }
   }
+  // a plane's tone is read through a hard step: softened by a texel here, its edge is a clean line and not a stair
+  const G = new Uint8Array(N * N), at = (i: number, j: number): number => ((j + N) % N) * N + ((i + N) % N);
+  for (let k = 0; k < 5; k++) for (let pass = 0; pass < 2; pass++) {
+    const o = k * N * N * 4;
+    for (let i = 0; i < N * N; i++) G[i] = out[o + i * 4 + 1];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      // (columns of basalt are each their own: only along them)
+      const side = k === STONE.basalt ? 0 : 1;
+      let t = 0, q = 0;
+      for (let b = -1; b <= 1; b++) for (let a = -side; a <= side; a++) { const m = (2 - Math.abs(a)) * (2 - Math.abs(b)); t += G[at(i + a, j + b)] * m; q += m; }
+      out[o + at(i, j) * 4 + 1] = t / q;
+    }
+  }
   return out;
 }
 
@@ -142,8 +155,8 @@ export const CLIFF_U = { uCliffTex: { get value(): THREE.Texture { return tex();
 
 /**
  * GLSL. `cliffStone(base, m, kind, dx, dy)`: the stone's colour where it is `m` metres along the wall and up it, of a
- * kind; dx and dy are m's change across a pixel. `cliffTide(col, y, n)`: what the sea does to it: the band every tide
- * wets, dark, weed at its foot, and the wash's own white line.
+ * kind; dx and dy are m's change across a pixel. `cliffTide(col, y, n, along, steep)`: what the sea does to it `y` metres over
+ * itself: the band every tide wets, dark, weed at its foot, and (on a face, `steep` 1) the white water climbing it.
  */
 export const CLIFF_PARS = /* glsl */ `
 uniform highp sampler2DArray uCliffTex;
@@ -155,8 +168,16 @@ vec3 cliffStone(vec3 base, vec2 m, float kind, vec2 dx, vec2 dy) {
   float eR = textureGrad(uCliffTex, vec3(t + vec2(0.0042, 0.0062), k), gx, gy).r;
   // three flat tones, each plane one of them; dark planes go to violet and light ones to the sun's side
   // (chalk stays white: its planes part by a breath)
-  vec3 col = base * mix(k == 1.0 ? vec3(0.93, 0.92, 0.96) : vec3(0.82, 0.78, 0.87), vec3(1.0), smoothstep(0.3, 0.36, c.g));
-  col = mix(col, base * vec3(1.13, 1.1, 1.03), smoothstep(0.68, 0.74, c.g));
+  vec3 col = base * mix(k == 1.0 ? vec3(0.93, 0.92, 0.96) : vec3(0.82, 0.78, 0.87), vec3(1.0), smoothstep(0.3, 0.37, c.g));
+  col = mix(col, base * vec3(1.13, 1.1, 1.03), smoothstep(0.67, 0.74, c.g));
+  // within a stone's throw every plane breaks again, a third the size: chips and faces a shade apart, and a scratch between
+  float close = 1.0 - smoothstep(9.0, 26.0, px * 900.0);
+  if (close > 0.01) {
+    vec4 d = textureGrad(uCliffTex, vec3(t.yx * (k == 2.0 ? vec2(2.0, 2.0) : vec2(-3.0, 3.0)) + 0.37, k == 4.0 ? 3.0 : k == 2.0 ? 0.0 : k), gx.yx * 3.0, gy.yx * 3.0);
+    vec3 fine = mix(vec3(0.9, 0.89, 0.94), vec3(1.0), smoothstep(0.3, 0.38, d.g)) * mix(vec3(1.0), vec3(1.07, 1.06, 1.02), smoothstep(0.64, 0.72, d.g));
+    float nick = 1.0 - smoothstep(0.03, 0.05 + px * 3.0, d.r * 0.5);
+    col *= mix(vec3(1.0), fine * (1.0 - 0.3 * nick), close);
+  }
   // a long crack is never under a pixel wide until it is far off; hairlines only near
   float far = smoothstep(90.0, 260.0, px * 900.0), near = 1.0 - smoothstep(22.0, 50.0, px * 900.0);
   float w = max(k == 2.0 ? 0.028 : 0.036, px * 0.55), crack = 1.0 - smoothstep(w * 0.7, w + px * 0.9 + 0.008, c.r * ${RUN.toFixed(2)});
@@ -173,7 +194,7 @@ vec3 cliffStone(vec3 base, vec2 m, float kind, vec2 dx, vec2 dy) {
   else col = mix(col, base * vec3(1.7, 1.72, 1.7), c.a * lit * 0.6);                         // pale broken edges
   return col;
 }
-vec3 cliffTide(vec3 col, float y, float n, float along) {
+vec3 cliffTide(vec3 col, float y, float n, float along, float steep) {
   // y: metres over the sea now; the tide's own mark is a height in the world, handed in by the caller as n's middle
   float fing = texture2D(uNoiseTex, vec2(along * 0.045, 0.13 + uTime * 0.004)).r, wash = 0.34 + 0.2 * sin(uTime * 0.9 + along * 0.21) + 1.5 * (fing - 0.45);
   float mark = ${(TIDE_HIGH + 0.75).toFixed(2)} + 0.9 * (n - 0.5), wy = y + uSeaLevel;
@@ -186,10 +207,10 @@ vec3 cliffTide(vec3 col, float y, float n, float along) {
   // white water climbing the stone from the sea up, in tongues, with holes in it as the sea's own foam has
   float hole = texture2D(uNoiseTex, vec2(along * 0.16, y * 0.2 - uTime * 0.03)).g;
   float foam = (1.0 - smoothstep(wash - 0.12, wash - 0.07, y)) * step(hole, 0.6);
-  col = mix(col, vec3(0.93, 0.98, 1.0), foam * 0.95);
+  col = mix(col, vec3(0.93, 0.98, 1.0), foam * steep * 0.95);
   // a pale line of salt along the mark
   col = mix(col, col * 1.35, (1.0 - smoothstep(0.03, 0.08, abs(wy - mark - 0.05))) * 0.5);
-  return col;
+  return min(col, vec3(0.97));                                                          // (over 1 is light given off: toon.ts)
 }`;
 /** GLSL: what only the cliffs' own skin has */
 export const CLIFF_SKIN_PARS = /* glsl */ `${CLIFF_PARS}
@@ -238,6 +259,6 @@ export const CLIFF_PAINT = /* glsl */ `
         diffuseColor.rgb = mix(diffuseColor.rgb, cliffLeaves(vec3(0.19, 0.37, 0.085)) * (0.62 + 0.38 * smoothstep(0.575, 0.6, ckG)), ckE);
         cliffInk = 1.0 - ckE;
       }
-      diffuseColor.rgb = cliffTide(diffuseColor.rgb, vWPos.y - uSeaLevel, ckNoise, vRk.x);
+      diffuseColor.rgb = cliffTide(diffuseColor.rgb, vWPos.y - uSeaLevel, ckNoise, vRk.x, 1.0);
     }
   }`;

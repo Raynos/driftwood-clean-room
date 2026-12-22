@@ -49,6 +49,8 @@ interface IsleCliffs {
   avoid?: [number, number, number][];
   /** discs, [x, z, r], left as the land's own bare stone: a bank a hero climbs */
   plain?: [number, number, number][];
+  /** discs, [x, z, r], where no rock is drawn: a bank of sand (only over faces with no solid of their own) */
+  sand?: [number, number, number][];
   /** a brow that carries no turf (paving, bare rock) */
   bare?: (x: number, z: number, y: number) => boolean;
 }
@@ -63,7 +65,7 @@ const EMBER_WAY: [number, number, number][] = [[150, 22, 14], [169, 24, 9], [180
 /** (spots and tests are written in chart coordinates; the map at the end stands them with their islands) */
 export const CLIFF_ISLES: IsleCliffs[] = ([
   // Driftwood Isle: warm sandstone under the camp's hill and the lookout (the disc in the west: the reef's slate is not its stone)
-  { id: 'driftwood', reach: 84, stone: STONE.sand, green: 0x7cc24c, rock: [0xf2b184, 0xe8a076, 0xdf9470, 0xf0aa7c], beds: true, plain: [[-74, 93, 15]], avoid: [[-154, 68, 14]] },
+  { id: 'driftwood', reach: 84, stone: STONE.sand, green: 0x7cc24c, rock: [0xf2b184, 0xe8a076, 0xdf9470, 0xf0aa7c], beds: true, plain: [[-74, 93, 15]], sand: [[-61, 112, 9]], avoid: [[-154, 68, 14]] },
   // Lighthouse Rock: white chalk in tall bays, strings of flint across them
   { id: 'lighthouse', reach: 64, stone: STONE.chalk, green: 0x86c653, rock: [0xfffaf0, 0xf8f2e8, 0xfdf6ea], spines: [[0, -22, 0, 12, 16], [-6, -57, -6, -50, 7]], wide: 6.4, tiers: [7.5, 9, 6.5] },
   // Port Barnacle: tan sandstone on the headland and under the town; the quay's own dressed wall is left alone,
@@ -81,7 +83,7 @@ export const CLIFF_ISLES: IsleCliffs[] = ([
 ] satisfies IsleCliffs[]).map((c: IsleCliffs) => {
   const [dx, dz] = moveOf(c.id), { keep, bare } = c;
   const spots = (s?: [number, number, number][]) => s?.map(([x, z, r]): [number, number, number] => [...on(c.id, x, z), r]);
-  return { ...c, avoid: spots(c.avoid), plain: spots(c.plain), keep: keep && ((x, z) => keep(x - dx, z - dz)), bare: bare && ((x, z, y) => bare(x - dx, z - dz, y)) };
+  return { ...c, avoid: spots(c.avoid), plain: spots(c.plain), sand: spots(c.sand), keep: keep && ((x, z) => keep(x - dx, z - dz)), bare: bare && ((x, z, y) => bare(x - dx, z - dz, y)) };
 });
 
 const trailPts: [number, number][] = [];
@@ -117,7 +119,7 @@ export function rimPlan(g: G, isle: IsleCliffs, turf: (x: number, z: number, y: 
     const dx = (g(x + 1, z) - g(x - 1, z)) / 2, dz = (g(x, z + 1) - g(x, z - 1)) / 2, sl = Math.hypot(dx, dz);
     if (!(sl > 0.3)) return null;
     const ux = -dx / sl, uz = -dz / sl, r = hash(Math.round(x * 16), Math.round(z * 16), 21), r2 = hash(Math.round(x * 16), Math.round(z * 16), 22);
-    const cx = x - ux * 0.45, cz = z - uz * 0.45, cy = g(cx, cz) + 0.06, out = 0.5 + r * 0.4;
+    const cx = x - ux * 0.45, cz = z - uz * 0.45, cy = g(cx, cz) + 0.06, out = 0.22 + r * 0.3;
     if (!turf(x - ux * 1.5, z - uz * 1.5, cy, 1 / Math.sqrt(1 + slope(x - ux * 1.5, z - uz * 1.5) ** 2), c0)) return null;
     return {
       c: [cx, cy, cz], o: [x + ux * out, cy - 0.06 - 0.05 * r2, z + uz * out],
@@ -169,8 +171,8 @@ export function rimPlan(g: G, isle: IsleCliffs, turf: (x: number, z: number, y: 
 }
 
 /** where an island's rock may stand: clear of its ways and of what is built into it */
-const openOf = (isle: IsleCliffs) => {
-  const I = ISLES[isle.id], shut = [...(isle.avoid ?? []), ...(isle.plain ?? [])];
+const openOf = (isle: IsleCliffs, drawn = false) => {
+  const I = ISLES[isle.id], shut = [...(isle.avoid ?? []), ...(isle.plain ?? []), ...(drawn ? isle.sand ?? [] : [])];
   return (x: number, z: number): boolean => Math.hypot(x - I.x, z - I.z) < isle.reach && (!isle.keep || isle.keep(x, z)) && !nearTrail(x, z, 3.4) && !shut.some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r);
 };
 
@@ -184,7 +186,7 @@ export function cliffBedsOf(g: G, isle: IsleCliffs): BedMesh | null {
 /** an island's rock as it is drawn (cliffSkin.ts) */
 export function cliffSkinOf(g: G, isle: IsleCliffs, lite = false): CliffSkin {
   const I = ISLES[isle.id];
-  const at: SkinIsle = { x: I.x, z: I.z, reach: isle.reach, rock: isle.rock, open: openOf(isle), stone: isle.stone, green: isle.green, wide: isle.wide, beds: isle.tiers, floor: isle.floor, lite,
+  const at: SkinIsle = { x: I.x, z: I.z, reach: isle.reach, rock: isle.rock, open: openOf(isle, true), stone: isle.stone, green: isle.green, wide: isle.wide, beds: isle.tiers, floor: isle.floor, lite,
     spines: isle.spines?.map(([ax, az, bx, bz, r]) => [I.x + ax, I.z + az, I.x + bx, I.z + bz, r]) };
   return cliffSkin(g, at);
 }
