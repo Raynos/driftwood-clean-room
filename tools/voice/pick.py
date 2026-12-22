@@ -9,7 +9,7 @@ Each take is heard by Whisper and measured. Lower is better:
 Lines whose best take is still poor are listed at the end: record them again with record.py --seed 3 --only ...
 A take can be forced by hand in takes.json: {"mq01.talk.1": 2}.
 """
-import argparse, json, re, subprocess, sys
+import argparse, difflib, json, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -61,7 +61,11 @@ def wrong(want, got):
         for j, y in enumerate(got, 1):
             cur.append(min(prev[j] + 1, cur[-1] + 1, prev[j - 1] + (x != y)))
         prev = cur
-    return prev[-1] / max(1, len(want))
+    by_word = prev[-1] / max(1, len(want))
+    # the same sounds spelled another way ("alright", "Ember Peak") are not wrong words
+    x, y = "".join(want), "".join(got)
+    alike = difflib.SequenceMatcher(None, x, y, autojunk=False).ratio()
+    return 0.0 if alike > 0.94 else by_word
 
 
 def hear(f):
@@ -120,7 +124,7 @@ chosen, poor = {}, []
 for k, fs in takes.items():
     l, scored = by[k], []
     want = words(l["say"])
-    loud = re.search(r"shout|yell|roar|bellow|scream|whoop|bawl|shriek", l.get("cue", ""))
+    loud = re.search(r"shout|yell|roar|bellow|scream|whoop|bawl|shriek|desperat|breathless|fighting|running|sprinting|furious|gasping|urgent|alarmed|indignant|thrill", l.get("cue", ""))
     for f in sorted(fs):
         m = measure(OUT / f)
         if not m:
