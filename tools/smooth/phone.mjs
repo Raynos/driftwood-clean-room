@@ -53,7 +53,7 @@ await withGame(async ({ page, say }) => {
   if (has('lost')) {
     await p.eval(`SM.go('camp').then(()=>PK.secs(2)).then(()=>PK.draw(true))`);
     // (a picture that was taken away comes back lighter, front/again.ts: here it is at its lightest from the start, so that the two can be compared)
-    await p.eval(`__dw.gfx.tier.maxDpr=1.15;PK.secs(0.2)`);
+    await p.eval(`__dw.gfx.tier.maxDpr=1.15;__dw.gfx.sky.sunLight.castShadow=false;__dw.gfx.scatter.share=0.35;PK.secs(0.5)`);
     const r = await p.eval(`(async()=>{const g=__dw.game,H=__media;H.freeze();SM.pixels();const a0=SM.pixels(),a=SM.pixels(),noise=SM.differ(a0,a),A=g.gfx.renderer.domElement.toDataURL('image/jpeg',0.85),t=g.time,x=g.gfx.renderer.getContext().getExtension('WEBGL_lose_context');
       x.loseContext();await new Promise((f)=>setTimeout(f,400));const lost=g.lost,note=[...g.ui.children].some((e)=>/One moment/.test(e.textContent));H.thaw();await PK.secs(1);const still=g.time===t;
       x.restoreContext();for(let i=0;i<100&&g.lost;i++)await new Promise((f)=>setTimeout(f,100));const back=!g.lost;const gone=![...g.ui.children].some((e)=>/One moment/.test(e.textContent));
