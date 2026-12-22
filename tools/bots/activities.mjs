@@ -35,7 +35,7 @@ const ACTS = {
   zip: ['mq05_lamp', 6, 9, 0.05, [-84, 84], '', use('zip_palms')],
   cache: ['mq08_beacons', 11, 9, 0.05, [-146, -26, -200], '', use('cache_falls')],
   lift: ['mq08_beacons', 11, 9, 0.05, [-80, 95, -168], '', use('campfire_lanternroot')],
-  board: ['mq03_lighthouse', 4, 9, 0.05, [-60, 116], "for(let i=0;i<8;i++)g.bus.emit('enemy:death',{id:900000+i,defId:'sandCrab',pos:g.player.pos.clone(),level:2,rare:false,elite:false,boss:false});", use('board_camp')],
+  board: ['mq03_lighthouse', 4, 9, 0.05, [-60, 116], "for(let i=0;i<8;i++)g.bus.emit('enemy:death',{id:900000+i,defId:'sandCrab',pos:g.player.pos.clone(),level:2,rare:false,elite:false,boss:false});const ck=setInterval(()=>{const c=[...document.querySelectorAll('.rr .sbtn')].find((e)=>e.offsetParent);if(!c)return;clearInterval(ck);const r=c.getBoundingClientRect(),o={bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',clientX:r.x+r.width/2,clientY:r.y+r.height/2};__L.push('claim '+c.textContent+' purse '+g.progress.dollars);c.dispatchEvent(new PointerEvent('pointerdown',o));c.dispatchEvent(new PointerEvent('pointerup',o));c.dispatchEvent(new MouseEvent('click',o));setTimeout(()=>{__L.push('purse now '+g.progress.dollars);document.querySelector('.panel .x,.close')?.click();__dw.ui?.close?.();},900);},400);", use('board_camp')],
   race: ['mq06_skimmer', 7, 9, 0.05, 'sail:-52,150', start('flying_fish_race', 'south'), sail],
   storm: ['mq06_skimmer', 7, 12, 0.05, 'sail:60,150', start('storm_front'), sail],
   dig: ['mq05_lamp', 6, 9, 0.5, [-118, 80], start('low_tide_dig', 'sands'), `(b)=>{const h=b.g.quests.happening,M=window.__m??={t:0};if(!h){M.t||=b.g.time;b.IN.release();return b.g.time-M.t>7;}b.goUse(['dig_sands_1','dig_sands_2','dig_sands_3','dig_sands_4']);}`],
@@ -75,6 +75,14 @@ ACTS.haul = ['mq06_skimmer', 7, 9, 0.05, [-80, 66], "g.progress.give('harpoon',1
   const e=g.cam.eyePos,dx=M.aim.x-e.x,dy=M.aim.y-e.y,dz=M.aim.z-e.z,yaw=Math.atan2(dx,dz),pit=Math.atan2(dy,Math.hypot(dx,dz));let d=yaw-g.cam.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const q=pit-g.cam.pitch;
   if(M.n%6)return;if(M.n%60===0)b.say('aim off by '+d.toFixed(2)+' '+q.toFixed(2)+' at '+Math.round(P.pos.x)+','+Math.round(P.pos.z));
   if(Math.abs(d)>0.03||Math.abs(q)>0.09){if(Math.abs(d)>0.03)b.IN.turn(d);b.IN.tilt(pit);}else{b.IN.tap('fire');M.shot=g.time;b.say('fired');}}`];
+// Wren's race from the bell on: ring it, then the three oysters it bares
+ACTS.tiderace = ['mq05_lamp', 6, 9, 0.05, [-222, -4], "g.quests.start(g.quests.defMap.get('sq_tide_race'));g.quests.track('sq_tide_race');", use('bell_stiltwick', 'oyster_1', 'oyster_2', 'oyster_3')];
+// the Gale-Rider: her quest, whatever storm it brings by itself, and the mark on it sailed to
+ACTS.rider = ['mq13_crown', 20, 12, 0.05, 'sail:60,150', "g.quests.start(g.quests.defMap.get('sq_galerider'));g.quests.track('sq_galerider');", `(b)=>{const M=window.__m??={t:0,k:0},g=b.g,S=g.quests.hap.storm(),e=g.combat.enemies.find((q)=>q.defId==='galeRider');
+  if(e&&!b.alive(e)||g.quests.questState('sq_galerider').state==='ready'){b.IN.release();if(!M.t){M.t=g.time;b.say('the rider is down');}return g.time-M.t>6;}
+  if(g.time-M.k>8){M.k=g.time;const m=g.quests.quests().find((q)=>q.id==='sq_galerider')?.marker;b.say('storm '+(S?Math.round(Math.hypot(S.x-b.P.pos.x,S.z-b.P.pos.z))+' m off':'none')+', mark '+(m?Math.round(Math.hypot(m.x-(S?.x??0),m.z-(S?.z??0)))+' m from it':'none')+', rider '+(e?Math.round(100*e.hp/e.maxHp)+'% '+Math.round(e.pos.distanceTo(b.P.pos))+' m':'none')+', '+b.P.mode);}
+  if(e&&b.d2(e.pos,b.P.pos)<30&&b.fightStep(['galeRider']))return;
+  if(!b.S.sailing)return void b.boardBoat(null);if(S)b.steer(S.x,S.z,{r:3});else b.IN.stick(0,0);}`];
 // Skimmer: into the water, whistle, ride eighty metres, step off
 ACTS.skimmer = ['mq08_beacons', 11, 9, 0.05, [-20, 40], 'g.player.teleport(-10,-0.5,45,0);', `(b)=>{const M=window.__m??={t:0,w:0},g=b.g,P=b.P;
   if(P.mode==='ride'){if(!M.from){M.from=P.pos.clone();b.say('riding');}const far=Math.hypot(P.pos.x-M.from.x,P.pos.z-M.from.z);if(far<80){b.steer(P.pos.x+10,P.pos.z+2,{r:1});return;}b.IN.stick(0,0);if(!M.off||g.time-M.off>2){M.off=g.time;b.say('off at '+far.toFixed(0)+' m');b.IN.tap('interact');}return;}
@@ -90,7 +98,7 @@ ACTS.divebell = ['mq08_beacons', 11, 9, 0.05, 'sail:20,10', "g.progress.give('di
   if(M.s===5){if(g.time-M.w<2)return;const q=g.player.findOpenGround(-46,4,79);g.player.teleport(q?q.x:-46,q?q.y:4,q?q.z:79,0);go(6);return;}
   if(M.s===6){if(g.time-M.w>14){b.say('boat at y '+g.systems.boat.pos.y.toFixed(1)+', '+Math.hypot(g.systems.boat.pos.x-P.pos.x,g.systems.boat.pos.z-P.pos.z).toFixed(0)+' m off, bell '+B.phase);return true;}every(5,()=>b.IN.tap('whistle'));}}`];
 // the boxes off the beaten way, from a few steps off
-for (const [c, [x, z, lvl, y]] of Object.entries({ lagoon: [-46, 79, 3], palms: [-6, 131, 3], hermit: [-206, 196, 6], turtle: [34, -130, 8], cutthroat: [34, -212, 8], atoll: [56, 100, 8], mossback_shore: [27, 236, 8], ember_ledge: [181, 22, 14], ember_high: [187, 12, 14], teeth: [214, -218, 17], kelp_edge: [-112, -128, 11, -218], kelp_far: [-176, -182, 11, -194], west_floor: [-204, 78, 11, -200], south_floor: [-106, 238, 11, -205], dune_end: [92, 240, 11, -186], north_floor: [8, -198, 11, -205], ash_road: [160, -16, 14, -205], ash_far: [214, -24, 14, -204], keep: [116, -142, 14, -110], palace: [172, 160, 17, -242] }))
+for (const [c, [x, z, lvl, y]] of Object.entries({ lagoon: [-46, 79, 3], palms: [-6, 131, 3], hermit: [-206, 196, 6], turtle: [34, -130, 8], cutthroat: [34, -212, 8], atoll: [56, 100, 8], mossback_shore: [27, 236, 8], ember_ledge: [181, 22, 14], ember_high: [187, 12, 14], teeth: [214, -218, 17], kelp_edge: [-112, -128, 11, -218], kelp_far: [-176, -182, 11, -194], west_floor: [-204, 78, 11, -200], south_floor: [-106, 238, 11, -205], dune_end: [92, 240, 11, -186], north_floor: [8, -198, 11, -205], ash_road: [160, -16, 14, -205], ash_far: [214, -24, 14, -204], keep: [112, -158, 14, -121], palace: [172, 160, 17, -242] }))
   ACTS[`box@${c}`] = [lvl > 16 ? 'mq13_crown' : lvl > 12 ? 'mq11_ember' : lvl > 9 ? 'mq08_beacons' : lvl > 5 ? 'mq06_skimmer' : 'mq03_lighthouse', lvl, 9, 0.05, y ? [x, z, y] : [x, z], '', use(`chest_${c}`)];
 
 const form = opt('form', 'desktop'), want = opt('a', Object.keys(ACTS).join(',')).split(','), port = +opt('port', 5467), max = +opt('max', 260);
@@ -101,6 +109,18 @@ await new Promise((r) => setTimeout(r, 1500));
 const B = await openBrowser('dwacts-' + process.pid, `http://127.0.0.1:${port}/`, tree.dir);
 try {
   for (const id of want) {
+    if (id === 'look') { // every new box from five metres off, as somebody walking up sees it
+      const p = await B.page(form);
+      await p.eval(`(async()=>{const A=MEDIA_ADAPTER;A.story('mq13_crown',0);A.level(18);A.hour(10);A._hour=null;await PK.run(60);return 1;})()`);
+      for (const c of Object.keys(ACTS).filter((k) => k.startsWith('box@')).map((k) => k.slice(4))) {
+        const r = await p.eval(`(async()=>{const A=MEDIA_ADAPTER,g=__dw.game,it=g.quests.interactables.find((x)=>x.id==='chest_${c}'),P=it.pos,S=g.world.solids;let best=null;
+          for(let k=0;k<16;k++){const a=k*0.3927,x=P.x+Math.sin(a)*5,z=P.z+Math.cos(a)*5,y=g.world.groundAt(x,z,P.y+1);if(Math.abs(y-P.y)>2)continue;const h=S.raycast(P.x,P.y+1.5,P.z,Math.sin(a),0.25,Math.cos(a),11),far=h?h.dist:11;if(!best||far>best.far)best={x,y,z,a,far};}
+          if(!best)return 'no footing';g.world.env.tidePhase=0.05;A.place(best.x,best.z,0,best.y);await PK.run(50);g.director?.stop?.('skip');g.cam.yaw=best.a+Math.PI;g.cam.pitch=-0.3;await PK.run(25);g.cam.yaw=best.a+Math.PI+0.45;await PK.run(4);const ob=g.actors?.items?.get?.(it.id)?.obj;let tris=0;ob?.traverse((q)=>{if(q.geometry)tris+=(q.geometry.index?.count??q.geometry.attributes.position?.count??0)/3;});
+          const v=P.clone();v.y+=0.4;v.project(g.cam.camera);return [Math.round(P.x),P.y.toFixed(1),Math.round(P.z),'on screen',v.x.toFixed(2),v.y.toFixed(2),'open',best.far.toFixed(0),'drawn',ob?.visible,Math.round(tris)].join(' ');})()`);
+        await p.shot(join(out, `look-${c}.jpg`)); console.log('look', c, r);
+      }
+      await p.close(); continue;
+    }
     const [mq, lvl, hour, tide, from, begin, errand] = ACTS[id], log = [], say = (s) => log.push(s);
     let p;
     try {
