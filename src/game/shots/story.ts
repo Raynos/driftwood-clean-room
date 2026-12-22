@@ -146,7 +146,7 @@ export function storyEntrance(defId: string, name: string, title: string, size: 
       // (Rustjaw lies among his ship's bare ribs, and from outside them one always barred his face: the lens is in there with him)
       // (the last guard is seen last: first the ones she guards, all along the wall, and then one of them)
       ...(defId === 'pearlWarden' ? COURT_SHOTS : []),
-      { t: e.turn ? e.turn - 0.2 : 0, name: 'loom', frame: [low, face, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: e.turn ? 0 : 0.3, ...(defId === 'rustjaw' ? { frame: [face], from: 'close+1.35', to: 'closer+1.25', fov: 52, tall: { fov: 66 } } : {}) },
+      { t: e.turn ? e.turn - 0.2 : 0, name: 'loom', frame: [low, face, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: e.turn ? 0 : 0.3, ...(defId === 'rustjaw' ? { frame: [face], from: 'close+1.35', to: 'closer+1.25', fov: 52, tall: { fov: 78 } } : {}) },
       ...(defId !== 'pearlWarden' && e.at.length > 1 ? [{ t: e.at[1], name: 'face', frame: [`boss+${(h * 0.62).toFixed(2)}`, top], room: room * 1.4, az: 22, el: 3, fov: 34, push: 0.9, orbit: -6 }] : []),
       { t: last, name: 'stand', frame: ['hero', 'hero+1.8', 'boss', top], room: 0.4, az: 14, el: e.turn ? 3 : 13, fov: 50, ease: 0.4, // (a phone held up: from over his shoulder. From the side the narrow frame backed off until both fitted across it, and he was a
         // speck; and with a wall at his back it swung round behind her and he was a speck by the far wall)

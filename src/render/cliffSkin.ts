@@ -309,7 +309,7 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
           // a column: three faces of its six show, its head broken off level or a little aslant
           // (where a body can stand at its foot the wide column is a sheaf of narrow ones, each no broader than two strides and
           // broken off at its own height: beside a path five metres of one plane was a blank wall)
-          const pipes = near && !isle.lite ? Math.max(1, Math.round(wd / 1.9)) : 1, o0 = need + (near ? 0.05 : 0.1 + 1.1 * hash(id, bed, 41));
+          const pipes = near && !isle.lite ? Math.max(1, Math.round(wd / 1.93)) : 1, o0 = need + (near ? 0.05 : 0.1 + 1.1 * hash(id, bed, 41));
           let back = near ? lean : lean * 0.7, o = o0, top = high;
           for (let q = 0; q < pipes; q++) {
             const me = pipes > 1 ? id * 31 + q * 7 + 3 : id, jog = (e: number): number => (e <= 0 || e >= pipes ? e : e + 0.36 * (hash(id * 31 + e, bed, 47) - 0.5)) / pipes, a0 = jog(q), a1 = jog(q + 1), w1 = wd * (a1 - a0);
