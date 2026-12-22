@@ -75,11 +75,11 @@ export async function openBrowser(session, baseUrl, dir) {
       /** the bot: layout phone | desktop */
       bot: (o = {}) => P.eval(`window.__srNoShots=true;window.__layout=${JSON.stringify(F.touch ? 'phone' : 'desktop')};window.__stuckS=${o.stuck ?? 1e9};window.__skill=${o.skill ?? 0.6};${BOT};__sr.wantDeath=${!!o.wantDeath};PK.armBot();1`),
       /** a real rendered frame, saved as a JPEG */
-      async shot(file, quality = 82, step = 'still') {
-        await P.call(step);
+      async shot(file, quality = 82, step = 'still', ...args) {
+        await P.call(step, ...args);
         const r = await s('Page.captureScreenshot', { format: 'jpeg', quality });
         writeFileSync(file, Buffer.from(r.data, 'base64'));
-        await P.call('resume');
+        if (step !== 'next') await P.call('resume'); // (a strip holds still between its frames: call resume after the last)
         return file;
       },
       async close() { on.delete(sessionId); try { await send('Target.closeTarget', { targetId }); await send('Target.disposeBrowserContext', { browserContextId }); } catch { /* gone */ } },

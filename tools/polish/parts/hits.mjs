@@ -21,6 +21,7 @@ export default {
         if (s.t >= 0) {
           const pics = [];
           for (let i = 0; i < 12; i++) { pics.push(await p.shot(join(dir, `${foe}-${by}-${String(i).padStart(2, '0')}.jpg`), 88, 'next')); }
+          await p.call('resume'); await p.call('secs', 0.5);
           execFileSync('magick', ['montage', ...pics, '-gravity', 'center', '-crop', '640x480+0+60', '+repage', '-geometry', '480x360+2+2', '-tile', '4x3', join(dir, `strip-${by === 'hero' ? 'given-to' : 'taken-from'}-${foe}.jpg`)]);
           for (const f of pics) execFileSync('rm', [f]);
         }
@@ -38,7 +39,7 @@ export default {
         row('shove of the hero', taken, 'recoil', 10, ' cm'), row('flinch of the hero', taken, 'react', 8, ' cm'),
         { area: 'Movement', name: 'slide of a planted foot', value: slide, unit: ' cm', target: '5 cm', pass: slide === null ? null : F.length === 2 && slide < 5, note: F.map((f) => `stick at ${f.k * 100}%: middle ${f.mid} cm, worst ${f.worst} cm over ${f.n} steps`).join('; ') },
       ],
-      notes: [...hit.map((b) => `${b.by === 'hero' ? `given to ${b.foe}` : `taken from ${b.foe}`}: freeze ${b.freeze} frames, shove ${b.recoil} cm, flinch ${b.react} cm at frame ${b.reactAt}`), ...B.filter((b) => !b.hit).map((b) => `no blow landed: ${b.foe}, by the ${b.by}`)],
+      notes: [...hit.map((b) => `${b.by === 'hero' ? `given to ${b.foe}` : `taken from ${b.foe}`}: freeze ${b.freeze} frames, shove ${b.recoil} cm (${b.sim} of it in the fight), flinch ${b.react} cm at frame ${b.reactAt}`), ...B.filter((b) => !b.hit).map((b) => `no blow landed: ${b.foe}, by the ${b.by}`)],
       unmeasured: ['Whether a blow feels heavy: look at the strips in hits/.', 'The freeze, shove and flinch marks are the least that shows on screen, chosen by this tool; the plan names no numbers.'],
       detail: { blows: B, feet },
     };

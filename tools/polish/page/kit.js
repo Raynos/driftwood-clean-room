@@ -30,7 +30,7 @@
     /** two real, drawn frames, then hold still for a screenshot */
     async still() { PK.draw(true); H.real = 3; await PK.run(3); H.freeze(); return true; },
     /** the next frame, drawn, and hold still: for a strip of consecutive frames */
-    async next() { PK.draw(true); H.real = 1; await PK.run(1); H.freeze(); return true; },
+    async next(skip = 0) { H.thaw(); if (skip) await PK.run(skip); PK.draw(true); H.real = 1; await PK.run(1); H.freeze(); PK.draw(false); return true; },
     async resume(render = false) { H.real = 0; PK.draw(render); H.thaw(); return true; },
     /** every fight with one foe, from the first blow either way to a death: some story bosses are not `boss` events */
     watchFoe(id) {

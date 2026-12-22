@@ -65,9 +65,10 @@
       const root = view && (view.root ?? view.h?.root ?? view.creature?.root ?? Object.values(view).find((o) => o && o.isObject3D));
       if (!root) return { error: 'no body found for the foe' };
       g.bus.on(by === 'hero' ? 'hit' : 'player:damaged', (h) => { if (R.hit < 0) { R.hit = R.n; R.amount = h.amount; } });
-      R.off = PK.each(() => { R.n++; if (R.hit >= 0 && g.hitStop > 0) R.stop++; R.foe.push({ p: PK.pose(root), x: e.pos.x, z: e.pos.z }); R.hero.push({ p: PK.pose(g.hero.root), x: P.pos.x, z: P.pos.z }); });
+      R.off = PK.each(() => { R.n++; if (R.hit >= 0 && g.hitStop > 0) R.stop++; const F = root.position, H = g.hero.root.position; R.foe.push({ p: PK.pose(root), x: F.x, z: F.z, sx: e.pos.x, sz: e.pos.z }); R.hero.push({ p: PK.pose(g.hero.root), x: H.x, z: H.z, sx: P.pos.x, sz: P.pos.z }); });
       if (by === 'hero') g.input.tap('attack');
       const t = await PK.until(() => R.hit >= 0, by === 'hero' ? 3 : 14);
+      if (t >= 0) window.__media.freeze(); // (the strip starts on the very next frame)
       return { t };
     },
     /** what the struck body did in the 24 frames after the blow; call after the pictures are taken */
@@ -75,10 +76,10 @@
       const R = PK.blow, f = R.hit; R.off();
       if (f < 0) return { hit: false };
       const S = by === 'hero' ? R.foe : R.hero, a = S[Math.max(0, f - 1)], base = PK.shape(a.p);
-      let freeze = 0, recoil = 0, react = 0, reactAt = 0;
+      let freeze = 0, recoil = 0, sim = 0, react = 0, reactAt = 0; // (the shove is of the body that is drawn; `sim` is the one the fight reckons with)
       for (let k = Math.max(1, f); k < Math.min(S.length, f + 12); k++) { const both = PK.moved(R.hero[k].p, R.hero[k - 1].p) < 0.002 && PK.moved(R.foe[k].p, R.foe[k - 1].p) < 0.002; if (both) freeze++; else if (freeze) break; }
-      for (let k = f; k < Math.min(S.length, f + 24); k++) { recoil = Math.max(recoil, Math.hypot(S[k].x - a.x, S[k].z - a.z)); const m = PK.moved(PK.shape(S[k].p), base); if (m > react) { react = m; reactAt = k - f; } }
-      return { hit: true, freeze, stop: R.stop, recoil: Math.round(recoil * 100), react: Math.round(react * 100), reactAt, amount: R.amount };
+      for (let k = f; k < Math.min(S.length, f + 24); k++) { recoil = Math.max(recoil, Math.hypot(S[k].x - a.x, S[k].z - a.z)); sim = Math.max(sim, Math.hypot(S[k].sx - a.sx, S[k].sz - a.sz)); const m = PK.moved(PK.shape(S[k].p), base); if (m > react) { react = m; reactAt = k - f; } }
+      return { hit: true, freeze, stop: R.stop, recoil: Math.round(recoil * 100), sim: Math.round(sim * 100), react: Math.round(react * 100), reactAt, amount: R.amount };
     },
 
     // ------------------------------------------------------------------ feet
