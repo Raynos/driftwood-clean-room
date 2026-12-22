@@ -35,6 +35,8 @@ const STEP = 0.5;
 /** land steeper than this (rise over run) is climbed only where nothing gentler goes; steeper than MAX never: the feet slide */
 const EASY = Math.tan((38 * Math.PI) / 180), MAX = Math.tan((46 * Math.PI) / 180);
 export const STEEP = 4;
+/** but on the Deep's floor (the islands have stairs) a facet up to this (55 deg) in a hill of 44 is climbed, as the feet climb it (physics.ts inHill), where there is no other way: so much rise at most over 2 m across it, and over 4 */
+const KINK_MAX = 1.43, KINK_2 = 2.7, KINK_4 = 3.9, KINK_COST = 12;
 /** the search leans this much toward the goal, and gives up after so many floors */
 const HASTE = 1.4, LOOK_MAX = 60_000;
 /** along the bottom of a V, where the land is steep on both sides: only where there is no other way */
@@ -44,7 +46,7 @@ const JUMP = 2.4, HOP_COST = 25, SCRAP = 8;
 /** the deepest water (at high tide) feet wade */
 const WADE = 1.1;
 const TILE = 16, TILES = Math.ceil(N / TILE);
-const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64, UNDER = 128;
+const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64, UNDER = 128, KINK = 256;
 /** a metre beside something in the way counts this many, and one a step further off: a walk keeps a stride off walls and banks where there is room (feet cut corners) */
 const EDGE_COST = 2, BY_COST = 1.35;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -55,7 +57,7 @@ class Sheet {
   y = new Float32Array(CELLS + 4096).fill(NaN);
   /** the cell of an extra floor */
   cell: number[] = [];
-  readonly flag = new Uint8Array(CELLS);
+  readonly flag = new Uint16Array(CELLS);
   readonly more = new Map<number, number[]>();
   /** the foot and top of the solids over a cell (let go once baked) */
   lo = new Float32Array(CELLS).fill(Infinity);
@@ -148,7 +150,10 @@ export class WalkMap {
     // the facet underfoot: on one steeper than MAX the feet slide, whichever way they face
     if (dry && this.steepBy(deep, x, z)) {
       const e = 0.12, gx = (at(x + e, z) - at(x - e, z)) / (2 * e), gz = (at(x, z + e) - at(x, z - e)) / (2 * e), g = Math.hypot(gx, gz);
-      if (!(g <= MAX)) {
+      const rise = (d: number, o = 0) => at(x + (gx / g) * (o + d), z + (gz / g) * (o + d)) - at(x + (gx / g) * (o - d), z + (gz / g) * (o - d));
+      // (a stride on and a stride back too: the body meets the bank before the feet do)
+      if (deep && g > MAX && g <= KINK_MAX && rise(1) <= KINK_2 && rise(2) <= KINK_4 && rise(1, 0.5) <= KINK_2 && rise(1, -0.5) <= KINK_2 && rise(2, 0.5) <= KINK_4) S.flag[c] |= KINK;
+      else if (!(g <= MAX)) {
         dry = false;
         // down into the bottom of a V, if there is one within a stride: the body rests on both its sides and walks along it
         if (!(S.flag[c] & BUILT)) for (let d = 0.1, low = land; d <= 0.61; d += 0.1) {
@@ -193,11 +198,11 @@ export class WalkMap {
       // a stair's tread or a sill is a step; bare land is a slope
       const built = ((fl | S.flag[c]) & BUILT) !== 0;
       const go = (q: number): void => {
-        const up = Math.abs(S.y[q] - y);
-        if (!(up <= (built ? Math.max(STEP, MAX * d) : MAX * d))) return;
+        const up = Math.abs(S.y[q] - y), most = ((fl | S.flag[c]) & KINK ? KINK_MAX : MAX) * d;
+        if (!(up <= (built ? Math.max(STEP, most) : most))) return;
         if (k < 4) side |= 1 << k;
         const steep = up > EASY * d && !built;
-        visit(q, Math.hypot(d, up) * (!built && (fl | S.flag[c]) & CREASE ? CREASE_COST : steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
+        visit(q, Math.hypot(d, up) * (!built && (fl | S.flag[c]) & CREASE ? CREASE_COST : !built && (fl | S.flag[c]) & KINK && up > EASY * d ? KINK_COST : steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
       };
       go(n);
       if (fl & MORE) for (const q of S.more.get(n)!) go(q);
@@ -217,6 +222,12 @@ export class WalkMap {
       if (S.flag[c] & MORE) for (const q of S.more.get(c)!) look(q);
     }
     return best;
+  }
+  /** a body goes from a to b with nothing in its way from the knee up (over a drop too: what is underfoot is not asked) */
+  open(a: P3, b: P3): boolean {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.3));
+    for (let i = 1; i <= n; i++) if (!this.probe.stands(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false;
+    return true;
   }
   /** the height of the floor at p, or null when nobody can stand within `r` m of it */
   stand(p: P3, r = 0.6): number | null { const S = this.sheetOf(p.y), f = this.floorAt(S, p, r); return f < 0 ? null : S.y[f]; }
@@ -271,11 +282,12 @@ export class WalkMap {
       if (!(S.flag[c] & EDGE) || !(S.y[c] === S.y[c])) continue;
       if (++n % 256 === 0) yield;
       for (let k = 0; k < 8; k++) {
-        const st = DZ[k] * N + DX[k], d = k < 4 ? CELL : CELL * Math.SQRT2;
+        // (as far as the sheet's own edge that way, not round to the other side of it)
+        const st = DZ[k] * N + DX[k], d = k < 4 ? CELL : CELL * Math.SQRT2, room = DX[k] > 0 ? N - 1 - (c % N) : DX[k] < 0 ? c % N : N;
         // up: a ledge the jump reaches, a stride or two off
-        for (let e = 1; e <= 4; e++) { const q = c + st * e, up = S.y[q] - S.y[c]; if (up > 0 && up <= JUMP) { keep(c, q, up * 4, d * e); break; } }
+        for (let e = 1; e <= Math.min(4, room); e++) { const q = c + st * e, up = S.y[q] - S.y[c]; if (up > 0 && up <= JUMP) { keep(c, q, up * 4, d * e); break; } }
         // down: the land falls away all the way to where feet stand again
-        for (let q = c + st, e = 1, y = S.y[c]; e <= 40 && q >= 0 && q < CELLS; q += st, e++) {
+        for (let q = c + st, e = 1, y = S.y[c]; e <= Math.min(40, room) && q >= 0 && q < CELLS; q += st, e++) {
           const h = land(q);
           if (!(h <= y + 0.15) || S.flag[q] & BUILT) break;
           y = h;

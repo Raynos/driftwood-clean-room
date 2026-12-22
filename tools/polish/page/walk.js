@@ -94,7 +94,7 @@
       const W = D.hud.ways, tap = (b) => g.input.tap(b), held = new Set();
       const R = { secs: 0, reached: false, stops: 0, stopAt: [], legs: [], end: null, left: 0 };
       const t0 = H.frame, secs = () => (H.frame - t0) / 60, last = P.pos.clone(), stopPos = P.pos.clone().setY(1e6);
-      let still = 0, stopped = false, useAt = -9, whistleAt = -9, side = 1, sideT = 0, sides = 0, jam = 0, backT = 0, best = 1e9, bestT = 0, n = 0;
+      let still = 0, stopped = false, useAt = -9, whistleAt = -9, side = 1, sideT = 0, sides = 0, jam = 0, backT = 0, jumpT = 0, best = 1e9, bestT = 0, n = 0;
       const hold = (b, on) => {
         if (on === held.has(b)) return;
         if (on) { held.add(b); g.input.press(b); } else { held.delete(b); g.input.release(b); }
@@ -120,7 +120,7 @@
         const sail = leg ? leg.kind === 'sail' : far > 45 && P.pos.y > CEIL && (wet || (P.pos.y < 4 && !PK.afloat(P.pos.x, P.pos.z) && PK.shore(aim)));
         let ax = aim.x, az = aim.z;
         if (sailing) {
-          if (pr && pr.id === 'gull') use();
+          if (gull() && pr && pr.id === 'gull') use(); // (met on the way elsewhere, she is sailed round, not boarded)
           else if (leg && leg.kind === 'bell') { if (PK.d2(leg.path[0], P.pos) < 8 && t - useAt > 3) { useAt = t; tap('dive'); } }
           else if (leg && leg.kind === 'dive') { if (PK.d2(leg.path[0], P.pos) < 10) use(); } // over the side, there
           else if ((leg && leg.kind !== 'sail') || (!gull() && PK.shoreNear(aim))) use(); // step off
@@ -131,13 +131,17 @@
           else if (far > 14) { ax = P.pos.x + Math.sin(y) * 20; az = P.pos.z + Math.cos(y) * 20; }
         } else if (sail) {
           if (pr && pr.kind === 'board') use();
-          else if (b && PK.d2(b.pos, P.pos) < 30) { ax = b.pos.x; az = b.pos.z; }
+          else if (b && PK.d2(b.pos, P.pos) < (far > 3 && !wet ? 8 : 30)) { ax = b.pos.x; az = b.pos.z; } // (by the arrow down to the shore, then to her)
           else if (t - whistleAt > 4) { whistleAt = t; tap('whistle'); }
-        } else if (pr && pr.id === 'gull') use();
+        } else if (gull() && pr && pr.id === 'gull') use();
         else if (leg && pr && pr.kind === 'use' && ['zip', 'lift', 'riser', 'vent'].includes(leg.kind)) use();
         else if (leg && (leg.kind === 'vent' || leg.kind === 'riser') && P.pos.y < leg.path[1].y - (leg.kind === 'riser' ? 1 : 9) && PK.d2(leg.path[1], P.pos) < 9) { ax = leg.path[1].x; az = leg.path[1].z; }
-        hold('down', P.mode === 'ride' && !!leg && leg.kind === 'dive' && PK.d2(leg.path[0], P.pos) < 12 || wet && far < 15 && aim.y < P.pos.y - 2 && !(leg && leg.kind === 'swim'));
-        hold('jump', wet && !!P.submerged && (aim.y > P.pos.y + 1.5 || far >= 15));
+        // the arrow points down on a dive with Skimmer: let go of the stick and hold dive, as the button says
+        const sink = P.mode === 'ride' && !!leg && leg.kind === 'dive' && PK.d2(leg.path[0], P.pos) < 40 && P.pos.y - aim.y > Math.max(6, PK.d2(aim, P.pos));
+        if (sink) { ax = P.pos.x; az = P.pos.z; }
+        hold('down', sink || wet && far < 15 && aim.y < P.pos.y - 2 && !(leg && leg.kind === 'swim'));
+        // (a jump is held, as a thumb holds it for a high ledge: a tap is a low hop)
+        hold('jump', (jumpT -= 0.05) > 0 || wet && !!P.submerged && (aim.y > P.pos.y + 1.5 || far >= 15));
         if ((sideT -= 0.05) > 0 && !sailing) {
           const dx = ax - P.pos.x, dz = az - P.pos.z;
           ax = P.pos.x + dx * 0.4 - dz * side; az = P.pos.z + dz * 0.4 + dx * side;
@@ -151,7 +155,7 @@
           still += 0.05;
           // caught again within 2 m of the last place is the same stop
           if (still > 0.5 && !stopped) { stopped = true; if (stopPos.distanceTo(P.pos) > 2) { stopPos.copy(P.pos); R.stops++; if (R.stopAt.length < 8) R.stopAt.push(at(P.pos)); } }
-          if (still > 1 && still % 1 < 0.05) tap('jump');
+          if (still > 1 && still % 1 < 0.05) jumpT = 0.4;
           if (still > 3) { side = -side; sideT = 1.2 + 0.8 * Math.min(6, sides++); still = 0.55; } // left, then right, so a run repeats
         } else if (moved > 0.05) { still = 0; stopped = false; }
       };

@@ -448,7 +448,11 @@ export function lowerRaw(x: number, z: number): number {
   // Stormglass Quarry terraces
   {
     const d = Math.hypot(x - 200, z + 205);
-    if (d < 60) h = lerp(-226 + Math.floor(d / 9) * 5, h, smoothstep(40, 60, d));
+    if (d < 60) {
+      // (5 m a terrace is more than a jump: on the south side the carters' ramp, 6 m wide, cuts up through them to the land outside)
+      const cut = z > -205 ? 1 - smoothstep(3, 6, Math.abs(x - 200)) : 0;
+      h = lerp(lerp(-226 + Math.floor(d / 9) * 5, -226 + Math.max(0, d - 4.5) * (5 / 9), cut), h, smoothstep(40, 60, d));
+    }
   }
   // Glasswater pools
   h -= bump(x, z, -150, -20, 22, 7) + bump(x, z, -168, -44, 14, 5) + bump(x, z, -128, -2, 12, 4);

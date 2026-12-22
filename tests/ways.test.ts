@@ -7,7 +7,7 @@ import { buildWays, WayTracker, type Leg, type Ways } from '../src/world/ways';
 import { WalkMap } from '../src/world/walkmap';
 import { browserSolids } from './world-solids';
 import { LIFT_SPOTS, ZIP_SPOTS } from '../src/sim/quests/content/traversal';
-import { PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
+import { MAELSTROM, PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
 
 const T = getTerrain();
 let W: Ways, M: WalkMap;
@@ -126,6 +126,11 @@ describe('routes', () => {
 
   // STORYRUN 14: the nearest water to the Emberpeak landing lay under a bank 2.6 m high in 2 m, and a
   // swimmer sent there stood in the shallows below it
+  it('the caldera is left by its slide, not by a glide into its rim', () => {
+    const kinds = W.route(W.spot('ember_ledge5')!.pos, W.spot('forge')!.pos, { boat: true, flag: () => true })!.map((l) => l.kind);
+    expect(kinds).toContain('zip');
+    expect(kinds).not.toContain('glide');
+  });
   it('every landing has a walk up from the water to its spot, on ground feet climb', () => {
     for (const s of W.spots) if (s.landing && !s.water && s.layer === 'surface') {
       expect(s.shore.length, s.id).toBeGreaterThan(1);
@@ -247,6 +252,13 @@ describe('the tracker', () => {
     expect(tr.label).toBe('Walk to Nana Koa');
   });
 
+  it('has done with a riser at the top of it, wherever the sea takes the hero then', () => {
+    const tr = new WayTracker(W), r = W.ways.find((w) => w.id === 'riser_lanternroot')!, foot = r.path[0], top = r.path[1], o = { boat: true };
+    settle(tr, foot.clone(), CAMP, o, 0.1);
+    expect(tr.legs![0].kind).toBe('riser');
+    tr.update(new Vector3(top.x + 1, -0.8, top.z), CAMP, o, 0.02);
+    expect(tr.legs![0].kind).not.toBe('riser');
+  });
   it('points straight at the waypoint on a plain walk', () => {
     const tr = new WayTracker(W), goal = at(-75, 100);
     settle(tr, CAMP, goal, { boat: true }, 0.1);
@@ -278,6 +290,37 @@ describe('by sea, and down', () => {
     const r = W.route(near.pos, c, { boat: false });
     if (near.landing!.distanceTo(c) < 160) expect(ends(r)).toContain('swim'); else expect(r).toBeNull();
   });
+  it('no lane runs through the Maelstrom, unless it goes there (the polish run: Skimmer pinned at the hole for 300 s)', () => {
+    const off = (p: readonly Vector3[]) => { let m = Infinity; for (let i = 0; i + 1 < p.length; i++) for (let k = 0; k <= 50; k++) { const q = p[i].clone().lerp(p[i + 1], k / 50); m = Math.min(m, Math.hypot(q.x - MAELSTROM.x, q.z - MAELSTROM.z)); } return m; };
+    const v = (x: number, z: number) => new Vector3(x, 1, z);
+    expect(off(W.seaPath(v(70, -86), v(225, -150)))).toBeGreaterThan(60);
+    // out of the whirl: round the hole; into it: straight there
+    expect(off(W.seaPath(v(88, -145), v(210, -150)))).toBeGreaterThan(38);
+    const to = W.seaPath(v(70, -86), v(MAELSTROM.x, MAELSTROM.z));
+    expect(to[to.length - 1].x).toBe(MAELSTROM.x);
+    expect(off(to)).toBe(0);
+  });
+  it('off a wreck no walk leaves: over the side, and by water (mq04: "straight at the marker", into the hull)', () => {
+    const r = W.route(new Vector3(-169.3, 0.7, 57.3), new Vector3(-131, -2.6, 74), { boat: true })!;
+    expect(r).not.toBeNull();
+    expect(r[0].path[0].y).toBeCloseTo(0.7);
+    expect(['swim', 'sail']).toContain(r[0].kind);
+    // and in the water beside her, round the hull
+    const s = W.route(new Vector3(-170.5, -2.6, 53.5), new Vector3(-131, -2.6, 74), { boat: true })!;
+    expect(s[0].kind).toBe('swim');
+    expect(s[0].path.length).toBeGreaterThan(2);
+    for (let i = 0; i + 1 < s[0].path.length; i++) { const [a, b] = [s[0].path[i], s[0].path[i + 1]]; expect(M.open({ x: a.x, y: 0, z: a.z }, { x: b.x, y: 0, z: b.z })).toBe(true); }
+    // swum by the arrow, 3 m/s: never under the hero, never into the hull, and there in the end
+    const tr = new WayTracker(W), p = new Vector3(-169.3, 0.7, 57.3), goal = new Vector3(-131, -2.6, 74);
+    let t = 0;
+    for (; t < 60 && Math.hypot(goal.x - p.x, goal.z - p.z) > 5; t += 0.1) {
+      tr.update(p, goal, { boat: true }, 0.1);
+      const dx = tr.aim.x - p.x, dz = tr.aim.z - p.z, l = Math.hypot(dx, dz) || 1, q = new Vector3(p.x + (dx / l) * 0.3, t < 1.3 ? 0.7 : -0.3, p.z + (dz / l) * 0.3); // (off the deck first)
+      if (p.y < 0) expect(M.open({ x: p.x, y: 0, z: p.z }, { x: q.x, y: 0, z: q.z }), `into the hull at ${q.toArray()}`).toBe(true);
+      p.copy(q);
+    }
+    expect(t).toBeLessThan(40);
+  });
   it('with the bell on her, the Sandpiper goes down for places in the Deep', () => {
     const falls = W.spot('falls')!.pos;
     expect(labels(CAMP, falls, { boat: true })).toBeNull();
@@ -304,6 +347,13 @@ describe("walks go by the walk map", () => {
     expect(M.clear(a, tr.aim) || tr.aim.distanceTo(legs[0].path[1]) < 0.01).toBe(true);
   });
 
+  it('Lanternroot is walked down from and up to on every side, and the quarry by its ramp', () => {
+    const main = M.pieceOf(deep(98, 66)).id;
+    expect(M.pieceOf(deep(-78, 92)).id).toBe(main);
+    expect(M.pieceOf(deep(200, -203)).id).toBe(main);
+    expect(M.pieceOf(W.spot('quarry')!.pos).id).toBe(main);
+    for (const id of ['quarry', 'kelpwood', 'fleet', 'hollow', 'forge']) for (const [a, b] of [[id, 'lanternroot'], ['lanternroot', id]]) expect(W.route(W.spot(a)!.pos, W.spot(b)!.pos, { boat: false }), `${a} to ${b}`).not.toBeNull();
+  });
   it('works a long way out over several frames, and says nothing until it knows', () => {
     const tr = new WayTracker(buildWays(T, [], M)), a = W.spot('hollow')!.pos, b = W.spot('falls')!.pos;
     let frames = 0;

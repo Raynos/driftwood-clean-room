@@ -94,6 +94,8 @@ export interface FlightLike { foot: Vector3; top: Vector3; w: number }
 const WADE_MAX = 1.1;
 /** walks join spots this far apart at most, and a point to its goal this far */
 const WALK_REACH = 140, WALK_FAR = 260;
+/** over the Deep's wide floor, two spots with none between them are joined this far apart (the quarry's nearest neighbour is 170 m off) */
+const DEEP_REACH = 230;
 /** a last walk shorter than this needs no leg of its own: the arrow is on the goal */
 const LAST_WALK = 10;
 /** a point feet do not get to, or away from, goes by the spots this near (m) */
@@ -109,6 +111,9 @@ const LANDING_REACH = 30;
 /** the sea lanes keep to water this deep at low tide (the Sandpiper grounds in less), on a grid this fine */
 const SEA_DEPTH = 1.2;
 const SEA_CELL = 4;
+/** a lane keeps this far (m) from the middle of the Maelstrom, whose current takes hold at 68, unless it starts or ends in there; and never crosses the hole */
+const WHIRL = 72, WHIRL_HOLE = 42;
+const whirlAt = (x: number, z: number): number => Math.hypot(x - MAELSTROM.x, z - MAELSTROM.z);
 /** a swimmer makes for a shore this far away at most */
 const SWIM_REACH = 160;
 /** (a trail and a stair count faster than the feet are: a route goes by them where there is one) */
@@ -216,7 +221,9 @@ export class Ways {
     for (const w of this.ways) if (w.kind === 'trail' || w.kind === 'stair') this.map?.mark(w.path, w.kind === 'trail' ? 1.5 : 1);
     for (let i = 0; i < this.spots.length; i++) for (let j = i + 1; j < this.spots.length; j++) {
       const a = this.spots[i], b = this.spots[j], p = this.pieceOf(a), q = this.pieceOf(b), on = this.joins(p, q), back = this.joins(q, p);
-      if ((!on && !back) || flat(a.pos, b.pos) > WALK_REACH) continue;
+      const d = flat(a.pos, b.pos);
+      if ((!on && !back) || d > (a.layer === 'deep' ? DEEP_REACH : WALK_REACH)) continue;
+      if (d > WALK_REACH && this.spots.some((c) => c !== a && c !== b && c.layer === 'deep' && !c.water && flat(a.pos, c.pos) < d * 0.8 && flat(b.pos, c.pos) < d * 0.8 && this.joins(p, this.pieceOf(c)) && this.joins(this.pieceOf(c), q))) continue;
       // two ends of a trail or a stair: the way between them is that
       if (this.at.get(a)?.some((w) => w.kind !== 'walk' && (w.from === b || w.to === b))) continue;
       // (a drop on the way leads one way only: the way back, if there is one, is another walk)
@@ -227,36 +234,54 @@ export class Ways {
     for (const s of this.spots) {
       if (s.layer !== 'surface') continue;
       if (s.water) afloat(s);
-      else if (!s.built && s.pos.y < TIDE_HIGH + LANDING_RISE * 2) this.findLanding(s, this.pieceOf(s));
+      // (nor is the top of a stair or a trail: they are what is climbed)
+      else if (!s.built && !s.id.endsWith(':top') && s.pos.y < TIDE_HIGH + LANDING_RISE * 2) this.findLanding(s, this.pieceOf(s));
     }
   }
 
   /** The nearest deep water from which a swimmer comes ashore on ground that walks to the spot; failing that, the nearest deep water. */
   private findLanding(s: Spot, piece: number): void {
     const out = s as Mutable<Spot>, p = s.pos;
-    for (let r = 0; r <= LANDING_REACH; r += 3) {
+    // a beach that is one at low tide too; what else will do is as good as one so many metres farther off
+    let best = Infinity;
+    for (const [jump, low, worse] of [[false, true, 0], [true, true, 8], [false, false, 10], [true, false, 16]] as const) search: for (let r = 0; r <= LANDING_REACH && r + worse < best; r += 3) {
       const n = Math.max(1, Math.round(r));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
         if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) continue; // (no boat goes past the edge of the world)
         if (TIDE_HIGH - this.T.upperRawAt(x, z) <= 2) continue;
-        const c = v3(x, TIDE_HIGH, z), up = piece >= 0 ? this.ashore(c, s, piece) : null;
-        if (up) { out.landing = c; out.shore = up; return; }
+        const c = v3(x, TIDE_HIGH, z), up = piece >= 0 ? this.ashore(c, s, piece, jump, low) : null;
+        if (up) { out.landing = c; out.shore = up; best = r + worse; break search; }
         if (!out.landing && p.y < TIDE_HIGH + LANDING_RISE) { out.landing = c; out.shore = [s.pos]; }
       }
     }
   }
 
+  /** Out from the shore at q the bottom falls away no steeper than feet climb, down to the water of low tide. */
+  private beachAt(q: Vector3, ux: number, uz: number): boolean {
+    let y = q.y;
+    for (let d = 1; d <= 40 && y > TIDE_LOW - 0.6; d++) {
+      const h = this.T.upperAt(q.x + ux * d, q.z + uz * d);
+      if (y - h > 1) return false;
+      y = h;
+    }
+    return true;
+  }
+
   /** From the water at c straight for the spot: where the feet first touch, is it the spot's own ground? The walk on from there. */
-  private ashore(c: Vector3, s: Spot, piece: number): readonly Vector3[] | null {
+  private ashore(c: Vector3, s: Spot, piece: number, jump: boolean, low: boolean): readonly Vector3[] | null {
     const M = this.map!, L = flat(c, s.pos) || 1;
     for (let d = 0, tried = 0; d <= L && tried < 5; d += 0.5) {
       const x = c.x + ((s.pos.x - c.x) * d) / L, z = c.z + ((s.pos.z - c.z) * d) / L, h = this.T.upperAt(x, z);
       if (TIDE_HIGH - h > WADE_MAX) continue;
       tried++;
       const q = v3(x, h, z);
-      if (!this.joins(M.pieceOf(q, 0.5).id, piece)) continue;
-      const w = M.path(q, s.pos, LANDING_REACH * 4, true);
+      const on = M.pieceOf(q, 0.5).id;
+      if (jump ? !this.joins(on, piece) : on !== piece) continue;
+      if (low && !this.beachAt(q, (c.x - s.pos.x) / L, (c.z - s.pos.z) / L)) return null;
+      const w = M.path(q, s.pos, LANDING_REACH * 4, jump);
+      // (no landing under a bank feet can only just climb, while there is another)
+      if (w && (low || !jump) && w.cost > w.len * 2.2 + 8) return null;
       return w && w.pts.map((e) => v3(e.x, e.y, e.z));
     }
     return null;
@@ -284,15 +309,94 @@ export class Ways {
     this.asked = 0; this.budget = budget; this.thinking = false;
     const legs = this.find(here, target, o) ?? (o.sailing || this.thinking ? null : this.find(here, target, o, true));
     if (legs || this.thinking) return legs;
+    // out on a hull, a stack, a pier no walk leaves: over the side, and by water
+    if (!o.sailing) { const l = this.overside(here, target, o); if (l || this.thinking) return l; }
     const layer = layerOf(target), by = this.spots.filter((s) => s.layer === layer && !s.water && flat(s.pos, target) < NEAR_SPOT).sort((a, b) => a.pos.distanceTo(target) - b.pos.distanceTo(target));
     for (const s of by.slice(0, 3)) { const l = this.find(here, s.pos, o); if (l || this.thinking) return l; }
     return null;
   }
 
+  /** From somewhere with water all round it: down into the water at its near side, and on from there. */
+  private overside(here: Vector3, target: Vector3, o: RouteOpts): Leg[] | null {
+    if (layerOf(here) !== 'surface' || this.wetAt(here)) return null;
+    const bear = Math.atan2(target.x - here.x, target.z - here.z);
+    // (where a body walks off, or a jump clears the rail, with open water on from there; failing that, with the hull still to swim round)
+    for (const [up, on] of [[0, 14], [1.3, 14], [0, 0], [1.3, 0]]) for (let r = 2; r <= 24; r += 2) for (let k = 0; k < 16; k++) {
+      // (toward the target first, then either side of that)
+      const a = bear + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = here.x + Math.sin(a) * r, z = here.z + Math.cos(a) * r;
+      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 4 || TIDE_HIGH - this.T.upperRawAt(x, z) <= 2) continue;
+      if (this.map && this.map.stand({ x, y: here.y, z }, 1) !== null) continue; // (still on the deck)
+      if (this.map && !this.map.open({ x: here.x, y: here.y + up, z: here.z }, { x, y: here.y + up, z })) continue;
+      const far = Math.hypot(target.x - x, target.z - z) || 1, d = Math.min(on, far) / far;
+      if (on && this.map && ![0, -0.7, -1.4].every((y) => this.map!.open({ x, y, z }, { x: x + (target.x - x) * d, y, z: z + (target.z - z) * d }))) continue;
+      const w = v3(x, 0, z), legs = this.find(w, target, o);
+      if (!legs) return null;
+      if (legs.length) { const l = legs[0]; legs[0] = { ...l, path: [here.clone(), ...l.path] }; return legs; }
+      const to = this.pin('there', target);
+      return [this.swimLeg(makeSpot('here', '', here.clone(), false, false), to, [here.clone(), ...this.swimPath(w, to.pos)])];
+    }
+    return null;
+  }
+
+  private swimLeg(from: Spot, to: Spot, path: readonly Vector3[]): Leg {
+    const way: Way = { id: 'swim:here>there', kind: 'swim', from, to, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED.swim, width: WIDTH.swim };
+    return { way, kind: 'swim', from, to, reversed: false, cost: pathLength(path) / SPEED.swim, path };
+  }
+
+  /** Nothing between two points for a swimmer at the surface. */
+  swimClear(a: Vector3, b: Vector3): boolean {
+    const M = this.map;
+    return !M || [0, -1].every((y) => M.open({ x: a.x, y, z: a.z }, { x: b.x, y, z: b.z }));
+  }
+
+  /** The surface from a to b round the hulls, piers and stacks a swimmer meets: a, the turns, b (straight when nothing is in the way, or no way round is found). */
+  private swimPath(a: Vector3, b: Vector3): Vector3[] {
+    const M = this.map, L = flat(a, b);
+    if (!M || L > SWIM_REACH) return [a, b];
+    const at = (p: Vector3, y: number): P3 => ({ x: p.x, y, z: p.z }), clear = (p: Vector3, q: Vector3): boolean => this.swimClear(p, q);
+    if (clear(a, b)) return [a, b];
+    const key = `${Math.round(a.x / 3)},${Math.round(a.z / 3)}>${Math.round(b.x / 3)},${Math.round(b.z / 3)}`, hit = this.swims.get(key);
+    if (hit) return [a, ...hit, b];
+    // A* on a 2 m grid laid from a, the cells asked of the solids as they come up
+    const C = 2, id = (i: number, j: number) => (i + 512) * 1024 + (j + 512), pt = (k: number) => v3(a.x + (Math.floor(k / 1024) - 512) * C, a.y, a.z + ((k % 1024) - 512) * C);
+    const free = new Map<number, boolean>(), ok = (k: number): boolean => {
+      let f = free.get(k);
+      if (f === undefined) { const p = pt(k); free.set(k, (f = Math.max(Math.abs(p.x), Math.abs(p.z)) < HALF - 4 && this.T.upperAt(p.x, p.z) < 0 && M.open(at(p, 0), at(p, 0)) && M.open(at(p, -1), at(p, -1)))); }
+      return f;
+    };
+    const s0 = id(0, 0), cost = new Map([[s0, 0]]), from = new Map<number, number>(), open = new Set([s0]), done = new Set<number>();
+    let end = -1;
+    while (open.size && done.size < 1500) {
+      let u = -1, uf = Infinity;
+      for (const k of open) { const f = cost.get(k)! + flat(pt(k), b); if (f < uf) { uf = f; u = k; } }
+      open.delete(u); done.add(u);
+      if (flat(pt(u), b) < C * 1.5) { end = u; break; }
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const q = u + di * 1024 + dj, c = cost.get(u)! + Math.hypot(di, dj) * C;
+        if (q === u || done.has(q) || c >= (cost.get(q) ?? Infinity) || !ok(q) || !clear(pt(u), pt(q))) continue;
+        cost.set(q, c); from.set(q, u); open.add(q);
+      }
+    }
+    if (end < 0) return [a, b];
+    const cells: Vector3[] = [];
+    for (let k = end; k !== s0; k = from.get(k)!) cells.unshift(pt(k));
+    const pts = [a, ...cells, b], out: Vector3[] = [];
+    for (let i = 0; i < pts.length - 1;) { let j = pts.length - 1; while (j > i + 1 && !clear(pts[i], pts[j])) j--; if (j < pts.length - 1) out.push(pts[j]); i = j; }
+    if (this.swims.size > 200) this.swims.clear();
+    this.swims.set(key, out);
+    return [a, ...out, b];
+  }
+  private readonly swims = new Map<string, Vector3[]>();
+
   /** `scramble`: from where the hero stands no walk leads on, so straight for the nearest spots, by jumping */
   private find(here: Vector3, target: Vector3, o: RouteOpts, scramble = false): Leg[] | null {
     const H = this.pin('here', here), G = this.pin('there', target), near = flat(here, target);
-    if (H.water && G.water && H.layer === G.layer && (H.layer === 'deep' || near < 40)) return [];
+    if (H.water && G.water && H.layer === G.layer && (H.layer === 'deep' || near < 40)) {
+      const path = H.layer === 'deep' ? [] : this.swimPath(H.pos, G.pos);
+      if (path.length < 3) return [];
+      // (a hull in between: round it)
+      return [this.swimLeg(H, G, path)];
+    }
     const extra = new Map<Spot, Way[]>();
     const join = (kind: WayKind, a: Spot, b: Spot, path: readonly Vector3[], more: Partial<Way> = {}): void => {
       const w: Way = { id: `${kind}:${a.id}>${b.id}`, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind], ...more };
@@ -353,7 +457,7 @@ export class Ways {
       const n = Math.max(1, Math.round(r / 2));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, x = G.pos.x + Math.sin(a) * r, z = G.pos.z + Math.cos(a) * r;
-        if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 12 || T.upperAt(x, z) > -Infinity || inTrenchMassif(x, z) || Math.hypot(x - MAELSTROM.x, z - MAELSTROM.z) < 45) continue;
+        if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 12 || T.upperAt(x, z) > -Infinity || inTrenchMassif(x, z) || whirlAt(x, z) < WHIRL) continue;
         const f = v3(x, T.lowerAt(x, z), z);
         if (!(f.y < CEIL - 20) || !this.joins(M.pieceOf(f, 0.6).id, piece)) continue;
         const w = this.walk(f, G.pos);
@@ -423,7 +527,7 @@ export class Ways {
         if (!this.thinking) continue;
       }
       return steps.map(({ w, back, cost }) => {
-        const path = w.kind === 'sail' ? this.seaLane(w) : back ? [...w.path].reverse() : w.path;
+        const path = w.kind === 'sail' || (w.kind === 'swim' && w.from.landing && w.to.landing && w.path.includes(w.to.landing) && w.path.includes(w.from.landing)) ? this.seaLane(w) : back ? [...w.path].reverse() : w.path;
         return { way: w, kind: w.kind, from: back ? w.to : w.from, to: back ? w.from : w.to, reversed: back, cost, path };
       });
     }
@@ -438,7 +542,7 @@ export class Ways {
   /** A boat's line with the open water between the landings kept deep. */
   private seaLane(w: Way): Vector3[] {
     const a = w.from.landing!, b = w.to.landing!;
-    return [...w.path.slice(0, w.path.indexOf(a)), ...this.seaPath(a, b), ...w.path.slice(w.path.lastIndexOf(b) + 1)];
+    return [...w.path.slice(0, w.path.indexOf(a)), ...(w.kind === 'swim' ? this.swimPath(a, b) : this.seaPath(a, b)), ...w.path.slice(w.path.lastIndexOf(b) + 1)];
   }
 
   /** The open water from a to b at low tide: a, the turns round the shoals, b (straight when none is in the way). */
@@ -459,31 +563,34 @@ export class Ways {
       let deep = true;
       // the whole cell and a margin round it (the hull is 2.5 m wide)
       for (const [dx, dz] of [[0, 0], [-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) if (TIDE_LOW - this.T.upperRawAt(x + dx, z + dz) < SEA_DEPTH) { deep = false; break; }
-      g[j * n + i] = deep ? 1 : 0;
+      const w = whirlAt(x, z);
+      g[j * n + i] = !deep || w < WHIRL_HOLE ? 0 : w < WHIRL ? 2 : 1;
     }
     return (this.seaOpen = g);
   }
 
-  private clearLine(a: Vector3, b: Vector3): boolean {
+  private clearLine(a: Vector3, b: Vector3, whirl: number): boolean {
     const L = flat(a, b), n = Math.max(1, Math.ceil(L / 2));
     for (let i = 0; i <= n; i++) {
       const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n;
-      if (TIDE_LOW - this.T.upperRawAt(x, z) < SEA_DEPTH) return false;
+      if (TIDE_LOW - this.T.upperRawAt(x, z) < SEA_DEPTH || whirlAt(x, z) < whirl) return false;
     }
     return true;
   }
 
   private findSeaPath(a: Vector3, b: Vector3): Vector3[] {
     const y = TIDE_HIGH;
-    if (this.clearLine(a, b)) return [a, b];
-    const g = this.seaGrid(), n = this.seaN;
+    // (into the whirl itself, straight; out of it, round the hole)
+    const wa = whirlAt(a.x, a.z), wb = whirlAt(b.x, b.z), whirl = wb < WHIRL_HOLE ? 0 : Math.min(wa, wb) < WHIRL ? WHIRL_HOLE : WHIRL;
+    if (this.clearLine(a, b, whirl)) return [a, b];
+    const g = this.seaGrid(), n = this.seaN, most = whirl === WHIRL ? 1 : 2, open = (k: number) => g[k] > 0 && g[k] <= most;
     const cellOf = (p: Vector3): number => {
       const ci = Math.round((p.x + HALF) / SEA_CELL), cj = Math.round((p.z + HALF) / SEA_CELL);
       let best = -1, bd = Infinity;
-      for (let r = 0; r <= 8 && best < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      for (let r = 0; r <= 12 && best < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const i = ci + di, j = cj + dj;
-        if (i < 0 || j < 0 || i >= n || j >= n || !g[j * n + i]) continue;
+        if (i < 0 || j < 0 || i >= n || j >= n || !open(j * n + i)) continue;
         const d = di * di + dj * dj;
         if (d < bd) { bd = d; best = j * n + i; }
       }
@@ -508,7 +615,7 @@ export class Ways {
         const ii = i + di, jj = j + dj;
         if ((!di && !dj) || ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
         const q = jj * n + ii;
-        if (!g[q] || done[q] || (di && dj && (!g[j * n + ii] || !g[jj * n + i]))) continue;
+        if (!open(q) || done[q] || (di && dj && (!open(j * n + ii) || !open(jj * n + i)))) continue;
         const c = cost[k] + Math.hypot(di, dj);
         if (c < cost[q]) { cost[q] = c; from[q] = k; f[q] = c + h(q); push(q); }
       }
@@ -521,7 +628,7 @@ export class Ways {
     let i = 0;
     while (i < pts.length - 1) {
       let j = pts.length - 1;
-      while (j > i + 1 && !this.clearLine(pts[i], pts[j])) j--;
+      while (j > i + 1 && !this.clearLine(pts[i], pts[j], whirl)) j--;
       out.push(pts[j]);
       i = j;
     }
@@ -670,7 +777,8 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], map: 
     if (!ledges[i + 1]) return;
     W.addWay({ id: v.id, kind: 'vent', from: ledges[i], to: ledges[i + 1], oneWay: true, path: [ledges[i].pos, v3(v.x, v.y1, v.z), ledges[i + 1].pos] });
   });
-  for (let i = 1; i < ledges.length; i++) W.addWay({ id: `glide_ember${i}`, kind: 'glide', from: ledges[i], to: ledges[0], oneWay: true, path: [ledges[i].pos, ledges[0].pos] });
+  // (not from the caldera: no feet climb its rim, and the slide goes down from inside it)
+  for (let i = 1; i < ledges.length - 1; i++) W.addWay({ id: `glide_ember${i}`, kind: 'glide', from: ledges[i], to: ledges[0], oneWay: true, path: [ledges[i].pos, ledges[0].pos] });
   // the Trench: dived from the top of it to what stands on its floor, and swum up again
   const top = W.spot('trench')!;
   for (const s of W.spots) if (s.water && s.layer === 'deep' && !s.id.startsWith('riser')) W.addWay({ id: `dive:${s.id}`, kind: 'dive', from: top, to: s, path: [top.pos, s.pos] });
@@ -731,6 +839,10 @@ export class WayTracker {
     // done with the leg: at its far end
     // (or already under water over a dive: not sent back up to where it starts)
     if (leg && (hero.distanceTo(leg.to.pos) < 3 || (this.legs![1]?.kind === 'dive' && hero.y < 0 && flat(leg.to.pos, hero) < 6))) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
+    // up a riser and out of the top of it, wherever the sea has carried the hero since
+    else if (leg?.kind === 'riser' && hero.y > CEIL && hero.y > leg.path[1].y - 3) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
+    // down on the Deep's floor, wherever the glide set the hero down: the walk is from there
+    if (leg && (leg.kind === 'dive' || leg.kind === 'bell') && leg.path.length > 2 && hero.y < CEIL - 20 && this.ways.map?.stand(hero, 0.8) != null) { this.legs = null; this.recheck = 0; leg = undefined; }
     // aboard, or off the boat again: another way on
     const has = `${o.boat}${!!o.sailing}`;
     let off = has !== this.had;
@@ -756,8 +868,9 @@ export class WayTracker {
     const { i } = segment(leg.path, hero);
     this.left = hero.distanceTo(leg.path[i + 1]) + pathLength(leg.path.slice(i + 1));
     if (leg.from.id !== 'here' && !this.ways.onLeg(leg, hero) && hero.distanceTo(leg.from.pos) >= 3) this.aim.copy(leg.from.pos);
-    else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
-    else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));
+    // down to the boat as on any walk, turn by turn; from there by the lane
+    else if (leg.kind === 'sail') this.aim.copy(!o.sailing && leg.from.landing && i + 1 < leg.path.indexOf(leg.from.landing) ? this.ahead(leg.path, hero) : nextTurn(leg.path, hero, SAIL_TURN));
+    else if (leg.kind === 'walk' || leg.kind === 'swim') this.aim.copy(this.ahead(leg.path, hero, leg.kind === 'swim'));
     else if ((leg.kind === 'trail' || leg.kind === 'stair') && this.ways.onLeg(leg, hero)) this.aim.copy(along(leg.path, hero, CLIMB_AHEAD));
     // in a vent: up it, till it is high enough to glide on; on a dive: down right here, not toward a place under an island
     else if (leg.kind === 'vent' && flat(leg.path[1], hero) < 9 && hero.y < leg.path[1].y - 9 && hero.y > leg.from.pos.y - 3) this.aim.copy(leg.path[1]);
@@ -768,10 +881,10 @@ export class WayTracker {
     else this.aim.copy(leg.to.pos);
   }
 
-  /** On a walk: the farthest of the next few turns the hero can walk straight to, so the arrow stands still. */
-  private ahead(path: readonly Vector3[], p: Vector3): Vector3 {
+  /** On a walk (or a swim): the farthest of the next few turns the hero can go straight to, so the arrow stands still. */
+  private ahead(path: readonly Vector3[], p: Vector3, swim = false): Vector3 {
     const M = this.ways.map, { i } = segment(path, p);
-    if (M) for (let k = Math.min(path.length - 1, i + 6); k > i + 1; k--) if (M.clear(p, path[k])) return path[k];
+    if (M) for (let k = Math.min(path.length - 1, i + 6); k > i + 1; k--) if (swim ? this.ways.swimClear(p, path[k]) : M.clear(p, path[k])) return path[k];
     return nextTurn(path, p, WALK_TURN);
   }
 }
@@ -805,6 +918,6 @@ function along(path: readonly Vector3[], p: Vector3, ahead: number): Vector3 {
 /** On a sea lane or a walk with turns, the turn to make for next: the end of the stretch the hero is on (the one after, once within `ahead` m of it). */
 function nextTurn(path: readonly Vector3[], p: Vector3, ahead = SAIL_TURN): Vector3 {
   let at = segment(path, p).i + 1;
-  if (at < path.length - 1 && flat(path[at], p) < ahead) at++;
+  while (at < path.length - 1 && flat(path[at], p) < ahead) at++;
   return path[at];
 }

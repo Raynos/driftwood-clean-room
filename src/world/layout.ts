@@ -124,7 +124,7 @@ const CHART_PADS: Pad[] = [
   { x: 188, z: 9, r: 3.5, blend: 2.5, y: 133, layer: 'upper' },    // ledge 3
   { x: 192.8, z: 1, r: 3.4, blend: 1.5, y: 190, layer: 'upper' },  // ledge 4
   // lower world (the Dry Deep)
-  { x: -80, z: 95, r: 24, blend: 10, y: -168, layer: 'lower' },    // Lanternroot village
+  { x: -80, z: 95, r: 24, blend: 4, y: -168, layer: 'lower' },     // Lanternroot village
   { x: 0, z: 0, r: 44, blend: 6, y: -212, layer: 'lower' },        // Throne of Tides arena
   { x: 140, z: -145, r: 27, blend: 4, y: -120, layer: 'lower' },   // Maelstrom Keep
   { x: 75, z: 60, r: 26, blend: 14, y: -214, layer: 'lower' },     // Bonefields
