@@ -76,7 +76,8 @@ no browser: settle the shape and the paint there, the face in the lab.
 `folk.ts` drives them: clips by the game's word for the pose, or by name for a
 scene (`game.actors.folk('nana')?.play('offer')`, then `.release()`); planted
 feet, springs, blinks, eyes on whoever is near, the mouth of whoever speaks.
-Everybody has idle, idle_look, talk, walk, sit, sit_down and stand_up. Files
+Everybody has idle, idle_look, talk, walk, sit, sit_down and stand_up (Lumen,
+who holds a staff, never sits). Files
 are fetched when a person first comes within 130 m; V2's figure stands in
 until then, and stays if the download fails. `?folk=old` keeps V2's.
 
@@ -126,6 +127,12 @@ game `clips.ts` (`sample`, `Pose`) and `charMat.ts` are free of that too, but
 
 ## Traps
 
+- A held staff wants `lock=True` and the same wrist height in every key
+  (`P.hands`), or its foot slides; a stab wants no lag, or the shaft whips up.
+- Two thin sheets back to back: no ink on them, the back one's hull covers the
+  front. Dark inside and bright from behind means the winding is wrong.
+- Teleporting into the Deep plays its first-sight scene, which holds every
+  spoken line until it ends.
 - Many pieces sharing one patch of paint share its baked shading too: name such
   charts in `BARE` (`cast_paint.py`), or one lock's corner shows on them all.
 - An open sheet over cloth needs its winding checked in `peek.py`; closed

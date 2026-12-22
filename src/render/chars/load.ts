@@ -42,7 +42,7 @@ export async function loadHeroV3(): Promise<void> {
 
 // ---- the folk: fetched one by one as somebody first comes near, so none of them costs the first load anything
 /** who has a V3 body, by the look the quest data gives them (render/models/looks.ts) */
-export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana', 'pip', 'fitch']);
+export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana', 'pip', 'fitch', 'lumen']);
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
 export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral']);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';

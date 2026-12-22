@@ -12,11 +12,14 @@ const bankOf = (who: string): ClipBank => clipBank(buf(who + '.clips.glb'));
 /** the JSON half of a GLB */
 const head = (f: string): { accessors: { count: number }[]; extras: { face: { eye: number[]; fit: number[] }; far: number }; meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[]; nodes: { name: string }[] } => { const b = buf(f); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, new DataView(b).getUint32(12, true)))); };
 
+/** who never sits down: Lumen has a staff to keep upright and a robe to the floor */
+const STANDS = new Set(['lumen']);
+
 describe.each([...FOLK])('%s', (who) => {
   it('has the clips everybody has, and they loop or end as they should', () => {
     const b = bankOf(who);
-    for (const n of ['idle', 'talk', 'walk', 'sit']) expect(b.clips.get(n)?.loop, n).toBe(true);
-    expect(b.clips.get('idle_look')?.loop).toBe(false); expect(b.clips.get('sit')!.seat).toBeGreaterThan(0.2); expect(b.clips.get('walk')!.speed).toBeGreaterThan(0.5);
+    for (const n of ['idle', 'talk', 'walk', ...(STANDS.has(who) ? [] : ['sit'])]) expect(b.clips.get(n)?.loop, n).toBe(true);
+    expect(b.clips.get('idle_look')?.loop).toBe(false); if (!STANDS.has(who)) expect(b.clips.get('sit')!.seat).toBeGreaterThan(0.2); expect(b.clips.get('walk')!.speed).toBeGreaterThan(0.5);
   });
   it('is within the budget near and far, in both sizes', () => {
     for (const [f, near, far] of [['.phone', 12000, 2600], ['', 24000, 4200]] as const) {

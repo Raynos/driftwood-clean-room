@@ -13,6 +13,7 @@ import glbchar                                             # noqa: E402
 from cast import CAST                                      # noqa: E402
 import pirates                                             # noqa: E402,F401  (adds the enemies to CAST and PAINT)
 import captains                                            # noqa: E402,F401  (and their captains)
+import lumen                                               # noqa: E402,F401  (and the folk under the sea)
 from charbuild import ao, atlas, attrs                     # noqa: E402
 from simplify import far                                   # noqa: E402
 from paint import Canvas                                   # noqa: E402
@@ -35,6 +36,7 @@ def main():
     if '--clips' in sys.argv:
         import clips_cast
         import clips_captains                                # noqa: F401  (the pirates' and the captains' too)
+        import clips_lumen                                   # noqa: F401
         clips_cast.write(who, f'{out}/{who}.clips.glb')
     print(f'{time.time() - t0:.0f} s')
 

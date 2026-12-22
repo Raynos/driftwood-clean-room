@@ -52,7 +52,7 @@ interface EnemyView {
   water: boolean;
 }
 /** the face a V3 villager wears when nothing is happening */
-const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin', fitch: 'stern' };
+const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin', fitch: 'stern', lumen: 'smile' };
 interface NpcView { n: NpcState; h: Humanoid; /** their V3 body, once its files are in (chars/folk.ts); `h` is then out of the scene */ f: Folk | null; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
 interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
 interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }

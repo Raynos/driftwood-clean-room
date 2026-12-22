@@ -22,8 +22,9 @@ game). A fresh reviewer has still to judge him.
   planted on slopes, hair, scarf, rope, pouch and pack on springs.
 
 - Speech moves the mouth of whoever speaks, on the loudness of the recording.
-- Marin, Nana Koa, Pip and Keeper Fitch have V3 bodies (`FOLK` in `load.ts`),
-  their sheets and frames in `docs/v3/art/cast/`. `?folk=old` brings V2's figures back.
+- Marin, Nana Koa, Pip, Keeper Fitch and Elder Lumen have V3 bodies (`FOLK` in
+  `load.ts`), their sheets and frames in `docs/v3/art/cast/`. `?folk=old` brings
+  V2's figures back.
 
 | Person | Phone | Desktop | Far, phone / desktop | Files, phone |
 |--------|-------|---------|----------------------|--------------|
@@ -31,6 +32,7 @@ game). A fresh reviewer has still to judge him.
 | Nana   | 7,736 | 19,246  | 2,200 / 3,600        | 313 KB       |
 | Pip    | 8,162 | 18,240  | 2,200 / 3,599        | 312 KB       |
 | Fitch  | 9,233 | 20,029  | 2,199 / 3,600        | 333 KB       |
+| Lumen  | 9,968 | 23,274  | 2,200 / 3,600        | 364 KB       |
 
 - The people Kit fights have V3 bodies too (`FOES` in `load.ts`, drawn by
   `foe.ts`): deckhand, cutthroat, lost sailor (`ghost`), Captain Scuttle
@@ -59,6 +61,7 @@ game). A fresh reviewer has still to judge him.
   0.44 m up for Marin and Fitch, 0.42 m for Nana, 0.28 m for Pip.
   Marin: throne, slump, bowed, rise, hold, hug_in, hug. Nana: work, cheer,
   offer (the plate held out). Pip: cheer. Fitch: work, cheer.
+  Lumen: cheer (the light held up); no sit, the staff stays planted.
 
 - **combat:** `combat-balance`'s "no affixed elite" test takes 97 s alone and
   has a 120 s limit, so it times out when the machine is busy.
@@ -89,7 +92,10 @@ game). A fresh reviewer has still to judge him.
 
 ## Open
 
-- Lumen has a sheet only. Gunner, corsair, golem, marine and sentinel are V2.
+- Gunner, corsair, golem, marine and sentinel are V2, and so are the other
+  villagers: Juno and Mote stand beside V3 people at the supper.
+- Lumen's hair goes pink in the Deep's lilac light; a thin dark fold can show
+  at the front corner of the mantle.
 - Maw holds the hero's own trident, whose yellow does not suit his silver.
 - Scuttle's moustache hides part of his mouth when he sits and talks.
 - The ghost's blink from place to place (`vars.fade`) is not drawn.
