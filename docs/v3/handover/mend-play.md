@@ -50,6 +50,24 @@ Skill 0.6, 24 fights: 22 first tries at level 6, 8 at level 5. So The Dark
 Lamp pays 320 xp, and a player who fights only what the road asks meets him
 at 6. Lower that and he turns unfair.
 
+## Quests 1 to 5 by real keys and mouse
+
+`tools/storyrun.sh --layout desktop --lab fresh3`, a fresh save, no teleports:
+all five done in 10 min 41 s of play. The ambush sprang on the way home, only
+the Sands' bell was marked, the tide was out for all of Rustjaw (won at the
+first try, 152 s), the ghosts fell in 20 s at high tide. One death: the bot
+drowns itself once in mq02 on purpose.
+
+Where it needed help: two runs before this one were stopped by the bot, not
+the game (it ran at a raider up a cliff for three minutes, and stood under the
+gull's nest for a minute after a fight pulled it off the stair). The bot now
+turns away from both. In the good run it still made no headway for a moment at
+three places and went round by its footpath: the swim to the wreck, the lamp
+at (-126, -136), and the foot of the Strand stair.
+
+Its levels: 2 in the first fight, 5 leaving Driftwood, 7 at Rustjaw, 9 after
+the ghosts. It fights all it meets, so it runs a level or two ahead.
+
 ## Traps
 
 - `WreckTide.step()` runs before `env.step`. It holds the low tide only within
