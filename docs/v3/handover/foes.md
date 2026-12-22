@@ -20,7 +20,7 @@ below, same place and lens), `*-phone.jpg`, `*-strips.jpg` (every clip).
 | Greatmaw         | 6,590   | 3,506 | 261 KB       | 18    |
 | Gale-Rider       | 4,688   | 2,666 | 253 KB       | 19    |
 | Sand Scuttler    | 3,010   | 1,682 | 130 KB       | 16    |
-| Barnacle Bruiser | 3,290   | 2,354 | 231 KB       | 16    |
+| Barnacle Bruiser | 3,160   | 2,172 | 222 KB       | 16    |
 | Cinder Crab      | 3,054   | 1,718 | 196 KB       | 16    |
 | Glow Crawler     | 3,080   | 1,778 | 176 KB       | 18    |
 | Hollow Stalker   | 2,840   | 1,576 | 160 KB       | 17    |
@@ -32,11 +32,11 @@ below, same place and lens), `*-phone.jpg`, `*-strips.jpg` (every clip).
 | Ash Hawk         | 2,316   | 1,358 | 106 KB       | 11    |
 | Lantern Moth     | 2,082   | 1,266 | 121 KB       | 11    |
 | Reef Eel         | 2,092   | 1,154 | 86 KB        | 10    |
-| Snapjaw          | 1,828   | 1,000 | 93 KB        | 14    |
+| Snapjaw          | 2,188   | 1,290 | 92 KB        | 14    |
 | Pufferpop        | 1,974   | 1,026 | 89 KB        | 13    |
-| Tigerfin         | 2,082   | 1,160 | 109 KB       | 15    |
-| Trench Angler    | 2,238   | 1,210 | 108 KB       | 14    |
-| Kelp Stalker     | 2,180   | 1,256 | 121 KB       | 14    |
+| Tigerfin         | 2,602   | 1,576 | 110 KB       | 15    |
+| Trench Angler    | 2,878   | 1,722 | 117 KB       | 14    |
+| Kelp Stalker     | 2,460   | 1,482 | 125 KB       | 14    |
 | Mossback Skink   | 2,922   | 1,640 | 158 KB       | 16    |
 | Bone Hound       | 2,882   | 1,572 | 181 KB       | 15    |
 | Snapvine         | 2,778   | 1,448 | 112 KB       | 14    |
@@ -48,9 +48,9 @@ at start.
 
 Phone views at rest cost the same with these as with `?foes=old`: camp-chase
 251 draws and 720k triangles (253 and 720k), shell-dunes 149 and 823k (the
-same). Fights with a boss close by were not measured this way.
+same).
 
-Close boss fights on the phone tier, V3 beside `?foes=old`: BOSSTABLE
+Close boss fights on the phone tier: being measured now.
 
 - **Pearl Warden:** a sea dragon in court dress, her pearl over the eyes.
 - **Old Hunger:** an angler with a wreck on its back, a ship's lamp for a
@@ -86,10 +86,9 @@ Close boss fights on the phone tier, V3 beside `?foes=old`: BOSSTABLE
 `read.py <outdir> <creature...>` draws every wind-up in black, no floor marks,
 from where the player stands, and scores how far its held outline is from the
 guard's, from its nearest neighbour's, and for how much of the wind-up it is
-plain. All 63 wind-ups of 29 creatures pass (over 0.35, 0.35 and 60%) but the
-Puddle Jelly's, which squashes: the tool does not draw that. Sheets:
-`art/foes/*-read.jpg`. `shoot.mjs` draws no floor marks either, so every pair
-and phone sheet is also that test.
+plain. 76 of the 77 wind-ups of 29 creatures pass (over 0.35, 0.35 and 60%);
+the Puddle Jelly's does not, because it squashes and the tool does not draw
+that. Sheets: `art/foes/*-read.jpg`.
 
 Struck and broken: a boss flinches by how much the blow took, 1.2 to 1.6 times
 a common foe's; when one is broken or staggered it plays `fall` once (thrown
@@ -148,7 +147,9 @@ up, then down) before it lies in `stagger`.
 
 - **The Drowned Sentinel and the Coral Golem** keep V2's bodies: left to the
   hero lane; I had not begun them.
-- MENDPLAY
+- **Cindermaw's new fight** (mend-play) was not on main yet: he has clips for
+  claw, volley and eruption, and an opening lies in `stagger`. New attacks
+  need clips in `tyrant_clips.py`.
 - A Puddle Jelly that runs back together does not show the second lobe V2 did.
 - Rares are tinted gold like V2's, not painted anew.
 - No outside review has judged the second batch yet.
