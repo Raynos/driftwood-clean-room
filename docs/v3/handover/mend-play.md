@@ -93,8 +93,6 @@ the ghosts. It fights all it meets, so it runs a level or two ahead.
 - foes: `tyrant_clips.py` has two more clips, for Cindermaw's ram and for the
   mountain's answer; `public/foes/tyrant.clips.glb` is rebuilt with them. Seen
   as strips, not yet judged in play.
-- feel: `tests/combat-followups.test.ts` waits out the six seconds' peace of
-  `e567890a`, which had left main red.
 
 ## For the lead
 
