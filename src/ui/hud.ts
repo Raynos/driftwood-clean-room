@@ -19,6 +19,7 @@ import { inTrenchMassif } from '../world/terrain';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
+import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { chipLine, clockWords, paidWords, restShow, tidePill, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIP_GAP, TIP_READ, TIPS_KEY, type TipId } from './tips';
 import { AFFIX_NAME, buffRow, castOf, dmgScale, killLine, kitFor, partyRows, xpLine, type PartyMember } from './frames';
@@ -294,7 +295,10 @@ export class Hud {
     const id = v ? v.id : '';
     if (id !== this.hapId) { this.hapId = id; this.hapT = 0; }
     this.hapT += 0.2;
-    el.classList.toggle('far', !!v && this.hapT > HAP_NEWS && v.progress <= 0 && Math.hypot(v.x - p.x, v.z - p.z) > HAP_NEAR);
+    if (!v) { el.classList.remove('far'); return; }
+    // (a storm on the sea overhead is no news in the Dry Deep; one walked away from is let go of further off than one not begun)
+    const layer = HAPPENINGS.find((h) => h.id === v.id)?.layer, other = layer === 'surface' ? p.y < CEIL : layer === 'deep' && p.y >= CEIL;
+    el.classList.toggle('far', other || (this.hapT > HAP_NEWS && Math.hypot(v.x - p.x, v.z - p.z) > (v.progress > 0 ? 2 : 1) * HAP_NEAR));
   }
 
   /** "Heavy: finisher. Heavy (or hold Attack): ..." for a button, from lane F2's kit */
