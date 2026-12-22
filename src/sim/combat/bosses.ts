@@ -18,6 +18,7 @@
 //                vars.muster    1 once he has called his two marines (phase 1)
 // pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
 //                vars.orbit     angle (rad) of its lap around the chamber centre
+// hollowMother:  vars.lure      1 while her lamp is lit, 2 while it draws the hero in
 // oldHunger:     pos            belly point of the body (capsule radius 5, height 9 above pos)
 //                vars.headX/headY/headZ  head position (the jaw / eye area)
 //                vars.t0..t3    tentacle raise 0..1 (parts 't0'..'t3' at the arena rim, phase 0 only)
@@ -709,6 +710,42 @@ class Warden extends BossBase {
   }
 }
 
+// ---------------------------------------------------------------- the Mother of Lures
+
+/** venom that pools where her webs have hung */
+const VENOM: HazardDef = { hk: 'acid', kind: 'poison', r: 2.2, life: 120, dmg: 0.25, tick: 0.5 };
+
+/**
+ * She was the hollow's elite and fell in seven seconds to a hero of her level; now she is its boss.
+ * 0: the lure, the bite, one leap, a web. 1: she sheds webs all round her, and venom pools at the rim.
+ * 2: her brood comes, two young stalkers, and she leaps twice.
+ */
+class Mother extends BossBase {
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, 17, 13);
+    const lure = A(e, 'lure'), bite = A(e, 'bite'), web = A(e, 'web'), leap = A(e, 'leap');
+    // (the same clips: a web thrown every way at once, a leap that lands and goes again)
+    const shed: EAtk = { ...web, windup: 1.1, recover: 1.0, shape: { kind: 'circle', r: 6 }, count: 10, radial: true, inner: 2, minRange: 0, range: 9, cd: 8, follow: false };
+    const twice: EAtk = { ...leap, recover: 0.3, next: 'leap' };
+    this.lists = [[lure, bite, web, leap], [lure, bite, shed, leap], [hasten(lure, 0.9), bite, shed, twice]];
+  }
+
+  /** the lamp over her brow is lit from the start, and lit again after a wipe */
+  init(e: Enemy): void { e.vars.lure = 1; }
+  onReset(e: Enemy): void { e.vars.lure = 1; }
+
+  onPhase(e: Enemy, phase: number): void {
+    if (phase !== 2) return;
+    const P = this.c.ctx.player, away = yawOf(this.ax - P.pos.x, this.az - P.pos.z);
+    for (const s of [-1, 1]) {
+      const y = this.spawnAdd(e, 'hollowStalker', this.ax + Math.sin(away + s * 0.9) * 7, this.az + Math.cos(away + s * 0.9) * 7, 16);
+      y.hp = y.maxHp = Math.round(y.maxHp * 0.5);
+    }
+  }
+
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, VENOM, phase + 1); }
+}
+
 // ---------------------------------------------------------------- Old Hunger, the Tide-Eater
 
 const TK = ['t0', 't1', 't2', 't3'];
@@ -998,6 +1035,7 @@ export function makeBossScript(c: Combat, e: Enemy, x: number, y: number, z: num
     case 'emberTyrant': s = new Cindermaw(c, e, x, y, z); break;
     case 'admiralMaw': s = new Admiral(c, e, x, y, z); break;
     case 'pearlWarden': s = new Warden(c, e, x, y, z); break;
+    case 'hollowMother': s = new Mother(c, e, x, y, z); break;
     case 'oldHunger': s = new OldHunger(c, e); break;
   }
   if (s) s.init(e);

@@ -187,9 +187,10 @@ const list: EnemyDef[] = [
     A('seeds', 'ranged', 1.0, 0.2, 0.8, 18, circle(1.6), 'poison', 'proj', 1.1, 5, { minRange: 4, atTarget: true, count: 5, spread: 5, proj: { ...SPIT, lob: 1.1, blast: 1.6 } }),
     A('thorns', 'burst', 1.2, 1.0, 1.0, 9, ring(1.5, 11), 'pierce', 'ring', 1.3, 9, { inner: 2.5 }),
   ]),
-  D('hollowMother', { hpMul: 1.2, dmgMul: 1.4, walk: 1.6, run: 4.8, turn: 3, aggro: 16, leash: 30, poise: Infinity, lure: true, wander: 3 }, [
+  // (she fights as a boss does: bosses.ts Mother, health by bossHp)
+  D('hollowMother', { hpMul: 0.75, dmgMul: 1.1, walk: 1.6, run: 4.8, turn: 3, aggro: 16, leash: 30, poise: Infinity, lure: true, wander: 3 }, [
     A('lure', 'cast', 0.9, 1.8, 0.1, 14, circle(13), 'pierce', 'pull', 0, 9, { pull: 7, next: 'bite', minRange: 4, weight: 2 }),
-    A('bite', 'heavy', 0.65, 0.25, 1.0, 3.6, cone(4.0, 1.4), 'pierce', 'strike', 2.0, 3, { follow: true, track: 2 }),
+    A('bite', 'heavy', 0.7, 0.25, 1.0, 3.6, cone(4.0, 1.4), 'pierce', 'strike', 1.7, 3, { follow: true, track: 2 }),
     A('web', 'ranged', 0.8, 0.1, 0.6, 14, line(15, 1.2), 'poison', 'proj', 0.6, 6, { minRange: 4, count: 3, spread: 0.25, follow: true, track: 2, proj: WEB }),
     A('leap', 'lunge', 0.85, 0.55, 0.8, 11, circle(2.4), 'pierce', 'leap', 1.8, 5, { minRange: 3.5, atTarget: true }),
   ]),

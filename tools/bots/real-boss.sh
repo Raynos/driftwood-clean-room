@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A boss fought in the real game through the real buttons (real-boss.js). Needs a dev server: DW_PORT (default 5391).
-# Args: <boss id> [runs 5] [skill 0.6] [seed 1] [difficulty normal] [melee weapon]
+# Args: <boss id, or echo:<boss id> for the level 20 rematch> [runs 5] [skill 0.6] [seed 1] [difficulty normal] [melee weapon]
 #   DW_PORT=5483 tools/slot.sh tools/bots/real-boss.sh pearlWarden 10 0.6
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -21,7 +21,7 @@
 import { Vector3 } from 'three';
 import type { EnemyId } from '../../data/roster';
 import type { Affix, SimContext, SpawnOpts } from '../api';
-import type { MeleeId } from '../../data/items';
+import type { ItemId, MeleeId } from '../../data/items';
 import type { DifficultyId } from '../../data/difficulty';
 import { xpToNext } from '../../data/balance';
 import { emptyIntent, PLAYER_TUNING, PlayerController } from '../../game/player';
@@ -67,6 +67,8 @@ export interface Lair {
   ship?: boolean;
   /** where the hero walks in (default 8 m off) */
   from?: readonly [number, number, number];
+  /** the wild ones who live by it, and join in as they would */
+  near?: readonly { id: EnemyId; x: number; y: number; z: number; level: number }[];
 }
 
 export interface FightOpts {
@@ -88,6 +90,8 @@ export interface FightOpts {
   /** coconuts in the pack at the start of each try */
   heals?: number;
   weapon?: MeleeId;
+  /** charms worn (none by default) */
+  charms?: readonly ItemId[];
   difficulty?: DifficultyId;
   /** a second weapon it swaps to and back, for the swap strike, when the wait is over */
   second?: MeleeId;
@@ -149,6 +153,7 @@ export function fight(o: FightOpts): FightResult | null {
   if (o.level >= 6) progress.give('breather', 1, true);
   if (o.weapon && o.weapon !== 'driftSword') { progress.give(o.weapon, 1, true); progress.equip('melee', o.weapon); }
   if (o.second) progress.give(o.second, 1, true);
+  for (const c of o.charms ?? []) progress.give(c, 1, true);
   if (o.difficulty) combat.setDifficulty(o.difficulty);
   const sheet = progress.sheet;
 
@@ -220,7 +225,10 @@ export function fight(o: FightOpts): FightResult | null {
     callStory();
   } else if (sp0) {
     foes.push(combat.enemies.find((e) => e.defId === o.defId) as Enemy);
-  } else if (L) foes.push(combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
+  } else if (L) {
+    foes.push(combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
+    for (const q of L.near ?? []) (combat.spawn(q.id, q.x, q.y, q.z, { level: q.level }) as Enemy).vars.near = 1;
+  }
   else for (const q of o.elite ? camp.slice(0, 1) : camp) {
     const e = combat.spawn(o.defId, q.x, q.y, q.z, { level: o.level, elite: !!o.elite }) as Enemy;
     if (o.elite && e.affix !== o.elite) {
@@ -237,7 +245,7 @@ export function fight(o: FightOpts): FightResult | null {
   const share = (): number => (S ? foes.reduce((a, e) => a + (e.alive ? e.hp / e.maxHp : 0), 0) / Math.max(1, foes.length) : boss!.hp / boss!.maxHp);
   const over = (): boolean => (S ? storyEnd !== null : !foes.some((e) => e.alive));
   /** the boss's adds join the fight: target them too */
-  const hostile = (): Enemy[] => (L ? combat.enemies.filter((q) => q.alive && (q === boss || q.tag === tag || (sp0 && q.aggro && q.tag?.startsWith('gull')))) : foes);
+  const hostile = (): Enemy[] => (L ? combat.enemies.filter((q) => q.alive && (q === boss || q.tag === tag || (q.aggro && !!q.vars.near) || (sp0 && q.aggro && q.tag?.startsWith('gull')))) : foes);
   progress.give('coconut', o.heals ?? 0, true);
   progress.restore();
 

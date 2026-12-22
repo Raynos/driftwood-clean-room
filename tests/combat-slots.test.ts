@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { GameWorld } from '../src/world/world';
-import { calmWorld, makeSim, type Sim } from '../src/sim/combat/testkit';
+import { calmWorld, lowTide, makeSim, type Sim } from '../src/sim/combat/testkit';
 import type { Enemy } from '../src/sim/combat/enemy';
-import type { EnemyId } from '../src/data/roster';
+import { ROSTER, type EnemyId } from '../src/data/roster';
+import { bossLairs, echoLairs } from '../src/sim/combat/lairs';
+import { generateSlots } from '../src/sim/combat/spawner';
 import {
   ATTACKERS, BOSS_ENGAGE, HIT_FIRST, HOLD_FAR, HOLD_NEAR, LEASH, ROUSE_CAP, SLOT_DROP, SLOT_IDLE,
   assignSlots, holdRadius, leashOf, mayRouse, slotCap, type SlotCandidate,
@@ -164,4 +166,40 @@ describe('attack slots in a fight', () => {
     expect(hawk.aggro).toBe(false);
     expect(far).toBeLessThan(LEASH + 2);
   });
+});
+
+// Halfway review M7: "never more than two attackers", for every kind the zone has, where it lives, six roused at once and
+// two of them elites; and beside every boss, his own calls included.
+describe('never more than two strike at once', () => {
+  const harms = (s: Sim) => s.combat.enemies.filter((e) => e.alive && !!e.cur && (e.cur.dmg > 0 || !!e.cur.next) && (e.ai === 'windup' || e.ai === 'attack')).length;
+  const slots = generateSlots(world);
+  for (const r of ROSTER) {
+    it(`six of ${r.id}`, () => {
+      const at = slots.find((q) => q.defId === r.id)!, s = sim(at.band[1] + 3);
+      if (at.nocturnal) s.world.env.dayPhase = 0.8;
+      if (r.habitat === 'water') { s.player.mode = 'swim'; s.player.submerged = true; }
+      s.player.invulnerable = true;
+      s.player.pos.set(at.x, at.y, at.z);
+      for (let i = 0; i < 6; i++) s.combat.spawn(r.id, at.x + Math.sin(i) * 3, at.y, at.z + Math.cos(i) * 3, { level: at.band[1], elite: i > 3, aggro: true });
+      let most = 0;
+      s.step(20, 1 / 60, () => { most = Math.max(most, harms(s)); });
+      expect(most).toBeGreaterThan(0);
+      expect(most).toBeLessThanOrEqual(2);
+    });
+  }
+  for (const l of [...echoLairs(world), bossLairs(world.terrain).find((q) => q.id === 'emberTyrant')!]) {
+    it(`${l.id}, his crew and three who live near`, () => {
+      const s = sim(20);
+      if (l.swim) { s.player.mode = 'swim'; s.player.submerged = true; }
+      if (l.lowTide) lowTide(s.world);
+      s.player.invulnerable = true;
+      s.player.pos.set(l.x, l.y, l.z + 7);
+      const e = s.combat.spawn(l.id, l.x, l.y, l.z, { tag: 'echo' }) as Enemy;
+      for (let i = 0; i < 3; i++) s.combat.spawn(l.swim ? 'trenchAngler' : l.y < -50 ? 'keepMarine' : 'cutthroat', l.x + i * 2 - 2, l.y, l.z + 9, { level: 15, aggro: true });
+      let most = 0;
+      s.step(40, 1 / 60, () => { if (s.t > 8 && e.hp > e.maxHp * 0.2) e.hp -= e.maxHp * 0.0006; most = Math.max(most, harms(s)); });
+      expect(e.phase).toBe(2);
+      expect(most).toBe(2);
+    });
+  }
 });

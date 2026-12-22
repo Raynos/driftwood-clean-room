@@ -2,7 +2,7 @@
 // weapon's moves look like. The game runs on the fixed 60 Hz clock, so a sheet shows exactly the frames it names.
 //   tools/slot.sh node tools/bots/fights.mjs [names...] [--tree work|<commit>] [--every 3] [--n 24] [--from 0]
 //        [--crop 640x480+0+60] [--cell 384x288] [--cols 6] [--out dir] [--form desktop|portrait] [--query a=b]
-//   names: any of FIGHTS below; none = all
+//   names: any of FIGHTS below; none = all but the tell-* ones ('tell': every wind-up without its paint)
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -30,11 +30,13 @@ const FIGHTS = {
   ])),
   // guns: the foe five metres off, seen down the barrel
   ...Object.fromEntries(['harpoon', 'flintlock', 'blunderbuss'].map((w) => [`gun-${w}`, { ranged: w, foes: [['bilgeDeckhand', 5, 0]], hp: 9999, aim: true, keys: K([30, 'attack']) }])),
+  // a wind-up read off the body alone: no paint on the floor, the hero standing still; frame 0 is the start of it
+  ...Object.fromEntries([['sandCrab', 'pinch', 1.9], ['bilgeDeckhand', 'combo', 2.2], ['bilgeDeckhand', 'lunge', 4.5], ['barnacleBruiser', 'slam', 2.4], ['barnacleBruiser', 'pinch', 2], ['lostSailor', 'lantern', 2.3], ['cutthroat', 'slash', 2.1], ['cutthroat', 'flurry', 2.2], ['gullCorsair', 'overhead', 2.5], ['gullCorsair', 'shoulder', 4.5], ['gullCorsair', 'slash', 2.3], ['glowCrawler', 'pinch', 2.1]].map(([k, a, d]) => [`tell-${k}-${a}`, { foes: [[k, d, 0.3, { aggro: true }]], hp: 9999, tell: a, hour: k === 'lostSailor' ? 23 : 11, keys: {} }])),
 };
 
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv.splice(i, 2)[1]; };
 const ref = opt('tree', 'work'), every = +opt('every', 3), n = +opt('n', 24), from = +opt('from', 0), crop = opt('crop', '640x480+0+60'), cell = opt('cell', '384x288'), cols = +opt('cols', 6), form = opt('form', 'desktop'), query = opt('query', ''), out = resolve(opt('out', join(REPO, 'tmp/feel/fights')));
-const names = argv.length ? argv.flatMap((a) => Object.keys(FIGHTS).filter((k) => k === a || k.startsWith(a + '-'))) : Object.keys(FIGHTS);
+const names = argv.length ? argv.flatMap((a) => Object.keys(FIGHTS).filter((k) => k === a || k.startsWith(a + '-'))) : Object.keys(FIGHTS).filter((k) => !k.startsWith('tell-'));
 mkdirSync(out, { recursive: true });
 const tree = await treeFor(ref);
 const port = await new Promise((r) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
@@ -53,7 +55,14 @@ const stage = async (F) => {
   for (const e of es) { if (F.hp) e.hp = e.maxHp = F.hp; if (F.brk) e.brk = 1e3; }
   g.cam.snapBehind(F.aim ? 0 : Math.PI / 2 - 0.35); g.cam.pitch = -0.12;
   await PK.run(F.aim ? 2 : 14);
+  if (F.tell) {
+    // (only that attack is ready; the paint is taken off)
+    g.vfx.marks.group.visible = false; P.takeDamage = () => 0;
+    const e = es[0], only = () => { const L = e.def.attacks; for (let i = 0; i < L.length; i++) e.cds[i] = L[i].id === F.tell ? Math.min(e.cds[i], 0.01) : 99; };
+    for (let i = 0; i < 900 && !(e.ai === 'windup' && e.cur?.id === F.tell); i++) { if (e.ai !== 'windup' && e.ai !== 'attack') only(); await PK.run(1); g.cam.yaw = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - 0.3; }
+  }
   const log = (window.__log = []); let f = 0;
+  if (F.tell) log.push(`${es[0].ai} ${es[0].cur?.id} windup ${es[0].cur?.windup}`);
   g.bus.on('hit', (h) => log.push(`${f}: ${g.actions.fighter.move?.id ?? 'shot'} ${Math.round(h.amount)}${h.crit ? ' crit' : ''}${h.killed ? ' KILL' : ''} stop ${g.hitStop.toFixed(2)}`));
   g.bus.on('enemy:trick', (t) => log.push(`${f}: ${t.what}`));
   PK.each(() => {

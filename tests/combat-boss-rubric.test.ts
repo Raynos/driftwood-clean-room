@@ -9,7 +9,8 @@ import type { Enemy } from '../src/sim/combat/enemy';
 import { BOSS_INTRO, DEFEAT_FADE, type BossBase } from '../src/sim/combat/bosses';
 import { ROUT_T } from '../src/sim/combat/ai';
 import { fight, useFairWorld } from '../src/sim/combat/fairbot';
-import { bossLairs } from '../src/sim/combat/lairs';
+import { bossLairs, echoLairs, namedLairs } from '../src/sim/combat/lairs';
+import { GameWorld } from '../src/world/world';
 import { getTerrain } from '../src/world/terrain';
 import { browserSolids } from './world-solids';
 
@@ -120,6 +121,20 @@ describe('the bosses are beatable by a fair player', () => {
       expect(at4.filter((r) => r.won && r.deaths <= 2).length, `0.4, falls ${falls(at4)}`).toBeGreaterThanOrEqual(n4 / 2);
       expect(at4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length, `0.4 is a fight: lows ${at4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(l.ship ? 2 : 4);
     }, l.ship ? 300_000 : 120_000);
+  }
+});
+
+// The rematches of "Seconds, Anyone?", at 20 in the lairs where the spawner sets them, with whoever lives beside them. The
+// Mother of Lures used to fall in seven seconds; she has a boss's fight now, at her own level too.
+describe('the echoes are fights of a minute or two', () => {
+  for (const l of [...echoLairs(new GameWorld()), ...namedLairs(new GameWorld()).filter((q) => q.id === 'hollowMother')]) {
+    it(`${l.opts?.tag ?? l.id} at L${l.level}`, () => {
+      const rs = [1, 2, 3, 4].map((seed) => fight({ defId: l.id, level: l.level, skill: 0.6, seed, lair: l, heals: 3, maxT: 900, maxDeaths: 3 })!);
+      expect(rs.filter((r) => r.won && r.deaths <= 2).length, `falls ${rs.map((r) => r.deaths)}`).toBe(4);
+      const secs = rs.map((r) => r.tryT).sort((a, b) => a - b);
+      expect(secs[1], `seconds ${secs.map((t) => t.toFixed(0))}`).toBeGreaterThan(45);
+      expect(secs[2], `seconds ${secs.map((t) => t.toFixed(0))}`).toBeLessThan(120);
+    }, 240_000);
   }
 });
 

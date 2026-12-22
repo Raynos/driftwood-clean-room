@@ -3,14 +3,16 @@
 //   npx tsx tools/bots/duel.ts story [--skill 0.6] [--n 12] [--level +0]     the quest's own fights (quests/encounters.ts)
 //   npx tsx tools/bots/duel.ts [boss ids, comma separated | all] [--skill 0.6] [--n 40] [--from 1] [--level +0]
 //                              [--weapon driftSword|anchor|trident] [--heals 3] [--difficulty normal]
-//                              [--second anchor] [--trace]
+//                              [--second anchor] [--charms charmCrown,charmShark] [--trace]
+//   npx tsx tools/bots/duel.ts echoes[:id,id] [the same options]             the level 20 rematches, their neighbours too
 // Prints, per boss: how many of n seeded heroes won within three tries, the falls, and how long the winning try took.
 import { getTerrain } from '../../src/world/terrain';
 import { browserSolids } from '../../tests/world-solids';
+import { GameWorld } from '../../src/world/world';
 import { fight, useFairWorld, type FightResult } from '../../src/sim/combat/fairbot';
 import { ENCOUNTERS } from '../../src/sim/quests/encounters';
-import { bossLairs } from '../../src/sim/combat/lairs';
-import type { MeleeId } from '../../src/data/items';
+import { bossLairs, echoLairs, namedLairs } from '../../src/sim/combat/lairs';
+import type { ItemId, MeleeId } from '../../src/data/items';
 import type { DifficultyId } from '../../src/data/difficulty';
 import type { Affix } from '../../src/sim/api';
 import { ROSTER, type EnemyId } from '../../src/data/roster';
@@ -43,10 +45,11 @@ if (ask.startsWith('story')) {
       console.log(`${(r.id + (ashore ? '@shore' : '')).padEnd(18)} L${String(level).padEnd(2)} x${rs[0].foes} won ${rs.filter((x) => x.won).length}/${rs.length} falls ${mean((x) => x.deaths).toFixed(1)} taken ${(mean((x) => x.taken) * 100).toFixed(0).padStart(3)}% biggest ${(Math.max(...rs.map((x) => x.maxHit)) * 100).toFixed(0)}% ${mean((x) => x.t).toFixed(0)} s | ${top}`);
     }
   }
-} else for (const l of bossLairs(T)) {
-  if (ask !== 'all' && !ask.split(',').includes(l.id)) continue;
+} else for (const l of ask.startsWith('echo') ? echoLairs(new GameWorld(undefined, T)) : ask.startsWith('named') ? namedLairs(new GameWorld(undefined, T)) : bossLairs(T)) {
+  const only = /^(echo|named)/.test(ask) ? ask.split(':')[1] ?? 'all' : ask;
+  if (only !== 'all' && !only.split(',').includes(l.id)) continue;
   const rs: FightResult[] = [];
-  for (let s = from; s < from + n; s++) rs.push(fight({ defId: l.id, level: l.level + up, skill, seed: s, lair: l, heals: +opt('heals', '3'), weapon: opt('weapon', 'driftSword') as MeleeId, second: opt('second', '') as MeleeId || undefined, difficulty: opt('difficulty', 'normal') as DifficultyId, maxT: 1500, maxDeaths: 6, trace: argv.includes('--trace') })!);
+  for (let s = from; s < from + n; s++) rs.push(fight({ defId: l.id, level: l.level + up, skill, seed: s, lair: l, heals: +opt('heals', '3'), weapon: opt('weapon', 'driftSword') as MeleeId, second: opt('second', '') as MeleeId || undefined, charms: opt('charms', '').split(',').filter(Boolean) as ItemId[], difficulty: opt('difficulty', 'normal') as DifficultyId, maxT: +opt('maxT', '1500'), maxDeaths: 6, trace: argv.includes('--trace') })!);
   const won = rs.filter((r) => r.won), in3 = won.filter((r) => r.deaths <= 2), by: Record<string, number> = {};
   for (const r of rs) for (const k in r.by) by[k] = (by[k] ?? 0) + r.by[k];
   const tot = Object.values(by).reduce((a, b) => a + b, 0) || 1, ts = won.map((r) => r.tryT);

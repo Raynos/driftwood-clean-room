@@ -44,6 +44,10 @@ let NEXT_ID = 1;
 /** Health multipliers: generic elites (opts.elite) and the named lair elites. */
 export const ELITE_HP = 2.6;
 export const NAMED_ELITE_HP = 5;
+/** (at 5 the fair bot had Old Pincer down in 8 s and Greatmaw in 11: named foes that end a quest should last a while) */
+export const NAMED_HP: Partial<Record<EnemyId, number>> = { oldPincer: 15, mossKing: 25 };
+/** a named elite whose fight is a boss's: an entrance, phases, a bar (bosses.ts Mother) */
+export const FIGHTS_AS_BOSS: readonly EnemyId[] = ['hollowMother'];
 /** Echoes are a little weaker than the real thing ("usually"). */
 export const ECHO_HP = 0.8;
 
@@ -184,7 +188,7 @@ export class Enemy implements EnemyState {
     this.defId = defId;
     this.roster = (r ?? b)!;
     this.def = DEFS[defId];
-    this.boss = !!b && b.kind === 'boss';
+    this.boss = !!b && (b.kind === 'boss' || FIGHTS_AS_BOSS.includes(defId));
     this.elite = !this.boss && (elite || (!!b && b.kind === 'elite'));
     this.rare = !this.boss && rare;
     this.echo = echo && !!b && !r;
@@ -203,7 +207,7 @@ export class Enemy implements EnemyState {
     this.habitat = this.roster.habitat;
     this.light = !!r && r.light && !this.elite && !this.boss;
     this.nocturnal = !!r && !!(r as RosterEntry).nocturnal;
-    const hp = this.boss ? bossHp(this.level) * this.def.hpMul : enemyHp(this.level) * this.def.hpMul * (this.rare ? 2 : 1) * (this.elite ? (b ? NAMED_ELITE_HP : ELITE_HP) : 1);
+    const hp = this.boss ? bossHp(this.level) * this.def.hpMul : enemyHp(this.level) * this.def.hpMul * (this.rare ? 2 : 1) * (this.elite ? (b ? NAMED_HP[defId] ?? NAMED_ELITE_HP : ELITE_HP) : 1);
     this.maxHp = this.hp = Math.max(1, Math.round(hp * (this.echo ? ECHO_HP : 1) * (small ? SPLIT_HP : 1)));
     if (small) this.vars.small = 1;
     if (this.echo) this.vars.echo = 1;

@@ -7,8 +7,10 @@
 // or tools/bots/real-boss.sh pearlWarden 20 0.6. Returns one line per run: falls, seconds of the winning try, what hurt.
 window.__realBoss = async (o = {}) => {
   const d = window.__dw, g = d.game, P = g.player, pr = g.progress, I = g.input, S = g.systems, C = g.combat;
-  const { bossLairs } = await import('/src/sim/combat/lairs.ts');
-  const L = bossLairs(g.world.terrain).find((l) => l.id === o.boss);
+  // (echo:captainScuttle = the level 20 rematch, where it haunts, with whoever lives by it)
+  const { bossLairs, echoLairs } = await import('/src/sim/combat/lairs.ts');
+  const echo = o.boss.startsWith('echo:'); o.boss = o.boss.replace('echo:', '');
+  const L = (echo ? echoLairs(g.world) : bossLairs(g.world.terrain)).find((l) => l.id === o.boss);
   const skill = o.skill ?? 0.6, STEP = 1000 / 60;
   let r = ((o.seed ?? 1) * 7919 + 17) % 233280;
   const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280), gauss = () => (rand() + rand() + rand() + rand() - 2) * 1.73;
@@ -129,6 +131,7 @@ window.__realBoss = async (o = {}) => {
     g.world.env.rate = 0; g.world.env.dayPhase = 0.3; g.world.env.tidePhase = L.lowTide ? 0.5 : 0.05;
     P.teleport(f[0], f[1] + 0.1, f[2], Math.PI);
     if (!boss || !boss.alive || boss.removed || !C.enemies.includes(boss)) boss = C.enemies.find((e) => e.defId === o.boss && e.alive) ?? C.spawn(o.boss, L.x, L.y, L.z, L.opts);
+    if (!C.enemies.some((e) => e.vars.near)) for (const q of L.near ?? []) C.spawn(q.id, q.x, q.y, q.z, { level: q.level }).vars.near = 1;
     stock();
   };
 

@@ -49,7 +49,7 @@ import type { SlotDef } from './types';
 import { rayVsSphere, rayVsVertical, TAU } from './geom';
 import { safeZoneAt, townBound } from './safe';
 import { EDGE_LEAD, landsIn, shotLeft } from './threat-logic';
-import { ATTACKERS, assignSlots, mayRouse, ROUSE_MAX_LEVEL, slotCap, type SlotCandidate } from './slots-logic';
+import { ATTACKERS, BOSS_ENGAGE, assignSlots, mayRouse, ROUSE_MAX_LEVEL, slotCap, type SlotCandidate } from './slots-logic';
 
 export { DEFS, ALL_IDS } from './defs';
 export { generateSlots, LAIRS } from './spawner';
@@ -256,7 +256,7 @@ export class Combat implements CombatApi, CombatExtras {
   /** May this foe begin an attack now? Slot holders may, one start every ATTACK_GAP; bosses always. */
   tryToken(e: Enemy, a?: { windup: number }): boolean {
     if (e.boss || e.token) return true;
-    if (!this.mayAttack(e) || this.tokens >= this.maxTokens || this.time - this.lastToken < ATTACK_GAP) return false;
+    if (!this.mayAttack(e) || this.tokens >= this.maxTokens - this.bossNear() || this.time - this.lastToken < ATTACK_GAP) return false;
     // two attackers take turns: a blow may not land within LAND_GAP of the last one granted (no twin hits)
     const land = a ? this.time + a.windup : NaN;
     if (a && Math.abs(land - this.lastLand) < LAND_GAP) return false;
@@ -268,11 +268,17 @@ export class Combat implements CombatApi, CombatExtras {
     return true;
   }
 
+  /** a boss in the fight strikes without asking, so it counts as one of those striking (its slot changes hands in mid-swing) */
+  private bossNear(): number {
+    const b = this.activeBoss, P = this.ctx.player.pos;
+    return b && b.alive && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) < BOSS_ENGAGE ? 1 : 0;
+  }
+
   /** when the last blow granted a token lands (sim seconds) */
   private lastLand = -1e9;
 
   canToken(e: Enemy): boolean {
-    return e.boss || e.token || (this.mayAttack(e) && this.tokens < this.maxTokens && this.time - this.lastToken >= ATTACK_GAP);
+    return e.boss || e.token || (this.mayAttack(e) && this.tokens < this.maxTokens - this.bossNear() && this.time - this.lastToken >= ATTACK_GAP);
   }
 
   /** Holds an attack slot (or never needs one). Those without circle 6-10 m off and wait. */
