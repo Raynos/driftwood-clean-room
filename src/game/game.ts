@@ -42,6 +42,7 @@ import { SeaLife } from '../render/seaLife';
 import { Traversal } from './traversal';
 import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
+import { SKIMMER_HELD } from './shots/story';
 import { SetpieceFx } from '../render/setpieceFx';
 import { LanternSky } from '../render/deep/lanternSky';
 import { skyLife } from '../render/deep/skyLife';
@@ -58,7 +59,7 @@ export type Combat = ReturnType<typeof createCombat>;
 export type Quests = ReturnType<typeof createQuests>;
 
 /** where the lighthouse beam goes into the sea (mq05 on) */
-const BEAM_NET = new THREE.Vector3(74, -12, 105), BEAM_THRONE = new THREE.Vector3(0, -30, 0);
+const BEAM_NET = SKIMMER_HELD, BEAM_THRONE = new THREE.Vector3(0, -30, 0);
 
 export class Game {
   readonly world: GameWorld;
@@ -163,6 +164,16 @@ export class Game {
     placeSolids(physics, sites, scatter);
     await stage('folk');
     return new Game(canvas, ui, world, physics, { terrain, sites, scatter });
+  }
+
+  private readonly held_ = { at: SKIMMER_HELD, lines: [] as THREE.Vector3[], fight: 0 };
+  /** Skimmer in the pirates' net (mq06), and the lines that are still on her; null once she is free */
+  private skimmerHeld(): { at: THREE.Vector3; lines: readonly THREE.Vector3[]; fight: number } | null {
+    if (this.quests.flag('skimmer_freed')) return null;
+    const H = this.held_; H.lines.length = 0;
+    for (const i of this.quests.interactables) if (i.kind === 'net' && !i.used) H.lines.push(i.pos);
+    H.fight = (4 - H.lines.length) * 0.4;
+    return H.lines.length ? H : null;
   }
 
   private constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement, world: GameWorld, physics: Physics, built: WorldMeshes) {
@@ -441,6 +452,7 @@ export class Game {
     }
     this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
     this.bossFx.update(raw, this.gfx.camera.position);
+    this.traversalFx.captive = this.skimmerHeld();
     this.traversalFx.update(raw, this.gfx.camera.position);
     this.lanternSky.update(raw, this.gfx.camera.position);
     this.skyLife.visible = this.gfx.camera.position.y < CEIL - 2;

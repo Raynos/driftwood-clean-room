@@ -329,7 +329,8 @@ export class Traversal {
     if (this.pendingUse) { const id = this.pendingUse; this.pendingUse = null; this.use(id); }
     if (this.lift.active) this.stepLift(dt);
     if (this.zip.active && this.zip.climbing) this.stepClimb(dt);
-    if (this.manta.active) this.stepManta(dt, intent);
+    const A = this.auto;
+    if (this.manta.active) this.stepManta(dt, A && intent ? { ...intent, moveX: Math.sin(A.yaw), moveZ: Math.cos(A.yaw), camYaw: A.yaw, camPitch: A.pitch, sprint: A.boost, vertical: 0, jumpPressed: false } : intent);
     if (this.bell.phase !== 'idle') this.stepBell(dt);
   }
 
@@ -477,6 +478,16 @@ export class Traversal {
   // ===========================================================================================
   // Skimmer the manta
   // ===========================================================================================
+
+  /** A scene's hands on her, in place of the player's (null: the player rides). */
+  auto: { yaw: number; pitch: number; boost: boolean } | null = null;
+  /** The last net goes and she is off, with the hero holding on. */
+  breakFree(at: Vector3, yaw: number): boolean {
+    const P = this.player;
+    if (!P.alive || P.mounted) return false;
+    P.teleport(at.x, at.y, at.z, yaw);
+    return this.callManta();
+  }
 
   private callManta(): boolean {
     const P = this.player, S = this.world.sea, m = this.mantaMount;

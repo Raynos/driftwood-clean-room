@@ -8,6 +8,7 @@ import { Speech } from '../../audio/speech';
 import { Subtitle } from '../../ui/subtitle';
 import type { Hud } from '../../ui/hud';
 import type { Game } from '../game';
+import { entranceSays, hasScene, playStory } from '../shots/story';
 
 export interface Story { readonly speaker: Speaker; readonly speech: Speech; readonly said: readonly string[] }
 
@@ -36,18 +37,24 @@ export function attachStory(g: Game, hud: Hud, note: () => string | null): Story
     used: (ids) => g.quests.interactables.filter((x) => ids.includes(x.id) && x.used).length,
     get mode() { return g.player.mode; },
     get y() { return g.player.pos.y; },
+    get gull() { return g.setPieces.gull.pos.distanceTo(g.player.pos); },
   };
   const say = (c: Cue) => {
     // said once a save, however the save goes on from here
     g.quests.setFlag(cueId(c));
     said.push(cueId(c));
+    // a cutscene says its own words; a boss's entrance has them already
+    const first = c.lines?.[0] ?? 1;
+    if (c.scene && entranceSays(c.block, first)) return;
+    if (c.scene && hasScene(c.block)) { playStory(g, c.block); return; }
     const all = block(c.block);
     speaker.say(c.lines ? all.slice(c.lines[0] - 1, c.lines[1]) : all, c.wait);
   };
 
   g.onFrame.push((dt) => {
     const view = g.quests.dialog, held = g.paused || hud.menuOpen || hud.cine || g.director.holds || g.systems.dead;
-    speaker.dialog(view ? view.voice ?? '' : note());
+    // (a scene's line is read like a page of talk: it starts with its subtitle and stops with it, skipped or not)
+    speaker.dialog(view ? view.voice ?? '' : g.director.sub?.line ?? note());
     speaker.step(dt, held);
     sub.show(held || view ? null : speaker.now);
     g.audio?.engine?.duck(speaker.talking);

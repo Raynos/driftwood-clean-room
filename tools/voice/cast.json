@@ -1,58 +1,114 @@
 {
- "kit": {
-  "says": "Right. Boat, storm, beach, crab. Best day I've had in weeks. So, who do I have to thank for the coconut?",
-  "voice": "A brave teenage boy, sixteen, warm slightly husky voice, relaxed and confident, soft Australian accent, dry humour, sunny"
- },
- "nana": {
-  "says": "Oh good, you're alive! I was about to name you. Sit down, love, the kettle's on. It's always on.",
-  "voice": "A woman in her late sixties, warm raspy low voice, Hawaiian Pacific island accent, teasing, unhurried, kind, a chuckle always close"
- },
- "marin": {
-  "says": "You kept the lamp lit. Of course you did. I told you not to wait up, and you never listen. Good.",
-  "voice": "A young woman of twenty two, warm slightly husky voice, soft Australian accent, wry and funny, tired but kind, an older sister"
- },
- "fitch": {
-  "says": "Hundred and twelve steps up that tower. I counted. Then I counted again. Hundred and thirteen. It's growing.",
-  "voice": "A grumpy old lighthouse keeper in his seventies, gravelly dry voice, Scottish accent, gruff, slow, secretly tender"
- },
- "pip": {
-  "says": "When I grow up I'm going to be a pirate. A nice one. I'll give back half.",
-  "voice": "A lively nine year old boy, high bright voice, light New Zealand accent, very serious about silly things, excited"
- },
- "lumen": {
-  "says": "Look up. That is the sea, held up like a ceiling. We have lived under it so long, we call the fish birds.",
-  "voice": "A very old gentle being, soft airy bell-like voice, slow, serene, wise, faint musical lilt, neither clearly male nor female"
- },
- "mote": {
-  "says": "Take a spark! Hold it soft. It tickles. No refunds.",
-  "voice": "A tiny quick creature, very high chirpy voice, playful, darting, bright as a small bell"
- },
- "odessa": {
-  "says": "Mooring fees apply. Mooring fees always apply. You may be drowning, but you are drowning in my harbour.",
-  "voice": "A sharp confident harbourmaster in her forties, crisp rich alto voice, Jamaican accent, brisk, dry, amused"
- },
- "tully": {
-  "says": "She'll float. She'll probably float. Look, she floated yesterday, and that's basically today.",
-  "voice": "An enthusiastic young boatbuilder, twenties, cheerful breathless tenor, Irish accent, optimistic, nervous laugh"
- },
- "brakka": {
-  "says": "Fire does not care who your mother was. Hold it properly, or it will hold you.",
-  "voice": "A huge blacksmith, very deep booming voice, blunt and steady, Nordic accent, slow, solid, warm underneath"
- },
- "scuttle": {
-  "says": "Ha ha! You rowed out here in that? Oh, I like you. I'm going to sink you, but I like you.",
-  "voice": "A flamboyant pirate captain in his fifties, rough theatrical baritone, West Country English accent, huge laugh, cheeky and dangerous"
- },
- "maw": {
-  "says": "Patience is all it takes. The sea falls, the crowns lie there in the mud, and I pick them up.",
-  "voice": "A vast calm villain, extremely deep cultured voice, precise English accent, cold, unhurried, quietly amused"
- },
- "warden": {
-  "says": "I held the door. I held it for a thousand years. I could not lift them.",
-  "voice": "A drowned giant guardian, immensely deep hollow resonant voice, very slow, grieving, ancient, solemn"
- },
- "rustjaw": {
-  "says": "She told me to guard the door. So I guard the door. Nobody told me to stop.",
-  "voice": "A half drowned bosun, rusty croaking bass voice, wet gravel, slow, stubborn, sad"
- }
+  "kit": {
+    "says": "Right. Boat, storm, beach, crab. Best day I've had in weeks. So, who do I have to thank for the coconut?",
+    "voice": "A brave teenage boy, sixteen, warm slightly husky voice, relaxed and confident, soft Australian accent, dry humour, sunny"
+  },
+  "nana": {
+    "says": "Oh good, you're alive! I was about to name you. Sit down, love, the kettle's on. It's always on.",
+    "voice": "A woman in her late sixties, warm raspy low voice, Hawaiian Pacific island accent, teasing, unhurried, kind, a chuckle always close"
+  },
+  "marin": {
+    "says": "You kept the lamp lit. Of course you did. I told you not to wait up, and you never listen. Good.",
+    "voice": "A young woman of twenty two, warm slightly husky voice, soft Australian accent, wry and funny, tired but kind, an older sister"
+  },
+  "fitch": {
+    "says": "Hundred and twelve steps up that tower. I counted. Then I counted again. Hundred and thirteen. It's growing.",
+    "voice": "A grumpy old lighthouse keeper in his seventies, gravelly dry voice, Scottish accent, gruff, slow, secretly tender"
+  },
+  "pip": {
+    "says": "When I grow up I'm going to be a pirate. A nice one. I'll give back half.",
+    "voice": "A lively nine year old boy, high bright voice, light New Zealand accent, very serious about silly things, excited"
+  },
+  "lumen": {
+    "says": "Look up. That is the sea, held up like a ceiling. We have lived under it so long, we call the fish birds.",
+    "voice": "A very old gentle being, soft airy bell-like voice, slow, serene, wise, faint musical lilt, neither clearly male nor female"
+  },
+  "mote": {
+    "says": "Take a spark! Hold it soft. It tickles. No refunds.",
+    "voice": "A tiny quick creature, very high chirpy voice, playful, darting, bright as a small bell"
+  },
+  "odessa": {
+    "says": "Mooring fees apply. Mooring fees always apply. You may be drowning, but you are drowning in my harbour.",
+    "voice": "A sharp confident harbourmaster in her forties, crisp rich alto voice, Jamaican accent, brisk, dry, amused"
+  },
+  "tully": {
+    "says": "She'll float. She'll probably float. Look, she floated yesterday, and that's basically today.",
+    "voice": "An enthusiastic young boatbuilder, twenties, cheerful breathless tenor, Irish accent, optimistic, nervous laugh"
+  },
+  "brakka": {
+    "says": "Fire does not care who your mother was. Hold it properly, or it will hold you.",
+    "voice": "A huge blacksmith, very deep booming voice, blunt and steady, Nordic accent, slow, solid, warm underneath"
+  },
+  "scuttle": {
+    "says": "Ha ha! You rowed out here in that? Oh, I like you. I'm going to sink you, but I like you.",
+    "voice": "A flamboyant pirate captain in his fifties, rough theatrical baritone, West Country English accent, huge laugh, cheeky and dangerous"
+  },
+  "maw": {
+    "says": "Patience is all it takes. The sea falls, the crowns lie there in the mud, and I pick them up.",
+    "voice": "A vast calm villain, extremely deep cultured voice, precise English accent, cold, unhurried, quietly amused"
+  },
+  "warden": {
+    "says": "I held the door. I held it for a thousand years. I could not lift them.",
+    "voice": "A drowned giant guardian, immensely deep hollow resonant voice, very slow, grieving, ancient, solemn"
+  },
+  "rustjaw": {
+    "says": "She told me to guard the door. So I guard the door. Nobody told me to stop.",
+    "voice": "A half drowned bosun, rusty croaking bass voice, wet gravel, slow, stubborn, sad"
+  },
+  "juno": {
+    "says": "Do you see that blue? There's no paint for that blue. I tried mixing it. I got green. Then brown.",
+    "voice": "A dreamy woman painter in her thirties, soft airy voice, light French accent, unhurried, warm, always half looking at something else"
+  },
+  "gus": {
+    "says": "Gerald says hello. Gerald is a crab. He says a lot, if you know how to listen.",
+    "voice": "An old hermit in his sixties, reedy cracked voice, gentle Welsh accent, earnest, a little lonely, kind"
+  },
+  "wren": {
+    "says": "Have you eaten? You haven't. I can tell. Your face is hungry. Sit. Sit down.",
+    "voice": "A tiny very old grandmother in her eighties, thin bright voice, West African Nigerian accent, bossy, loving, quick to laugh"
+  },
+  "teo": {
+    "says": "I can hold my breath for a whole minute! Watch! You weren't watching. I'll do it again later.",
+    "voice": "An excited ten year old boy, clear quick voice, light Nigerian accent, boastful, joyful"
+  },
+  "hollis": {
+    "says": "A good net is mostly holes. Like a good story. Or my roof.",
+    "voice": "A mild slow man in his forties, low soft voice, Cornish country accent, mournful but content"
+  },
+  "marisol": {
+    "says": "Fresh fish! Fresh-ish fish! Fish that were fresh yesterday and are still very optimistic!",
+    "voice": "A loud cheerful market woman in her forties, big bright voice, Spanish accent, selling to the whole street"
+  },
+  "rook": {
+    "says": "Lift the crate. Put down the crate. I dream about crates. They're heavier in the dream.",
+    "voice": "A tired young dock worker, twenty, flat nasal voice, Liverpool accent, shifty, good hearted"
+  },
+  "ines": {
+    "says": "Thirty years at sea. Retired now. I sit on the quay and judge everybody's knots.",
+    "voice": "A retired sea captain, woman in her sixties, deep dry voice, Portuguese accent, calm, amused, unimpressed"
+  },
+  "barnaby": {
+    "says": "Welcome to the Soggy Biscuit! Finest tavern in Port Barnacle. Only tavern in Port Barnacle. Same thing.",
+    "voice": "A big jolly innkeeper in his fifties, booming round voice, Yorkshire accent, theatrical, boastful"
+  },
+  "quill": {
+    "says": "Every map I draw is wrong by morning. The sandbars move. The tide moves. I suspect the islands.",
+    "voice": "A fussy precise map maker in middle age, clipped elegant voice, upper class English accent, easily offended, secretly kind"
+  },
+  "margo": {
+    "says": "Forty years on that bell. My arms still swing at sunset. Can't stop them. Mind your drink.",
+    "voice": "An old sailor woman in her seventies, rough smoky voice, Newfoundland accent, salty, dry, warm underneath"
+  },
+  "flicker": {
+    "says": "Every lantern in Lanternroot, I lit. Every one. One of them nine times. It knows what it did.",
+    "voice": "A small glowing creature, light breathy exact voice, a little obsessive, gentle, faint musical lilt"
+  },
+  "wick": {
+    "says": "Stormglass is lightning that hit the sand and decided to stay. I find that very relatable.",
+    "voice": "An odd soft-spoken creature, crackly whispery tenor voice, reverent, slow, collector of strange things"
+  },
+  "dim": {
+    "says": "I'm going to be a lamplighter when I'm big. Or a whale. Whichever happens first.",
+    "voice": "A very small shy magical child, tiny high soft voice, sweet, earnest, a little breathless"
+  }
 }

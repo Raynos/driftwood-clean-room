@@ -5,6 +5,7 @@ import { LENS_R } from '../camera';
 import { lensIn } from '../lens';
 import { Director, type Stage } from './director';
 import { bossEntrance, HUNGER_COMES } from './scenes';
+import { storyEntrance } from './story';
 
 /** after a scene nothing can hurt the hero for this long (s): a blow already on its way when the lens came back is not theirs to dodge */
 const GRACE = 0.5;
@@ -35,7 +36,7 @@ export function bindScenes(g: Game): void {
     const e = g.combat.get(b.id);
     if (!e) return;
     const p = g.player.pos, yaw = Math.atan2(e.pos.x - p.x, e.pos.z - p.z);
-    const on = d.play(bossEntrance(b.defId, b.name, b.title, e.height, e.radius, b.secs), {
+    const on = d.play(storyEntrance(b.defId, b.name, b.title, e.height, e.radius) ?? bossEntrance(b.defId, b.name, b.title, e.height, e.radius, b.secs), {
       origin: { x: e.pos.x, y: e.pos.y, z: e.pos.z, yaw }, points: { boss: feet(e.pos), hero: feet(p) },
       done: () => g.cam.snapBehind(Math.atan2(e.pos.x - p.x, e.pos.z - p.z)),
     });

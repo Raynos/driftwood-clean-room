@@ -138,7 +138,7 @@ export const RAW = {
   "mq10.accept": [["tully", "Hold on to something. Hold on to everything!"]],
   "mq10.remind": [["tully", "Into the hole, round the wall, out of the bottom. If you see sky, you've gone wrong."]],
   "mq10.bark.ride": [["kit", "This is fine! This is a normal amount of water!"], ["kit", "You and me, Sandpiper. Home before the tide."]],
-  "mq10.scene": [["maw", "Every crown on every drowned king, lying down there in the wet. Do you know what I need to pick them up? Patience."], ["maw", "One tired girl, between me and a kingdom. She can't have long."], ["kit", "She's got longer than you."]],
+  "mq10.scene": [["maw", "Every crown of every drowned king, and all it takes is patience."], ["maw", "One tired girl, between me and a kingdom. She can't have long."], ["kit", "She's got longer than you."]],
   "mq10.bark.fight": [["maw", "She cries, you know. At night. It carries."], ["kit", "Don't you talk about her! Don't you TALK!"], ["maw", "No. No, I was so patient..."]],
   "mq10.done": [["kit", "So you're what all this was for. A house."], ["kit", "We had a house, you idiot. It had you in it."]],
   "mq11.offer": [["brakka", "So. You're the brother. My great-grandmother made that crown. And your sister broke it."], ["kit", "She's sorry."], ["brakka", "She's more than sorry. She's still sitting there."], ["brakka", "I can mend it. I need a fire that burns under water. There's one. It's in a mountain, inside a monster."], ["kit", "Of course it is. Why would it be in a shop?"]],

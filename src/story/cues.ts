@@ -19,6 +19,8 @@ export interface CueFacts {
   used(ids: readonly string[]): number;
   mode: string;
   y: number;
+  /** metres from the hero to the Grinning Gull */
+  gull: number;
 }
 
 export interface Cue {
@@ -68,7 +70,8 @@ export const CUES: readonly Cue[] = [
   // 6. The Ray in the Net
   { block: 'mq06.bark.first', at: ['mq06_skimmer', 1], if: (f) => Math.min(...NETS.map((n) => f.near(n))) < 12 },
   { block: 'mq06.bark.eels', on: 'trigger:eels:start' },
-  { block: 'mq06.scene', on: 'trigger:skimmer:freed', scene: true },
+  { block: 'mq06.scene', lines: [1, 1], at: ['mq06_skimmer', 1], if: (f) => f.used(NETS) === 3 },
+  { block: 'mq06.scene', lines: [2, 2], on: 'trigger:skimmer:freed', scene: true },
   // 7. The Floor of the Sea
   { block: 'mq07.bark.dive', lines: [1, 1], at: ['mq07_below', 0], if: (f) => f.mode === 'ride' },
   { block: 'mq07.bark.dive', lines: [2, 2], at: ['mq07_below', 0], if: (f) => f.mode === 'ride' && f.y < -60 },
@@ -78,7 +81,7 @@ export const CUES: readonly Cue[] = [
   { block: 'mq08.bark.lantern2', at: ['mq08_beacons', 0], if: (f) => f.used(LANTERNS) === 2 },
   { block: 'mq08.scene', at: ['mq08_beacons', 1], scene: true },
   // 9. The Grinning Gull
-  { block: 'mq09.scene', on: 'trigger:ship:boarded', scene: true },
+  { block: 'mq09.scene', at: ['mq09_gull', 0], if: (f) => f.mode === 'sail' && f.gull < 85, scene: true },
   { block: 'mq09.bark.fight', on: 'boss:captainScuttle', wait: 2 },
   { block: 'mq09.talk', on: 'dead:captainScuttle', wait: 1 },
   // 10. Into the Maelstrom

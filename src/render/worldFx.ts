@@ -206,6 +206,9 @@ export class WorldFx {
 
   private poolK = 0;
   private pool: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> | null = null;
+  /** a scene can turn it up (1: as it is) */
+  beamK = 1;
+  private glow: THREE.Sprite | null = null;
   /** What the beam points at once it has swung round: a place under the sea (the story's clue). Null: it turns, like any lighthouse. */
   beamAt: THREE.Vector3 | null = new THREE.Vector3(0, -30, 0);
 
@@ -232,6 +235,12 @@ export class WorldFx {
     }));
     pool.rotation.x = -Math.PI / 2; pool.renderOrder = 13; pool.visible = false;
     this.group.parent!.add(pool); this.pool = pool;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const c2 = cv.getContext('2d')!, gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,246,214,1)'); gr.addColorStop(0.22, 'rgba(255,224,140,.85)'); gr.addColorStop(0.55, 'rgba(255,190,90,.22)'); gr.addColorStop(1, 'rgba(255,170,70,0)');
+    c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64);
+    this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    this.glow.renderOrder = 15; this.glow.visible = false; this.group.parent!.add(this.glow);
 
     this.beam = grp; this.beamMat = m;
   }
@@ -256,7 +265,7 @@ export class WorldFx {
     this.t += dt; this.acc += dt;
     if (this.beam && this.beamMat) {
       this.beam.visible = this.lighthouseLit && cam.y > CEIL;
-      if (!this.beam.visible && this.pool) this.pool.visible = false;
+      if (!this.beam.visible && this.pool) { this.pool.visible = false; this.glow!.visible = false; }
       if (this.lighthouseLit) {
         const p = this.beam.position, to = this.beamAt;
         this.beam.children[1].visible = !to; // pointing at something it is one beam; turning, two
@@ -274,7 +283,10 @@ export class WorldFx {
         const was = this.beam.rotation, turn = Math.atan2(Math.sin(yaw - was.y), Math.cos(yaw - was.y));
         const most = sweep > 0 || !to ? 1 : 1 - Math.exp(-dt * 1.2);
         was.order = 'YXZ'; was.y += turn * most; was.x += (down - was.x) * (sweep > 0 ? 1 : 1 - Math.exp(-dt * 1.6));
-        this.beamMat.uniforms.uK.value = (to ? 0.2 : 0.1) + night * 0.4;
+        this.beamMat.uniforms.uK.value = ((to ? 0.2 : 0.1) + night * 0.4) * this.beamK;
+        // the lamp itself, over the panes on whichever side it is seen from
+        const G = this.glow!; G.visible = this.beam.visible;
+        G.position.copy(cam).sub(p).setLength(3.4).add(p); G.scale.setScalar((8 + night * 4) * (1 + Math.sin(this.t * 9) * 0.02)); G.material.opacity = 0.35 + night * 0.6;
         this.beamMat.uniforms.uFar.value = to ? k : 0;
         const pool = this.pool!, d = this.poolK += ((to && k >= 1 ? 1 : 0) - this.poolK) * Math.min(1, dt * 1.5);
         pool.visible = d > 0.01;

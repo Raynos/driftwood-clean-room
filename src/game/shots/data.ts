@@ -32,7 +32,8 @@ export interface ShotDef {
   tall?: Partial<Omit<ShotDef, 't' | 'name' | 'tall'>>;
 }
 
-export interface SubDef { t: number; end: number; text: string; who?: string }
+/** `line`: the script line it is (src/story/script), so its recording plays with it and stops with it */
+export interface SubDef { t: number; end: number; text: string; who?: string; line?: string }
 /** something the game does. Each happens once, whether the scene is watched, skipped or broken off. */
 export interface EventDef { t: number; do: string; with?: string | number }
 

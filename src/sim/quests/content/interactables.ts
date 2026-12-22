@@ -38,8 +38,8 @@ const MAIN_OBJECTS: InteractDef[] = [
     take: [{ item: 'lens' }], flags: ['lighthouse_lit'], emit: 'lighthouse:lit',
     toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'lighthouseLamp' },
   },
-  // mq06: four ghost-net anchors on the Coral Gardens shelf around Halo Atoll (-8..-20)
-  ...([[122, 105], [76, 158], [25, 105], [73, 51]] as const).map(([x, z], i): InteractDef => ({
+  // mq06: four ghost-net anchors round one great ray (SKIMMER_HELD), on the saddle of the reef north of Halo Atoll
+  ...([[58, 50], [79, 50], [61, 43], [76, 43]] as const).map(([x, z], i): InteractDef => ({
     id: `net_${i + 1}`, kind: 'net', at: [x, z, 'shelf'], prompt: 'Cut', radius: 2.5,
     enabledWhen: { active: 'mq06_skimmer' }, deny: 'Old ghost net, anchored fast. Best leave it for now.',
     visibleWhen: { notDone: 'mq06_skimmer' }, toast: i === 3 ? undefined : 'Snip! The net sags.',

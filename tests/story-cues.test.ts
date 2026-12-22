@@ -15,7 +15,7 @@ import compiled from '../src/story/lines.gen.ts?raw';
 
 const files = Object.entries(import.meta.glob('../src/story/script/*.txt', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).sort(([a], [b]) => (a < b ? -1 : 1));
 
-const world = (over: Partial<CueFacts> = {}): CueFacts => ({ quest: () => null, flag: () => false, near: () => Infinity, used: () => 0, mode: 'ground', y: 3, ...over });
+const world = (over: Partial<CueFacts> = {}): CueFacts => ({ quest: () => null, flag: () => false, near: () => Infinity, used: () => 0, mode: 'ground', y: 3, gull: Infinity, ...over });
 
 describe('the script', () => {
   it('is compiled: lines.gen.ts is what the text says', () => {
