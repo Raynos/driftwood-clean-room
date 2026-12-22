@@ -30,6 +30,9 @@ import { restPitch } from './swim';
 import { Currents } from './currents';
 import { CURRENT_LINES } from '../world/currentLines';
 import { CurrentFx } from '../render/currentFx';
+import type { Director } from './shots/director';
+import { ScenePage } from './shots/page';
+import { bindScenes, createDirector } from './shots/stage';
 import { Actions } from './actions';
 import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
@@ -109,6 +112,11 @@ export class Game {
   private frames = 0; private fpsAcc = 0;
   private finaleCheck = 1;
   private heroLamp = false;
+  /** the one owner of every lens that is not the player's (shots/director.ts) */
+  readonly director: Director;
+  private readonly scenePage: ScenePage;
+  /** a scene has the world held: foes keep off */
+  standOff = false;
   private liftCam = false; private liftCamA = 0.6;
   private liftShot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 70 };
   private jumpQ = false; private dodgeQ = false;
@@ -166,7 +174,6 @@ export class Game {
     // fight framing: the last warning laid on the ground, kept in frame while it stands
     this.bus.on('enemy:telegraph', (e) => { this.camWarn.copy(e.pos); this.camWarnT = this.vfx.now + e.duration; });
     // a boss showing itself holds the frame for its entrance; a perfect dodge pushes in through the slow
-    this.bus.on('boss:intro', (b) => { const e = this.combat.get(b.id); if (e) this.cam.beat(e.pos, e.height, b.secs); });
     this.bus.on('player:perfect', () => this.cam.push(0.14, PERFECT_SLOW.secs + 0.25));
     // fight framing holds a foe while the hero is at it: a blow either way counts (camera.ts FIGHT_HOLD)
     this.bus.on('player:damaged', () => { this.struckAt = this.vfx.now; });
@@ -186,6 +193,9 @@ export class Game {
     // Systems takes the world stamp here (world-stamp.ts): every static solid is placed (Game.create), the save not yet applied
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
     this.onStep.push((dt) => this.systems.preStep(dt));
+    this.director = createDirector(this); this.cam.director = this.director;
+    this.scenePage = new ScenePage(ui, this.director);
+    bindScenes(this);
     const deps = { world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests, systems: this.systems };
     this.setPieces = new SetPieces(deps);
     this.onStep.push((dt) => this.setPieces.preStep(dt));
@@ -309,6 +319,7 @@ export class Game {
       this.prev.copy(this.cur);
       this.world.env.holdLow = this.combat.activeBoss?.defId === 'rustjaw';
       this.world.env.step(STEP);
+      if (this.standOff) this.combat.setPeace(0.25);
       this.physics.update(STEP);
       if (player.mode === 'sail') this.systems.steerToward(this.mv.x, this.mv.z, it.sprint);
       for (const f of this.onStep) f(STEP);
@@ -377,6 +388,8 @@ export class Game {
       if (k !== this.thumbKey) { this.thumbKey = k; cam.thumbs = thumbRects(innerWidth, innerHeight, input.stickRight); }
     }
     cam.holdLook = input.mouseLooked && !cam.touch ? 2 : 0;
+    this.director.step(raw, innerWidth / innerHeight, this.paused || this.hitStop > 0 ? 0 : raw * this.timeScale);
+    this.scenePage.update(raw);
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);
     const bt = this.systems.boat;
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
@@ -414,8 +427,8 @@ export class Game {
         this.liftShot.pos.set(L.pos.x + Math.cos(a) * R, L.pos.y + 2.2 + L.dir * 1.4, L.pos.z + Math.sin(a) * R);
         this.liftShot.look.set(L.pos.x, L.pos.y + 1.3, L.pos.z);
         this.liftShot.fov = port ? 78 : 60;
-        this.cam.shot = this.liftShot; this.liftCam = true;
-      } else if (this.liftCam) { this.liftCam = false; this.cam.shot = null; this.cam.snapBehind(this.player.yaw + 1.0); }
+        this.director.show('lift', this.liftShot, { rank: 'lift' }); this.liftCam = true;
+      } else if (this.liftCam) { this.liftCam = false; this.director.hide('lift'); this.cam.snapBehind(this.player.yaw + 1.0); }
     }
     for (const f of this.onFrame) f(raw, alpha);
     this.vfx.update(raw);

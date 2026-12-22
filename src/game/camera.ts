@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { RayHit, World } from '../sim/api';
 import type { SolidQuery } from '../world/world';
+import type { Director } from './shots/director';
 import { FirstPerson } from './cameraFp';
 import { setScreenDoor } from '../render/screenDoor';
 import { LensCount, lensIn } from './lens';
@@ -60,7 +61,7 @@ const BOOM = { ahead: [0.12, 0.25, 0.4, 0.55], inn: 11, out: 4 } as const;
 /** a boom under this share of its length (the hero's back fills the frame) turns the view as a near wall does */
 const CRUSHED = { idle: 0.45, steer: 0.2 } as const;
 /** the lens's own clearance (m): a little over the near plane's ball (lens.ts LENS_NEAR), which stays out of every solid */
-const LENS_R = 0.34;
+export const LENS_R = 0.34;
 /** the hero's chest over the feet (m): the middle of the body's capsule, so always clear of solids, and where every sweep starts */
 const CHEST = 1.2;
 /** a mode's boom (gliding, a zip) eases in on a critically damped spring of this rate (1/s): about 0.5 s */
@@ -148,6 +149,9 @@ export interface CamTarget {
   free?: boolean;
 }
 
+type ToolShot = { pos: THREE.Vector3; look: THREE.Vector3; fov: number };
+const TOOL = { rank: 'debug', hold: true } as const;
+
 export class CameraRig {
   yaw = 2.4;
   pitch = -0.2;
@@ -180,9 +184,14 @@ export class CameraRig {
   private curDist = 5;
   private t = 0;
   private pivot = new THREE.Vector3(); private first = true;
-  /** scripted shot: when set, blends in over `blend` seconds */
-  shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; focus?: THREE.Vector3 } | null = null;
-  private shotK = 0;
+  /** the scripted lens, when there is one: shots/director.ts owns it, and only it */
+  director: Director | null = null;
+  private get scripted(): boolean { return !!this.director?.owner; }
+  /** For tools (tools/look, tools/media, the console): a lens of their own, over everything; null lets go. The game calls the director. */
+  get shot(): ToolShot | null { return this.toolShot; }
+  set shot(s: ToolShot | null) { this.toolShot = s; if (s) this.director?.show('tool', s, TOOL); else this.director?.hide('tool'); }
+  private toolShot: ToolShot | null = null;
+  set shotK(k: number) { if (this.director) { if (k >= 1 && this.toolShot) this.director.cutTo('tool'); else if (k <= 0 && !this.toolShot) this.director.cutTo(null); } }
   private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private tpP = new THREE.Vector3();
   readonly forward = new THREE.Vector3();
   /** world-space point the first-person crosshair looks from */
@@ -345,7 +354,7 @@ export class CameraRig {
 
     // a near wall filling the frame: swing away toward the open side, and rise if that is not enough;
     // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
-    if (this.clearView && f < 0.5 && !this.shot && !this.keepUnder && !this.keepAbove) {
+    if (this.clearView && f < 0.5 && !this.scripted && !this.keepUnder && !this.keepAbove) {
       const fightBoom0 = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
       this.steerClear(dt, lookIdle, air, tg, { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect });
     }
@@ -372,7 +381,7 @@ export class CameraRig {
     const want = boom0 * this.zoom * this.boomK * fightBoom * (1 + Math.max(0, -this.pitch) * 0.25) * (1 + 0.25 * beat) * (1 - this.pushAmt * push);
     this.dir.copy(this.forward).multiplyScalar(-1);
     this.updateBoom(dt, want, shoulder, tg);
-    this.tooClose = f < 0.5 && !this.shot && this.curDist < (this.tooClose ? 1.05 : 0.85);
+    this.tooClose = f < 0.5 && !this.scripted && this.curDist < (this.tooClose ? 1.05 : 0.85);
     this.dist = this.curDist;
     this.tpP.copy(this.root).addScaledVector(this.dir, this.curDist);
 
@@ -438,8 +447,8 @@ export class CameraRig {
       this.eyes.aimLook(this.lookDir, cam.position, this, f);
     }
     // the screen-door cut keys on the hero's chest (none in first person); in a talk shot, on the speaker's
-    const fc = this.shot?.focus;
-    if (fc && this.shotK > 0.2) setScreenDoor(fc.x, fc.y, fc.z, 1);
+    const dir = this.director, fc = dir?.focus;
+    if (fc && dir!.k > 0.2) setScreenDoor(fc.x, fc.y, fc.z, 1);
     else setScreenDoor(tg.pos.x, tg.pos.y + 1.2 + tg.lift, tg.pos.z, 1 - f);
     this.tmp.copy(cam.position).add(this.lookDir);
     cam.up.set(0, 1, 0);
@@ -449,14 +458,20 @@ export class CameraRig {
     this.fovKick = damp(this.fovKick, 0, 7, dt);
 
     // scripted shot
-    this.shotK = Math.max(0, Math.min(1, this.shotK + (this.shot ? dt / 0.8 : -dt / 0.6)));
-    if (this.shot && this.shotK > 0) {
-      const k = smooth(this.shotK);
-      cam.position.lerp(this.shot.pos, k);
+    if (dir?.pose && dir.k > 0) {
+      // blended in from play and back out, but never through a wall: then it cuts
+      let k = smooth(dir.k);
+      if (k < 1 && !dir.open(cam.position, dir.pose.pos)) k = dir.owner ? 1 : 0;
+      cam.position.lerp(dir.pose.pos, k);
       const q0 = cam.quaternion.clone();
-      cam.lookAt(this.shot.look);
-      cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), k);
-      fov += (this.shot.fov - fov) * k;
+      this.tmp.copy(dir.pose.look);
+      cam.quaternion.copy(q0);
+      if (k > 0) {
+        const at = cam.position.clone();
+        cam.position.copy(dir.pose.pos); cam.lookAt(this.tmp); cam.position.copy(at);
+        cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), k);
+      }
+      fov += (dir.pose.fov - fov) * k;
     }
 
     // trauma shake
@@ -468,10 +483,10 @@ export class CameraRig {
       cam.rotateX(Math.sin(t * 1.9 + 2) * 0.02 * s);
       this.trauma = Math.max(0, this.trauma - dt * 1.9);
       // a shake never knocks the lens into the wall beside it
-      if (f < 0.5 && !this.shot && lensIn(this.world as never, cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(this.tpP);
+      if (f < 0.5 && !this.scripted && lensIn(this.world as never, cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(this.tpP);
     }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    { const c = cam.position; this.solid.step(dt, lensIn(this.world as never, c.x, c.y, c.z), c.x, c.y, c.z, this.shot ? 'shot' : null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
+    { const c = cam.position; this.solid.step(dt, lensIn(this.world as never, c.x, c.y, c.z), c.x, c.y, c.z, dir?.owner ?? null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
   }
 
   /** where the boom starts this frame: the pivot, moved out to the shoulder as far as there is room */

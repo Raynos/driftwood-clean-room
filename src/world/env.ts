@@ -22,10 +22,13 @@ export class Env {
   storm: Storm = { active: false, x: 0, z: 0, r: 90, intensity: 0 };
   /** scale applied to the clock (cutscenes can freeze it) */
   rate = 1;
+  /** a scene has the lens (game/shots): the day and the tide wait; the swell runs on */
+  held = false;
 
   step(dt: number): void {
     const d = dt * this.rate;
     this.time += d;
+    if (this.held) return;
     this.dayPhase = (this.dayPhase + d / DAY_LENGTH) % 1;
     // a rung tide bell hurries the ebb: the sea drains in a quarter of a minute, then keeps its own time
     if (this.rush && !(this.tidePhase >= 0.26 && this.tidePhase < 0.44)) this.rush = false;

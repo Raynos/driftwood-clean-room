@@ -215,7 +215,6 @@ export class SetpieceFx {
   private t = 0;
   private shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 78 };
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camInit = false;
-  private finaleT = -1;
   private v = new THREE.Vector3();
 
   constructor(private g: Game) {
@@ -307,7 +306,7 @@ export class SetpieceFx {
       if (e === 'fling') { g.cam.shake(0.5); g.gfx.post.fx.flash = 0.55; }
     });
     S.onFloodSweep.push((e) => { if (e === 'start') { g.cam.shake(0.8); g.bus.emit('sfx', { name: 'tide_rush' }); this.cards.push(['', 'The sea is back!', 'Hold on.']); } });
-    g.bus.on('boss:start', (e) => { if (e.defId === 'oldHunger') { this.finaleT = 0; this.cards.push(['Old Hunger, the Tide-Eater', 'The Sea Opens', 'Cut the arms that hold the water back.']); } });
+    g.bus.on('boss:start', (e) => { if (e.defId === 'oldHunger') this.cards.push(['Old Hunger, the Tide-Eater', 'The Sea Opens', 'Cut the arms that hold the water back.']); });
     g.bus.on('boss:phase', (e) => {
       if (e.defId !== 'oldHunger') return;
       g.cam.shake(0.9); g.gfx.post.fx.flash = 0.6;
@@ -422,27 +421,14 @@ export class SetpieceFx {
       this.v.set(boat.pos.x + tx * 5 - nx * (1.4 + k * 2.6), boat.pos.y + (port ? 1.2 : 0.2) - k * 2.2, boat.pos.z + tz * 5 - nz * (1.4 + k * 2.6));
       this.camLook.lerp(this.v, Math.min(1, dt * 10));
       this.shot.pos.copy(this.camPos); this.shot.look.copy(this.camLook); this.shot.fov = (port ? 84 : 66) + sat(M.speed / 28) * 8;
-      g.cam.shot = this.shot;
+      g.director.show('maelstrom', this.shot, { rank: 'ride' });
       if (M.phase === 'spiral') {
         g.cam.shake(dt * 0.5);
         for (let i = 0; i < 3; i++) if (Math.random() < dt * 60) vfx.p(PT.drop, boat.pos.x + nx * (1 + Math.random() * 2) + tx * (Math.random() - 0.5) * 8, boat.pos.y + Math.random() * 3, boat.pos.z + nz * (1 + Math.random() * 2) + tz * (Math.random() - 0.5) * 8, -tx * 12 - nx * 5, 3 + Math.random() * 4, -tz * 12 - nz * 5, 0.6, 0xffffff, 0.11, 0.02, 10, 0.2, false);
       }
-    } else if (this.cine && !this.finaleHold) { g.cam.shot = null; if (this.wasRiding) g.cam.snapBehind(g.player.yaw + Math.PI * 0.42); } // along the quay: the Sandpiper lies right behind the landing
+    } else if (this.wasRiding) { this.camInit = false; g.director.hide('maelstrom'); g.cam.snapBehind(g.player.yaw + Math.PI * 0.42); } // along the quay: the Sandpiper lies right behind the landing
     this.wasRiding = riding;
-    // ---- the finale's opening beat: look up at what is coming through the wall
-    this.finaleHold = false;
-    if (this.finaleT >= 0) {
-      this.finaleT += dt;
-      if (this.finaleT < 3.4 && g.world.sea.throneMode !== 'none') {
-        const p = g.player.pos, port = innerHeight > innerWidth;
-        this.shot.pos.set(p.x * 0.6 + 4, p.y + 2.2, p.z * 0.6 + 26);
-        this.shot.look.set(0, -212 + 14 + this.finaleT * 5, -50);
-        this.shot.fov = port ? 86 : 62;
-        g.cam.shot = this.shot; this.finaleHold = true;
-        g.cam.shake(dt * 0.9);
-      } else { this.finaleT = -1; g.cam.shot = null; }
-    }
-    this.cine = riding || this.finaleHold;
+    this.cine = riding;
 
     // ---- the Marigold flood: white water through her ribs
     const F = S.flood;
@@ -454,5 +440,4 @@ export class SetpieceFx {
       }
     }
   }
-  private finaleHold = false;
 }

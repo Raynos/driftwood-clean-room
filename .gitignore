@@ -3,5 +3,6 @@ dist
 .DS_Store
 *.log
 shots/
+!src/game/shots/
 __pycache__/
 tmp/

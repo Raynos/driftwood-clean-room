@@ -46,7 +46,7 @@ export function attachStory(g: Game, hud: Hud, note: () => string | null): Story
   };
 
   g.onFrame.push((dt) => {
-    const view = g.quests.dialog, held = g.paused || hud.menuOpen || hud.cine || g.systems.dead;
+    const view = g.quests.dialog, held = g.paused || hud.menuOpen || hud.cine || g.director.holds || g.systems.dead;
     speaker.dialog(view ? view.voice ?? '' : note());
     speaker.step(dt, held);
     sub.show(held || view ? null : speaker.now);

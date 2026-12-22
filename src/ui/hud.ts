@@ -321,7 +321,7 @@ export class Hud {
     });
     // lane F2's moments: a perfect dodge says so over the hero; a boss's entrance gets its name card
     bus.on('player:perfect', () => { const p = g.player.pos; this.num(p.x, p.y + 2.4, p.z, 'Perfect!', 'perfect', 1.1, 1.15); });
-    bus.on('boss:intro', (b) => this.bossCard(b.name, b.title, b.secs));
+    bus.on('boss:intro', (b) => { if (!g.director.holds) this.bossCard(b.name, b.title, b.secs); }); // (a first meeting has its name in the scene)
     bus.on('player:damaged', (e) => { if (e.dir) { const q = g.player.pos; this.hurtAt.set(q.x - e.dir.x * 3, q.y + 1, q.z - e.dir.z * 3); this.hurtT = 1; } });
     bus.on('player:damaged', (e) => {
       // the blow that fells the hero is named on the death screen
@@ -473,7 +473,7 @@ export class Hud {
     if (v !== this.dlgView) {
       this.dlgView = v;
       if (!v) {
-        this.dlg?.remove(); this.dlg = null; g.cam.shot = null; g.heroHidden = false;
+        this.dlg?.remove(); this.dlg = null; g.director.hide('talk'); g.heroHidden = false;
         return;
       }
       if (!this.dlg) {
@@ -495,9 +495,10 @@ export class Hud {
       // frame the speaker
       if (npc) {
         // a lens that sees the speaker: round a tent or stall in the way (camera.ts speakerShot)
-        g.cam.shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
+        const shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
         // on a wide screen the panel (and an offer's card) fills the lower half: aim lower so the face sits a fifth down, clear of it
-        if (innerHeight <= innerWidth) g.cam.shot.look.y = headroomLook(g.cam.shot.pos, g.cam.shot.look, npc.pos.y + Math.min(HEAD_TOP, g.actors.headOf(npc.id) ?? HEAD_TOP), g.cam.shot.fov);
+        if (innerHeight <= innerWidth) shot.look.y = headroomLook(shot.pos, shot.look, npc.pos.y + Math.min(HEAD_TOP, g.actors.headOf(npc.id) ?? HEAD_TOP), shot.fov);
+        g.director.show('talk', shot, { rank: 'talk', hold: true, focus: shot.focus });
         g.heroHidden = true;
       }
     }
@@ -651,7 +652,7 @@ export class Hud {
     root.classList.toggle('sail', pl.mode === 'sail' || pl.mode === 'ride');
     root.classList.toggle('talk', talking);
     root.classList.toggle('menu', this.menuOpen);
-    const cine = this.cine || g.setpieceFx.cine;
+    const cine = this.cine || g.setpieceFx.cine || g.director.holds;
     root.classList.toggle('cine', cine || sys.dead);
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
     this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead || this.cardT > 0 });

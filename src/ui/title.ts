@@ -29,12 +29,10 @@ export function titleCamera(g: Game, hold = false): () => void {
     if (pos.y < gy + 5) pos.y = gy + 5;
     look.set(p.x - Math.sin(a) * 60, p.y + (port ? 22 : 16), p.z - Math.cos(a) * 60);
     shot.fov = port ? 72 : 52;
-    g.cam.shot = shot;
+    g.director.show('title', shot, { rank: 'front', hold: true, in: 0 });
   };
   g.onFrame.push(tick);
-  tick(0);
-  // on its pose at once, not blended in from the chase camera
-  (g.cam as unknown as { shotK: number }).shotK = 1;
+  tick(0); // (in: 0, so it is on its pose at once, not blended in from the chase camera)
   return () => { live = false; const i = g.onFrame.indexOf(tick); if (i >= 0) g.onFrame.splice(i, 1); };
 }
 

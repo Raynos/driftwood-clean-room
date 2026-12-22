@@ -169,7 +169,7 @@ export class Front {
   private closeTitle(): void {
     this.title?.close(); this.title = null;
     this.stopCam?.(); this.stopCam = null;
-    this.g.cam.shot = null;
+    this.g.director.hide('title');
     this.hud.cine = false;
   }
 

@@ -243,6 +243,13 @@ export class PlayerController implements PlayerApi, SwimHost {
   private dodgeBufT = 0;
   private hurtT = 0;
   private graceT = 0;
+  /**
+   * A scene has the lens (game/shots): the thumbs say nothing and nothing can hurt the hero, but the body still
+   * stands, falls and floats. (Not `scripted`: foes take a scripted hero for gone, and a boss stops mid-roar.)
+   */
+  held = false;
+  /** nothing can hurt the hero for this long (s) */
+  grace(secs: number): void { this.graceT = Math.max(this.graceT, secs); }
   private landT = 1;
   private stepDist = 0;
   /* (swim) */ lng = { t: 0, dx: 0, dz: 0, dy: 0, speed: 0 };
@@ -271,7 +278,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   get alive(): boolean { return this._alive; }
   get submerged(): boolean { return this._submerged; }
   get invulnerable(): boolean {
-    return !this._alive || this.scripted || this.graceT > 0 || (this.dodgeT >= 0 && this.dodgeT < K.dodgeIframes);
+    return !this._alive || this.scripted || this.held || this.graceT > 0 || (this.dodgeT >= 0 && this.dodgeT < K.dodgeIframes);
   }
   get dodging(): boolean { return this.dodgeT >= 0; }
   get rooted(): boolean { return this.rootT > 0; }
@@ -494,6 +501,7 @@ export class PlayerController implements PlayerApi, SwimHost {
 
   // ---- stepping ------------------------------------------------------------------------
   step(dt: number, intent: PlayerIntent): void {
+    if (this.held) intent = { ...intent, moveX: 0, moveZ: 0, sprint: false, jumpPressed: false, jumpHeld: false, dodgePressed: false, vertical: 0 };
     dt = Math.min(Math.max(dt, 0), 0.1);
     if (dt <= 0) return;
     const n = Math.max(1, Math.ceil(dt / (1 / 60) - 1e-4));

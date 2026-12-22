@@ -35,7 +35,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
       const y = -204 + e * 250, r = 26 + e * 60;
       pos.set(Math.sin(a) * r, y, Math.cos(a) * r);
       look.set(0, y + 6 + e * 26, 0);
-      g.cam.shot = shot;
+      g.director.show('ending', shot, { rank: 'front', hold: true });
       const li = Math.min(LINES.length - 1, Math.floor((t - 1.5) / 4.2));
       if (t > 1.5 && li !== shown && t < D - 1) { shown = li; lines.innerHTML = ''; h('ln', LINES[li], lines); }
       if (t > D && !fin.classList.contains('on')) { lines.innerHTML = ''; fin.classList.add('on'); }
@@ -48,7 +48,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
       sure = true; over.classList.add('sure'); over.textContent = 'This erases your save. Tap again to start over';
     });
     onTap(fin.querySelector('.play') as HTMLElement, () => {
-      live = false; g.cam.shot = null; hud.cine = false; g.musicOverride = null;
+      live = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 700);
       const sp = g.quests.respawnPoint(); g.player.respawn(sp.x, sp.y, sp.z, sp.yaw);
       g.systems.save();
