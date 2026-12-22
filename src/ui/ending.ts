@@ -24,7 +24,7 @@ export function attachEnding(g: Game, hud: Hud, inPlay: () => boolean, startOver
     live = true;
     hud.cine = true;
     g.musicOverride = 'victory';
-    const el = h('h ending', '<div class="veil"></div><div class="fin"><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The Tide Crown is whole. Level 20 echoes of every boss now walk the zone, and the isles are yours.</div><div class="play">Keep exploring</div><div class="over">Start a new game</div></div>', g.ui);
+    const el = h('h ending', '<div class="veil"></div><div class="fin"><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The sea holds by itself, and the isles are yours. Out there, the echoes of old enemies are waiting for a rematch.</div><div class="play">Keep exploring</div><div class="over">Start a new game</div></div>', g.ui);
     el.dataset.ui = '';
     const veil = el.querySelector('.veil') as HTMLElement, fin = el.querySelector('.fin') as HTMLElement;
     const pos = new THREE.Vector3(), look = new THREE.Vector3(), shot = { pos, look, fov: 60 };
