@@ -290,9 +290,10 @@ export class Panels {
     const btn = (parent: HTMLElement, label: string, fn: () => void, alt = false) => { const b = h('sbtn' + (alt ? ' alt' : ''), label, parent); onTap(b, () => { fn(); this.render(); }); };
     const sellRow = (a: HTMLElement) => {
       const sp = P.sellPrice(id);
-      if (sp > 0 && !P.charms.includes(id) && P.count(id) > 0) {
+      const spare = P.spare(id);
+      if (sp > 0 && !P.charms.includes(id) && spare > 0) {
         btn(a, `Sell +${sp}`, () => { P.sell(id, 1); }, true);
-        if (P.count(id) > 1) btn(a, `Sell all +${sp * P.count(id)}`, () => { P.sell(id, P.count(id)); }, true);
+        if (spare > 1) btn(a, `Sell ${spare < P.count(id) ? spare : 'all'} +${sp * spare}`, () => { P.sell(id, spare); }, true);
       }
     };
     if (!slot || worn || !(def.kind === 'weapon' || def.kind === 'charm')) {
@@ -463,14 +464,15 @@ export class Panels {
       return;
     }
     const sc = h('scroll', '', body); sc.dataset.scroll = '';
-    const inv = P.inventory().filter((it) => P.sellPrice(it.id) > 0 && it.id !== P.charms[0] && it.id !== P.charms[1]);
+    const inv = P.inventory().filter((it) => P.sellPrice(it.id) > 0 && P.spare(it.id) > 0 && it.id !== P.charms[0] && it.id !== P.charms[1]);
     if (!inv.length) h('muted', 'Nothing in your bag that a trader wants.', sc);
     for (const e of inv) {
       const it = itemById(e.id)!;
       const r = h('row', `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)} ×${e.count}</b><span>${esc(it.desc)}</span></div><div class="rr"></div>`, sc);
       const rr = r.querySelector('.rr') as HTMLElement;
       const b = h('sbtn alt', `+${P.sellPrice(e.id)}`, rr); onTap(b, () => { if (P.sell(e.id, 1)) this.render(); });
-      if (e.count > 1) { const every = h('sbtn alt', 'All', rr); onTap(every, () => { if (P.sell(e.id, e.count)) this.render(); }); }
+      const spare = P.spare(e.id);
+      if (spare > 1) { const every = h('sbtn alt', spare < e.count ? String(spare) : 'All', rr); onTap(every, () => { if (P.sell(e.id, spare)) this.render(); }); }
     }
   }
 

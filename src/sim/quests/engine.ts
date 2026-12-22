@@ -154,6 +154,7 @@ export class QuestSystem implements QuestApi {
       questOn: (id) => this.isActive(id),
       at: (id) => this.iaMap.get(id)?.view.pos ?? null,
     });
+    ctx.progress.holdFor?.((id) => this.owed(id));
     const bus = ctx.bus;
     bus.on('enemy:death', (e) => this.onKill(e.defId, e.pos, e.rare, e.id));
     bus.on('place:enter', (e) => this.onPlace(e.id));
@@ -240,16 +241,34 @@ export class QuestSystem implements QuestApi {
 
   private need(o: ObjDef): number { return o.need ?? 1; }
   private have(o: ObjDef, st: QState, i: number): number {
-    if (o.kind === 'collect') return Math.min(this.need(o), this.ctx.progress.count(o.item));
+    if (o.kind === 'collect') return o.or && this.flagSet.has(o.or) ? this.need(o) : Math.min(this.need(o), this.ctx.progress.count(o.item));
     if (o.kind === 'flag') return this.flagSet.has(o.flag) ? 1 : 0;
     // a one-of-a-kind foe beaten before the quest was offered still counts (no asking for a second kill)
     if (o.kind === 'kill' && o.past && o.enemies.some((id) => this.kills.has(id))) return this.need(o);
-    if (o.kind === 'use' && o.past) return Math.min(this.need(o), o.ids.filter((id) => this.iaMap.get(id)?.view.used).length);
+    if (o.kind === 'use' && !o.night) {
+      // a chest opened or a forge fed ahead of its step cannot be done again: it counts whenever it was done, or the story would stop there
+      const gone = o.ids.filter((id) => { const r = this.iaMap.get(id); return !!r && r.view.used && (o.past || r.oneShot); }).length;
+      return Math.min(this.need(o), Math.max(gone, st.c[i] ?? 0));
+    }
     return Math.min(this.need(o), st.c[i] ?? 0);
   }
   private stepDone(def: QuestDef, st: QState): boolean {
     const step = def.steps[st.step];
     return !!step && step.objectives.every((o, i) => this.have(o, st, i) >= this.need(o));
+  }
+
+  /** how many of a thing the quests in hand still ask for: the shops will not take those */
+  private owed(id: ItemId): number {
+    let n = 0;
+    for (const def of this.defMap.values()) {
+      const st = this.st.get(def.id);
+      if (!st || st.s === 'done') continue;
+      let need = 0;
+      for (const g of def.take ?? []) if (g.item === id) need = Math.max(need, g.count ?? 1);
+      if (st.s === 'active') for (const o of def.steps[st.step].objectives) if (o.kind === 'collect' && o.item === id) need = Math.max(need, this.need(o));
+      n += need;
+    }
+    return n;
   }
 
   private inPlace(pos: { x: number; y: number; z: number }, id: PlaceId): boolean {

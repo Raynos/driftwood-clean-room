@@ -75,9 +75,9 @@ export interface KillObj extends ObjBase {
   /** where the mark stands when it is not the foe's own place (an echo haunts elsewhere); a kill counts anywhere */
   haunt?: PlaceId;
 }
-export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /** interactables the marker can point at */ hint?: readonly string[] }
+export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /** interactables the marker can point at */ hint?: readonly string[]; /** this flag says the thing was found and spent already */ or?: string }
 export interface TalkObj extends ObjBase { kind: 'talk'; npc: string; lines: Pages }
-/** past: one used before the quest was offered still counts (a view already taken in cannot be taken in again) */
+/** past: one used before the quest was offered still counts (a view already taken in cannot be taken in again). A thing that can be used only once counts without it. */
 export interface UseObj extends ObjBase { kind: 'use'; ids: readonly string[]; night?: boolean; past?: boolean }
 export interface ReachObj extends ObjBase { kind: 'reach'; place?: PlaceId; point?: { at: At; r: number }; /** where the marker goes, when not to the middle of it */ mark?: MarkerRef }
 export interface TriggerObj extends ObjBase {

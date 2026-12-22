@@ -234,6 +234,10 @@ export interface ProgressApi {
   buy(shopId: string, index: number): boolean;
   sellPrice(id: ItemId): number;
   sell(id: ItemId, count?: number): boolean;
+  /** how many the shops may take: what the quests in hand still ask for is kept back */
+  spare?(id: ItemId): number;
+  /** the quests say how many of a thing they still need */
+  holdFor?(owed: (id: ItemId) => number): void;
   // persistence
   serialize(): unknown;
   deserialize(data: unknown): void;

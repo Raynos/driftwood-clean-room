@@ -44,6 +44,8 @@ export interface ProgressExtras {
   effectText(id: ItemId): string;
   /** what a gift of `id` pays instead, when the hero has it already (0: it is simply given) */
   giftPay(id: ItemId): number;
+  /** how many the shops may take: what the quests in hand still ask for is kept back */
+  spare(id: ItemId): number;
   /** true if this boss/elite already gave its first-kill drop */
   firstKilled(defId: string): boolean;
   /** XP a kill of this level/kind is worth to the player right now */
@@ -450,6 +452,10 @@ class ProgressImpl implements Progress {
     return (k === 'charm' || k === 'boat') && this.has(id) ? giftDollars(id) : 0;
   }
 
+  private owed: (id: ItemId) => number = () => 0;
+  holdFor(owed: (id: ItemId) => number): void { this.owed = owed; }
+  spare(id: ItemId): number { return Math.max(0, this.count(id) - this.owed(id)); }
+
   sellPrice(id: ItemId): number {
     const k = kindOf(id);
     if (k === 'material') return MATERIAL_PRICE[id] ?? 1;
@@ -461,7 +467,7 @@ class ProgressImpl implements Progress {
   sell(id: ItemId, count = 1): boolean {
     const price = this.sellPrice(id);
     count = Math.floor(count);
-    if (price <= 0 || !(count > 0) || !this.take(id, count)) return false;
+    if (price <= 0 || count > this.spare(id) || !(count > 0) || !this.take(id, count)) return false;
     this.addDollars(price * count);
     this.emit('sfx', { name: 'coin' });
     return true;

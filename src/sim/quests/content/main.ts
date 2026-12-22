@@ -89,7 +89,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         text: 'Walk into the Marigold while the sea is out',
         objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Walk into the wreck', at: { ia: 'chest_marigold' }, alt: { near: onIsle('wreck', { x: -172, z: 52, r: 11, maxY: 2 }) } }],
       },
-      { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Beat Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
+      { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Beat Bosun Rustjaw', past: true }], marker: { ia: 'chest_marigold' } },
       { text: "Look for Marin in her cabin", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Open Marin's sea chest" }] },
       {
         text: 'The sea is coming back. Get out!',
