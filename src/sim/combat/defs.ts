@@ -211,7 +211,7 @@ const list: EnemyDef[] = [
   ]),
   // the short one: a minute or so on the mountain's top. His ram is the fight: step out of its line and he runs into the
   // caldera's wall and hangs there, dazed and soft (wallStun)
-  D('emberTyrant', { hpMul: 0.7, dmgMul: 1.15, walk: 1.6, run: 3.8, turn: 2.6, style: 'boss', poise: Infinity, aggro: 11, leash: 16 }, [
+  D('emberTyrant', { hpMul: 0.7, dmgMul: 1.05, walk: 1.6, run: 3.8, turn: 2.6, style: 'boss', poise: Infinity, aggro: 11, leash: 16 }, [
     A('claw', 'heavy', 0.85, 0.25, 0.9, 3.8, cone(4.4, 1.7), 'fire', 'strike', 1.3, 2.4, { knock: 6, follow: true, track: 2 }),
     A('volley', 'ranged', 1.0, 0.2, 0.8, 18, circle(2.0), 'fire', 'proj', 1.0, 5, { minRange: 4, atTarget: true, count: 3, spread: 4, proj: MAGMA }),
     A('ram', 'charge', 1.1, 1.3, 1.1, 20, line(22, 3.8), 'blunt', 'dash', 1.4, 7, { minRange: 3, speed: 15, knock: 9, follow: true, track: 1.6, wallStun: 2.4, embers: 0.22 }),
