@@ -477,6 +477,7 @@ export function corners(g: G): Site {
       for (const [ax, az] of [[-Math.sign(dx), 0], [0, -Math.sign(dz)]]) s.b.tube([V(x + dx + ax * 0.4, y + 10.6, z + dz + az * 0.4), V(x + dx + ax * 0.85, y + 12.2, z + dz + az * 0.85), V(x + dx + ax * 2.1, y + 13.3, z + dz + az * 2.1)], 0.22, 0.2, 5, WOOD.dark, { jitter: 0.07 });
     }
     s.box(6.4, 0.7, 6.4, STONE.a, T(x, y + 13.8, z), 0.06); s.roofCone(4.9, 4.4, T(x, y + 14.1, z, 0, Math.PI / 4, 0), 0x4a7ad8, 4);
+    s.solidSlab([[-3.4, 14.1, 3.4], [3.4, 14.1, 3.4], [-0.3, 18.2, 0.3], [0.3, 18.2, 0.3], [-0.3, 18.2, -0.3], [0.3, 18.2, -0.3], [-3.4, 14.1, -3.4], [3.4, 14.1, -3.4]].map(([a, b, c]) => [x + a, y + b, z + c] as const)); // (its roof turns you off: nobody stands inside the slates)
     s.b.cyl(1.0, 0.6, 0.6, 7, 0x3a3a48, T(x, y + 18.4, z)).octa(0.8, glowc(0xffc23a, 1.6), T(x, y + 19.6, z, 0, 0, 0, 1, 1.4, 1));
     s.light(x, y + 19.5, z, 0xffc23a, 28, true);
     s.b.cyl(3.6, 4.0, 0.5, 8, STONE.a, T(x, y - 0.3, z), { jitter: 0.07 });

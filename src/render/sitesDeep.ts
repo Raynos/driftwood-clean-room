@@ -217,7 +217,10 @@ export function throne(g: G): Site {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.283, x = Math.sin(a) * 37, z = Math.cos(a) * 37, gy = g(x, z), broken = i % 3 === 1, hh = broken ? 7 + (i % 2) * 3 : 17;
     // (the kit pillar's niche, on its -z side, frames the glowing slit that faces the seat)
-    K(broken ? (hh > 8 ? 'throne-column-broken-b' : 'throne-column-broken-a') : 'throne-column', T(x, gy - 0.3, z, 0, a, 0), () => s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken));
+    K(broken ? (hh > 8 ? 'throne-column-broken-b' : 'throne-column-broken-a') : 'throne-column', T(x, gy - 0.3, z, 0, a, 0), () => {
+      s.column(hh, 1.5, T(x, gy - 0.3, z, 0, -a, 0), LOOK_NEW ? 0xc4c6e2 : 0x6c6cb0, broken);
+      if (broken) s.solidCyl(1.5, 2.5, T(x, gy - 0.3, z, 0, a, 0).multiply(hh > 8 ? T(3.4, 0, 2.5) : T(-2.6, 0, 3.3)), 8); // (the drum that came down lies beside it)
+    });
     s.b.box(0.5, 2.6, 0.14, glowc(0x7ffff0, 1.1), T(x - Math.sin(a) * 1.5, gy + 3.4, z - Math.cos(a) * 1.5, 0, a, 0));
     if (!broken) { s.b.octa(LOOK_NEW ? 0.62 : 0.9, glowc(LOOK_NEW ? 0x3fc4d4 : 0x7ffff0, LOOK_NEW ? 0.55 : 1.2), T(x, gy + hh + 1.6, z, 0, a, 0, 1, 1.5, 1)); s.light(x, gy + hh + 1.6, z, 0x7ffff0, LOOK_NEW ? 11 : 16, false); }
   }
@@ -237,6 +240,12 @@ export function throne(g: G): Site {
  * paving stands 0.38 m over the land and the wall's face 2 m in front of the land's own slope, so each stretch
  * lays the floor and the face it draws.
  */
+/** the body of a loose block of the rock library, as it is drawn: a boulder's box, a slab's lean */
+function solidRock(s: Site, name: string, m: THREE.Matrix4): void {
+  if (name === 'slab-a') s.solidSlab(([[0, -0.1], [-2.1, 1.1], [-1.4, 1.75], [2, 0.1]] as const).flatMap(([x, y]) => [1.1, -1.1].map((z) => { const p = V(x, y, z).applyMatrix4(m); return [p.x, p.y, p.z] as const; })));
+  else if (name === 'boulder-a') s.solid(2.3, 1.5, 1.7, m.clone().multiply(T(-0.1, 0.7, -0.12)));
+  else s.solid(1.4, 1.1, 1.2, m.clone().multiply(T(-0.05, 0.55, 0)));
+}
 function throneTiers(s: Site, g: G, y0: number): Set<number> {
   const laid = new Set<number>();
   if (!hasKit('throne-tier-1a')) return laid;
@@ -253,11 +262,13 @@ function throneTiers(s: Site, g: G, y0: number): Set<number> {
       for (let j = -3; j <= 3 && ok; j++) ok = plain(a + (j / 3) * half * 1.12);
       if (!ok) {
         // a stretch where the land has slumped out of true but the step is still there: the wall lies fallen, as
-        // boulders and a slab on the slope (small, and no collider: the slope is walked like the scatter's rocks)
+        // boulders and a slab on the slope, each as solid as it is drawn (there is always room to go round)
         const mid = (r: number) => g(Math.sin(a) * r, Math.cos(a) * r);
         if (Math.abs(mid(rk - 3) - lo) < 1.2 && Math.abs(mid(rk + 3.4) - hi) < 1.2) for (let j = 0; j < 1 + ((i + k) & 1); j++) {
           const h = Math.sin(i * 12.9898 + k * 78.233 + j * 37.719) * 43758.5453, u = h - Math.floor(h), aa = a + (j - 0.5) * half * 1.1 + (u - 0.5) * 0.05, r = rk - 1.6 + u * 2.2, x = Math.sin(aa) * r, z = Math.cos(aa) * r;
-          s.piece(['boulder-c', 'slab-a', 'boulder-a', 'boulder-c'][(i + j * 3 + k) % 4], T(x, g(x, z) - 0.3, z, 0, aa + u * 5, 0, 0.9 + u * 0.6), () => {}, [0x6c6cb4, 0x7a74bc, 0x5e5c9c][(i + j) % 3], true);
+          const what = ['boulder-c', 'slab-a', 'boulder-a', 'boulder-c'][(i + j * 3 + k) % 4], M = T(x, g(x, z) - 0.3, z, 0, aa + u * 5, 0, 0.9 + u * 0.6);
+          solidRock(s, what, M);
+          s.piece(what, M, () => {}, [0x6c6cb4, 0x7a74bc, 0x5e5c9c][(i + j) % 3], true);
         }
         continue;
       }
@@ -342,7 +353,7 @@ export function bonefields(g: G): Site {
   if (hasKit('bone-vertebra')) {
     // the spine bone by bone: each vertebra a waisted drum with its blade raked toward the tail, smaller down the tail
     // (past the last rib nothing holds the tail up: it comes down to lie along the ground)
-    for (let t = -24, k = 1.18; t <= 46; t += 2.1 * k) { k = 1.18 - 0.66 * ((t + 24) / 70); const u = Math.max(0, Math.min(1, (t - 19) / 13)), p = at(t, Math.sin(t * 0.12) * 1.5, (7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5) * (1 - u * u * (3 - 2 * u)) + 0.75 * k * u); K('bone-vertebra', T(p.x, p.y, p.z, Math.sin(t * 1.7) * 0.05, yaw + Math.sin(t * 0.9) * 0.06, Math.sin(t * 2.3) * 0.07, k, k, 1.25 * k), () => {}); }
+    for (let t = -24, k = 1.18; t <= 46; t += 2.1 * k) { k = 1.18 - 0.66 * ((t + 24) / 70); const u = Math.max(0, Math.min(1, (t - 19) / 13)), p = at(t, Math.sin(t * 0.12) * 1.5, (7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5) * (1 - u * u * (3 - 2 * u)) + 0.75 * k * u); K('bone-vertebra', T(p.x, p.y, p.z, Math.sin(t * 1.7) * 0.05, yaw + Math.sin(t * 0.9) * 0.06, Math.sin(t * 2.3) * 0.07, k, k, 1.25 * k), () => { if (p.y - 0.9 * k < g(p.x, p.z) + 1.5) s.solid(1.7, 1.7, 1.9, T(p.x, p.y, p.z, 0, yaw, 0, k, k, 1.25 * k)); }); } // (the tail, where it comes down to the height of a head, is climbed over)
   } else {
   s.b.tube(spine, 1.0, 0.35, 6, BONE, { jitter: 0.06 });
   for (let t = -24; t <= 44; t += 3) { const p = at(t, Math.sin(t * 0.12) * 1.5, 7.5 - Math.abs(t - 6) * 0.07 + Math.sin(t * 0.3) * 0.5 + 0.7); s.b.cone(0.4, 1.5 - Math.max(0, t) * 0.02, 4, BONE2, T(p.x, p.y, p.z, 0, 0, 0)); }
@@ -376,7 +387,7 @@ export function bonefields(g: G): Site {
   for (const sx of [1, -1]) s.b.octa(0.45, glowc(0x9fe8ff, 1.2), SM.clone().multiply(hasKit('deep-skull') ? T(sx * 2.85, 4.1, 4.5) : T(sx * 3.5, 4.6, 3.5)));
   const eye = V(0, 4.6, 3.6).applyMatrix4(SM); s.light(eye.x, eye.y, eye.z, 0x9fe8ff, 16, true);
   // scattered vertebrae and lesser bones, with glow-moss lamps between them
-  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) K('bone-long', T(p.x, p.y - 0.08, p.z, 0, i * 1.3, 0.04, 1 + (i % 4) * 0.12), () => s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 })); else K('bone-vertebra', T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1), () => s.b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 })); }
+  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) K('bone-long', T(p.x, p.y - 0.08, p.z, 0, i * 1.3, 0.04, 1 + (i % 4) * 0.12), () => s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 })); else K('bone-vertebra', T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1), () => s.solid(1.7, 1.8, 1.8, T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1)).b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 })); }
   for (let i = 0; i < 7; i++) {
     const p = at(-14 + i * 8.5, (i % 2 ? 1 : -1) * 4.5, 0);
     // under the ribs the Glimmerfolk keep candles: warm flames on bone-pale posts, each with its pool (warm against the sea's cyan)
@@ -568,7 +579,8 @@ export function shellDunes(g: G): Site {
       for (let i = -5; i <= 5; i++) { const a = i * 0.25, L = 9 - Math.abs(i) * 0.45; s.b.box(1.15, L, 0.5 + (i & 1) * 0.25, i & 1 ? 0xfff0d8 : 0xf0b890, M.clone().multiply(T(Math.sin(a) * L * 0.5, Math.cos(a) * L * 0.5, 0, 0, 0, -a)), { jitter: 0.05 }); }
       s.b.box(3.2, 1.3, 1.0, 0xe09a78, M.clone().multiply(T(0, 0.3, 0)), { jitter: 0.05 });
     }, undefined, true);
-    s.solid(9 * k, 7 * k, 1.4, T(x, g(x, z) + 2.6 * k, z, -0.5, yaw, 0));
+    // (as the kit's valves stand: the fan spreads from knee height up)
+    s.solid(14.6, 7.4, 3.2, M.clone().multiply(T(0.6, 5.2, -0.6))).solid(7.4, 2.4, 2.8, M.clone().multiply(T(0.4, 0.7, -0.6)));
   }
   {
     // on the near dune's crest (it stood on the slope under it, where a shell sinks into the bank)
@@ -583,7 +595,7 @@ export function shellDunes(g: G): Site {
     s.solidCyl(2.4, 4.4, T(x, gy - 0.5, z), 8); s.light(x, gy + 3, z, 0xffd88a, 14, true);
   }
   // smaller shells scattered like boulders
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 14 + (i % 6) * 6.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, gy = g(x, z), k = 0.5 + (i % 3) * 0.3; s.piece('shell-fan', T(x, gy - 0.12 * k, z, -0.3 - (i % 3) * 0.14, a * 1.7 + 0.4, ((i % 4) - 1.5) * 0.09, 1.9 + k * 1.5), () => s.b.cone(1.2 * k, 2.8 * k, 7, stripe(0xfff0d8, i % 2 ? 0xf0a878 : 0xc8a0e0, 2.2), T(x, gy + 0.5 * k, z, 1.2 + (i % 3) * 0.2, a, 0.2), { jitter: 0.05 }), [0xffd2a8, 0xe2d0ff, 0xfff0d8, 0xffc09a][i % 4]); }
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 14 + (i % 6) * 6.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, gy = g(x, z), k = 0.5 + (i % 3) * 0.3; s.piece('shell-fan', T(x, gy - 0.12 * k, z, -0.3 - (i % 3) * 0.14, a * 1.7 + 0.4, ((i % 4) - 1.5) * 0.09, 1.9 + k * 1.5), () => s.solid(1.5, 0.85, 0.34, T(x, gy - 0.12 * k, z, -0.3 - (i % 3) * 0.14, a * 1.7 + 0.4, ((i % 4) - 1.5) * 0.09, 1.9 + k * 1.5).multiply(T(0.08, 0.42, -0.08))).b.cone(1.2 * k, 2.8 * k, 7, stripe(0xfff0d8, i % 2 ? 0xf0a878 : 0xc8a0e0, 2.2), T(x, gy + 0.5 * k, z, 1.2 + (i % 3) * 0.2, a, 0.2), { jitter: 0.05 }), [0xffd2a8, 0xe2d0ff, 0xfff0d8, 0xffc09a][i % 4]); }
   // the open clam on the near dune, its pearl lit (kit; without it, two valves and a pearl of plain shapes)
   {
     const x = 6.6, z = 219.5, gy = g(x, z);
@@ -605,6 +617,7 @@ function shard(s: Site, m: THREE.Matrix4, rad: number, h: number, tint: number):
     const t = Math.min(1, Math.max(0, q.y / h)), face = [0.72, 1.12, 0.86, 1.25, 0.98][((Math.floor(((Math.atan2(q.x, q.z) + 6.2832) / 6.2832) * 5) % 5) + 5) % 5];
     return foot.clone().lerp(c, Math.min(1, t * 1.5)).multiplyScalar(face * (0.75 + 0.75 * t));
   };
+  if (rad >= 0.4) s.solidCyl(rad * 0.92, h * 0.8, m, 5); // (a shard as thick as a leg is walked round, not through)
   s.b.cyl(rad * 0.86, rad, h * cut, 5, tone, m).cone(rad * 0.86, h * (1 - cut), 5, tone, m.clone().multiply(T(rad * 0.06, h * cut, 0, 0, 0, -0.1)));
 }
 
@@ -659,7 +672,7 @@ export function hollow(g: G): Site {
     s.b.tube([V(x, gy, z), V(x + ox * 0.55, gy + hh * 0.38, z + oz * 0.55), V(x + ox * 0.45, gy + hh * 0.74, z + oz * 0.45), V(x - ox * 0.35, gy + hh, z - oz * 0.35)], 0.62, 0.05, 7,
       (p) => { const t = Math.min(1, Math.max(0, (p.y - gy) / hh)); return mixc(mixc(0x7a5a72, 0xd9c9b4, Math.min(1, t * 2.2)), 0xf6efdf, Math.max(0, t * 1.6 - 0.6)).multiplyScalar(Math.floor(t * 9) % 2 ? 1 : 0.88); }, { jitter: 0.04 });
     s.b.ico(0.82, 1, 0x5a2f58, T(x, gy + 0.25, z, 0, a, 0, 1.15, 0.6, 1.15), { jitter: 0.08 });
-    s.solidCyl(0.5, 2.5, T(x, g(x, z) - 0.3, z), 5); }
+    s.solidCyl(0.62, 2.6, T(x + ox * 0.35, g(x, z) - 0.3, z + oz * 0.35), 6); }
   return s;
 }
 
