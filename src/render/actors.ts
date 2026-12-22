@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import type { Bus, CombatApi, EnemyState, Interactable, NpcState, ProjectileState, QuestApi, World } from '../sim/api';
+import { kitGeometry } from './kit/pieces';
 import { Builder, T, mixc } from './geo';
 import { makeCreature, type Creature, type CreatureInput } from './models/creatures';
 import { glowc } from './models/flora';
@@ -155,6 +156,12 @@ let flameG: THREE.BufferGeometry | null = null;
 const flameGeo = () => (flameG ??= new Builder(31).octa(0.42, glowc(0xffd88a, 1.6), T(0, 0.75, 0, 0, 0, 0, 1, 1.9, 1)).octa(0.24, glowc(0xffffff, 1.8), T(0, 0.7, 0, 0, 0.8, 0, 1, 1.7, 1)).build());
 const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s); return s.b.build(); };
 
+/** the homes kit's sea chest, or the plain one (a Site lays kit pieces apart from its own drawing: asked for one, siteGeo drew nothing) */
+function seaChest(): THREE.BufferGeometry {
+  const kit = kitGeometry('sea-chest');
+  return kit?.getAttribute('position').count ? kit : siteGeo((s) => s.chest(T(), true))();
+}
+
 /** One of the Deep's three great lanterns, dark: a stepped foot with an inlaid ring, a fluted post in brass bands, a rune on
  *  each face, and a bowl whose six brass leaves stand round where the flame will be. */
 function greatLantern(): THREE.BufferGeometry {
@@ -188,7 +195,7 @@ function ironDoor(): THREE.BufferGeometry {
   return b.build();
 }
 
-function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
+export function interactProp(it: Pick<Interactable, 'id' | 'kind' | 'data'>): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
   const I = T();
   const model = (it.data?.model as string | undefined) ?? '';
   // (it is part of the place itself: only its glint is drawn)
@@ -213,7 +220,7 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
         for (let i = 0; i < 5; i++) b.cyl(0.085, 0.085, 0.03, 7, glowc(0xffd24a, 0.6), T(0.86 + (i % 3) * 0.11, 0.13 + (i % 2) * 0.03, 0.22 + i * 0.07, 0.2 * i, 0, 0.1 * i));
         return b.build();
       }), glint: true, fire: false, bob: false };
-      return { obj: prop('chest', siteGeo((s) => s.piece('sea-chest', I, () => s.chest(I, true)))), glint: true, fire: false, bob: false };
+      return { obj: prop('chest', seaChest), glint: true, fire: false, bob: false };
     case 'cache': return { obj: prop('cache', siteGeo((s) => s.chest(T(0, 0, 0, 0, 0, 0, 0.7), false))), glint: true, fire: false, bob: false };
     case 'bottle': return { obj: prop('bottle', () => new Builder(1).lathe([[0.001, 0], [0.1, 0.01], [0.11, 0.2], [0.04, 0.3], [0.04, 0.38], [0.001, 0.38]], 6, (p) => (p.y > 0.3 ? 0xc9a06a : glowc(0x7fffd8, 0.35)), T(0, 0.12, 0, 1.1, 0, 0.3), { jitter: 0.05 }).box(0.07, 0.12, 0.02, 0xfff4d8, T(0.02, 0.18, 0.06, 1.1, 0, 0.3)).build()), glint: true, fire: false, bob: true };
     case 'shell': return { obj: prop('shell', () => new Builder(2).cone(0.22, 0.42, 7, (p) => mixc(0xffe07a, 0xfff8d8, p.y * 2.4), T(0, 0.14, 0, 1.2, 0.4, 0), { jitter: 0.07 }).ico(0.09, 0, glowc(0xfff0a0, 0.6), T(0.0, 0.1, -0.05)).build()), glint: true, fire: false, bob: true };
