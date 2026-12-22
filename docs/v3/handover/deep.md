@@ -50,9 +50,12 @@ to (10.7, 5.6). `World.raycast` passes through the ring, so the director's
 `clear` test sees her from outside; bodies and the player's own boom do not
 (collision group `G_WATER`, `physics.ts`).
 
-**To swap her for a real character** (lane `hero`): write a function returning
-a `Sitter` (`src/render/deep/marin.ts`: root, seatY, setPose, crownAt,
-setPlain, update) and name it in place of `makeMarin()`.
+**She is the real Marin now** (lane `hero`): `src/render/chars/marinSitter.ts`
+keeps the `Sitter` surface. `makeMarin()` sits in until her files are here, or
+for good if they never come. From `bowed` to `hold` she takes 3.3 s to rise,
+the crown in both hands, and covers the step from the seat herself. A scene
+can ask her for more: `game.throne.marin.folk?.play('hug_in', 0.3, 'hug')`.
+Her mouth follows her lines by itself.
 
 `src/render/deep/tideCrown.ts`: `makeCrown('old' | 'mended')` and
 `makeCrownPiece('wreck' | 'storm' | 'pearl')`, about 0.62 m and 0.34 m.

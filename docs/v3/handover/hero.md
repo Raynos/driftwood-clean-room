@@ -21,7 +21,25 @@ game). A fresh reviewer has still to judge him.
 - 72 clips, 13 expressions, 10 mouth shapes, six weapons held and stowed, feet
   planted on slopes, hair, scarf, rope, pouch and pack on springs.
 
+- Speech moves the mouth of whoever speaks, on the loudness of the recording.
+- Marin and Nana Koa have V3 bodies (`FOLK` in `load.ts`), their sheets and
+  frames in `docs/v3/art/cast/`. `?folk=old` brings V2's figures back.
+
+| Person | Phone | Desktop | Far, phone / desktop | Files, phone |
+|--------|-------|---------|----------------------|--------------|
+| Marin  | 8,246 | 19,320  | 2,199 / 3,600        | 343 KB       |
+| Nana   | 7,736 | 19,246  | 2,200 / 3,600        | 313 KB       |
+
 ## For other lanes
+
+- **anyone with a scene:** `game.actors.folk('nana')` is her V3 body once she
+  has loaded (null before). `play(clip, secs, then)` holds a clip, `release()`
+  hands her back, `asked` holds an expression. An npc's `anim` may also name a
+  clip. `sit` lowers them by itself, `idle` stands them up again; whoever is
+  first seen sitting is already down. The root stays at the feet; the seat is
+  0.44 m up for Marin, 0.42 m for Nana.
+  Marin: throne, slump, bowed, rise, hold, hug_in, hug. Nana: work, cheer,
+  offer (the plate held out).
 
 - **aim:** his colours are in `src/render/chars/palette.ts` (`HERO_PALETTE`):
   skin `efa772`, sleeve `e7d0a9` with `c2a078` folds and `d08f2a` thread, wrist
@@ -40,9 +58,16 @@ game). A fresh reviewer has still to judge him.
   `src/game/game.ts` (loads the kit, builds `HeroV3`, passes `swim`),
   `src/render/hero.ts` (two optional members), `src/audio/speech.ts`
   (`secs(id)`), `src/render/actors.ts` (`speaking`),
-  `src/render/models/humanoid.ts` (`mouth`).
+  `src/render/models/humanoid.ts` (`mouth`), `src/render/actors.ts` (a villager
+  with a V3 body is drawn by `syncFolk`), `src/render/deep/throneRing.ts`
+  (`MarinSitter`).
 
 ## Open
+
+- Pip's sculpt, paint and clips are written but have never been built or looked
+  at. Fitch, Lumen and Scuttle have sheets only. All four are V2 in the game.
+- Marin's hug is posed for Kit by numbers; the two have not been seen together.
+- V3 folk ignore the quest data's `scale`: a body has its own height.
 
 - The scarf tail can still dip into the shirt when he swims with arms ahead.
 - The hands do not meet the exact ledge height in a haul (`haulHeight` unread).

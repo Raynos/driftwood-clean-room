@@ -83,7 +83,30 @@ until then, and stays if the download fails. `?folk=old` keeps V2's.
 Past 14 m a body draws its far model (`simplify.py`): a shorter index list over
 the same vertices, so it costs its indices and no second mesh.
 
+## For something that is not a person
+
+These know nothing of a human body, so import them:
+
+| File          | What it gives                                          |
+|---------------|--------------------------------------------------------|
+| `mesh.py`     | lofts, tubes, cages, `Body.grid`, weights, atlas pack  |
+| `rig.py`      | `Skeleton`: names, parents, places                     |
+| `paint.py`    | `Canvas`, `Brush`: strokes, stitches, noise by place   |
+| `charbuild.py`| attributes, the Blender shading bake, atlas files      |
+| `simplify.py` | the far model's index list                             |
+| `glbchar.py`  | body and clip GLB writers                              |
+| `peek.py`     | a preview in numpy                                     |
+
+`pose.py`, `cast.py` and `clips_cast.py` assume two arms and two legs. In the
+game `clips.ts` (`sample`, `Pose`), `springs.ts` and `charMat.ts` are free of
+that too; `CharBody` wants a hand socket on `handL` and `handR`.
+
 ## Traps
+
+- Many pieces sharing one patch of paint share its baked shading too: name such
+  charts in `BARE` (`cast_paint.py`), or one lock's corner shows on them all.
+- An open sheet over cloth needs its winding checked in `peek.py`; closed
+  pieces turn themselves.
 
 - Thin cloth under a raised arm folds: drop its ink weight or the hull shows.
 - A lock seen end-on is all edge: hair keeps a fifth of the rim light.
