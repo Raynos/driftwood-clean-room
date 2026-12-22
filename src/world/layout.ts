@@ -186,7 +186,7 @@ const CHART_TRAILS: readonly TrailDef[] = [
   { id: 'mossback_steps', isle: 'mossback', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
   // Tarpot Lane, Port's back street: off the plaza, along the west terrace, and down a stair to the Careenage
   { id: 'tarpot_lane', isle: 'port', verb: 'Follow', name: 'Tarpot Lane', w: 2.6, blend: 1.6, pts: [[-14.5, -222.6, 9], [-20.5, -221.2, 8], [-27, -219, 7.7], [-30.4, -214.6, 7.6], [-30.4, -210, 7.5]] },
-  { id: 'lane_stair', isle: 'port', verb: 'Climb', name: 'the lane stair', w: 1.8, blend: 1.4, treads: true, pts: [[-30.4, -199.4, 2.2], [-30.4, -209.2, 7.5]] },
+  { id: 'lane_stair', isle: 'port', verb: 'Climb', name: 'the lane stair', w: 1.8, blend: 2.2, treads: true, pts: [[-30.4, -199.4, 2.2], [-30.4, -209.2, 7.5]] },
   { id: 'port_stair', isle: 'port', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
   // from the Strand up the west face to the headland's grass: the short way to Fitch
   { id: 'strand_stair', isle: 'lighthouse', verb: 'Climb', name: 'the Strand stair', w: 1.2, blend: 1.8, treads: true, pts: [[-147.5, -112, 2.3], [-142.5, -101.5, 7.4], [-127, -108]] },

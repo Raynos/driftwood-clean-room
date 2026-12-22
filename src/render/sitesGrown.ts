@@ -255,7 +255,7 @@ export function portBack(g: G): Site {
   const s = new Site('port-back', 199);
   // the lane's houses: [x, z, the way the door looks, width, roof]
   for (const [x, z, yaw, w, roof] of [
-    [-21.6, -226.0, 0.12, 4.4, 0xd98a4a], [-27.4, -223.8, 0.42, 4.2, 0x3f9a9a], [-33.8, -219.6, 1.15, 4.4, 0xc9545a], [-34.9, -213.4, Math.PI / 2, 4.2, 0x4a7ad8],
+    [-22.2, -225.8, 0.2, 4.4, 0xd98a4a], [-27.2, -224.2, 0.42, 4.2, 0x3f9a9a], [-33.8, -219.6, 1.15, 4.4, 0xc9545a], [-34.9, -213.4, Math.PI / 2, 4.2, 0x4a7ad8],
     [-20.6, -216.4, Math.PI + 0.12, 4.4, 0xe8a84a], [-25.6, -213.2, -Math.PI / 2 - 0.1, 4.4, 0x7a8ad0],
   ] as const) house(s, x, g(x, z) - 0.1, z, yaw, w, 3.8, roof, true);
   // the room over the lane's mouth

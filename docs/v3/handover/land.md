@@ -120,6 +120,10 @@
   draws and 661k triangles on the phone, 328 and 1.41M on desktop.
 - Nobody lives there yet. `game/life/` has room for a careener and a watchman.
 
+**Kept open for the story:** the reef's north saddle, about 14 m round
+(68.5, 46.5), and the water north of it. Skimmer's net (mq06) stands there: put
+no new coral, rock or current in it.
+
 ### 4. Sea currents (`src/world/currentLines.ts`)
 
 | Line          | Where                                      | Ride |
