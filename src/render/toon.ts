@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS, SCREEN_DOOR_VEIL } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
+import { inkGround } from './ink';
 import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET, DEEP_UNDER, FAR_BODY } from './look';
 import { CEL_SHADOW_PARS, SHADE_FLOOR_ADD } from './shade';
 import { pageTier } from './tier';
@@ -314,7 +315,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${LOOK_NEW && o.tiles === 'terrain' ? '#define TOON_GROUND\n' : ''}${LOOK_NEW && o.far ? '#define TOON_FAR\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${LOOK_NEW ? CEL_SHADOW_PARS(pageTier().name === 'phone') : ''}`)
-      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))
+      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.tiles === 'terrain' ? inkGround('smoothstep(0.4, 0.6, vRock.a)') : leaf ? inkGround('0.0') : '') + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))
       .replace('#include <fog_fragment>', '');
   };
   return m;

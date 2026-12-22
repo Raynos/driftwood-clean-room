@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import type { TelegraphShape } from '../sim/api';
 import { U } from './toon';
 
+/** `c` most of the way to white by k, for the hot middle of a coloured burst */
+const mixWhite = (c: number, k: number): number => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
+
 export const enum PT { glow = 0, diamond = 1, ring = 2, streak = 3, star = 4, puff = 5, bubble = 6, drop = 7 }
 
 export interface Burst {
@@ -60,7 +63,7 @@ const FS = /* glsl */ `
     float fade = 1.0 - smoothstep(0.55, 1.0, vAge);
     if (vType < 0.5) { a = pow(max(1.0 - r, 0.0), 2.0) * fade; }
     else if (vType < 1.5) { a = step(abs(vUv.x) + abs(vUv.y), 0.95) * step(vAge, 0.999); c *= 0.8 + 0.4 * step(vUv.y, vUv.x); }
-    else if (vType < 2.5) { float w = 0.16 * (1.0 - vAge) + 0.02; a = step(abs(r - (1.0 - w)), w) * (1.0 - vAge); }
+    else if (vType < 2.5) { float w = 0.04 * (1.0 - vAge) + 0.01; a = step(abs(r - (1.0 - w)), w) * (1.0 - vAge); }
     else if (vType < 3.5) { a = step(abs(vUv.x) * 0.6 + abs(vUv.y), 0.9) * fade; }
     else if (vType < 4.5) { a = step(sqrt(abs(vUv.x)) + sqrt(abs(vUv.y)), 1.0) * (1.0 - vAge * vAge); c += 0.5 * step(r, 0.2); }
     else if (vType < 5.5) { a = step(r, 0.95) * (1.0 - smoothstep(0.35, 1.0, vAge)) * 0.85; c *= 0.82 + 0.3 * step(0.0, vUv.y - vUv.x * 0.4 - 0.1); }
@@ -68,7 +71,8 @@ const FS = /* glsl */ `
     else { a = step(r, 0.9) * fade; c *= 0.85 + 0.3 * step(0.2, vUv.y); }
     if (a < 0.01) discard;
     gl_FragColor = vec4(c * mix(1.0, a, uAdd), mix(a, 1.0, uAdd));
-    if (uAdd > 0.5) gl_FragColor = vec4(c * a, 1.0);
+    // light laid over the frame, not summed into it: on bright sand a sum is white whatever the effect's colour
+    if (uAdd > 0.5) gl_FragColor = vec4(c * a * 0.85, a * 0.6);
   }`;
 
 class ParticleLayer {
@@ -87,7 +91,7 @@ class ParticleLayer {
     g.instanceCount = cap;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VS, fragmentShader: FS, uniforms: { uNow: { value: 0 }, uAspect: { value: 1 }, uAdd: { value: additive ? 1 : 0 } },
-      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      transparent: true, depthWrite: false, blending: THREE.NormalBlending, premultipliedAlpha: additive,
     });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
@@ -245,7 +249,7 @@ export class Vfx {
   /** Melee impact: flash, sparks, shards. dir = swing direction. */
   hit(pos: THREE.Vector3, dir: THREE.Vector3, color = 0xffe8a0, big = false): void {
     const k = big ? 1.5 : 1;
-    this.p(PT.star, pos.x, pos.y, pos.z, 0, 0, 0, 0.14, 0xffffff, 1.5 * k, 0.4 * k);
+    this.p(PT.star, pos.x, pos.y, pos.z, 0, 0, 0, 0.12, mixWhite(color, 0.5), 0.95 * k, 0.3 * k);
     this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.22, color, 0.2, 1.3 * k);
     this.burst(pos, { type: PT.streak, n: big ? 14 : 8, color, color2: 0xffffff, speed: [6, 15 * k], dir, spread: 1.0, life: [0.14, 0.3], size: [0.1, 0.2], gravity: 14, drag: 2 });
     this.burst(pos, { type: PT.diamond, n: big ? 8 : 4, color, speed: [2, 6 * k], up: 2.5, life: [0.3, 0.55], size: [0.08, 0.17], sizeEnd: 0, gravity: 16 });
@@ -293,7 +297,7 @@ export class Vfx {
     this.burst(pos, { type: PT.star, n: 10, color: 0x7fff9a, color2: 0xdfffe0, speed: [0.3, 1.2], up: 2.4, life: [0.6, 1.0], size: [0.12, 0.24], sizeEnd: 0, radius: 0.6 });
   }
   explosion(pos: THREE.Vector3, r: number, color = 0xff9a3a): void {
-    this.p(PT.glow, pos.x, pos.y, pos.z, 0, 0, 0, 0.22, 0xffffff, r * 2.2, r * 0.5);
+    this.p(PT.glow, pos.x, pos.y, pos.z, 0, 0, 0, 0.18, mixWhite(color, 0.45), r * 1.25, r * 0.4);
     this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.4, color, r * 0.3, r * 1.9);
     this.burst(pos, { type: PT.puff, n: 12, color: 0x4a4048, color2: 0x8a7a80, speed: [1, r * 2.2], up: 2, life: [0.5, 1.0], size: [r * 0.3, r * 0.6], sizeEnd: 0.05, drag: 2.2, additive: false });
     this.burst(pos, { type: PT.diamond, n: 16, color, color2: 0xffe07a, speed: [3, r * 5], up: 3, life: [0.3, 0.7], size: [0.12, 0.3], sizeEnd: 0, gravity: 12 });

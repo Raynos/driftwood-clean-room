@@ -14,6 +14,9 @@
 // lines by its own opacity, a waterfall the cliff behind it, smoke the wall behind it. The bloom's
 // prefilter clamps alpha to 0..1, so the mark reads as it did. The sky clears depth to far: no line.
 //
+// The ground's mark: turf, sand and foliage write alpha 1.25 (INK_GROUND). A line there is a mesh's contour,
+// not a drawn edge, so they take none but where the land ends against the far distance.
+//
 // Off under `?look=old`. `?ink=0` leaves it off to compare; `?ink=only` shows the line alone on paper.
 
 import * as THREE from 'three';
@@ -36,6 +39,8 @@ export const INK_PARS = (wide: boolean): string => /* glsl */ `
       uniform vec4 uInkK;    // haze density, device pixels per line unit, far fade start and end (m)
       float inkW(vec2 p) { return 1.0 - texture2D(tDepth, p).r * (1.0 - uInk.x / uInk.y); }
       float inkVeil(float a) { return clamp(1.0 - abs(a - 1.0), 0.0, 1.0); }
+      // the ground's own mark (toon.ts INK_GROUND: alpha 1.25): 1 on turf, sand and leaves, 0 on what was made or is rock
+      float inkGround(float a) { return smoothstep(0.08, 0.22, a - 1.0) * (1.0 - smoothstep(0.3, 0.45, a - 1.0)); }
       // a fold (a roof's ridge, a cliff's lip, a step's nose): the second difference again, smaller, and only where
       // the slope itself turns by more than half. Ground at a glancing angle is one long slope whose facets each
       // turn it a little: those are the mesh, not the drawing
@@ -44,22 +49,28 @@ export const INK_PARS = (wide: boolean): string => /* glsl */ `
         float wc = inkW(uv);
         float z = uInk.x / max(wc, 1e-7);
         float hz = z * z / (z + 160.0);
-        float fade = (1.0 - smoothstep(uInkK.z, uInkK.w, z)) * exp(-hz * uInkK.x * 2.5) * inkVeil(sceneA);
+        float soft = inkGround(sceneA);
+        float fade = (1.0 - smoothstep(uInkK.z, uInkK.w, z)) * exp(-hz * uInkK.x * 2.5) * mix(inkVeil(sceneA), 1.0, soft);
         if (fade < 0.01) return vec2(0.0);
         float r = mix(3.0, 2.0, smoothstep(4.0, 30.0, z)) * uInkK.y;
         vec2 dx = vec2(uInk.z * r, 0.0), dy = vec2(0.0, uInk.w * r);
         float xa = inkW(uv - dx), xb = inkW(uv + dx), ya = inkW(uv - dy), yb = inkW(uv + dy);
         // nearer side only (a blade of grass is not ringed): how far behind, as a share of the depth, the far side is
         float gap = max(2.0 * wc - xa - xb, 2.0 * wc - ya - yb) / wc;
-        float outline = smoothstep(0.03, 0.09, gap);${wide ? /* glsl */ `
+        // open ground and leaves take a line only where the land ends: against what is far behind (sea, sky, another
+        // isle), and lightly. A dune before a dune, a leaf before a leaf: colour parts them, not ink
+        float outline = smoothstep(0.03, 0.09, gap) * (1.0 - soft) + 0.4 * soft * smoothstep(0.45, 0.9, gap);
+        // a rope or a rail far off is thinner than the pen: inked all over it broke into dashes, so it keeps its own colour
+        float thin = smoothstep(0.02, 0.06, max(min(wc - xa, wc - xb), min(wc - ya, wc - yb)) / wc) * smoothstep(22.0, 60.0, z);
+        fade *= 1.0 - 0.8 * thin;${wide ? /* glsl */ `
         vec4 va = vec4(texture2D(tScene, uv - dx).a, texture2D(tScene, uv + dx).a, texture2D(tScene, uv - dy).a, texture2D(tScene, uv + dy).a);
-        va = clamp(1.0 - abs(va - 1.0), 0.0, 1.0);
+        va = clamp(1.25 - abs(va - 1.0), 0.0, 1.0);
         fade *= min(min(va.x, va.y), min(va.z, va.w));
         dx *= 0.5; dy *= 0.5;
         xa = inkW(uv - dx); xb = inkW(uv + dx); ya = inkW(uv - dy); yb = inkW(uv + dy);
         gap = max(2.0 * wc - xa - xb, 2.0 * wc - ya - yb) / wc;` : ''}
         float fold = smoothstep(0.003, 0.008, max(inkFold(wc, xa, xb), inkFold(wc, ya, yb))) * (1.0 - smoothstep(60.0, 160.0, z));
-        float inner = max(smoothstep(0.012, 0.03, gap), fold);
+        float inner = max(smoothstep(0.012, 0.03, gap), fold) * (1.0 - soft);
         // a hand's pressure along the stroke, from the screen and the depth (it rides with the surface)
         float press = 1.0 + 0.12 * sin(uv.y * 173.0 + z * 0.9) * sin(uv.x * 131.0 - z * 0.7);
         return vec2(outline, inner) * (press * fade);
@@ -71,7 +82,7 @@ export const INK_APPLY = /* glsl */ `
           vec2 line = clamp(inkLine(uv, sc.a), 0.0, 1.0);
           // the ink is near black, tinted by the colour beneath, and never lighter than a dark scene (it would glow
           // at night); the inner line is the same ink laid half as heavy
-          vec3 ink = min(vec3(0.02, 0.012, 0.018) + c * 0.07, c * 0.3);
+          vec3 ink = min(vec3(0.02, 0.011, 0.02) + c * c * 0.3 + c * 0.05, c * 0.34);
           c = mix(${ONLY ? 'vec3(0.86, 0.82, 0.72)' : 'c'}, ink, max(line.x * 0.96, line.y * 0.5));
         }`;
 
@@ -120,3 +131,7 @@ export function veilBlend(ctx: WebGLRenderingContext | WebGL2RenderingContext): 
  */
 export const inkOwnLine = (reach: number): string => (INK ? /* glsl */ `
   if (gl_FragColor.a > 0.999) gl_FragColor.a = 2.0 - smoothstep(${(reach * 0.75).toFixed(1)}, ${(reach * 1.1).toFixed(1)}, 1.0 / gl_FragCoord.w);` : '');
+
+/** Last in the fragment shader of open ground and foliage: no line within it (alpha 1.25). `keep`: GLSL, 0..1, where it takes the line after all (rock) */
+export const inkGround = (keep: string): string => (INK ? /* glsl */ `
+  if (gl_FragColor.a > 0.999) gl_FragColor.a = 1.25 - 0.25 * (${keep});` : '');

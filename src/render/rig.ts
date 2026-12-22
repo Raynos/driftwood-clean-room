@@ -151,15 +151,16 @@ export class Rig {
   /** A second body sharing this rig's geometry (own skeleton and material). */
   clone(): Rig { return new Rig(this.geometry, this.defs, undefined, this.extras); }
 
-  /** White hit flash (k 0..1), fades by itself in update(). */
+  /** Hit flash (k 0..1): a warm light on the body's edge (charMaterial.ts RIM_F), fades by itself in update(). */
   flash(k = 1): void { this.flashT = Math.max(this.flashT, k); }
   /** Persistent emissive tint (rare glow, elite aura, burn, shock). */
   setTint(c: THREE.ColorRepresentation, k = 1): void { this.tint.set(c).multiplyScalar(k); }
 
   update(dt: number): void {
     this.flashT = Math.max(0, this.flashT - dt * 7);
-    const f = this.flashT * this.flashT * 1.6;
-    this.material.emissive.setRGB(this.tint.r + f, this.tint.g + f, this.tint.b + f);
+    // warm, never white: a struck foe keeps its own colours and drawing under it
+    const f = Math.min(1, this.flashT * this.flashT);
+    this.material.emissive.setRGB(this.tint.r + f * 0.62, this.tint.g + f * 0.2, this.tint.b + f * 0.07);
   }
 
   dispose(): void { this.mesh.skeleton.dispose(); this.material.dispose(); }
