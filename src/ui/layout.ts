@@ -72,7 +72,7 @@ export const STANCE_SEATS: Record<Stance, Partial<Record<SeatId, BtnId[]>>> = {
   aim: { primary: ['fire'], dodge: ['dodge'], jump: ['jump'], skill: ['down', 'barrel'], ranged: ['ranged'], ctx: ['swap'], far: ['fire2'] },
   swim: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['down'], ranged: ['ranged'], potion: ['potion'], ctx: ['whistle'] },
   sail: { primary: ['boost'], ranged: ['ranged'], potion: ['potion'], ctx: ['dive'] },
-  ride: { primary: ['boost'], ranged: ['ranged'], potion: ['potion'] },
+  ride: { primary: ['boost'], skill: ['down'], ranged: ['ranged'], potion: ['potion'] },
 };
 /** Seats given up, in this order, when the interaction prompt needs a thumb's turn. */
 const YIELD: SeatId[] = ['ctx', 'potion', 'far'];
@@ -151,7 +151,8 @@ export function barPick(slot: BarSlot, stance: Stance, swimming = stance === 'sw
   if (stance === 'aim' && slot.ids.includes('fire')) return 'fire';
   if ((stance === 'sail' || stance === 'ride') && slot.ids.includes('boost')) return 'boost';
   // swimming, Z (held) swims down (STORYRUN finding 6: the desktop dived only by looking down)
-  if (swimming && slot.ids.includes('down')) return 'down';
+  // (and so does Skimmer under him: second review #2)
+  if ((swimming || stance === 'ride') && slot.ids.includes('down')) return 'down';
   return slot.ids[0];
 }
 

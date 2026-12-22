@@ -819,6 +819,7 @@ export class Hud {
     if (st === 'aim') av.add('fire').add('fire2');
     else if (st === 'sail' || st === 'ride') av.add('boost');
     else av.add('attack');
+    if (st === 'ride') av.add('down');
     if (st !== 'sail' && st !== 'ride') av.add('dodge').add('jump').add(pl.mode === 'swim' ? 'down' : 'skill');
     if (onFoot) av.add('heavy');
     if (P.ranged) av.add('ranged');

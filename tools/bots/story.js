@@ -530,7 +530,7 @@
     const shore = P.mode !== 'swim' && P.pos.y - SEA.level < 3.5 && P.pos.y > SEA.level - 2 && !bad(P.pos);
     const W = R.ways, s0 = W && W.spots.filter((s) => s.landing && s.layer === 'surface' && !bad(s.landing)).sort((a, c) => d2(a.pos, P.pos) - d2(c.pos, P.pos))[0];
     if (water && bad(water)) water = null;
-    const walkTo = (t, why) => { SR.state = why; if (Math.hypot(t.x - P.pos.x, t.z - P.pos.z) > 30 && R.ways && !wet(t)) goTo({ x: t.x, y: t.y ?? P.pos.y, z: t.z }, { r: 2 }); else steer(t.x, t.z, { r: 1.5 }); };
+    const walkTo = (t, why) => { SR.state = why; if (Math.hypot(t.x - P.pos.x, t.z - P.pos.z) > 30 && R.ways && !wet(t) && !R.inWalk) { R.inWalk = true; try { goTo({ x: t.x, y: t.y ?? P.pos.y, z: t.z }, { r: 2 }); } finally { R.inWalk = false; } } else steer(t.x, t.z, { r: 1.5 }); };
     // the boat is whistled from the shore: in the water the phone shows no whistle for her (and once
     // Skimmer is ours a whistle there calls Skimmer), and high on a quay at low tide she can't come
     {
@@ -629,7 +629,7 @@
     list.sort((a, b) => near(a) - near(b));
     const e = list[0];
     if (F.id !== e.id || e.hp < F.hp) { F.id = e.id; F.hp = e.hp; F.t = g.time; }
-    else if (near(e) < 6 && g.time - F.t > 20) { F.skip.set(e.id, g.time + 25); F.id = -1; note(`${e.defId} out of reach at ${[P.pos.x, P.pos.y, P.pos.z].map(Math.round)}: walking on`); return false; }
+    else if (near(e) < 6 && g.time - F.t > 20 && !(g.combat.activeBoss && e.boss)) { F.skip.set(e.id, g.time + 25); F.id = -1; note(`${e.defId} out of reach at ${[P.pos.x, P.pos.y, P.pos.z].map(Math.round)}: walking on`); return false; }
     const reach = (e.radius || 0.8) + 1.3;
     SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
     if (HUNT.id !== e.id || near(e) < HUNT.d - 1 || near(e) <= reach + 0.5) { HUNT.id = e.id; HUNT.d = near(e); HUNT.t = g.time; }
@@ -872,6 +872,7 @@
     // the floor can't reach (the Keep's mesa) goes up its riser to dive down nearer
     if (P.pos.y < CEIL - 2 && P.mode !== 'swim') {
       if (Math.abs(P.pos.y + 120) > 4) return false;
+      if (Math.abs(t.y + 120) < 6 && Math.hypot(t.x - P.pos.x, t.z - P.pos.z) < 45) return false; // (on the mesa already)
       const o = R.ways.spots.find((s) => s.id === 'riser_keep:out');
       if (!o) return false;
       R.upTo = { x: o.pos.x, y: o.pos.y, z: o.pos.z }; say('no way across the Deep from the Keep: up the Keep Riser to dive down nearer'); goTo(R.upTo, { r: 2 }); return true;
@@ -1004,7 +1005,7 @@
       const paper = g.paused && document.querySelector('.note');
       if (paper && g.time - (SR.readT ?? -9) > 2) { SR.readT = g.time; if (LAYOUT === 'desktop') IN.key('KeyE'); else IN.click(paper); return; }
       if (g.paused) { IN.release(); SR.state = 'paused'; return; }
-      if (g.director.holds) { IN.release(); SR.state = 'watching a scene'; return; }
+      if (g.director.holds) { IN.release(); SR.state = 'watching a scene'; if (SR.futile) SR.futile.t = g.time; return; }
       potionStep();
       if (!SR.dieNow && fightStep()) return;
       if (SR.dieNow && S.dead === false && PLAN['mq02_boat#0'] && SR.step.startsWith('mq02_boat:active')) { PLAN['mq02_boat#0'](); return; }

@@ -25,6 +25,10 @@ describe('the slot tables: one system, three forms', () => {
     for (const [w, h] of [[1000, 620], [1440, 900], [2560, 1300]]) expect(formFor(w, h, false)).toBe('desktop');
   });
 
+  it('astride Skimmer the way down has a button, on the desktop bar and under the thumb (second review #2)', () => {
+    expect(barPick(DESK_BAR.find((b) => b.ids.includes('down'))!, 'ride')).toBe('down');
+    expect(STANCE_SEATS.ride.skill).toEqual(['down']);
+  });
   it('the stance follows the hero: at sea, astride, aiming, swimming, fighting, or exploring', () => {
     expect(stanceFor({ mode: 'sail', aim: true, fight: true })).toBe('sail');
     expect(stanceFor({ mode: 'ride', aim: false, fight: false })).toBe('ride');
