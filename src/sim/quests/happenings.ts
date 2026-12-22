@@ -6,7 +6,6 @@ import type { HappeningView, SimContext } from '../api';
 import { questXp } from '../../data/balance';
 import type { ItemId } from '../../data/items';
 import { bossById, rosterById, type EnemyId } from '../../data/roster';
-import { CEIL } from '../../world/layout';
 import { HAPPENINGS } from './content/happenings';
 import { hintFor, spotProblem } from './positions';
 import type { At, HappeningDef, HappeningSite, InteractDef } from './types';
@@ -352,7 +351,7 @@ export class HappeningRunner {
         const s = env.storm, dur = run.def.duration;
         s.active = true; s.x = run.x; s.z = run.z; s.r = run.r;
         s.intensity = Math.min(1, run.t / 20, Math.max(0, (dur - run.t) / 15));
-        const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > CEIL && AT_SEA.has(ctx.player.mode); // ("ride it out at sea")
+        const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > -12 && AT_SEA.has(ctx.player.mode); // ("ride it out at sea")
         if (inside) run.inside += dt;
         run.progress = run.riderId !== null ? (run.riderDead ? 1 : 0) : Math.min(1, run.inside / STORM_INSIDE_NEED);
         if (run.progress >= 1) { this.end(true); return; }

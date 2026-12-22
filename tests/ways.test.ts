@@ -153,6 +153,14 @@ describe('routes', () => {
 });
 
 describe('the tracker', () => {
+  it('out of a riser and far under the sea, says to swim up before it says to sail', () => {
+    const tr = new WayTracker(W), up = new Vector3(171, -73, -194);
+    settle(tr, up, CAMP, { boat: true }, 0.1, 'Wick');
+    expect(tr.label).toBe('Swim up to the surface');
+    settle(tr, up.clone().setY(0), CAMP, { boat: true }, 4, 'Wick');
+    expect(tr.label).toMatch(/^Sail to/);
+  });
+
   it('right under the thing it is about, says to climb (the quarry scaffold: "Stormglass" 4 m overhead and nothing said)', () => {
     const tr = new WayTracker(W), here = deep(210, -215), over = here.clone().setY(here.y + 4);
     settle(tr, here, over, { boat: true }, 0.1, 'Stormglass');

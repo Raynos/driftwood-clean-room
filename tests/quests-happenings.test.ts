@@ -56,6 +56,10 @@ describe('happenings', () => {
     h.player.pos.set(h.q.happening!.x, 0.5, h.q.happening!.z);
     h.step(5);
     expect(h.q.happening!.progress).toBe(0);
+    // nor seventy metres under it
+    h.player.mode = 'swim'; h.player.pos.y = -73;
+    h.step(5);
+    expect(h.q.happening!.progress).toBe(0);
     h.player.mode = 'sail';
     for (let t = 0; t < 120 && h.q.happening; t += 0.25) {
       h.player.pos.set(h.q.happening.x, 0.5, h.q.happening.z);
