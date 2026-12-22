@@ -217,6 +217,9 @@ describe('the tracker', () => {
     expect(up.legs![0].way.id).toBe('vent_1');
     up.update(new Vector3(v.path[1].x, v.from.pos.y + 20, v.path[1].z), v.to.pos, { boat: true }, 0.1);
     expect(up.aim.distanceTo(v.path[1])).toBeLessThan(0.1);
+    // from the ledge up the next vent, the line is about the next vent
+    const n = W.ways.find((w) => w.id === 'vent_2')!;
+    expect(W.onLeg(up.legs![0], new Vector3(n.path[1].x, n.path[1].y - 2, n.path[1].z)), 'still on the first vent').toBe(false);
   });
 
   it('points at the start of a zipline or a lift until the hero rides it', () => {

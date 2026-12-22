@@ -15,8 +15,8 @@
   hunt's ground; `marker.foe` is the wanted foe once one is within 45 m.
 - Of several things to fetch, the nearest is marked, and it does not flit.
 - A goal on the sea bed is marked on the sea above it for anyone not under
-  water (`fromAbove`, `src/ui/mapLogic.ts`), the Trench too, with a red buoy riding over it
-  (`src/game/life/buoy.ts`). Under sail the arrow follows the sea lane.
+  water (`fromAbove`, `src/ui/mapLogic.ts`), the Trench too, with a red buoy
+  riding over it (`src/game/life/buoy.ts`). Under sail the arrow follows the sea lane.
 - `tests/quest-markers.test.ts` checks every step of every quest and every
   thing that can be used. `tests/folk-reach.test.ts` checks every person in 13
   states of weather, hour and fight. Both failed before the fixes.
@@ -41,16 +41,25 @@
 - On a trail or a stair it stands 5 m ahead along the path. It used to point
   at the far end, across the bends, and pulled the hero off the path; the line
   then said "Walk to the foot" again. Fitch took for ever; now 4 s.
-- At a zipline, lift, riser or vent it stands where that is boarded.
+- At a zipline, lift, riser or vent it stands where that is boarded. In a vent
+  it points up; `onLeg` used to call a rising hero fallen. On a dive it points
+  down, not at a place under an island.
 - With Skimmer and no bell, the way to the Dry Deep is a dive through open
   water. Before, the arrow pointed under the hero's feet.
 - A thing is named by what it is, never by its prompt's verb ("Swim to Pick").
 
+### Small edits in other lanes' files
+`ways.ts` and its test (ground), `camera.ts` (`shakeK`), `actors.ts`
+(`headOf`), `audio/speech.ts` and `audio/engine.ts` (volumes), `subtitle.css`,
+`aimFeel.ts` (one line of text), `main.ts`, the throne's radius, three
+collectibles' spots, `tools/slot.sh`, `tools/media/adapter.js`,
+`tools/bots/story.js`.
+
 ## What other lanes must know
 - **All:** run `node tools/polish/run.mjs --parts <yours>` before you call
   something done. It queues itself; do not wrap it in `slot.sh`.
-- **ground:** `node tools/polish/trace.mjs <quest> <step>` shows why a route is
-  lost. `game.cam.shakeK` (0 to 1) scales every shake, so new ones must go
+- **ground:** `tools/slot.sh node tools/polish/trace.mjs <quest> <step>` shows
+  why a route is lost. `game.cam.shakeK` (0 to 1) scales every shake, so new ones must go
   through `cam.shake()`. The routes still lost are under Open.
 - **combat:** V2's bosses, against a bot that dodges six times in ten: Rustjaw
   35 s, Scuttle 40 s, Maw 48 s, Cindermaw 6 s (no `boss:start` is sent for
@@ -66,7 +75,36 @@
 
 ## Open
 
-@@OPEN@@
+Numbers are from 4b61a5d (22 Dec). The commit after it changed the arrow at
+vents and dives and mended the story bot; its run is not in yet.
+
+| Check                          | V2     | 4b61a5d | Whose          |
+|--------------------------------|--------|---------|----------------|
+| Markers not reached, of steps  | 22/65  | 13/61   | ground, screen |
+| Stops on the way there         | 116    | 19      | ground         |
+| Stops in bot play              | 9      | 3       | ground, land   |
+| Surface inside the near plane  | 128    | 3       | ground         |
+| Hero and attacker in sight     | 66.1%  | 75.7%   | ground, combat |
+| Hits with no warning           | 0      | 3       | combat         |
+| Shove of the foe, of the hero  | 1, 0 cm| 1, 0 cm | combat, hero   |
+| Story bosses won in 3 tries    | 4 of 6 | 3 of 5  | combat         |
+
+- V2's route numbers were taken before the follower measured progress along a
+  winding path, so V2 looks somewhat worse there than it was. Its one "no
+  marker" was the tool's own staging fault, since mended.
+- Rustjaw was "never met" at 4b61a5d. That was the bot: it gave the router a
+  plain point and threw. Mended, not measured again yet.
+- Markers not reached: mq04 steps 1, 2 and 6, mq05 step 3, mq07 step 1, mq10
+  steps 1 and 2, mq11 steps 1 and 4, mq13 step 1, sq_tide_race 2, sq_dim 2,
+  sq_quarry 1. Some are the follower's limits (it cannot ride Skimmer), some
+  are the world's: the Forge riser leaves the hero in the water against rock
+  at 108, -0.4, 28, and there is no way from Lanternroot to the quarry.
+- The three unwarned hits are all Cindermaw with no attack running. Probably
+  fire left on the ground, not proven.
+- `finish` (a fresh save to the ending card) has never been run.
+- iPhone safe areas are not measured: a headless window has no notch.
+- `tests/camera-walls.test.ts` failed once in a full suite at Mossback
+  -20, 207, then passed alone on a newer main. Watch it.
 
 ## Traps
 - CSS fades run on real time and the polish clock does not: the screen checks

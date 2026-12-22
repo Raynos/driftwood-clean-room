@@ -444,6 +444,8 @@
     }
     R.legFoot = null;
     // pure pursuit: the nearest point on the line (never behind the segment we are on), then 2.5 m on
+    if (path.length < 2) return steer(path[0].x, path[0].z, { r: 0.2 });
+    R.pi = Math.min(R.pi, path.length - 1); // (a new route may be shorter than the one it was counted on)
     let bi = Math.max(0, R.pi - 1), bt = 0, bd = Infinity;
     for (let i = Math.max(0, R.pi - 1); i + 1 < path.length; i++) {
       const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6;

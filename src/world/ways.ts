@@ -531,8 +531,10 @@ export class Ways {
   onLeg(leg: Leg, p: Vector3): boolean {
     const pts = leg.path;
     let best = Infinity;
+    // higher than this vent blows: up the next one already
+    if (leg.kind === 'vent' && p.y > pts[1].y + 4) return false;
     // in the column of a vent or a riser, at any height: rising, not fallen
-    if ((leg.kind === 'vent' || leg.kind === 'riser') && p.y > leg.from.pos.y - 3) for (const q of pts) if (Math.hypot(q.x - p.x, q.z - p.z) < 4 && q.y > leg.from.pos.y + 8) return true;
+    if ((leg.kind === 'vent' || leg.kind === 'riser') && p.y > leg.from.pos.y - 3 && p.y < pts[1].y + 4 && Math.hypot(pts[1].x - p.x, pts[1].z - p.z) < 4) return true;
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
       const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;

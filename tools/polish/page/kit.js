@@ -95,8 +95,8 @@
     /** count while something else plays: camera, fights, fairness, stops */
     watch() {
       const cam = g.gfx.camera, chest = new V3(), foeAt = new V3();
-      const R = (PK.R = { frames: 0, play: 0, inside: 0, insideBy: {}, insideAt: [], near: 0, fight: 0, both: 0, heroHid: 0, foeHid: 0, swing: 0, over: 0, overAt: [], most: 0, hits: 0, unwarned: 0, unwarnedAt: [], shotHits: 0, unseenHits: 0, shotAt: [], stops: 0, stopAt: [], deaths: 0, walked: 0, aground: 0, agroundMost: 0 });
-      const warned = new Map(); let insideRun = 0, still = 0, last = P.pos.clone(), stopped = false, ag = 0;
+      const R = (PK.R = { frames: 0, play: 0, inside: 0, insideBy: {}, insideAt: [], near: 0, fight: 0, both: 0, heroHid: 0, foeHid: 0, swing: 0, over: 0, overAt: [], most: 0, hits: 0, unwarned: 0, unwarnedAt: [], burns: 0, shotHits: 0, unseenHits: 0, shotAt: [], stops: 0, stopAt: [], deaths: 0, walked: 0, aground: 0, agroundMost: 0 });
+      const warned = new Map(), seen = new WeakMap(); let insideRun = 0, still = 0, last = P.pos.clone(), stopped = false, ag = 0;
       g.bus.on('enemy:telegraph', (t) => warned.set(t.id, { t: g.time, d: t.duration }));
       g.bus.on('player:death', () => { R.deaths++; });
       g.bus.on('player:damaged', (e) => {
@@ -104,10 +104,15 @@
         R.hits++;
         const w = warned.get(e.fromId), f = g.combat.enemies.find((x) => x.id === e.fromId), who = f ? f.defId + ':' + (f.atk ? f.atk.id : '?') : '?';
         // a shot in flight was warned when it was fired: 4 s covers the slowest
-        if (!w || g.time - w.t > 4 + w.d) { R.unwarned++; if (R.unwarnedAt.length < 12) R.unwarnedAt.push(who); }
+        // fire left on the ground is its own warning, if it was there to see for 0.4 s (a hazard that has just hurt
+        // the hero has its clock wound back to a full tick)
+        const fire = (g.combat.hazards ?? []).some((h) => h.owner === e.fromId && h.tickT === h.tick && g.time - (seen.get(h) ?? g.time) >= 0.4);
+        if (fire) R.burns++;
+        else if (!w || g.time - w.t > 4 + w.d) { R.unwarned++; if (R.unwarnedAt.length < 12) R.unwarnedAt.push(who); }
         if (g.cam.shot || g.setpieceFx.cine || D.hud.cine) { R.shotHits++; if (R.shotAt.length < 12) R.shotAt.push(who); }
       });
       return PK.each(() => {
+        for (const h of g.combat.hazards ?? []) if (!seen.has(h)) seen.set(h, g.time);
         if (H.frame % 3) { // stops, aground and swings at 20 Hz are enough; the lens is looked at every frame below
         } else {
           const lvl = g.progress.sheet.level, cap = lvl <= 3 ? 1 : 2;

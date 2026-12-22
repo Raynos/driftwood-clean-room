@@ -29,7 +29,7 @@ export default {
         { area: 'Camera', name: 'frames with a surface nearer than the near plane (0.3 m)', value: sum('near'), target: '0', pass: sum('near') === 0 },
         { area: 'Fights', name: 'hero and attacker both in sight', value: both, unit: '%', target: '95%', pass: both === null ? null : both >= 95, note: `${(sum('fight') / 20).toFixed(0)} s of attacks` },
         { area: 'Fairness', name: 'time with more attackers than allowed', value: pct(sum('over'), sum('swing')), unit: '%', target: '0%', pass: sum('swing') ? sum('over') === 0 : null, note: `most at once: ${Math.max(...ok.map((l) => l.most))}` },
-        { area: 'Fairness', name: 'hits with no warning before them', value: sum('unwarned'), target: '0', pass: sum('hits') ? sum('unwarned') === 0 : null, note: `${sum('hits')} hits taken` },
+        { area: 'Fairness', name: 'hits with no warning before them', value: sum('unwarned'), target: '0', pass: sum('hits') ? sum('unwarned') === 0 : null, note: `${sum('hits')} hits taken, ${sum('burns')} of them by fire standing on the ground` },
         { area: 'Fairness', name: 'hits while the camera was in a shot', value: sum('shotHits'), target: '0', pass: sum('hits') ? sum('shotHits') === 0 : null },
         { area: 'Movement', name: 'stops over 0.5 s with the thumb pushing (bot play)', value: sum('stops'), target: '0', pass: sum('stops') === 0, note: `${(sum('walked') / 1000).toFixed(1)} km` },
         { area: 'Stability', name: 'console errors and crashes', value: ok.reduce((n, l) => n + l.errors.length, 0) + (LEGS.length - ok.length), target: '0', pass: ok.length === LEGS.length && ok.every((l) => !l.errors.length) },
