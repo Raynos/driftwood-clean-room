@@ -161,6 +161,14 @@ describe('the tracker', () => {
     expect(tr.label).toMatch(/^Sail to/);
   });
 
+  it('up out of the Trench by swimming, is not sent back down to the riser it passed', () => {
+    const tr = new WayTracker(W), o = { boat: true, flag: () => true }, lumen = deep(-78, 92);
+    settle(tr, new Vector3(163, -229, 160), lumen, o, 0.1, 'Elder Lumen');
+    expect(tr.label).toBe('Swim to the Palace Riser');
+    settle(tr, new Vector3(161, -35, 168), lumen, o, 0.1, 'Elder Lumen');
+    expect(tr.label).toBe('Swim up to the surface');
+  });
+
   it('right under the thing it is about, says to climb (the quarry scaffold: "Stormglass" 4 m overhead and nothing said)', () => {
     const tr = new WayTracker(W), here = deep(210, -215), over = here.clone().setY(here.y + 4);
     settle(tr, here, over, { boat: true }, 0.1, 'Stormglass');

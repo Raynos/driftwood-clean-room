@@ -876,6 +876,8 @@ export class WayTracker {
     else if (leg?.kind === 'riser' && hero.y > CEIL && hero.y > leg.path[1].y - 3) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
     // down on the Deep's floor, wherever the glide set the hero down: the walk is from there
     if (leg && (leg.kind === 'dive' || leg.kind === 'bell') && leg.path.length > 2 && hero.y < CEIL - 20 && this.ways.map?.stand(hero, 0.8) != null) { this.legs = null; this.recheck = 0; leg = undefined; }
+    // out of the Trench by their own arms, past the riser the way began with: not sent back down two hundred metres to it
+    if (leg?.kind === 'swim' && this.legs![1]?.kind === 'riser' && hero.y > CEIL && leg.to.pos.y < CEIL) { this.legs = null; this.recheck = 0; leg = undefined; }
     // aboard, or off the boat again: another way on
     const has = `${o.boat}${!!o.sailing}`;
     let off = has !== this.had;

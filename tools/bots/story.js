@@ -538,6 +538,7 @@
       if (!s0) return;
       // to the spot by the water; at low tide on into the shallows until the water is at our feet (not over our heads)
       // (straight there: a route from deep water starts with the boat, and would come back here for ever)
+      if (P.mode === 'swim' && P.pos.y < SEA.level - 8) { SR.state = 'up to the air'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', false); IN.hold('jump', true); return; }
       if (P.mode === 'swim') { SR.state = 'back out of the water to whistle'; steer(s0.pos.x, s0.pos.z, { r: 1.5, ty: SEA.level }); return; }
       if (Math.hypot(s0.pos.x - P.pos.x, s0.pos.z - P.pos.z) > 3 && !R.wadeTo) return walkTo(s0.pos, 'to a shore she can reach, to whistle');
       // past the landing too if need be: off the end of a jetty onto the sand the ebb has bared
@@ -615,6 +616,10 @@
   const alive = (e) => e.alive && e.hp > 0 && !e.removed;
   const HUNT = { id: 0, d: 0, t: 0 }, FAR = {};
   function fightStep(only) {
+    // (backed into the palace's riser in the middle of the fight: out of its side again, toward the foe)
+    if (P.inUpdraft && P.mode === 'swim' && g.combat.activeBoss && g.combat.activeBoss.alive !== false) {
+      const b = g.combat.enemies.find((e) => e.boss && e.alive); if (b) { SR.state = 'out of the riser'; steer(b.pos.x, b.pos.z, { r: 1 }); return true; }
+    }
     if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted' || P.inUpdraft || P.gliding) return false;
     const foes = g.combat.enemies.filter(alive);
     const near = (e) => d2(e.pos, P.pos);
@@ -633,7 +638,7 @@
     const reach = (e.radius || 0.8) + 1.3;
     SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
     if (HUNT.id !== e.id || near(e) < HUNT.d - 1 || near(e) <= reach + 0.5) { HUNT.id = e.id; HUNT.d = near(e); HUNT.t = g.time; }
-    else if (g.time - HUNT.t > 6) { FAR[e.id] = g.time + 20; HUNT.id = 0; note(`cannot get to ${e.defId}: leaving it`); }
+    else if (g.time - HUNT.t > 6 && !(e.boss && g.combat.activeBoss)) { FAR[e.id] = g.time + 20; HUNT.id = 0; note(`cannot get to ${e.defId}: leaving it`); }
     // from afar the way there is walked; close in the hands take over, sixty times a second
     if (near(e) > 8 + reach) { SR.foe = null; steer(e.pos.x, e.pos.z, { r: reach, sprint: true, ty: e.pos.y }); }
     else { SR.foe = e; SR.foeUntil = performance.now() + 200; }
@@ -764,7 +769,7 @@
     }
     if (pr.count('coconut') >= 4 || pr.sheet.dollars < 30 || g.time < (SHOP.next || 0)) return false;
     const v = q.npcs.filter((n) => vendorOf(n) && n.visible !== false && Math.abs(n.pos.y - P.pos.y) < 30 && d2(n.pos, P.pos) < 140).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos))[0];
-    SHOP.next = g.time + 60;
+    SHOP.next = g.time + (v ? 60 : 6);
     if (!v) return false;
     SHOP.want = true; SHOP.vendor = v.id; SHOP.until = g.time + 120; say(`low on coconuts (${pr.count('coconut')}): off to ${v.id}'s shop`);
     return true;
@@ -841,8 +846,10 @@
         // none close: walk to the nearest of them anywhere near the marker, or wait there for the next
         const m = v.marker, pl = o.place && place(o.place);
         const far = g.combat.enemies.filter((e) => alive(e) && o.enemies.includes(e.defId) && (!pl || Math.hypot(e.pos.x - pl.x, e.pos.z - pl.z) < pl.r + 25)).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
-        if (far.length) { SR.state = `hunt ${far[0].defId} ${Math.round(d2(far[0].pos, P.pos))}m`; return goTo(far[0].pos, { r: 2 }); }
+        if (far.length) { SR.state = `hunt ${far[0].defId} ${Math.round(d2(far[0].pos, P.pos))}m`; if (P.mode === 'swim' && d2(far[0].pos, P.pos) < 25 && far[0].pos.y < P.pos.y - 4) return steer(far[0].pos.x, far[0].pos.z, { r: 0.5, ty: far[0].pos.y }); return goTo(far[0].pos, { r: 2 }); }
         if (m && d2(m, P.pos) > 6) return goMarker(v);
+        // the mark is on the sea and the place is under it: down, as the tracker says
+        if (P.mode === 'swim') { SR.state = 'diving to the mark'; steer(m.x, m.z, { r: 1 }); if (Math.hypot(m.x - P.pos.x, m.z - P.pos.z) < 8) IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return; }
         SR.state = 'waiting for ' + o.enemies.join('/') + ' to come back'; IN.stick(0, 0); return;
       }
       return goMarker(v);
