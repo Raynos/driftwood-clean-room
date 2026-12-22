@@ -95,6 +95,11 @@ export function pin<A extends readonly [number, number, ...unknown[]]>(at: A): A
 export const MAELSTROM = { x: 140, z: -145, rHole: 28, rWall: 32, rOuter: 74, dishDepth: 14, floorY: -120 };
 /** The Crown Stones ring and the Throne of Tides below it (final arena). */
 export const THRONE = { x: 0, z: 0, rArena: 44, rStones: 50, floorY: -212 };
+/** the ways down into the Throne's bowl: a ramp up through its rings at each of these bearings (rad), between its pillars */
+export const THRONE_RAMPS = [-1.047, 0.349, 1.745, -2.443] as const;
+/** nothing is strewn on those ramps */
+export const rampClear = (): { x: number; z: number; r: number; layer: 'lower' }[] =>
+  THRONE_RAMPS.flatMap((a) => [46, 51, 56, 61, 66, 71].map((r) => ({ x: THRONE.x + Math.sin(a) * r, z: THRONE.z + Math.cos(a) * r, r: 5, layer: 'lower' as const })));
 /** The trench massif: lower terrain that rises through the water ceiling; water fills its slot canyon. */
 export const TRENCH = { x: 160, z: 165, rx: 84, rz: 58, topY: -48, floorY: -246 };
 

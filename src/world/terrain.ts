@@ -4,7 +4,7 @@
 //  - lower: the Dry Deep floor, the full footprint.
 // Pure math (no three.js, no DOM): shared by rendering, physics, AI and tests.
 
-import { CEIL, CELL, CHART, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, moveOf, MAELSTROM, PADS, THRONE, TRAILS, TRENCH, type IsleId, type TrailDef } from './layout';
+import { CEIL, CELL, CHART, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, moveOf, MAELSTROM, PADS, THRONE, THRONE_RAMPS, TRAILS, TRENCH, type IsleId, type TrailDef } from './layout';
 import { clamp, fbm, hash2, lerp, ridged, saturate, smax, smin, smoothstep, vnoise } from './noise';
 
 const NO_ROCK = CEIL - 40;
@@ -449,8 +449,11 @@ export function lowerRaw(x: number, z: number): number {
   {
     const d = Math.hypot(x - THRONE.x, z - THRONE.z);
     if (d < 95) {
-      const steps = Math.floor(Math.max(0, d - THRONE.rArena) / 6) * 3.5;
-      const bowl = THRONE.floorY + Math.min(steps, 21);
+      const out = Math.max(0, d - THRONE.rArena) / 6;
+      // (a ring's step is 3.5 m and a jump is 2.8: four ramps, 6 m wide, go up through them, or the bowl is a pit)
+      let cut = 0;
+      for (const a of THRONE_RAMPS) if (x * Math.sin(a) + z * Math.cos(a) > 0) cut = Math.max(cut, 1 - smoothstep(3, 6, Math.abs(x * Math.cos(a) - z * Math.sin(a))));
+      const bowl = THRONE.floorY + Math.min(lerp(Math.floor(out), out, cut) * 3.5, 21);
       h = lerp(bowl, h, smoothstep(72, 95, d));
     }
   }

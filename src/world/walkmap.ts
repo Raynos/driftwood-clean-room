@@ -48,7 +48,7 @@ const JUMP = 2.4, HOP_COST = 25, SCRAP = 8;
 /** the deepest water (at high tide) feet wade */
 const WADE = 1.1;
 const TILE = 16, TILES = Math.ceil(N / TILE);
-const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64, UNDER = 128, KINK = 256;
+const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64, UNDER = 128, KINK = 256, GATE = 512;
 /** a metre beside something in the way counts this many, and one a step further off: a walk keeps a stride off walls and banks where there is room (feet cut corners) */
 const EDGE_COST = 2, BY_COST = 1.35;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -102,6 +102,18 @@ export class WalkMap {
         }
       }
     });
+  }
+
+  // ---------------------------------------------------------------- the one wall that comes and goes
+  private shutGate = false; private ringed = false;
+  /** counts the changes: a walk kept from before one is not to be trusted */
+  epoch = 0;
+  /** The wall of water round the Throne stands (game/throneWall.ts): no way leads through the ring r0..r1 m round (x, z) on the Deep's floor. */
+  gate(stands: boolean, x: number, z: number, r0: number, r1: number): void {
+    if (stands === this.shutGate || !this.done) return;
+    const S = this.sheets[1];
+    if (!this.ringed) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = Math.hypot(-HALF + i * CELL - x, -HALF + j * CELL - z); if (d >= r0 && d <= r1) S.flag[j * N + i] |= GATE; }
+    this.ringed = true; this.shutGate = stands; this.epoch++;
   }
 
   // ---------------------------------------------------------------- baking
@@ -197,6 +209,7 @@ export class WalkMap {
       const n = jj * N + ii, d = k < 4 ? CELL : CELL * Math.SQRT2;
       const fl = S.flag[n];
       if (!this.loose && fl & CREASE) continue;
+      if (this.shutGate && fl & GATE) continue;
       // a stair's tread or a sill is a step; bare land is a slope
       const built = ((fl | S.flag[c]) & BUILT) !== 0;
       const go = (q: number): void => {

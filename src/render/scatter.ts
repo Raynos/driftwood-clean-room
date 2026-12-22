@@ -4,7 +4,7 @@
 import { deepKeepOut } from './deep/spots';
 import * as THREE from 'three';
 import { leafDepthMaterial, tagNoLeaf, withLeafCards } from './leafCards';
-import { CEIL, HALF, ISLE_LIST, ISLES, moveOf, PADS, PLACES, TRENCH, dockClear, trailClear } from '../world/layout';
+import { CEIL, HALF, ISLE_LIST, ISLES, moveOf, PADS, PLACES, TRENCH, dockClear, rampClear, trailClear } from '../world/layout';
 import { fbm, hash2, rng, smoothstep } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
@@ -616,7 +616,7 @@ export class Scatter {
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);
     const lists = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; type: string; variant: number; layer: LayerKey; cx: number; cz: number; span: number }>();
-    const clear = [...PADS.map((p) => ({ x: p.x, z: p.z, r: p.r + 1.5, layer: p.layer })), ...trailClear(), ...dockClear(), ...deepKeepOut(), ...keepOut];
+    const clear = [...PADS.map((p) => ({ x: p.x, z: p.z, r: p.r + 1.5, layer: p.layer })), ...trailClear(), ...dockClear(), ...rampClear(), ...deepKeepOut(), ...keepOut];
     const places = PLACES as readonly { id: string; x: number; z: number; r: number; layer: string }[];
     const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), eul = new THREE.Euler();
     const col = new THREE.Color(), turfC = new THREE.Color();

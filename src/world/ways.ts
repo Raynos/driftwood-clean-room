@@ -183,7 +183,9 @@ export class Ways {
 
   private readonly walks = new Map<string, WalkLine | null>();
   /** what the map said of a way (undefined: not asked yet; null: no walk) */
-  private readonly lines = new WeakMap<Way, WalkLine | null>();
+  private lines = new WeakMap<Way, WalkLine | null>();
+  /** the map's epoch the walks kept here are of */
+  private epoch = 0;
   private readonly pieces = new Map<Spot, number>();
   /** floors of the map looked at for the last route */
   asked = 0;
@@ -327,6 +329,7 @@ export class Ways {
    */
   route(here: Vector3, target: Vector3, o: RouteOpts, budget = Infinity): Leg[] | null {
     this.asked = 0; this.budget = budget; this.thinking = false;
+    if (this.map && this.map.epoch !== this.epoch) { this.epoch = this.map.epoch; this.walks.clear(); this.lines = new WeakMap(); this.half = null; }
     if (this.half) { if (budget < Infinity) this.askWalk(this.half); else this.half = null; if (this.thinking) return null; }
     const legs = this.find(here, target, o) ?? (o.sailing || this.thinking ? null : this.find(here, target, o, true));
     if (legs || this.thinking) return legs;

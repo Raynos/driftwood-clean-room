@@ -16,6 +16,8 @@ export const THRONE_WALL = {
   clear: 1.1,
   /** the water over it turns a swimmer away from this high above the sea's floor (m) */
   above: 9,
+  /** the ring of ground no way may lead over while it stands (m from its middle) */
+  shut: [R - 0.7, R + 0.7],
 } as const;
 
 /** The ring's radius `m` metres over the floor: a pipe that opens into the sky like a trumpet (the shader's own shape). */

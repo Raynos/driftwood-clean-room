@@ -5,7 +5,7 @@ import { T, mixc } from './geo';
 import { drownedCourt } from './deep/court';
 import { mawsCourtyard } from './deep/descent';
 import { LOOK_NEW } from './look';
-import { CEIL } from '../world/layout';
+import { CEIL, rampClear } from '../world/layout';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc, woundTrunk } from './models/flora';
 import { hasKit } from './kit/pieces';
@@ -210,8 +210,8 @@ export function throne(g: G): Site {
   // braziers of cold fire
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.sin(a) * 24, z = Math.cos(a) * 24, gy = g(x, z); K('deep-brazier', T(x, gy, z, 0, a, 0), () => s.b.cyl(0.5, 0.3, 1.1, 6, 0x4a4a82, T(x, gy, z), { jitter: 0.06 }).cyl(0.9, 0.5, 0.4, 7, 0x5a5a9a, T(x, gy + 1.1, z), { jitter: 0.06 })); s.b.cone(0.6, 1.3, 5, glowc(0x5ff0ff, 1.3), T(x, gy + 1.5, z)); s.solidCyl(0.7, 1.5, T(x, gy, z), 6); s.light(x, gy + 2, z, 0x5ff0ff, 12, true); }
   // rock on the broken rim: wherever a ring is not walled, and on the steep land outside the rings
-  const laid = throneTiers(s, g, y0);
-  cliffRocks(s, g, 0, 0, 46, 86, 10, (x, z) => { const r = Math.hypot(x, z), k = Math.floor((r - 41.7) / 6), i = ((Math.round((Math.atan2(x, z) - k * 0.11) / (6.2832 / 18)) % 18) + 18) % 18; return !laid.has(k * 100 + i); });
+  const laid = throneTiers(s, g, y0), ramps = rampClear();
+  cliffRocks(s, g, 0, 0, 46, 86, 10, (x, z) => { if (ramps.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 2)) return false; const r = Math.hypot(x, z), k = Math.floor((r - 41.7) / 6), i = ((Math.round((Math.atan2(x, z) - k * 0.11) / (6.2832 / 18)) % 18) + 18) % 18; return !laid.has(k * 100 + i); });
   return s;
 }
 
