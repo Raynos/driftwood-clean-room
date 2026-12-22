@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Site } from '../src/render/models/kit';
 import { drownedCourt } from '../src/render/deep/court';
 import { CABIN, COAT_POCKET, marinsCabin } from '../src/render/deep/cabin';
+import { mawsCourtyard, trenchDescent } from '../src/render/deep/descent';
+import { CURRENT_LINES } from '../src/world/currentLines';
 import { DeepCover } from '../src/render/deep/cover';
 import { FIND_AT, GREAT } from '../src/render/deep/spots';
 import { getTerrain } from '../src/world/terrain';
@@ -33,6 +35,27 @@ describe("Marin's cabin", () => {
     expect(COAT_POCKET.z).toBeGreaterThan(0);
     // the open side looks at the chest
     expect(Math.sin(CABIN.yaw) * (-170.5 - CABIN.x) + Math.cos(CABIN.yaw) * (53.5 - CABIN.z)).toBeGreaterThan(5);
+  });
+});
+
+describe('the last road', () => {
+  it('hangs the chain clear of the dive line, the riser and the shaft wall, with something every 30 m', () => {
+    const s = trenchDescent(), pts = corners(s);
+    for (const id of ['trench_down', 'trench_up']) {
+      const c = CURRENT_LINES.find((l) => l.id === id)!;
+      for (let i = 0; i + 1 < c.points.length; i++) for (let k = 0; k <= 6; k++) {
+        const q = c.points[i].map((v, j) => v + (c.points[i + 1][j] - v) * (k / 6));
+        for (const [x, y, z] of pts) expect(Math.hypot(x - q[0], y - q[1], z - q[2]), `${id} at ${q.map(Math.round).join(" ")}`).toBeGreaterThan(c.radius ?? 4);
+      }
+    }
+    for (const [x, y, z] of pts) expect(y, `${x} ${z}`).toBeGreaterThan(T.lowerAt(x, z));
+    const ys = s.lights.map((l) => l.y).sort((a, b) => b - a);
+    for (let i = 1; i < ys.length; i++) expect(ys[i - 1] - ys[i]).toBeLessThan(33);
+  });
+  it("keeps Captain Maw's floor clear", () => {
+    const s = new Site('yard', 1);
+    mawsCourtyard(s, 140, -145, 0);
+    for (const [x, , z] of corners(s)) expect(Math.hypot(x - 140, z + 145)).toBeGreaterThan(14);
   });
 });
 

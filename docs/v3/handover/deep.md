@@ -1,6 +1,10 @@
 # Lane `deep`: the Dry Deep and the last act's places
 
-Worktree `agent-ac4130ec062e5fdaa`, dev port 5461. Newest first in each list.
+Worktree `agent-ac4130ec062e5fdaa`, dev port 5461. Code: `src/render/deep/`.
+
+Done (ids in `git log --oneline -- src/render/deep`): the Throne and its states;
+the three lanterns; the Drowned Court; the nine places, their finds, growth and
+sky; the Trench's chain and Maw's yard; the cabin, the coat, the crown pieces.
 
 ## The Throne of Tides: the state API
 
@@ -54,3 +58,81 @@ setPlain, update) and name it in place of `makeMarin()`.
 `makeCrownPiece('wreck' | 'storm' | 'pearl')`, about 0.62 m and 0.34 m.
 
 The finale's own 46 m hole (`Sea.throneMode`) is separate and unchanged.
+
+The pieces lie where the story finds them (`storyProps.ts`): the wreck's in the
+pocket of Marin's coat, the pearl one on the palace's empty throne, each until
+Kit has it. The storm piece is on Captain Scuttle: his scene has to show it,
+with `makeCrownPiece('storm')`.
+
+## The great lanterns
+
+`game.lanternSky` (`lanternSky.ts`) watches the three `beacon_*` flags. A lit
+lantern lifts the sagging sky over it by about 20 m, warms ground, air and
+ceiling round it, and stands a shaft of light on it, for good. Nothing to call:
+set the flag. `game.lanternSky.lit = (id) => boolean` swaps the source.
+The shared uniform is `U.uLanterns` (`toon.ts`).
+
+## The places, region by region
+
+`spots.ts` holds points only; `regions.ts` draws them. The look lane's
+`DEEP_PLACES` colours the light, air and ground; nothing here forks it.
+
+| Place       | On its skyline             | What glows |
+| ----------- | -------------------------- | ---------- |
+| Lanternroot | a tree hung with lanterns  | gold       |
+| Falls       | a rainbow in the spray     | ice blue   |
+| Kelp        | the mother kelp, its fruit | yellow     |
+| Dunes       | a nautilus, half buried    | shell pink |
+| Fleet       | a ship stood on her stern  | lamp amber |
+| Bonefields  | two banded tusks           | pale gold  |
+| Forge       | a hammer nobody can lift   | orange     |
+| Hollow      | an angler's skull and lure | magenta    |
+| Quarry      | a crane with a storm in it | sky blue   |
+
+- **A new find:** add a point to `FIND_AT`. Its kind and light follow from the
+  place it is nearest. Plants and rocks keep off it (`deepKeepOut`).
+- **Ground cover** (`cover.ts`): grass, stones and lit sprouts laid round the
+  lens, three draws. One row in `TURF` is one place. It keeps off anything
+  solid, so a new site needs no edit.
+- **The sky** (`water.ts` ceiling, `skyLife.ts`): takes the air of the place
+  under the lens; fish schools, mantas and whale shadows are one draw.
+
+## The Drowned Court and the cabin
+
+- `court.ts`: six crowned sleepers. Nothing solid stands within 11 m of the
+  middle or in the way in (`tests/deep-places.test.ts`).
+- `cabin.ts`: one wall of Marin's cabin by the sea chest in the Marigold. The
+  coat is near (-174.7, -1.3, 49.5) at low tide, in chart metres (`onIsle`).
+- `Site.plain(fn)` (`models/kit.ts`) draws without painted tiles. Use it for
+  cloth, skin and gilding: the tile rule reads a gold robe as boards.
+
+## The dive and the keep
+
+`descent.ts`: a ship's chain down the shaft's north wall with something lit
+every 28 m, clear of `trench_down` and `trench_up` (a test holds it to that:
+move a current line and it tells you). Maw's yard is laid into the keep's own
+site; nothing solid stands within 14 m of its middle.
+
+## Edits in other lanes' files
+
+| File                    | Edit                                      |
+| ----------------------- | ----------------------------------------- |
+| `game/physics.ts`       | `G_WATER`, one argument on `addBox`       |
+| `game/game.ts`          | makes and steps this lane's parts         |
+| `render/toon.ts`        | `U.uLanterns` and three shader splices    |
+| `render/water.ts`       | the ceiling's sag, warmth and air         |
+| `render/scatter.ts`     | keeps off `deepKeepOut()`                 |
+| `render/sites.ts`       | the new sites; `untile` after the tiles   |
+| `render/models/kit.ts`  | `Site.plain`, `Site.untile`               |
+| `render/sitesSurface.ts`| the wreck calls `marinsCabin`             |
+
+## Frames and traps
+
+`tools/slot.sh node tools/deep/frames.mjs --set regions --out tmp/deep` (sets
+in `tools/deep/views.mjs`; `--js` sets a state first). Before and after frames
+are in `docs/v3/art/deep/`.
+
+- `glowc(hex, 1)` blooms to white. Anything whose hue must show wants under 0.7.
+- Additive materials need `ADD` (`light.ts`): plain `AdditiveBlending`
+  multiplies by an alpha this renderer uses for something else.
+- `ways.test.ts` needs `--hookTimeout=120000` on a busy Mac.

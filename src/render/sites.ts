@@ -1,6 +1,7 @@
 // Every built thing in the world: camps, docks, towns, towers, ruins. Each site is one
 // static mesh plus a collision mesh, light points and anchors.
 
+import { trenchDescent } from './deep/descent';
 import { greatShapes, waysideFinds } from './deep/regions';
 import * as THREE from 'three';
 import { T, mixc } from './geo';
@@ -207,7 +208,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [onIsle('driftwood', SF.lookout), 'upper'], [onIsle('wreck', SF.wreck), 'upper'], [onIsle('lighthouse', SF.lighthouse), 'upper'], [onIsle('stiltwick', SF.stiltwick), 'upper'], [onIsle('port', SF.port), 'upper'], [onIsle('skull', SF.skullCove), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
-    ...[...greatShapes(gL), ...waysideFinds(gL)].map((s): [Site, 'lower'] => [s, 'lower']),
+    ...[...greatShapes(gL), ...waysideFinds(gL), trenchDescent()].map((s): [Site, 'lower'] => [s, 'lower']),
     [onIsle('ember', SF.emberpeak), 'upper'], [onIsle('atoll', SF.atoll), 'upper'], [onIsle('hermit', SF.hermit), 'upper'], [onIsle('mossback', SF.mossback), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [onIsle('stiltwick', SF.westRoad), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)

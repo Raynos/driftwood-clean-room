@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { T, mixc } from './geo';
 import { drownedCourt } from './deep/court';
+import { mawsCourtyard } from './deep/descent';
 import { LOOK_NEW } from './look';
 import { CEIL } from '../world/layout';
 import { Site, WOOD, STONE } from './models/kit';
@@ -300,6 +301,7 @@ export function keep(g: G): Site {
   // courtyard braziers and cannon racks along the wall
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.2, x = cx + Math.sin(a) * 15.5, z = cz + Math.cos(a) * 15.5; s.b.cyl(0.45, 0.3, 1.2, 6, K2, T(x, y0, z), { jitter: 0.06 }).cone(0.5, 1.1, 5, glowc(0xff8a3a, 1.2), T(x, y0 + 1.2, z)); s.solidCyl(0.5, 1.4, T(x, y0, z), 6); s.light(x, y0 + 1.8, z, 0xff9a4a, 11, true); }
   s.crate(1.0, T(cx - 12, y0, cz + 9, 0, 0.5, 0), 0x5a5068).crate(0.8, T(cx - 13.2, y0, cz + 7.6, 0, 0.2, 0), 0x5a5068).barrel(T(cx - 10.6, y0, cz + 10.4), 0x4a4058).barrel(T(cx + 13, y0, cz + 8), 0x4a4058);
+  mawsCourtyard(s, cx, cz, y0);
   // a stone quay outside the main gate, where the Maelstrom sets boats down
   const ga = P(7).lerp(P(8), 0.5), out = V(ga.x - cx, 0, ga.z - cz).normalize();
   s.anchors.gate = ga.clone();
