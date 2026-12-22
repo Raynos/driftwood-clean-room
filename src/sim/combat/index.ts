@@ -912,7 +912,7 @@ export class Combat implements CombatApi, CombatExtras {
     for (let i = 0; i < cands.length && i < stops; i++) {
       const c = cands[i];
       const p = new Vector3().copy(o).addScaledVector(d, c.t);
-      const res = this.playerHit(c.e, s.weapon, s.power, s.kind, p, d, s.knock ?? 1, c.part);
+      const res = this.playerHit(c.e, s.weapon, s.power, s.kind, p, d, s.knock ?? 1, c.part, true, s.brk ?? s.power, s.finisher);
       if (res) hits.push(res);
       if (i === stops - 1) { endT = c.t; hitWorld = false; }
     }

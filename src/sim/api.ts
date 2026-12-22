@@ -365,6 +365,9 @@ export interface ShotSpec {
   /** enemies the ray passes through before stopping (0 = stop at first) */
   pierce?: number;
   knock?: number;
+  /** the break meter and the finisher, as in MeleeSpec */
+  brk?: number;
+  finisher?: boolean;
 }
 
 export interface PlayerProjectileSpec {
@@ -383,6 +386,8 @@ export interface PlayerProjectileSpec {
   gravity?: number;
   /** explode on impact with this radius */
   blast?: number;
+  /** what it adds to the break meter (default: its power) */
+  brk?: number;
 }
 
 export interface RayEnemyHit { enemy: EnemyState; dist: number; point: Vector3 }

@@ -26,7 +26,8 @@ export function hitStop(b: BlowIn): number {
   if (b.killed && b.boss) return STOP.bossKill;
   const share = b.amount / Math.max(1, b.maxHp);
   if (!b.melee) {
-    // shots barely hold: the gun keeps its rhythm; a kill or a crit still lands
+    // shots barely hold: the gun keeps its rhythm; a kill or a crit still lands, and its finisher holds like a blade's
+    if (b.heavy) return STOP.heavy;
     return b.killed ? 0.06 : b.crit ? 0.035 : 0.012;
   }
   // the light string stays quick so a combo flows; a heavy holds long whatever it did

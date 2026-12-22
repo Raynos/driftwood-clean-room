@@ -38,6 +38,7 @@ export class Proj implements ProjectileState {
   root = 0;
   lastTop = NaN;
   hitSet: Set<number> | null = null;
+  brk = 0;
   constructor(readonly kind: ProjectileKind, readonly fromPlayer: boolean, readonly radius: number) {}
 }
 
@@ -85,6 +86,7 @@ export class ProjectileSystem {
     p.pos.copy(s.origin);
     p.vel.copy(s.dir).multiplyScalar(s.speed);
     p.dmg = s.power;
+    p.brk = s.brk ?? s.power;
     p.dkind = s.damageKind;
     p.weapon = s.weapon;
     p.pierce = !!s.pierce;
@@ -246,7 +248,7 @@ export class ProjectileSystem {
         if (!touching) continue;
         if (p.blast > 0) { this.playerBurst(p, true, false); return; }
         tmp.copy(p.vel).normalize();
-        this.c.playerHit(e, p.weapon, p.dmg, p.dkind, p.pos, tmp, 2, part);
+        this.c.playerHit(e, p.weapon, p.dmg, p.dkind, p.pos, tmp, 2, part, true, p.brk);
         if (p.pierce) { p.hitSet!.add(e.id); this.impact(p, true, false); }
         else { this.impact(p, true, false); p.alive = false; return; }
       }

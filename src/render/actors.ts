@@ -330,7 +330,10 @@ export class Actors {
         h.update(dt);
       } else v.creature!.update(dt, s);
       // health bar
-      if (e.alive && !e.boss && (e.hp < e.maxHp || e.aggro) && d2 < 45 * 45) {
+      // an elite is named before the first blow: its bar over its head, its frame at the top
+      const named = e.elite && e.ai !== 'hidden' && d2 < 20 * 20;
+      if (named && e.alive && !e.boss && (!this.focus || this.focus === e)) { this.focus = e; this.focusT = Math.max(this.focusT, 0.5); }
+      if (e.alive && !e.boss && (e.hp < e.maxHp || e.aggro || named) && d2 < 45 * 45) {
         const w = Math.min(2.2, 0.9 + e.radius * 0.6) * (e.elite ? 1.3 : 1);
         const f = e.hp / e.maxHp;
         v.barLag = f >= v.barLag ? f : Math.max(f, v.barLag - dt * (0.12 + (v.barLag - f) * 1.6)); // the lost chunk lingers pale, then drains

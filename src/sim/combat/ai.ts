@@ -6,6 +6,7 @@ import { Vector3 } from 'three';
 import { STAGGER_IMMUNE, type Combat } from './index';
 import type { Enemy } from './enemy';
 import type { EAtk, EnemyDef, ProjDef } from './types';
+import { WINDUP_MIN } from '../../data/difficulty';
 import { atkById } from './defs';
 import { beginAttack, cancelAttack, pickAttack, playerAshore, stepAttack } from './attacks';
 import { BREACH_FLOP, HOP_BACK_T } from './tricks';
@@ -509,7 +510,10 @@ function passives(c: Combat, e: Enemy, dt: number): void {
     if (e.dustT <= 0) {
       e.dustT = d.dust;
       c.playerChest(chest);
-      tmp.copy(chest).sub(e.pos).normalize();
+      tmp.copy(chest).sub(e.pos);
+      // (never from on top of the hero: a cloud nobody could see coming)
+      if (tmp.length() - DUST.radius - 0.5 < DUST.speed * WINDUP_MIN * 2) return;
+      tmp.normalize();
       c.proj.fireEnemy(e, DUST, c.baseDamage(e) * 0.5, 'blunt', e.pos.x, e.pos.y - 0.2, e.pos.z, tmp.x, tmp.y, tmp.z);
     }
   }
@@ -519,7 +523,8 @@ function passives(c: Combat, e: Enemy, dt: number): void {
     e.trailT -= dt;
     if (e.trailT <= 0) {
       e.trailT = trail.every;
-      c.proj.addHazard(trail, e.pos.x, e.pos.y, e.pos.z, c.baseDamage(e) * trail.dmg, e.id);
+      // it is seen before it burns: dropped beside the hero, it still gives them a wind-up's time to step off
+      c.proj.addHazard(trail, e.pos.x, e.pos.y, e.pos.z, c.baseDamage(e) * trail.dmg, e.id).tickT = WINDUP_MIN;
     }
   }
 }

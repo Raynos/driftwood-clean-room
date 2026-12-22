@@ -32,7 +32,7 @@ describe('the meadow stair ambush', () => {
     expect(ambushDue({ ...base, level: 9 })).toBe(false);
     expect(ambushDue({ ...base, x: AMBUSH_AT.x + AMBUSH_R + 1 })).toBe(false);
   });
-  it('the three come up on open meadow ground, out of the camp, near the hero\'s height', () => {
+  it('the pair come up on open meadow ground, out of the camp, near the hero\'s height', () => {
     const w = new GameWorld();
     const y0 = w.groundAt(AMBUSH_AT.x, AMBUSH_AT.z, 40);
     for (const s of ambushSpots(AMBUSH_AT.x, AMBUSH_AT.z)) {

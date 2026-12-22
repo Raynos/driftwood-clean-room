@@ -76,7 +76,7 @@ export class Actions {
   private onHit(h: { targetId: number; amount: number; crit: boolean; kind: DamageKind; pos: THREE.Vector3; dir: THREE.Vector3; killed: boolean; blocked: boolean; weak: boolean }): void {
     const g = this.g, melee = h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce';
     const m = this.fighter.move;
-    const heavy = !!m && m.heavy;
+    const heavy = (!!m && m.heavy) || this.aim.gun.big;
     const big = h.crit || h.killed || heavy;
     if (h.blocked) { g.vfx.spark(h.pos, 0xcfd8e8, 6, 5); g.hitStop = Math.max(g.hitStop, 0.03); return; }
     g.vfx.hit(h.pos as THREE.Vector3, h.dir as THREE.Vector3, HIT_COLOR[h.kind] ?? 0xfff0c0, big);

@@ -25,9 +25,9 @@ export const KIT: Record<string, KitEntry> = {
   wave: { id: 'wave', name: 'Breaking Wave', role: 'area', shows: 'Skill button cooldown', tip: 'Skill ready: Breaking Wave rolls a wall of water through every foe in a line' },
   drop: { id: 'drop', name: 'Anchor Drop', role: 'gap closer', shows: 'Skill button cooldown', tip: 'Skill ready: Anchor Drop leaps you onto a foe and slams the ground around it' },
   storm: { id: 'storm', name: 'Stormcall', role: 'finisher', shows: 'Skill button pips (charge)', tip: 'Every trident hit fills a pip. Skill spends them all: lightning that jumps from foe to foe' },
-  harpoon: { id: 'harpoon', name: 'Harpoon Gun', role: 'opener', shows: 'Aim button', tip: 'Open from range: aim the Harpoon to reel a small foe to your blade, or pull yourself to a big one' },
-  flintlock: { id: 'flintlock', name: 'Twin-Barrel Flintlock', role: 'opener', shows: 'Aim button and barrel pips', tip: 'Open from range: two shots from the Flintlock before they reach you' },
-  blunderbuss: { id: 'blunderbuss', name: 'Barnacle Blunderbuss', role: 'area', shows: 'Aim button', tip: 'The Blunderbuss throws a cone of shells: a pack at close range' },
+  harpoon: { id: 'harpoon', name: 'Harpoon Gun', role: 'opener', shows: 'Aim button', tip: 'Open from range: aim the Harpoon to reel a small foe in, or pull yourself to a big one. Fire again as you meet: a stab' },
+  flintlock: { id: 'flintlock', name: 'Twin-Barrel Flintlock', role: 'opener', shows: 'Aim button and barrel pips', tip: 'Open from range: two shots from the Flintlock. Fire once more as it clicks and it loads at once, with two hot shots' },
+  blunderbuss: { id: 'blunderbuss', name: 'Barnacle Blunderbuss', role: 'area', shows: 'Aim button', tip: 'The Blunderbuss throws a cone of shells. The more foes one blast catches, the sooner it is loaded again' },
 };
 
 /** What each melee weapon changes, said once when it is first worn: a swap should feel different in three swings. */

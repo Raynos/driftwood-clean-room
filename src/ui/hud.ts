@@ -742,7 +742,7 @@ export class Hud {
     const te = boss ? null : g.actors.focus;
     this.tg.classList.toggle('hide', !te);
     if (te) {
-      if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}${te.affix ? `<i class="afx ${te.affix}">${AFFIX_NAME[te.affix]}</i>` : ''}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
+      if (te !== this.tgE || g.progress.sheet.level !== this.tgLv) { this.tgE = te; this.tgLv = g.progress.sheet.level; this.tgN.innerHTML = `<em style="color:${CON_HEX[conColor(te.level, this.tgLv)]}">Lv ${te.level}</em>${esc(te.name)}${te.affix ? `<i class="afx ${te.affix}">${AFFIX_NAME[te.affix]}</i>` : te.elite ? '<i class="afx elite">Elite</i>' : ''}`; this.tg.classList.toggle('rare', te.rare); this.tg.classList.toggle('elite', te.elite); }
       this.tgB.style.transform = this.tgU.style.transform = `scaleX(${Math.max(0, te.hp / te.maxHp)})`;
       const pct = Math.ceil((Math.max(0, te.hp) / te.maxHp) * 100) + '%';
       if (this.tgP.textContent !== pct) this.tgP.textContent = pct;
@@ -815,8 +815,8 @@ export class Hud {
       this.hm.style.opacity = String(Math.max(0, 1 - A.hitMarkT / 0.25));
       this.hm.style.transform = `scale(${1 + Math.max(0, 1 - A.hitMarkT / 0.12) * 0.5})`;
       this.hm.classList.toggle('k', A.killMarkT < 0.35);
-      const as = P.ranged === 'flintlock' ? 'f' + A.clip : '';
-      if (as !== this.ammoSig) { this.ammoSig = as; this.ammo.innerHTML = as ? [0, 1].map((i) => `<i class="${i < A.clip ? '' : 'e'}"></i>`).join('') : ''; }
+      const as = P.ranged === 'flintlock' ? 'f' + A.clip + (A.aim.gun.inWindow ? 'n' : A.aim.gun.hot ? 'h' : '') : '';
+      if (as !== this.ammoSig) { this.ammoSig = as; this.ammo.innerHTML = as ? [0, 1].map((i) => `<i class="${i < A.clip ? (A.aim.gun.hot ? 'hot' : '') : A.aim.gun.inWindow ? 'now' : 'e'}"></i>`).join('') : ''; }
     }
     // (never in a capture: the media kit and the bots run without tips, or under automation)
     this.click.classList.toggle('hide', !(this.mode.startsWith('desk') && !g.input.pointerLocked && !g.input.blocked) || !this.tipsOn || navigator.webdriver);

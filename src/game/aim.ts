@@ -18,6 +18,8 @@ import type { Game } from './game';
 import { AimPrefs, GUN_FEEL, zoomScale } from './aimFeel';
 import { AimAssist } from './aimAssist';
 import { AimMotion } from './aimMotion';
+import { Gunplay, canFinish } from './combat/gunplay';
+import { BLUNDER, FLINT, REEL } from '../data/gunplay';
 
 /** a shot pressed while the gun comes up waits for it; one pressed this soon (s) before the next can go waits too */
 export const SHOT_QUEUE = 0.25;
@@ -32,7 +34,11 @@ function storage(): Storage | null { try { return globalThis.localStorage ?? nul
 export class Aim {
   // ---- state the HUD reads (through Actions)
   aimMode = false;
-  clip = 2; reloadT = 0; barrel: 'air' | 'water' = 'air';
+  barrel: 'air' | 'water' = 'air';
+  /** the guns' rhythms and finishers: combat/gunplay.ts (`combat` lane) */
+  readonly gun = new Gunplay();
+  get clip(): number { return this.gun.clip; }
+  get reloadT(): number { return this.gun.reloadT; }
   rangedCd = 0;
   /** seconds since the last confirmed hit / kill with a ranged shot (hit marker) */
   hitMarkT = 9; killMarkT = 9;
@@ -76,7 +82,10 @@ export class Aim {
   tick(dt: number, raw: number): void {
     this.rangedCd = Math.max(0, this.rangedCd - dt);
     this.hitMarkT += raw; this.killMarkT += raw;
-    if (this.reloadT > 0) { this.reloadT -= dt; if (this.reloadT <= 0) { this.clip = 2; this.g.bus.emit('sfx', { name: 'equip', vol: 0.5, pitch: 1.3 }); } }
+    const was = this.gun.inWindow;
+    if (this.gun.tick(dt)) this.g.bus.emit('sfx', { name: 'equip', vol: 0.5, pitch: 1.3 });
+    // the click that says: now
+    else if (!was && this.gun.inWindow) this.g.bus.emit('sfx', { name: 'equip', vol: 0.35, pitch: 1.9 });
   }
 
   /** Draw or holster. True when that changed anything. */
@@ -121,7 +130,7 @@ export class Aim {
     if (own.length < 2) return;
     const order = RANGED_WEAPONS.filter((w) => own.includes(w));
     P.equip('ranged', order[(order.indexOf(P.ranged as RangedId) + 1) % order.length]);
-    this.clip = 2; this.reloadT = 0;
+    this.gun.reset();
   }
 
   onHit(kind: DamageKind, killed: boolean): void {
@@ -161,10 +170,19 @@ export class Aim {
     if (!can) { this.pend = 0; return; }
     if (I.pressed('fire') || I.pressed('attack')) { this.pend = Math.min(2, this.pend + 1); this.pendT = SHOT_QUEUE; }
     if (g.cam.fp < this.prefs.feel.ready) return;
+    // a foe on the harpoon's rope: the press waits for it, and stabs as they meet
+    if (this.pend > 0 && this.gun.hookId >= 0 && g.progress.ranged === 'harpoon') {
+      const foe = g.combat.get(this.gun.hookId) ?? null, now = this.gun.reelPress(foe, g.player.pos);
+      if (now === 'wait') { this.pendT = SHOT_QUEUE; return; }
+      if (now === 'strike') { this.reelStrike(foe!); this.pend = 0; return; }
+    }
     const auto = flint && this.clip > 0 && (I.held('fire') || I.held('attack'));
     if (this.pend > 0 || auto) {
       if (flint && this.clip <= 0) {
-        // empty: a press late in the reload waits for it, an early one clicks
+        // empty: a press in the window loads at once, one late in the reload waits for it, any other clicks
+        if (I.pressed('fire') || I.pressed('attack')) {
+          if (this.gun.snap()) { this.snapped(); this.pend = 0; return; }
+        }
         if (this.reloadT > SHOT_QUEUE) { g.bus.emit('sfx', { name: 'gun_dry' }); this.pend = 0; }
         else this.pendT = SHOT_QUEUE;
       } else if (this.rangedCd <= 0) { this.fire(); this.pend = Math.max(0, this.pend - 1); this.pendT = SHOT_QUEUE + 0.1; }
@@ -191,6 +209,29 @@ export class Aim {
     this.motion.shot(G, this.prefs.feel);
   }
 
+  /** the timed reload went home */
+  private snapped(): void {
+    const g = this.g, m = this.muzzle;
+    g.bus.emit('sfx', { name: 'equip', vol: 0.8, pitch: 1.6 }); g.bus.emit('sfx', { name: 'hit_crit', vol: 0.35, pitch: 1.5 });
+    g.vfx.p(PT.star, m.x, m.y, m.z, 0, 0, 0, 0.22, 0xffd88a, 0.16, 0.02);
+    this.rangedCd = 0.06;
+  }
+  /** the stab that meets a reeled foe, or the big one the rope hauled the hero to */
+  private reelStrike(foe: EnemyState): void {
+    const g = this.g, p = g.player.pos, o = this.tmp.set(p.x, p.y + 1, p.z), yaw = Math.atan2(foe.pos.x - p.x, foe.pos.z - p.z);
+    const s = this.gun.strike(foe);
+    this.rangedCd = REEL.cd; this.ropeT = 0; this.ropeEnemy = null;
+    g.bus.emit('sfx', { name: 'thrust' });
+    g.combat.melee({ origin: o, yaw, range: REEL.range, arc: REEL.arc, vertical: 3, weapon: 'harpoon', power: s.power, brk: s.brk, finisher: s.finisher, kind: 'pierce', knock: REEL.knock });
+    this.gun.big = false;
+    this.motion.shot(GUN_FEEL.harpoon, this.prefs.feel); g.cam.shake(s.finisher ? 0.6 : 0.3);
+  }
+  /** the foe a finisher would go to: broken, and under the shot's own line */
+  private open(range: number): EnemyState | null {
+    const e = this.g.combat.rayEnemies(this.g.cam.eyePos, this.dir, range)?.enemy ?? null;
+    return canFinish(e) ? e : null;
+  }
+
   private fire(): void {
     const g = this.g, w = g.progress.ranged as RangedId | null, pl = g.player;
     if (!w || this.rangedCd > 0) return;
@@ -199,7 +240,8 @@ export class Aim {
     if (w === 'harpoon') {
       this.aimDir(46, dir);
       this.rangedCd = 0.95;
-      const r = g.combat.shoot({ origin: eye, dir, range: 46, weapon: 'harpoon', power: 1.35, kind: 'pierce', knock: 2 });
+      const r = g.combat.shoot({ origin: eye, dir, range: 46, weapon: 'harpoon', ...this.gun.single('harpoon', this.open(46), 'harpoon', 1.35, 1.35), kind: 'pierce', knock: 2 });
+      this.gun.big = false; this.gun.unhook();
       this.end.copy(r.end as THREE.Vector3);
       g.bus.emit('sfx', { name: 'harpoon_fire' });
       g.vfx.muzzle(mz, dir, 0xdff4ff, 0.6);
@@ -208,6 +250,7 @@ export class Aim {
       this.ropeT = 0.5; this.ropeTo.copy(this.end); this.ropeEnemy = null;
       if (first) {
         g.bus.emit('sfx', { name: 'harpoon_hit', pos: first.pos });
+        if (!first.killed) this.gun.hook(first.enemy.id);
         if (first.killed) { /* nothing to reel */ }
         else if (g.combat.reel(first.enemy.id)) { this.ropeEnemy = first.enemy; this.ropeT = 0.9; g.bus.emit('sfx', { name: 'harpoon_reel' }); }
         else { pl.grappleTo(this.tmp.set(first.pos.x, first.pos.y, first.pos.z), 30); this.ropeEnemy = first.enemy; this.ropeT = 2; g.bus.emit('sfx', { name: 'harpoon_reel' }); }
@@ -222,12 +265,18 @@ export class Aim {
     }
     if (w === 'flintlock') {
       if (this.clip <= 0) { g.bus.emit('sfx', { name: 'gun_dry' }); return; }
-      this.clip--; this.rangedCd = 0.24;
-      if (this.clip === 0) this.reloadT = 1.05;
-      const water = this.barrel === 'water';
-      this.aimDir(water ? 48 : 70, dir);
-      if (water) {
-        g.combat.fire({ kind: 'waterbolt', origin: this.tmp.copy(eye).addScaledVector(dir, 0.6), dir, speed: under ? 44 : 36, radius: 0.32, range: 50, weapon: 'flintlock', power: under ? 1.9 : 1.35, damageKind: 'bolt', pierce: true });
+      this.rangedCd = 0.24;
+      const water = this.barrel === 'water', far = water ? 48 : 70;
+      this.aimDir(far, dir);
+      // (powder is wet under water: only the water barrel finishes there)
+      const s = this.gun.shot(under && !water ? null : this.open(far));
+      if (s.finisher) {
+        const r = g.combat.shoot({ origin: eye, dir, range: far, weapon: 'flintlock', power: s.power, finisher: true, kind: water ? 'bolt' : 'shot', knock: 10 });
+        this.tracer(mz, r.end as THREE.Vector3, water ? 0x7fe8ff : 0xffe8a0);
+        g.bus.emit('sfx', { name: water ? 'bolt_fire' : 'gun_fire', pitch: 0.8 });
+        g.vfx.muzzle(mz, dir, water ? 0x7fe8ff : 0xffd88a, 1.6); g.cam.shake(0.4);
+      } else if (water) {
+        g.combat.fire({ kind: 'waterbolt', origin: this.tmp.copy(eye).addScaledVector(dir, 0.6), dir, speed: under ? 44 : 36, radius: 0.32, range: 50, weapon: 'flintlock', power: (under ? 1.9 : 1.35) * s.power, brk: s.brk, damageKind: 'bolt', pierce: true });
         g.bus.emit('sfx', { name: 'bolt_fire' });
         g.vfx.muzzle(mz, dir, 0x7fe8ff, 0.8);
         if (under) g.vfx.bubbles(mz.x, mz.y, mz.z, 8, 0.3);
@@ -237,27 +286,31 @@ export class Aim {
         g.vfx.bubbles(mz.x, mz.y, mz.z, 14, 0.4);
         g.combat.shoot({ origin: eye, dir, range: 5, weapon: 'flintlock', power: 0.5, kind: 'shot' });
       } else {
-        const r = g.combat.shoot({ origin: eye, dir, range: 70, weapon: 'flintlock', power: 1.55, kind: 'shot', knock: 3 });
+        const r = g.combat.shoot({ origin: eye, dir, range: 70, weapon: 'flintlock', power: 1.55 * s.power, brk: s.brk, kind: 'shot', knock: 3 });
         this.tracer(mz, r.end as THREE.Vector3, 0xffe8a0);
         if (r.hitWorld) g.vfx.spark(r.end, 0xffe8a0, 5, 5);
         g.bus.emit('sfx', { name: 'gun_fire' });
         g.vfx.muzzle(mz, dir, 0xffd88a, 1);
       }
+      this.gun.big = false;
       this.kick(w); g.cam.kick(-1.6); g.cam.shake(0.12);
       return;
     }
     // blunderbuss: a fistful of shells
-    this.rangedCd = 1.25;
     this.aimDir(14, dir);
+    const caught = new Set<number>(), mid = this.gun.single('blunderbuss', this.open(under ? 7 : 15), 'blunderbuss', 0.52, BLUNDER.brk);
     const right = this.tmp.set(dir.z, 0, -dir.x).normalize(), up = this.tmp2.crossVectors(dir, right).normalize();
     const d2 = V();
     for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * 6.283 + Math.random(), r0 = i === 0 ? 0 : 0.05 + Math.random() * 0.1;
+      const a = (i / 8) * 6.283 + Math.random(), r0 = i === 0 ? 0 : 0.05 + Math.random() * 0.15;
       d2.copy(dir).addScaledVector(right, Math.cos(a) * r0).addScaledVector(up, Math.sin(a) * r0).normalize();
-      const r = g.combat.shoot({ origin: eye, dir: d2, range: under ? 7 : 15, weapon: 'blunderbuss', power: 0.52, kind: 'shot', knock: 6 });
+      const r = g.combat.shoot({ origin: eye, dir: d2, range: under ? 7 : 15, weapon: 'blunderbuss', ...(i === 0 ? mid : { power: 0.52, brk: BLUNDER.brk }), kind: 'shot', knock: 6 });
+      for (const h of r.hits) caught.add(h.enemy.id);
       this.tracer(mz, r.end as THREE.Vector3, 0xffc878);
       if (r.hitWorld) g.vfx.spark(r.end, 0xffc878, 3, 4);
     }
+    this.gun.big = false;
+    this.rangedCd = this.gun.loading(caught.size);
     g.bus.emit('sfx', { name: 'blunderbuss_fire' });
     g.vfx.muzzle(mz, dir, 0xffb85a, 2.2);
     this.kick('blunderbuss'); g.cam.kick(-4); g.cam.shake(0.4);
@@ -307,7 +360,7 @@ export class Aim {
       stride: pl.grounded ? Math.min(1, pl.anim.speed / 7) : 0, landing: pl.anim.landImpact, underwater: pl.underwater,
     }, GUN_FEEL[w as RangedId], this.prefs.feel, this.still);
     const raise = 1 - Math.min(1, (cam.fp - 0.35) / 0.65), up = raise * raise;
-    const rl = this.reloadT > 0 ? Math.sin(Math.min(1, this.reloadT / 1.05) * Math.PI) : 0;
+    const rl = this.reloadT > 0 ? Math.sin(Math.min(1, this.reloadT / FLINT.reload) * Math.PI) : 0;
     this.vm.position.set(x + M.x, y + M.y - up * 0.42 - rl * 0.16, z + M.z);
     this.vm.rotation.set(M.nose - up * 0.5 - rl * 0.7, -0.05 - M.turn, -M.roll + rl * 0.3);
     // the harpoon is out on its rope, and slides back in as the gun comes ready

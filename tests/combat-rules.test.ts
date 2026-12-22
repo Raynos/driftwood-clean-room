@@ -269,6 +269,24 @@ describe('fair foes', () => {
     }
   });
 
+  it('what a foe leaves behind is seen before it hurts: burning trails and moth dust', () => {
+    for (const [id, elite] of [['cinderCrab', false], ['emberTyrant', false], ['lanternMoth', false]] as const) for (const dist of [0.5, 1.5, 3]) {
+      const s = makeSim({ level: 12 }); calmWorld(s.world); s.combat.naturalSpawns = false;
+      const y = s.world.groundAt(AT.x, AT.z, 60); s.player.pos.set(AT.x, y, AT.z + dist);
+      const e = s.combat.spawn(id, AT.x, y, AT.z, { aggro: true, level: 12, elite }) as Enemy;
+      const born = new Map<number, number>(), hurt = s.combat.hurtPlayer.bind(s.combat); let hits = 0;
+      const ours = () => [...s.combat.hazards.filter((h) => h.owner === e.id), ...s.combat.projectiles.filter((p) => p.kind === 'dust')];
+      s.combat.hurtPlayer = (...a) => {
+        const own = ours().map((h) => s.t - (born.get(h.id) ?? s.t));
+        if (a[1] === 'fire' && a[5] === false || a[1] === 'blunt' && id === 'lanternMoth') { hits++; expect(Math.max(...own), `${id} from ${dist} m`).toBeGreaterThanOrEqual(WINDUP_MIN - 0.03); }
+        return hurt(...a);
+      };
+      // the body is held still beside the hero and only its passives work
+      s.step(12, DT, () => { e.vel.x = 2; for (const h of ours()) if (!born.has(h.id)) born.set(h.id, s.t); });
+      if (id !== 'lanternMoth') expect(hits + born.size, `${id} leaves a trail`).toBeGreaterThan(0);
+    }
+  });
+
   it('difficulty changes damage, wind-ups and heals, and may change mid-fight', () => {
     const s = makeSim({ level: 5 }); calmWorld(s.world); s.combat.naturalSpawns = false;
     const e = s.combat.spawn('barnacleBruiser', 0, 0, 0, { level: 5 }) as Enemy; e.hp = e.maxHp = 1e6;

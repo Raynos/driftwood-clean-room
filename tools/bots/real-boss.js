@@ -28,7 +28,7 @@ window.__realBoss = async (o = {}) => {
   const stock = () => { const n = (o.heals ?? 3) - pr.count('coconut'); if (n > 0) pr.give('coconut', n, true); else if (n < 0) pr.take('coconut', -n); };
 
   // ---- the hands
-  let now = g.last, t = 0, run = null, boss = null, jumpAt = -1, tapT = 0, drinkT = 0, up = [];
+  let now = g.last, t = 0, run = null, boss = null, jumpAt = -1, tapT = 0, holdFrom = -1, drinkT = 0, up = [];
   const tap = (b) => { I.press(b); up.push([t + 0.05, b]); };
   const hold = (b, on) => { if (on !== I.held(b)) on ? I.press(b) : I.release(b); };
   /** push the stick toward (x, z) in the world */
@@ -39,6 +39,7 @@ window.__realBoss = async (o = {}) => {
     const take = P.takeDamage.bind(P);
     P.takeDamage = (a, kind, src) => { const got = take(a, kind, src); window.__realHurt?.(got, kind, src); return got; };
     g.bus.on('enemy:telegraph', (e) => window.__realTell?.(e));
+    g.bus.on('player:evade', () => window.__realEvade?.());
     g.bus.on('enemy:trick', (e) => window.__realTrick?.(e));
     g.bus.on('boss:end', (e) => window.__realEnd?.(e));
   }
@@ -49,6 +50,7 @@ window.__realBoss = async (o = {}) => {
     if (g.cam.shot) run.shot++;
   };
   window.__realTrick = (e) => { if (run && (e.what === 'break' || e.what === 'finish' || e.what === 'open')) run[e.what] = (run[e.what] ?? 0) + 1; };
+  window.__realEvade = () => { if (run) run.evades++; };
   window.__realEnd = (e) => { if (run && e.defId === o.boss && e.won) run.won = true; };
   // ---- the eyes: what a player sees, never combat.threats (the headless bot's exact list)
   /** blows this player has read, by foe: when to answer, off by a hand's error */
@@ -72,7 +74,7 @@ window.__realBoss = async (o = {}) => {
       const eta = Math.max(0, p.hits - t) + (dash ? Math.max(0, dist - e.radius - 0.8) / (e.cur.speed || 14) : 0);
       if (eta > 0.16 + p.off) continue;
       const reach = s.kind === 'circle' ? s.r + 1 : s.kind === 'cone' ? s.r + 1.5 : 99;
-      plans.delete(k);
+      plans.delete(k); holdFrom = p.id;
       if (!dash && dist > reach) continue;
       if (s.kind === 'line' && !dash) { const side = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw), g2 = side >= 0 ? 1 : -1; if (Math.abs(side) > s.width / 2 + 1.5) continue; return { x: Math.cos(p.yaw) * g2, z: -Math.sin(p.yaw) * g2 }; }
       return s.kind === 'circle' && !dash ? { x: dx / dist, z: dz / dist } : { x: (-dz / dist) * p.side, z: (dx / dist) * p.side };
@@ -113,7 +115,7 @@ window.__realBoss = async (o = {}) => {
   for (let n = 0; n < (o.runs ?? 1); n++) {
     for (const e of [...C.enemies]) C.despawn(e, 1e9);
     boss = null; pr.restore();
-    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, drinks: 0, lives: [] }; plans.clear();
+    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, evades: 0, drinks: 0, lives: [] }; plans.clear(); holdFrom = -1;
     enter();
     const t0 = t; let tryAt = t, stuckT = 0, veer = 0, k = 0;
     const lastP = P.pos.clone(); jumpAt = -1;
@@ -132,7 +134,11 @@ window.__realBoss = async (o = {}) => {
       const dx = tx - P.pos.x, dz = tz - P.pos.z, dist = Math.hypot(dx, dz) || 1, dy = ty - (P.pos.y + 1), swim = P.mode === 'swim';
       g.cam.yaw = Math.atan2(dx, dz); g.cam.pitch = swim ? Math.max(-0.6, Math.min(0.6, Math.atan2(dy, dist))) : -0.16;
       let sx = 0, sz = 0;
-      if (dist > tr + 1.5) {
+      // having rolled out of a blow, nobody walks back into it while it is still swinging
+      const hf = holdFrom >= 0 ? C.enemies.find((q) => q.id === holdFrom) : null;
+      const wait = !!hf && hf.alive && (hf.ai === 'windup' || hf.ai === 'attack') && hf.cur?.fx !== 'dash' && hf.cur?.fx !== 'leap';
+      if (!wait) holdFrom = -1;
+      if (dist > tr + 1.5 && !wait) {
         const a = Math.atan2(dx, dz) + (veer > 0 ? 1.1 : 0); veer -= 1 / 60;
         sx = Math.sin(a); sz = Math.cos(a);
         if ((stuckT += 1 / 60) > 1) { if (P.pos.distanceTo(lastP) < 0.4) { veer = 1; if (!swim) tap('jump'); } lastP.copy(P.pos); stuckT = 0; }
@@ -143,7 +149,7 @@ window.__realBoss = async (o = {}) => {
       if (roll) { sx = roll.x; sz = roll.z; tap('dodge'); run.rolls++; }
       stick(sx, sz);
       if (jumpAt >= 0 && t >= jumpAt) { if (!swim) tap('jump'); else tap('dodge'); jumpAt = -1; }
-      if ((tapT -= 1 / 60) <= 0 && dist < tr + 2.9 && Math.abs(dy) < 2.3 + tr) { tapT = 0.18; tap('attack'); }
+      if ((tapT -= 1 / 60) <= 0 && dist < tr + 2.9 && Math.abs(dy) < 2.3 + tr) { tapT = 0.18; tap(g.actions.fighter.skillCd <= 0 && rand() < 0.15 ? 'skill' : 'attack'); }
       if ((drinkT -= 1 / 60) <= 0 && s.hp < s.maxHp * 0.4 && pr.count('coconut') > 0) { drinkT = 2; tap('potion'); run.drinks++; }
       frame();
     }
@@ -161,7 +167,7 @@ window.__realBoss = async (o = {}) => {
     boss: o.boss, level: pr.sheet.level, skill, runs: out.length, first: won.filter((q) => !q.falls).length, in3: won.filter((q) => q.falls <= 2).length, ever: won.length,
     falls: out.map((q) => q.falls), tryT: ts, total: won.map((q) => q.total), endLeft: out.map((q) => q.end), left: out.map((q) => q.left), hurtInShots: out.reduce((a, q) => a + q.shot, 0),
     breaks: out.reduce((a, q) => a + (q.break ?? 0), 0), finishers: out.reduce((a, q) => a + (q.finish ?? 0), 0), opens: out.reduce((a, q) => a + (q.open ?? 0), 0),
-    lives: out.map((q) => q.lives), tells: out.reduce((a, q) => a + q.tells, 0), rolls: out.reduce((a, q) => a + q.rolls, 0), drinks: out.reduce((a, q) => a + q.drinks, 0),
+    lives: out.map((q) => q.lives), tells: out.reduce((a, q) => a + q.tells, 0), rolls: out.reduce((a, q) => a + q.rolls, 0), evades: out.reduce((a, q) => a + q.evades, 0), drinks: out.reduce((a, q) => a + q.drinks, 0),
     perfects: g.actions.fighter.perfects, used: g.actions.fighter.used,
     by: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k} ${Math.round((v / tot) * 100)}%`),
   });
