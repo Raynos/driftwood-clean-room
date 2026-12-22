@@ -7,6 +7,8 @@ import { GameWorld } from '../src/world/world';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { SIDE_QUESTS } from '../src/sim/quests/content/side';
 import { INTERACTABLES } from '../src/sim/quests/content/interactables';
+import { generateSlots, LAIRS } from '../src/sim/combat/spawner';
+import type { KillObj } from '../src/sim/quests/types';
 import { harness, type Harness } from '../src/sim/quests/testkit';
 import { clockWords } from '../src/ui/quiet';
 import type { ItemId } from '../src/data/items';
@@ -192,5 +194,27 @@ describe('a view taken in', () => {
     const one = seen.find((s) => s.kind === 'shell')!;
     h.q.use(one.id);
     expect(h.q.spied().some((s) => s.id === one.id)).toBe(false);
+  });
+});
+
+describe('what a side quest asks for is there', () => {
+  it('Last Light keeps the five anglers The Last Bell wants (it had two, and none came back while you stood by)', () => {
+    const q = SIDE_QUESTS.find((d) => d.id === 'sq_lastlight')!, o = q.steps[1].objectives[0];
+    expect(generateSlots(world).filter((s) => s.place === 'lastlight' && s.defId === 'trenchAngler').length).toBeGreaterThanOrEqual(o.need!);
+  });
+
+  it('each echo of Seconds, Anyone? is marked where it haunts (Scuttle: Skull Cove, not the middle of the sea)', () => {
+    const h = at(MAIN_QUESTS.length, 20), q = SIDE_QUESTS.find((d) => d.id === 'sq_rematch')!;
+    h.q.setFlag('ending_seen');
+    h.converse(q.giver!);
+    expect(view(h, q.id).state).toBe('active');
+    const left = new Set(q.steps[0].objectives.map((o) => (o as KillObj).enemies[0]));
+    // the mark goes to the nearest still standing: lay each to rest where it says
+    for (let i = 0; i < 5; i++) {
+      const m = view(h, q.id).marker!, lair = LAIRS.filter((l) => left.has(l.defId)).map((l) => ({ id: l.defId, d: Math.hypot(l.x - m.x, l.z - m.z) })).sort((a, b) => a.d - b.d)[0];
+      expect(lair.d, `${lair.id} from its mark`).toBeLessThan(45);
+      left.delete(lair.id); h.kill(lair.id); h.q.step(0.5);
+    }
+    expect(view(h, q.id).state).toBe('ready');
   });
 });

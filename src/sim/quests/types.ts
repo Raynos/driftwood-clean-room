@@ -70,6 +70,8 @@ export interface KillObj extends ObjBase {
   shows?: { after: number; text: string };
   /** a kill made before the quest began counts (named elites and bosses: there is only one) */
   past?: boolean;
+  /** where the mark stands when it is not the foe's own place (an echo haunts elsewhere); a kill counts anywhere */
+  haunt?: PlaceId;
 }
 export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /** interactables the marker can point at */ hint?: readonly string[] }
 export interface TalkObj extends ObjBase { kind: 'talk'; npc: string; lines: Pages }

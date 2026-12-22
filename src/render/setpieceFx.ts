@@ -297,7 +297,7 @@ export class SetpieceFx {
     }
     S.onStrikeWarn.push((p) => vfx.telegraph({ kind: 'circle', r: 3 }, p as THREE.Vector3, 0, 0.9, null, 0xbfe0ff));
     S.onStrike.push((p, hit) => this.strike(p as THREE.Vector3, hit));
-    S.onSpoutLaunch.push((e) => { vfx.splash(e.pos.x, e.pos.y, e.pos.z, 3); g.cam.shake(0.5); if (e.boat) g.bus.emit('toast', { text: 'The waterspout throws the Sandpiper!', kind: 'warn' }); });
+    S.onSpoutLaunch.push((e) => { vfx.splash(e.pos.x, e.pos.y, e.pos.z, 3); if (e.boat && !g.systems.sailing) return; g.cam.shake(0.5); if (e.boat) g.bus.emit('toast', { text: 'The waterspout throws the Sandpiper!', kind: 'warn' }); });
 
     // ---- the Maelstrom
     S.onMaelstrom.push((e) => {

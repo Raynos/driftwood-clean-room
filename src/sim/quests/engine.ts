@@ -726,7 +726,7 @@ export class QuestSystem implements QuestApi {
 
   /** a hunt's ground: the place its foes keep to, ringed on the maps, or a boss's lair (a point) */
   private huntPlace(o: KillObj, def: QuestDef, step: StepDef): PlaceId | null {
-    if (o.place) return o.place;
+    if (o.place ?? o.haunt) return (o.place ?? o.haunt)!;
     if (step.marker && 'place' in step.marker) return step.marker.place;
     const boss = bossById(o.enemies[0]);
     if (boss) return boss.place as PlaceId;

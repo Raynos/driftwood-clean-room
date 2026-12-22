@@ -177,7 +177,7 @@ export const SIDE_QUESTS: QuestDef[] = [
       text: 'Lay the five echoes to rest',
       objectives: [
         { kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' },
-        { kind: 'kill', enemies: ['captainScuttle'], text: 'Captain Scuttle' },
+        { kind: 'kill', enemies: ['captainScuttle'], haunt: 'skull', text: 'Captain Scuttle' },
         { kind: 'kill', enemies: ['admiralMaw'], text: 'Dread Admiral Maw' },
         { kind: 'kill', enemies: ['pearlWarden'], text: 'The Pearl Warden' },
         { kind: 'kill', enemies: ['hollowMother'], text: 'Mother of Lures' },
