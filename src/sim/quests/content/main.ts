@@ -70,7 +70,8 @@ export const MAIN_QUESTS: QuestDef[] = [
         }],
       },
     ],
-    rewards: { items: [{ item: 'harpoon' }, { item: 'tideBell' }] },
+    // (the first chapter's end is worth a level and a half: Rustjaw is a fair fight at 6, not at 5)
+    rewards: { xp: 320, items: [{ item: 'harpoon' }, { item: 'tideBell' }] },
     text: { offer: block('mq03.offer'), accept: block('mq03.accept'), remind: block('mq03.remind'), turnin: block('mq03.turnin'), remindTurnIn: block('mq03.door') },
   },
   {

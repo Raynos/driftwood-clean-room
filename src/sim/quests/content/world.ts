@@ -12,10 +12,13 @@ export const SAFE_SPOTS: Partial<Record<PlaceId, { x: number; y: number; z: numb
 
 export const DEFAULT_SAFE: PlaceId = 'camp';
 
-/** Small xp for a first visit, growing with the place's band. */
+/** where the story starts: waking there is no discovery (the first level comes from the first fight: review M2) */
+const WOKEN: readonly PlaceId[] = ['camp', 'driftwood'];
+/** Small xp for a first visit, growing with the place's band; less in the first hour, whose levels are for fights. */
 export function discoverXp(p: PlaceDef): number {
+  if (WOKEN.includes(p.id as PlaceId)) return 0;
   const lvl = p.band ? p.band[0] : 2;
-  return 20 + 10 * lvl;
+  return lvl < 7 ? 5 + 6 * lvl : 20 + 10 * lvl;
 }
 
 export const placeById = (id: string): PlaceDef | undefined => (PLACES as readonly PlaceDef[]).find((p) => p.id === id);
