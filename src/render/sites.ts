@@ -11,7 +11,7 @@ import { tagSiteTiles } from './tiles';
 import { KIT_ATLAS_MAT } from './kit/atlas';
 import { farKitSettled, loadFarKit, wantFarKit } from './kit/pieces';
 import type { Terrain } from '../world/terrain';
-import { CAMP_CHANNEL, CHANNEL_DEPTH, TIDE_HIGH, TIDE_LOW, TRAILS } from '../world/layout';
+import { CAMP_CHANNEL, CHANNEL_DEPTH, moveOf, TIDE_HIGH, TIDE_LOW, TRAILS, type IsleId } from '../world/layout';
 import { shoreRocks } from './cliffRocks';
 import * as SF from './sitesSurface';
 import * as DP from './sitesDeep';
@@ -195,12 +195,17 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
   const gU: G = (x, z) => terrain.upperAt(x, z);
   const gL: G = (x, z) => terrain.lowerAt(x, z);
   const gR: G = (x, z) => terrain.rootAt(x, z);
+  /** An island's site: built in chart coordinates on the island's own ground, then set down where the island stands. */
+  const onIsle = (isle: IsleId, build: (g: G) => Site): Site => {
+    const [dx, dz] = moveOf(isle);
+    return build((x, z) => terrain.upperAt(x + dx, z + dz)).move(dx, dz);
+  };
   const list: [Site, 'upper' | 'lower'][] = [
-    [camp(gU), 'upper'],
-    [SF.lookout(gU), 'upper'], [SF.wreck(gU), 'upper'], [SF.lighthouse(gU), 'upper'], [SF.stiltwick(gU), 'upper'], [SF.port(gU), 'upper'], [SF.skullCove(gU), 'upper'],
+    [onIsle('driftwood', camp), 'upper'],
+    [onIsle('driftwood', SF.lookout), 'upper'], [onIsle('wreck', SF.wreck), 'upper'], [onIsle('lighthouse', SF.lighthouse), 'upper'], [onIsle('stiltwick', SF.stiltwick), 'upper'], [onIsle('port', SF.port), 'upper'], [onIsle('skull', SF.skullCove), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
-    [SF.emberpeak(gU), 'upper'], [SF.atoll(gU), 'upper'], [SF.hermit(gU), 'upper'], [SF.mossback(gU), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [SF.westRoad(gU), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
+    [onIsle('ember', SF.emberpeak), 'upper'], [onIsle('atoll', SF.atoll), 'upper'], [onIsle('hermit', SF.hermit), 'upper'], [onIsle('mossback', SF.mossback), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [onIsle('stiltwick', SF.westRoad), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)
   const mat = toonMaterial({ rim: 0.45, side: THREE.DoubleSide, screenDoor: true, tiles: 'site', ...KIT_ATLAS_MAT }); // (KIT_ATLAS_MAT: the kit's baked atlas, render/kit/atlas.ts)

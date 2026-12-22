@@ -3,12 +3,15 @@
 
 import { Vector3 } from 'three';
 import type { World } from '../api';
-import { CEIL, HALF, MAELSTROM, PADS, type Pad } from '../../world/layout';
+import { CEIL, HALF, MAELSTROM, PADS, pin, type Pad } from '../../world/layout';
 import type { At, SpotKind } from './types';
 
 /** hint heights for World.groundAt */
 export const UPPER_HINT = 400;
 export const DEEP_HINT = -100;
+
+/** A table row written in chart coordinates, standing with its island (world/layout.ts `pin`). */
+export const placed = <D extends { at: At }>(d: D): D => ({ ...d, at: pin(d.at) });
 
 export function hintFor(kind: SpotKind): number {
   return kind === 'deep' ? DEEP_HINT : UPPER_HINT;

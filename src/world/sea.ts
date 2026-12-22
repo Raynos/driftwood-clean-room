@@ -1,7 +1,7 @@
 // The sea: tide level, waves, and the shape of the water volume. Pure math.
 // The GLSL in render/seaSurface.ts mirrors WAVES, the swell's trains (swellTrain) and its exposure map exactly.
 
-import { CEIL, CELL, EXTENT, GRID_N, MAELSTROM, THRONE } from './layout';
+import { CEIL, CELL, EXTENT, GRID_N, MAELSTROM, pin, THRONE } from './layout';
 import { smoothstep } from './noise';
 import { type Terrain, inTrenchMassif } from './terrain';
 import type { Env } from './env';
@@ -53,7 +53,7 @@ export function swellTrain(j: number, x: number, z: number, t: number): number {
 
 /** calm water: [x, z, radius, fade] round every jetty and in Port Barnacle's harbour. No swell inside the radius,
  *  so a hull lies still against the boards at every tide */
-export const SWELL_CALM_AT: readonly (readonly [number, number, number, number])[] = [
+export const SWELL_CALM_AT: readonly (readonly [number, number, number, number])[] = ([
   [-54, 116, 18, 14],     // Castaway Camp's jetty
   [-207.5, -4, 18, 14],   // Stiltwick's fishing dock
   [0, -176, 32, 22],      // Port Barnacle: the harbour and its two piers
@@ -61,7 +61,7 @@ export const SWELL_CALM_AT: readonly (readonly [number, number, number, number])
   [136, 22, 18, 14],      // Emberpeak landing
   [-200.5, 206, 14, 12],  // Hermit's Islet
   [-3, 157, 18, 14],      // Mossback landing
-];
+] as const).map((c) => { const [x, z] = pin([c[0], c[1]]); return [x, z, c[2], c[3]] as const; });
 /** how open to the swell each point of the grid (the terrain's, CELL apart) is, 0..255: the land's shelter (none
  *  within 3 m of ground at mid water, all of it 20 m out), the calm water at jetties, the Maelstrom's bowl */
 const exposureOnce = new WeakMap<Terrain, Uint8Array>();

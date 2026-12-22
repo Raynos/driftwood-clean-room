@@ -2,7 +2,7 @@
 // roots, and the Dry Deep floor. One flat colour per triangle, painted by biome.
 
 import * as THREE from 'three';
-import { CEIL, CELL, EXTENT, GRID_N, ISLE_LIST, MAELSTROM, PLACES, THRONE, TRENCH } from '../world/layout';
+import { CEIL, CELL, EXTENT, GRID_N, ISLE_LIST, MAELSTROM, on, PLACES, THRONE, TRENCH } from '../world/layout';
 import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
@@ -282,7 +282,8 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   // brow is stone in fracture planes (the shader), where elsewhere on the isle that slope is a turfed shoulder
   const CAMP_BANK: [number, number] = [0.74, 0.8];
   const CAMP_STONE = new THREE.Color(0xd48a76);
-  const campBank = (x: number, y: number, z: number): boolean => y > 2.6 && y < 16 && Math.hypot((x + 74) / 1.4, z - 93) < 11;
+  const BANK = on('driftwood', -74, 93);
+  const campBank = (x: number, y: number, z: number): boolean => y > 2.6 && y < 16 && Math.hypot((x - BANK[0]) / 1.4, z - BANK[1]) < 11;
   // where lane K3's modules stand (faces over 50 degrees on these isles) the terrain lays no shelf of its own
   const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse;
   const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, lo = 0.6, hi = 0.7): number => {

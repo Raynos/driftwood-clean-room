@@ -1,9 +1,10 @@
 // Happenings: dynamic world events, one at a time, every few minutes, suited to where
 // the player is and how strong they are. Logic lives in ../happenings.ts.
 
+import { pin } from '../../../world/layout';
 import type { HappeningDef } from '../types';
 
-export const HAPPENINGS: HappeningDef[] = [
+const CHART_HAPPENINGS: HappeningDef[] = [
   {
     id: 'storm_front', type: 'storm', name: 'Storm Front', layer: 'surface', duration: 150, minLevel: 4,
     text: 'A storm is rolling in over {site}. Ride it out at sea!',
@@ -81,3 +82,7 @@ export const HAPPENINGS: HappeningDef[] = [
     sites: [{ id: 'deep', name: 'the Dry Deep', band: [10, 20] }],
   },
 ];
+/** the sites and dig spots stand with their islands; the race's rings are out on the open sea */
+export const HAPPENINGS: HappeningDef[] = CHART_HAPPENINGS.map((h) => ({
+  ...h, sites: h.sites.map((s) => ({ ...s, ...(s.at ? { at: pin(s.at) } : {}), ...(s.spots ? { spots: s.spots.map((p) => pin(p)) } : {}) })),
+}));

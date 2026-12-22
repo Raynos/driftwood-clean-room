@@ -39,6 +39,16 @@ export class Site {
     if (solid) this.solid(w, h, d, m);
     return this;
   }
+  /** Everything laid so far, set down `dx`, `dz` further on: a site is built where the chart has its island. */
+  move(dx: number, dz: number): this {
+    if (!dx && !dz) return this;
+    for (const b of [this.b, this.col, this.shadowB]) for (let i = 0; i < b.pos.length; i += 3) { b.pos[i] += dx; b.pos[i + 2] += dz; }
+    const by = new THREE.Matrix4().makeTranslation(dx, 0, dz);
+    for (const k of this.kit) k.m.premultiply(by);
+    for (const l of this.lights) { l.x += dx; l.z += dz; }
+    for (const p of [...Object.values(this.anchors), ...this.flights.flatMap((f) => [f.foot, f.top])]) { p.x += dx; p.z += dz; }
+    return this;
+  }
   /** Collider only. */
   solid(w: number, h: number, d: number, m: THREE.Matrix4): this {
     const a = this.col.pos.length;

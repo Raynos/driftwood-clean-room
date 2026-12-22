@@ -8,6 +8,7 @@
 // the camp fire and one sailing in towards the camp beach, so a new player sees at least two in
 // the first five minutes (tests/life-sailors.test.ts measures it).
 
+import { pin } from '../../world/layout';
 import { mulberry32, type Doing } from './director';
 import { SAILORS, type SailorDef } from './people';
 
@@ -35,8 +36,8 @@ export interface Stop {
 
 const yawTo = (a: V2, b: V2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
-/** The stops. Positions follow src/render/sites.ts, sitesSurface.ts and the NPC posts. */
-export const STOPS: readonly Stop[] = [
+/** The stops, each on its island. Positions follow src/render/sites.ts, sitesSurface.ts and the NPC posts. */
+export const STOPS: readonly Stop[] = ([
   { id: 'camp_dock', kind: 'fish', name: 'the camp dock', landing: [-50.6, 119.4], walk: [[-50.6, 119.4]], face: Math.PI / 4, cap: 1 },
   { id: 'camp_fire', kind: 'fire', name: 'the camp fire', landing: [-50.6, 119.4], walk: [[-50.6, 119.4], [-58.5, 111.5], [-64.5, 111.8], [-67.0, 108.8], [-67.6, 107.9]], face: yawTo([-67.6, 107.9], [-70, 105]), cap: 2 },
   { id: 'camp_beach', kind: 'fight', name: 'the camp beach', landing: [-56, 104], walk: [[-56, 104], [-58, 98.5]], face: yawTo([-58, 98.5], [-61, 95]), band: [1, 5], foe: 'Sand Scuttler', cap: 1 },
@@ -49,7 +50,7 @@ export const STOPS: readonly Stop[] = [
   { id: 'moss_dock', kind: 'fight', name: 'the Mossback landing', landing: [-3, 151], walk: [[-3, 151], [-3, 163.5], [-6, 168]], face: yawTo([-6, 168], [-10, 175]), band: [6, 11], foe: 'Mossback Skink', cap: 1 },
   { id: 'skull_jetty', kind: 'fight', name: 'Skull Cove', landing: [84.9, -47], walk: [[84.9, -47], [88, -56.5], [89, -60.5]], face: yawTo([89, -60.5], [91, -66]), band: [9, 14], foe: 'Gull Corsair', cap: 1 },
   { id: 'ember_dock', kind: 'fight', name: 'the Emberpeak landing', landing: [129.5, 22], walk: [[129.5, 22], [143, 22], [147.5, 25.5]], face: yawTo([147.5, 25.5], [152, 28]), band: [12, 20], foe: 'Cinder Crab', cap: 1 },
-];
+] satisfies Stop[]).map((s: Stop) => ({ ...s, landing: pin(s.landing), walk: s.walk.map((p) => pin(p)) }));
 export const stopById = (id: string): Stop | undefined => STOPS.find((s) => s.id === id);
 
 // ---------------------------------------------------------------------------------- the sea lanes

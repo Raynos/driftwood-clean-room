@@ -15,7 +15,7 @@ import { kitGeometry } from './kit/pieces';
 import { toonMaterial } from './toon';
 import { upperColor } from './terrainMesh';
 import { pageTier } from './tier';
-import { ISLES, TRAILS, type IsleId } from '../world/layout';
+import { ISLES, moveOf, on, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import type { Site } from './models/kit';
 
@@ -68,7 +68,8 @@ const EMBER_WAY: [number, number, number][] = [[150, 22, 14], [169, 24, 9], [180
   for (let i = 0; i < way.length - 1; i++) for (let k = 0; k < 3; k++) EMBER_WAY.push([way[i][0] + ((way[i + 1][0] - way[i][0]) * k) / 3, way[i][1] + ((way[i + 1][1] - way[i][1]) * k) / 3, 7]);
 }
 
-const CLIFFS: IsleCliffs[] = [
+/** (spots and tests are written in chart coordinates; the map at the end stands them with their islands) */
+export const CLIFF_ISLES: IsleCliffs[] = ([
   // Driftwood Isle: warm sandstone under the camp's hill and the lookout
   { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6, plain: [[-74, 93, 15]] },
   // Lighthouse Rock: pale limestone in tall columns
@@ -85,7 +86,11 @@ const CLIFFS: IsleCliffs[] = [
   { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, caps: [0x8cc24e, 0.6], avoid: [[-172, 52, 16]], mesh: 'driftwood' },
   // Mossback Isle: its two peaks are grey blades, twice the kit's size; the ruins' terrace and the landing are left bare
   { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, caps: [0x7cb648, 0.45], avoid: [[4, 205, 17], [-3, 172, 12]] },
-];
+] satisfies IsleCliffs[]).map((c: IsleCliffs) => {
+  const [dx, dz] = moveOf(c.id), { keep, bare } = c;
+  const spots = (s?: [number, number, number][]) => s?.map(([x, z, r]): [number, number, number] => [...on(c.id, x, z), r]);
+  return { ...c, avoid: spots(c.avoid), plain: spots(c.plain), keep: keep && ((x, z) => keep(x - dx, z - dz)), bare: bare && ((x, z, y) => bare(x - dx, z - dz, y)) };
+});
 
 /** the slope under which a face is walked (tan 50 degrees) and the least a face rises to be dressed */
 const WALK = 1.19, MIN_RISE = 2.6;
@@ -332,7 +337,7 @@ export function cliffPlans(terrain: Terrain): { id: IsleId; places: CliffPlace[]
     const g: G = (x, z) => terrain.upperAt(x, z);
     // the rim takes the colour of the turf it hangs from (render/terrainMesh.ts, as lane G's grass does), and is laid only where that is green
     const turf = (x: number, z: number, y: number, ny: number, out: THREE.Color): boolean => { upperColor(x, z, y, ny, terrain.isleAt(x, z), out); return out.g > out.r * 1.1 && out.g > out.b * 1.25; };
-    planned.set(terrain, (plans = CLIFFS.map((isle) => ({ id: isle.id, places: cliffPlan(g, isle), rim: rimPlan(g, isle, turf) }))));
+    planned.set(terrain, (plans = CLIFF_ISLES.map((isle) => ({ id: isle.id, places: cliffPlan(g, isle), rim: rimPlan(g, isle, turf) }))));
   }
   return plans;
 }
@@ -383,7 +388,7 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
   const mat = toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' });
   const cache = new Map<string, THREE.BufferGeometry | null>();
   // (islands that share a mesh are drawn as one: Wrecker's Teeth with Driftwood Isle, a strait apart)
-  const plans = cliffPlans(terrain), meshOf = (id: IsleId): IsleId => CLIFFS.find((c) => c.id === id)?.mesh ?? id;
+  const plans = cliffPlans(terrain), meshOf = (id: IsleId): IsleId => CLIFF_ISLES.find((c) => c.id === id)?.mesh ?? id;
   for (const key of new Set(plans.map((p) => meshOf(p.id)))) {
     const mine = plans.filter((p) => meshOf(p.id) === key), list = mine.flatMap((p) => p.places);
     // [near rock | turf rim | far rock]: the rim is drawn with either
@@ -419,7 +424,7 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
 /** a boulder for an island site: `r` and `h` are its collider (a cylinder on the piece's origin) */
 export interface ShoreRock { name: string; m: THREE.Matrix4; tint: number; x: number; y: number; z: number; r: number; h: number }
 const BOULDER: Record<string, [number, number]> = { 'shore-boulder-a': [1.25, 2.2], 'shore-boulder-b': [0.85, 1.4], 'shore-boulder-c': [1.3, 1.3] };
-/** where the big boulders stand: [x, z, piece (a, b, c), scale, yaw], by island; each is set on the land there */
+/** where the big boulders stand: [x, z, piece (a, b, c), scale, yaw], by island, in the chart coordinates of its site; each is set on the land there */
 const SHORE: Partial<Record<IsleId, { tint: number[]; at: [number, number, string, number, number][] }>> = {
   // the camp's beach: the big grey boulder in the shallows west of the jetty, its two mates, and a pair by the east rocks
   // (and angular stones in loose groups along the sand, one beside the jetty's approach)
@@ -443,7 +448,7 @@ export function cliffTops(g: G, id: IsleId): CliffTop[] {
   if (!by) topsOf.set(g, (by = new Map()));
   const had = by.get(id);
   if (had) return had;
-  const isle = CLIFFS.find((c) => c.id === id), out: CliffTop[] = [];
+  const isle = CLIFF_ISLES.find((c) => c.id === id), out: CliffTop[] = [];
   if (!isle) return out;
   const I = ISLES[id], S = isle.scale ?? 1, cell = 1.6 * S;
   let peak = 0;

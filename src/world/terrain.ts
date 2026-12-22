@@ -4,7 +4,7 @@
 //  - lower: the Dry Deep floor, the full footprint.
 // Pure math (no three.js, no DOM): shared by rendering, physics, AI and tests.
 
-import { CEIL, CELL, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, MAELSTROM, PADS, THRONE, TRAILS, TRENCH, type IsleId, type TrailDef } from './layout';
+import { CEIL, CELL, CHART, DEEP_BOTTOM, EXTENT, GRID_N, ISLES, ISLE_LIST, moveOf, MAELSTROM, PADS, THRONE, TRAILS, TRENCH, type IsleId, type TrailDef } from './layout';
 import { clamp, fbm, hash2, lerp, ridged, saturate, smax, smin, smoothstep, vnoise } from './noise';
 
 const NO_ROCK = CEIL - 40;
@@ -73,9 +73,10 @@ function spiral(hc: number, slope: number, th: number, h0: number, h1: number, p
 }
 
 // ---- Islands ----------------------------------------------------------------
+// (each is written in chart coordinates: upperRaw hands it the point less the island's move, so a moved island is the same island)
 
 function driftwood(x: number, z: number): IsleSample {
-  const I = ISLES.driftwood;
+  const I = CHART.driftwood;
   const w = warped(x, z, I.x, I.z, I.r, 0.16, 11);
   // the camp cove, bitten out of the south-east
   const cove = Math.hypot(x - (I.x + 30), z - (I.z + 25)) - 19;
@@ -109,7 +110,7 @@ function sands(x: number, z: number): IsleSample {
 }
 
 function wreck(x: number, z: number): IsleSample {
-  const I = ISLES.wreck;
+  const I = CHART.wreck;
   const w = warped(x, z, I.x, I.z, I.r, 0.14, 23);
   if (w.m < -50) return OUT;
   let h: number;
@@ -125,7 +126,7 @@ function wreck(x: number, z: number): IsleSample {
 }
 
 function stiltwick(x: number, z: number): IsleSample {
-  const I = ISLES.stiltwick;
+  const I = CHART.stiltwick;
   const w = warped(x, z, I.x, I.z, I.r, 0.2, 31);
   if (w.m < -45) return OUT;
   const h = w.m <= 0 ? shore(-w.m, 14, 13) : beachLand(w.m, 0.1) + smoothstep(3, 9, w.m) * (2 + 2.5 * ridged(x / 10, z / 10, 3, 9));
@@ -133,7 +134,7 @@ function stiltwick(x: number, z: number): IsleSample {
 }
 
 function lighthouse(x: number, z: number): IsleSample {
-  const I = ISLES.lighthouse;
+  const I = CHART.lighthouse;
   // long north-south headland: beach at the south toe, cliff at the north brow
   const dx = (x - I.x) / 17, dz = (z - I.z) / 36;
   const dn = Math.hypot(dx, dz);
@@ -151,7 +152,7 @@ function lighthouse(x: number, z: number): IsleSample {
 }
 
 function shoals(x: number, z: number): IsleSample {
-  const I = ISLES.shoals;
+  const I = CHART.shoals;
   const w = warped(x, z, I.x, I.z, I.r, 0.2, 51);
   if (w.m < -45) return OUT;
   let h: number;
@@ -166,7 +167,7 @@ function shoals(x: number, z: number): IsleSample {
 }
 
 function port(x: number, z: number): IsleSample {
-  const I = ISLES.port;
+  const I = CHART.port;
   const w = warped(x, z, I.x, I.z, I.r, 0.1, 61);
   // harbour bay opening south
   const bay = Math.hypot((x - I.x) * 0.9, z - (I.z + 40)) - 22;
@@ -187,7 +188,7 @@ function port(x: number, z: number): IsleSample {
 }
 
 function skull(x: number, z: number): IsleSample {
-  const I = ISLES.skull;
+  const I = CHART.skull;
   const w = warped(x, z, I.x, I.z, I.r, 0.16, 71);
   const cove = Math.hypot(x - (I.x - 17), z - (I.z + 6)) - 10;
   const m = smin(w.m, cove, 4);
@@ -212,7 +213,7 @@ function emberCone(d: number): number {
 }
 
 function ember(x: number, z: number): IsleSample {
-  const I = ISLES.ember;
+  const I = CHART.ember;
   const w = warped(x, z, I.x, I.z, I.r, 0.1, 81);
   if (w.m < -55) return OUT;
   let h: number;
@@ -232,7 +233,7 @@ function ember(x: number, z: number): IsleSample {
 }
 
 function atoll(x: number, z: number): IsleSample {
-  const I = ISLES.atoll;
+  const I = CHART.atoll;
   const dx = x - I.x, dz = z - I.z;
   const d = Math.hypot(dx, dz);
   if (d > 110) return OUT;
@@ -256,7 +257,7 @@ function atoll(x: number, z: number): IsleSample {
 }
 
 function mossback(x: number, z: number): IsleSample {
-  const I = ISLES.mossback;
+  const I = CHART.mossback;
   const w = warped(x, z, I.x, I.z, I.r, 0.13, 101);
   if (w.m < -60) return OUT;
   let h: number;
@@ -281,7 +282,7 @@ function mossback(x: number, z: number): IsleSample {
 }
 
 function islet(id: IsleId, seed: number, peak: number, rough: number, shelfW = 11, shelfD = 13) {
-  const I = ISLES[id];
+  const I = CHART[id];
   return (x: number, z: number): IsleSample => {
     const w = warped(x, z, I.x, I.z, I.r, 0.2, seed);
     if (w.m < -40) return OUT;
@@ -300,6 +301,9 @@ const ISLE_FNS: ((x: number, z: number) => IsleSample)[] = [
   islet('twinpalms', 161, 1.4, 0.1, 14, 8),
 ];
 
+const NO_MOVE = [0, 0] as const;
+const ISLE_MOVES = ISLE_LIST.map((i) => moveOf(i.id as IsleId));
+
 export interface UpperSample { h: number; root: number; isle: number }
 
 /** Raw (unbaked) upper-world sample. */
@@ -310,10 +314,11 @@ export function upperRaw(x: number, z: number, out: UpperSample): UpperSample {
     const reach = I.r + 75;
     const dx = x - I.x, dz = z - I.z;
     if (dx * dx + dz * dz > reach * reach) continue;
-    const s = ISLE_FNS[i](x, z);
+    const [mx, mz] = ISLE_MOVES[i], cx = x - mx, cz = z - mz;
+    const s = ISLE_FNS[i](cx, cz);
     if (s.h > h) { h = s.h; isle = i; }
     if (s.mm > 0) {
-      const spikes = 0.55 + 0.45 * fbm(x / 9, z / 9, 3, 200 + i) + 0.5 * Math.max(0, ridged(x / 6, z / 6, 2, 300 + i) - 0.55);
+      const spikes = 0.55 + 0.45 * fbm(cx / 9, cz / 9, 3, 200 + i) + 0.5 * Math.max(0, ridged(cx / 6, cz / 6, 2, 300 + i) - 0.55);
       const cap = I.r * 1.4;
       const dep = s.rootK * 50 * Math.pow(Math.min(s.mm / cap, 1), 0.8) * Math.min(spikes, 1.2);
       if (dep > rootDepth) rootDepth = dep;
@@ -475,7 +480,8 @@ export class Terrain {
         // degrees) only so little that no facet tips past what the feet climb (snagwalk.ts audits it)
         if (hu > 2.6) {
           const g = Math.abs(upperRaw(x + 1, z, s2).h - hu) + Math.abs(upperRaw(x, z + 1, s2).h - hu);
-          hu += (hash2(i, j, 601) - 0.5) * roughAmp(g, 0.3, 0.9);
+          const [mx, mz] = s.isle >= 0 ? ISLE_MOVES[s.isle] : NO_MOVE; // (the same facets wherever the island stands)
+          hu += (hash2(i - mx / CELL, j - mz / CELL, 601) - 0.5) * roughAmp(g, 0.3, 0.9);
         }
         {
           const g = Math.abs(lowerRaw(x + 1, z) - hl) + Math.abs(lowerRaw(x, z + 1) - hl);

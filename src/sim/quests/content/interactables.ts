@@ -1,6 +1,7 @@
 // Set pieces, quest objects, tide bells, signs, campfires and the bounty board.
 // Collectibles (bottles, shells, vistas, caches) live in collectibles.ts.
 
+import { placed } from '../positions';
 import type { InteractDef } from '../types';
 import { TRAVEL_INTERACTABLES } from './traversal';
 
@@ -156,4 +157,4 @@ const TOWN: InteractDef[] = [
   sign('sign_forge', 160, 28, 'deep', 'EMBERROOT FORGE. Knock. If nobody answers, knock harder. Brakka is deaf in the anvil ear.'),
 ];
 
-export const INTERACTABLES: InteractDef[] = [...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN, ...TRAVEL_INTERACTABLES];
+export const INTERACTABLES: InteractDef[] = [...[...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN].map(placed), ...TRAVEL_INTERACTABLES];

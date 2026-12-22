@@ -8,7 +8,7 @@
 // Everything is placed from a seed of its own, so it moves no other system's dice (§4.9's trap).
 
 import * as THREE from 'three';
-import { ISLE_LIST, ISLES } from '../world/layout';
+import { ISLE_LIST, ISLES, on } from '../world/layout';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 
@@ -17,14 +17,14 @@ export interface ShoreGround { upperAt(x: number, z: number): number }
 
 /** footprint trails, as polylines of [x, z] across the sand; Castaway Camp's run between the dock, the fire,
  *  Nana's hut, the flag, the fish rack and the bounty board (render/sites.ts camp()) */
-export const TRAILS: [number, number][][] = [
+export const TRAILS: [number, number][][] = ([
   [[-58.6, 112.4], [-62, 110.6], [-66, 108.6], [-69.2, 106.6]],
   [[-70.8, 103.8], [-72.6, 101.8], [-74.2, 99.8]],
   [[-69.6, 111.4], [-73, 112.6], [-78, 112.2], [-83.5, 110.2]],
   [[-62.4, 108.4], [-63.6, 105.8], [-64.6, 103.6], [-64.2, 100.4]],
   [[-80.5, 115.2], [-74, 116.4], [-67, 116.2], [-61.5, 114.6]],
   [[-76.4, 108], [-73.6, 106.6], [-71.2, 105.8]],
-];
+] as [number, number][][]).map((t) => t.map(([x, z]) => on('driftwood', x, z)));
 
 const SHELLS = [0xf6ead8, 0xf4b6b0, 0xf2a468, 0xcaa8e2, 0xfff6ea];
 const STARS = [0xf08a3a, 0xe8584a, 0xf292b2, 0xf6b042];

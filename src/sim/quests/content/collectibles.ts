@@ -2,6 +2,7 @@
 // vistas and caches. Rewards are modest; finishing a set pays out.
 
 import type { CollectKind } from '../../api';
+import { pin } from '../../../world/layout';
 import type { At, Grant, InteractDef } from '../types';
 
 // ---- 24 message bottles (data.text: two lines) ----------------------------------------------
@@ -92,19 +93,19 @@ const CACHE_AT: [At, number, Grant[], string][] = [
 ];
 
 export const BOTTLES: InteractDef[] = BOTTLE_TEXT.map(([at, text], i) => ({
-  id: `bottle_${String(i + 1).padStart(2, '0')}`, kind: 'bottle', at, prompt: 'Read', collect: 'bottle', xp: 15, data: { text },
+  id: `bottle_${String(i + 1).padStart(2, '0')}`, kind: 'bottle', at: pin(at), prompt: 'Read', collect: 'bottle', xp: 15, data: { text },
 }));
 
 export const SHELLS: InteractDef[] = SHELL_AT.map((at, i) => ({
-  id: `shell_${String(i + 1).padStart(2, '0')}`, kind: 'shell', at, prompt: 'Take', collect: 'shell', dollars: 10,
+  id: `shell_${String(i + 1).padStart(2, '0')}`, kind: 'shell', at: pin(at), prompt: 'Take', collect: 'shell', dollars: 10,
 }));
 
 export const VISTAS: InteractDef[] = VISTA_AT.map(([id, at, name]) => ({
-  id, kind: 'vista', at, prompt: 'Take in the view', radius: 3, collect: 'vista', xp: 60, data: { name },
+  id, kind: 'vista', at: pin(at), prompt: 'Take in the view', radius: 3, collect: 'vista', xp: 60, data: { name },
 }));
 
 export const CACHES: InteractDef[] = CACHE_AT.map(([at, dollars, give, name]) => ({
-  id: `cache_${name}`, kind: 'cache', at, prompt: 'Open', collect: 'cache', dollars, give,
+  id: `cache_${name}`, kind: 'cache', at: pin(at), prompt: 'Open', collect: 'cache', dollars, give,
 }));
 
 export const COLLECTIBLES: InteractDef[] = [...BOTTLES, ...SHELLS, ...VISTAS, ...CACHES];

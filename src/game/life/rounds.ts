@@ -8,6 +8,8 @@
 // - someone the hero is close to, or talking with, stops and stays;
 // - nobody ever strays more than ROAM metres from their post.
 
+import { pin } from '../../world/layout';
+
 export type V2 = readonly [number, number];
 /** what the rig plays at a stop (a humanoid MoveAnim) */
 export type Pose = 'idle' | 'work' | 'sit' | 'talk' | 'cheer';
@@ -50,7 +52,7 @@ const TOWN_COVER: V2 = [6.2, -229.8];
 const STILT_COVER: V2 = [-225.8, -2.4];
 
 /** Every named NPC's round. Posts match src/sim/quests/content/npcs.ts (the test checks). */
-export const ROUNDS: Record<string, RoundDef> = {
+const SURFACE_ROUNDS: Record<string, RoundDef> = {
   // ---- Castaway Camp
   nana: {
     stops: [P(-71, 101, -70, 110, 50, 'work', 'stall'), S(-71.3, 103.2, -70, 105, 22, 'work', 'kettle'), S(-73.4, 102.6, -75.5, 97.5, 12, 'idle', 'hut')],
@@ -126,6 +128,8 @@ export const ROUNDS: Record<string, RoundDef> = {
     stops: [P(-208, 198, -195, 190, 40, 'idle', 'driftwood seat'), S(-205.4, 196.2, -200, 193, 20, 'talk', 'Gerald')],
     shelter: null,
   },
+};
+const DEEP_ROUNDS: Record<string, RoundDef> = {
   // ---- Lanternroot (the Dry Deep: no storms, no dusk)
   lumen: {
     stops: [P(-78, 92, -80, 105, 50, 'idle', 'elder seat'), S(-80.4, 81.2, -81, 76, 20, 'idle', 'the Lantern Root')],
@@ -152,6 +156,13 @@ export const ROUNDS: Record<string, RoundDef> = {
     stops: [P(161, 25, 165, 22, 30, 'idle', 'forge'), S(163.0, 24.1, 164.1, 23.1, 30, 'work', 'anvil'), S(166.6, 26.2, 167.6, 24.8, 10, 'work', 'quench trough')],
     shelter: null,
   },
+};
+
+const pinStop = (s: RoundStop): RoundStop => { const [x, z] = pin([s.x, s.z]); return { ...s, x, z, ...(s.via ? { via: s.via.map((p) => pin(p)) } : {}) }; };
+/** the surface folk's rounds stand with their islands */
+export const ROUNDS: Record<string, RoundDef> = {
+  ...Object.fromEntries(Object.entries(SURFACE_ROUNDS).map(([id, r]) => [id, { stops: r.stops.map(pinStop), ...(r.lamps ? { lamps: r.lamps.map(pinStop) } : {}), shelter: r.shelter && pin(r.shelter) }])),
+  ...DEEP_ROUNDS,
 };
 
 // ------------------------------------------------------------------------------------- the runner

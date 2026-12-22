@@ -1,4 +1,6 @@
 // Surface settlements and landmarks. Each function returns one Site (one mesh + collision).
+// An island's site is written in chart coordinates (world/layout.ts CHART) on the ground `g` it is given:
+// render/sites.ts sets it down where the island stands. `corners` and `crownStones` stand in the world itself.
 
 import * as THREE from 'three';
 import { T, mixc } from './geo';
@@ -7,6 +9,7 @@ import { glowc } from './models/flora';
 import { ship } from './models/ship';
 import { reefPlan } from './deepRocks';
 import { layShoreRocks } from './cliffRocks';
+import { ISLES, moveOf } from '../world/layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type G = (x: number, z: number) => number;
@@ -316,7 +319,8 @@ export function atoll(g: G): Site {
   });
   s.crystalLamp(T(x + 2.2, y, z - 2.0), 0x7ffff0, 0.8);
   // twin palms hammock
-  const hx = -8, hz = 128, hy = g(hx, hz);
+  // (in the atoll's frame, so what one isle moves and the other does not is made up here)
+  const hx = -8 + moveOf('twinpalms')[0] - moveOf('atoll')[0], hz = 128 + moveOf('twinpalms')[1] - moveOf('atoll')[1], hy = g(hx, hz);
   s.b.tube([V(hx - 1.7, hy + 1.5, hz - 0.3), V(hx - 0.8, hy + 0.75, hz), V(hx + 0.8, hy + 0.75, hz + 0.2), V(hx + 1.7, hy + 1.5, hz + 0.5)], 0.32, 0.32, 5, 0xe8483a, { jitter: 0.06 });
   s.post(2.2, 0.09, T(hx - 1.8, hy - 0.2, hz - 0.3, 0, 0, 0.12), WOOD.drift, true).post(2.2, 0.09, T(hx + 1.8, hy - 0.2, hz + 0.5, 0, 0, -0.12), WOOD.drift, true);
   s.crate(0.6, T(hx + 0.4, hy, hz + 2.0, 0, 0.5, 0)).lanternPost(T(hx - 2.6, hy, hz + 1.4, 0, 1, 0), 1.9);
@@ -384,7 +388,7 @@ export function mossback(g: G): Site {
 export function corners(g: G): Site {
   const s = new Site('corners', 211);
   // Stormwatch: a lightning spire of dark stone and copper, 60 m tall
-  { const x = -212, z = -212, y = g(x, z);
+  { const { x, z } = ISLES.stormwatch, y = g(x, z);
     // (kit: each stage is courses of dressed blocks, tinted slate, teal, slate; the code tower casts for it)
     s.piece('storm-stage', T(x, y - 1, z, 0, 0, 0, 4.2, 16, 4.2), () => s.tower(4.2, 16, T(x, y - 1, z), STONE.keep, null, 8), STONE.keep, true);
     s.piece('storm-stage', T(x, y + 15, z, 0, 0.3, 0, 3.0, 18, 3.0), () => s.tower(3.0, 18, T(x, y + 15, z), STONE.keep2, 0x3f9a9a, 8), 0x3f9a9a, true);
@@ -397,7 +401,7 @@ export function corners(g: G): Site {
     for (let i = 0; i < 5; i++) { const a = 1 + i * 0.9; s.b.box(0.5, 0.8, 0.2, glowc(0xbfe8ff, 0.6), T(x + Math.sin(a) * (3.5 - i * 0.35), y + 6 + i * 7, z + Math.cos(a) * (3.5 - i * 0.35), 0, a, 0)); }
   }
   // Last Light: a bell tower with a brazier, the last bell before the dark water
-  { const x = 224, z = 224, y = g(x, z);
+  { const { x, z } = ISLES.lastlight, y = g(x, z);
     for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) { s.box(1.1, 14, 1.1, STONE.white, T(x + dx, y + 6.5, z + dz), 0.06); }
     s.box(6.4, 0.7, 6.4, STONE.a, T(x, y + 13.8, z), 0.06); s.roofCone(4.9, 4.4, T(x, y + 14.1, z, 0, Math.PI / 4, 0), 0x4a7ad8, 4);
     s.b.cyl(1.0, 0.6, 0.6, 7, 0x3a3a48, T(x, y + 18.4, z)).octa(0.8, glowc(0xffc23a, 1.6), T(x, y + 19.6, z, 0, 0, 0, 1, 1.4, 1));
@@ -405,7 +409,7 @@ export function corners(g: G): Site {
     s.b.cyl(3.6, 4.0, 0.5, 8, STONE.a, T(x, y - 0.3, z), { jitter: 0.07 });
   }
   // Kraken's Teeth: the masts of three ships that tried
-  { const x = 212, z = -214;
+  { const { x, z } = ISLES.teeth;
     for (const [dx, dz, h, rx, rz] of [[6, 4, 13, 0.25, 0.1], [-7, -3, 10, -0.2, 0.3], [2, -9, 15, 0.1, -0.28]] as const) { const gy = g(x + dx, z + dz); s.b.cyl(0.16, 0.3, h, 6, WOOD.dark, T(x + dx, gy - 1.5, z + dz, rx, 0, rz), { jitter: 0.07 }); const top = V(0, h * 0.7, 0).applyMatrix4(T(x + dx, gy - 1.5, z + dz, rx, 0, rz)); s.b.cyl(0.07, 0.07, 5, 4, WOOD.dark, T(top.x - 2.5, top.y, top.z, 0, 0, -Math.PI / 2 + rz)); s.b.quad(top.clone().add(V(-2.2, 0, 0)), top.clone().add(V(1.6, 0, 0)), top.clone().add(V(1.2, -2.6, 0.5)), top.clone().add(V(-1.8, -1.6, 0.4)), 0x8a8478, true); }
   }
   return s;

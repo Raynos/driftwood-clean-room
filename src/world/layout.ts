@@ -2,6 +2,8 @@
 // Pure data. x = east, z = south, y = up. The zone cube is [-250, 250]^3.
 // Mean sea level is y = 0. North is -z.
 
+import { MOVES } from './moves';
+
 export const HALF = 250;            // zone cube half-size
 export const EXTENT = 280;          // terrain is baked a little past the cube as scenery
 export const CELL = 2;              // terrain grid cell size (m)
@@ -24,19 +26,21 @@ export interface IsleDef {
   x: number;
   z: number;
   r: number;
+  /** how far past its shore the shelf, jetties and moorings are still its own (`isleOf`; ISLE_WATERS if not given) */
+  waters?: number;
 }
 
-/** Floating islands of the upper world (index = isle id used in terrain bake). */
-export const ISLES = {
+/** The islands as the chart has them: every spot on an island is written against these (see `on`). */
+export const CHART = {
   driftwood: { id: 'driftwood', name: 'Driftwood Isle', x: -80, z: 95, r: 38 },
   sands: { id: 'sands', name: 'The Stepping Sands', x: -131, z: 74, r: 26 },
   wreck: { id: 'wreck', name: "Wrecker's Teeth", x: -172, z: 52, r: 30 },
   stiltwick: { id: 'stiltwick', name: 'Stiltwick', x: -224, z: -4, r: 20 },
   lighthouse: { id: 'lighthouse', name: 'Lighthouse Rock', x: -125, z: -115, r: 26 },
-  shoals: { id: 'shoals', name: 'Gullwing Shoals', x: -68, z: -48, r: 30 },
+  shoals: { id: 'shoals', name: 'Gullwing Shoals', x: -68, z: -48, r: 30, waters: 20 },
   port: { id: 'port', name: 'Port Barnacle', x: 0, z: -212, r: 48 },
   skull: { id: 'skull', name: 'Skull Cove', x: 95, z: -68, r: 20 },
-  ember: { id: 'ember', name: 'Emberpeak', x: 212, z: 5, r: 80 },
+  ember: { id: 'ember', name: 'Emberpeak', x: 212, z: 5, r: 80, waters: 28 },
   atoll: { id: 'atoll', name: 'Halo Atoll', x: 70, z: 105, r: 34 },
   mossback: { id: 'mossback', name: 'Mossback Isle', x: -5, z: 212, r: 54 },
   stormwatch: { id: 'stormwatch', name: 'Stormwatch', x: -212, z: -212, r: 13 },
@@ -47,9 +51,41 @@ export const ISLES = {
   twinpalms: { id: 'twinpalms', name: 'Twin Palms', x: -8, z: 128, r: 9 },
 } as const satisfies Record<string, IsleDef>;
 
-export type IsleId = keyof typeof ISLES;
+export type IsleId = keyof typeof CHART;
+/** how far an island stands from its place on the chart (world/moves.ts) */
+export const moveOf = (id: IsleId): readonly [number, number] => MOVES[id] ?? [0, 0];
+/** Floating islands of the upper world, where they stand (index = isle id used in terrain bake). */
+export const ISLES = Object.fromEntries(Object.entries(CHART).map(([id, i]) => {
+  const [dx, dz] = moveOf(id as IsleId);
+  return [id, { ...i, x: i.x + dx, z: i.z + dz }];
+})) as Record<IsleId, IsleDef>;
 export const ISLE_LIST: IsleDef[] = Object.values(ISLES);
 export const isleIndex = (id: IsleId) => ISLE_LIST.findIndex((i) => i.id === id);
+
+/** A chart spot on an island, where it is in the world. */
+export const on = (id: IsleId, x: number, z: number): [number, number] => { const [dx, dz] = moveOf(id); return [x + dx, z + dz]; };
+/** `on` for a record with an x and a z (a pad, a lair, a respawn). */
+export const onIsle = <P extends { x: number; z: number }>(id: IsleId, p: P): P => { const [x, z] = on(id, p.x, p.z); return { ...p, x, z }; };
+
+/** how far past an island's nominal shore its shelf, jetties and moorings still belong to it (m) */
+const ISLE_WATERS = 45;
+/** The island a chart spot belongs to: the one whose shore is nearest, within its waters; null on the open sea. */
+export function isleOf(x: number, z: number): IsleId | null {
+  let best: IsleId | null = null, bd = Infinity;
+  for (const i of Object.values(CHART) as (IsleDef & { id: IsleId })[]) { const d = Math.hypot(x - i.x, z - i.z) - i.r; if (d < bd && d < (i.waters ?? ISLE_WATERS)) { bd = d; best = i.id; } }
+  return best;
+}
+/**
+ * `on`, the island worked out from the spot: for tables whose rows stand all over the zone. Tuples may carry more
+ * than x and z ([x, z, 'land']); the rest is kept. Spots in the Dry Deep and the Trench belong to no island.
+ */
+export function pin<A extends readonly [number, number, ...unknown[]]>(at: A): A {
+  if (at[2] === 'deep' || at[2] === 'massif') return at;
+  const id = isleOf(at[0], at[1]);
+  if (!id) return at;
+  const [x, z] = on(id, at[0], at[1]);
+  return [x, z, ...at.slice(2)] as unknown as A;
+}
 
 // ---- Fixed features ---------------------------------------------------------
 
@@ -62,7 +98,7 @@ export const TRENCH = { x: 160, z: 165, rx: 84, rz: 58, topY: -48, floorY: -246 
 
 export interface Pad { x: number; z: number; r: number; blend: number; y: number; layer: 'upper' | 'lower' }
 /** Flattened build sites. Structures and camps stand on these. */
-export const PADS: Pad[] = [
+const CHART_PADS: Pad[] = [
   // upper world
   { x: -70, z: 103, r: 9, blend: 7, y: 2.4, layer: 'upper' },      // Castaway Camp
   { x: -93, z: 80, r: 5, blend: 8, y: 15, layer: 'upper' },        // Driftwood lookout
@@ -91,6 +127,7 @@ export const PADS: Pad[] = [
   { x: 30, z: -110, r: 20, blend: 14, y: -202, layer: 'lower' },   // Drowned Fleet
   { x: 165, z: 165, r: 20, blend: 6, y: -244, layer: 'lower' },    // Sunken Palace floor
 ];
+export const PADS: Pad[] = CHART_PADS.map((p) => { if (p.layer === 'lower') return p; const [x, z] = pin([p.x, p.z]); return { ...p, x, z }; });
 
 // ---- Trails: graded ways cut into the land ---------------------------------------
 
@@ -103,6 +140,7 @@ export const PADS: Pad[] = [
  */
 export interface TrailDef {
   id: string;
+  isle: IsleId;
   /** what the tracker says to do on it: "Climb" */
   verb: string;
   name: string;
@@ -117,23 +155,25 @@ export interface TrailDef {
  * The camp channel: the Sandpiper's way out of her cove past the bar and up the sound to open sea, deep
  * enough at the lowest tide. Stakes mark both sides (src/render/sites.ts), and src/world/ways.ts sails it.
  */
-export const CAMP_CHANNEL: readonly (readonly [number, number])[] = [[-49, 121], [-46.5, 125], [-41.5, 130], [-36, 134], [-34.5, 141], [-38, 149], [-45, 157]];
+export const CAMP_CHANNEL: readonly (readonly [number, number])[] = ([[-49, 121], [-46.5, 125], [-41.5, 130], [-36, 134], [-34.5, 141], [-38, 149], [-45, 157]] as const).map(([x, z]) => on('driftwood', x, z));
 /** keep the hull this much water over the bed in the channel, at the lowest tide */
 export const CHANNEL_DEPTH = 1.2;
 
-export const TRAILS: readonly TrailDef[] = [
+const CHART_TRAILS: readonly TrailDef[] = [
   // Castaway Camp to the crab meadow: from the gentle east end of the bank behind Nana's kettle, a narrow
   // flight slants west across the face (the bank stays on its uphill side) to the meadow's lip: from the
   // camp it reads as a thin line across the bank, not a cut through it (castaway-camp lens, lane KF2)
-  { id: 'meadow_stair', verb: 'Climb', name: 'the meadow stair', w: 1.1, blend: 2.4, treads: true, pts: [[-63.5, 86], [-77.5, 81]] },
+  { id: 'meadow_stair', isle: 'driftwood', verb: 'Climb', name: 'the meadow stair', w: 1.1, blend: 2.4, treads: true, pts: [[-63.5, 86], [-77.5, 81]] },
   // Lighthouse Rock: the spine rises gently from the south beach; the lamp's plinth is a 7 m scarp.
   // Two legs zig-zag up it to Keeper Fitch's door
   // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee
   // Mossback: from the landing beach up the bank to the ruins' terrace (the bank stopped every walker)
-  { id: 'mossback_steps', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
-  { id: 'port_stair', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
-  { id: 'keepers_path', verb: 'Climb', name: "the keeper's path", w: 1.4, blend: 1.4, pts: [[-118, -118.5], [-132.5, -124.5, 24.6], [-134, -126.5, 25.2], [-119, -132.5, 30], [-120.5, -135.5, 32]] },
+  { id: 'mossback_steps', isle: 'mossback', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
+  { id: 'port_stair', isle: 'port', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
+  { id: 'keepers_path', isle: 'lighthouse', verb: 'Climb', name: "the keeper's path", w: 1.4, blend: 1.4, pts: [[-118, -118.5], [-132.5, -124.5, 24.6], [-134, -126.5, 25.2], [-119, -132.5, 30], [-120.5, -135.5, 32]] },
 ];
+
+export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts: t.pts.map(([x, z, y]) => [...on(t.isle, x, z), y] as const) }));
 
 /** Circles along every trail that nothing is planted in (src/render/scatter.ts keeps clear of them). */
 export function trailClear(): { x: number; z: number; r: number; layer: 'upper' }[] {
@@ -162,7 +202,7 @@ export interface PlaceDef {
   mark?: readonly [number, number];
 }
 
-export const PLACES = [
+const CHART_PLACES = [
   // --- surface
   { id: 'driftwood', name: 'Driftwood Isle', layer: 'surface', x: -80, z: 95, r: 52, band: [1, 3], blurb: 'Where the tide left you.', mark: [-80, 83] },
   { id: 'camp', name: 'Castaway Camp', layer: 'surface', x: -70, z: 103, r: 13, band: null, safe: true, blurb: 'A fire, a kettle, a bounty board.' },
@@ -205,7 +245,13 @@ export const PLACES = [
   { id: 'palace', name: 'The Sunken Palace', layer: 'deep', x: 165, z: 165, r: 40, band: [16, 18], blurb: 'The drowned kings are still holding court.' },
 ] as const satisfies readonly PlaceDef[];
 
-export type PlaceId = (typeof PLACES)[number]['id'];
+export type PlaceId = (typeof CHART_PLACES)[number]['id'];
+/** places on the surface that belong to an island of another name (one with an island's own id goes with that) */
+const PLACE_ISLE: Partial<Record<PlaceId, IsleId>> = { camp: 'driftwood', stiltreef: 'stiltwick', cutthroat: 'port', coral: 'atoll' };
+export const PLACES: readonly (PlaceDef & { id: PlaceId })[] = CHART_PLACES.map((p: PlaceDef & { id: PlaceId }) => {
+  const isle = p.layer === 'deep' ? undefined : PLACE_ISLE[p.id] ?? (p.id in CHART ? (p.id as IsleId) : undefined);
+  return isle ? { ...onIsle(isle, p), ...(p.mark ? { mark: on(isle, p.mark[0], p.mark[1]) } : {}) } : p;
+});
 
 /** Layer for a height. The sea layer only applies when actually submerged; callers decide. */
 export function layerOfY(y: number): 'upper' | 'lower' {

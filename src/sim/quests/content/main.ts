@@ -1,5 +1,6 @@
 // Main quest: The Tide Crown. Thirteen quests chained by prerequisites (docs/DESIGN.md).
 
+import { on, onIsle } from '../../../world/layout';
 import type { QuestDef } from '../types';
 
 export const MAIN_QUESTS: QuestDef[] = [
@@ -71,7 +72,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       {
         // the marker stands on the hull at the end of the camp dock, not the camp's middle (playtest p1)
         text: 'Board the Sandpiper at the end of the camp dock',
-        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [-49, 121, 'land'] }, alt: { mode: 'sail' } }],
+        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [...on('driftwood', -49, 121), 'land'] }, alt: { mode: 'sail' } }],
       },
       { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Reach Lighthouse Rock' }] },
       {
@@ -119,13 +120,13 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
       {
         text: 'Walk into the Marigold while the sea is out',
-        objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Enter the wreck', at: { ia: 'chest_marigold' }, alt: { near: { x: -172, z: 52, r: 11, maxY: 2 } } }],
+        objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Enter the wreck', at: { ia: 'chest_marigold' }, alt: { near: onIsle('wreck', { x: -172, z: 52, r: 11, maxY: 2 }) } }],
       },
       { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
       { text: "Loot the captain's chest", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Captain's chest" }] },
       {
         text: 'The sea is coming back. Get out!',
-        objectives: [{ kind: 'trigger', id: 'wreck:escaped', text: 'Escape the Marigold', at: { place: 'sands' }, alt: { away: { x: -172, z: 52, r: 42 } } }],
+        objectives: [{ kind: 'trigger', id: 'wreck:escaped', text: 'Escape the Marigold', at: { place: 'sands' }, alt: { away: onIsle('wreck', { x: -172, z: 52, r: 42 }) } }],
       },
     ],
     rewards: { dollars: 80 },
@@ -305,7 +306,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: "Climb to Emberpeak's caldera",
-        objectives: [{ kind: 'trigger', id: 'summit:reached', text: 'Reach the caldera', at: { at: [213, 5, 'land'] }, alt: { near: { x: 212, z: 5, r: 34, minY: 195 } } }],
+        objectives: [{ kind: 'trigger', id: 'summit:reached', text: 'Reach the caldera', at: { at: [...on('ember', 213, 5), 'land'] }, alt: { near: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }) } }],
       },
       { text: 'Beat Cindermaw, Tyrant of the Caldera', objectives: [{ kind: 'kill', enemies: ['emberTyrant'], text: 'Cindermaw' }], marker: { at: [213, 5, 'land'] } },
       { text: 'Take the Ember Heart', objectives: [{ kind: 'collect', item: 'emberHeart', text: 'Ember Heart', hint: ['ember_heart'] }] },

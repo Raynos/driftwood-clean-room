@@ -3,9 +3,13 @@
 // terrain heights filled in); the interactables below give lifts and ziplines their prompts.
 // Every placement here is checked against the baked terrain by tests/game-traversal.test.ts.
 
+import { CEIL, isleOf, on, onIsle, type IsleId } from '../../../world/layout';
 import type { InteractDef } from '../types';
 
 export type P3 = readonly [number, number, number];
+
+/** a point in chart coordinates over (or beside) an island, where it is now; `y` rides along */
+const p3 = ([x, y, z]: P3): P3 => { const id = isleOf(x, z); if (!id) return [x, y, z]; const [px, pz] = on(id, x, z); return [px, y, pz]; };
 
 // ---- bubble risers: Dry Deep floor -> up through the water ceiling ---------------------------
 
@@ -52,7 +56,7 @@ export interface LiftSpot {
   unlock: 'arrival' | 'found';
 }
 
-export const LIFT_SPOTS: readonly LiftSpot[] = [
+const CHART_LIFTS: readonly LiftSpot[] = [
   {
     id: 'driftwood', name: 'Driftwood Root Lift', bottomName: 'Lanternroot', topName: 'Castaway Camp', flag: 'lift_driftwood', unlock: 'arrival',
     path: [
@@ -76,6 +80,11 @@ export const LIFT_SPOTS: readonly LiftSpot[] = [
   },
 ];
 
+/** the foot stands in the Dry Deep and stays; from the water ceiling up a lift goes with its island */
+export const LIFT_SPOTS: readonly LiftSpot[] = CHART_LIFTS.map((l) => ({
+  ...l, path: l.path.map(([x, y, z], i): P3 => { if (i === 0 || y < CEIL) return [x, y, z]; const [px, pz] = on(l.id as IsleId, x, z); return [px, y, pz]; }),
+}));
+
 // ---- ziplines -----------------------------------------------------------------------------------
 
 export interface ZipSpot {
@@ -92,7 +101,7 @@ export interface ZipSpot {
   maxSpeed: number;
 }
 
-export const ZIP_SPOTS: readonly ZipSpot[] = [
+const CHART_ZIPS: readonly ZipSpot[] = [
   { id: 'zip_lookout', name: 'Lookout Zipline', at: [-94.6, 80.4], cable: [[-95.5, 21.7, 81.5], [-114, 4.2, 96]], speed: 6, maxSpeed: 18 },
   // (on the lookout's deck, by the rail the cable leaves over: at [-90.6, 79.9], 0.3 m off the deck's
   // edge, the prompt stood on the ground 4 m under it; STORYRUN finding 3)
@@ -119,24 +128,29 @@ export const ZIP_SPOTS: readonly ZipSpot[] = [
   },
 ];
 
+export const ZIP_SPOTS: readonly ZipSpot[] = CHART_ZIPS.map((z) => {
+  const [x, , zz] = p3([z.at[0], 0, z.at[1]]);
+  return { ...z, at: [x, zz] as const, ...(z.climb ? { climb: z.climb.map(p3) } : {}), cable: z.cable.map(p3) };
+});
+
 // ---- Emberpeak: volcanic vents and the ledges they climb ---------------------------------------
 
 /** ledge floors (the PADS in world/layout.ts); index 0 is the landing, the last entry is the caldera */
-export const EMBER_LEDGES: readonly P3[] = [
+export const EMBER_LEDGES: readonly P3[] = ([
   [150, 5, 22], [169, 38, 24], [180, 72, 19], [188, 133, 9], [192.8, 190, 1], [210, 219, 5],
-];
+] as const).map(p3);
 
 export interface VentSpot { id: string; x: number; z: number; r: number; y0: number; y1: number; speed: number }
 
 /** vent i stands on ledge i and tops out ~10 m above the height a glide needs to reach ledge i + 1
  *  (glide drops ~0.9 m per metre); steer out of the side of the column to glide */
-export const VENT_SPOTS: readonly VentSpot[] = [
+export const VENT_SPOTS: readonly VentSpot[] = ([
   { id: 'vent_1', x: 156.5, z: 21, r: 1.6, y0: 4, y1: 56, speed: 14 },
   { id: 'vent_2', x: 170.4, z: 23.4, r: 1.6, y0: 37, y1: 88, speed: 14 },
   { id: 'vent_3', x: 180.9, z: 17.8, r: 1.6, y0: 71, y1: 150, speed: 15 },
   { id: 'vent_4', x: 188.9, z: 7.8, r: 1.6, y0: 132, y1: 204, speed: 15 },
   { id: 'vent_5', x: 194.5, z: 1.2, r: 1.4, y0: 189, y1: 252, speed: 16 },
-];
+] satisfies VentSpot[]).map((v) => onIsle('ember', v));
 
 // ---- interactables --------------------------------------------------------------------------------
 

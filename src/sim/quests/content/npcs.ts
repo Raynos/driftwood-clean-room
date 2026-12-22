@@ -1,12 +1,13 @@
 // Everyone you can talk to. Positions are (x, z) snapped to the ground; yaw faces
 // (atan2(dx, dz) toward the point they look at, +z = yaw 0).
 
+import { placed } from '../positions';
 import type { At, NpcDef } from '../types';
 
 const face = (at: At, tx: number, tz: number) => Math.atan2(tx - at[0], tz - at[1]);
 const npc = (d: Omit<NpcDef, 'yaw'> & { faces: [number, number] }): NpcDef => {
   const { faces, ...rest } = d;
-  return { ...rest, yaw: face(d.at, faces[0], faces[1]) };
+  return placed({ ...rest, yaw: face(d.at, faces[0], faces[1]) });
 };
 
 export const NPCS: NpcDef[] = [

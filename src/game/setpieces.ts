@@ -21,7 +21,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import type { Bus, CombatApi, EnemyState, ProgressApi, QuestApi } from '../sim/api';
 import type { EnemyId } from '../data/roster';
 import type { ShipOpts } from '../render/models/ship';
-import { CEIL, HALF, MAELSTROM, THRONE } from '../world/layout';
+import { CEIL, HALF, MAELSTROM, onIsle, THRONE } from '../world/layout';
 import type { GameWorld } from '../world/world';
 import type { Boat } from './boat';
 import type { Physics, Platform, PlatformBox } from './physics';
@@ -384,13 +384,13 @@ const descentG = (u: number) => { const f = clamp(u, 0, 1) * DESCENT_N, i = Math
 // the Marigold flood
 // =============================================================================================
 
-export const WRECK = { x: -172, z: 52, yaw: 0.9 } as const;
+export const WRECK = onIsle('wreck', { x: -172, z: 52, yaw: 0.9 });
 
 /** standing low-intensity weather cells (used when no front or happening is running) */
-export const LOCAL_STORMWATCH = { x: -212, z: -212, r: 75, i: 0.35 } as const;
+export const LOCAL_STORMWATCH = onIsle('stormwatch', { x: -212, z: -212, r: 75, i: 0.35 });
 export const LOCAL_MAELSTROM = { x: MAELSTROM.x, z: MAELSTROM.z, r: 95, i: 0.3 } as const;
 /** the Stepping Sands beach the flood sweeps you onto (72 m from the wreck: counts as escaped) */
-export const FLOOD_SWEEP_TO = { x: -108, z: 86 } as const;
+export const FLOOD_SWEEP_TO = onIsle('sands', { x: -108, z: 86 });
 
 // =============================================================================================
 // public state types

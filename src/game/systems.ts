@@ -13,7 +13,8 @@
 import { Vector3 } from 'three';
 import type { Bus, CombatApi, Interactable, InteractKind, ProgressApi, QuestApi } from '../sim/api';
 import type { ItemId } from '../data/items';
-import { CEIL, HALF, TRENCH, type Layer, type PlaceDef, type PlaceId } from '../world/layout';
+import { SAFE_SPOTS } from '../sim/quests/content/world';
+import { CEIL, HALF, onIsle, TRENCH, type Layer, type PlaceDef, type PlaceId } from '../world/layout';
 import { inTrenchMassif } from '../world/terrain';
 import type { GameWorld } from '../world/world';
 import { Boat, type BoatInput } from './boat';
@@ -84,9 +85,9 @@ export const SYSTEMS_TUNING = {
   pivotStart: 1.75,
   pivotEnd: 0.7,
   /** where the Sandpiper first floats: the end of the Castaway Camp dock */
-  boatHome: { x: -49, z: 121 },
-  summit: { x: 212, z: 5, r: 34, minY: 195 },
-  wreck: { x: -172, z: 52, rIn: 11, maxY: 2, rOut: 42 },
+  boatHome: onIsle('driftwood', { x: -49, z: 121 }),
+  summit: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }),
+  wreck: onIsle('wreck', { x: -172, z: 52, rIn: 11, maxY: 2, rOut: 42 }),
   trenchR: 46,
 } as const;
 const K = SYSTEMS_TUNING;
@@ -341,7 +342,7 @@ export class Systems {
     if (this.boat || !(this.progress.has('boat') || this.quests.flag('boat_ready'))) return;
     const h = K.boatHome;
     // bow pointing away from the camp, out to sea
-    const boat = new Boat({ world: this.world, physics: this.physics, bus: this.bus }, h.x, h.z, Math.atan2(h.x + 70, h.z - 103));
+    const boat = new Boat({ world: this.world, physics: this.physics, bus: this.bus }, h.x, h.z, Math.atan2(h.x - SAFE_SPOTS.camp!.x, h.z - SAFE_SPOTS.camp!.z));
     if (boat.depthAt(h.x, h.z) < 1.5) boat.summonNear(this.tmp.set(h.x, 0, h.z));
     this.boat = boat;
   }

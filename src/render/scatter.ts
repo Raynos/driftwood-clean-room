@@ -2,7 +2,7 @@
 // Deterministic. Chunks the instances so far-off detail can be culled.
 
 import * as THREE from 'three';
-import { CEIL, HALF, ISLE_LIST, PADS, PLACES, TRENCH, trailClear } from '../world/layout';
+import { CEIL, HALF, ISLE_LIST, ISLES, moveOf, PADS, PLACES, TRENCH, trailClear } from '../world/layout';
 import { fbm, hash2, rng, smoothstep } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import * as F from './models/flora';
@@ -93,7 +93,7 @@ const GREEN = [0xb8f090, 0x9fe878, 0xc8f5a0, 0xe0f8a0];
 const JUNGLE = [0xbfe8b0, 0x9fd8a0, 0xd0f0b0];
 const FLOWERS = [0xffffff, 0xffe45c, 0xff9ac4, 0x8fd8ff, 0xffb05c];
 /** Halo Atoll's lagoon, inside its ring of sand */
-const LAGOON: [number, number, number] = [70, 105, 20];
+const LAGOON: [number, number, number] = [ISLES.atoll.x, ISLES.atoll.z, 20];
 const CORAL = [0xff7fa0, 0xff9a4a, 0xb080ff, 0xffd84a, 0x4fe0c8, 0xff6a6a, 0xf0f0ff];
 const ROCK = [0xb8a898, 0x9a8c84, 0xc8b8a0];
 const ROCK_SEA = [0x6f8a9a, 0x5f7a8a, 0x8fa0a8];
@@ -766,7 +766,9 @@ export class Scatter {
     if (LOOK_NEW && kitGeometry('rock_a')) {
       const TOP = ['coralBranch', 'coralTube', 'coralBranch', 'anemone', 'coralTube', 'coralBrain'];
       const FOOT = ['coralFan', 'seagrass', 'coralTube', 'seagrass', 'coralFan', 'seagrass', 'coralBranch', 'seagrass'];
-      const tops = reefTops(land);
+      // (the reef's stone is laid in the atoll's chart frame: render/deepRocks.ts, sitesSurface.ts atoll)
+      const [mx, mz] = moveOf('atoll'), reefLand = (x: number, z: number): number => land(x + mx, z + mz);
+      const tops = reefTops(reefLand).map((t) => ({ ...t, x: t.x + mx, z: t.z + mz }));
       tops.forEach((t, ti) => {
         const r = rng(9173 + ti * 31);
         const gx = (land(t.x + 2, t.z) - land(t.x - 2, t.z)) / 4, gz = (land(t.x, t.z + 2) - land(t.x, t.z - 2)) / 4, sl = Math.hypot(gx, gz) || 1e-3;
@@ -800,16 +802,16 @@ export class Scatter {
       // The Trench's lip (lane K3, deepRocks.ts rimTops): three in four of its flat tops carry a fan, a branching coral or
       // a sponge, and the wider ones a small piece beside it, so the edge reads as living reef above the drop. The
       // slope's colonies below keep off the lip's rock.
-      const lipAt = lipPlan(land).map((p) => [p.m.elements[12], p.m.elements[14]] as [number, number]);
+      const lipAt = lipPlan(reefLand).map((p) => [p.m.elements[12] + mx, p.m.elements[14] + mz] as [number, number]);
       const RIM = ['coralFan', 'coralBranch', 'coralTube'], RIM2 = ['anemone', 'coralTube', 'coralFan'];
-      rimTops(land).forEach((t, ti) => {
+      rimTops(reefLand).map((t) => ({ ...t, x: t.x + mx, z: t.z + mz })).forEach((t, ti) => {
         if (ti % 4 === 3) return;
         const r = rng(7331 + ti * 29), hue = CORAL[Math.floor(r() * CORAL.length) % CORAL.length];
         const a = r() * 6.283, off = t.r * 0.25 * r();
         put(RIM[ti % 3], t.x + Math.cos(a) * off, t.y - 0.05, t.z + Math.sin(a) * off, 0.8 + r() * 0.5, hue, r);
         if (t.r >= 1.1) put(RIM2[ti % 3], t.x - Math.cos(a) * t.r * 0.55, t.y - 0.05, t.z - Math.sin(a) * t.r * 0.55, 0.65 + r() * 0.35, r() > 0.5 ? hue : CORAL[Math.floor(r() * CORAL.length) % CORAL.length], r);
       });
-      const STEP = 6, SEED = 13, AX = 70, AZ = 105;
+      const STEP = 6, SEED = 13, AX = ISLES.atoll.x, AZ = ISLES.atoll.z;
       const ROCKS = [0x3fc8c0, 0xe8c84a, 0x9a94a8], WARM = [0xff9a4a, 0xff7fa0, 0xb080ff, 0xffd84a];
       for (let gj = -14; gj <= 14; gj++) for (let gi = -14; gi <= 14; gi++) {
         if (hash2(gi, gj, SEED) < 0.5) continue;

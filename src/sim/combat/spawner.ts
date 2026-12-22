@@ -7,7 +7,7 @@
 import type { World } from '../api';
 import type { Terrain } from '../../world/terrain';
 import { inTrenchMassif } from '../../world/terrain';
-import { CEIL, PADS, PLACES, type PlaceDef } from '../../world/layout';
+import { CEIL, PADS, pin, PLACES, type PlaceDef } from '../../world/layout';
 import { rng } from '../../world/noise';
 import { RARE_CHANCE } from '../../data/balance';
 import { bossById, ROSTER, type EnemyId, type Habitat, type RosterEntry } from '../../data/roster';
@@ -42,8 +42,9 @@ export const ELITE_CHANCE = 0.08;
 /** [place, enemy, minimum slots]: quest targets that must be on hand (mq01, mq03) */
 const QUEST_MIN: readonly [string, string, number][] = [['driftwood', 'sandCrab', 6], ['lighthouse', 'bilgeDeckhand', 4], ['lighthouse', 'barnacleBruiser', 3]];
 
-/** Fixed lairs. Gale-Rider has none: a storm happening spawns it. */
-export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss'; echoOnly?: boolean; place?: string }[] = [
+interface Lair { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss'; echoOnly?: boolean; place?: string }
+/** Fixed lairs; those on land stand with their islands. Gale-Rider has none: a storm happening spawns it. */
+export const LAIRS: Lair[] = ([
   { defId: 'oldPincer', x: -104, z: 112, layer: 'upper', kind: 'elite' },      // tidepool on Driftwood's west beach
   { defId: 'mossKing', x: 4, z: 205, layer: 'upper', kind: 'elite' },          // Mossback ruins pad
   { defId: 'emberTyrant', x: 212, z: 5, layer: 'upper', kind: 'elite' },       // Emberpeak crater
@@ -53,24 +54,27 @@ export const LAIRS: { defId: EnemyId; x: number; z: number; y?: number; layer: '
   { defId: 'pearlWarden', x: 165, z: 165, layer: 'water', kind: 'boss' },      // Sunken Palace chamber
   // echo only: Scuttle's ship is gone after the main quest, so his echo haunts the corsairs' Skull Cove camp
   { defId: 'captainScuttle', x: 91, z: -66, layer: 'upper', kind: 'boss', echoOnly: true, place: 'skull' },
-];
+] satisfies Lair[]).map((l: Lair) => { if (l.layer !== 'upper') return l; const [x, z] = pin([l.x, l.z]); return { ...l, x, z }; });
 
 /** Camps set by hand, laid after the generated camps and the lairs (so none of those move): a spot the
  *  generator can't be trusted to find. Each member stands where it is written; a spot must be valid ground
  *  for the habitat in the place, and a player must walk to it (tests/combat-camps.test.ts walks it). */
-export const PINNED_CAMPS: { defId: EnemyId; place: string; at: readonly (readonly [number, number])[]; why: string }[] = [
+interface HandCamp { defId: EnemyId; place: string; at: readonly (readonly [number, number])[]; why: string }
+/** (every hand-set camp is on an island) */
+const onLand = (c: HandCamp): HandCamp => ({ ...c, at: c.at.map((p) => pin(p)) });
+export const PINNED_CAMPS: HandCamp[] = ([
   // Snapvines flank the head of the jungle steps on the Mossback terrace and spit at climbers: the only
   // other vines grow on the summit, where few go
   { defId: 'snapvine', place: 'mossback', at: [[12, 192], [14.5, 195]], why: 'the jungle steps' },
-];
+] satisfies HandCamp[]).map(onLand);
 
 /** Generated camps set down by hand where the generator's spot can't hold a fight (the rest keep theirs: only these
  *  slots' positions change, after the draw). Each member stands at its point, in order. */
-export const MOVED_CAMPS: { defId: EnemyId; place: string; at: readonly (readonly [number, number])[]; why: string }[] = [
+export const MOVED_CAMPS: HandCamp[] = ([
   // the gunners stood at the very edge of Cutthroat Point, where the port's safe ground begins: a Powder Monkey
   // backing off to aim stepped into the town and gave up the fight. Up on the point's knoll, inside the wild ground
   { defId: 'powderMonkey', place: 'cutthroat', at: [[39, -203], [40, -205], [38, -202], [39, -205]], why: 'off the port\'s safe edge' },
-];
+] satisfies HandCamp[]).map(onLand);
 
 type Cand = { x: number; y: number; z: number };
 
