@@ -203,8 +203,16 @@ class Play {
           let ox = P.x - tgt.x, oz = P.z - tgt.z;
           const l = Math.hypot(ox, oz);
           if (l < 0.1) { ox = 1; oz = 0; } else { ox /= l; oz /= l; }
-          const x = tgt.x + ox * (rr + 1.2), z = tgt.z + oz * (rr + 1.2);
-          const g = physics.groundAt(x, z, tgt.y + 1);
+          let x = tgt.x + ox * (rr + 1.2), z = tgt.z + oz * (rr + 1.2);
+          let g = physics.groundAt(x, z, tgt.y + 1);
+          // a foe with its back to a drop (the Gull's stern) is met from a side that has floor
+          const floor = (y: number | null) => y !== null && tgt.y - y < 3.5 && tgt.y - y > -1;
+          for (let i = 1; i < 8 && !floor(g); i++) {
+            const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+            const x2 = tgt.x + (ox * c - oz * s) * (rr + 1.2), z2 = tgt.z + (ox * s + oz * c) * (rr + 1.2);
+            const g2 = physics.groundAt(x2, z2, tgt.y + 1);
+            if (floor(g2)) { x = x2; z = z2; g = g2; }
+          }
           const y = g !== null && tgt.y - g < 3.5 && tgt.y - g > -1 ? g + 0.05 : tgt.y - 1.2;
           this.p.teleport(x, y, z, yawTo(x, z, tgt.x, tgt.z));
           this.run(DT);
