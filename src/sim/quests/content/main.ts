@@ -1,7 +1,7 @@
 // Main quest: The Light Left On. Thirteen quests chained by prerequisites (docs/v3/story/STORY.md).
 // Every spoken word is in src/story/script/main.txt; the fights the quests start are in encounters.ts.
 
-import { on, onIsle } from '../../../world/layout';
+import { on, onIsle, pin } from '../../../world/layout';
 import { block } from '../../../story';
 import type { QuestDef } from '../types';
 
