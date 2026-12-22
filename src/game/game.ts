@@ -14,6 +14,7 @@ import { buildTerrainMeshes } from '../render/terrainMesh';
 import { drawnLand } from '../render/cliffRocks';
 import { buildSites } from '../render/sites';
 import { loadKit } from '../render/kit/pieces';
+import { cliffsAside } from '../render/cliffPaint';
 import { placeSolids } from './solids';
 import { WalkMap } from '../world/walkmap';
 import { Scatter } from '../render/scatter';
@@ -164,7 +165,7 @@ export class Game {
    */
   static async create(canvas: HTMLCanvasElement, ui: HTMLElement, stage: (id: LoadStage) => Promise<void> = async () => {}): Promise<Game> {
     await stage('tide');
-    const files = Promise.all([loadKit(), loadHeroV3()]); // (sent for at once: they come while the sea and the land are made)
+    const files = Promise.all([loadKit(), loadHeroV3()]), stone = cliffsAside(); // (sent for at once: they come while the sea and the land are made)
     await initPhysics();
     const world = new GameWorld();
     await stage('islands');
@@ -178,6 +179,7 @@ export class Game {
     const physics = new Physics(world.terrain);
     placeSolids(physics, sites, scatter);
     await stage('folk');
+    await stone;
     return new Game(canvas, ui, world, physics, { terrain, drawn, sites, scatter });
   }
 

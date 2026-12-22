@@ -131,6 +131,9 @@ function pathLength(p: readonly Vector3[]): number { let l = 0; for (let i = 1; 
 interface WalkLine { pts: readonly Vector3[]; cost: number }
 interface Step { w: Way; back: boolean; cost: number }
 
+/** the sea between two landings, and how long it takes (s) */
+interface SeaLeg { w: Way; secs: number }
+
 export class Ways {
   readonly spots: Spot[] = [];
   readonly ways: Way[] = [];
@@ -485,17 +488,20 @@ export class Ways {
     return null;
   }
 
-  private readonly seaCache = new Map<string, Way>();
+  /** by the landings themselves: the search asks for every pair of them, thousands of times (a text for a key was 2 MB a frame) */
+  private readonly seaCache = { sail: new Map<Spot, Map<Spot, SeaLeg>>(), swim: new Map<Spot, Map<Spot, SeaLeg>>() };
   /** the sea between two landings, with the walk down to the one and up from the other */
-  private seaLeg(kind: 'sail' | 'swim', a: Spot, b: Spot): Way {
-    const key = `${kind}:${a.id}>${b.id}`, keep = this.byId.has(a.id) && this.byId.has(b.id);
-    let w = keep ? this.seaCache.get(key) : undefined;
-    if (!w) {
+  private seaLeg(kind: 'sail' | 'swim', a: Spot, b: Spot): SeaLeg {
+    const from = this.seaCache[kind].get(a);
+    let leg = from?.get(b);
+    if (!leg) {
       const path = [...[...a.shore].reverse(), a.landing!, b.landing!, ...b.shore];
-      w = { id: key, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind] };
-      if (keep) this.seaCache.set(key, w);
+      const w: Way = { id: `${kind}:${a.id}>${b.id}`, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind] };
+      leg = { w, secs: pathLength(path) / w.speed };
+      // (the hero's own spot and his goal's are new each time)
+      if (this.byId.get(a.id) === a && this.byId.get(b.id) === b) { if (from) from.set(b, leg); else this.seaCache[kind].set(a, new Map([[b, leg]])); }
     }
-    return w;
+    return leg;
   }
 
   /** Every way open from a spot. */
@@ -514,8 +520,8 @@ export class Ways {
     const wet = s.id === 'here', to = (d: Spot): void => {
       if (d === s || !d.landing || d.layer !== 'surface') return;
       const L = flat(s.landing!, d.landing);
-      if (o.boat && (wet || L > 20)) { const w = this.seaLeg('sail', s, d); visit(w, false, (o.sailing && wet ? 0 : SAIL_OVERHEAD) + pathLength(w.path) / w.speed); }
-      if (!o.sailing && L < SWIM_REACH && (wet || d.water)) { const w = this.seaLeg('swim', s, d); visit(w, false, LEG_OVERHEAD + pathLength(w.path) / w.speed); }
+      if (o.boat && (wet || L > 20)) { const g = this.seaLeg('sail', s, d); visit(g.w, false, (o.sailing && wet ? 0 : SAIL_OVERHEAD) + g.secs); }
+      if (!o.sailing && L < SWIM_REACH && (wet || d.water)) { const g = this.seaLeg('swim', s, d); visit(g.w, false, LEG_OVERHEAD + g.secs); }
     };
     for (const d of this.spots) to(d);
     if (G.water) to(G);

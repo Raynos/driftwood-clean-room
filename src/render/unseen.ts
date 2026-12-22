@@ -7,7 +7,7 @@ import { CEIL, CELL } from '../world/layout';
 
 interface At { x: number; y: number; z: number }
 /** a round hole in the ceiling of water: its middle and radius (m) */
-export interface Hole { x: number; z: number; r: number }
+export interface Hole { x: number; z: number; r: number; /** the Trench: a shaft through solid rock (its half width along z, `r` along x), so of the Deep it shows what stands in it and no more */ shaft?: number }
 /** a layer that shows only through holes this frame, and the height of the sheet they are in */
 export interface Gate { layer: Layer; y: number; holes: Hole[] }
 /** the land as it is drawn, on the terrain's own grid */
@@ -99,6 +99,10 @@ export function throughHole(cam: At, y: number, hole: Hole, box: { min: At; max:
   const below = cam.y < y;
   // (what stands up through the sheet, as the Trench's rim does, is on the lens's side of it too)
   if (below ? box.min.y < y - 1 : box.max.y > y + 1) return true;
+  if (hole.shaft) {
+    const x = Math.max(box.min.x - hole.x, 0, hole.x - box.max.x) / hole.r, z = Math.max(box.min.z - hole.z, 0, hole.z - box.max.z) / hole.shaft;
+    return x * x + z * z <= 1;
+  }
   const a = Math.max(0.5, Math.abs(y - cam.y));
   const h0 = Math.max(0, below ? box.min.y - y : y - box.max.y), h1 = Math.max(h0, below ? box.max.y - y : y - box.min.y);
   const dx = (hole.x - cam.x) / a, dz = (hole.z - cam.z) / a;
@@ -142,22 +146,33 @@ export class Unseen {
   hides(layer: Layer, box: { min: At; max: At }): boolean {
     if (!this.on) return false;
     // (nor does the other world throw a shadow into this one)
-    if (this.inShadow) return this.gates.some((g) => g.layer === layer);
-    for (const g of this.gates) if (g.layer === layer && !g.holes.some((h) => throughHole(this.cam, g.y, h, box))) return true;
+    if (this.inShadow) { for (const g of this.gates) if (g.layer === layer) return true; return false; }
+    if (this.shut(layer, box)) return true;
     // (over the ceiling the land's grid does not know the Trench's mouth: the Deep is judged by the holes alone)
     if (layer !== 'upper' && this.cam.y >= CEIL) return false;
     const x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
     return this.horizon.hides(x, z, Math.hypot(box.max.x - x, box.max.z - z), box.max.y);
   }
 
-  /** Does the layer show only through holes this frame? Then each plant of a chunk is worth asking after. */
-  gated(layer: Layer): boolean { return this.on && this.gates.some((g) => g.layer === layer); }
   private readonly ball = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
-  /** Is one plant (a ball round it) out of sight of every hole? */
+  /** a plant of the Deep whose ball is smaller than this for each metre it is off is a few points on the glass: left out (0: never) */
+  small = 0;
+  /** Is one plant (a ball round it) too small to see, or out of sight of every hole? */
   hidesBall(layer: Layer, s: { center: At; radius: number }): boolean {
+    if (!this.on) return false;
     const c = s.center, r = s.radius, { min, max } = this.ball;
+    if (this.small > 0) { const dx = c.x - this.cam.x, dy = c.y - this.cam.y, dz = c.z - this.cam.z; if (r * r < this.small * this.small * (dx * dx + dy * dy + dz * dz)) return true; }
     min.x = c.x - r; min.y = c.y - r; min.z = c.z - r; max.x = c.x + r; max.y = c.y + r; max.z = c.z + r;
-    for (const g of this.gates) if (g.layer === layer && !g.holes.some((h) => throughHole(this.cam, g.y, h, this.ball))) return true;
+    return this.shut(layer, this.ball);
+  }
+  /** a sheet with no hole that shows it is in the way (loops, not closures: this is asked a thousand times a frame) */
+  private shut(layer: Layer, box: { min: At; max: At }): boolean {
+    for (const g of this.gates) {
+      if (g.layer !== layer) continue;
+      let seen = false;
+      for (const h of g.holes) if (throughHole(this.cam, g.y, h, box)) { seen = true; break; }
+      if (!seen) return true;
+    }
     return false;
   }
 

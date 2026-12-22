@@ -92,9 +92,12 @@ await withGame(async ({ page, say }) => {
   if (has('thirty')) {
     // the same half minute at 60 frames a second and at 30: a walk, a jump, a swing, a sail
     const run = (fps) => p.eval(`(async()=>{const H=__media,g=__dw.game,A=MEDIA_ADAPTER,P=g.player,o={};H.step=1000/${fps};const secs=(s)=>PK.run(Math.round(s*${fps}));
-      if(__dw.panels.isOpen)__dw.panels.close();await SM.go('dunes');A.clear?.();await secs(2);const x=P.pos.x,z=P.pos.z;A.stick({x:0,y:1});await secs(4);A.stick(null);o.walk=Math.hypot(P.pos.x-x,P.pos.z-z);await secs(1);
+      if(__dw.panels.isOpen)__dw.panels.close();if(g.quests.dialog)g.quests.endTalk();A.god(true);PK.calm();await SM.go('dunes');await secs(2);
+      // (how far he goes, not where to: a stone in the way turns the two runs apart)
+      const far=async(p,n)=>{let l=0,x=p.x,z=p.z;for(let i=0;i<n*${fps};i++){await PK.run(1);l+=Math.hypot(p.x-x,p.z-z);x=p.x;z=p.z;}return l;};
+      const t0=g.time;A.stick({x:0,y:1});await secs(1);o.walk=await far(P.pos,2);A.stick(null);await secs(1);
       const y=P.pos.y;let top=0,air=0;g.input.tap('jump');for(let i=0;i<${fps}*1.5;i++){await PK.run(1);top=Math.max(top,P.pos.y-y);if(P.pos.y-y>0.05)air++;}o.jump=top;o.air=air/${fps};
-      A.sail(-40,30,Math.PI);await secs(1);const b=g.systems.boat.pos.clone();A.stick({x:0,y:1});await secs(8);A.stick(null);o.sail=g.systems.boat.pos.distanceTo(b);H.step=1000/60;return o;})()`);
+      A.sail(-40,30,Math.PI);await secs(1);A.stick({x:0,y:1});await secs(5);o.sail=await far(g.systems.boat.pos,4);A.stick(null);o.time=g.time-t0;H.step=1000/60;return o;})()`);
     await run(60); const a = await run(60), b = await run(30); say(JSON.stringify(a), JSON.stringify(b));
     for (const k of Object.keys(a)) want(Math.abs(a[k] - b[k]) <= Math.max(0.05, a[k] * 0.06), `${k} is the same at 30 frames a second (${a[k].toFixed(2)}, ${b[k].toFixed(2)})`, [a[k], b[k]]);
   }

@@ -16,7 +16,6 @@ import { PLACES } from './world/layout';
 import { ALL_IDS } from './sim/combat/defs';
 import { attachSound } from './game/sound';
 import { attachStory } from './game/story/story';
-import { playStory } from './game/shots/story';
 import { attachLips } from './render/chars/lips';
 import { crewOf } from './ui/frames';
 import { dropKit } from './render/kit/pieces';
@@ -76,8 +75,6 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
       const fake = { pos, quat, yaw, speed: 8 * fill, sailAmount: fill, wake: 1, bigSail: big, grounded: false, airborne: false, local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); } };
       game.onFrame.push((dt) => { pos.y = game.world.sea.surfaceAt(x, z); bv.update(dt, fake, 0.5, true); });
     },
-    /** play a cutscene by its block in the script (tools/smooth) */
-    scene: (id: Parameters<typeof playStory>[1]) => playStory(game, id),
     shot(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 60) { game.cam.shot = { pos: new THREE.Vector3(x, y, z), look: new THREE.Vector3(tx, ty, tz), fov }; game.player.teleport(tx, game.world.groundAt(tx, tz, ty + 30) + 0.1, tz); (game.cam as any).shotK = 1; },
     stats() {
       const i = g.renderer.info, P = g.passes;

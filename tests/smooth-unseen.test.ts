@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { GameWorld } from '../src/world/world';
-import { CEIL, MAELSTROM } from '../src/world/layout';
+import { CEIL, MAELSTROM, TRENCH } from '../src/world/layout';
 import { Horizon, throughHole, Unseen } from '../src/render/unseen';
 import { rng } from '../src/world/noise';
 
@@ -75,7 +75,23 @@ describe('a hole in the ceiling', () => {
   });
 });
 
+describe('the Trench', () => {
+  it('shows its own walls and floor, and nothing of the Deep round about', () => {
+    const hole = { x: TRENCH.x, z: TRENCH.z, r: TRENCH.rx, shaft: TRENCH.rz }, cam = { x: 164, y: -24, z: 123 };
+    expect(throughHole(cam, CEIL, hole, box(160, -230, 165, 10, 5))).toBe(true);
+    expect(throughHole(cam, CEIL, hole, box(160, -60, 100, 10, 30))).toBe(true); // (the rim stands up through the ceiling)
+    expect(throughHole(cam, CEIL, hole, box(160, -200, 280, 20, 5))).toBe(false);
+    expect(throughHole(cam, CEIL, hole, box(40, -200, 165, 20, 5))).toBe(false);
+  });
+});
+
 describe('the frame', () => {
+  it('leaves out a plant of the Deep that is a few points on the glass', () => {
+    const u = new Unseen(land), ball = (d: number, radius: number) => ({ center: { x: 140 + d, y: -118, z: -145 }, radius });
+    u.frame({ x: 140, y: -118, z: -145 }, []); u.small = 0.004;
+    expect(u.hidesBall('lower', ball(150, 0.5))).toBe(true); expect(u.hidesBall('lower', ball(100, 0.5))).toBe(false);
+    u.on = false; expect(u.hidesBall('lower', ball(150, 0.5))).toBe(false);
+  });
   it('leaves a hidden thing its shadow in its own world, and judges the Deep from above by the holes alone', () => {
     const u = new Unseen(land), cam = { x: 140, y: -118, z: -145 }, far = box(-220, 0, 0, 30, 20);
     u.frame(cam, [{ layer: 'upper', y: CEIL, holes: [{ x: 140, z: -145, r: 32 }] }]);

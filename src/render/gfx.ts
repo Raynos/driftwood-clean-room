@@ -41,7 +41,7 @@ export interface PassStats {
 const PLANT_POOL = 0.7;
 
 const MAEL_HOLE: Hole = { x: MAELSTROM.x, z: MAELSTROM.z, r: MAELSTROM.rWall }, THRONE_HOLE: Hole = { x: THRONE.x, z: THRONE.z, r: 0 };
-const TRENCH_HOLE: Hole = { x: TRENCH.x, z: TRENCH.z, r: TRENCH.rx + 2 };
+const TRENCH_HOLE: Hole = { x: TRENCH.x, z: TRENCH.z, r: TRENCH.rx + 2, shaft: TRENCH.rz + 2 };
 /** the height of the throat's mouth at the lowest tide, and how near the Maelstrom both worlds are drawn (m) */
 const MAEL_MOUTH = -MAELSTROM.dishDepth - 4, NEAR_MAEL = 130;
 
@@ -64,7 +64,7 @@ export class Gfx {
   private scale = 1;
   readonly passes: PassStats = { main: { calls: 0, tris: 0 }, shadow: { calls: 0, tris: 0 }, post: { calls: 0, tris: 0 }, shadowDrawn: false, ms: null };
   private frameNo = 0;
-  private readonly holes: Hole[] = []; private readonly gates: Gate[] = [];
+  private readonly holes: Hole[] = []; private readonly rootHoles: Hole[] = []; private readonly gates: Gate[] = [];
   private readonly perf = typeof location !== 'undefined' && new URLSearchParams(location.search).get('perf') === '1';
   width = 1; height = 1;
   private lastW = 0; private lastH = 0; private lastScale = 0;
@@ -104,16 +104,19 @@ export class Gfx {
     this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
     this.terrain.upper.add(buildCliffRocks(world.terrain)); // jointed rock on the islands' cliffs (lane K3, cliffRocks.ts)
     this.guardStill();
-    if (this.tier.name === 'phone') this.tighten();
+    if (this.tier.name === 'phone') this.unseen.small = 0.004; // (5 points of the phone's glass)
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
     this.resize();
   }
 
-  /** The still land as corners said once (weld.ts), before it goes to the graphics side: 160 MB there and as much here, on a phone that closes the page near 1.2 GB. */
-  private tighten(): void {
-    for (const layer of ['upper', 'lower', 'roots'] as const) this.terrain[layer].traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isMesh && !m.isInstancedMesh) weld(m.geometry); });
+  /** The still land as corners said once (weld.ts), before it goes to the graphics side: 160 MB there and as much here, on a phone that closes the page near 1.2 GB. A few at a time: the loading screen moves on between them. */
+  private async tighten(): Promise<void> {
+    const all: THREE.BufferGeometry[] = [];
+    for (const layer of ['upper', 'lower', 'roots'] as const) this.terrain[layer].traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isMesh && !m.isInstancedMesh) all.push(m.geometry); });
+    let t = performance.now();
+    for (const g of all) { weld(g); if (performance.now() - t > 30) { await new Promise((f) => setTimeout(f)); t = performance.now(); } }
   }
 
   /** Land chunks, sites, shore and cliffs: each left out of a frame that cannot see it (the plants: scatter.ts) */
@@ -132,10 +135,13 @@ export class Gfx {
 
   /** The other side of the ceiling shows through its holes alone, and in the Maelstrom's throat the isles show through its mouth. */
   private gatesFor(cy: number, fromMael: number, throneR: number): Gate[] {
-    const G = this.gates, holes = this.holes; G.length = holes.length = 0;
+    const G = this.gates, holes = this.holes, up = this.rootHoles; G.length = holes.length = up.length = 0;
     const inThroat = cy < MAEL_MOUTH && cy >= CEIL && fromMael < MAELSTROM.rHole;
     if (fromMael < NEAR_MAEL) holes.push(MAEL_HOLE);
     if (throneR > 0) { THRONE_HOLE.r = throneR; holes.push(THRONE_HOLE); }
+    // (the ceiling's own underside and what hangs from it: never through the Trench, whose rock is in the way)
+    up.push(...holes);
+    if (cy >= CEIL) G.push({ layer: 'roots', y: CEIL, holes: up });
     if (cy < -8 && cy >= CEIL && !inThroat) holes.push(TRENCH_HOLE); // (in the sea: the Deep shows through the Trench too)
     if (cy >= CEIL) G.push({ layer: 'lower', y: CEIL, holes });
     else if (cy < CEIL - 5) G.push({ layer: 'upper', y: CEIL, holes });
@@ -213,6 +219,7 @@ export class Gfx {
    *  drawing makes. Resolves with the ms it took. */
   async warm(): Promise<number> {
     const t0 = performance.now(), t = this.terrain;
+    if (this.tier.name === 'phone') await this.tighten();
     const vis = [t.upper.visible, t.lower.visible, t.roots.visible];
     t.upper.visible = t.lower.visible = t.roots.visible = true;
     const prev = this.renderer.getRenderTarget();
