@@ -18,7 +18,7 @@ let physics: Physics;
 beforeAll(async () => { await initPhysics(); physics = (await browserSolids(T)).physics; }, 120000);
 
 /** the islands V3 made bigger */
-const GROWN: IsleId[] = ['driftwood'];
+const GROWN: IsleId[] = ['driftwood', 'lighthouse'];
 
 interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number }
 /** every new place, and the ways to it (chart coordinates) */
@@ -31,6 +31,15 @@ const NEW: Record<string, Way[]> = {
   'the root plate of the Great Driftwood (Driftwood)': [
     { name: 'along the arm and up the trunk', isle: 'driftwood', pts: [[-53, 81], [-46, 81.5], [-42.3, 80.4], [-39.8, 72.6], [-38.2, 67.6], [-37, 62.4]], up: 4 },
     { name: 'under it, along the sand', isle: 'driftwood', pts: [[-45, 79.5], [-41.4, 74], [-40.6, 66], [-38.4, 59.4]] },
+  ],
+  'the Strand and its ribs (Lighthouse)': [
+    { name: 'from the south beach', isle: 'lighthouse', low: true, pts: [[-128, -88], [-138, -84], [-147, -88], [-152, -101], [-166, -102.3]] },
+    { name: 'down the stair from the headland', isle: 'lighthouse', pts: [[-125.5, -108.5], [-142.5, -101.5], [-147.5, -112], [-152, -105], [-158, -101.6]] },
+  ],
+  'the floor of the old light (Lighthouse)': [
+    { name: 'along the wrack ledge from the Strand', isle: 'lighthouse', pts: [[-151, -112], [-147.5, -122], [-146, -134], [-138.5, -152], [-131, -161], [-131, -165.5], [-131, -169], [-129, -169.1], [-128.3, -171.6], [-129.5, -173.4], [-131.5, -173.7], [-133.3, -172.5], [-133.6, -170.6], [-133, -169.3]], up: 9 },
+    { name: 'round the east shore at low tide', isle: 'lighthouse', low: true, pts: [[-122, -87], [-109, -94], [-106.5, -108], [-106, -125], [-109.5, -143], [-118, -154], [-128, -160], [-131, -165.5], [-131, -169]], up: 5 },
+    { name: 'from a boat, off the jetty', isle: 'lighthouse', pts: [[-116.5, -165.5], [-125, -165.5], [-130, -165], [-131, -169]], up: 5 },
   ],
 };
 

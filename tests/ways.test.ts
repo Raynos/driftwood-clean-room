@@ -159,7 +159,7 @@ describe('the tracker', () => {
     const tr = new WayTracker(W), o = { boat: true };
     const trail = W.ways.find((w) => w.id === 'keepers_path')!;
     const foot = trail.from.pos, mid = trail.path[1];
-    tr.update(at(-125, -100), FITCH, o, 0.1);
+    tr.update(at(-121, -112), FITCH, o, 0.1);
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
     expect(tr.aim.distanceTo(foot)).toBeLessThan(0.1);
     // at the foot: the climb

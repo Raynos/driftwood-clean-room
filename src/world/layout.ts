@@ -38,7 +38,7 @@ export const CHART = {
   sands: { id: 'sands', name: 'The Stepping Sands', x: -131, z: 74, r: 26 },
   wreck: { id: 'wreck', name: "Wrecker's Teeth", x: -172, z: 52, r: 30 },
   stiltwick: { id: 'stiltwick', name: 'Stiltwick', x: -224, z: -4, r: 20 },
-  lighthouse: { id: 'lighthouse', name: 'Lighthouse Rock', x: -125, z: -115, r: 26 },
+  lighthouse: { id: 'lighthouse', name: 'Lighthouse Rock', x: -125, z: -115, r: 26, span: 66 },
   shoals: { id: 'shoals', name: 'Gullwing Shoals', x: -68, z: -48, r: 30, waters: 20 },
   port: { id: 'port', name: 'Port Barnacle', x: 0, z: -212, r: 48 },
   skull: { id: 'skull', name: 'Skull Cove', x: 95, z: -68, r: 20 },
@@ -107,6 +107,7 @@ const CHART_PADS: Pad[] = [
   { x: -72, z: 48, r: 6.5, blend: 5, y: 12.6, layer: 'upper' },    // Nest Head: room for a fight at the cliff's edge
   { x: -172, z: 52, r: 15, blend: 6, y: -2.6, layer: 'upper' },    // the Marigold wreck floor
   { x: -125, z: -140, r: 7, blend: 5, y: 32, layer: 'upper' },     // lighthouse
+  { x: -131, z: -171, r: 4.6, blend: 2.5, y: 5, layer: 'upper' },  // the old light, on its spit
   { x: -224, z: -4, r: 9, blend: 6, y: 4, layer: 'upper' },        // Stiltwick landing
   { x: 0, z: -196, r: 13, blend: 5, y: 3.2, layer: 'upper' },      // Port Barnacle quay
   { x: 0, z: -224, r: 14, blend: 5, y: 9, layer: 'upper' },        // Port upper town
@@ -177,6 +178,8 @@ const CHART_TRAILS: readonly TrailDef[] = [
   // Mossback: from the landing beach up the bank to the ruins' terrace (the bank stopped every walker)
   { id: 'mossback_steps', isle: 'mossback', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
   { id: 'port_stair', isle: 'port', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
+  // from the Strand up the west face to the headland's grass: the short way to Fitch
+  { id: 'strand_stair', isle: 'lighthouse', verb: 'Climb', name: 'the Strand stair', w: 1.2, blend: 1.8, treads: true, pts: [[-147.5, -112, 2.3], [-142.5, -101.5, 7.4], [-127, -108]] },
   { id: 'keepers_path', isle: 'lighthouse', verb: 'Climb', name: "the keeper's path", w: 1.4, blend: 1.4, pts: [[-118, -118.5], [-132.5, -124.5, 24.6], [-134, -126.5, 25.2], [-119, -132.5, 30], [-120.5, -135.5, 32]] },
 ];
 
@@ -184,6 +187,7 @@ export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts:
 
 /** Discs nothing is planted in, [island, x, z, r]: where a way or a view would be lost behind a bush. */
 const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
+  ['lighthouse', -131, -166, 3], ['lighthouse', -156, -101, 7], ['lighthouse', -149, -101, 6],
   ['driftwood', -62, 21, 4.6], ['driftwood', -68.5, 38, 3.2], ['driftwood', -52.5, 91, 4.2], ['driftwood', -38.5, 67, 3],
 ];
 
@@ -222,7 +226,7 @@ const CHART_PLACES = [
   { id: 'wreck', name: "Wrecker's Teeth", layer: 'surface', x: -172, z: 52, r: 38, band: [4, 6], blurb: 'The Marigold died here. She is still angry.' },
   { id: 'stiltwick', name: 'Stiltwick', layer: 'surface', x: -222, z: -4, r: 40, band: null, safe: true, blurb: 'A village that lives on sea stacks.' },
   { id: 'stiltreef', name: 'Stiltwick Shallows', layer: 'surface', x: -196, z: -40, r: 30, band: [4, 6], blurb: 'Gulls, crabs, and things that pinch.' },
-  { id: 'lighthouse', name: 'Lighthouse Rock', layer: 'surface', x: -125, z: -115, r: 40, band: [4, 6], blurb: 'The lamp has been dark for a year.' },
+  { id: 'lighthouse', name: 'Lighthouse Rock', layer: 'surface', x: -131, z: -122, r: 58, mark: [-125, -115], band: [4, 6], blurb: 'The lamp has been dark for a year.' },
   { id: 'shoals', name: 'Gullwing Shoals', layer: 'surface', x: -68, z: -48, r: 36, band: [4, 6], blurb: 'Reef teeth and seabird colonies.' },
   { id: 'port', name: 'Port Barnacle', layer: 'surface', x: 0, z: -214, r: 44, band: null, safe: true, blurb: 'A free port. Mostly free.' },
   { id: 'cutthroat', name: 'Cutthroat Point', layer: 'surface', x: 44, z: -204, r: 20, band: [7, 9], blurb: 'Where the port keeps its worst.' },

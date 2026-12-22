@@ -7,6 +7,7 @@
 | 1    | Everything on an island is placed against the island         |
 | 2    | Kind saves: a changed world wakes you on the nearest floor   |
 | 3a   | Driftwood grown, in grey                                     |
+| 3b   | Lighthouse Rock grown, in grey                               |
 
 ### 1. Island-relative positions
 
@@ -57,6 +58,22 @@
   body, no jump. Whole suite green. Worst new view: 277 draws and 939k
   triangles on the phone, 345 and 1.25M on desktop.
 
+### 3b. Lighthouse Rock
+
+- **The Strand**, west: a broad beach open to the sea, with an aisle of ship's
+  ribs the ghost tide can walk up. Ways in: the south beach, the new Strand
+  stair from the headland, a boat. The night happening `lighthouse_south` now
+  lands here. **For the story lead:** the mq05 fight (`encounters.ts`,
+  `ghosts`) still stands at the lamp on the clifftop. Its beach is at about
+  (-151, -101).
+- **The old light**, north: a broken tower on a spit, with a ramp up inside, a
+  chest and a jetty. Ways in: the wrack ledge from the Strand, the east shore
+  at low tide, a boat. It would suit Fitch's drowned brother.
+- The Kelproot Lift surfaces further west, at (-191, -118), and crosses the
+  Strand overhead.
+- **Proof:** five ways walked in `tests/new-land.test.ts`. Worst new view: 244
+  draws and 687k triangles on the phone, 318 and 1.03M on desktop.
+
 ## Changed in other lanes' files
 
 - `render/cliffRocks.ts`: Driftwood's `reach`. `render/shore.ts`: `span`.
@@ -69,9 +86,10 @@
 
 ## For the ground lane
 
-- New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`.
+- New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`, `strand_stair`.
 - New walked tops that are not land: the arch (-69, 39) to (-63, 23) and the
-  trunk (-42, 80) to (-37, 60), both in site `driftwood-north`.
+  trunk (-42, 80) to (-37, 60), both in site `driftwood-north`; the ramp
+  and floor inside the old light and its jetty, in site `lighthouse-low`.
 - The root lift's last points are higher, over the new green.
 
 ## Pictures

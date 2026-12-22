@@ -14,6 +14,15 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i
 const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = 'dw-land';
 
 const SETS = {
+  lighthouse: {
+    'strand-from-headland': { eye: [-139, -97, 2.2], to: [-160, 1, -100], hero: [-142, -99] },
+    'ribs-aisle': { eye: [-143.5, -103.6, 2], to: [-166, 3.5, -100], hero: [-148, -101.4] },
+    'ribs-at-night': { eye: [-174, -98, 2.2], to: [-150, 4, -102], hero: [-160, -101], low: true, hour: 23 },
+    'wrack-ledge': { eye: [-150.5, -118], to: [-138, 6, -150], hero: [-148, -125] },
+    'old-light': { eye: [-134, -157.5], to: [-131, 8, -171], hero: [-131.6, -162.5] },
+    'old-light-floor': { eye: [-134.6, -168.2, 6.6], to: [-126, 26, -142], hero: [-133.2, -171.4], fov: 75 },
+    'from-the-sea': { eye: [-196, -112, 3], to: [-140, 14, -125], hero: [-155, -100], fov: 60 },
+  },
   driftwood: {
     'saddle-to-nest-head': { eye: [-81, 72.5], to: [-70, 11, 44], hero: [-79, 68.5] },
     'nest-stair-from-lagoon': { eye: [-54, 71], to: [-64, 7, 52], hero: [-58, 68] },

@@ -20,7 +20,7 @@ const CHART_HAPPENINGS: HappeningDef[] = [
     failText: 'The ghost tide slips back into the sea, and the sailor washes up cold and cross.',
     sites: [
       { id: 'driftwood_west', name: 'the Driftwood beach', at: [-110, 97, 'land'], band: [2, 4], enemies: ['lostSailor'] },
-      { id: 'lighthouse_south', name: 'the lighthouse beach', at: [-128, -89, 'land'], band: [4, 6], enemies: ['lostSailor'] },
+      { id: 'lighthouse_south', name: 'the Strand', at: [-150.5, -98, 'land'], band: [4, 6], enemies: ['lostSailor'] },
       { id: 'wreck_rim', name: "Wrecker's Teeth", at: [-192, 48, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'stiltwick_beach', name: 'the Stiltwick shore', at: [-213, -12, 'land'], band: [5, 7], enemies: ['lostSailor'] },
       { id: 'mossback_beach', name: 'the Mossback shore', at: [-25, 177, 'land'], band: [7, 9], enemies: ['lostSailor'] },

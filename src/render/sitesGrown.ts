@@ -84,3 +84,50 @@ export function driftwoodNorth(g: G): Site {
   coldFire(s, bx + 0.2, by, bz + 3.4);
   return s;
 }
+
+// ---------------------------------------------------------------- Lighthouse Rock: the Strand and the old light
+/** A ramp winding up inside a round wall: flat-topped segments from `a0` round by `turn`, climbing `rise`. */
+function windingRamp(s: Site, x: number, y: number, z: number, r: number, w: number, a0: number, turn: number, rise: number, color: number): void {
+  const n = Math.ceil(Math.abs(turn) / 0.42), da = turn / n, L = Math.abs(2 * r * Math.sin(da / 2));
+  for (let i = 0; i < n; i++) {
+    const a = a0 + da * (i + 0.5), dir = a + (Math.PI / 2) * Math.sign(turn), h = rise / n;
+    // (each slab overlaps the next at the outer edge, so no wedge opens between them)
+    s.box(w, 0.3, L * (1 + w / (2 * r)) + 0.1, color, T(x + Math.sin(a) * r, y + h * (i + 0.5) - 0.15, z + Math.cos(a) * r, 0, dir, 0).multiply(T(0, 0, 0, -Math.atan2(h, L), 0, 0)), 0.04);
+  }
+}
+
+export function lighthouseLow(g: G): Site {
+  const s = new Site('lighthouse-low', 193);
+  // the ribs of a lost ship, an aisle from the sea to the sand: what the ghost tide walks up through
+  for (let i = 0; i < 6; i++) {
+    const x = -169 + i * 3.5, zc = -100.5 - i * 0.35, h = [3.6, 5.4, 6.4, 6.6, 5.6, 3.2][i];
+    for (const k of [1, -1]) {
+      if (i === 5 && k === 1) continue; // one has fallen: it lies beside the aisle
+      const z0 = zc + k * 3.4, y0 = g(x, z0) - 0.8;
+      const p = [V(x, y0, z0), V(x + 0.15, y0 + h * 0.45 + 0.8, z0 + k * 0.75), V(x + 0.3, y0 + h * 0.8 + 0.8, z0 + k * 0.1), V(x + 0.4, y0 + h + 0.8, z0 - k * 1.3)];
+      s.b.tube(p, 0.34, 0.15, 6, i % 2 ? WOOD.drift : WOOD.pale, { jitter: 0.08 });
+      s.solidCyl(0.34, h * 0.5 + 0.8, along(p[0], p[1]), 6);
+    }
+  }
+  s.b.tube([V(-149, g(-149, -95) + 0.15, -95), V(-151.5, g(-151.5, -94) + 0.5, -94), V(-154, g(-154, -94.5) + 0.2, -94.5)], 0.32, 0.14, 6, WOOD.drift, { jitter: 0.08 });
+  // her stem still stands at the head of the aisle, and a lantern is hung on it
+  { const x = -147.4, z = -102.4, y = g(x, z); trunk(s, [V(x, y - 0.6, z), V(x + 0.5, y + 2.6, z), V(x - 0.3, y + 5.4, z)], 0.42, 0.24, WOOD.dark, 7); s.light(x - 0.8, y + 4.0, z, 0x9fe8ff, 8); s.b.ico(0.2, 0, 0xbff4ff, T(x - 0.8, y + 4.0, z)).cyl(0.02, 0.02, 0.9, 3, WOOD.rope, T(x - 0.8, y + 4.1, z)); }
+  // the old light: a round tower broken off at a third of its height, open to the sky, a ramp up inside to what is left of its floor
+  const x = -131, z = -171, y = 5, R = 4, n = 14, door = 0; // (the door looks south, at the lamp that replaced it)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283, off = Math.abs(Math.atan2(Math.sin(a - door), Math.cos(a - door)));
+    const h = 6.4 + 1.8 * Math.cos(a - Math.PI) + 0.7 * ((i * 7) % 3 - 1);
+    const m = (cy: number) => T(x + Math.sin(a) * R, cy, z + Math.cos(a) * R, 0, a, 0), W = 2 * R * Math.sin(Math.PI / n) + 0.32;
+    if (off < 0.2) { s.box(W, h - 2.9, 0.75, STONE.white, m(y + 2.9 + (h - 2.9) / 2), 0.06); continue; }
+    s.box(W, h + 0.6, 0.75, i % 2 ? STONE.white : STONE.a, m(y + h / 2 - 0.3), 0.06);
+  }
+  windingRamp(s, x, y, z, 2.75, 1.5, 0.75, 4.1, 4.4, STONE.b);
+  s.box(2.6, 0.3, 2.7, STONE.b, T(x + Math.sin(5.42) * 2.6, y + 4.27, z + Math.cos(5.42) * 2.6, 0, 5.42 + Math.PI / 2, 0), 0.05); // the last of the lamp floor
+  for (const [dx, dz, k] of [[5.6, 2.4, 1.1], [6.2, -0.4, 0.8], [-5.4, 3.6, 0.9], [4.9, 4.6, 0.6]] as const) s.b.box(1.5 * k, 0.9 * k, 0.8 * k, STONE.white, T(x + dx, g(x + dx, z + dz) + 0.2, z + dz, 0.3 * k, dx, 0.2), { jitter: 0.08 });
+  s.lanternPost(T(x + 2.2, y, z + 5.2, 0, 0.6, 0), 2.4);
+  // a jetty on the lee side
+  s.dock(11, 2.2, T(-126.2, 1.9, -165.5, 0, Math.PI / 2, 0), 6);
+  s.lanternPost(T(-115.8, 1.9, -164.7), 2.1);
+  s.anchor('oldLightDock', -115.6, 1.9, -165.5);
+  return s;
+}

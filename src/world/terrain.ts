@@ -167,7 +167,27 @@ function stiltwick(x: number, z: number): IsleSample {
   return { h, mm: footM(w.m, 14, 13), rootK: 1.0 };
 }
 
+/**
+ * Lighthouse Rock: the headland, and the low ground V3 laid round its west and north. The Strand is a broad beach
+ * open to the west, where the ghost tide walks up out of the sea; from its north end the wrack ledge runs under the
+ * cliffs to the spit where the first light stood.
+ */
 function lighthouse(x: number, z: number): IsleSample {
+  let s = lighthouseHome(x, z);
+  const rag = 2.0 * vnoise(x / 9 + 2, z / 9, 45) + 0.8 * vnoise(x / 4, z / 4 + 7, 46);
+  const strand = 10 + rag - Math.min(capsuleDist(x, z, -146, -84, -155, -99), capsuleDist(x, z, -155, -99, -150, -114));
+  if (strand > -34) {
+    const back = smoothstep(-158, -146, x) * 0.9; // the sand is banked up under the cliff
+    s = join(s, strand <= 0 ? shore(-strand, 12, 11) : Math.min(0.17 * strand, 1.7) + back * smoothstep(1, 5, strand) + 0.18 * vnoise(x / 6, z / 6, 47), footM(strand, 12, 11), 1.2);
+  }
+  const ledge = 4.4 + 0.5 * rag - Math.min(capsuleDist(x, z, -149, -114, -146, -134), capsuleDist(x, z, -146, -134, -138, -152), capsuleDist(x, z, -138, -152, -131, -160));
+  if (ledge > -24) s = join(s, ledge <= 0 ? shore(-ledge, 6, 8, 14) : Math.min(0.9 * ledge, 2.3), footM(ledge, 6, 8, 14), 0.8);
+  const spit = 7 + 0.6 * rag - capsuleDist(x, z, -129, -160, -131, -174);
+  if (spit > -26) s = join(s, spit <= 0 ? shore(-spit, 8, 9, 14) : lerp(2.4, 5, smoothstep(-159, -168, z)) * smoothstep(0, 2.6, spit), footM(spit, 8, 9, 14), 1);
+  return s;
+}
+
+function lighthouseHome(x: number, z: number): IsleSample {
   const I = CHART.lighthouse;
   // long north-south headland: beach at the south toe, cliff at the north brow
   const dx = (x - I.x) / 17, dz = (z - I.z) / 36;
