@@ -89,6 +89,9 @@ export class Death {
 
   private get size0(): number { return Math.max(0.35, this.e.radius * this.e.scale); }
 
+  /** how much lower or higher the ground is where it has got to (actors.ts says) */
+  floor = 0;
+
   at(t: number, dt: number): void {
     const L = this.look, o = this.off, w = L.way, u = sat(t / L.air), go = thrown(u);
     const run = w === 'man' || w === 'tumble' ? go * 0.8 + 0.2 * ease(sat((t - L.air) / 0.28)) : go; // it skids on after it lands
@@ -114,6 +117,7 @@ export class Death {
     const S = this.look, lands = S.way === 'man' || S.way === 'tumble' || S.way === 'fall';
     if (!this.sounded && t >= (lands ? S.air : S.way === 'pop' ? S.gone : 0)) { this.sounded = true; this.sound?.(S.sfx, S.pitch); }
     const L = this.look, v = this.vfx, e = this.e, s = this.size0, p = this.p.copy(e.pos).add(this.off), mid = Math.min(1.2, e.height * e.scale * 0.45);
+    p.y += this.floor;
     if (!this.began) { this.began = true; this.stuff({ x: p.x, y: p.y + mid, z: p.z }, 0.45, this.dir); }
     if (!this.landed && (L.way === 'man' || L.way === 'tumble' || L.way === 'fall') && t >= L.air) {
       this.landed = true;

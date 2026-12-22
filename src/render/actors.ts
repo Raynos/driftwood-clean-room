@@ -134,6 +134,8 @@ class Bars {
   end(): void { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.data.needsUpdate = this.brk.needsUpdate = true; }
 }
 const M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+/** a fallen person's sideways axis, and how far behind his feet his head comes down (m) */
+const SIDE = new THREE.Vector3(1, 0, 0), LIES = 1.35;
 
 // ---- small prop meshes -------------------------------------------------------------
 const propCache = new Map<string, THREE.BufferGeometry>();
@@ -411,10 +413,15 @@ export class Actors {
         sc *= Math.max(0.001, 1 - (e.deadT - gone) * 5);
       }
       // (moved over a slope, it stands on the slope)
-      if (!v.water && !v.yOff && ox * ox + oz * oz > 0.0025) { const g0 = this.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5), g1 = this.world.groundAt(e.pos.x + ox, e.pos.z + oz, e.pos.y + 0.9); if (g1 - g0 < 1.2 && g1 - g0 > -6) oy += g1 - g0; } // (roomIn has walked the way: however far down it leads, there is no edge in it)
+      if (!v.water && !v.yOff && ox * ox + oz * oz > 0.0025) { const g0 = this.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5), g1 = this.world.groundAt(e.pos.x + ox, e.pos.z + oz, e.pos.y + 0.9); if (g1 - g0 < 1.2 && g1 - g0 > -6) { oy += g1 - g0; if (dying) dying.floor = g1 - g0; } } // (roomIn has walked the way: however far down it leads, there is no edge in it)
       v.root.position.set(e.pos.x + ox, e.pos.y + v.yOff * e.scale + oy, e.pos.z + oz);
       if (this.discs && !v.water) this.discs.add(v, e.pos.x + ox, e.pos.y, e.pos.z + oz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.quaternion.multiply(this.qy.setFromAxisAngle(UP, yaw));
+      // (a person falls on his back behind his own feet: he lies along the slope there, not level above it)
+      if (!e.alive && dying?.look.way === 'man' && !v.water) {
+        const d = LIES * e.scale, x = e.pos.x + ox, z = e.pos.z + oz, y = v.root.position.y + 0.9, a = this.world.groundAt(x, z, y), b = this.world.groundAt(x - Math.sin(yaw) * d, z - Math.cos(yaw) * d, y);
+        v.root.quaternion.multiply(this.qy.setFromAxisAngle(SIDE, Math.max(-0.6, Math.min(0.6, Math.atan2(b - a, d))) * sat((e.deadT - 0.25) / 0.3)));
+      }
       // broken: out on its feet, it folds over and reels round until it is finished or finds itself (bosses have their own)
       if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5) * (v.foe || v.v3 ? 0.4 : 1), m = v.markT * 4.4; // (the V3 bodies stagger in themselves)
         v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.36 + 0.09 * Math.sin(m * 2)) * k, 0, 0.24 * Math.cos(m) * k))); tall *= 1 - 0.06 * k; }
