@@ -112,7 +112,7 @@
       if (g.systems.dead) { g.systems.respawn(); await PK.secs(2); }
       g.input.release('ranged'); if (g.actions.aimMode) { g.input.tap('ranged'); await PK.secs(0.5); }
       const [kind, arg] = s.split(':');
-      const dock = async () => { PK.calm(); A.place(-66, 108, Math.atan2(-4, -7), null); await PK.secs(9); };
+      const dock = async () => { PK.calm(); A.place(-66, 108, Math.atan2(-4, -7), null); await PK.secs(9); if (g.director?.playing) { g.director.stop('skip'); await PK.secs(1); } }; // (a scene has the hero: no panel opens)
       switch (kind) {
         case 'rest': await dock(); break;
         case 'walk': await dock(); A.stick({ x: 0, y: 1 }); await PK.secs(0.8); break;

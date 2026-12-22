@@ -136,7 +136,7 @@
         } else if (pr && pr.id === 'gull') use();
         else if (leg && pr && pr.kind === 'use' && ['zip', 'lift', 'riser', 'vent'].includes(leg.kind)) use();
         else if (leg && (leg.kind === 'vent' || leg.kind === 'riser') && P.pos.y < leg.path[1].y - (leg.kind === 'riser' ? 1 : 9) && PK.d2(leg.path[1], P.pos) < 9) { ax = leg.path[1].x; az = leg.path[1].z; }
-        hold('down', wet && far < 15 && aim.y < P.pos.y - 2 && !(leg && leg.kind === 'swim'));
+        hold('down', P.mode === 'ride' && !!leg && leg.kind === 'dive' && PK.d2(leg.path[0], P.pos) < 12 || wet && far < 15 && aim.y < P.pos.y - 2 && !(leg && leg.kind === 'swim'));
         hold('jump', wet && !!P.submerged && (aim.y > P.pos.y + 1.5 || far >= 15));
         if ((sideT -= 0.05) > 0 && !sailing) {
           const dx = ax - P.pos.x, dz = az - P.pos.z;

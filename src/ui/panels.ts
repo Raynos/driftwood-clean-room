@@ -104,7 +104,8 @@ export class Panels {
   }
 
   open(k: Kind): void {
-    if (this.g.quests.dialog || this.g.systems.dead) return;
+    // (nor while a scene has the hero: its skip button lies over the close button)
+    if (this.g.quests.dialog || this.g.systems.dead || this.g.director.holds) return;
     this.close(true);
     this.kind = k; this.tab = 0; this.sig = '';
     this.back = h('h pn-back', '', this.g.ui); this.back.dataset.ui = '';
