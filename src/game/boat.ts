@@ -58,6 +58,8 @@ export interface BoatInput {
   boost: boolean;
   /** turn on the spot: steer spins the hull at pivotTurn whatever the speed (steer > 0 still turns right) */
   pivot?: boolean;
+  /** the way the stick points, in the world (0..1 long): aground, she is poled off that way (SHOVE) */
+  wantX?: number; wantZ?: number;
 }
 
 export type BoatEventType = 'hop' | 'splash' | 'beach' | 'bump' | 'sail';
@@ -69,8 +71,24 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 
 /** pinned this long with the stick held, the hull starts to work itself free; it glides at this speed */
-export const UNSTICK_T = 0.6;
-const UNSTICK_V = 4;
+export const UNSTICK_T = 0.45;
+const UNSTICK_V = 5;
+/** how far (m) it looks for open water, and how long a longer glide there may take (s) */
+/** less way (m) and less turn (rad) than this since she last made any, with the helm held, is pinned */
+const PIN_WAY = 0.3, PIN_TURN = 0.4;
+/** ...unless nothing has touched her for this long (s): then she is only gathering way */
+const PIN_CLEAR = 0.2;
+const UNSTICK_REACH = 40;
+/** pinned again within AGAIN s of being freed, she is walked round (rad/s) to the stick's heading, to a spot this near (m) */
+const TURN_REACH = 8, WALK_ROUND = 4, AGAIN = 4;
+const UNSTICK_GLIDE = 3;
+
+/**
+ * Poling off: aground, or for `hold` s after, with the stick more than `off` rad from the bow, the hull is pushed
+ * bodily the way the stick points, and away from the shallows under her, at up to `v` m/s, and the bow comes
+ * round as she clears. (Reversing and turning at once, each barred by the shallows, held her up to 9 s.)
+ */
+const SHOVE = { v: 4.2, hold: 0.7, off: 0.35, lean: 0.9 } as const;
 
 /** hull probe points in the boat frame: [forward, right] */
 const PROBES: readonly [number, number][] = [
@@ -127,7 +145,14 @@ export class Boat implements Mount {
   private wasGrounded = false;
   /** seconds pinned (grounded and not moving); past UNSTICK_T the hull glides itself to open water */
   private pinnedT = 0;
+  /** where she last made way (x, z) and her heading then (y) */
+  private readonly pinAt = new Vector3();
   private readonly free = new Vector3(NaN, 0, NaN);
+  private freedT = 1e9;
+  private clearT = 0;
+  private freeV: number = UNSTICK_V;
+  private shoveT = 0;
+  private readonly pole = new Vector3();
   private wasSailing = false;
   private readonly probeDepth = new Float64Array(PROBES.length);
 
@@ -165,6 +190,7 @@ export class Boat implements Mount {
     this.yawRate = 0; this.bonus = 0;
     this.airborne = false; this.grounded = false;
     this.prevTarget = NaN;
+    this.free.x = NaN; this.pinnedT = 0; this.freedT = 1e9; this.shoveT = 0; this.wasGrounded = false; // (a glide under way belongs to where she was)
     this.updateQuat();
   }
 
@@ -316,6 +342,9 @@ export class Boat implements Mount {
     const k = Math.min(1, (this.airborne ? 0.3 : B.grip * F.grip) * dt);
     this.vel.x += (fx * eff - this.vel.x) * k;
     this.vel.z += (fz * eff - this.vel.z) * k;
+    this.shoveT = this.wasGrounded ? SHOVE.hold : Math.max(0, this.shoveT - dt);
+    const pole = this.shoveT > 0 && !this.airborne && this.poleOff(I.wantX ?? 0, I.wantZ ?? 0, this.pole);
+    if (pole) { const c = Math.min(1, 6 * dt); this.vel.x += (this.pole.x - this.vel.x) * c; this.vel.z += (this.pole.z - this.vel.z) * c; }
     const mx = (this.vel.x + this.externalVel.x) * dt, mz = (this.vel.z + this.externalVel.z) * dt;
 
     // ---- collide: shallows (terrain vs surface) and registered solids
@@ -341,17 +370,28 @@ export class Boat implements Mount {
       }
     }
     this.wasGrounded = this.grounded;
-    // pinned while trying to get away (backing or turning; driving on into a beach is beaching, and stays
-    // put): after a moment the hull works itself free, gliding to the nearest pose with water under every
-    // probe and nothing round the hull, all within 2 s
-    const moved = Math.hypot(nx - this.pos.x, nz - this.pos.z), leaving = throttle < -0.02 || Math.abs(steer) > 0.02;
-    if (!leaving || moved > 1.2 * dt) this.pinnedT = 0;
-    else if (moved < 0.6 * dt && (this.grounded || this.pinnedT > 0)) this.pinnedT += dt;
-    if (this.pinnedT > UNSTICK_T && !Number.isFinite(this.free.x)) this.findFree(this.free);
+    // pinned with the stick held: after a moment the hull works itself free, gliding to the nearest pose with
+    // water under every probe and nothing round the hull (findFree). Driven on at a beach she is beached, and
+    // stays put; driven on at a bar or a reef with water past it, she comes over or round it.
+    // (net way from where she was last seen moving: a bow that bobs on and off a bar is pinned all the same)
+    const leaving = throttle < -0.02 || Math.abs(steer) > 0.02, trying = leaving || throttle > 0.02;
+    const P = this.pinAt;
+    if (!trying || this.airborne || Math.hypot(nx - P.x, nz - P.z) > PIN_WAY || Math.abs(wrapPi(ny - P.y)) > PIN_TURN) { this.pinnedT = 0; P.set(nx, ny, nz); }
+    else if (this.grounded) { this.pinnedT += dt; this.clearT = 0; }
+    else if (this.pinnedT > 0) { this.clearT += dt; if (this.clearT > PIN_CLEAR) this.pinnedT = 0; else this.pinnedT += dt; }
+    this.freedT += dt;
+    const again = this.freedT < AGAIN;
+    if (this.pinnedT > (again ? UNSTICK_T / 2 : UNSTICK_T) && !Number.isFinite(this.free.x)) {
+      const wx = I.wantX ?? 0, wz = I.wantZ ?? 0;
+      if (again && leaving && Math.hypot(wx, wz) > 0.1) this.findFree(this.free, false, Math.atan2(wx, wz));
+      if (!Number.isFinite(this.free.x)) this.findFree(this.free, !leaving);
+      if (Number.isFinite(this.free.x)) this.freeV = Math.max(UNSTICK_V, Math.hypot(this.free.x - this.pos.x, this.free.z - this.pos.z) / UNSTICK_GLIDE);
+      else this.pinnedT = 0; // nowhere to go: look again in a moment, not every tick
+    }
     if (Number.isFinite(this.free.x)) {
-      const fx0 = this.free.x - this.pos.x, fz0 = this.free.z - this.pos.z, d = Math.hypot(fx0, fz0), st = Math.min(d, UNSTICK_V * dt);
-      if (d < 0.05) { this.free.x = NaN; this.pinnedT = 0; this.grounded = false; }
-      else { nx = this.pos.x + (fx0 / d) * st; nz = this.pos.z + (fz0 / d) * st; ny = this.yaw; this.speed = 0; this.vel.set(0, 0, 0); }
+      const fx0 = this.free.x - this.pos.x, fz0 = this.free.z - this.pos.z, d = Math.hypot(fx0, fz0), st = Math.min(d, this.freeV * dt), turn = wrapPi(this.free.y - this.yaw);
+      if (d < 0.05 && Math.abs(turn) < 0.03) { this.freedT = 0; this.free.x = NaN; this.pinnedT = 0; this.grounded = false; }
+      else { nx = this.pos.x + (fx0 / (d || 1)) * st; nz = this.pos.z + (fz0 / (d || 1)) * st; ny = wrapPi(this.yaw + clamp(turn, -WALK_ROUND * dt, WALK_ROUND * dt)); this.speed = 0; this.vel.set(0, 0, 0); }
     }
     this.pos.x = nx; this.pos.z = nz; this.yaw = ny;
 
@@ -428,25 +468,65 @@ export class Boat implements Mount {
 
   private lastBlockSolid = false;
 
-  /** can the hull occupy this pose? probes only block if they get shallower (so you can always back off) */
-  /** The nearest spot (same heading, within 6 m) with water under every probe and no solid round the hull. */
-  private findFree(out: Vector3): void {
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = -fz, rz = fx, y = this.pos.y + 0.75;
-    for (let r = 0.5; r <= 6; r += 0.5) {
-      const n = Math.max(8, Math.round(r * 6));
+  /**
+   * The nearest spot (same heading, within UNSTICK_REACH m) with water under every probe and no solid round the
+   * hull. One she can reach over water comes first, then one over sand; through a solid only when it lies
+   * within 6 m and nothing else does (she is jammed in it). `ahead`: only what lies past the bow, over water.
+   * `to`: another heading she is to lie on there, over water, within TURN_REACH m: in a cove too narrow to swing
+   * round in, she is walked round. (out.y: the heading.)
+   */
+  private findFree(out: Vector3, ahead: boolean, to?: number): void {
+    const yaw = to ?? this.yaw, reach = to === undefined ? UNSTICK_REACH : TURN_REACH;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, y = this.pos.y + 0.75;
+    out.y = yaw;
+    let sand: [number, number] | null = null, through: [number, number] | null = null;
+    for (let r = 0.5; r <= reach; r += r < 6 ? 0.5 : 1.5) {
+      const n = Math.max(8, Math.round(Math.min(r * 6, 12 + r * 3)));
       let best = -1, bx = 0, bz = 0;
       for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2, x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r;
+        const a = (k / n) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), x = this.pos.x + dx * r, z = this.pos.z + dz * r;
+        if (ahead && dx * fx + dz * fz < 0.5) continue;
         let shallow = Infinity;
-        for (const [f, s] of PROBES) shallow = Math.min(shallow, this.depthAt(x + fx * f + rx * s, z + fz * f + rz * s));
-        if (shallow < B.minDepth + 0.2) continue;
+        for (const [f, s] of PROBES) { shallow = Math.min(shallow, this.depthAt(x + fx * f + rx * s, z + fz * f + rz * s)); if (shallow < B.minDepth + 0.2) break; }
+        if (shallow < B.minDepth + 0.2 || shallow <= best) continue;
         if (this.physics.overlapSphere(x + fx * 1.5, y, z + fz * 1.5, 1.0) || this.physics.overlapSphere(x - fx * 1.4, y, z - fz * 1.4, 1.0) || this.physics.overlapSphere(x, y, z, 1.0)) continue;
-        if (shallow > best) { best = shallow; bx = x; bz = z; }
+        // the way there: a solid across it, or sand
+        const h = this.physics.sphereCast(this.pos.x, y, this.pos.z, dx, 0, dz, 0.6, r, false);
+        if (h && Math.abs(h.ny) < 0.6) { if (r <= 6) through ??= [x, z]; continue; }
+        let wet = true;
+        for (let d = 1; d < r && wet; d += 1) wet = this.depthAt(this.pos.x + dx * d, this.pos.z + dz * d) > 0.1;
+        if (!wet) { sand ??= [x, z]; continue; }
+        best = shallow; bx = x; bz = z;
       }
-      if (best >= 0) { out.set(bx, 0, bz); return; }
+      if (best >= 0) { out.set(bx, yaw, bz); return; }
     }
+    const last = ahead || to !== undefined ? null : sand ?? through;
+    if (last) out.set(last[0], yaw, last[1]);
   }
 
+  /** The way to pole her off (m/s, into `out`), or false when the stick is on the bow or points up the beach. */
+  private poleOff(wx: number, wz: number, out: Vector3): boolean {
+    const m = Math.min(1, Math.hypot(wx, wz));
+    if (m < 0.1 || Math.abs(wrapPi(Math.atan2(wx, wz) - this.yaw)) < SHOVE.off) return false;
+    // away from the shallow probes
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    let gx = 0, gz = 0;
+    for (const [f, r] of PROBES) {
+      const ox = fx * f - fz * r, oz = fz * f + fx * r;
+      if (this.depthAt(this.pos.x + ox, this.pos.z + oz) < B.minDepth + 0.3) { gx -= ox; gz -= oz; }
+    }
+    const l = Math.hypot(wx, wz), g = Math.hypot(gx, gz);
+    let x = wx / l, z = wz / l;
+    if (g > 0.1) {
+      if ((x * gx + z * gz) / g < -0.5) return false;
+      x += (gx / g) * SHOVE.lean; z += (gz / g) * SHOVE.lean;
+    }
+    const n = Math.hypot(x, z) || 1;
+    out.set((x / n) * SHOVE.v * m, 0, (z / n) * SHOVE.v * m);
+    return true;
+  }
+
+  /** can the hull occupy this pose? probes only block if they get shallower (so you can always back off) */
   private poseOk(x: number, z: number, yaw: number): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
     const cfx = Math.sin(this.yaw), cfz = Math.cos(this.yaw), crx = -cfz, crz = cfx;

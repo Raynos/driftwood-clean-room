@@ -614,7 +614,7 @@ export class Systems {
     if (this.dead || !this.player.alive) return null;
     if (this.sailing_) {
       this.sailing_ = false;
-      this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false;
+      this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false; this.boatInput.wantX = this.boatInput.wantZ = 0;
       this.pivoting = false; this.stuckT = 0;
     }
     return this.player.unstuckNow(this.quests.respawnPoint());
@@ -625,7 +625,7 @@ export class Systems {
     if (!b || P.mounted !== b) return false;
     P.dismount(b.exitPoint(this.tmp));
     this.sailing_ = false;
-    this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false;
+    this.boatInput.throttle = 0; this.boatInput.steer = 0; this.boatInput.boost = false; this.boatInput.pivot = false; this.boatInput.wantX = this.boatInput.wantZ = 0;
     this.pivoting = false; this.stuckT = 0;
     return true;
   }
@@ -641,6 +641,7 @@ export class Systems {
   steerToward(moveX: number, moveZ: number, boost: boolean): void {
     const I = this.boatInput, b = this.boat;
     const mag = Math.min(1, Math.hypot(moveX, moveZ));
+    I.wantX = moveX; I.wantZ = moveZ;
     if (!b || mag < 0.08) { I.throttle = 0; I.steer = 0; I.boost = false; I.pivot = false; this.pivoting = false; this.stuckT = 0; return; }
     const d = wrapPi(Math.atan2(moveX, moveZ) - b.yaw), ad = Math.abs(d);
     // blocked (pier, rocks, shallows) while pushing: count it up; a clear run resets it
@@ -652,8 +653,8 @@ export class Systems {
     if (this.pivoting) {
       I.pivot = true;
       I.steer = d > 0 ? -1 : 1; // steer > 0 turns right (yaw decreases)
-      // back off whatever we were pushing into; otherwise spin, and start sailing once the bow comes round
-      I.throttle = this.stuckT > 0.2 || b.grounded ? -0.8 : ad < K.pivotStart ? 0.7 * mag : 0;
+      // aground she is poled off (boat.ts SHOVE); else spin, and start sailing once the bow comes round
+      I.throttle = b.grounded ? 0 : ad < K.pivotStart ? 0.7 * mag : 0;
       I.boost = false;
       return;
     }
