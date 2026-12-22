@@ -1005,11 +1005,12 @@ export class Scatter {
   }
 
   /** Distance-cull the detail batches, and thin the small plants with distance (§6.11: far cover is the ground's paint and the big plants). */
-  update(cam: THREE.Vector3): void {
+  /** `hidden`: is a ball out of sight behind the sea (seaSight.ts)? */
+  update(cam: THREE.Vector3, hidden?: (x: number, y: number, z: number, r: number) => boolean): void {
     for (const b of this.batches) {
       const dx = b.cx - cam.x, dy = b.cy - cam.y, dz = b.cz - cam.z;
       const d2 = dx * dx + dy * dy * 0.5 + dz * dz;
-      b.visible = d2 < b.cull * b.cull;
+      b.visible = d2 < b.cull * b.cull && !hidden?.(b.bx, b.by, b.bz, b.br);
       b.far = Math.hypot(b.bx - cam.x, b.by - cam.y, b.bz - cam.z) - b.br > b.lod;
       if (!b.mesh) continue;
       b.mesh.visible = b.visible;

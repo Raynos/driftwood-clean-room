@@ -171,11 +171,18 @@ export class Sky {
             // applyAtmosphereGlow), by the middle of the stretch looked through, up to the surface or down to the ceiling
             if (uInSea > 0.5) {
               float reach = min(260.0, (d.y > 0.0 ? uSeaLevel - cameraPosition.y : cameraPosition.y - (${CEIL.toFixed(1)})) / max(abs(d.y), 1e-3));
-              float mid = uSeaLevel - (cameraPosition.y + d.y * reach * 0.5);
+              // (level, it is the middle depth between lens and surface, as the surface's far end has it: else a ruled line)
+              float own = uSeaLevel - cameraPosition.y, mid = d.y > 0.0 ? own * 0.5 : mix(own * 0.5, own - d.y * reach * 0.5, smoothstep(0.0, 0.5, -d.y));
               gl_FragColor = vec4(mix(uWaterShallow, uWaterDeep, clamp(mid / 55.0, 0.0, 1.0)) * (0.35 + 0.65 * (1.0 - uNight * 0.75)), 1.0);
               return;
             }
             vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};${lk(/* glsl */ `
+            // below the horizon and over the sea there is only water to see: past the edge of the shelf, where no bed is
+            // drawn, the sky's haze came up through it as pale slabs with ruled sides
+            if (uDeepK < 0.5) {
+              vec3 sea = mix(uWaterShallow, uWaterDeep, 0.27) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
+              col = mix(col, sea, smoothstep(-0.004, -0.03, d.y) * step(uSeaLevel - 1.0, cameraPosition.y));
+            }
             // the Dry Deep: off the edge of the floor the world falls away into dark water
             col = mix(col, vec3(0.05, 0.13, 0.58) * uZenith.b, uDeepK * smoothstep(0.0, -0.22, d.y));
             if (uDeepK > 0.01) {

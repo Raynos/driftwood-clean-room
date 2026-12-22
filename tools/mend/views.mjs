@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // What the mend lane looks at. See shoot.mjs for the fields.
 /** Marin's chest (mq04, last step) while the sea comes back into the wreck: the flood's white water, seen by the player */
 const FLOOD = `A.tide(0.5); A.place(-171.5, 56, 2.4, -2); await PK.run(40); const F = g.setPieces.flood; F.active = true; F.fill = 0; window.__flood?.(); window.__flood = PK.each(() => { F.active = true; F.fill = 0.15; });`;
@@ -38,10 +39,17 @@ SETS.stone = {
   'stone-hand': { chase: [-60, -30, -69, -52] }, 'stone-hand-s': { eye: [-84, 9, -36], to: [-69, 6.5, -52], hero: [-76, -44] }, 'stone-palm': { chase: [-69, -49.5, -69, -58, 7.2] }, 'stone-hand-far': { eye: [-40, 14, -28], to: [-69, 5, -50], hero: [-69, -47] },
   'stone-arch-side': { eye: [-48, 7, 34], to: [-66, 9, 31], hero: [-66, 31] }, 'stone-arch-under': { eye: [-76, 2.5, 26], to: [-66, 9, 31], hero: [-66, 31] }, 'stone-lastlight': { eye: [238, 9, 212], to: [224, 12, 224], hero: [222, 225] }, 'stone-teeth': { eye: [190, 10, -190], to: [212, 8, -214], hero: [208.5, -215] },
 };
+/** #20: held at a height in the shaft, as the current carries you, the lens where the game puts it */
+const DIVE = (y, yaw, a = 0) => ({ js: `const at = new V(166 + Math.sin(${a}) * 8, ${y}, 166 + Math.cos(${a}) * 8); window.__pin?.(); g.cam.shot = null; A.place(at.x, at.z, 0, ${y}); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); P.vel.set(0, 0, 0); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.snapBehind(${yaw}); await PK.run(50); g.cam.snapBehind(${yaw}); await PK.run(6); return DEAR(12);` });
+SETS.dive = {
+  'dive-lip': DIVE(-14, 0.4), 'dive-60': DIVE(-56, 0.3), 'dive-82': DIVE(-78, 0.2), 'dive-100': DIVE(-100, 4.2, 3), 'dive-116': DIVE(-114, 2.5, 5), 'dive-125': DIVE(-122, 5.6, 2.5), 'dive-150': DIVE(-146, 4.6), 'dive-164': DIVE(-161, 5.5, 2.4), 'dive-190': DIVE(-190, 0.35, 3.5), 'dive-206': DIVE(-203, 1, 4),
+  'dive-angler': { js: `window.__pin?.(); g.cam.shot = null; let y = -112; const D = g.trenchDive; D.reset(); A.place(166, 174, 0, y); window.__pin = PK.each(() => { y -= 11 / 60; const a = y * 0.16, at = new V(166 + Math.sin(a) * 8, Math.max(y, -205), 166 + Math.cos(a) * 8); P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.cam.yaw = 4.5; g.bus.emit('trigger', { id: 'breath:refill' }); });`, strip: [90, 14, 16], cols: 4 },
+  'dive-down': { js: `const at = new V(160, -30, 165); window.__pin?.(); A.place(160, 165, 0, -30); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.shot = { pos: new V(160, -28, 180), look: new V(163, -80, 163), fov: innerHeight > innerWidth ? 72 : 60 }; g.cam.shotK = 1; await PK.run(90); return DEAR();` },
+};
 // (what is that? and what does it cost?)
 const SPOT = (x, z, yaw, picks, y = 'undefined') => ({ js: `A.place(${x}, ${z}, 0, ${y}); await PK.run(60); g.cam.snapBehind(${yaw}); await PK.run(16); return [${picks.map(([u, v]) => `PICK(${u}, ${v})`)}];` });
 SETS.ask = {
-  'ask-hole': SPOT(-58.5, 66, -Math.PI / 4, [[0.733, 0.284], [0.75, 0.3], [0.72, 0.3]]),
+  'ask-hole': SPOT(-58.5, 66, -Math.PI / 4, [[0.728, 0.278], [0.735, 0.27]]),
   'ask-holew': SPOT(-58.5, 66, -Math.PI / 2, [[0.385, 0.33], [0.4, 0.34]]),
   'ask-hole2': SPOT(-48, 91, -Math.PI / 2, [[0.5, 0.5]]),
   'ask-slab': SPOT(99, 106, Math.PI / 2, [[0.46, 0.6], [0.42, 0.6], [0.95, 0.6], [0.99, 0.55]]),
@@ -65,3 +73,8 @@ SETS.rock = {
   'rock-gullwing': { turn: [-69, -47, 3] }, 'rock-ember': { turn: [165, 46, 10] }, 'rock-lastlight': { turn: [222, 225, 7] }, 'rock-teeth': { turn: [211, -213, 8] },
   'rock-meadow': { turn: [-78, 76, 11] }, 'rock-slope': { turn: [-80, 97, 5] }, 'rock-halo': { turn: [99, 106, 2] }, 'rock-ravine': { turn: [-48, 91] }, 'rock-lagoon': { turn: [-58.5, 66] }, 'rock-arch': { turn: [-66, 31] },
 };
+/** every named place and a point on the ways between them, turned right round (made from the chart) */
+SETS.tour = JSON.parse(readFileSync(new URL('./tour.json', import.meta.url), 'utf8'));
+/** the pictures kept in docs/v3/art/mend-world, before and after */
+const KEEP = 'puff-chest puff-kill puff-storm mark-wreck mark-gull mark-camp mark-deep sea-shelf sea-trench sea-stilt stone-hand stone-hand-s stone-arch-side rock-gullwing rock-ember rock-lastlight rock-teeth rock-meadow rock-slope rock-lagoon ask-slab ask-slab2 dive-60 dive-82 dive-116 dive-150 dive-164 dive-190 dive-down sky-up-camp'.split(' ');
+SETS.art = Object.fromEntries(KEEP.map((k) => [k, Object.values(SETS).map((s) => s[k]).find(Boolean)]));

@@ -223,9 +223,9 @@ vec3 cliffTide(vec3 col, float y, float n, float along, float steep) {
   col = mix(col, col * vec3(0.5, 0.72, 0.5) + vec3(0.004, 0.02, 0.01), weed * 0.75);
   col = mix(col, col * vec3(0.7, 0.74, 0.82), wet);
   // white water climbing the stone from the sea up, in tongues, with holes in it as the sea's own foam has
-  float hole = texture2D(uNoiseTex, vec2(along * 0.16, y * 0.2 - uTime * 0.03)).g;
+  float hole = texture2D(uNoiseTex, vec2(along * 0.31, y * 0.42 - uTime * 0.03)).g;
   // (only at the water's own skin: a drowned face seen from below was white all over, with black holes)
-  float foam = (1.0 - smoothstep(wash - 0.12, wash - 0.07, y)) * step(hole, 0.6) * smoothstep(-1.1, -0.35, y);
+  float foam = (1.0 - smoothstep(wash - 0.12, wash - 0.07, y)) * step(hole, 0.57) * smoothstep(-1.1, -0.35, y);
   col = mix(col, vec3(0.93, 0.98, 1.0), foam * steep * 0.95);
   // a pale line of salt along the mark
   col = mix(col, col * 1.35, (1.0 - smoothstep(0.03, 0.08, abs(wy - mark - 0.05))) * 0.5);
@@ -278,6 +278,6 @@ export const CLIFF_PAINT = /* glsl */ `
         diffuseColor.rgb = mix(diffuseColor.rgb, cliffLeaves(vec3(0.19, 0.37, 0.085)) * (0.62 + 0.38 * smoothstep(0.575, 0.6, ckG)), ckE);
         cliffInk = 1.0 - ckE;
       }
-      diffuseColor.rgb = cliffTide(diffuseColor.rgb, vWPos.y - uSeaLevel, ckNoise, vRk.x, 1.0);
+      diffuseColor.rgb = cliffTide(diffuseColor.rgb, vWPos.y - uSeaLevel, ckNoise, vRk.x, 1.0 - smoothstep(0.3, 0.55, abs(normalize(cross(dFdx(vWPos), dFdy(vWPos))).y)));
     }
   }`;

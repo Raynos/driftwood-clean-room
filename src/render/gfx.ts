@@ -11,6 +11,7 @@ import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
 import { loadTiles } from './tiles';
 import { buildShore } from './shore';
+import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
@@ -130,7 +131,12 @@ export class Gfx {
     this.terrain.upper.visible = cy > CEIL - 5 || nearMael || throneOpen;
     this.terrain.roots.visible = cy < -20;
 
-    this.scatter.update(cam.position);
+    // behind more water than anybody can see through there is nothing to draw (seaSight.ts)
+    const thick = U.uWaterDensity.value, seaTop = sea.level, wet = this.camUnder;
+    hideDrowned(this.terrain.lower, cam.position, wet, seaTop, thick, this.scatter.lower);
+    hideDrowned(this.terrain.roots, cam.position, wet, seaTop, thick, this.scatter.roots);
+    hideDrowned(this.terrain.upper, cam.position, wet, seaTop, thick, this.scatter.upper);
+    this.scatter.update(cam.position, wet ? (x, y, z, r) => drowned(cam.position, x, y, z, r, seaTop, thick) : undefined);
 
     const p = this.post.fx;
     p.time = U.uTime.value;

@@ -20,7 +20,8 @@ function grown(s: Site, m: THREE.Matrix4, n: number, r: number, seed: number): v
   for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, d = r * (0.4 + 0.6 * ((i * 0.618) % 1)), h = 0.5 + ((i * 0.37 + seed * 0.1) % 1) * 0.8; s.b.tube([V(Math.sin(a) * d, 0, Math.cos(a) * d), V(Math.sin(a) * d * 1.1, h * 0.6, Math.cos(a) * d * 1.1), V(Math.sin(a) * d * 1.35, h, Math.cos(a) * d * 1.35)].map((p) => p.applyMatrix4(m)), 0.13, 0.07, 5, CORAL[(i + seed) % 4]); }
 }
 
-export function trenchDescent(): Site {
+/** `stair`: with the kings and crowns round the wall (the test looks at the chain and at them apart) */
+export function trenchDescent(stair = true): Site {
   const s = new Site('descent', 411), { x, z, top, step, foot } = CHAIN;
   // the links: every other one turned; bold enough to follow by eye from 40 m
   const n = Math.floor((top - foot - 11.5) / 2.3);
@@ -91,7 +92,119 @@ export function trenchDescent(): Site {
     for (const q of [1, -1]) { s.b.tube([V(0, 0.8, 0), V(q * 2.4, 1.1, 0), V(q * 3.9, 3.4, 0)].map((p) => p.applyMatrix4(m)), 0.62, 0.42, 7, IRON); s.b.cone(0.95, 2.1, 4, IRON, m.clone().multiply(T(q * 3.9, 3.0, 0, 0, 0, q * -0.25))); s.solid(3.4, 3, 1.2, m.clone().multiply(T(q * 2.2, 1.8, 0))); }
     s.solidCyl(0.7, 11, m, 6); grown(s, m.clone().multiply(T(0, 9.5, 0)), 7, 1.8, 3);
     lamp(m.clone().multiply(T(0, 6.4, 0.9)), 0xffd8f0, 0.5, 26); }
+  if (stair) kingsStair(s);
   return s;
+}
+
+// ---- the kings' stair: what stands round the way down, so there is always something of theirs beside you. Every 40 m or
+// so a crown of stone as wide as the shaft, that you fall through, and between two crowns a king as tall as a mast with
+// his back to the wall, his light in his hands; half way, the spine of the thing they hunted, wound round the wall.
+/** the middle of the shaft, the line the way down winds round */
+export const SHAFT = { x: 166, z: 166 };
+// (paler than the palace's: the water takes half of it, and no sun comes down here)
+const S1 = 0xe2daff, S2 = 0xb0a4ec, S3 = 0x8074c4, GOLD = 0xffd468;
+const on = (b: number, r: number, y: number, ry = 0): THREE.Matrix4 => T(SHAFT.x + Math.sin(b) * r, y, SHAFT.z + Math.cos(b) * r, 0, b + Math.PI + ry, 0);
+/** the crowns: height, the colour of their lights */
+export const CROWNS: readonly [number, number][] = [[-62, 0xffb070], [-97, 0x6af0d8], [-141, 0xff8ab0], [-177, 0xb89aff], [-206, 0xffd070]];
+/** the kings: bearing (0 is south, on toward the east), foot, what he holds, the colour of it */
+export const KINGS: readonly [number, number, 'sword' | 'bowl' | 'trident', number][] = [[0.2, -89, 'bowl', 0xffc070], [2.5, -124, 'sword', 0x6af0d8], [5.5, -171, 'trident', 0xff9ac0], [0.35, -201, 'sword', 0xc8a0ff]];
+
+/** a crown of stone round the shaft, open on the east where the riser goes up */
+function crown(s: Site, y: number, c: number, k: number): void {
+  const R = 15.6, N = 18;
+  for (let i = 0; i < N; i++) {
+    const a = (i + 0.5) / N * 6.283; if (a > 0.95 && a < 1.95) continue;
+    const m = on(a, R, y + Math.sin(i * 2.7 + k) * 0.18), hi = i % 3 === 1, w = (6.283 * R) / N;
+    s.b.box(w * 0.97, 1.7, 1.9, i % 2 ? S1 : S2, m, { jitter: 0.05 }).box(w * 0.985, 0.34, 2.15, GOLD, m.clone().multiply(T(0, 0.95, 0)), { jitter: 0.04 }).box(w * 0.98, 0.3, 2.1, S3, m.clone().multiply(T(0, -0.9, 0)), { jitter: 0.04 });
+    s.solid(w, 2, 1.9, m);
+    s.b.cone(hi ? 1.25 : 0.8, hi ? 4.6 : 2.2, 4, hi ? S1 : GOLD, m.clone().multiply(T(0, 1.1, 0, 0, 0.785, 0)), { jitter: 0.04 });
+    if (hi) s.b.octa(0.5, glowc(c, 0.55), m.clone().multiply(T(0, 0.05, 1.05, 0, 0, 0, 1, 1.35, 0.7)), { jitter: 0 }).octa(0.42, glowc(c, 0.55), m.clone().multiply(T(0, 6.1, 0)), { jitter: 0 }).box(1.7, 1.9, 0.2, GOLD, m.clone().multiply(T(0, 0.05, 0.93, 0, 0, 0.785, 0.62, 0.62, 1)));
+    else if (i % 3 === 0) grown(s, m.clone().multiply(T(0.6, 0.95, -0.2)), 3, 0.5, i + k);
+    // struts to the wall, so it is held by something
+    if (i % 3 === 2) s.b.tube([V(0, -0.6, -0.8).applyMatrix4(m), V(0, -2.4, -4).applyMatrix4(m), V(0, -6.5, -8.4).applyMatrix4(m)], 0.7, 1.1, 6, S3, { jitter: 0.05 });
+  }
+  for (const a of [0.1, 2.5, 3.9, 5.2]) { const p = V(0, 1, 2.5).applyMatrix4(on(a, R, y)); s.light(p.x, p.y, p.z, c, 13, a < 1); }
+}
+
+/** a king of stone, sixteen metres from hem to crown, facing +z */
+function king(s: Site, M: THREE.Matrix4, holds: 'sword' | 'bowl' | 'trident', c: number, seed: number): void {
+  const b = s.b, at = (x: number, y: number, z: number): THREE.Vector3 => V(x, y, z).applyMatrix4(M), m = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx): THREE.Matrix4 => M.clone().multiply(T(x, y, z, rx, ry, rz, sx, sy, sz));
+  const inv = M.clone().invert(), q = new THREE.Vector3();
+  // the bracket he stands on, stepped back into the wall
+  for (const [w, y, d] of [[7.4, -0.5, 6.4], [6.2, -1.7, 5.4], [4.6, -3, 4.2], [2.8, -4.4, 3]] as const) b.box(w, y === -0.5 ? 1 : 1.3, d, y === -0.5 ? S1 : y > -2 ? S2 : S3, m(0, y, -(6.4 - d) / 2 - 0.4), { jitter: 0.05 });
+  b.box(7.6, 0.3, 6.6, GOLD, m(0, -0.12, -0.4), { jitter: 0.04 });
+  // the robe: cut in deep folds, by strips of light and dark stone
+  const fold = (p: THREE.Vector3): THREE.Color => { q.copy(p).applyMatrix4(inv); const a = Math.atan2(q.x, q.z); return mixc(Math.sin(a * 9 + q.y * 0.12 + seed) > 0 ? S1 : S2, S3, q.y < 1 ? 0.3 : 0); };
+  b.lathe([[2.95, 0], [2.6, 1.2], [2.2, 4.4], [1.95, 7.4], [2.05, 8]], 18, fold, m(0, 0, 0, 0, 0, 0, 1, 1, 0.8), { jitter: 0.02 });
+  b.box(1.1, 7, 0.3, S1, m(0, 3.9, 1.98, -0.1)).box(1.2, 0.36, 0.34, GOLD, m(0, 0.7, 2.26, -0.1)); // the band down the front
+  b.lathe([[2.08, 7.7], [2.22, 7.8], [2.22, 8.3], [2.08, 8.4]], 18, GOLD, m(0, 0, 0, 0, 0, 0, 1, 1, 0.8), { jitter: 0.03 });
+  b.lathe([[2.0, 8.2], [2.35, 10], [2.7, 11.3], [2.3, 12.1], [0.95, 12.5], [0.85, 13.1]], 14, S1, m(0, 0, 0, 0, 0, 0, 1, 1, 0.74), { jitter: 0.03 });
+  // the cloak, down to the wall behind him
+  for (const e of [1, -1]) b.box(1.5, 12.2, 2.4, S3, m(e * 2.35, 6, -1.7, 0, e * 0.25, e * -0.04), { jitter: 0.05 }).box(0.3, 12.2, 0.3, GOLD, m(e * 2.95, 6, -0.5, 0, 0, e * -0.05));
+  b.lathe([[1.4, 12.3], [2.75, 11.7], [3.1, 11.1], [2.9, 10.7], [2.2, 11.3]], 14, GOLD, m(0, 0.15, -0.1, 0.05, 0, 0, 1, 1, 0.78), { jitter: 0.04 });
+  // arms and hands
+  const hy = holds === 'bowl' ? 9.3 : 7.9;
+  for (const e of [1, -1]) {
+    const side = holds === 'trident' && e < 0, el = at(e * 3.1, 8.9, 0.7), w = side ? at(-2.5, 7.0, 2.1) : holds === 'trident' ? at(2.7, 10.4, 2.4) : at(e * 0.85, hy, 2.9);
+    b.tube([at(e * 2.4, 11.2, 0), el.clone().lerp(at(e * 2.8, 10.2, 0.2), 0.5), el], 0.95, 0.85, 8, S2, { jitter: 0.04 }).tube([el, el.clone().lerp(w, 0.55), w], 0.85, 1.05, 8, S1, { jitter: 0.04 });
+    b.ico(0.62, 1, S1, T(w.x, w.y, w.z), { jitter: 0.03 });
+  }
+  if (holds === 'bowl') { b.lathe([[0.3, -0.9], [1.1, -0.6], [1.75, 0.3], [1.6, 0.4], [0.9, 0]], 12, GOLD, m(0, hy + 0.5, 3.1), { jitter: 0.03 }); b.ico(1.0, 2, glowc(c, 0.5), m(0, hy + 1.1, 3.1), { jitter: 0 }); }
+  else if (holds === 'sword') { b.box(1.05, 7.4, 0.28, S1, m(0, 4, 3.05)).box(0.3, 6.6, 0.36, glowc(c, 0.45), m(0, 4.2, 3.05), { jitter: 0 }).cone(0.74, 0.9, 4, S1, m(0, 0.35, 3.05, Math.PI, 0.785, 0, 1, 1, 0.4)).box(3.4, 0.5, 0.6, GOLD, m(0, 7.5, 3.05)).cyl(0.24, 0.24, 1.4, 8, S3, m(0, 7.8, 3.05)).ico(0.45, 1, GOLD, m(0, 9.4, 3.05)); }
+  else { b.cyl(0.24, 0.28, 15.5, 8, GOLD, m(2.7, 0, 2.5)); for (const [x, h] of [[-1, 2.6], [0, 3.5], [1, 2.6]] as const) b.cone(0.32, h, 4, glowc(c, 0.4), m(2.7 + x, 15.6, 2.5), { jitter: 0 }); b.box(2.5, 0.42, 0.42, GOLD, m(2.7, 15.5, 2.5)); }
+  // the head, bowed to whoever goes down past him
+  const H = M.clone().multiply(T(0, 13, 0.25, 0.24, 0, 0)), h = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx): THREE.Matrix4 => H.clone().multiply(T(x, y, z, rx, ry, rz, sx, sy, sz));
+  b.ico(1.3, 2, S1, h(0, 1.1, 0, 0, 0, 0, 0.88, 1.12, 0.96), { jitter: 0.02 }).cone(0.26, 0.95, 4, S1, h(0, 0.62, 1.2, -0.12, 0.785, 0));
+  for (const e of [1, -1]) b.box(0.78, 0.24, 0.4, S1, h(e * 0.5, 1.52, 1.06, 0, e * 0.35, e * -0.16)).box(0.56, 0.1, 0.12, glowc(c, 0.3), h(e * 0.5, 1.14, 1.17, 0, e * 0.35, e * -0.08), { jitter: 0 });
+  for (let i = -2; i <= 2; i++) b.cone(0.4, 2.6 - Math.abs(i) * 0.5, 5, i % 2 ? S2 : S1, h(i * 0.42, 0.45, 0.85 - Math.abs(i) * 0.2, Math.PI - 0.16, 0, i * 0.06), { jitter: 0.03 });
+  b.lathe([[1.2, 1.75], [1.38, 1.7], [1.42, 2.3], [1.24, 2.35]], 14, GOLD, h(0, 0, -0.05), { jitter: 0.03 });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; b.cone(0.3, i % 2 ? 0.85 : 1.6, 4, GOLD, h(Math.sin(a) * 1.3, 2.25, Math.cos(a) * 1.3 - 0.05, 0, a, 0)); }
+  b.octa(0.3, glowc(c, 0.6), h(0, 2.02, 1.4, 0, 0, 0, 1, 1.3, 0.6), { jitter: 0 });
+  grown(s, m(-2.3, 12, -0.2), 5, 0.5, seed); grown(s, m(2.6, 0.1, 1.8), 4, 0.7, seed + 3);
+  s.solid(6, 15, 4, m(0, 7.5, -0.6)); s.solid(7.4, 1.2, 6.4, m(0, -0.5, -0.4));
+  const p = at(0, 9, 6); s.light(p.x, p.y, p.z, c, 24, true);
+}
+
+/** the spine of the great eel the kings hunted, wound a half turn round the wall, its ribs still holding the shaft */
+function spine(s: Site): void {
+  const N = 21, B0 = 3.75, B1 = 6.5, Y0 = -103, Y1 = -133, bone = 0xe6dcc8, old = 0xb8a8a8;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), a = B0 + (B1 - B0) * t, R = 19.6, y = Y0 + (Y1 - Y0) * t + Math.sin(i * 0.7) * 0.5, k = 1.15 - 0.55 * t, m = on(a, R, y, 0).multiply(T(0, 0, 0, 0, 0, 0.5));
+    s.b.cyl(0.95 * k, 0.8 * k, 1.9, 8, i % 2 ? bone : old, m.clone().multiply(T(-0.95, 0, 0, 0, 0, -Math.PI / 2)), { jitter: 0.05 }).cone(0.5 * k, 2.1 * k, 4, bone, m.clone().multiply(T(0, 0.6 * k, -0.2, -0.3, 0.785, 0)), { jitter: 0.04 });
+    if (i % 2 === 0 && i < N - 3) for (const e of [1, -1]) { const L = 4.6 * k; s.b.tube([V(0, e * 0.5, 0.3), V(0, e * L * 0.62, L * 0.36), V(0, e * L * 0.86, L * 0.8), V(0, e * L * 0.7, L * 1.12)].map((p) => p.applyMatrix4(m)), 0.36 * k, 0.12, 5, bone, { jitter: 0.04 }); }
+    if (i % 4 === 1) s.b.ico(0.42, 1, glowc(0x7af0ff, 0.5), m.clone().multiply(T(0, 1.2, 0.9)), { jitter: 0 });
+    if (i % 5 === 2) { const p = V(0, 0, 3).applyMatrix4(m); s.light(p.x, p.y, p.z, 0x7af0ff, 12, false); }
+    s.solid(2.8, 2, 2, m);
+  }
+  // the skull, jaws apart, at the low end's other end: the first thing of it you meet
+  const m = on(B0 - 0.27, 18.8, Y0 + 1.2).multiply(T(0, 0, 0, 0.1, -0.5, 0.1));
+  s.b.ico(2.5, 2, bone, m.clone().multiply(T(0, 0.6, 0, 0, 0, 0, 0.92, 0.72, 1.25)), { jitter: 0.03 }).box(2.6, 0.8, 3.4, bone, m.clone().multiply(T(0, 0, 2.4, 0.06)), { jitter: 0.04 }).box(2.3, 0.5, 4.2, old, m.clone().multiply(T(0, -1.7, 2.0, 0.42)), { jitter: 0.04 });
+  for (const e of [1, -1]) { s.b.ico(0.72, 1, 0x1c1a38, m.clone().multiply(T(e * 1.75, 1.0, 1.4))).ico(0.34, 1, glowc(0x7af0ff, 0.6), m.clone().multiply(T(e * 1.95, 1.0, 1.85)), { jitter: 0 }); for (let i = 0; i < 4; i++) s.b.cone(0.22, 1.0, 4, bone, m.clone().multiply(T(e * 1.1, -0.35, 1.5 + i * 0.75, Math.PI))).cone(0.18, 0.8, 4, bone, m.clone().multiply(T(e * 0.95, -1.75 - i * 0.28, 1.4 + i * 0.75))); }
+  s.solid(4.4, 3.4, 6, m.clone().multiply(T(0, 0, 0.8)));
+}
+
+/** The light of the crowns and the kings on their own stone. (The lamp map holds one height for each spot of ground, and
+ *  here nine lamps hang over one another: all but the lowest came out unlit.) It wakes as a diver comes near (`uDiver`). */
+export const SHAFT_U = { uDiver: { value: 0 } };
+export function shaftGlow(): { uniforms: Record<string, THREE.IUniform>; fragPars: string; fragColor: string } {
+  const lamps = [...CROWNS.map(([y, c]) => [y + 1, c, 26]), ...KINGS.map(([, y, , c]) => [y + 9.5, c, 62])], v = (c: number): string => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(3)}, ${k.g.toFixed(3)}, ${k.b.toFixed(3)})`; };
+  return {
+    uniforms: { ...SHAFT_U }, fragPars: 'uniform float uDiver;',
+    fragColor: /* glsl */ `{
+      vec3 sl = vec3(0.0);
+      ${lamps.map(([y, c, w]) => `sl += ${v(c)} * exp(-(vWPos.y - (${y.toFixed(1)})) * (vWPos.y - (${y.toFixed(1)})) / ${w.toFixed(1)});`).join('\n      ')}
+      vec3 sn = normalize(cross(dFdx(vWPos), dFdy(vWPos))); sn *= sign(dot(sn, cameraPosition - vWPos));
+      float sf = dot(sn, normalize(vec3(${SHAFT.x.toFixed(1)} - vWPos.x, 1.5, ${SHAFT.z.toFixed(1)} - vWPos.z)));
+      float sw = 0.35 + 0.65 * smoothstep(-44.0, -20.0, vWPos.y - uDiver) * (1.0 - smoothstep(22.0, 40.0, vWPos.y - uDiver));
+      totalEmissiveRadiance += min(diffuseColor.rgb, vec3(1.0)) * sl * sw * (0.1 + 0.26 * smoothstep(0.1, 0.2, sf) + 0.2 * smoothstep(0.72, 0.78, sf));
+    }
+`,
+  };
+}
+
+/** all of it, in the chain's own site: one draw */
+export function kingsStair(s: Site): void {
+  s.plain(() => { CROWNS.forEach(([y, c], k) => crown(s, y, c, k)); KINGS.forEach(([b, y, h, c], k) => king(s, on(b, 20.2, y), h, c, k + 1)); spine(s); });
 }
 
 /** Maw's courtyard, laid into the keep's own site: what a crew that never leaves does with a yard. The middle, where he

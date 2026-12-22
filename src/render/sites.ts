@@ -1,7 +1,7 @@
 // Every built thing in the world: camps, docks, towns, towers, ruins. Each site is one
 // static mesh plus a collision mesh, light points and anchors.
 
-import { trenchDescent } from './deep/descent';
+import { shaftGlow, trenchDescent } from './deep/descent';
 import { greatShapes, waysideFinds } from './deep/regions';
 import * as THREE from 'three';
 import { T, mixc } from './geo';
@@ -224,7 +224,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
     s.untile(geometry, (geometry.userData.shadowOnly as number | undefined) ?? 0);
     geometry.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geometry, mat);
+    const mesh = new THREE.Mesh(geometry, s.name === 'descent' ? toonMaterial({ rim: 0.7, side: THREE.DoubleSide, screenDoor: true, tiles: 'site', ...shaftGlow() }) : mat);
     mesh.castShadow = s.name !== 'descent'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; // (the Trench's chain hangs where no sun gets: no shadow pass for it)
     // kit pieces placed with a shadow proxy (models/kit.ts Site.piece): the geometry is [proxy | code | kit that casts |
     // kit that does not]; the main pass draws from the code on, the shadow pass from the proxy up to the kit that casts

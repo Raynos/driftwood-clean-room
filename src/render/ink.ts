@@ -91,11 +91,14 @@ export function inkUniforms(): Record<string, THREE.IUniform> {
 }
 
 /** each frame, before the final pass. `deep`: 0..1 the camera is in the Dry Deep, where the air is water-thick and the line goes sooner */
-export function inkUpdate(u: Record<string, THREE.IUniform>, camera: THREE.PerspectiveCamera, rt: THREE.WebGLRenderTarget, haze: number, deep: number): void {
+export function inkUpdate(u: Record<string, THREE.IUniform>, camera: THREE.PerspectiveCamera, rt: THREE.WebGLRenderTarget, haze: number, deep: number, wet = 0): void {
   u.tDepth.value = rt.depthTexture;
   (u.uInk.value as THREE.Vector4).set(camera.near, camera.far, 1 / rt.width, 1 / rt.height);
   // the line keeps its weight beside the forms it draws: one unit is a pixel of a canvas 900 high (the lens is set by height)
-  (u.uInkK.value as THREE.Vector4).set(haze, rt.height / 900, 110 + (70 - 110) * deep, 340 + (200 - 340) * deep);
+  // under the sea (`wet`) things sink into the water within 60 m, and so does their line: it stood on alone, black
+  // stalks of kelp with no kelp in them
+  const near = 110 + (70 - 110) * deep, far = 340 + (200 - 340) * deep;
+  (u.uInkK.value as THREE.Vector4).set(haze, rt.height / 900, near + (9 - near) * wet, far + (44 - far) * wet);
 }
 
 /**

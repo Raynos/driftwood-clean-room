@@ -331,7 +331,7 @@ export class SetpieceFx {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.setIndex(idx);
     b.mesh.visible = true; b.t = 0.22;
     const d = p.distanceTo(g.player.pos as THREE.Vector3);
-    g.gfx.post.fx.flash = Math.max(g.gfx.post.fx.flash, d < 60 ? 0.75 : 0.3);
+    g.gfx.post.fx.flash = Math.max(g.gfx.post.fx.flash, d < 60 ? 0.6 : 0.22 * Math.max(0, 1 - (d - 60) / 110)); // (far off, the bolt lights its own cloud: a grey veil over a clear noon is a fault)
     g.cam.shake(hit ? 0.9 : d < 40 ? 0.45 : 0.12);
     g.vfx.spark(p, 0xdff4ff, 14, 12);
     g.vfx.p(PT.ring, p.x, p.y + 0.2, p.z, 0, 0, 0, 0.4, 0xdff4ff, 1, 9);
@@ -370,7 +370,7 @@ export class SetpieceFx {
     g.storm = this.stormK;
     g.gfx.sky.storm = this.stormK;
     const cell = W.active ? W.intensity : 0;
-    this.cloud.visible = this.rain.visible = cell > 0.02 && cam.y > -60;
+    this.cloud.visible = cell > 0.02 && cam.y > -60; this.rain.visible = this.cloud.visible && !g.gfx.camUnder;
     if (this.cloud.visible) {
       const r = W.r * (0.75 + 0.25 * sat(cell * 2));
       this.cloud.position.set(W.x, CLOUD_Y, W.z); this.cloud.scale.set(r, r * (0.55 + cell * 0.35), r); this.cloud.rotation.y = this.t * 0.02;

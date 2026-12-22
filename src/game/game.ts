@@ -53,6 +53,7 @@ import { makeRainbow } from '../render/deep/rainbow';
 import { StoryProps } from '../render/deep/storyProps';
 import { LanternSky } from '../render/deep/lanternSky';
 import { skyLife } from '../render/deep/skyLife';
+import { TrenchDive } from '../render/deep/trenchDive';
 import { ThroneRing } from '../render/deep/throneRing';
 import { throneStateFor } from '../render/deep/throneState';
 import { BossFx } from '../render/bossFx';
@@ -90,6 +91,7 @@ export class Game {
   readonly setpieceFx: SetpieceFx;
   readonly bossFx: BossFx;
   readonly throne: ThroneRing;
+  readonly trenchDive: TrenchDive;
   readonly lanternSky: LanternSky;
   private skyLife: THREE.Mesh; private rainbow: THREE.Mesh; private deepCover: DeepCover; private storyProps: StoryProps;
   readonly player: PlayerController;
@@ -269,6 +271,9 @@ export class Game {
     this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx, () => this.player.pos);
     this.throne.wanted = () => throneStateFor({
       flag: (id) => this.quests.flag(id), quest: (id) => this.quests.questState(id), hunger: this.combat.enemies.find((e) => e.defId === 'oldHunger' && e.alive)?.phase ?? -1,
+    });
+    this.trenchDive = new TrenchDive(this.gfx.scene, {
+      bubbles: (p, n, r) => this.vfx.bubbles(p.x, p.y, p.z, n, r), shake: (k) => this.cam.shake(k), sound: (name, p, vol) => this.bus.emit('sfx', { name, pos: p.clone(), vol }),
     });
     this.lanternSky = new LanternSky(this.gfx.scene, (x, z) => world.terrain.lowerAt(x, z));
     this.lanternSky.lit = (id) => this.quests.flag(id);
@@ -499,6 +504,7 @@ export class Game {
     this.skyLife.visible = this.rainbow.visible = this.gfx.camera.position.y < CEIL - 2;
     this.deepCover.update(this.gfx.camera.position);
     this.throne.update(raw, this.gfx.camera.position);
+    this.trenchDive.update(raw, this.player.pos, this.gfx.camera.position);
     this.storyProps.update(raw, this.gfx.camera);
     this.setpieceFx.update(raw);
     this.currentFx.update(raw, this.gfx.camera.position);

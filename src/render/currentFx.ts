@@ -21,7 +21,8 @@ void main() {
   vec3 s = cross(aDir, to); float l = length(s); s = l > 1e-4 ? s / l : vec3(0.0, 1.0, 0.0);
   vRib = aRib; vD = length(to);
   vEnd = smoothstep(0.0, 6.0, aRib.y) * smoothstep(0.0, 9.0, uLen - aRib.y);
-  gl_Position = projectionMatrix * viewMatrix * vec4(position + s * aRib.x * aRib.z, 1.0);
+  // (a ribbon by the lens is no wider on the screen than one across the shaft: it was a white plank)
+  gl_Position = projectionMatrix * viewMatrix * vec4(position + s * aRib.x * min(aRib.z, vD * 0.0075), 1.0);
 }`;
 const FRAG = /* glsl */ `
 uniform float uT; uniform float uSpeed; uniform float uK; varying vec4 vRib; varying float vD; varying float vEnd;
@@ -34,7 +35,7 @@ void main() {
   if (a < 0.01) discard;
   // white in the middle, deep teal at the rim: it shows on bright haze and on dark water
   float core = 1.0 - smoothstep(body * 0.42, body * 0.58, w);
-  gl_FragColor = vec4(mix(vec3(0.02, 0.3, 0.42), vec3(1.0), core), a * mix(0.62, 0.9, core));
+  gl_FragColor = vec4(mix(vec3(0.02, 0.3, 0.42), vec3(0.72, 0.97, 1.0), core), a * mix(0.4, 0.62, core));
   #include <colorspace_fragment>
 }`;
 

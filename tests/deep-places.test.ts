@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Site } from '../src/render/models/kit';
 import { drownedCourt } from '../src/render/deep/court';
 import { CABIN, COAT_POCKET, marinsCabin } from '../src/render/deep/cabin';
-import { mawsCourtyard, trenchDescent } from '../src/render/deep/descent';
+import { CROWNS, KINGS, kingsStair, mawsCourtyard, trenchDescent } from '../src/render/deep/descent';
 import { CURRENT_LINES } from '../src/world/currentLines';
 import { DeepCover } from '../src/render/deep/cover';
 import { FIND_AT, GREAT } from '../src/render/deep/spots';
@@ -38,16 +38,31 @@ describe("Marin's cabin", () => {
   });
 });
 
-describe('the last road', () => {
-  it('hangs the chain clear of the dive line, the riser and the shaft wall, with something every 30 m', () => {
-    const s = trenchDescent(), pts = corners(s);
-    for (const id of ['trench_down', 'trench_up']) {
-      const c = CURRENT_LINES.find((l) => l.id === id)!;
-      for (let i = 0; i + 1 < c.points.length; i++) for (let k = 0; k <= 6; k++) {
-        const q = c.points[i].map((v, j) => v + (c.points[i + 1][j] - v) * (k / 6));
-        for (const [x, y, z] of pts) expect(Math.hypot(x - q[0], y - q[1], z - q[2]), `${id} at ${q.map(Math.round).join(" ")}`).toBeGreaterThan(c.radius ?? 4);
-      }
+/** nothing solid within reach of the currents that go down and up the Trench */
+function clear(pts: [number, number, number][]): void {
+  for (const id of ['trench_down', 'trench_up']) {
+    const c = CURRENT_LINES.find((l) => l.id === id)!;
+    let least = 1e9, where = '';
+    for (let i = 0; i + 1 < c.points.length; i++) for (let k = 0; k <= 6; k++) {
+      const q = c.points[i].map((v, j) => v + (c.points[i + 1][j] - v) * (k / 6));
+      for (const p of pts) { const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d < least) { least = d; where = `${id}: ${p.map(Math.round).join(' ')}`; } }
     }
+    expect(least, where).toBeGreaterThan(c.radius ?? 4);
+  }
+}
+
+describe('the last road', () => {
+  it('stands the kings and their crowns out of the way of both currents, one of them every 32 m', () => {
+    const s = new Site('stair', 1);
+    kingsStair(s);
+    clear(corners(s));
+    const ys = [...CROWNS.map(([y]) => y), ...KINGS.map(([, y]) => y + 8)].sort((a, b) => b - a);
+    for (let i = 1; i < ys.length; i++) expect(ys[i - 1] - ys[i]).toBeLessThan(33);
+    expect(s.b.pos.length / 9).toBeLessThan(24_000);
+  });
+  it('hangs the chain clear of the dive line, the riser and the shaft wall, with something every 30 m', () => {
+    const s = trenchDescent(false), pts = corners(s);
+    clear(pts);
     for (const [x, y, z] of pts) expect(y, `${x} ${z}`).toBeGreaterThan(T.lowerAt(x, z));
     const ys = s.lights.map((l) => l.y).sort((a, b) => b - a);
     for (let i = 1; i < ys.length; i++) expect(ys[i - 1] - ys[i]).toBeLessThan(33);

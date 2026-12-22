@@ -49,7 +49,7 @@ const stage = async (v, ui) => {
   const put = (x, z, y, yaw) => { const gy = y === undefined ? G(x, z) : v.swim ? y : G(x, z, y + 1.6); A.place(x, z, yaw, gy); if (v.swim) pin(x, y, z); };
   // what is drawn at a point of the frame (0..1, from the top left): the nearest few surfaces, by name and place
   window.PICK = (u, w) => { const c = g.gfx.camera, a = c.position.clone(), b = new V(u * 2 - 1, 1 - w * 2, 0.5).unproject(c).sub(a).normalize(), R = new window.__dw.Ray(a, b, 0.1, 900); R.camera = c;
-    return R.intersectObjects(g.gfx.scene.children, true).filter((h) => h.object.visible).slice(0, 5).map((h) => { let o = h.object, n = []; while (o && n.length < 4) { if (o.name || o === h.object) n.push(o.name || o.type); o = o.parent; } return `${n.join('<')} ${h.object.material?.type ?? ''} #${h.object.id} [${h.object.geometry?.boundingSphere?.center.toArray().map((q) => q.toFixed(0))}] d${h.distance.toFixed(1)} at ${h.point.toArray().map((q) => q.toFixed(1))}`; }); };
+    return R.intersectObjects(g.gfx.scene.children, true).filter((h) => h.object.visible && !h.object.isInstancedMesh).slice(0, 4).map((h) => { let o = h.object, n = []; while (o && n.length < 4) { if (o.name || o === h.object) n.push(o.name || o.type); o = o.parent; } return `${n.join('<')} ${h.object.material?.type ?? ''} #${h.object.id} [${h.object.geometry?.boundingSphere?.center.toArray().map((q) => q.toFixed(0))}] d${h.distance.toFixed(1)} at ${h.point.toArray().map((q) => q.toFixed(1))}`; }); };
   // the dearest meshes in the frame: triangles of the main pass, by name and place
   window.DEAR = (n = 25) => { const c = g.gfx.camera, M = c.projectionMatrix.clone().multiply(c.matrixWorldInverse), out = {}; let sum = 0;
     const plane = (p, r) => { const e = M.elements; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const a = e[3] + s * e[i], b = e[7] + s * e[4 + i], d = e[11] + s * e[8 + i], w = e[15] + s * e[12 + i]; if ((a * p.x + b * p.y + d * p.z + w) / Math.hypot(a, b, d) < -r) return false; } return true; };
@@ -58,7 +58,7 @@ const stage = async (v, ui) => {
     walk(g.gfx.scene); return [Math.round(sum / 1000) + 'k', ...Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => Math.round(t / 1000) + 'k ' + k)]; };
   const js = v.js ? new Function('A', 'g', 'PK', 'V', 'W', 'P', 'return (async () => {' + v.js + '})()') : null;
   if (v.chase) { const [x, z, tx, tz, y] = v.chase, yaw = Math.atan2(tx - x, tz - z); put(x, z, y, yaw); await PK.run(v.wait ?? 50); g.cam.snapBehind(yaw); g.cam.pitch = v.pitch ?? g.cam.pitch; await PK.run(20); }
-  else if (v.turn) { const [x, z, y] = v.turn; put(x, z, y, 0); await PK.run(v.wait ?? 60); }
+  else if (v.turn) { const [x, z, y] = v.turn; put(x, z, v.floor ? W.groundAt(x, z, y) + 0.1 : y, 0); await PK.run(v.wait ?? 60); }
   else if (v.eye) {
     const [ex, ey, ez] = v.eye, y = v.up ? Math.max(G(ex, ez, v.from), W.env.tide) + ey : ey;
     const [hx, hz, hy] = v.hero ?? [ex - (v.to[0] - ex) * 0.4, ez - (v.to[2] - ez) * 0.4, ey < -60 ? ey : undefined];

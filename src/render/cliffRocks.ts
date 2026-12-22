@@ -211,6 +211,13 @@ export function drawnLand(terrain: Terrain): Float32Array {
   if (!LOOK_NEW) return terrain.upper;
   const H = terrain.upper.slice();
   for (const { id, skin } of cliffPlans(terrain)) sink(skin, { x: ISLES[id].x, z: ISLES[id].z, reach: CLIFF_ISLES.find((c) => c.id === id)!.reach }, H, terrain.n, CELL, terrain.origin);
+  // a lone point that stands far over all eight round it draws as a goblet on a stalk (Kraken's Teeth): it is a tooth, no more
+  const n = terrain.n, U = terrain.upper;
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+    const k = j * n + i; if (!(U[k] > 6)) continue;
+    let top = -Infinity; for (const o of [-n - 1, -n, -n + 1, -1, 1, n - 1, n, n + 1]) top = Math.max(top, U[k + o]);
+    if (U[k] > top + 3) H[k] = Math.min(H[k], top + 3);
+  }
   return H;
 }
 

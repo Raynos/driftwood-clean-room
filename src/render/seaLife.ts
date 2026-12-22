@@ -69,9 +69,9 @@ interface Streak { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; t: number; life:
 /** A lantern jelly: a glowing bell, a brighter heart and a skirt of trailing threads. Modelled bell-up, 1 m across. */
 function jellyGeo(tint: number, seed: number): THREE.BufferGeometry {
   const b = new Builder(seed);
-  b.lathe([[0.001, 0.42], [0.22, 0.4], [0.42, 0.26], [0.5, 0.06], [0.44, 0], [0.3, 0.05], [0.001, 0.1]], 7, glowc(tint, 0.55), T(), { jitter: 0.02 });
-  b.ico(0.16, 0, glowc(0xffffff, 1.5), T(0, 0.2, 0, 0, 0, 0, 1, 0.8, 1));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 0.3, L = 0.9 + (i % 3) * 0.45; b.cone(0.035, L, 3, glowc(tint, 0.9), T(Math.cos(a) * r, -L / 2 + 0.03, Math.sin(a) * r, Math.PI + Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12)); }
+  b.lathe([[0.001, 0.42], [0.22, 0.4], [0.42, 0.26], [0.5, 0.06], [0.44, 0], [0.3, 0.05], [0.001, 0.1]], 7, glowc(tint, 0.3), T(), { jitter: 0.02 });
+  b.ico(0.16, 0, glowc(tint, 0.9), T(0, 0.2, 0, 0, 0, 0, 1, 0.8, 1));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 0.3, L = 0.9 + (i % 3) * 0.45; b.cone(0.035, L, 3, glowc(tint, 0.45), T(Math.cos(a) * r, -L / 2 + 0.03, Math.sin(a) * r, Math.PI + Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12)); }
   return b.build();
 }
 interface Jelly { x: number; y: number; z: number; s: number; ph: number; r: number; sp: number }
