@@ -1,9 +1,12 @@
 /* The line somebody says in the middle of play: who, then the words. Never a tap target. */
 .said { left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 47vh); width: max-content; max-width: 86vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.16s; z-index: 4; text-wrap: balance; }
 .said.on { opacity: 1; }
-.said p { margin: 0; display: inline; padding: calc(var(--s) * 3px) calc(var(--s) * 10px); box-decoration-break: clone; -webkit-box-decoration-break: clone; background: rgba(12, 22, 48, 0.72); border-radius: calc(var(--s) * 9px); color: #fff; font-size: calc(var(--s) * 16px); font-weight: 700; line-height: 1.62; }
+.said p { margin: 0; display: inline; padding: calc(var(--s) * 3px) calc(var(--s) * 10px); box-decoration-break: clone; -webkit-box-decoration-break: clone; background: rgba(12, 22, 48, 0.72); border-radius: calc(var(--s) * 9px); color: #fff; font-size: calc(var(--s) * var(--sub, 1) * 16px); font-weight: 700; line-height: 1.62; }
 .said b { color: var(--gold); font-weight: 800; margin-right: 0.45em; }
 .said.kit b { color: #ff9c86; }
 .touch.land .said { bottom: calc(var(--sb) + var(--s) * 52px); max-width: 44vw; }
 .desk .said { bottom: calc(var(--s) * 178px); max-width: min(720px, 62vw); }
-.desk .said p { font-size: calc(var(--s) * 18px); }
+.desk .said p { font-size: calc(var(--s) * var(--sub, 1) * 18px); }
+.desk.slim .said { bottom: calc(var(--s) * 150px); max-width: 86vw; }
+.desk.slim .said p { font-size: calc(var(--s) * var(--sub, 1) * 14px); }
+.nosubs .said { display: none; }

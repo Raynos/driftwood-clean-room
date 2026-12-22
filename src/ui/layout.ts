@@ -8,7 +8,9 @@
 // Offsets are px at scale 1 measured inward from the safe-area edge the slot or seat hangs from, so
 // the left-handed mirror swaps the edges and keeps the numbers.
 
-export type Form = 'portrait' | 'landscape' | 'desktop';
+/** `compact`: a mouse in a small window, the desk's keys and bar in a phone's frames. */
+export type Form = 'portrait' | 'landscape' | 'desktop' | 'compact';
+export type TouchForm = 'portrait' | 'landscape';
 export type Stance = 'explore' | 'fight' | 'aim' | 'swim' | 'sail' | 'ride';
 export const STANCES: Stance[] = ['explore', 'fight', 'aim', 'swim', 'sail', 'ride'];
 
@@ -57,7 +59,7 @@ const LAND_SEATS: Record<SeatId, Seat> = {
   ctx: { x: 192, y: 92, d: 46 },
   far: { x: 20, y: 150, d: 58 },
 };
-export const SEATS: Record<Exclude<Form, 'desktop'>, Record<SeatId, Seat>> = { portrait: PORTRAIT_SEATS, landscape: LAND_SEATS };
+export const SEATS: Record<TouchForm, Record<SeatId, Seat>> = { portrait: PORTRAIT_SEATS, landscape: LAND_SEATS };
 
 /**
  * What sits in each seat, by stance. A list is a seat that takes turns: the first one available
@@ -88,9 +90,18 @@ export function stanceFor(f: Facts): Stance {
   return f.fight ? 'fight' : 'explore';
 }
 
-/** Which form a viewport and input give: a mouse on a big window is the desktop, otherwise the shape decides. */
+/** The smallest window (CSS px) that holds every desktop frame without one touching another. */
+export const DESK_MIN = { w: 1000, h: 620 } as const;
+/** The HUD's scale for a window: a thumb's reach on a phone, the height on a desk, whichever is scarcer in a small window. */
+export function hudScale(w: number, h: number, form: Form): number {
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  if (form === 'desktop') return clamp(h / 900, 0.85, 1.5);
+  if (form === 'compact') return clamp(Math.min(w / 460, h / 420), 0.8, 1.1);
+  return clamp(Math.min(w, h) / 400, 0.78, 1.5);
+}
+/** Which form a viewport and input give: a mouse on a big window is the desktop, in a small one compact; a touch screen goes by its shape. */
 export function formFor(w: number, h: number, touch: boolean): Form {
-  if (!touch) return 'desktop';
+  if (!touch) return w < DESK_MIN.w || h < DESK_MIN.h ? 'compact' : 'desktop';
   return h > w ? 'portrait' : 'landscape';
 }
 
@@ -99,7 +110,7 @@ export interface Placed { id: BtnId; seat: SeatId; x: number; y: number; d: numb
  * The buttons a touch form shows in a stance: each available button in its seat, at most
  * MAX_THUMBS with the prompt counted (the context seat yields first).
  */
-export function seatsFor(form: Exclude<Form, 'desktop'>, stance: Stance, avail: ReadonlySet<BtnId>, prompt = false): Placed[] {
+export function seatsFor(form: TouchForm, stance: Stance, avail: ReadonlySet<BtnId>, prompt = false): Placed[] {
   const table = SEATS[form], out: Placed[] = [];
   for (const [seat, ids] of Object.entries(STANCE_SEATS[stance]) as [SeatId, BtnId[]][]) {
     const id = ids.find((b) => avail.has(b));
@@ -228,7 +239,19 @@ const DESK_SLOTS: Record<SlotId, Place> = {
   prompt: { at: 'bc', y: 128 },
   chat: { at: 'bl', x: 16, y: 16, w: 330 },
 };
-export const SLOTS: Record<Form, Record<SlotId, Place>> = { portrait: PORTRAIT_SLOTS, landscape: LAND_SLOTS, desktop: DESK_SLOTS };
+/**
+ * Compact, a mouse in a small window: the phone's top band (plate, quest chip and notices on the
+ * left, minimap and glyphs on the right) over the desk's action bar, which shrinks to the width.
+ */
+const COMPACT_SLOTS: Record<SlotId, Place> = {
+  ...PORTRAIT_SLOTS,
+  loot: { at: 'bl', x: 10, y: 140 },
+  prompt: { at: 'bc', y: 96 },
+  xpb: HIDE,
+  bar: { at: 'bc', y: 18 },
+  chat: { at: 'bl', x: 10, y: 92, w: 320 },
+};
+export const SLOTS: Record<Form, Record<SlotId, Place>> = { portrait: PORTRAIT_SLOTS, landscape: LAND_SLOTS, desktop: DESK_SLOTS, compact: COMPACT_SLOTS };
 
 /** The left-handed mirror: left and right swap, the numbers stay. */
 export function mirror(p: Place, lefty: boolean): Place {
@@ -266,9 +289,7 @@ export function seatInMiddle(seat: Seat, far: boolean, w: number, h: number, s: 
   return left < w * 0.7 && left + d > w * 0.3 && top < h * 0.75 && top + d > h * 0.22;
 }
 /** the touch scale hud.ts uses for a viewport */
-export function touchScale(w: number, h: number): number {
-  return Math.max(0.78, Math.min(1.5, Math.min(w, h) / 400));
-}
+export const touchScale = (w: number, h: number): number => hudScale(w, h, h > w ? 'portrait' : 'landscape');
 
 // ---------------------------------------------------------------- the waypoint keeps off the thumbs
 export interface Box { left: number; top: number; right: number; bottom: number }

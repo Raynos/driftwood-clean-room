@@ -7,7 +7,7 @@
 .mb .chat-b.new .cn { display: flex; animation: pulse 0.6s ease-out; }
 
 .chat { display: none; flex-direction: column; pointer-events: auto; z-index: 6; background: rgba(14, 18, 42, 0.88); border: calc(var(--s) * 1.5px) solid var(--line);
-  color: var(--cream); font-size: calc(var(--s) * 12px); font-weight: 600; line-height: 1.35; overflow: hidden; }
+  color: var(--cream); font-size: calc(var(--s) * var(--t) * 12px); font-weight: 600; line-height: 1.35; overflow: hidden; }
 .chat.on { display: flex; }
 .chat .ch-h { display: flex; align-items: center; gap: calc(var(--s) * 6px); padding: calc(var(--s) * 6px) calc(var(--s) * 6px) calc(var(--s) * 4px) calc(var(--s) * 8px); border-bottom: 1px solid rgba(255, 244, 214, 0.16); }
 .chat .ch-t { display: flex; gap: calc(var(--s) * 4px); flex: 1; }
@@ -53,6 +53,9 @@
 .desk .chat:not(.focus) .ch-q { opacity: 0.75; }
 .desk .chat.fight .ch-q { display: none; }
 .desk .chat.focus { background: rgba(14, 18, 42, 0.9); border-color: var(--gold); }
+.chat.fold { height: auto !important; background: linear-gradient(90deg, rgba(14, 18, 42, 0.6), rgba(14, 18, 42, 0.25)); border-color: transparent; pointer-events: none; animation: fadein 0.25s ease-out; }
+.chat.fold .ch-h, .chat.fold .ch-q, .chat.fold li:not(:last-child) { display: none; }
+.desk.slim .chat { height: min(calc(var(--s) * 236px), 46vh); background: rgba(14, 18, 42, 0.88); }
 .talk .chat, .menu .chat, .cine .chat { display: none !important; }
 .talk .chat-b, .menu .chat-b, .cine .chat-b { display: none; }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt } from '../src/ui/mapLogic';
+import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt, fromAbove, heightOf, onContour } from '../src/ui/mapLogic';
 
 const con = (foe: number, hero: number) => (foe > hero + 2 ? 'red' : foe < hero - 2 ? 'grey' : 'yellow');
 
@@ -97,5 +97,29 @@ describe('the map fills its pane', async () => {
     const [x0, y0] = toScreen(v, 800, 400, b[0], b[1]), [x1, y1] = toScreen(v, 800, 400, b[2], b[3]);
     expect(Math.min(x0, y0)).toBeGreaterThanOrEqual(0); expect(x1).toBeLessThanOrEqual(800); expect(y1).toBeLessThanOrEqual(400);
     expect(y1 - y0).toBeGreaterThan(250); // it fills the pane's short side
+  });
+});
+
+describe('height on the maps', () => {
+  it('a pin a storey up or down says which; one about level says nothing', () => {
+    expect(heightOf(30, 4)).toBe('up');
+    expect(heightOf(-20, 4)).toBe('down');
+    expect(heightOf(8, 4)).toBeNull();
+  });
+  it('a height line runs where dry land passes a step, and never along the shore', () => {
+    expect(onContour(7.9, 8.1, 7.9)).toBe(true);
+    expect(onContour(9, 9.5, 10)).toBe(false);
+    expect(onContour(1, 9, 9)).toBe(false);
+  });
+});
+
+describe('a goal on the sea bed', () => {
+  const m = { x: 160, y: -60, z: 165, label: 'The Trench' };
+  it('is the sea above it for a hero on a deck, a beach or the surface, and itself once they dive', () => {
+    for (const y of [1.2, 14, -0.6]) expect(fromAbove(m, y, -100)).toMatchObject({ x: 160, z: 165, y: 0.4, label: 'The Trench', under: { y: -60 } });
+    expect(fromAbove(m, -8, -100)).toBe(m);
+  });
+  it('is never moved when it is ashore, wading deep, or in the Dry Deep', () => {
+    for (const y of [3, -2, -210]) { const at = { x: 0, y, z: 0 }; expect(fromAbove(at, 2, -100)).toBe(at); }
   });
 });

@@ -123,6 +123,9 @@ export class Front {
     }
   }
 
+  /** The ending's "Start a new game": erase the save and sail in again (the card has already asked). */
+  startOver(): void { this.event('again'); }
+
   private async ask(): Promise<void> {
     const g = this.g, c = this.card();
     const text = c ? `Your level ${c.level} save, ${c.chapter.toLowerCase()} (${c.title}), ${playTime(this.play)} played, will be erased.` : 'Your save will be erased.';

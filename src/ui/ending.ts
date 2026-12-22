@@ -12,7 +12,8 @@ const LINES = [
   'And somebody, somewhere, has put the kettle on.',
 ];
 
-export function attachEnding(g: Game, hud: Hud): void {
+/** `startOver` erases the save and begins a new game: the card's second button, which asks once more first. */
+export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
   let live = false;
   // let the kill land first: the beast sinks, the sea closes, then the camera lifts away
   g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = true; setTimeout(run, 3600); } });
@@ -20,7 +21,7 @@ export function attachEnding(g: Game, hud: Hud): void {
     live = true;
     hud.cine = true;
     g.musicOverride = 'finale';
-    const el = h('h ending', '<div class="lines"></div><div class="fin"><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The Tide Crown is whole. Level 20 echoes of every boss now walk the zone, and the isles are yours.</div><div class="play">Keep exploring</div></div>', g.ui);
+    const el = h('h ending', '<div class="lines"></div><div class="fin"><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The Tide Crown is whole. Level 20 echoes of every boss now walk the zone, and the isles are yours.</div><div class="play">Keep exploring</div><div class="over">Start a new game</div></div>', g.ui);
     el.dataset.ui = '';
     const lines = el.querySelector('.lines') as HTMLElement, fin = el.querySelector('.fin') as HTMLElement;
     const pos = new THREE.Vector3(), look = new THREE.Vector3(), shot = { pos, look, fov: 60 };
@@ -40,6 +41,12 @@ export function attachEnding(g: Game, hud: Hud): void {
       if (t > D && !fin.classList.contains('on')) { lines.innerHTML = ''; fin.classList.add('on'); }
     };
     g.onFrame.push(tick);
+    const over = fin.querySelector('.over') as HTMLElement;
+    let sure = false;
+    onTap(over, () => {
+      if (sure) { startOver(); return; }
+      sure = true; over.classList.add('sure'); over.textContent = 'This erases your save. Tap again to start over';
+    });
     onTap(fin.querySelector('.play') as HTMLElement, () => {
       live = false; g.cam.shot = null; hud.cine = false; g.musicOverride = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 700);

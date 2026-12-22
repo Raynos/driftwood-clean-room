@@ -4,7 +4,7 @@
 // Pure: no DOM, no three. src/front/front.ts shows it; src/front/boot.ts paints the load.
 
 export type FrontState = 'loading' | 'title' | 'confirm' | 'sailin' | 'play';
-export type FrontEvent = 'loaded' | 'continue' | 'new' | 'yes' | 'no' | 'skip' | 'arrived' | 'quit';
+export type FrontEvent = 'loaded' | 'continue' | 'new' | 'yes' | 'no' | 'skip' | 'arrived' | 'quit' | 'again';
 
 export interface FrontFacts {
   /** a save with real progress in it (more than a fresh beach) */
@@ -19,7 +19,7 @@ export interface FrontFacts {
  * The next state. Loading ends at the title (or straight in play for `?nt`, or the sail-in
  * after New game reloaded the page). Continue needs a save. New game over a save asks first;
  * yes erases and reloads (back to loading). The sail-in ends when it lands or is skipped.
- * Save & Quit returns to the title.
+ * Save & Quit returns to the title. After the ending, `again` (asked and answered on its card) starts over.
  */
 export function frontNext(s: FrontState, e: FrontEvent, f: FrontFacts): FrontState {
   switch (s) {
@@ -34,7 +34,7 @@ export function frontNext(s: FrontState, e: FrontEvent, f: FrontFacts): FrontSta
     case 'sailin':
       return e === 'skip' || e === 'arrived' ? 'play' : s;
     case 'play':
-      return e === 'quit' ? 'title' : s;
+      return e === 'quit' ? 'title' : e === 'again' ? 'loading' : s;
   }
 }
 

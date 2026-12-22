@@ -1,7 +1,8 @@
 // The chat dock: the zone channel and the ledger. An icon in the HUD's button row with an
 // unread badge (lines meant for you only), a log, and six quick replies.
 // Phone: a sheet pulled down from the top (close with the X, the icon, or a flick up).
-// Desktop: docked bottom-left; Enter wakes it (frees the mouse), 1-6 reply, Enter/Esc lets go.
+// Desktop: folded away; a new line shows by itself, bottom left, for a few seconds. Enter (or the icon)
+// opens the dock and wakes it (frees the mouse), 1-6 reply, Enter lets go of the keys, Esc folds it again.
 // Pure presentation: the words come from src/game/life/director.ts.
 
 import './chat.css';
@@ -14,8 +15,10 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 
 export interface ChatHost {
   ui: HTMLElement;
-  /** true on a desktop layout (the dock stays up) */
+  /** true with a mouse and keys */
   desk(): boolean;
+  /** the window is big enough for the desk's own frames */
+  roomy(): boolean;
   /** the HUD hides everything (talk, menus, cinematics, death) */
   hidden(): boolean;
   /** a fight is on: the phone sheet steps aside */
@@ -25,6 +28,9 @@ export interface ChatHost {
   ask(id: QuickId): void;
 }
 
+/** how long a new line shows by itself while the dock is folded (s) */
+export const PEEK = 7;
+
 export class ChatDock {
   readonly el: HTMLElement;
   readonly btn: HTMLElement;
@@ -33,15 +39,15 @@ export class ChatDock {
   private quick: HTMLElement;
   private tabs: HTMLElement[] = [];
   private tab: 0 | 1 = 0;
-  /** phone: the sheet is down; desktop: the dock is up */
+  /** the phone's sheet is down, or the desktop's dock is unfolded */
   open = false;
   /** desktop: the dock has the keys (Enter pressed) */
   focused = false;
   private shown = -1; private shownTab = -1;
   private wait = 0;
   private dragY = NaN;
-  /** the player put the desktop dock away (the icon brings it back) */
-  private putAway = false;
+  /** folded on a desktop: seconds the newest line still shows by itself, and which line that is */
+  private peekT = 0; private peeked: ChatLine | null = null;
   private fightT = 0;
 
   constructor(private host: ChatHost, private dir: Director) {
@@ -80,7 +86,7 @@ export class ChatDock {
       if (this.host.hidden() || !this.host.desk()) return;
       if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) this.focus(!this.focused); e.preventDefault(); return; }
       if (!this.focused) return;
-      if (e.code === 'Escape') { this.focus(false); e.stopImmediatePropagation(); e.preventDefault(); return; }
+      if (e.code === 'Escape') { this.toggle(false); e.stopImmediatePropagation(); e.preventDefault(); return; }
       const k = /^(Digit|Numpad)([1-6])$/.exec(e.code);
       if (k) { if (!e.repeat) this.say(QUICK[Number(k[2]) - 1].id); e.stopImmediatePropagation(); e.preventDefault(); }
     }, true);
@@ -98,7 +104,7 @@ export class ChatDock {
     if (on === this.open) return;
     if (on && !this.host.desk() && this.host.fighting()) return; // a phone in a fight keeps its thumbs
     this.open = on;
-    this.putAway = !on;
+    this.peekT = 0;
     this.host.sfx(on ? 'ui_open' : 'ui_close');
     if (on) { this.dir.markRead(); this.host.releasePointer(); this.scrollEnd(); }
     if (!on) this.focused = false;
@@ -139,17 +145,23 @@ export class ChatDock {
   update(dt: number): void {
     const desk = this.host.desk(), hidden = this.host.hidden();
     this.wait = Math.max(0, this.wait - dt);
-    // the desktop dock is up unless put away; the phone sheet goes away in a fight
-    if (desk && !this.open && !this.putAway) this.open = true;
-    if (!desk && this.open && this.host.fighting()) { this.toggle(false); this.putAway = false; }
-    const show = this.open && !hidden;
+    // the phone's sheet goes away in a fight
+    if (!desk && this.open && this.host.fighting()) this.toggle(false);
+    // folded, a line just said shows by itself; never in a fight, nor in a small window (the badge counts it there)
+    const last = this.dir.log[this.dir.log.length - 1];
+    if (last && last !== this.peeked) { this.peeked = last; this.peekT = PEEK; }
+    this.peekT = Math.max(0, this.peekT - dt);
+    const fold = !this.open && desk && this.peekT > 0 && !this.host.fighting() && this.host.roomy();
+    const show = (this.open || fold) && !hidden;
+    this.el.classList.toggle('fold', fold);
+    if (fold && this.tab !== 0) this.setTab(0);
     this.el.classList.toggle('on', show);
     this.el.classList.toggle('focus', show && desk && this.focused);
     // the desktop dock folds its replies away in a fight (and 3 s after), unless it has the keys (playtest 2, #7)
     this.fightT = this.host.fighting() ? 3 : Math.max(0, this.fightT - dt);
     this.el.classList.toggle('fight', desk && this.fightT > 0 && !this.focused);
     this.host.ui.classList.toggle('chatting', show && !desk);
-    if (show && this.tab === 0) this.dir.markRead();
+    if (show && !fold && this.tab === 0) this.dir.markRead();
     const n = this.dir.unread;
     const bt = n > 0 ? (n > 9 ? '9+' : String(n)) : '';
     if (this.badge.textContent !== bt) this.badge.textContent = bt;

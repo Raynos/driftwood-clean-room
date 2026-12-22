@@ -243,7 +243,9 @@ export class CameraRig {
     this.yaw -= dx;
     this.pitch = Math.max(-1.35, Math.min(1.25, this.pitch - dy));
   }
-  shake(k: number): void { this.trauma = Math.min(1, this.trauma + k); }
+  /** how much of every shake is felt, 0..1 (Settings) */
+  shakeK = 1;
+  shake(k: number): void { this.trauma = Math.min(1, this.trauma + k * this.shakeK); }
   kick(fov: number): void { this.fovKick += fov; }
   recoil(pitch: number, yaw = 0): void { this.eyes.recoil(pitch, yaw); }
   /**

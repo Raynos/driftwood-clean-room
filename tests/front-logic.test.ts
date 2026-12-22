@@ -26,6 +26,9 @@ describe('front door states', () => {
     expect(frontNext('sailin', 'arrived', F())).toBe('play');
     expect(frontNext('sailin', 'quit', F())).toBe('sailin');
     expect(frontNext('play', 'quit', F())).toBe('title');
+    // the ending's "Start a new game" erases and reloads; nowhere else listens to it
+    expect(frontNext('play', 'again', F())).toBe('loading');
+    expect(frontNext('title', 'again', F())).toBe('title');
     expect(frontNext('play', 'continue', F())).toBe('play');
   });
   it('reads the page switches the tools depend on', () => {

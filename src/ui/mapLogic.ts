@@ -128,11 +128,13 @@ export function placeLabel(p: PlaceFacts, level: number, con: (foe: number, hero
 }
 
 // ---------------------------------------------------------------- the legend
-export interface LegendRow { mark: 'you' | 'track' | 'quest' | 'give' | 'turnin' | 'shop' | 'boat' | 'safe' | 'band' | 'rumour' | 'fog'; text: string }
+export interface LegendRow { mark: 'you' | 'track' | 'quest' | 'give' | 'turnin' | 'shop' | 'boat' | 'safe' | 'band' | 'rumour' | 'fog' | 'area' | 'height'; text: string }
 export function legendFor(realm: Realm): LegendRow[] {
   const rows: LegendRow[] = [
     { mark: 'you', text: 'You' },
     { mark: 'track', text: 'Tracked quest' },
+    { mark: 'area', text: 'Somewhere in here' },
+    { mark: 'height', text: 'Above you, or below' },
     { mark: 'quest', text: 'Other quests' },
     { mark: 'give', text: 'Someone with a quest' },
     { mark: 'turnin', text: 'A quest to hand in' },
@@ -166,6 +168,52 @@ export function drawBoat(x: CanvasRenderingContext2D, cx: number, cy: number, r:
   x.stroke();
   x.fillStyle = '#d8aa7a'; x.beginPath(); x.moveTo(cx - r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 1.1, cy + r * 0.25); x.lineTo(cx + r * 0.7, cy + r * 0.95); x.lineTo(cx - r * 0.7, cy + r * 0.95); x.closePath(); x.fill();
   x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(cx - r * 0.05, cy - r * 1.25); x.lineTo(cx + r * 0.85, cy + r * 0.1); x.lineTo(cx - r * 0.05, cy + r * 0.1); x.closePath(); x.fill();
+}
+
+/** Under this depth (m) a goal in the sea is a dive, not a wade. */
+export const DIVE_DEPTH = 5;
+/** the dive is right here: near enough to the spot above it (m) to go down */
+export const DIVE_NEAR = 12;
+interface Spot3 { x: number; y: number; z: number }
+/**
+ * A goal on the sea bed, for a hero who is not under water: where to go is the sea above it (`under` keeps
+ * where it really lies). Under the water, or for anything else, the goal as it is.
+ */
+export function fromAbove<M extends Spot3>(m: M, heroY: number, ceil: number): M & { under?: Spot3 } {
+  if (m.y > -DIVE_DEPTH || m.y < ceil || heroY < -2.5) return m;
+  return { ...m, y: 0.4, under: { x: m.x, y: m.y, z: m.z } };
+}
+
+/** a marker this far (m) above or below the hero says so: a storey, more than a slope underfoot */
+export const STOREY = 5;
+/** Is a spot above the hero, below them, or about level? */
+export function heightOf(y: number, heroY: number): 'up' | 'down' | null {
+  return y - heroY > STOREY ? 'up' : heroY - y > STOREY ? 'down' : null;
+}
+/** The small chevron that says a pin is above (up) or below (down), beside it on both maps. */
+export function drawHeight(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, dir: 'up' | 'down'): void {
+  const s = dir === 'up' ? -1 : 1;
+  x.beginPath(); x.moveTo(cx - r, cy - s * r * 0.5); x.lineTo(cx, cy + s * r * 0.6); x.lineTo(cx + r, cy - s * r * 0.5);
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  x.strokeStyle = '#141a36'; x.lineWidth = r * 1.35; x.stroke();
+  x.strokeStyle = '#fff4d6'; x.lineWidth = r * 0.62; x.stroke();
+}
+/** A hunt's ground, ringed: a soft gold wash with a dashed edge. */
+export function drawArea(x: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  x.save();
+  x.beginPath(); x.arc(cx, cy, r, 0, 6.283);
+  x.fillStyle = 'rgba(255,200,58,0.16)'; x.fill();
+  x.strokeStyle = 'rgba(20,26,54,0.55)'; x.lineWidth = 4; x.stroke();
+  x.setLineDash([7, 5]); x.strokeStyle = '#ffc83a'; x.lineWidth = 2; x.stroke();
+  x.restore();
+}
+/** metres between the height lines on the maps */
+export const CONTOUR = 8;
+/** Does a height line pass between a cell and either of its neighbours? Dry land only: the shore is drawn by its colour. */
+export function onContour(h: number, right: number, below: number): boolean {
+  if (h <= 2 || right <= 2 || below <= 2) return false;
+  const k = Math.floor(h / CONTOUR);
+  return Math.floor(right / CONTOUR) !== k || Math.floor(below / CONTOUR) !== k;
 }
 
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;

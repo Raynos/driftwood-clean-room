@@ -18,10 +18,10 @@ import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
 import { AFFIX_NAME, buffRow, castOf, dmgScale, killLine, kitFor, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
 import { KIT, type KitEntry } from '../game/combat/kit';
-import { drawBoat } from './mapLogic';
+import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf, onContour } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
-import { DESK_BAR, SLOTS, barPick, formFor, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
+import { DESK_BAR, SLOTS, barPick, formFor, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -199,15 +199,17 @@ export class Hud {
   }
 
   // ---- layout ------------------------------------------------------------------------
+  /** thumbs on the glass: the buttons sit in seats; a mouse has the bar and the keys */
+  private get touchy(): boolean { return this.form === 'portrait' || this.form === 'landscape'; }
   private mode = '';
   private layout(): void {
     const w = innerWidth, hh = innerHeight, touch = this.g.input.device === 'touch' || FORCE_TOUCH;
     const port = hh > w;
-    const s = touch ? Math.max(0.78, Math.min(1.5, Math.min(w, hh) / 400)) : Math.max(0.85, Math.min(1.5, hh / 900));
-    this.root.style.setProperty('--s', s.toFixed(3));
-    const m = (touch ? 'touch ' : 'desk ') + (port ? 'port' : 'land');
-    if (m !== this.mode) { for (const c of ['touch', 'desk', 'port', 'land']) this.root.classList.toggle(c, m.includes(c)); this.mode = m; }
     this.form = formFor(w, hh, touch);
+    this.root.style.setProperty('--s', hudScale(w, hh, this.form).toFixed(3));
+    // `slim`: too little room for the desk's frames (a phone, or a mouse in a small window), so the phone's
+    const m = (touch ? 'touch ' : 'desk ') + (port ? 'port' : 'land') + (this.form === 'desktop' ? ' wide' : ' slim');
+    if (m !== this.mode) { for (const c of ['touch', 'desk', 'port', 'land', 'wide', 'slim']) this.root.classList.toggle(c, m.includes(c)); this.mode = m; }
     const sig = this.form + (this.lefty ? ' lefty' : '');
     if (sig !== this.slotSig) {
       this.slotSig = sig; this.seatSig = '';
@@ -222,7 +224,7 @@ export class Hud {
         if (p.cls) el.classList.add(...p.cls.split(' ').map((c) => 'sl-' + c));
       }
       // the bar is the pad on a desk; on a phone the pad spans the bottom edge and seats its buttons
-      if (this.form !== 'desktop') Object.assign(this.pad.style, { left: 'var(--sl)', right: 'var(--sr)', top: 'auto', bottom: 'var(--sb)', translate: 'none', width: '', display: '' });
+      if (this.touchy) Object.assign(this.pad.style, { left: 'var(--sl)', right: 'var(--sr)', top: 'auto', bottom: 'var(--sb)', translate: 'none', width: '', display: '' });
     }
   }
 
@@ -257,7 +259,7 @@ export class Hud {
     const clear = () => { clearTimeout(t); };
     el.addEventListener('pointerdown', () => {
       clear();
-      if (this.form === 'desktop') return;
+      if (!this.touchy) return;
       t = window.setTimeout(() => {
         const e = this.kitOf(id);
         if (!e) return;
@@ -280,7 +282,7 @@ export class Hud {
     if (sig === this.seatSig) return;
     this.seatSig = sig;
     for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off', 'lock'); }
-    if (this.form === 'desktop') {
+    if (this.form === 'desktop' || this.form === 'compact') {
       DESK_BAR.forEach((slot, i) => {
         const id = barPick(slot, this.stance, this.g.player.mode === 'swim'), b = this.btn[id];
         if (!b) return;
@@ -558,7 +560,9 @@ export class Hud {
         col = mix([22, 18, 60], [70, 110, 150], t);
         if (hh > CEIL - 1) col = [14, 12, 34];
       }
-      const s = 1 + (hh > 0.2 || layer === 'lower' ? shade : shade * 0.25);
+      // height reads at a glance: slopes lit from the north-west, and a line every 8 m
+      const line = layer === 'upper' ? onContour(hh, A[j * n + Math.min(n - 1, i + 1)], A[Math.min(n - 1, j + 1) * n + i]) : false;
+      const s = (1 + (hh > 0.2 || layer === 'lower' ? shade : shade * 0.25)) * (line ? 0.72 : 1);
       d[k * 4] = Math.min(255, col[0] * s); d[k * 4 + 1] = Math.min(255, col[1] * s); d[k * 4 + 2] = Math.min(255, col[2] * s); d[k * 4 + 3] = 255;
     }
     x.putImageData(im, 0, 0);
@@ -606,7 +610,16 @@ export class Hud {
     if (this.sys.boat && g.player.mode !== 'sail') dot(this.sys.boat.pos.x, this.sys.boat.pos.z, '#ffffff', 7, true, 2);
     const q = g.quests.tracked();
     const qm = questMarker(g, q);
-    if (qm) dot(qm.x, qm.z, '#ffc83a', 7.5, true, 1);
+    if (qm) {
+      if (qm.area) drawArea(x, W / 2 + ((qm.at?.x ?? qm.x) - p.x) * k, W / 2 + ((qm.at?.z ?? qm.z) - p.z) * k, qm.area * k);
+      dot(qm.x, qm.z, '#ffc83a', 7.5, true, 1);
+      const up = heightOf(qm.under?.y ?? qm.y, p.y);
+      if (up) {
+        const dx = (qm.x - p.x) * k, dz = (qm.z - p.z) * k, d = Math.hypot(dx, dz), f = Math.min(1, (W / 2 - 9) / Math.max(1, d));
+        // on the inner side of the pin, so the rim never cuts it
+        drawHeight(x, W / 2 + dx * f + (dx > 0 ? -16 : 16), W / 2 + dz * f, 6, up);
+      }
+    }
     // the hero
     x.save(); x.translate(W / 2, W / 2); x.rotate(Math.PI - g.player.yaw);
     x.fillStyle = '#fff'; x.strokeStyle = '#141a36'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill();
@@ -671,7 +684,7 @@ export class Hud {
     const fightNow = !!g.combat.activeBoss || g.combat.enemies.some((e) => e.aggro && e.alive);
     if (fightNow) this.fightT = 0;
     const fight = this.fightT < 1.5;
-    const desk = this.mode.startsWith('desk');
+    const desk = this.form === 'desktop';
     const rs = restShow({ fight, hp, hpMax: S.maxHp, sinceHp: this.tHp, sinceXp: this.tXp, sinceMoney: this.tMoney, sinceQuest: this.tQuest, sincePlace: this.tPlace, breath: showBr, desktop: desk });
     this.pf.classList.toggle('qz', !rs.plate && !rs.money);
     this.pf.classList.toggle('qz-bar', !rs.plate);
@@ -682,10 +695,10 @@ export class Hud {
     this.tTide += dt;
     for (const k of ['tHp', 'tXp', 'tMoney', 'tQuest', 'tPlace', 'fightT'] as const) this[k] += dt;
     // a phone upright has room for the chip only; on any phone the target frame takes the chip's place in a fight
-    const trMode = this.form === 'portrait' ? 'line' : rs.tracker;
+    const trMode = this.form === 'portrait' || this.form === 'compact' ? 'line' : rs.tracker;
     this.tr.classList.toggle('qz-tg', this.form !== 'desktop' && (!!g.combat.activeBoss || !!g.actors.focus));
     this.route(q, dt);
-    const way = this.ways?.label ?? '';
+    const way = this.wayLine(q);
     const sig = qsig + '|' + trMode + '|' + way;
     if (sig !== this.trSig) {
       this.trSig = sig;
@@ -776,7 +789,7 @@ export class Hud {
     if (P.ranged) av.add('ranged');
     if (st === 'aim' && P.ranged === 'flintlock') av.add('barrel');
     const hurt = S.hp < S.maxHp;
-    if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || this.form === 'desktop' : st === 'fight') av.add('potion');
+    if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || !this.touchy : st === 'fight') av.add('potion');
     if (st !== 'sail' && st !== 'ride' && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
     if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (P.has('boat') || (pl.mode === 'swim' && P.has('mantaWhistle')))) av.add('whistle');
     if (g.traversal.canBell) av.add('dive');
@@ -788,7 +801,7 @@ export class Hud {
     if (!P.has('boat') && !P.has('mantaWhistle')) lk.add('whistle');
     if (!P.has('divingBell')) lk.add('dive');
     this.locked = lk;
-    this.seat(av, !!pr && this.form !== 'desktop');
+    this.seat(av, !!pr && this.touchy);
     if (A.aimMode) {
       const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
       if (this.btn.barrel.el.dataset.ic !== bic) { this.btn.barrel.el.dataset.ic = bic; this.btn.barrel.ic.innerHTML = icon(bic); }
@@ -879,13 +892,23 @@ export class Hud {
       }));
     }
     const sys = this.sys;
-    this.ways.update(g.player.pos, m ? this.wayTo.set(m.x, m.y, m.z) : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
+    // a foe wanders: the way to it is worked out again only once it has gone some way
+    if (m && !(m.foe !== undefined && Math.hypot(m.x - this.wayTo.x, m.z - this.wayTo.z) < 6)) this.wayTo.set(m.x, m.y, m.z);
+    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
+  }
+
+  /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */
+  private wayLine(q: QuestView | null): string {
+    const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0];
+    if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
+    if (W?.label) return W.label;
+    return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${m?.under ? m.label ?? 'the buoy' : leg.to.name}` : '';
   }
 
   private marker(q: QuestView | null): void {
     const g = this.g, qm = questMarker(g, q);
     // the arrow heads for the end of the route's leg (a stair foot, a lift, the dock), the marker itself on the last stretch
-    const m = qm && this.ways?.label ? this.ways.aim : qm;
+    const m = qm && (this.ways?.label || this.ways?.legs?.[0]?.kind === 'sail') ? this.ways.aim : qm; // (a sea lane bends round the isles between)
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
     const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
@@ -903,7 +926,7 @@ export class Hud {
     this.wm.classList.toggle('edge', edge);
     let px = ((sx + 1) / 2) * innerWidth, py = ((1 - sy) / 2) * innerHeight;
     // pinned or not, it never sits under a thumb button (landscape: the jump and the skill by the right edge)
-    if (this.form !== 'desktop') [px, py] = offThumbs(px, py, this.thumbBoxes(), 26 * this.sNow());
+    if (this.touchy) [px, py] = offThumbs(px, py, this.thumbBoxes(), 26 * this.sNow());
     this.wm.style.transform = `translate(${px}px, ${py}px)`;
     const txt = dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m';
     if (this.wmD.textContent !== txt) this.wmD.textContent = txt;
@@ -927,11 +950,12 @@ export class Hud {
 }
 
 /** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */
-export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | null } | null | undefined): QuestMarker | null {
+export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | null } | null | undefined): (QuestMarker & { under?: { x: number; y: number; z: number } }) | null {
   if (!q) return null;
   if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
   // a foe walks on between the engine's looks at it
   const m = q.marker, foe = m?.foe === undefined ? null : g.combat.get(m.foe);
   if (m && foe?.alive) { m.x = foe.pos.x; m.y = foe.pos.y; m.z = foe.pos.z; }
-  return m ?? null;
+  // on the sea bed: from a deck or a beach the place to go is the sea above it
+  return m ? fromAbove(m, g.player.pos.y, CEIL) : null;
 }

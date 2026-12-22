@@ -18,9 +18,10 @@ import { KIT } from '../game/combat/kit';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
-import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, drawArea, drawHeight, heightOf, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { DEFAULTS, SECTIONS, SETTINGS_KEY, SUB_SCALE, TEXT_SCALE, readSettings, stepRange, type AimPort, type DifficultyPort, type Settings } from './settings';
 import { CON_HEX, conColor } from '../data/balance';
-import { compareRows, inSlot, slotFor, verdict, withItem, type Gear } from './compare';
+import { compareRows, inSlot, slotFor, verdict, withItem, type Gear, statSheet } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
 import type { Fx } from '../sim/progress/tables';
 import type { PlayerSheet, QuestView } from '../sim/api';
@@ -29,7 +30,6 @@ import { BOAT_TUNING } from '../game/boat';
 
 type Kind = 'bag' | 'journal' | 'map' | 'menu' | 'shop' | 'board';
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
-const SETTINGS_KEY = 'driftwood-settings-v1';
 
 export class Panels {
   private back: HTMLElement | null = null;
@@ -40,20 +40,14 @@ export class Panels {
   private shopId = '';
   private sig = '';
   private note: HTMLElement | null = null;
-  settings = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3, lefty: 0 };
+  settings: Settings = { ...DEFAULTS };
+  /** how hard the fights are, and how aiming answers: each section shows once its system hands its port over */
+  difficulty: DifficultyPort | null = null; aim: AimPort | null = null;
   /** Save & Quit to the title (src/front/front.ts sets it) */
   onQuit: (() => void) | null = null;
 
   constructor(private g: Game, private hud: Hud) {
-    // only known keys, each a whole number in its range: a hand-edited or stale value never reaches the camera as NaN
-    try {
-      const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Record<string, unknown>;
-      const s = this.settings as Record<keyof typeof this.settings, number>, max: Record<string, number> = { quality: 3, lefty: 1 };
-      for (const k of Object.keys(s) as (keyof typeof s)[]) {
-        const v = raw?.[k];
-        if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.max(0, Math.min(max[k] ?? 5, Math.round(v)));
-      }
-    } catch { /* defaults */ }
+    try { this.settings = readSettings(localStorage.getItem(SETTINGS_KEY)); } catch { /* storage blocked */ }
     this.applySettings();
     hud.onMenu = (k) => this.toggle(k);
     hud.onShop = (id) => { this.shopId = id; this.open('shop'); };
@@ -90,6 +84,10 @@ export class Panels {
     g.audio?.setVolume(s.master / 5, s.music / 5, s.sfx / 5);
     g.input.sens = 0.55 + s.sens * 0.15;
     this.hud.lefty = s.lefty === 1;
+    g.cam.shakeK = s.shake / 5;
+    g.ui.style.setProperty('--t', String(TEXT_SCALE[s.text]));
+    g.ui.style.setProperty('--sub', String(SUB_SCALE[s.subs]));
+    g.ui.classList.toggle('nosubs', s.subs === 0);
     const rs = s.quality >= 3 ? 1 : s.quality === 2 ? 0.85 : 0.68;
     if (g.gfx.resScale !== rs) { g.gfx.resScale = rs; g.gfx.resize(); }
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* private mode */ }
@@ -216,7 +214,10 @@ export class Panels {
       h('dl', label, s);
     };
     slot('s1', 'Melee', P.melee); slot('s2', 'Ranged', P.ranged); slot('s3', 'Charm', P.charms[0]); slot('s4', 'Charm', P.charms[1]);
-    h('dst sh', `<span>Lv <b>${S.level}</b></span><span>${icon('ui-heart')}<b>${S.maxHp}</b></span><span>${icon('slash')}<b>${Math.round(S.attack * P.weaponPower(P.melee))}</b></span><span>${icon('ui-target')}<b>${Math.round(S.armor * 100)}%</b></span>`, doll);
+    // tap the numbers for all of them, each with what it does
+    const nums = h('dst sh' + (this.statsOpen ? ' sel' : ''), `<span>Lv <b>${S.level}</b></span><span>${icon('ui-heart')}<b>${S.maxHp}</b></span><span>${icon('slash')}<b>${Math.round(S.attack * P.weaponPower(P.melee))}</b></span><span>${icon('ui-target')}<b>${Math.round(S.armor * 100)}%</b></span><span class="q">?</span>`, doll);
+    nums.title = 'What these mean';
+    onTap(nums, () => { this.statsOpen = !this.statsOpen; g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); });
     h('dhint', 'Drag to turn', doll);
     // everything carried
     const mid = h('bagc', '', body);
@@ -230,13 +231,24 @@ export class Panels {
       const t = this.tile(it.id, it.count, it.id === this.selItem, equipped, grid, () => {
         // a second tap on the chosen thing puts it on: equip in one tap from the comparison
         if (this.selItem === it.id && !equipped && this.quickEquip(it.id)) { this.render(); return; }
-        this.selItem = it.id; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
+        this.selItem = it.id; this.statsOpen = false; this.g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
       });
       t.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.quickEquip(it.id)) { this.selItem = it.id; this.render(); } });
       // its name under it: no tap to find out what a shell is (playtest 2, #9)
       h('nm', esc(itemById(it.id)?.name ?? ''), t);
     }
-    this.renderCompare(h('cmp card', '', body), this.selItem);
+    const side = h('cmp card', '', body); side.dataset.scroll = '';
+    if (this.statsOpen) this.renderStats(side); else this.renderCompare(side, this.selItem);
+  }
+
+  /** the bag's side card shows the hero's numbers, not the chosen thing */
+  private statsOpen = false;
+  private renderStats(det: HTMLElement): void {
+    const P = this.g.progress as Progress, S = P.sheet;
+    h('nm', 'Your stats', det);
+    for (const r of statSheet(S, P.weaponPower(P.melee))) h('srow', `<div><span>${r.name}</span><b>${r.value}</b></div><small>${r.what}</small>`, det);
+    h('srow', `<div><span>Level ${S.level}</span><b>${S.xpNext === Infinity ? 'as high as it goes' : `${S.xp} / ${S.xpNext} XP`}</b></div><small>Quests give the most. Foes far below you give less, and hit you less hard.</small>`, det);
+    onTap(h('sbtn alt', 'Back', h('acts', '', det)), () => { this.statsOpen = false; this.render(); });
   }
 
   private touchy(): boolean { return this.g.ui.classList.contains('touch'); }
@@ -693,7 +705,10 @@ export class Panels {
         const [c2, d] = P(qm.x, qm.z); x.lineTo(c2, d);
         x.stroke(); x.setLineDash([]);
       }
+      if (qm.area) { const [cx, cy] = P(qm.at?.x ?? qm.x, qm.at?.z ?? qm.z); drawArea(x, cx, cy, qm.area * k); }
       diamond(qm.x, qm.z, '#ffc83a', 8);
+      const up = this.inRealm(pp.y, realm) ? heightOf(qm.under?.y ?? qm.y, pp.y) : null;
+      if (up) { const [cx, cy] = P(qm.x, qm.z); drawHeight(x, cx + 16, cy, 5.5, up); }
       if (tr) tag(qm.x, qm.z, tr.name, '#ffc83a', -14);
     }
     const boat = g.systems.boat;
@@ -735,27 +750,46 @@ export class Panels {
     }
   }
 
-  /** Settings: which hand holds the buttons (the left-handed mirror of every layout, src/ui/layout.ts). */
-  private handRow(parent: HTMLElement): void {
-    const s = this.settings;
-    const o = h('opt', '<span>Buttons on the</span><div class="seg"></div>', parent), seg = o.querySelector('.seg') as HTMLElement;
-    (['Left', 'Right'] as const).forEach((name, i) => {
-      const on = (s.lefty === 1) === (i === 0);
-      const b = h('sbtn' + (on ? '' : ' alt'), name, seg);
-      onTap(b, () => { s.lefty = i === 0 ? 1 : 0; this.applySettings(); this.render(); });
-    });
+  // ---- settings (src/ui/settings.ts)
+  private pickRow(parent: HTMLElement, label: string, choices: readonly { text: string; on: boolean; tap(): void }[], about = ''): void {
+    const o = h('opt', `<span>${esc(label)}</span><div class="seg"></div>`, parent), seg = o.querySelector('.seg') as HTMLElement;
+    for (const c of choices) onTap(h('sbtn' + (c.on ? '' : ' alt'), esc(c.text), seg), () => { c.tap(); this.render(); });
+    if (about) h('about', esc(about), parent);
+  }
+  private settingRows(parent: HTMLElement): void {
+    const s = this.settings, D = this.difficulty, A = this.aim;
+    if (D) {
+      h('sub', 'Fights', parent);
+      const now = D.choices.find((c) => c.id === D.get());
+      this.pickRow(parent, 'How hard', D.choices.map((c) => ({ text: c.name, on: c === now, tap: () => D.set(c.id) })), now?.blurb);
+    }
+    for (const sec of SECTIONS) {
+      h('sub', sec.title, parent);
+      for (const r of sec.rows) {
+        if (r.kind === 'pick') { this.pickRow(parent, r.label, r.choices.map((c) => ({ text: c.text, on: s[r.key] === c.v, tap: () => { s[r.key] = c.v; this.applySettings(); } }))); continue; }
+        const o = h('opt', `<span>${r.label}</span><div class="pips"></div>`, parent), p = o.querySelector('.pips') as HTMLElement;
+        for (let i = 1; i <= r.max; i++) { const e = h(i <= s[r.key] ? 'f' : '', '', p, 'i'); onTap(e, () => { s[r.key] = s[r.key] === i && i === 1 ? 0 : i; this.applySettings(); this.render(); }); }
+      }
+      if (sec.title === 'Looking round' && A) this.aimRows(parent, A);
+    }
+  }
+  private aimRows(parent: HTMLElement, A: AimPort): void {
+    for (const f of A.fields) {
+      if (f.touchOnly && !this.touchy()) continue;
+      const v = A.get(f.key);
+      if (f.kind === 'switch') this.pickRow(parent, f.label, [false, true].map((on) => ({ text: on ? 'On' : 'Off', on: v === on, tap: () => A.set(f.key, on) })));
+      else if (f.kind === 'choice') this.pickRow(parent, f.label, f.options.map((c) => ({ text: c.label, on: v === c.value, tap: () => A.set(f.key, c.value) })), f.options.find((c) => c.value === v)?.about);
+      else {
+        const o = h('opt', `<span>${esc(f.label)}</span><div class="seg"><div class="sbtn alt">−</div><b class="num">${Number(v)}</b><div class="sbtn alt">+</div></div>`, parent);
+        o.querySelectorAll<HTMLElement>('.sbtn').forEach((e, i) => onTap(e, () => { A.set(f.key, stepRange(f, Number(v), i ? 1 : -1)); this.render(); }));
+      }
+    }
   }
 
   private renderMenu(): void {
-    const g = this.g, s = this.settings;
+    const g = this.g;
     const { body } = this.frame('Driftwood Isle', []);
     const sc = h('scroll', '', body); sc.dataset.scroll = '';
-    const opt = (label: string, key: keyof typeof s, max = 5) => {
-      const o = h('opt', `<span>${label}</span><div class="pips"></div>`, sc), p = o.querySelector('.pips') as HTMLElement;
-      for (let i = 1; i <= max; i++) { const e = h(i <= s[key] ? 'f' : '', '', p, 'i'); onTap(e, () => { s[key] = s[key] === i && i === 1 ? 0 : i; this.applySettings(); this.render(); }); }
-    };
-    opt('Master volume', 'master'); opt('Music', 'music'); opt('Sound effects', 'sfx'); opt('Look sensitivity', 'sens'); opt('Graphics detail', 'quality', 3);
-    this.handRow(sc);
     const acts = h('acts', '', sc); acts.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:14px 0';
     const b = (label: string, fn: () => void, alt = true) => { const e = h('sbtn' + (alt ? ' alt' : ''), label, acts); onTap(e, fn); };
     b('Back to the game', () => this.close(), false);
@@ -768,6 +802,7 @@ export class Panels {
     });
     // New game lives on the title now, behind a question
     if (this.onQuit) b('Save and quit to title', () => { this.close(true); this.onQuit?.(); });
+    this.settingRows(sc);
     h('sub', 'How to play', sc);
     const touch = g.ui.classList.contains('touch');
     const k = h('keys card', '', sc);

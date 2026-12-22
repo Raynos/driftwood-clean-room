@@ -4,6 +4,7 @@
 
 import type { Game } from '../game';
 import type { Hud } from '../../ui/hud';
+import { DiveBuoy } from './buoy';
 import { questMarker } from '../../ui/hud';
 import { ChatDock, HapClock } from '../../ui/chat';
 import { itemById } from '../../data/items';
@@ -44,6 +45,7 @@ export class Life {
   readonly sailorView: SailorView;
   readonly folk: Folk;
   readonly signal: Signal;
+  readonly buoy: DiveBuoy;
   readonly clock: HapClock;
   readonly fittings: FittingsView;
   /** the happening that is calling, and the sailor it holds */
@@ -66,6 +68,7 @@ export class Life {
     this.chat = new ChatDock({
       ui: root,
       desk: () => root.classList.contains('desk'),
+      roomy: () => root.classList.contains('wide'),
       hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine'),
       fighting: () => !!g.combat.activeBoss || g.combat.enemies.some((e) => e.aggro && e.alive),
       releasePointer: () => g.input.releasePointer(),
@@ -81,6 +84,9 @@ export class Life {
     // happenings that call: a pillar and flares over them, a countdown on screen
     this.signal = new Signal(g.vfx);
     g.gfx.scene.add(this.signal.mesh);
+    // a buoy rides over a tracked quest that lies on the sea bed
+    this.buoy = new DiveBuoy(g.world);
+    g.gfx.scene.add(this.buoy.root);
     this.clock = new HapClock({ ui: root, hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine') });
     // the Sandpiper's fittings: her handling, and what shows on her
     this.fittings = new FittingsView(g.boatView.root);
@@ -266,6 +272,8 @@ export class Life {
   }
 
   private frame(dt: number): void {
+    const dive = questMarker(this.g, this.g.quests.tracked())?.under ?? null;
+    this.buoy.update(dt, dive);
     this.sailorView.update(dt, this.g.player.pos);
     this.hapFrame(dt);
     this.tickT -= dt;

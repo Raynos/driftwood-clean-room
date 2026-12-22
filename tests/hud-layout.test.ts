@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barPick, formFor, gap, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
+  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
   type BtnId, type SeatId,
 } from '../src/ui/layout';
 
@@ -12,6 +12,17 @@ describe('the slot tables: one system, three forms', () => {
     expect(formFor(1440, 900, false)).toBe('desktop');
     expect(formFor(402, 874, true)).toBe('portrait');
     expect(formFor(874, 402, true)).toBe('landscape');
+  });
+
+  it('a mouse in a small window gets the compact frames, which fit it; a big one the whole desk', () => {
+    for (const [w, h] of [[480, 900], [390, 844], [844, 390], [700, 700], [999, 900]]) {
+      expect(formFor(w, h, false), `${w}x${h}`).toBe('compact');
+      const s = hudScale(w, h, 'compact'), T = SLOTS.compact;
+      // the left column and the minimap (108 px with its rim) fit side by side; the glyph column ends above the bar
+      expect((T.lane.x! + T.lane.w! + T.mm.x! + 108) * s, `${w}x${h} across`).toBeLessThanOrEqual(w);
+      expect((T.mb.y! + 4 * 45 + T.bar.y! + 64) * s, `${w}x${h} down`).toBeLessThanOrEqual(h);
+    }
+    for (const [w, h] of [[1000, 620], [1440, 900], [2560, 1300]]) expect(formFor(w, h, false)).toBe('desktop');
   });
 
   it('the stance follows the hero: at sea, astride, aiming, swimming, fighting, or exploring', () => {

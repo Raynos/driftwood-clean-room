@@ -34,7 +34,6 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   const hud = new Hud(game, game.systems);
   const panels = new Panels(game, hud);
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
-  attachEnding(game, hud);
   attachThreats(game); // the edge arcs (lane F)
   const story = attachStory(game, hud, () => panels.noteVoice); // the script, spoken: conversations, lines in play, subtitles
   const life = attachLife(game, hud); // chat, sailors, folk rounds, happenings that call (lane L)
@@ -42,6 +41,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
+  attachEnding(game, hud, () => front.startOver());
   game.start();
   const entered = front.loaded();
   // debug handle for automated looks and tests

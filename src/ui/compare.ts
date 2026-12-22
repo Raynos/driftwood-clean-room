@@ -25,18 +25,18 @@ export function withItem(gear: Gear, slot: Slot, id: string | null): Gear {
 }
 
 export interface StatRow { key: string; name: string; from: string; to: string; delta: string; sign: -1 | 0 | 1 }
-interface StatDef { key: string; name: string; v(s: PlayerSheet, power: number): number; fmt(v: number): string; dfmt(d: number): string }
+interface StatDef { key: string; name: string; /** what it does, in a line */ what: string; v(s: PlayerSheet, power: number): number; fmt(v: number): string; dfmt(d: number): string }
 const pct = (v: number) => Math.round(v * 100) + '%';
 const sgn = (d: number) => (d > 0 ? '+' : d < 0 ? '−' : '');
 export const STATS: StatDef[] = [
-  { key: 'attack', name: 'Attack', v: (s, p) => Math.round(s.attack * p), fmt: String, dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) },
-  { key: 'maxHp', name: 'Health', v: (s) => s.maxHp, fmt: String, dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) },
-  { key: 'armor', name: 'Armour', v: (s) => s.armor, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
-  { key: 'crit', name: 'Critical chance', v: (s) => s.critChance, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
-  { key: 'critMult', name: 'Critical damage', v: (s) => s.critMult, fmt: (v) => '×' + v.toFixed(1), dfmt: (d) => sgn(d) + Math.abs(d).toFixed(1) },
-  { key: 'move', name: 'Run speed', v: (s) => s.moveMult, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
-  { key: 'swim', name: 'Swim speed', v: (s) => s.swimMult, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
-  { key: 'breath', name: 'Breath', v: (s) => s.breathMax, fmt: (v) => Math.round(v) + ' s', dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) + ' s' },
+  { key: 'attack', name: 'Attack', what: 'What one light blow deals to a foe of your level.', v: (s, p) => Math.round(s.attack * p), fmt: String, dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) },
+  { key: 'maxHp', name: 'Health', what: 'How much you can take before the tide carries you off.', v: (s) => s.maxHp, fmt: String, dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) },
+  { key: 'armor', name: 'Armour', what: 'The share of every blow that never reaches you.', v: (s) => s.armor, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
+  { key: 'crit', name: 'Critical chance', what: 'How often a blow lands as a critical, with a bigger number and an exclamation mark.', v: (s) => s.critChance, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
+  { key: 'critMult', name: 'Critical damage', what: 'How much harder a critical hits.', v: (s) => s.critMult, fmt: (v) => '×' + v.toFixed(1), dfmt: (d) => sgn(d) + Math.abs(d).toFixed(1) },
+  { key: 'move', name: 'Run speed', what: 'Your pace on land, against a castaway with no charms.', v: (s) => s.moveMult, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
+  { key: 'swim', name: 'Swim speed', what: 'Your pace in the water, the same way.', v: (s) => s.swimMult, fmt: pct, dfmt: (d) => sgn(d) + pct(Math.abs(d)) },
+  { key: 'breath', name: 'Breath', what: 'How long you can stay under before it starts to hurt.', v: (s) => s.breathMax, fmt: (v) => Math.round(v) + ' s', dfmt: (d) => sgn(d) + Math.abs(Math.round(d)) + ' s' },
 ];
 
 /**
@@ -58,3 +58,7 @@ export function verdict(rows: readonly StatRow[]): 'better' | 'worse' | 'mixed' 
   const up = rows.some((r) => r.sign > 0), down = rows.some((r) => r.sign < 0);
   return up && down ? 'mixed' : up ? 'better' : down ? 'worse' : 'same';
 }
+
+/** Every stat the hero has, what it is now and what it does (the bag's "Your stats"). */
+export const statSheet = (s: PlayerSheet, power: number): { key: string; name: string; value: string; what: string }[] =>
+  STATS.map((d) => ({ key: d.key, name: d.name, value: d.fmt(d.v(s, power)), what: d.what }));
