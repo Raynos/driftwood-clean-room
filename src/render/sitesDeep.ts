@@ -439,7 +439,7 @@ export function palace(g: G): Site {
     if (!open) s.column(broken ? 5 : 9.5, 0.85, T(p.x, y0 - 0.1, p.z), PA, broken);
     const q = cp(i + 1);
     if (!open && !broken && i !== 7 && (i + 1) % 5 !== 2 && i + 1 !== 8) { const mid = p.clone().lerp(q, 0.5); s.b.box(1.4, 0.9, p.distanceTo(q) + 1.2, PB, T(mid.x, y0 + 10.1, mid.z, 0, Math.atan2(q.x - p.x, q.z - p.z), 0), { jitter: 0.05 }); }
-    if (!open && i % 2 === 0) { s.b.ico(0.5, 1, glowc(0xffd8f0, 0.6), T(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16)); s.light(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16, 0xffd8f0, 9, true); }
+    if (!open && i % 2 === 0) { s.b.ico(0.5, 1, glowc(0xffd8f0, 0.6), T(p.x - (p.x - cx) * 0.16, y0 + 7.6, p.z - (p.z - cz) * 0.16)); s.light(p.x - (p.x - cx) * 0.16, y0 + 7.6, p.z - (p.z - cz) * 0.16, 0xffd8f0, 9, true); }
   }
   // the throne apse (south-east): a half dome over the Warden's seat
   const ax = cx + 9.2, az = cz + 9.2, ay = face(ax, az, cx, cz), AM = T(ax, y0, az, 0, ay, 0);
