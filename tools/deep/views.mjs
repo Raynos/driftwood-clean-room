@@ -38,9 +38,9 @@ export const SETS = {
     'trench-mid': { eye: [173, 170, -112], to: [160, -140, 149], hero: [169.5, 164, -118], abs: true, fov: 66, tallFov: 78 },
     'trench-head': { eye: [165, 163, -144], to: [158, -146, 148], hero: [163, 157, -148], abs: true, fov: 60, tallFov: 72 },
     'trench-foot': { eye: [172, 172, -192], to: [161, -209, 150], hero: [169, 166, -198], abs: true, fov: 66, tallFov: 78 },
-    'maw-yard': { eye: [131, -157, 6.5], to: [142, -209, -138], hero: [135, -151], fov: 66, tallFov: 78 },
-    'maw-table': { eye: [133, -138, 2.4], to: [124, -210, -143], hero: [131, -141], fov: 60, tallFov: 72 },
-    'maw-gate': { eye: [123, -162, 3.2], to: [146, -206, -150], hero: [128, -157], fov: 62, tallFov: 74 },
+    'maw-yard': { eye: [131, -157, 6.5], to: [143, -117, -132], hero: [135, -151], fov: 66, tallFov: 78 },
+    'maw-table': { eye: [133, -138, 2.4], to: [124, -118.4, -143], hero: [131, -141], fov: 60, tallFov: 72 },
+    'maw-gate': { eye: [123, -162, 3.2], to: [146, -115, -150], hero: [128, -157], fov: 62, tallFov: 74 },
   },
   cabin: {
     'cabin-wide': { eye: [-169.6, 54.2, -0.9], to: [-174.8, -1.4, 49.2], hero: [-171.2, 51.6, -2.6], abs: true, fov: 52, tallFov: 66, isle: 'wreck', layer: 'up', low: true },

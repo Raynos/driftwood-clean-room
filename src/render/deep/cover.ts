@@ -90,10 +90,11 @@ export class DeepCover {
     return bd > 0.72 && hash2(Math.floor(x * 3), Math.floor(z * 3), 88) < (bd - 0.72) / 0.28 ? OPEN : best;
   }
 
+  /** (nothing grows on the Throne's paving, in Maw's yard, or under the Trench's sea) */
   private plant(k: number, i: number, j: number): void {
     this.kind[k] = -1;
     const h = (s: number): number => hash2(i, j, s), x = (i + 0.15 + 0.7 * h(1)) * CELL, z = (j + 0.15 + 0.7 * h(2)) * CELL, L = this.T;
-    if (Math.abs(x) > HALF || Math.abs(z) > HALF || Math.hypot(x - THRONE.x, z - THRONE.z) < 46 || inTrenchMassif(x, z)) return;
+    if (Math.abs(x) > HALF || Math.abs(z) > HALF || Math.hypot(x - THRONE.x, z - THRONE.z) < 46 || Math.hypot(x - 140, z + 145) < 21 || inTrenchMassif(x, z)) return;
     const y = L.lowerAt(x, z), t = this.turf(x, z);
     if (y > CEIL - 4 || h(3) > t.thick * (0.55 + 1.5 * Math.max(0, vnoise(x / 9, z / 9, 91) + 0.35))) return;
     const gx = (L.lowerAt(x + 0.7, z) - L.lowerAt(x - 0.7, z)) / 1.4, gz = (L.lowerAt(x, z + 0.7) - L.lowerAt(x, z - 0.7)) / 1.4;
