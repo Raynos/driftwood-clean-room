@@ -282,7 +282,7 @@
 .mm[data-tide="ebbing"] .tide { border-color: #9ff5ea; }
 .mm .tw { text-align: center; font-size: calc(var(--s) * 10px); color: #9ff5ea; white-space: nowrap; transition: opacity 0.45s ease; }
 .mm .tw.qz { opacity: 0; }
-.slim .mm .tw { position: absolute; left: -30%; right: -30%; bottom: 0; }
+.slim .mm .tw { position: absolute; left: 50%; bottom: 0; width: max-content; transform: translateX(-50%); }
 
 /* ---------------------------------------------------------------- the MMO frames (src/ui/frames.ts): a desk shows them all, a phone a slice */
 .pf .who { display: none; }
@@ -390,3 +390,6 @@
 .touch .mb .chat-b .cn { left: 0; top: 0; min-width: 44%; height: 44%; font-size: max(10px, calc(var(--s) * 10.5px)); }
 /* (and the health bar stops short of the potion's seat: 248 of the scale's px from the edge, 46 of its own beside the bar) */
 .touch.land .pf.sl-wide .bar:not(.breath) { width: clamp(90px, calc(100vw - 2 * max(var(--sl), var(--sr)) - var(--s) * 558px), calc(var(--s) * 220px)); }
+/* a long place name runs on under the quest chip on a phone's side, instead of ending in dots */
+.touch.land .mm .pn { overflow: visible; width: max-content; min-width: 100%; }
+.touch .ab .n { font-size: max(10px, calc(var(--s) * 10px)); }

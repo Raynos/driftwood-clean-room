@@ -1013,7 +1013,7 @@ export class Hud {
     if (said) return said;
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
     // (a foe on the wing or on a ledge is not climbed to)
-    if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : leg ? plainWay(W.label, { to: leg.to.name, here: g.world.placeAt(p.x, p.y, p.z)?.name ?? null, next: W.legs?.[1]?.kind ?? null, goal: m?.label ?? null }) : W.label;
+    if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : leg ? plainWay(W.label, { to: leg.to.name, here: g.world.placeAt(p.x, p.y, p.z)?.name ?? null, next: W.legs?.[1]?.kind ?? null, goal: m?.label ?? null, mode: g.player.mode }) : W.label;
     if (m?.under) return 'Sail to the red buoy'; // (src/game/life/buoy.ts stands over every dive)
     return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${leg.to.name}` : '';
   }

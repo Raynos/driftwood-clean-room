@@ -65,7 +65,8 @@ export function wayWords(f: WayFacts): string | null {
  * The route's own words, made plain: "Walk to Driftwood Isle" said to somebody standing on it meant its landing, and
  * "Walk to Forge Riser" did not say what a riser is for. `here`: the place the hero is in; `next`: the leg after this one.
  */
-export function plainWay(label: string, o: { to: string; here: string | null; next: string | null; goal: string | null }): string {
+export function plainWay(label: string, o: { to: string; here: string | null; next: string | null; goal: string | null; mode?: string }): string {
+  if (o.mode !== 'sail' && /^Sail to /.test(label)) return label.replace('Sail to', 'Take the boat to'); // (ashore, "Sail to" read as if the hero stood on deck)
   if (!/^(Walk|Climb|Swim) /.test(label)) return label;
   if (/ Riser$/.test(o.to) && o.next === 'riser') return `To the ${o.to}: its bubbles lift you up`;
   if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return 'Walk to the shore, for your boat'; // (the metres beside it are to the shore; the line above says where to sail)
