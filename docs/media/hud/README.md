@@ -38,7 +38,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The base HUD while exploring: level badge, health bar and sand dollars top left, the tracked quest under them, the round minimap with the place name and three menu buttons top right; on the phone layouts, the attack, jump, dodge, skill and quick-slot buttons sit bottom right. On desktop the buttons shrink to a key-hint row under the health bar.
+- **What:** The base HUD while exploring: level, health bar and sand dollars with the next purchase at the top left; the minimap with the tide's clock and the tracked quest with its way there. On the phone layouts the attack, jump, dodge and skill buttons sit under the right thumb and the bag, journal, menu and chat buttons run down the edge; on desktop the abilities are one row of keys at the bottom.
 - **Where:** Castaway Camp (-62, 112); main quest The Dark Lamp.
 - **Why:** Phone first: everything the thumb needs is in the bottom-right arc, everything you read is at the top (docs/DESIGN.md, The player; the layout per device in src/ui/hud.ts).
 
@@ -48,9 +48,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same HUD in the Dry Deep: the minimap turns dark for the lower layer, the depth arrow under the marker reads 140 m, and the skill button shows the breaking wave.
+- **What:** The same HUD in Lanternroot: the minimap turns dark for the lower layer, the quest is Three Lanterns, and the skill button now shows the breaking wave.
 - **Where:** Lanternroot (-76, 108), y -168; main quest Three Lanterns.
-- **Why:** The map and markers follow the layer you are on (the lower-layer minimap in src/ui/hud.ts; layers in src/world/layout.ts).
+- **Why:** The map and markers follow the layer you are on (src/ui/hud.ts; the layers in src/world/layout.ts).
 
 ## At the helm of the Sandpiper
 
@@ -58,7 +58,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The HUD at the helm: the 'Disembark' prompt, the sail button in place of the attack button, and the lantern and quick slot; the boat's wake and the Crown Stones ahead.
+- **What:** The HUD at the helm: the 'Disembark' prompt, the sail in place of the sword, the harpoon beside it; the Crown Stones, the Grinning Gull and the lighthouse ahead.
 - **Where:** Open sea near (-40, 30), heading north; main quest Light the Lamp.
 - **Why:** Sailing is its own movement mode with its own buttons (src/game/boat.ts; the sail layout in src/ui/hud.ts).
 
@@ -68,8 +68,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The breath bar: a pale blue bar under the health bar drains while the hero is under water without the Brass Breather, here at about a third.
-- **Where:** Under water off Driftwood Isle (-30, -8, 62).
+- **What:** The breath bar: a thin bar under the health bar, about a third left, and an icon beside it, while Kit swims over the Coral Gardens without the Brass Breather.
+- **Where:** The Coral Gardens (119, -10, 79); main quest The Dark Lamp, before the breather.
 - **Why:** Breath limits early dives until the Brass Breather (docs/DESIGN.md, The player; breath in src/game/systems.ts).
 
 ## Riding Skimmer the manta
@@ -78,7 +78,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Riding Skimmer the manta through the Coral Gardens: the hero on the ray's back, the HUD's ride buttons (dismount, boost) in place of combat.
+- **What:** Riding Skimmer the manta over the Coral Gardens: Kit on the ray's back, a 'Dismount' prompt, and the ride's own buttons in place of the sword.
 - **Where:** The Coral Gardens (122, -10, 76); main quest The Floor of the Sea.
 - **Why:** Skimmer is the fast way through the water and the ride down to the Dry Deep (callManta in src/game/traversal.ts).
 
@@ -88,7 +88,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aiming the Harpoon Gun: the view goes first person, the harpoon in the right hand, a crosshair, and the fire and holster buttons replace the melee set.
+- **What:** Aiming the Harpoon Gun on the beach: the view goes first person, the gun in both hands, a crosshair, and fire, holster and skill buttons in place of the melee set; the Sandpiper at the jetty and Mossback across the sound.
 - **Where:** Castaway Camp jetty (-62, 112), looking south-east.
 - **Why:** 'Drawing a ranged weapon goes first person' (docs/DESIGN.md, The player; setAim in src/game/actions.ts).
 
@@ -98,8 +98,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Twin-Barrel Flintlock aimed in first person, the crosshair, the two-pip ammo readout, and the barrel button (a cloud for the air barrel) above the fire button.
-- **Where:** Port Barnacle quay (4, -184); main quest Into the Maelstrom.
+- **What:** The Twin-Barrel Flintlock aimed in first person at the foot of the grand stair: the crosshair, the two pips of the barrels under it, and the barrel button showing a cloud for the air barrel.
+- **Where:** Port Barnacle quay (2, -190); main quest Into the Maelstrom.
 - **Why:** Air barrel is hitscan, water barrel a slow piercing bolt; the barrel swaps by hand or by going under water (docs/DESIGN.md; the barrel in src/game/actions.ts).
 
 ## Fighting: the target frame
@@ -108,8 +108,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Fighting a Bilge Deckhand: his health bar and level over his head, the hero wading in from the sandbar.
-- **Where:** Gullwing Shoals (-68, -52), a deckhand spawned in front of the hero.
+- **What:** Meeting a Bilge Deckhand among the ship's ribs on the Strand: his bar over his head and his marks on the HUD, before the first blow.
+- **Where:** The Strand (-156, -100), a deckhand spawned in front of Kit.
 - **Why:** The focused enemy gets a health bar of its own (the target frame in src/ui/hud.ts).
 
 ## A named elite: Old Pincer
@@ -118,7 +118,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Old Pincer, a named elite crab, with his name over his health bar, a damage number popping as he hits the hero.
+- **What:** Old Pincer, a named elite: his name, level and 'Elite' tag in the target frame at the top, a gold bar over the crowned crab, Kit between his claws.
 - **Where:** Driftwood's west beach (-90, 128), his tidepool lair.
 - **Why:** Named elites sit in fixed lairs and drop a first-kill reward (LAIRS in src/sim/combat/spawner.ts; loot in src/sim/progress/loot.ts).
 
@@ -128,8 +128,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The boss bar for Bosun Rustjaw ('Level 6 · Boss') across the top of the screen; Rustjaw, a blue-and-orange crab, waits under the Marigold's ribs ahead of the hero.
-- **Where:** The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold, 'Beat Bosun Rustjaw'.
+- **What:** The boss bar for Bosun Rustjaw across the top of the screen; Rustjaw, in his striped bandanna, one blue claw raised, comes out from under the Marigold's ribs, and the orange lane on the sand shows where he will charge.
+- **Where:** The Marigold (-172, 40) at low tide; main quest Low Tide at the Marigold.
 - **Why:** A boss takes over the top of the screen and hides the waymarker (the boss bar in src/ui/hud.ts; Rustjaw in src/sim/combat/bosses.ts).
 
 ## Talking to Nana Koa
@@ -138,9 +138,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Talking to Nana Koa: the camera closes on her, her name and role in a gold tag, her line in a panel at the bottom with a Next button.
+- **What:** Talking to Nana Koa: the camera closes on Nana, the name and 'Camp Keeper' in a gold tag, 'Oh good, you're alive! I was about to name you.' in the panel, and a Next button. The line is spoken too.
 - **Where:** Castaway Camp (-70, 103); main quest Washed Ashore.
-- **Why:** Dialogue is short and funny and takes the lower third so the speaker stays in view (src/sim/quests/content/npcs.ts; the dialog in src/ui/hud.ts).
+- **Why:** Dialogue is short and funny, voiced, and takes the lower part of the screen so the speaker stays in view (src/story/script/main.txt is its script; the dialog in src/ui/hud.ts).
 
 ## An interaction prompt
 
@@ -148,7 +148,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** An interaction prompt: the hero at Castaway Camp's bounty board, the 'Bounties - Bounty Board' button beside him, a quest-giver's marker at the left.
+- **What:** An interaction prompt: Kit at Castaway Camp's bounty board with the 'Bounties' button beside him, Pip with a quest marker behind the crates, an anchor and the jetty.
 - **Where:** Castaway Camp bounty board (-67, 104).
 - **Why:** Anything you can use shows one prompt button near the thumb (the prompt in src/ui/hud.ts).
 
@@ -158,7 +158,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The bag: the melee, ranged and two charm slots at the top, everything you carry below, and the selected item's card (Driftwood Sword, form 4) with what it does.
+- **What:** The bag: Kit himself with the melee, ranged and two charm slots round him, everything he carries in a grid, and the card of the item picked (Driftwood Sword, form 4: Breaking Wave).
 - **Where:** Opened from the bag button; main quest Into the Maelstrom.
 - **Why:** Two charm slots, one melee, one ranged (docs/DESIGN.md, The player; the bag in src/ui/panels.ts).
 
@@ -168,7 +168,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The quest journal: the tracked quest with its level, the finished list ticked off, and the quest's story text with its current step.
+- **What:** The quest journal: Into the Maelstrom on top with its level, the nine finished quests ticked off under it, and the picked quest's story, step and way there.
 - **Where:** Opened from the journal button; main quest Into the Maelstrom.
 - **Why:** Quests, bounties and finds in one place, with the story kept short (the journal in src/ui/panels.ts).
 
@@ -178,9 +178,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The map's surface tab: every island in the cube from above, the hero's arrow on Driftwood Isle, the quest marker, 'Day - tide high' at the bottom.
-- **Where:** Opened from the minimap; on the surface.
-- **Why:** The map shows the layer you are on and says the time and the tide, which open paths (the map in src/ui/panels.ts).
+- **What:** The map's surface tab: the islands Kit has been to drawn in on blue sea, the rest still blank parchment with their names as rumours, his boat, tide bells, ziplines, and a dashed line to the tracked quest; the legend with '46% of the isles explored'.
+- **Where:** Opened at Castaway Camp; the places a player would have visited by this quest were marked by script.
+- **Why:** The map is drawn as you explore it, and shows the layer you are on (src/ui/mapLogic.ts and src/ui/panels.ts).
 
 ## The map: the Dry Deep
 
@@ -188,9 +188,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The map's Dry Deep tab: the lower layer's floor in blue relief, the Throne's ring and the Trench, the hero at Lanternroot, 'your quest is above the sea'.
-- **Where:** Opened at Lanternroot (y -168).
-- **Why:** The map opens on the layer you stand on, with the other a tab away (mapLower in src/ui/panels.ts).
+- **What:** The map's Dry Deep tab: the lower layer in violet, drawn where Kit has walked, Lanternroot as a safe haven with its people and houses, the places not yet seen as rumours.
+- **Where:** Opened at Lanternroot (y -168); the way there marked by script.
+- **Why:** The map opens on the layer you stand on, with the others a tab away (src/ui/panels.ts).
 
 ## The menu and settings
 
@@ -198,9 +198,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The menu: master volume, music, sound effects, look sensitivity and graphics detail as pip bars, Save, Unstick me, New game, and the how-to-play list for this layout (touch or keys).
+- **What:** The menu: how hard the fights are, the volumes for music, effects and voices, look speed, camera shake and the aim's feel, with Save now, Unstuck and Save and quit on top.
 - **Where:** Opened from the gear button.
-- **Why:** Small, plain settings; the controls help changes with the device (the menu in src/ui/panels.ts).
+- **Why:** Every setting in one list that fits a thumb (src/ui/settings.ts).
 
 ## A shop: the Port Barnacle boatwright
 
@@ -208,9 +208,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Port Barnacle boatwright's shop: Broad Sail, Bow Lantern and Diving Bell with their prices, the diving bell greyed until you can afford it.
+- **What:** The boatwright's shop at Port Barnacle: nine fittings from a Trimmed Sail to a Broad Sail with their prices, what each needs first, and the picked one beside what is fitted now (top speed 13.0 to 14.9 m/s).
 - **Where:** Port Barnacle quay, the boat shop; main quest Into the Maelstrom.
-- **Why:** Boat fittings are what you buy with sand dollars (shop 'port_boat' in src/sim/quests/content/npcs.ts).
+- **Why:** Boat fittings are what you buy with sand dollars ('port_boat' in src/sim/quests/content/npcs.ts).
 
 ## The bounty board
 
@@ -218,7 +218,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The bounty board: one row per creature, a skull and reward to claim for each one beaten, '???' for the ones you have not met, '6 of 39 creatures bested'.
+- **What:** The bounty board: a joke of a title and a reward to claim for each creature beaten, '???' for the ones still ahead, '6 of 39 creatures bested'.
 - **Where:** Castaway Camp's board.
 - **Why:** A collection to chase across the whole roster, with titles to earn (src/sim/quests/content/bounties.ts).
 
@@ -228,7 +228,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Washed Up: the death screen over a dimmed view of the hero on the ground, 'The tide carries you back to camp' and a Get back up button.
+- **What:** Washed Up: the screen dims over Kit lying on the camp's beach; 'The tide carries you back to camp' and a Get back up button.
 - **Where:** Castaway Camp, the hero killed by script.
 - **Why:** 'Death: respawn at the last safe place, lose nothing but a little pride' (docs/DESIGN.md, The player; the screen in src/ui/hud.ts).
 
@@ -238,9 +238,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Level up: the 'Level 5' banner with 'Stronger, tougher, saltier', the XP gain popping on the left, and a toast that the sword has grown into the Barnacled Blade.
-- **Where:** The south beach of Driftwood Isle.
-- **Why:** The Driftwood Sword grows at levels 5, 10, 15 and 20 (docs/DESIGN.md, The player; banners in src/ui/hud.ts).
+- **What:** Level up: 'Level 5, stronger, tougher, saltier' over the sound, the XP popping at the left, Kit in the shallows and Mossback Isle ahead.
+- **Where:** The south beach of Driftwood Isle (-70, 128).
+- **Why:** The Driftwood Sword grows as you level (docs/DESIGN.md, The player; src/ui/hud.ts).
 
 ## Discovering a place
 
@@ -248,7 +248,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Discovering a place: the 'Discovered Lanternroot' banner with its one-line description, the XP for finding it, and a toast that the Driftwood Root Lift stirs.
+- **What:** Finding a place: Kit walks into Lanternroot for the first time, XP at the left, the banner with its name, and the news that the Driftwood Root Lift stirs and can carry him up to camp.
 - **Where:** Lanternroot (-74, 110), y -168.
 - **Why:** Every named place pays out once and tells you something about itself (PLACES in src/world/layout.ts).
 
@@ -258,8 +258,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Quest complete: 'Light the Lamp' banner, the XP and sand dollar rewards, and the toasts telling what changed: the lighthouse beam points at the Crown Stones.
-- **Where:** The top of Lighthouse Rock (-116, -128); main quest Light the Lamp.
+- **What:** Quest complete: the 'Light the Lamp' banner over the lighthouse's foot, the XP and sand dollars it paid at the left, and Keeper Fitch with the next quest's marker.
+- **Where:** The top of Lighthouse Rock (-119, -134); main quest Light the Lamp.
 - **Why:** Every main quest ends by changing the world, and the HUD says how (mq05_lamp in src/sim/quests/content/main.ts).
 
 ## A message in a bottle
@@ -268,9 +268,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A message in a bottle: a parchment note over the dimmed game, 'tap to close'.
-- **Where:** Staged on the Stiltwick landing (-218, -6), near one of the bottle collectibles.
-- **Why:** Bottles are a collectible with a joke or a hint each (src/sim/quests/content/collectibles.ts; showNote in src/ui/panels.ts).
+- **What:** A letter in a bottle, on parchment over the dimmed game, one of Marin's: 'I like lighthouses. "Careful." That's all they say. All night long. To strangers.'
+- **Where:** Staged on the Stiltwick landing (-218, -6).
+- **Why:** Kit's sister left twenty-four letters in bottles across the zone, and each is read aloud in the game (src/story/script/letters.txt; showNote in src/ui/panels.ts).
 
 ## The title card
 
@@ -278,6 +278,6 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The title card: 'Driftwood Isle' in big type over the island, 'The sea is held up. Go and see what is under it.', a Wash ashore button and 'Best with sound on'.
+- **What:** The title card: 'Driftwood Isle' over the camp and its island, 'The sea is held up. Go and see what is under it.', a Wash ashore button ('Three days out from anywhere') and 'Best with sound on'.
 - **Where:** The game's first screen (no ?nt).
 - **Why:** The pitch in one line, then straight into the game (src/ui/title.ts).
