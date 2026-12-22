@@ -84,7 +84,7 @@ class Osk(Barnaby):
     PARTS = 'head stubble big tache_ neck shirt collar bare_arms hands legs_ boots waist work'
     SHOES, LOW = False, 1.0; FIT_Y = tall(1.610, 1.180, 1.005, 0.545, 1.550); HEAD, CHIN = (1.13, 1.07, 1.03), 1.606; ARM = (0.206, 1.530, 0.284, 0.252, 1.80, 1.26); LEG = (0.114, 0.144, 1.36, 1.18); CHART = dict(apron=(290, 240))
     FACE = dict(eye=(0.0395, 1.5260, 0.0250, 0.0185), mouth=(1.4600, 0.0420), brow=0.0370, browW=1.8, iris=(0x142a3a, 0x5a8aa8), line=0x24120e, brows=0x2E2420)
-    def tache_(self): self.tache(72, -46, 0.017, 24, 1.52)
+    def tache_(self): self.tache(72, -46, 0.014, 24, 1.52, lift=4)
     def work(self): self.apron_(0.985, 0.460, 0.124, 0.178, bib=(1.190, 0.086), straps='crossed')
 
 

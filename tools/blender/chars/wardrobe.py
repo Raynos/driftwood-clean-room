@@ -128,8 +128,8 @@ class Wardrobe(Crew):
             self.lock([(a, e0, 0.98), (a * 0.99, e0 - 3, 1.0 + 0.16 * min(1, long)), (a * 0.94, (e0 + e2) / 2 - 1, 1 + (r2 - 1) * 0.48), (a * (0.84 + curl), e2 + lo, 1 + (r2 - 1) * 0.80), (a * (0.70 + 0.16 * round_), e2 - 1 + lo + 4 * round_, r2)], w, w * 0.72, 'beard' if 'beard' in self.sk.index else 'jaw', name='beard', **k)
             if abs(a) < grey: self.b.parts[-1] = (self.b.parts[-1][0], 'hair2')
 
-    def tache(self, reach=50, drop=-58, w=0.020, up=0.0, end=1.28):
-        for s in (1, -1): self.lock([(s * 0, -36, 1.00), (s * 12, -39, 1.150), (s * reach * 0.56, -43 + up * 0.3, 1.20), (s * reach * 0.84, drop * 0.86 + up * 0.7, 1.22), (s * reach, drop + up, end)], w, w * 0.85, 'jaw', name='tash', rows=self.r(6, 9), wide=0.35, sharp=1.8, k0=0.9)
+    def tache(self, reach=50, drop=-58, w=0.020, up=0.0, end=1.28, lift=0.0):
+        for s in (1, -1): self.lock([(s * 0, -36 + lift, 1.00), (s * 12, -39 + lift, 1.150), (s * reach * 0.56, -43 + lift + up * 0.3, 1.20), (s * reach * 0.84, drop * 0.86 + up * 0.7, 1.22), (s * reach, drop + up, end)], w, w * 0.85, 'jaw', name='tash', rows=self.r(6, 9), wide=0.35, sharp=1.8, k0=0.9)
 
     # ================================================================================================= on the head
     def straw(self, R=0.235, tilt=14, o=V(0, 1.600, -0.012), tall=1.0, turn=0, sag=0.008, seed=3, ribbon=True, tails=0, rag=0.0):

@@ -200,7 +200,7 @@ class Dim(Deep):
     ARM = (0.110, 0.852, 0.160, 0.142, 0.78, 0.84); LEG = (0.072, 0.084, 0.74, 0.92); EXTRA = [*HAIRS, ('hairG', 'head', hp(38, -46, 1.6), 'head'), ('hairH', 'head', hp(-38, -46, 1.6), 'head')]
     FACE = dict(eye=(0.0415, 1.5225, 0.0310, 0.0310), mouth=(1.4610, 0.0270), brow=0.0420, browW=0.9, iris=(0x6a2a9a, 0xe29aff), line=0x4a2450, brows=0xC8668E)
     def fit(self, P, name, arm=None):
-        if name.startswith('fin'):       # hers hang, under the edge of the hood
+        if name[:3] == 'fin' and name[3:4].isdigit():       # hers hang, under the edge of the hood
             P = np.asarray(P, float); s = np.sign(P[..., 0]); x, y = np.abs(P[..., 0]) - 0.076, P[..., 1] - 1.534; c, k = math.cos(0.95), math.sin(0.95); P = np.stack([s * (0.086 + 0.78 * (x * c + y * k)), 1.500 + 0.78 * (y * c - x * k), P[..., 2] * 0.8 + 0.066], -1)
         return super().fit(P, name, arm)
     def strands(self):

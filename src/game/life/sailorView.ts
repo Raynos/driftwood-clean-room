@@ -52,7 +52,8 @@ function dinghyGeo(sail: number, stripe: number, far = false): THREE.BufferGeome
 
 /** a fishing rod held out from the hand */
 function rodGeo(): THREE.BufferGeometry {
-  return new Builder(612).cyl(0.018, 0.03, 2.4, 4, 0x8a6a44, T(0, 0, 1.1, Math.PI / 2 - 0.5, 0, 0)).cyl(0.004, 0.004, 1.6, 3, 0xf0f0f0, T(0, 0.75, 2.45, 0.1, 0, 0)).ico(0.05, 0, 0xe8483a, T(0, -0.05, 2.5)).build();
+  // the butt behind the hand, the tip two metres out and up, the line straight down from it to a red float
+  return new Builder(612).cyl(0.018, 0.03, 2.4, 5, 0x8a6a44, T(0, -0.07, -0.24, Math.PI / 2 - 0.3, 0, 0)).cyl(0.026, 0.026, 0.26, 6, 0x5a3a2a, T(0, -0.05, -0.16, Math.PI / 2 - 0.3, 0, 0)).cyl(0.004, 0.004, 1.9, 3, 0xf0f0f0, T(0, -1.24, 2.05)).ico(0.05, 0, 0xe8483a, T(0, -1.26, 2.05)).build();
 }
 
 const FOE_LOOK = new Map<string, { arch: string; look: string }>();
@@ -234,7 +235,8 @@ export class SailorView {
         if (b.foe) this.group.remove(b.foe.root);
         b.man?.dispose(); b.man = null;
         const fl = FOE_LOOK.get(f.name) ?? { arch: 'crab', look: 'sand' };
-        b.foe = makeCreature(fl.arch, fl.look, false); b.foeName = f.name;
+        // (makeCreature makes no people: a man's place is held by an empty group until his V3 body is in)
+        b.foe = makeCreature(fl.arch, fl.look, false) ?? (FOES.has(fl.look) ? { root: new THREE.Group(), update: () => {} } as unknown as Creature : null); b.foeName = f.name;
         if (b.foe) { b.foe.root.scale.setScalar(0.85); this.group.add(b.foe.root); }
       }
       if (b.foe) {

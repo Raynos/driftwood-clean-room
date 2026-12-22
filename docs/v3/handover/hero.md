@@ -56,6 +56,8 @@ game). A fresh reviewer has still to judge him.
 | Villagers     | 13 | 6,800 to 8,854  | 16,954 to 20,589 | 283 to 341 KB |
 | Deep folk     |  5 | 6,612 to 9,796  | 16,115 to 21,270 | 267 to 364 KB |
 | Fighters      |  5 | 7,036 to 9,161  | 17,334 to 22,573 | 305 to 371 KB |
+| Other players |  8 | 6,698 to 8,425  | 15,477 to 19,263 | 280 to 346 KB |
+| New land      |  9 | 5,635 to 8,217  | 15,115 to 18,767 | 237 to 313 KB |
 
 <!-- crowd -->
 

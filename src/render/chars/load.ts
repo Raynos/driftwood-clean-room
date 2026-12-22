@@ -54,6 +54,7 @@ export const bodyOf = (look: string, id = ''): string => (FOLK.has(id) ? id : WE
 export const FOLK: ReadonlySet<string> = new Set([
   'marin', 'nana', 'pip', 'fitch', 'lumen', 'juno', 'odessa', 'tully', 'marisol', 'rook', 'ines', 'barnaby', 'quill', 'margo', 'wren', 'teo', 'hollis', 'gus',
   'mote', 'flicker', 'wick', 'dim', 'brakka',
+  'marlo', 'kaia', 'wim', 'sunny', 'nell', 'bram', 'pem', 'dax', 'dorrit', 'caskie', 'clover', 'hob', 'sela', 'minnow', 'osk', 'tansy', 'pell',
 ]);
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
 export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral', 'gunner', 'corsair', 'marine', 'sentinel', 'golem']);
