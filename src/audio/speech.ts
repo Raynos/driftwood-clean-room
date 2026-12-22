@@ -1,0 +1,73 @@
+// Recorded voices. Each line of the script has a file, public/voice/<line id>.m4a, and voices.json says which
+// exist and how long they are. Lines are fetched when they are about to be needed, so nothing waits for them:
+// a line whose file has not come yet is shown and not heard.
+
+import type { VoiceSink } from '../story/speaker';
+import type { DriftwoodAudio } from './index';
+
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}voice/`;
+/** decoded lines kept in hand */
+const KEEP = 40;
+
+export class Speech implements VoiceSink {
+  private lengths: Record<string, number> = {};
+  private files = new Map<string, Promise<ArrayBuffer | null>>();
+  private ready = new Map<string, AudioBuffer>();
+  private playing: { src: AudioBufferSourceNode; out: GainNode } | null = null;
+  /** 0..1, from the settings */
+  volume = 1;
+
+  constructor(private audio: () => DriftwoodAudio | null, private get: typeof fetch = (...a) => fetch(...a)) {
+    this.get(`${BASE}voices.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { this.lengths = j as Record<string, number>; }).catch(() => { /* silent is fine */ });
+  }
+
+  has(id: string): boolean { return id in this.lengths; }
+
+  warm(ids: readonly string[]): void {
+    for (const id of ids) void this.load(id);
+  }
+
+  play(id: string): number | null {
+    this.stop();
+    const secs = this.lengths[id];
+    if (secs === undefined) return null;
+    const eng = this.audio()?.engine;
+    const buf = this.ready.get(id);
+    if (!eng || eng.ctx.state !== 'running') return null;
+    if (!buf) { void this.load(id); return null; }
+    const src = eng.ctx.createBufferSource(), out = eng.ctx.createGain();
+    src.buffer = buf;
+    out.gain.value = this.volume;
+    src.connect(out); out.connect(eng.voiceBus);
+    src.start();
+    const me = { src, out };
+    this.playing = me;
+    src.onended = () => { out.disconnect(); if (this.playing === me) this.playing = null; };
+    return secs;
+  }
+
+  stop(): void {
+    const p = this.playing, eng = this.audio()?.engine;
+    this.playing = null;
+    if (!p || !eng) return;
+    // a short fade: a voice cut dead clicks
+    const t = eng.ctx.currentTime;
+    p.out.gain.setTargetAtTime(0, t, 0.02);
+    try { p.src.stop(t + 0.1); } catch { /* it had ended */ }
+  }
+
+  private async load(id: string): Promise<void> {
+    if (!(id in this.lengths) || this.ready.has(id)) return;
+    let f = this.files.get(id);
+    if (!f) {
+      f = this.get(`${BASE}${id}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      this.files.set(id, f);
+    }
+    const bytes = await f, ctx = this.audio()?.engine?.ctx;
+    // a failed fetch may be tried again; a file that came before the first tap waits for a context
+    if (!bytes) { this.files.delete(id); return; }
+    if (!ctx || this.ready.has(id)) return;
+    try { this.ready.set(id, await ctx.decodeAudioData(bytes.slice(0))); } catch { delete this.lengths[id]; }
+    if (this.ready.size > KEEP) { const old = this.ready.keys().next().value; if (old !== undefined && old !== id) { this.ready.delete(old); this.files.delete(old); } }
+  }
+}

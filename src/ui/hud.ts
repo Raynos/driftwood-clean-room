@@ -105,6 +105,8 @@ export class Hud {
   cine = false;
   private hintT = 3; private hintLast: string | null = null;
   onShop: ((shopId: string) => void) | null = null;
+  /** is this line recorded? Then the letters come up without their blips */
+  voiced: ((id: string | undefined) => boolean) | null = null;
   /** the crew frame's source: sailors or companions near the hero (lane L's src/game/life may set it) */
   partyOf: (() => PartyMember[]) | null = null;
   private tgP!: HTMLElement; private tgC!: HTMLElement; private castSig = '';
@@ -503,7 +505,7 @@ export class Hud {
       if (n !== before || n === v.text.length) {
         if (this.dlgTx.dataset.n !== String(n) || this.dlgTx.dataset.t !== v.text) {
           this.dlgTx.textContent = v.text.slice(0, n); this.dlgTx.dataset.n = String(n); this.dlgTx.dataset.t = v.text;
-          if (n < v.text.length && n % 3 === 0) g.bus.emit('sfx', { name: 'dialog_blip', vol: 0.35 });
+          if (n < v.text.length && n % 3 === 0 && !this.voiced?.(v.voice)) g.bus.emit('sfx', { name: 'dialog_blip', vol: 0.35 });
         }
       }
       const done = n >= v.text.length;

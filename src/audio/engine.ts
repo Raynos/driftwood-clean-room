@@ -26,6 +26,9 @@ interface ActiveVoice { name: SoundName; t0: number; end: number; out: GainNode;
 /** mix levels of the three buses before the user volume */
 export const MASTER_LEVEL = 0.75;
 export const MUSIC_LEVEL = 0.5;
+/** recorded voices, over everything; the music and the sea step back while one is going */
+export const VOICE_LEVEL = 1.15;
+const DUCK = { music: 0.42, amb: 0.6, in: 0.12, out: 0.5 };
 const SFX_LEVEL = 1.0;
 const AMB_LEVEL = 0.55;
 
@@ -35,6 +38,9 @@ export class Engine {
   readonly amb: Ambience;
   readonly loops: Loops;
 
+  /** recorded voices go in here (speech.ts): dry, and never muffled, so they stay clear under water */
+  readonly voiceBus: GainNode;
+  private ducked = false;
   private mix: GainNode;
   private muffle: BiquadFilterNode;
   private post: GainNode;
@@ -121,6 +127,8 @@ export class Engine {
     this.mix.connect(this.muffle);
     this.muffle.connect(this.post);
     this.uiBus.connect(this.post);
+    this.voiceBus = g(VOICE_LEVEL);
+    this.voiceBus.connect(this.post);
     // DC / subsonic blocker: phone speakers cannot use it and it only eats headroom
     const dcBlock = ctx.createBiquadFilter();
     dcBlock.type = 'highpass';
@@ -299,13 +307,23 @@ export class Engine {
     this.vol = { master: c(master), music: c(music), sfx: c(sfx), amb: c(amb) };
     const now = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(MASTER_LEVEL * this.vol.master, now, 0.05);
-    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music, now, 0.05);
+    this.voiceBus.gain.setTargetAtTime(VOICE_LEVEL * this.vol.sfx, now, 0.05);
+    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (this.ducked ? DUCK.music : 1), now, 0.05);
     this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.uiBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
-    this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
+    this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (this.ducked ? DUCK.amb : 1), now, 0.05);
     this.sfxVerb.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.musicVerb.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music, now, 0.05);
     this.ambVerb.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
+  }
+
+  /** somebody is speaking: the music and the ambience step back, and come up again after */
+  duck(on: boolean) {
+    if (on === this.ducked) return;
+    this.ducked = on;
+    const now = this.ctx.currentTime, tc = on ? DUCK.in : DUCK.out;
+    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (on ? DUCK.music : 1), now, tc);
+    this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (on ? DUCK.amb : 1), now, tc);
   }
 
   /** schedule music and ambience events up to `until` (context time) */
