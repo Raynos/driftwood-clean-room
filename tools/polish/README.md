@@ -40,10 +40,13 @@ says so and never counts as met.
   dull from beautiful: look at the sheets.
 - `hits` measures that a blow freezes, pushes and moves the body. Whether it
   feels good is for a person with the strips.
-- The marks for a shove (5 cm) and a flinch (15 cm) are this tool's own; the
+- The marks for a shove (10 cm) and a flinch (8 cm) are this tool's own; the
   plan only says there must be one.
 - `screen` checks boxes: overlaps, cut words, small targets, things in the
   clear middle. It cannot judge whether a screen reads well.
 
 Add a part as `parts/<id>.mjs` with `id`, `title` and `run(C)` that returns
 `rows`, `unmeasured` and `notes`. It is found by itself.
+
+`tools/slot.sh node tools/polish/trace.mjs <quest> <step>` follows the tracker
+through one step and prints what it said and where the hero was.

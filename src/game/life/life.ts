@@ -131,7 +131,7 @@ export class Life {
     const g = this.g;
     this.refreshWorld();
     const q = g.quests.tracked(), m = questMarker(g, q);
-    const place = m ? { name: q?.marker?.label && !/^(Talk|Go|Sail)/.test(q.marker.label) ? q.marker.label : placeName(m.x, m.z, m.y < -80), x: m.x, z: m.z } : undefined;
+    const place = m ? { name: q?.marker?.label && !/^(Talk|Go|Sail|the marker)/.test(q.marker.label) ? q.marker.label : placeName(m.x, m.z, m.y < -80), x: m.x, z: m.z } : undefined;
     this.director.ask(id, this.now, this.w, place);
   }
 

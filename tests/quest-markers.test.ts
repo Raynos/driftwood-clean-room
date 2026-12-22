@@ -72,6 +72,7 @@ describe('every quest step', () => {
       if (q?.id !== s.id) { bad.push(`${s.id} ${s.i}: the tracker shows ${q?.id}`); continue; }
       if (!q.marker) bad.push(`${s.id} ${s.i} "${q.step}": no marker`);
       else if (!q.marker.label) bad.push(`${s.id} ${s.i} "${q.step}": a marker with no name`);
+      else if (s.h.q.interactables.some((i) => i.prompt === q.marker!.label) || defsOf(s.h).some((d) => d.steps.some((t) => t.objectives.some((o) => o.kind !== 'kill' && o.kind !== 'collect' && o.text === q.marker!.label)))) bad.push(`${s.id} ${s.i}: "Walk to ${q.marker.label}" names a verb, not a place`);
     }
     expect(bad).toEqual([]);
   });

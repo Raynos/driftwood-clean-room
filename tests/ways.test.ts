@@ -6,6 +6,7 @@ import { getTerrain } from '../src/world/terrain';
 import { buildWays, WayTracker, type Leg, type Ways } from '../src/world/ways';
 import { WalkMap } from '../src/world/walkmap';
 import { browserSolids } from './world-solids';
+import { LIFT_SPOTS, ZIP_SPOTS } from '../src/sim/quests/content/traversal';
 import { PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
 
 const T = getTerrain();
@@ -191,6 +192,31 @@ describe('the tracker', () => {
       if (said.size > 1) bad.push(`${w.id}${back ? ' back' : ''}: ${[...said].join(' / ')}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('goes down to the Dry Deep by a dive with Skimmer, before there is a bell (V3: the arrow pointed underfoot)', () => {
+    const root = PLACES.find((p) => p.id === 'lanternroot')!, to = deep(root.x, root.z);
+    for (const from of [CAMP, FITCH]) {
+      expect(W.route(from, to, { boat: true })).toBeNull();
+      const l = labels(from, to, { boat: true, skimmer: true })!;
+      expect(l.join(' > ')).toMatch(/Sail to .* > Dive to /);
+      expect(labels(from, to, { boat: true, skimmer: true, bell: true })!.join(' > ')).toMatch(/Take the bell down/);
+    }
+  });
+
+  it('points at the start of a zipline or a lift until the hero rides it', () => {
+    for (const w of W.ways.filter((x) => x.kind === 'zip' || x.kind === 'lift' || x.kind === 'riser')) {
+      const tr = new WayTracker(W);
+      settle(tr, w.from.pos.clone().add(new Vector3(1, 0, 1)), w.to.pos, { boat: true }, 0.1);
+      const leg = tr.legs?.[0];
+      if (leg?.way.id !== w.id || leg.from !== w.from) continue;
+      const z = ZIP_SPOTS.find((q) => q.id === w.id), l = LIFT_SPOTS.find((q) => `lift_${q.id}` === w.id), on = z ? z.at : l ? [l.path[0][0], l.path[0][2]] : [w.path[0].x, w.path[0].z];
+      expect(Math.hypot(tr.aim.x - on[0], tr.aim.z - on[1]), w.id).toBeLessThan(0.1);
+      const up = w.path.find((q) => q.distanceTo(w.from.pos) > 12);
+      if (!up) continue;
+      tr.update(up, w.to.pos, { boat: true }, 0.1);
+      expect(tr.aim.distanceTo(w.from.pos), `${w.id}, riding`).toBeGreaterThan(5);
+    }
   });
 
   it('names who waits at the end of the last walk, and points at them (playtest 2, #4)', () => {

@@ -31,6 +31,12 @@ function itemLabel(def: InteractDef): Record<string, unknown> | undefined {
   return name ? { ...data, name } : data;
 }
 
+/** what a thing with no name of its own is called on the tracker ("Walk to the tide bell"); its prompt is a verb, never a place */
+const THING: Partial<Record<InteractDef['kind'], string>> = {
+  chest: 'the chest', cache: 'the cache', bottle: 'the bottle', shell: 'the shell', vista: 'the lookout spot', tideBell: 'the tide bell', sign: 'the sign',
+  bountyBoard: 'the bounty board', campfire: 'the campfire', lever: 'the lever', door: 'the door', throne: 'the Throne of Tides', forge: 'the forge', lamp: 'the lamp', net: 'the ghost net',
+};
+
 export const SAVE_VERSION = 1;
 
 type Status = 'active' | 'ready' | 'done';
@@ -621,7 +627,7 @@ export class QuestSystem implements QuestApi {
   private iaMarker(id: string): QuestView['marker'] {
     const r = this.iaMap.get(id);
     if (!r) return null;
-    return { x: r.view.pos.x, y: r.view.pos.y, z: r.view.pos.z, label: (r.def.data?.name as string | undefined) ?? r.view.prompt };
+    return { x: r.view.pos.x, y: r.view.pos.y, z: r.view.pos.z, label: (r.view.data?.name as string | undefined) ?? THING[r.def.kind] ?? 'the marked spot' };
   }
 
   private resolve(m: MarkerRef): QuestView['marker'] {
@@ -714,7 +720,7 @@ export class QuestSystem implements QuestApi {
     const step = def.steps[st!.step], o = step.objectives[now];
     const m = (o ? this.objMarker(o, def, step, `${def.id}#${st!.step}.${now}`) : null) ?? (step.marker ? this.resolve(step.marker) : null) ?? this.placeMarker(def.area) ?? this.npcPos(def.giver);
     // a bare point in the world is called what the objective calls it
-    if (m && !m.label && o) m.label = o.text;
+    if (m && !m.label && o) m.label = 'the marker'; // (never the objective's sentence: "Walk to Board the Sandpiper")
     return m;
   }
 

@@ -83,6 +83,8 @@ export interface RouteOpts {
   sailing?: boolean;
   /** the Sandpiper has her diving bell */
   bell?: boolean;
+  /** Skimmer comes when called: the open sea can be dived right through, into the Dry Deep */
+  skimmer?: boolean;
 }
 
 /** A stair as the sites build it (render/models/kit.ts Flight). */
@@ -327,12 +329,12 @@ export class Ways {
       join(w.kind, H, w.to, [H.pos, ...w.path.slice(k.i + 1)], same);
       join(w.kind, H, w.from, [H.pos, ...w.path.slice(0, k.i + 1).reverse()], same);
     }
-    // the bell goes down over open water, by the goal
+    // the bell goes down over open water, by the goal; with Skimmer the hero dives there
     let over: Spot | null = null;
-    const down = o.bell && o.boat && H.layer === 'surface' && G.layer === 'deep' && pg >= 0 ? this.bellOver(G, pg) : null;
+    const down = (o.bell || o.skimmer) && o.boat && H.layer === 'surface' && G.layer === 'deep' && pg >= 0 ? this.bellOver(G, pg) : null;
     if (down) {
       over = afloat(makeSpot('over', `the water over ${G.name}`, v3(down[0].x, TIDE_HIGH, down[0].z), false, true));
-      join('bell', over, G, [over.pos, ...down]);
+      join(o.bell ? 'bell' : 'dive', over, G, [over.pos, ...down]);
     }
     const legs = this.search(H, G, extra, over, o);
     if (!legs) return null;
@@ -632,13 +634,13 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], map: 
     // a line that ends over no land (Stormwatch's, on the pier) sets you down on what is built there
     const land = W.landAt(c1[0], c1[2], 'surface'), endP = v3(c1[0], land > -Infinity ? land : c1[1] - 1.9, c1[2]);
     const b = W.addSpot(`${z.id}:off`, placeName(c1[0], c1[2], 'surface'), endP, land === -Infinity);
-    W.addWay({ id: z.id, kind: 'zip', from: a, to: b, oneWay: true, name: z.name, path: [a.pos, ...z.cable.map(([x, y, zz]) => v3(x, y - 1.9, zz)), endP] });
+    W.addWay({ id: z.id, kind: 'zip', from: a, to: b, oneWay: true, name: z.name, path: [v3(z.at[0], startY, z.at[1]), ...z.cable.map(([x, y, zz]) => v3(x, y - 1.9, zz)), endP] });
   }
   // root lifts: the Dry Deep to the land above, both ways once their flag is set
   for (const l of LIFT_SPOTS) {
     const p0 = l.path[0], p1 = l.path[l.path.length - 1];
     const a = W.addSpot(`${l.id}:bottom`, l.bottomName, at(p0[0], p0[2], 'deep')), b = W.addSpot(`${l.id}:top`, l.topName, at(p1[0], p1[2]));
-    W.addWay({ id: `lift_${l.id}`, kind: 'lift', from: a, to: b, gate: l.flag, name: l.name, path: [a.pos, ...l.path.slice(1, -1).map(([x, y, z]) => v3(x, y, z)), b.pos] });
+    W.addWay({ id: `lift_${l.id}`, kind: 'lift', from: a, to: b, gate: l.flag, name: l.name, path: [at(p0[0], p0[2], 'deep'), ...l.path.slice(1, -1).map(([x, y, z]) => v3(x, y, z)), at(p1[0], p1[2])] });
   }
   // risers: up from the Dry Deep floor through the held-up sea; you come up beside the nearest land
   for (const r of RISER_SPOTS) {
@@ -747,6 +749,9 @@ export class WayTracker {
     else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
     else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));
     else if ((leg.kind === 'trail' || leg.kind === 'stair') && this.ways.onLeg(leg, hero)) this.aim.copy(along(leg.path, hero, CLIMB_AHEAD));
+    // a zipline, a lift, a vent: where it is boarded until the hero is on it, or the arrow leads off the platform
+    // (a spot may be shared: the top of the keeper's path stands for the zipline 3 m off; a vent blows a stride from its ledge)
+    else if (RIDES.has(leg.kind) && flat(leg.from.pos, hero) < 6 && Math.abs(leg.from.pos.y - hero.y) < 3) { const b = leg.path[leg.kind === 'vent' ? 1 : 0]; this.aim.set(b.x, leg.from.pos.y, b.z); }
     else this.aim.copy(leg.to.pos);
   }
 
@@ -757,6 +762,8 @@ export class WayTracker {
     return nextTurn(path, p, WALK_TURN);
   }
 }
+
+const RIDES: ReadonlySet<WayKind> = new Set(['zip', 'lift', 'riser', 'vent', 'bell']);
 
 /** how near (m) a turn of a sea lane, or of a walk round the Deep's rocks, the hero comes before heading for the next */
 const SAIL_TURN = 12, WALK_TURN = 2;

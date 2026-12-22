@@ -364,3 +364,5 @@
 .touch.land .dlg .in { background: rgba(14, 18, 42, 0.84); border: calc(var(--s) * 1.5px) solid var(--line); border-radius: calc(var(--s) * 14px); padding: calc(var(--s) * 9px) calc(var(--s) * 12px); }
 .touch.land .dlg .offer { background: none; border-width: 0 0 0 1px; border-radius: 0; padding: 0 0 0 calc(var(--s) * 12px); }
 .touch.land .dlg .tx { min-height: 0; } .touch.land .dlg .ops { margin-top: calc(var(--s) * 6px); }
+/* the lane starts 50 under the chip's top (layout.ts): a chip taller than 42 pushes it down */
+#ui.port .toasts { margin-top: max(0px, calc(var(--chip-h, 0px) - var(--s) * 42px)); }

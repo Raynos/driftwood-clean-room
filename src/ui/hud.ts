@@ -189,6 +189,8 @@ export class Hud {
     B('fire2', 'fire', 'ui-fire', 'fire', '', true);
     this.btn.skill.el.insertAdjacentHTML('beforeend', '<div class="pips"></div>');
     this.prompt = h('h prompt hide', '', ui); this.prompt.dataset.btn = 'interact';
+    // upright, the notices hang under the chip, however many lines it has (watched: no layout is forced)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { this.root.style.setProperty('--chip-h', this.tr.offsetHeight + 'px'); }).observe(this.tr);
     this.slotEl = { pf: this.pf, buffs: this.buffs, party: this.party, tr: this.tr, mm: this.mm, mb, tg: this.tg, boss: this.boss, lane: this.toasts, loot: this.loot, prompt: this.prompt, xpb: this.xpb, bar: this.pad };
     this.click = h('h click sh hide', 'Click to play', ui);
     this.fade = h('h fade', '', ui);
@@ -893,7 +895,7 @@ export class Hud {
     const sys = this.sys;
     // a foe wanders: the way to it is worked out again only once it has gone some way
     if (m && !(m.foe !== undefined && Math.hypot(m.x - this.wayTo.x, m.z - this.wayTo.z) < 6)) this.wayTo.set(m.x, m.y, m.z);
-    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, bell: g.progress.has('divingBell'), flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
+    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, bell: g.progress.has('divingBell'), skimmer: g.progress.has('mantaWhistle'), flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
   }
 
   /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */
