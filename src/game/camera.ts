@@ -8,7 +8,7 @@ import type { SolidQuery } from '../world/world';
 import type { Director } from './shots/director';
 import { FirstPerson } from './cameraFp';
 import { setScreenDoor } from '../render/screenDoor';
-import { LensCount, lensIn } from './lens';
+import { LensCount, lensIn, type LensIn } from './lens';
 import { SEATS, STANCE_SEATS, type SeatId } from '../ui/layout';
 
 /** talk shots tried in turn: [swing off the hero's line (rad), share of the boom]; the last is close in */
@@ -486,7 +486,7 @@ export class CameraRig {
       if (f < 0.5 && !this.scripted && lensIn(this.world as never, cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(this.tpP);
     }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    { const c = cam.position; this.solid.step(dt, lensIn(this.world as never, c.x, c.y, c.z), c.x, c.y, c.z, dir?.owner ?? null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
+    { const c = cam.position; let now = lensIn(this.world as never, c.x, c.y, c.z); if (now === 1 && f < 0.5) now = this.edgeOff(c); this.solid.step(dt, now, c.x, c.y, c.z, dir?.owner ?? null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
   }
 
   /** where the boom starts this frame: the pivot, moved out to the shoulder as far as there is room */
@@ -506,7 +506,14 @@ export class CameraRig {
       // its middle line decides
       if (h && !h.land && h.dist <= 1e-3) {
         const m = this.met = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, max);
-        return m ? Math.max(0, m.dist - r) : max;
+        const lim = m ? Math.max(0, m.dist - r) : max;
+        // (and once clear of what it touched, the ball again: the line alone passed the Gull's mast too near)
+        for (let s = 2 * r; s < lim; s += r) {
+          const q = S.sphereCast(P.x + D.x * s, P.y + D.y * s, P.z + D.z * s, D.x, D.y, D.z, r, lim - s, true, true);
+          if (!q) break;
+          if (q.dist > 1e-3) { this.met = q; return s + Math.max(0, q.dist - 0.02); }
+        }
+        return lim;
       }
       return h ? Math.max(0, h.dist - 0.02) : max;
     }
@@ -578,6 +585,17 @@ export class CameraRig {
     if (!this.met?.land && !lensIn(this.world as never, this.tpP.x, this.tpP.y, this.tpP.z)) return;
     this.tpP.copy(this.root).addScaledVector(d, free);
     this.curDist = Math.min(this.curDist, free);
+  }
+
+  /** The near plane cuts a face though the lens is clear of it (crushed on a moving deck, or half way into a shot): the least step that clears it. */
+  private edgeOff(c: THREE.Vector3): LensIn {
+    for (const r of [0.1, 0.2, 0.3]) for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 4, x = i < 8 ? Math.sin(a) * r : 0, z = i < 8 ? Math.cos(a) * r : 0, y = i < 8 ? 0 : i === 8 ? r : -r;
+      if (lensIn(this.world as never, c.x + x, c.y + y, c.z + z) || this.world.raycast(c.x, c.y, c.z, x / r, y / r, z / r, r)) continue;
+      c.x += x; c.y += y; c.z += z;
+      return 0;
+    }
+    return 1;
   }
 
   /** A trunk or a post the lens comes to rest in: slide out of it, never a step. */

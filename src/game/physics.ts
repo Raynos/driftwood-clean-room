@@ -95,7 +95,17 @@ export class Platform {
   private moved = false;
   private poseSet = false;
 
+  /** the box round all of it, in its own frame */
+  readonly lo = new Vector3(Infinity, Infinity, Infinity);
+  readonly hi = new Vector3(-Infinity, -Infinity, -Infinity);
+
   constructor(readonly body: RAPIER.RigidBody) {}
+
+  /** The point is over it, among what stands on it, or within `m` of that. */
+  within(p: { x: number; y: number; z: number }, m: number): boolean {
+    const v = _v.set(p.x - this.pos.x, p.y - this.pos.y, p.z - this.pos.z).applyQuaternion(_q.copy(this.quat).invert());
+    return v.x > this.lo.x - m && v.y > this.lo.y - m && v.z > this.lo.z - m && v.x < this.hi.x + m && v.y < this.hi.y + m && v.z < this.hi.z + m;
+  }
 
   setPose(pos: { x: number; y: number; z: number }, quat: { x: number; y: number; z: number; w: number }): void {
     this.pos.set(pos.x, pos.y, pos.z);
@@ -672,7 +682,11 @@ export class Physics implements SolidQuery {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     const p = new Platform(body);
     const g = groups(G_PLATFORM, 0xffff);
+    const round = (x: number, y: number, z: number): void => { p.lo.min(_v.set(x, y, z)); p.hi.max(_v); };
+    for (const pts of [...(spec.hulls ?? []), ...(spec.mesh ? [spec.mesh.positions] : [])]) for (let i = 0; i < pts.length; i += 3) round(pts[i], pts[i + 1], pts[i + 2]);
     for (const b of spec.boxes ?? []) {
+      const c = Math.abs(Math.cos(b.yaw ?? 0)), n = Math.abs(Math.sin(b.yaw ?? 0)), ex = b.hx * c + b.hz * n, ez = b.hx * n + b.hz * c;
+      round((b.x ?? 0) - ex, (b.y ?? 0) - b.hy, (b.z ?? 0) - ez); round((b.x ?? 0) + ex, (b.y ?? 0) + b.hy, (b.z ?? 0) + ez);
       _q.setFromAxisAngle(UP, b.yaw ?? 0);
       const d = RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x ?? 0, b.y ?? 0, b.z ?? 0)
         .setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }).setCollisionGroups(g);
