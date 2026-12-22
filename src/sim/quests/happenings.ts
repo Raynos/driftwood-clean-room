@@ -51,6 +51,10 @@ const WHALE_SING_AT = 0.45;
 export const WHALE_CACHE_ID = 'whale_cache';
 /** how long (s) the next storm holds off from somebody who hunts its rider */
 const RIDER_WAIT = 15;
+/** how far off a happening may start (m): by boat or across the Deep, and on foot, where a site two isles off is only noise */
+const CALLS = 150, CALLS_WALKER = 90;
+/** one nobody came to is given up once the hero is this far off (m), or after this long (s); the next comes sooner */
+const LEFT = 190, SNUBBED = 100, NEXT_SOON = 60;
 const AT_SEA: ReadonlySet<string> = new Set(['sail', 'swim', 'ride']);
 const TAG = (id: string) => `hap:${id}`;
 
@@ -165,7 +169,7 @@ export class HappeningRunner {
       if (s.at) {
         if (!force && (s.at[2] === 'deep') !== (layer === 'deep')) continue;
         d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
-        if (!force && d > 150) continue;
+        if (!force && d > (layer === 'deep' || AT_SEA.has(ctx.player.mode) ? CALLS : CALLS_WALKER)) continue;
       } else if (s.rings) {
         d = Math.hypot(s.rings[0][0] - p.x, s.rings[0][1] - p.z);
         if (!force && d > 200) continue;
@@ -352,6 +356,11 @@ export class HappeningRunner {
     run.t += dt;
     const p = ctx.player.pos, env = ctx.world.env;
     if (!run.joined && (run.progress > 0 || run.killed > 0 || (run.def.type !== 'storm' && run.def.type !== 'whale' && Math.hypot(p.x - run.x, p.z - run.z) < run.r + 15))) run.joined = true;
+    // nobody is coming: it ends without a word, and does not hold up the next
+    if (!run.joined && (run.def.perWave || run.def.type === 'dig' || run.def.type === 'race')) {
+      const d = Math.hypot(p.x - run.x, p.z - run.z);
+      if (d > LEFT || (run.t > SNUBBED && d > run.r + 40)) { this.end(false); this.cooldown = NEXT_SOON; return; }
+    }
     switch (run.def.type) {
       case 'storm': {
         run.x = clampCube(run.x + run.vx * dt);

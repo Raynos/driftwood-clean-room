@@ -9,6 +9,8 @@ import { SIDE_QUESTS } from '../src/sim/quests/content/side';
 import { INTERACTABLES } from '../src/sim/quests/content/interactables';
 import { generateSlots, LAIRS } from '../src/sim/combat/spawner';
 import type { KillObj } from '../src/sim/quests/types';
+import { HAPPENINGS } from '../src/sim/quests/content/happenings';
+import type { HappeningRunner } from '../src/sim/quests/happenings';
 import { harness, type Harness } from '../src/sim/quests/testkit';
 import { clockWords } from '../src/ui/quiet';
 import type { ItemId } from '../src/data/items';
@@ -116,7 +118,7 @@ describe('happenings nobody came to', () => {
     h.player.pos.set(120, 5, 120);
     h.q.startHappening('pirate_raid');
     const before = h.of('toast').length;
-    h.step(160);
+    h.step(30); // (given up at once, this far off, so that the next can come)
     expect(h.q.happening).toBeNull();
     expect(h.of('happening:end').at(-1)).toEqual({ id: 'pirate_raid', success: false, joined: false });
     expect(h.of('toast').slice(before).filter((t) => t.text.includes('spoons'))).toEqual([]);
@@ -127,6 +129,17 @@ describe('happenings nobody came to', () => {
     h.step(160);
     expect(h.of('happening:end').at(-1)!.joined).toBe(true);
     expect(h.of('toast').some((t) => t.text.includes('spoons'))).toBe(true);
+  });
+  it('do not call a walker from two isles off, and one sailed away from makes room for the next', () => {
+    const h = at(4, 5), raid = HAPPENINGS.find((d) => d.id === 'pirate_raid')!, [x, z] = raid.sites[0].at!;
+    const hap = (h.q as unknown as { hap: HappeningRunner }).hap;
+    h.player.pos.set(x + 120, 5, z); (h.player as { mode: string }).mode = 'ground';
+    expect(hap.candidates(raid).map((s) => s.id)).not.toContain(raid.sites[0].id);
+    (h.player as { mode: string }).mode = 'sail';
+    expect(hap.candidates(raid).map((s) => s.id)).toContain(raid.sites[0].id);
+    h.q.startHappening('pirate_raid', raid.sites[0].id);
+    h.player.pos.set(x + 200, 5, z); h.step(1);
+    expect(h.q.happening).toBeNull();
   });
 });
 

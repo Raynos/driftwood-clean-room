@@ -64,10 +64,33 @@ for (const [l, [x, z]] of Object.entries({ driftwood: [-60, 98], ember: [148, 21
 const ride = (hold, done) => `(b)=>{const M=window.__m??={t:0},p=b.P.pos;b.IN.stick(0,0);b.IN.hold('dive',${hold});if((M.n=(M.n||0)+1)%30===0)b.say('at '+[p.x,p.y,p.z].map(Math.round)+' '+b.P.mode);if(${done})M.t||=b.g.time;return M.t&&b.g.time-M.t>3;}`;
 ACTS['riser@palace'] = ['mq13_crown', 18, 9, 0.05, [152, 158, -243], '', ride('false', 'p.y>-9')];
 ACTS['riser@throne'] = ['mq08_beacons', 11, 9, 0.05, [0, -74, -194], '', `(b)=>{const M=window.__m??={t:0};if(b.P.pos.y<-190)b.goTo({x:0,y:-197.6,z:-68},{r:0.3});else b.IN.release();if(b.P.pos.y>-79)M.t||=b.g.time;return M.t&&b.g.time-M.t>3;}`];
-ACTS.current = ['mq12_palace', 17, 9, 0.05, [162.5, 165, -8], '', ride('p.y>-14', 'p.y<-215')];
+ACTS.current = ['mq13_crown', 18, 9, 0.05, [162.5, 165, -8], '', ride('p.y>-14', 'p.y<-205')];
 ACTS.vents = ['mq11_ember', 14, 9, 0.05, [150, 25], '', `(b)=>{const M=window.__m??={t:0};if(b.P.pos.y>215&&b.P.grounded)M.t||=b.g.time;else if(!M.t)b.goTo({x:207,y:219,z:4},{r:3});if(M.t)b.IN.release();return M.t&&b.g.time-M.t>3;}`];
+ACTS.current[5] = 'g.player.teleport(162.5,-8,165,0);';
+// a harpoon haul with the bot's own mouse: draw, look at the highest wall in sight that way, fire, and stand up there
+ACTS.haul = ['mq06_skimmer', 7, 9, 0.05, [-80, 66], "g.progress.give('harpoon',1,true);g.progress.equip('ranged','harpoon');", `(b)=>{const M=window.__m??={t:0,n:0},g=b.g,P=b.P;b.IN.stick(0,0);M.n++;
+  if(M.shot){if(P.mode==='grapple')M.flew=1;if(M.flew&&P.mode==='ground'&&!M.t){M.t=g.time;b.say('landed +'+(P.pos.y-M.y).toFixed(1)+' for an aim of +'+(M.aim.y-M.y).toFixed(1));}return M.t&&g.time-M.t>3;}
+  if(!M.aim){const x=P.pos.x,y=P.pos.y,z=P.pos.z;for(let e=0.2;e<1.3;e+=0.03){const h=g.world.solids.raycast(x,y+1.6,z,0,Math.sin(e),Math.cos(e),46);if(h&&h.dist>6)M.aim={x:h.x,y:h.y,z:h.z};}M.y=y;if(!M.aim){b.say('no wall');return true;}}
+  if(!g.actions.aimMode){if(M.n%30===1)b.IN.key('KeyF');return;}
+  const e=g.cam.eyePos,dx=M.aim.x-e.x,dy=M.aim.y-e.y,dz=M.aim.z-e.z,yaw=Math.atan2(dx,dz),pit=Math.atan2(dy,Math.hypot(dx,dz));let d=yaw-g.cam.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const q=pit-g.cam.pitch;
+  if(M.n%6)return;if(M.n%60===0)b.say('aim off by '+d.toFixed(2)+' '+q.toFixed(2)+' at '+Math.round(P.pos.x)+','+Math.round(P.pos.z));
+  if(Math.abs(d)>0.03||Math.abs(q)>0.09){if(Math.abs(d)>0.03)b.IN.turn(d);b.IN.tilt(pit);}else{b.IN.tap('fire');M.shot=g.time;b.say('fired');}}`];
+// Skimmer: into the water, whistle, ride eighty metres, step off
+ACTS.skimmer = ['mq08_beacons', 11, 9, 0.05, [-20, 40], 'g.player.teleport(-10,-0.5,45,0);', `(b)=>{const M=window.__m??={t:0,w:0},g=b.g,P=b.P;
+  if(P.mode==='ride'){if(!M.from){M.from=P.pos.clone();b.say('riding');}const far=Math.hypot(P.pos.x-M.from.x,P.pos.z-M.from.z);if(far<80){b.steer(P.pos.x+10,P.pos.z+2,{r:1});return;}b.IN.stick(0,0);if(!M.off||g.time-M.off>2){M.off=g.time;b.say('off at '+far.toFixed(0)+' m');b.IN.tap('interact');}return;}
+  b.IN.stick(0,0);if(M.off)return g.time-M.off>5;if(g.time-M.w>4){M.w=g.time;b.IN.tap('whistle');b.say('whistle, '+P.mode);}}`];
+// the boat's launch, then the diving bell: down, out, a walk, back in, up; then down again, out by another way, and whistled from the shore
+ACTS.launch = ['mq03_lighthouse', 4, 9, 0.05, [-60, 112], '', `(b)=>{const M=window.__m??={t:0};if(!b.S.sailing)return void b.boardBoat(null);M.from??=b.P.pos.clone();b.steer(b.P.pos.x+4,b.P.pos.z+20,{r:1});return Math.hypot(b.P.pos.x-M.from.x,b.P.pos.z-M.from.z)>50;}`];
+ACTS.divebell = ['mq08_beacons', 11, 9, 0.05, 'sail:20,10', "g.progress.give('divingBell',1,true);", `(b)=>{const M=window.__m??={s:0,w:0},g=b.g,P=b.P,B=g.traversal.bell,go=(n)=>{M.s=n;M.w=g.time;b.say('step '+n+' '+B.phase+' '+P.mode+' y '+P.pos.y.toFixed(0));};
+  const every=(k,f)=>{if(g.time-(M.k||0)>k){M.k=g.time;f();}};b.IN.stick(0,0);
+  if(M.s===0){if(!b.S.sailing)return void b.boardBoat(null);if(B.phase==='idle')return void every(2,()=>b.IN.tap('dive'));if(B.phase==='parked')go(1);return;}
+  if(M.s===1||M.s===4){if(P.mode==='ground')return void go(M.s+1);return void every(2,()=>b.IN.tap('interact'));}
+  if(M.s===2){const q=g.systems.boat.pos;if(g.time-M.w<4){b.steer(q.x+14,q.z,{r:1});return;}if(P.mounted){go(3);return;}if(Math.hypot(q.x-P.pos.x,q.z-P.pos.z)>3)b.steer(q.x,q.z,{r:2});else every(1.5,()=>b.IN.tap('interact'));return;}
+  if(M.s===3){if(!M.up){if(B.phase==='parked')every(2,()=>b.IN.tap('dive'));if(B.phase==='idle'&&P.pos.y>-5){M.up=1;M.w=g.time;b.say('up again');}return;}if(g.time-M.w<3)return;if(B.phase==='idle')return void every(2,()=>b.IN.tap('dive'));if(B.phase==='parked')go(4);return;}
+  if(M.s===5){if(g.time-M.w<2)return;const q=g.player.findOpenGround(-46,4,79);g.player.teleport(q?q.x:-46,q?q.y:4,q?q.z:79,0);go(6);return;}
+  if(M.s===6){if(g.time-M.w>14){b.say('boat at y '+g.systems.boat.pos.y.toFixed(1)+', '+Math.hypot(g.systems.boat.pos.x-P.pos.x,g.systems.boat.pos.z-P.pos.z).toFixed(0)+' m off, bell '+B.phase);return true;}every(5,()=>b.IN.tap('whistle'));}}`];
 // the boxes off the beaten way, from a few steps off
-for (const [c, [x, z, lvl, y]] of Object.entries({ lagoon: [-46, 79, 3], palms: [-6, 131, 3], hermit: [-206, 196, 6], turtle: [34, -130, 8], cutthroat: [34, -212, 8], atoll: [56, 100, 8], mossback_shore: [27, 236, 8], ember_ledge: [181, 22, 14], ember_high: [187, 12, 14], teeth: [214, -218, 17], kelp_edge: [-112, -128, 11, -218], kelp_far: [-176, -182, 11, -194], west_floor: [-204, 78, 11, -200], south_floor: [-106, 238, 11, -205], dune_end: [92, 240, 11, -186], north_floor: [8, -198, 11, -205], ash_road: [160, -16, 14, -205], ash_far: [214, -24, 14, -204], keep: [130, -156, 14, -120], palace: [172, 160, 17, -242] }))
+for (const [c, [x, z, lvl, y]] of Object.entries({ lagoon: [-46, 79, 3], palms: [-6, 131, 3], hermit: [-206, 196, 6], turtle: [34, -130, 8], cutthroat: [34, -212, 8], atoll: [56, 100, 8], mossback_shore: [27, 236, 8], ember_ledge: [181, 22, 14], ember_high: [187, 12, 14], teeth: [214, -218, 17], kelp_edge: [-112, -128, 11, -218], kelp_far: [-176, -182, 11, -194], west_floor: [-204, 78, 11, -200], south_floor: [-106, 238, 11, -205], dune_end: [92, 240, 11, -186], north_floor: [8, -198, 11, -205], ash_road: [160, -16, 14, -205], ash_far: [214, -24, 14, -204], keep: [116, -142, 14, -110], palace: [172, 160, 17, -242] }))
   ACTS[`box@${c}`] = [lvl > 16 ? 'mq13_crown' : lvl > 12 ? 'mq11_ember' : lvl > 9 ? 'mq08_beacons' : lvl > 5 ? 'mq06_skimmer' : 'mq03_lighthouse', lvl, 9, 0.05, y ? [x, z, y] : [x, z], '', use(`chest_${c}`)];
 
 const form = opt('form', 'desktop'), want = opt('a', Object.keys(ACTS).join(',')).split(','), port = +opt('port', 5467), max = +opt('max', 260);
