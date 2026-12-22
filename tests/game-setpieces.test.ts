@@ -500,6 +500,35 @@ describe('the Grinning Gull', () => {
     expect(over.join('; ')).toBe('');
   });
 
+  it('in the captain\'s fight no roll or dash carries the hero over the side, from any edge, off the deck or in a jump; a plain jump still may', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
+    r.run(DT);
+    const over: string[] = [];
+    let jumped = 0;
+    for (const [x, z] of [[-1.8, -9.7], [1.8, -9.7], [-2.2, -7], [2.2, -7], [-2.4, 2.6], [2.4, 2.6], [-2.4, -1], [2.4, -1]] as const) for (const how of ['roll', 'jump and dash', 'double jump and dash', 'plain jump'] as const) {
+      onDeck(r, x, z, z < GULL.zQ ? GULL.quarterY : GULL.deckY);
+      r.progress.sheet.hp = 1e6;
+      const y = r.sp.gull.yaw, out = Math.sign(x);
+      const push = () => { r.intent.moveX = out * Math.cos(y); r.intent.moveZ = -out * Math.sin(y); };
+      // (two jumps outward are past the rail before the dash begins: that is the hero's own leap)
+      if (how !== 'double jump and dash') push();
+      const jump = () => { r.intent.jumpPressed = true; r.intent.jumpHeld = true; r.run(DT); r.intent.jumpPressed = false; r.run(0.18); };
+      if (how !== 'roll') jump();
+      if (how === 'double jump and dash' || how === 'plain jump') jump();
+      push();
+      if (how !== 'plain jump') { r.intent.dodgePressed = true; r.run(DT); r.intent.dodgePressed = false; }
+      r.run(0.5);
+      if (how !== 'plain jump') Object.assign(r.intent, emptyIntent());
+      r.run(1.4);
+      Object.assign(r.intent, emptyIntent());
+      const off = !(r.p.grounded && r.p.platform === r.sp.platform);
+      if (how === 'plain jump') jumped += off ? 1 : 0; else if (off) over.push(`${x},${z} ${how}: ${r.p.mode}`);
+    }
+    expect(over.join('; ')).toBe('');
+    expect(jumped, 'a hero who means to leave can').toBeGreaterThan(3);
+  });
+
   it('what her captain marks, throws and sets alight sails with her: a spot on the deck stays that spot', () => {
     const r = rig({ frozen: true });
     r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });

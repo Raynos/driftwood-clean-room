@@ -175,7 +175,7 @@ export function gullDeckW(z: number): number {
 }
 
 /** The Gull's rail: how far inside it a foe's middle is kept, and how long (s) a knocked hero is held in by it. */
-const RAIL = { foe: 0.55, hero: 0.5, stern: -SH2 + 0.9, bow: SH2 - 3, knock: 1.2, back: 1.5 } as const;
+const RAIL = { foe: 0.55, hero: 0.5, stern: -SH2 + 0.9, bow: SH2 - 3, knock: 1.2, dodge: 0.8, back: 1.5 } as const;
 /** the deck's height at ship z (stairs left out) */
 export const gullDeckTop = (z: number): number => (z < ZQ ? QUARTER_Y : z > ZF ? FORE_Y : DECK_Y);
 
@@ -808,13 +808,15 @@ export class SetPieces {
   }
 
   private wayOn = 1; private fell = false;
+  /** the captain is the story's step in hand, and not yet a friend */
+  private captainOn(): boolean { const q = this.questState('mq09_gull'); return q?.state === 'active' && q.step === 1 && !this.gull.friendly; }
   /**
    * The hero has gone over the side in the captain's fight: Scuttle heaves to and waits (he is enjoying it), and the net
    * is there to climb. She sailed on at six metres a second, and the fight with her (second review #7).
    */
   private heaveTo(): boolean {
-    const P = this.player, G = this.gull, q = this.questState('mq09_gull');
-    if (!P.alive || q?.state !== 'active' || q.step !== 1 || G.friendly) return (this.fell = false);
+    const P = this.player, G = this.gull;
+    if (!P.alive || !this.captainOn()) return (this.fell = false);
     if (G.aboard) this.fell = true;
     else if (Math.hypot(P.pos.x - G.pos.x, P.pos.z - G.pos.z) > GT.waitR) this.fell = false;
     return this.fell && !G.aboard;
@@ -868,9 +870,14 @@ export class SetPieces {
   private readonly onDeckToo = (p: Vector3): void => { this.platform.carry(p, _v2); p.add(_v2); };
 
   private knockT = 0;
-  /** A blow never throws the hero over the side: while a knock lasts, the rail stops them at any height. (Their own jump still may.) */
+  /**
+   * A blow never throws the hero over the side: while a knock lasts, the rail stops them at any height. In the captain's
+   * fight nor does a dodge: a dash in a jump cleared the rail from every edge, and a phone run spent seven minutes in the
+   * sea for it. (A jump with no dash still may.)
+   */
   private holdHero(dt: number): void {
     const P = this.player, G = this.gull;
+    if (P.dodging && G.aboard && this.captainOn()) this.knockT = Math.max(this.knockT, RAIL.dodge);
     if (this.knockT <= 0) return;
     this.knockT -= dt;
     // (standing up on the rail counts: that is where a knock in mid-jump sets them down)
@@ -883,6 +890,8 @@ export class SetPieces {
     if (Math.abs(l.x) > hw && v.x * l.x > -RAIL.back) { v.x = -RAIL.back * Math.sign(l.x); hit = true; }
     if (l.z < RAIL.stern && v.z < RAIL.back) { v.z = RAIL.back; hit = true; }
     if (l.z > RAIL.bow && v.z > -RAIL.back) { v.z = -RAIL.back; hit = true; }
+    // (a dodge drives the body itself: it ends at the rail)
+    if (hit && P.dodging) P.endDodge();
     if (hit) { const y = P.vel.y; v.applyQuaternion(G.quat); P.vel.set(v.x, y, v.z); }
   }
 
