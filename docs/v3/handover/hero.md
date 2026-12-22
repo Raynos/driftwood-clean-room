@@ -1,15 +1,23 @@
 # Handover: the hero lane
 
-The V3 hero is in the game behind `?hero=v3`. Without it nothing here is
-fetched. Method and costs: `docs/v3/CHARACTER-METHOD.md`. Frames and strips:
+Kit, the V3 hero, is the default (Jake's pick; the coordinator's go on
+12-22). `?hero=old` brings V2's back, and so does a failed download. Method and costs: `docs/v3/CHARACTER-METHOD.md`. Frames and strips:
 `docs/v3/art/hero/v3/` (`lab-` from `?charlab=hero`, `game-` from the real
-game; swim and weapons on the phone tier too). Nobody has judged him blind yet.
+game; swim and weapons on the phone tier too). A fresh
+reviewer has still to judge him.
 
 ## Done
 
 - `7e25ded`: the whole path with a plain figure (`?hero=v3&body=plain`).
 - `05b3262`: the boy of sheet B, sculpted, painted, with a drawn face.
 - `86492f0`: swim clips on `player.swim.motion`, the manta seat, his palette.
+- `253ea50`: second pass against the sheet: head sunk, shoulders sloped, hair
+  from 15 big wedges, larger eyes, scarf knotted on the shoulder. Measured at
+  equal height the sheet's boy is 5.8 heads tall and his face was already as
+  wide as ours, so the head grew 6%, not 10 to 12.
+- Default since the budget held (`tools/look/budget.mjs`, old hero to new):
+  phone camp 217 draws both, 641k to 653k triangles; worst phone view 250 and
+  715k; worst desktop view 313 and 1.47M. His update costs 0.15 ms, V2's 0.05.
 - 72 clips, 13 expressions, 10 mouth shapes, six weapons held and stowed, feet
   planted on slopes, hair, scarf, rope, pouch and pack on springs.
 
@@ -32,13 +40,11 @@ game; swim and weapons on the phone tier too). Nobody has judged him blind yet.
 
 ## Open
 
-- Hair: the sheet sweeps clearly to his left with a parted fringe. His is
-  shaggy all round, and heavy in profile. Three tries spent; needs fresh eyes.
-- The scarf tail can still show through the shirt under a raised left arm.
+- The scarf tail can still dip into the shirt when he swims with arms ahead.
 - The hands do not meet the exact ledge height in a haul (`haulHeight` unread).
 - The `climb` clip is made but the game has no climbing state to play it.
 - The atlas is WebP, not KTX2: over the 1 MB aim in GPU memory.
-- Speech does not drive the mouth yet. No blind comparison has been run.
+- Speech does not drive the mouth yet. A fresh reviewer has still to judge him.
 
 ## Traps
 

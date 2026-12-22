@@ -1,4 +1,4 @@
-// The V3 hero in the world (`?hero=v3`): HeroView's own surface, so the game, the UI and the tools drive either.
+// The V3 hero in the world (`?hero=old` for V2's): HeroView's own surface, so the game, the UI and the tools drive either.
 // CharBody shows him, Animator moves him, Feet plants him; here his gear is hung and his face is minded.
 
 import * as THREE from 'three';

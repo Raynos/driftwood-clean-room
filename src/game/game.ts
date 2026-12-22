@@ -187,7 +187,7 @@ export class Game {
     this.bus.on('hit', () => { this.struckAt = this.vfx.now; });
     this.gfx.scene.add(this.vfx.group);
     this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
-    if (heroKit()) { // ?hero=v3 (render/chars): the new hero behind today's surface; his feet ask the world for the ground
+    if (heroKit()) { // the V3 hero (render/chars; ?hero=old for V2's): he stands behind today's surface; his feet ask the world for the ground
       const h = new HeroV3(this.gfx.scene, this.vfx); h.groundAt = (x, z, y) => this.world.groundAt(x, z, y);
       this.hero = h as unknown as HeroView;
     } else this.hero = new HeroView(this.gfx.scene, this.vfx);
