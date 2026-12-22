@@ -517,7 +517,8 @@
       if (shore) return whistle();
       if (!s0) return;
       // to the spot by the water; at low tide on into the shallows until the water is at our feet (not over our heads)
-      if (P.mode === 'swim') return walkTo(s0.pos, 'back out of the water to whistle');
+      // (straight there: a route from deep water starts with the boat, and would come back here for ever)
+      if (P.mode === 'swim') { SR.state = 'back out of the water to whistle'; steer(s0.pos.x, s0.pos.z, { r: 1.5, ty: SEA.level }); return; }
       if (Math.hypot(s0.pos.x - P.pos.x, s0.pos.z - P.pos.z) > 3 && !R.wadeTo) return walkTo(s0.pos, 'to a shore she can reach, to whistle');
       // past the landing too if need be: off the end of a jetty onto the sand the ebb has bared
       if (!R.wadeTo) { const L = s0.landing, dx = L.x - s0.pos.x, dz = L.z - s0.pos.z, n = Math.hypot(dx, dz) || 1; R.wadeTo = { x: L.x + (dx / n) * 12, y: L.y, z: L.z + (dz / n) * 12 }; }
