@@ -3,7 +3,7 @@
 //
 //   npx vite --port 5417 &
 //   tools/slot.sh node tools/land/frames.mjs --url http://localhost:5417/ --set driftwood --out docs/v3/art/land/driftwood
-//                                            [--tiers phone,desktop] [--only head,arch]
+//                                            [--tiers phone,desktop] [--only head,arch] [--small] [--hour 22] [--tag -night]
 //
 // A view: `eye` [x, z, metres over the ground or the sea (1.7)], `to` [x, y, z], the hero stands at `hero`.
 // Under water (`abs`) the third number of `eye` and `hero` is a height in the world, and `wait` is the frames let run.
@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = 'dw-land';
+const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = opt('session', 'dw-land'), hour = opt('hour'), tag = opt('tag', '');
 
 const SETS = {
   currents: {
@@ -115,7 +115,7 @@ const STAGE = (v) => `(async () => {
 })()`;
 
 mkdirSync(out, { recursive: true });
-const SIZES = { phone: ['402', '874', '2'], desktop: ['1440', '900', '1'] };
+const SIZES = args.includes('--small') ? { phone: ['390', '844', '2'], desktop: ['1280', '800', '1'] } : { phone: ['402', '874', '2'], desktop: ['1440', '900', '1'] };
 try {
   for (const tier of opt('tiers', 'phone,desktop').split(',')) {
     ab('open', 'about:blank'); ab('set', 'viewport', ...SIZES[tier]);
@@ -123,8 +123,8 @@ try {
     ab('wait', '--fn', "window.__dw && window.__dwKit && __dw.stats().calls > 0 && window.__dwKit.far !== 'pending'");
     ab('eval', "(()=>{const s=document.createElement('style');s.textContent='#ui{opacity:0!important}';document.head.append(s);return 1})()");
     for (const [name, v] of views) {
-      const r = run(STAGE(v));
-      const file = `${out}/${name}-${tier}.jpg`;
+      const r = run(STAGE(hour ? { ...v, hour: Number(hour) } : v));
+      const file = `${out}/${name}${tag}-${tier}.jpg`;
       ab('screenshot', file);
       execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1440', file], { stdio: 'ignore' }); // (the shot is a png whatever its name)
       console.log(`${tier.padEnd(8)}${name.padEnd(30)}${String(r.d).padStart(4)} draws ${(r.t / 1000).toFixed(0).padStart(5)}k tris  hero ${r.hero}`);
