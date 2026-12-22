@@ -25,6 +25,8 @@ export interface DriftwoodAudio extends AudioApi {
   setReverb(amount: number): void;
   /** ambience bed volume relative to sfx volume, 0..1 */
   setAmbienceVolume(v: number): void;
+  /** a recording has the music (score.ts): the code-made music is silent until it gives it back */
+  recorded(on: boolean): void;
   /** the live engine (null before unlock) for debugging */
   readonly engine: Engine | null;
   /** the current music state (as last requested) */
@@ -55,7 +57,7 @@ export function createAudio(): DriftwoodAudio {
   let ctx: AudioContext | null = null;
   let eng: Engine | null = null;
   let unlocking: Promise<void> | null = null;
-  let musicState: MusicState = 'silence';
+  let musicState: MusicState = 'silence', recorded = false;
   const amb: Partial<AmbienceParams> = {};
   const loops = new Map<string, number | null>();
   let vol: [number, number, number] = [1, 1, 1];
@@ -149,7 +151,7 @@ export function createAudio(): DriftwoodAudio {
       if (verb) eng.setReverb(verb);
       if (Object.keys(amb).length) eng.setAmbience(amb, true);
       if (region) eng.setRegion(region, true);
-      if (musicState !== 'silence') eng.setMusic(musicState);
+      if (musicState !== 'silence' && !recorded) eng.setMusic(musicState);
       for (const [id, i] of loops) eng.loop(id, true, i ?? undefined);
       attachLifecycle();
       // coarse fallback so music keeps going if the game loop stalls (menus, loading);
@@ -176,7 +178,13 @@ export function createAudio(): DriftwoodAudio {
       musicState = state;
       // the region first, so the new state starts in the right voicing
       refresh();
-      eng?.setMusic(state);
+      if (!recorded) eng?.setMusic(state);
+    },
+
+    recorded(on) {
+      if (on === recorded) return;
+      recorded = on;
+      eng?.setMusic(on ? 'silence' : musicState);
     },
 
     ambience(p) {

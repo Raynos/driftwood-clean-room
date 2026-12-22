@@ -1,4 +1,4 @@
-// The arrival: you sail in on a small boat, a swell throws you at the beach, and the game begins.
+// The arrival: a small boat runs before a storm, a swell throws her at the beach, and the game begins the morning after.
 
 import * as THREE from 'three';
 import type { Game } from '../game/game';
@@ -6,6 +6,7 @@ import { LIFTS } from '../game/traversal';
 import { BoatView } from '../render/boatView';
 import { sailIn } from '../game/shots/scenes';
 import { PT } from '../render/vfx';
+import { DAY_FRACTION } from '../world/env';
 import { h, type Hud } from './hud';
 import './title.css';
 
@@ -18,7 +19,7 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
     let sum = 0;
-    for (const d of [25, 45, 70, 95]) sum += Math.max(-12, w.groundAt(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 400));
+    for (const d of [25, 45, 70, 95, 125]) sum += Math.max(-12, w.groundAt(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 400));
     if (sum < bd) { bd = sum; best = a; }
   }
   const dx = Math.sin(best), dz = Math.cos(best);
@@ -32,10 +33,10 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     const o = [0, 9, -9, 14, -14].find(clear) ?? 0;
     p.x += sx * o; p.z += sz * o;
   }
-  // run in from 95 m out until the keel would touch
+  // run in from far enough out for the three lines, until the keel would touch
   let land = 6;
   for (let d = 95; d > 2; d -= 1) if (w.groundAt(p.x + dx * d, p.z + dz * d, 400) > -0.7) { land = d + 1.5; break; }
-  const D0 = 95, SPEED = 13.5, T1 = (D0 - land) / SPEED;
+  const SPEED = 12.5, T1 = 9, D0 = land + SPEED * T1;
   const yaw = Math.atan2(-dx, -dz);
 
   const view = new BoatView(g.vfx, g.gfx.scene, (x, z) => w.sea.surfaceAt(x, z));
@@ -49,12 +50,19 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
   el.dataset.ui = '';
   const flash = el.querySelector('.flash') as HTMLElement;
   hud.cine = true;
+  g.musicOverride = 'title';
+  // it is the end of a long day, and the storm has had all of it
+  const env = w.env, morning = env.dayPhase, S = g.setPieces;
+  env.dayPhase = DAY_FRACTION - 0.03;
+  S.startFront(p.x + dx * 55, p.z + dz * 55, 0, 0, 1, 120, 30);
   g.heroMoveOverride = 'sail';
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), seat = new THREE.Vector3(), tmp = new THREE.Vector3();
   const finish = (skipped: boolean) => {
     if (skipped) flash.style.transition = 'none'; // (white at once: the beach is never seen to jump)
     flash.classList.add('on');
-    g.heroMoveOverride = null; hud.cine = false;
+    g.heroMoveOverride = null; hud.cine = false; g.musicOverride = null;
+    // the storm has blown over (a front of no length is spent at once), and it is morning
+    env.dayPhase = morning; S.startFront(0, 0, 0, 0, 0, 0);
     // you come to on the first dry sand past where she struck (not on a jetty), looking up the beach at the camp
     {
       let d = land; while (d > 1 && w.terrain.groundAt(p.x + dx * d, p.z + dz * d, 400) < 1.1) d -= 0.5;
@@ -74,6 +82,12 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     g.vfx.splash(x - dx * 2, y, z - dz * 2, 2.6);
     g.vfx.dust(x - dx * 3, y + 0.2, z - dz * 3, 10, 0.5);
     setTimeout(() => flash.classList.add('on'), 260);
+  };
+
+  /** the sky answers him, close; the second shows the island */
+  const bolt = (n: number) => {
+    const d = n === 1 ? 26 : 60, s = n === 1 ? -20 : 34;
+    S.strikeAt(pos.x - dx * d - dz * s, pos.z - dz * d + dx * s);
   };
 
   // the boat, the hero at her helm and the lens, `t` seconds in
@@ -102,8 +116,8 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
   const at = (v: THREE.Vector3) => (_t: number, o: THREE.Vector3) => o.copy(v);
   frame(0, 0);
   const on = g.director.play(sailIn(T1), {
-    origin: { x: p.x, y: 0, z: p.z, yaw }, points: { lens: at(camPos), ahead: at(camLook) },
-    frame, do: strike, done: (why) => finish(why !== 'end'),
+    origin: { x: p.x, y: 0, z: p.z, yaw }, points: { lens: at(camPos), ahead: at(camLook), kit: at(seat), boat: at(pos) },
+    frame, do: (e, n) => (e === 'bolt' ? bolt(Number(n)) : strike()), done: (why) => finish(why !== 'end'),
   });
   if (!on) finish(true);
 }

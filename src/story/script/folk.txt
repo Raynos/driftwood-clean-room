@@ -37,6 +37,20 @@ kit [gentle]: She'd have gone anyway. She'd just have waved bigger.
 == folk.pip.mq13_crown
 pip [bursting]: Marin says I can be in the next one. She PROMISED. She said it with her hand up.
 
+== folk.marin.mq13_crown
+marin [gentle, wry]: Don't you dare say sorry. You came. You were late, but you came.
+kit [outraged]: YOU were late FIRST!
+== folk.marin.day1
+marin [rueful]: I keep waking up with my hands over my head. Nana says it'll pass. She says that about everything.
+== folk.marin.day2
+marin [suspicious]: You've got taller.
+kit [cheeky]: You've got shorter.
+marin [dry]: I've been under an OCEAN, Kit.
+== folk.marin.day3
+marin [fond]: The Glimmerfolk send up a bowl of soup every evening. I send it back down empty. Lumen counts.
+== folk.marin.night1
+marin [quiet]: See it going round? I used to watch that light through all that water. It was about as big as a star.
+
 == folk.juno.day1
 juno [dreamy]: Do you see that blue? There's no paint for that blue. I tried mixing it. I got green. Then brown.
 == folk.juno.day2

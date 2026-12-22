@@ -1,16 +1,22 @@
 // The scenes the game plays today. (The story's own come after its script: docs/V3-MASTER-PLAN.md 5.7.)
 import type { SceneDef } from './data';
+import { spoken } from './spoken';
 
-/** The sail-in: a chase off the quarter that swings to the beam as the island grows, then she strikes. `strike`: seconds until she does. */
+/**
+ * The storm and the wash ashore: a boy shouting at the sky, what the sky has to say to that, then the island, much
+ * too fast. `strike`: seconds until she does (nine or so). Origin: the beach, the way she runs.
+ */
 export function sailIn(strike: number): SceneDef {
   return {
     id: 'sail_in', length: strike + 1.5, always: true, out: 0,
     shots: [
-      { t: 0, name: 'chase', frame: ['ahead'], from: 'lens', az: 0, el: 0, fov: 56, tall: { frame: ['ahead'], fov: 74 } },
+      { t: 0, name: 'shout', frame: ['kit+0.4', 'kit+1.8'], room: 0.5, az: 158, el: -3, fov: 40, push: 0.88, tall: { fov: 52 } },
+      { t: 2.7, name: 'answer', frame: ['boat', 'boat+6'], room: 2.4, az: 70, el: 5, fov: 50, push: 1.3, orbit: -10, tall: { fov: 66 } },
+      { t: strike - 3, name: 'chase', frame: ['ahead'], from: 'lens', az: 0, el: 0, fov: 56, tall: { frame: ['ahead'], fov: 74 } },
       { t: strike - 0.5, name: 'strike', frame: ['ahead'], from: 'lens', az: 0, el: 0, fov: 64, ease: 0.5, tall: { fov: 82 } },
     ],
-    subs: [{ t: 0.6, end: Math.min(strike - 0.6, 5.6), text: 'Three days out from anywhere, with a driftwood sword and a bad map…' }],
-    events: [{ t: strike, do: 'strike' }],
+    subs: spoken('mq01.scene', [0.5, 3.5, strike - 2.3], strike - 0.2),
+    events: [{ t: 2.5, do: 'bolt', with: 1 }, { t: strike - 3.1, do: 'bolt', with: 2 }, { t: strike, do: 'strike' }],
   };
 }
 

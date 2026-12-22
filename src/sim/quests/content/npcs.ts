@@ -38,6 +38,12 @@ export const NPCS: NpcDef[] = [
     id: 'juno', name: 'Juno', title: 'Wandering Painter', look: 'villager_b', at: [-76, 108, 'land'], faces: [-60, 125],
     ...chatter('juno'),
   }),
+  // home, once the sea holds by itself: on a log, on purpose
+  npc({
+    id: 'marin', name: 'Marin', title: 'Late for Supper', look: 'marin', at: [-72.5, 107.1, 'land'], faces: [-70, 105],
+    visibleWhen: { flag: 'ending_seen' },
+    ...chatter('marin'),
+  }),
 
   // ---- Lighthouse Rock (pad -125, -140) ------------------------------------------
   npc({

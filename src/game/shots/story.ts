@@ -1,21 +1,15 @@
 // The story's cutscenes (docs/v3/story/STORY.md, "Scene"): action, reveals and showing the world, never talk.
 // Each is data on the director (data.ts). The words are the script's own, so a change there changes the scene.
 import { Vector3 } from 'three';
-import { block, type BlockId, WHO } from '../../story';
+import type { BlockId } from '../../story';
 import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
-import type { SceneDef, SubDef } from './data';
+import type { SceneDef } from './data';
 import { hungerComes } from './hunger';
 import type { PlayOpts } from './director';
-
-/** A block's lines, each on screen from its time to the next one's (the last to `end`). `from`: its first line, 1 up. */
-export function spoken(id: BlockId, at: readonly number[], end: number, from = 1): SubDef[] {
-  const all = block(id);
-  return at.map((t, i) => {
-    const l = all[from - 1 + i];
-    return { t, end: at[i + 1] ?? end, text: l.say, who: WHO[l.who]?.name, line: l.id };
-  });
-}
+import { sailIn } from './scenes';
+import { spoken } from './spoken';
+import { SUPPER } from './supper';
 
 /** Low tide: the sea has walked away, and there she lies. */
 export const SEA_LEAVES: SceneDef = {
@@ -217,11 +211,11 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
         origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) },
         frame: (t, dt) => { if (t > 17.6) g.cam.shake(dt * 0.8); },
         do: (e) => {
-          if (e === 'face') { T.set('open', 0); g.player.teleport(0.5, g.world.groundAt(0.5, 1.6, -209) + 0.05, 1.6, Math.PI); }
+          if (e === 'face') { g.musicOverride = 'victory'; T.set('open', 0); g.player.teleport(0.5, g.world.groundAt(0.5, 1.6, -209) + 0.05, 1.6, Math.PI); }
           else if (e === 'lift') T.set('broken', 1.6);
-          else { g.cam.shake(0.8); g.bus.emit('sfx', { name: 'boss_roar', vol: 0.7 }); }
+          else { g.musicOverride = 'silence'; g.cam.shake(0.8); g.bus.emit('sfx', { name: 'boss_roar', vol: 0.7 }); }
         },
-        done: () => { T.release(); hungerComes(g); },
+        done: () => { g.musicOverride = null; T.release(); hungerComes(g); },
       };
     },
   },
@@ -245,4 +239,4 @@ export function playStory(g: Game, id: BlockId): boolean {
 /** a boss's entrance says these words */
 export const entranceSays = (id: BlockId, from: number): boolean => Object.values(ENTRANCE).some((e) => e.words === id && e.from === from);
 /** every scene written here, for the tests */
-export const STORY_SCENES: readonly SceneDef[] = [LAUNCH, SEA_LEAVES, THE_BEAM, FREED, SOMEBODY, THE_CROWN, BROADSIDE, ANOTHER_SKY, ...Object.keys(ENTRANCE).map((id) => storyEntrance(id, id, '', 2.6, 1)!)];
+export const STORY_SCENES: readonly SceneDef[] = [LAUNCH, SEA_LEAVES, THE_BEAM, FREED, SOMEBODY, THE_CROWN, BROADSIDE, ANOTHER_SKY, SUPPER, sailIn(9), ...Object.keys(ENTRANCE).map((id) => storyEntrance(id, id, '', 2.6, 1)!)];

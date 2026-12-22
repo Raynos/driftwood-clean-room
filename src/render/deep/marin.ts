@@ -2,6 +2,7 @@
 // real character can take its place: write another function that returns a Sitter and name it in throneRing.ts.
 import * as THREE from 'three';
 import { Humanoid, type HumanLook } from '../models/humanoid';
+import { HUMAN_LOOKS } from '../models/looks';
 import { markFigure } from '../toon';
 import type { SitterPose } from './throneState';
 
@@ -20,11 +21,7 @@ export interface Sitter {
 }
 
 /** Kit's sister: his hair and skin and the same red neckerchief, a sea-green deckhand's shirt with the sleeves rolled. */
-export const MARIN_LOOK: HumanLook = {
-  skin: 0xefb688, hair: 0x8a4a26, shirt: 0x1f7a80, pants: 0x34406e, boots: 0x6a3f2a, scarf: 0xe8483a, belt: 0xa8622e, buckle: 0xf0c860,
-  build: 'slim', hairStyle: 'long', hat: 'none', legs: 'trousers', sleeves: 'rolled', top: 'shirt', seed: 13, mood: 'warm', gaze: false,
-  face: { eye: 'round', iris: 0x7a4420, browCol: 0x5a2e18, blush: 0.5 },
-};
+export const MARIN_LOOK: HumanLook = HUMAN_LOOKS.marin.look;
 
 /** joint angles: arms (forward, twist, out, elbow), legs (thigh forward, out, knee), hips' height, lean and head */
 interface P { aF: number; aT: number; aS: number; e: number; l: number; ls: number; k: number; hip: number; sp: number; hd: number }

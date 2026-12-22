@@ -104,6 +104,8 @@ export class Hud {
   menuOpen = false;
   /** hide everything for cinematics */
   cine = false;
+  /** a cinematic that lets the lines of play go on over it (the climb out of the Throne) */
+  spoken = false;
   private hintT = 3; private hintLast: string | null = null;
   onShop: ((shopId: string) => void) | null = null;
   /** is this line recorded? Then the letters come up without their blips */

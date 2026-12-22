@@ -67,6 +67,10 @@ const SURFACE_ROUNDS: Record<string, RoundDef> = {
     stops: [P(-76, 108, -60, 125, 70, 'work', 'easel'), S(-74.6, 106.6, -76.1, 109, 14, 'idle', 'painting'), S(-79.2, 111.6, -86, 118, 16, 'idle', 'the view')],
     shelter: [-75.6, 102.8],
   },
+  marin: {
+    stops: [P(-72.5, 107.1, -70, 105, 90, 'sit', 'log'), S(-70.6, 109.6, -86, 125, 24, 'idle', 'the sea')],
+    shelter: [-74.4, 103.2],
+  },
   // ---- Lighthouse Rock
   fitch: {
     stops: [P(-120, -136, -125, -120, 40, 'idle', 'cottage'), S(-123.4, -135.6, -125, -135, 24, 'work', 'lighthouse lamp'), S(-125, -137.4, -125, -142, 10, 'work', 'tower door')],

@@ -24,6 +24,15 @@ export const HUMAN_LOOKS: Record<string, HumanDef> = {
   captain: { look: { skin: 0xd9946a, hair: 0xc23a2a, shirt: 0xf0e8d0, pants: 0x2a2a34, boots: 0x1a1a1a, trim: 0xffd24a, hat: 'captain', hatColor: 0x8a1a2a, coat: 0x8a1a2a, beard: 0xc23a2a, eyepatch: true, bulk: 1.25, seed: 10, mood: 'hostile' }, weapon: 'cutlass', offhand: 'pistol', scale: 1.24 },
   admiral: { look: { skin: 0x5a8a9a, hair: 0x1a2a3a, shirt: 0x24344a, pants: 0x1a2434, boots: 0x101824, trim: 0x9fe8ff, hat: 'captain', hatColor: 0x16243a, coat: 0x1e3050, beard: 0xdffff8, glowEyes: 0x7ff0ff, bulk: 1.4, seed: 11, mood: 'hostile' }, weapon: 'anchor', scale: 1.65, tint: [0x1a4a6a, 0.3] },
   // ---- named NPCs
+  // Kit's sister, on the Throne (render/deep/marin.ts) and at the camp after it
+  marin: {
+    look: {
+      skin: 0xefb688, hair: 0x8a4a26, shirt: 0x1f7a80, pants: 0x34406e, boots: 0x6a3f2a, scarf: 0xe8483a, belt: 0xa8622e, buckle: 0xf0c860,
+      build: 'slim', hairStyle: 'long', hat: 'none', legs: 'trousers', sleeves: 'rolled', top: 'shirt', seed: 13, mood: 'warm', gaze: false,
+      face: { eye: 'round', iris: 0x7a4420, browCol: 0x5a2e18, blush: 0.5 },
+    },
+    scale: 1.12,
+  },
   nana: {
     look: {
       skin: 0xc07f4e, hair: 0xd0cac8, shirt: 0xf07a2a, pants: 0x8a5a3a, boots: 0x7a4a2c, trim: 0xffd24a, hairStyle: 'bun', hat: 'straw', hatColor: 0xecc878, skirt: 0x8a2850, seed: 20,

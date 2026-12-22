@@ -45,7 +45,7 @@ export class Engine {
   private muffle: BiquadFilterNode;
   private post: GainNode;
   private master: GainNode;
-  private musicBus: GainNode;
+  readonly musicBus: GainNode;
   private sfxBus: GainNode;
   private uiBus: GainNode;
   private ambBus: GainNode;

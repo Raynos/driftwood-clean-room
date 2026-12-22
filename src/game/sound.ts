@@ -3,6 +3,7 @@
 import { createAudio, bindAudio } from '../audio';
 import type { AmbienceParams, MusicState } from '../sim/api';
 import { CEIL, MAELSTROM } from '../world/layout';
+import { RecordedScore, trackFor } from '../audio/score';
 import type { Game } from './game';
 
 export function attachSound(g: Game): void {
@@ -10,6 +11,7 @@ export function attachSound(g: Game): void {
   bindAudio(audio, g.bus, { combat: g.combat });
   g.input.onFirstGesture = () => { void audio.unlock(); };
   const amb: AmbienceParams = { surf: 0, openSea: 0, wind: 0, birds: 0, jungle: 0, night: 0, underwater: 0, deep: 0, storm: 0, fire: 0, maelstrom: 0 };
+  const score = new RecordedScore(audio);
   let t = 0, music: MusicState = 'silence', calm = 0;
   g.onFrame.push((dt) => {
     const p = g.player.pos, cam = g.gfx.camera.position;
@@ -43,6 +45,7 @@ export function attachSound(g: Game): void {
     const want: MusicState = g.musicOverride ?? (boss ? (boss.defId === 'oldHunger' ? 'finale' : 'boss') : g.combat.inCombat || calm < 3 && music === 'combat' ? 'combat'
       : under ? 'underwater' : deep ? 'deep' : g.systems.sailing ? 'sail' : place?.safe && place.id !== 'camp' ? 'town' : env.isNight ? 'explore_night' : 'explore_day');
     if (want !== music) { music = want; audio.music(want); }
+    audio.recorded(score.play(trackFor(want, { boss: boss?.defId, place: place?.id, y: p.y })));
   });
   g.audio = audio;
 }

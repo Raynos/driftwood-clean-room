@@ -86,8 +86,6 @@
 /* ending */
 .ending { position: absolute; inset: 0; pointer-events: auto; z-index: 30; display: grid; place-items: center; text-align: center; background: linear-gradient(rgba(8, 12, 40, 0.5), transparent 30%, transparent 70%, rgba(8, 12, 40, 0.6)); transition: opacity 0.6s; }
 .ending.out { opacity: 0; pointer-events: none; }
-.ending .lines { position: absolute; left: 0; right: 0; bottom: 18%; padding: 0 8vw; }
-.ending .ln { font-size: min(5vw, 3.2vh); font-weight: 800; color: #fff6dc; text-shadow: 0 2px 4px rgba(8, 12, 40, 0.9), 0 0 16px rgba(8, 12, 40, 0.8); animation: lnin 4.2s ease both; }
 @keyframes lnin { 0% { opacity: 0; transform: translateY(14px); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; } 100% { opacity: 0; } }
 .ending .fin { opacity: 0; pointer-events: none; transition: opacity 1.2s; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
 .ending .fin.on { opacity: 1; pointer-events: auto; }
@@ -98,6 +96,9 @@
 .ending .over.sure { max-width: 84vw; border-radius: 1.6em; background: rgba(140, 36, 30, 0.85); border-color: #ffd0c8; }
 .ending .play { font-size: min(5.4vw, 3.6vh); font-weight: 900; color: #1a2456; padding: 0.55em 1.6em; border-radius: 99px; background: linear-gradient(#ffe48a, #f6a52a); border: 3px solid #fff6dc; box-shadow: 0 6px 0 #a8482a, 0 12px 24px rgba(8, 12, 40, 0.5); }
 
+/* up through the water, into the evening */
+.ending .veil { position: absolute; inset: 0; background: #fff6e2; opacity: 0; transition: opacity 0.7s ease-in; pointer-events: none; }
+.ending .veil.on { opacity: 1; }
 /* arrival intro */
 .intro { position: absolute; inset: 0; pointer-events: none; z-index: 29; transition: opacity 0.9s ease-out; }
 .intro.out { opacity: 0; pointer-events: none; }
