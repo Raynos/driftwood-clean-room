@@ -6,6 +6,7 @@ import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
 import { courtSeat } from '../../render/deep/court';
 import type { SceneDef, ShotDef } from './data';
+import { firstSight } from './firstSight';
 import { hungerComes } from './hunger';
 import type { PlayOpts } from './director';
 import { sailIn } from './scenes';
@@ -257,9 +258,10 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
   'mq07.scene': {
     def: ANOTHER_SKY,
     at(g) {
-      const p = g.player.pos, lumen = g.quests.npcs.find((n) => n.id === 'lumen')?.pos;
-      const yaw = lumen ? Math.atan2(lumen.x - p.x, lumen.z - p.z) : g.player.yaw;
-      return { origin: { x: p.x, y: p.y, z: p.z, yaw }, points: { hero: live(p) }, done: () => g.cam.snapBehind(yaw) };
+      const p = g.player.pos, lumen = g.quests.npcs.find((n) => n.id === 'lumen')?.pos ?? { x: -78, z: 92 };
+      const s = firstSight(g.world, p, lumen);
+      if (s.moved) g.player.teleport(s.x, s.y, s.z, s.yaw);
+      return { origin: s, points: { hero: live(p) }, done: () => g.cam.snapBehind(s.yaw) };
     },
   },
 };

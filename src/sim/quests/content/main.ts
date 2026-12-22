@@ -4,6 +4,7 @@
 import { on, onIsle, pin } from '../../../world/layout';
 import { block } from '../../../story';
 import type { QuestDef } from '../types';
+import { FIRST_SIGHT } from './world';
 
 export const MAIN_QUESTS: QuestDef[] = [
   {
@@ -143,7 +144,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: 'Ride Skimmer down through the floor of the sea',
-        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Reach the Dry Deep', at: { place: 'lanternroot' }, alt: { layer: 'deep' } }],
+        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Reach the Dry Deep', at: { at: [...FIRST_SIGHT[0], 'deep'] }, alt: { layer: 'deep' } }],
       },
       {
         text: 'Find Elder Lumen in Lanternroot',

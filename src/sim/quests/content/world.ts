@@ -19,3 +19,12 @@ export function discoverXp(p: PlaceDef): number {
 }
 
 export const placeById = (id: string): PlaceDef | undefined => (PLACES as readonly PlaceDef[]).find((p) => p.id === id);
+
+/**
+ * Where the Dry Deep is first seen from [x, z]: open floor under open sea, with a long view to Lanternroot past the
+ * Throne's column (checked against the solids in tests/first-sight.test.ts). The first is under the water Skimmer
+ * breaches in as she swims free, and is where "The Floor of the Sea" sends them down.
+ */
+export const FIRST_SIGHT: readonly (readonly [number, number])[] = [
+  [64, -4], [20, 24], [100, 0], [-12, -76], [72, -116], [-40, -112], [-128, -36], [-156, 0], [-196, 112], [-156, 168],
+];

@@ -40,6 +40,7 @@ import { ScenePage } from './shots/page';
 import { bindScenes, createDirector } from './shots/stage';
 import { Actions } from './actions';
 import { Systems } from './systems';
+import { ThroneWall } from './throneWall';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { HomesFx } from '../render/homesFx';
@@ -93,6 +94,7 @@ export class Game {
   readonly bossFx: BossFx;
   readonly throne: ThroneRing;
   readonly trenchDive: TrenchDive;
+  readonly throneWall: ThroneWall;
   readonly lanternSky: LanternSky;
   private skyLife: THREE.Mesh; private rainbow: THREE.Mesh; private deepCover: DeepCover; private storyProps: StoryProps;
   readonly player: PlayerController;
@@ -271,7 +273,9 @@ export class Game {
     };
     this.actors.place = (e, root) => { this.bossFx.place(e, root); if (e.defId === 'admiralMaw') this.storyProps.worn(e.alive, root); };
     // the ring of water round the Throne and who is in it (render/deep): the save picks its state, a cutscene may hold one
-    this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx, () => this.player.pos);
+    this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx);
+    this.throneWall = new ThroneWall(this.physics, this.player);
+    this.onStep.push(() => this.throneWall.step(this.throne.solid));
     this.throne.wanted = () => throneStateFor({
       flag: (id) => this.quests.flag(id), quest: (id) => this.quests.questState(id), hunger: this.combat.enemies.find((e) => e.defId === 'oldHunger' && e.alive)?.phase ?? -1,
     });
@@ -422,7 +426,7 @@ export class Game {
       const mag = Math.hypot(input.move.x, input.move.y);
       it.sprint = input.held('sprint') || (input.device !== 'mouse' && mag > 0.92);
       it.jumpPressed = this.jumpQ; it.jumpHeld = input.held('jump'); it.dodgePressed = this.dodgeQ;
-      it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') || (player.mode === 'swim' && input.held('dive')) ? 1 : 0);
+      it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') || ((player.mode === 'swim' || player.mode === 'ride') && input.held('dive')) ? 1 : 0);
       it.camYaw = cam.yaw; it.camPitch = player.mode === 'swim' || player.mode === 'ride' ? restPitch(cam.pitch, cam.wantFp) : cam.pitch;
       this.jumpQ = this.dodgeQ = false;
       this.prev.copy(this.cur);

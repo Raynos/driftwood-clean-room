@@ -11,7 +11,7 @@
 // The finale's own hole in the sea (Sea.throneMode, 46 m) is another thing and is left alone.
 import * as THREE from 'three';
 import { CEIL } from '../../world/layout';
-import { G_WATER, type ColliderHandle, type Physics } from '../../game/physics';
+import type { Physics } from '../../game/physics';
 import { Builder, T } from '../geo';
 import { glowc } from '../models/flora';
 import { toonMaterial, U } from '../toon';
@@ -151,14 +151,13 @@ export class ThroneRing {
   private n = { ring: 1, lift: 0, murk: 1, glow: 0.12, plain: 0 };
   private rate = 0; private started = false; private t = 0; private asked = 0;
   private pose: SitterPose = 'none';
-  private walls: ColliderHandle[] = [];
   private readonly wall: THREE.Mesh; private readonly u: Record<string, THREE.IUniform>;
   private readonly halo = glowDisc(0xffd9a0); private readonly pool = glowDisc(0xffc880); private readonly bowlGlow = glowDisc(0xff9a3c);
   private readonly beam = lightShaft(); private beamK = 0;
   private readonly flowerMesh: THREE.Mesh;
   private readonly q = new THREE.Quaternion(); private readonly at = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, private physics: Physics, private vfx: Vfx, private feet: () => THREE.Vector3) {
+  constructor(scene: THREE.Scene, physics: Physics, private vfx: Vfx) {
     this.group.name = 'throne-ring';
     this.u = { uLift: { value: 0 }, uRing: { value: 1 }, uMurk: { value: 1 }, uGlow: { value: 0 }, uTime: U.uTime, uNoiseTex: SEA_U.uNoiseTex, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity };
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -213,16 +212,8 @@ export class ThroneRing {
     this.vfx.p(PT.ring, 0, Y0 + 0.4, 0, 0, 0, 0, 1.6, 0xcffcff, R, 40);
   }
 
-  /** The ring stops a body exactly while it stands on the floor. It never closes on somebody inside it. */
-  private solidify(): void {
-    const want = THRONE_LOOK[this.now].solid && this.n.ring > 0.9 && this.n.lift < 0.4;
-    if (want === this.walls.length > 0) return;
-    if (!want) { for (const h of this.walls) this.physics.remove(h); this.walls = []; return; }
-    const p = this.feet();
-    if (Math.hypot(p.x, p.z) < R + 1 && p.y < CEIL && p.y > Y0 - 3) return;
-    const N = 24, hw = Math.tan(Math.PI / N) * (R + 0.3) + 0.05, h = (CEIL - Y0) / 2;
-    for (let i = 0; i < N; i++) { const a = ((i + 0.5) / N) * Math.PI * 2; this.walls.push(this.physics.addBox(Math.sin(a) * R, Y0 + h, Math.cos(a) * R, hw, h + 1, 0.3, a, G_WATER)); }
-  }
+  /** The ring stands on the floor, all the way round: game/throneWall.ts is what a body meets there. */
+  get solid(): boolean { return THRONE_LOOK[this.now].solid && this.n.ring > 0.9 && this.n.lift < 0.4; }
 
   update(dt: number, cam: THREE.Vector3): void {
     this.t += dt;
@@ -234,7 +225,6 @@ export class ThroneRing {
     const L = THRONE_LOOK[this.now], n = this.n, k = this.rate * dt;
     const step = (key: keyof typeof n, span: number): void => { const d = L[key] - n[key]; n[key] = Math.abs(d) <= k * span ? L[key] : n[key] + Math.sign(d) * k * span; };
     step('ring', 1); step('lift', 12); step('murk', 1); step('glow', 1); step('plain', 1);
-    this.solidify();
     const near = cam.y < CEIL + 6 && cam.y > -260;
     this.group.visible = near;
     if (!near) return;

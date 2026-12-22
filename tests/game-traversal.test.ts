@@ -14,6 +14,7 @@ import { CEIL, MAELSTROM, PLACES } from '../src/world/layout';
 import { getTerrain, inTrenchMassif } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
 import { buildSites } from '../src/render/sites';
+import { FIRST_SIGHT } from '../src/sim/quests/content/world';
 
 const DT = 1 / 60;
 const T = getTerrain();
@@ -423,9 +424,9 @@ describe('Skimmer the manta', () => {
     expect(r.tr.manta.speed).toBeGreaterThan(14);
     expect(r.tr.manta.speed).toBeLessThan(16);
     expect(r.tr.manta.speed / PLAYER_TUNING.swimUnder).toBeGreaterThan(2.8);
-    // sprint-dive along the camera: fast, and never out through the ceiling
+    // sprint-dive along the camera, levelling off near the bottom: fast, and a shallow look down never leaves the sea
     let minY = 0;
-    r.run(4, () => { r.intent.moveZ = -1; r.intent.camYaw = Math.PI; r.intent.camPitch = -1.1; r.intent.sprint = true; minY = Math.min(minY, r.tr.manta.pos.y); });
+    r.run(5, () => { r.intent.moveZ = -1; r.intent.camYaw = Math.PI; r.intent.camPitch = r.tr.manta.pos.y > CEIL + 14 ? -1.1 : -0.25; r.intent.sprint = true; minY = Math.min(minY, r.tr.manta.pos.y); });
     expect(r.tr.manta.speed).toBeGreaterThan(22);
     expect(minY).toBeGreaterThan(CEIL);
     expect(minY).toBeLessThan(CEIL + 4);
@@ -437,6 +438,33 @@ describe('Skimmer the manta', () => {
     expect(r.p.mode).toBe('ride');
     // the rider is glued to the seat
     expect(r.p.pos.distanceTo(r.tr.manta.pos)).toBeLessThan(0.5);
+  });
+
+  it('ridden down she goes through the floor of the sea, and he glides on into the Dry Deep (halfway review #2)', () => {
+    for (const held of [false, true]) { // nose down with the stick, or the dive key held
+      const r = rig();
+      r.progress.give('mantaWhistle'); r.progress.give('breather');
+      inSea(r, FIRST_SIGHT[0][0], FIRST_SIGHT[0][1] + 20);
+      r.p.yaw = Math.PI;
+      r.tr.whistle();
+      const t = r.run(20, () => { if (held) r.intent.vertical = -1; else { r.intent.moveZ = -1; r.intent.camYaw = Math.PI; r.intent.camPitch = -0.9; } return !r.tr.manta.active; });
+      expect(t, 'no stop at the bottom').toBeLessThan(held ? 12 : 8);
+      expect(r.p.gliding).toBe(true);
+      expect(r.p.pos.y).toBeLessThan(CEIL);
+      r.run(40, () => r.p.grounded);
+      r.run(0.6);
+      expect(r.triggers('deep:arrived')).toBe(1);
+      expect(r.sys.layer).toBe('deep');
+    }
+  });
+
+  it('over a shelf or the Trench she still stops at the bottom', () => {
+    const r = rig();
+    r.progress.give('mantaWhistle'); r.progress.give('breather'); r.progress.give('pressureLamp');
+    inSea(r, 122, 150);
+    r.tr.whistle();
+    r.run(6, () => { r.intent.vertical = -1; });
+    expect(r.p.mode).toBe('ride');
   });
 
   it('breaches the surface in a jump and splashes back in', () => {
