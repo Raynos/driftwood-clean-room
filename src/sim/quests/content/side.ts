@@ -62,7 +62,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         limit: { tideHigh: true, failText: 'The tide is back! The oysters dug in. Wait for the next low tide and try again.' },
       },
     ],
-    rewards: { dollars: 50, items: [{ item: 'charmKelp' }, { item: 'grilledFish', count: 2 }] },
+    rewards: { dollars: 50, items: [{ item: 'charmKelp' }, { item: 'pearl', count: 3 }, { item: 'grilledFish', count: 2 }] },
     text: script('sq_tide_race'),
   },
   {

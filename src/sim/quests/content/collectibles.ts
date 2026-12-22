@@ -65,7 +65,7 @@ const CACHE_AT: [At, number, Grant[], string][] = [
   [[200, -205, 'deep'], 170, [{ item: 'stormglass', count: 2 }], 'quarry'],
   [[22, -118, 'deep'], 110, [{ item: 'ghostRope', count: 2 }], 'fleet'],
   [[85, 66, 'deep'], 130, [{ item: 'obsidian', count: 2 }], 'bonefields'],
-  [[-150, -20, 'deep'], 100, [{ item: 'glowcap', count: 2 }], 'falls'],
+  [[-159, -27, 'deep'], 100, [{ item: 'glowcap', count: 2 }], 'falls'],
   // surface
   [[0, 205, 'land'], 80, [{ item: 'gingerFizz' }], 'mossback_ruins'],
   [[87, -80, 'land'], 90, [{ item: 'pearl' }], 'skull'],

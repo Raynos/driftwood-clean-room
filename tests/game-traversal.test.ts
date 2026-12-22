@@ -639,6 +639,27 @@ describe('the diving bell', () => {
     expect(r.p.mode).toBe('sail');
   });
 
+  it('whistled for while the bell is parked below, the Sandpiper comes up and stays up', () => {
+    const r = rig();
+    r.progress.give('boat'); r.progress.give('divingBell');
+    r.run(DT);
+    const b = r.sys.boat!;
+    b.place(40, 20, 0);
+    r.p.mount(b); r.run(0.2);
+    r.tr.dive();
+    r.run(14, () => r.tr.bell.phase === 'parked');
+    r.run(0.8);
+    r.p.teleport(60, r.world.sea.surfaceAt(60, 20) - 0.5, 20);
+    r.run(0.3);
+    expect(r.p.mode).toBe('swim');
+    expect(r.tr.whistle()).toBe(true);
+    r.run(2);
+    expect(r.tr.bell.phase).toBe('idle');
+    expect(b.held).toBe(false);
+    expect(Math.abs(b.pos.y - r.world.sea.surfaceAt(b.pos.x, b.pos.z))).toBeLessThan(1);
+    expect(Math.hypot(b.pos.x - r.p.pos.x, b.pos.z - r.p.pos.z)).toBeLessThan(20);
+  });
+
   it('after stepping out on the Dry Deep floor, walk back, board through the Board prompt and ride it up', () => {
     const r = rig();
     r.progress.give('boat'); r.progress.give('divingBell');

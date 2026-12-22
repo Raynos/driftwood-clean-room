@@ -213,6 +213,14 @@ describe('what a side quest asks for is there', () => {
     h.player.pos.set(-180, 0, -180); h.player.mode = 'sail';
     h.q.step(30);
     expect(h.q.happening?.id).toBe('storm_front');
+    // the mark is on her storm, not on Stormwatch
+    const m = view(h, 'sq_galerider').marker!, s = h.q.happening!;
+    expect(Math.hypot(m.x - s.x, m.z - s.z)).toBeLessThan(10);
+    // and once she is beaten, no more storms are sent for
+    h.kill('galeRider', { id: h.combat.spawned.find((e) => e.defId === 'galeRider')!.id });
+    expect(view(h, 'sq_galerider').state).toBe('ready');
+    h.step(60);
+    expect(h.q.happening).toBeNull();
   });
 
   it('a hunt never runs dry: an empty ground is filled again for the quest in hand, once, while it still wants more', () => {

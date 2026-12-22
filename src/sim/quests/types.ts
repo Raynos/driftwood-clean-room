@@ -47,6 +47,8 @@ export interface Cond {
   notStep?: readonly [string, number];
   night?: boolean;
   day?: boolean;
+  /** the sea is out: the reefs lie bare */
+  lowTide?: boolean;
   /** enemy type killed at least once */
   killed?: EnemyId;
   /** player owns all of these */

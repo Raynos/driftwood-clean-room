@@ -672,7 +672,12 @@ export class Traversal {
   private stepBell(dt: number): void {
     const B = this.bell, b = this.systems.boat, P = this.player;
     if (!b) { this.endBell(); return; }
-    if (B.phase === 'parked') { b.pos.y = this.bellParkY; return; }
+    if (B.phase === 'parked') {
+      // whistled for, or brought to a waking hero: a boat again at once, not hauled back down to where she was parked
+      if (Math.abs(b.pos.y - this.bellParkY) > 1 || Math.hypot(b.pos.x - B.x, b.pos.z - B.z) > 1) this.endBell();
+      else b.pos.y = this.bellParkY;
+      return;
+    }
     B.t = Math.min(1, B.t + dt / K.bell.seconds);
     B.y = this.bellFrom + (this.bellTo - this.bellFrom) * smooth(B.t);
     b.pos.x = B.x; b.pos.z = B.z;

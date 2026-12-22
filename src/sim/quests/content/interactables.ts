@@ -96,8 +96,8 @@ const SIDE_OBJECTS: InteractDef[] = [
   { id: 'clue_gerald_2', kind: 'questItem', at: [-136, 70, 'tidal'], prompt: 'Inspect', visibleWhen: { step: ['sq_gerald', 1] }, toast: 'A sandcastle. Crab-built. Its tiny flag points toward Castaway Camp.', data: { name: 'A very small sandcastle' } },
   // Race the Tide: stilt-oysters on the reef, bared only at low tide
   ...([[-212, -24], [-238, -24], [-213, 16]] as const).map(([x, z], i): InteractDef => ({
-    id: `oyster_${i + 1}`, kind: 'pickup', at: [x, z, 'tidal'], prompt: 'Pick', give: [{ item: 'pearl' }],
-    visibleWhen: { step: ['sq_tide_race', 1] }, toast: 'A stilt-oyster! With a pearl inside.', data: { name: 'Stilt-oyster' },
+    id: `oyster_${i + 1}`, kind: 'pickup', at: [x, z, 'tidal'], prompt: 'Pick', // (their pearls are paid at the end: a race lost and run again paid them over and over)
+    visibleWhen: { step: ['sq_tide_race', 1], lowTide: true }, toast: 'A stilt-oyster! Something rattles inside.', data: { name: 'Stilt-oyster' },
   })),
   // Ghost Light: Amos's lantern, only there at night
   { id: 'amos_lantern', kind: 'questItem', at: [-121, -90, 'land'], prompt: 'Take', visibleWhen: { active: 'sq_ghost', night: true }, toast: 'The lantern is ice cold. Somewhere behind you, someone sighs.', data: { name: 'Cold lantern' } },

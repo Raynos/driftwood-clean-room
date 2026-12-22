@@ -141,7 +141,7 @@ export class QuestSystem implements QuestApi {
       grant: (xp, dollars, items) => this.grant(xp, dollars, items),
       place: (id, x, y, z) => { const r = this.iaMap.get(id); if (r) r.view.pos.set(x, y, z); },
       setUsed: (id, u) => { if (u) this.used.add(id); else this.used.delete(id); const r = this.iaMap.get(id); if (r) r.view.used = u; },
-      wantsRider: () => this.isActive('sq_galerider'),
+      wantsRider: () => this.st.get('sq_galerider')?.s === 'active',
       ready: () => this.st.get('mq01_ashore')?.s === 'done',
     });
     this.enc = new EncounterRunner({
@@ -217,6 +217,7 @@ export class QuestSystem implements QuestApi {
     if (c.notStep) { const s = st(c.notStep[0]); if (s && s.s !== 'done' && s.step >= c.notStep[1]) return false; }
     if (c.night && !this.night) return false;
     if (c.day && this.night) return false;
+    if (c.lowTide && !((this.ctx.world?.env.lowness ?? 0) > 0.6)) return false;
     if (c.killed && !this.kills.has(c.killed)) return false;
     if (c.items && !c.items.every((i) => this.ctx.progress.has(i))) return false;
     if (c.minLevel && this.level < c.minLevel) return false;
@@ -787,6 +788,9 @@ export class QuestSystem implements QuestApi {
         // a lone boss: its own spot, when the step names one
         const at = !hunt && step.marker ? this.resolve(step.marker) : id ? this.placeMarker(id) : null;
         const area = hunt && pl && at ? { area: pl.r, at: { x: pl.x, z: pl.z } } : null;
+        // the Gale-Rider comes with her storm, wherever that is: the mark is on her, or on the storm
+        const gale = o.enemies.includes('galeRider') && !foe && (p => !p || p.y > CEIL)(this.ctx.player?.pos) ? this.hap.storm() : null;
+        if (gale) return { ...gale, label: this.enemyName('galeRider') };
         if (foe) return { x: foe.pos.x, y: foe.pos.y, z: foe.pos.z, label: foe.name, foe: foe.id, ...area };
         return at && { ...at, ...area };
       }

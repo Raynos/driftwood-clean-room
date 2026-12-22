@@ -227,6 +227,7 @@ function satisfy(h: Harness, q: QuestDef, o: ObjDef) {
     case 'talk': h.converse(o.npc, ['accept']); break;
     case 'use':
       if (o.night) { env.dayPhase = 0.9; h.q.step(0.6); }
+      if (o.ids[0].startsWith('oyster')) env.tidePhase = 0.5; // (they show at low water only)
       for (const id of o.ids.slice(0, n)) { h.q.step(0.6); h.q.use(id); }
       break;
     case 'reach': if (o.place) h.bus.emit('place:enter', { id: o.place }); break;
@@ -309,6 +310,32 @@ describe('side quests', () => {
     const v = h.q.quests().find((x) => x.id === 'sq_tide_race')!;
     expect(v.objectives[0].have).toBe(0);
     expect(h.of('toast').some((t) => t.kind === 'warn' && t.text.includes('tide'))).toBe(true);
+  });
+
+  it('race the tide: the oysters lie under the sea till it is out, come back for the next low tide, and pay at the end only', () => {
+    const h = harness(world, { level: 6 }), env = h.ctx.world.env, O = ['oyster_1', 'oyster_2', 'oyster_3'];
+    h.q.deserialize({ v: 1, quests: { mq01_ashore: { s: 'done' }, mq02_boat: { s: 'done' }, mq03_lighthouse: { s: 'done' } } });
+    h.progress.give('tideBell');
+    h.converse('wren', ['accept']);
+    const have = () => h.q.quests().find((x) => x.id === 'sq_tide_race')!.objectives[0].have, shown = () => O.filter((id) => h.q.interactables.find((i) => i.id === id)!.visible).length;
+    h.q.use('bell_stiltwick');
+    env.tidePhase = 0; h.step(0.6);
+    expect(shown()).toBe(0);
+    O.forEach((id) => h.q.use(id));
+    expect(have()).toBe(0);
+    env.tidePhase = 0.5; h.step(0.6);
+    expect(shown()).toBe(3);
+    h.q.use('oyster_1'); h.q.use('oyster_2');
+    env.tidePhase = 0.8; h.step(0.6);
+    expect(have()).toBe(0);
+    expect(h.progress.count('pearl')).toBe(0);
+    env.tidePhase = 0.5; h.step(0.6);
+    expect(shown()).toBe(3);
+    O.forEach((id) => h.q.use(id));
+    expect(h.progress.count('pearl')).toBe(0);
+    h.converse('wren');
+    expect(h.q.questState('sq_tide_race').state).toBe('done');
+    expect(h.progress.count('pearl')).toBe(3);
   });
 
   it('ghost light only shows its lantern at night', () => {

@@ -126,6 +126,13 @@ export class HappeningRunner {
 
   raceRings(): readonly RaceRing[] | null { return this.run?.def.type === 'race' ? this.run.rings : null; }
   nextRing(): number { return this.run?.def.type === 'race' ? this.run.ring : -1; }
+  /** where the running storm's rider is, or the storm's own middle */
+  storm(): { x: number; y: number; z: number } | null {
+    const r = this.run;
+    if (r?.def.type !== 'storm') return null;
+    const e = r.riderId === null ? null : this.ctx.combat.enemies.find((q) => q.id === r.riderId && q.alive);
+    return e ? { x: e.pos.x, y: e.pos.y, z: e.pos.z } : { x: r.x, y: 0, z: r.z };
+  }
   whale(): WhaleState | null { return this.run?.whale ?? null; }
 
   // ---- choosing ----------------------------------------------------------------------------
@@ -350,6 +357,9 @@ export class HappeningRunner {
         run.x = clampCube(run.x + run.vx * dt);
         run.z = clampCube(run.z + run.vz * dt);
         const s = env.storm, dur = run.def.duration;
+        // her storm does not blow out in the middle of the fight
+        const rider = run.riderId === null ? null : ctx.combat.enemies.find((e) => e.id === run.riderId && e.alive);
+        if (rider && Math.hypot(rider.pos.x - p.x, rider.pos.z - p.z) < 70) run.t = Math.min(run.t, dur - 16);
         s.active = true; s.x = run.x; s.z = run.z; s.r = run.r;
         s.intensity = Math.min(1, run.t / 20, Math.max(0, (dur - run.t) / 15));
         const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > -12 && AT_SEA.has(ctx.player.mode); // ("ride it out at sea")

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { RISERS } from '../src/game/traversal';
 import { HAPPENINGS } from '../src/sim/quests/content/happenings';
 import { harness } from '../src/sim/quests/testkit';
+import { CEIL } from '../src/world/layout';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
 import { browserSolids } from './world-solids';
@@ -15,6 +16,11 @@ beforeAll(async () => { const { physics } = await browserSolids(T); world = new 
 
 it('every riser column is open from over a head at its foot to its top', () => {
   for (const r of RISERS) for (let y = r.floorY + 4; y < r.topY; y += 0.5) expect(world.solids!.overlapSphere!(r.x, y, r.z, 0.42), `${r.id} at y ${y.toFixed(1)}`).toBe(false);
+});
+
+it('nothing to pick up lies so near a riser that reaching for it means a ride', () => {
+  const near = (x: number, z: number) => RISERS.some((r) => Math.hypot(x - r.x, z - r.z) < r.r + 2.5);
+  expect(harness(world).q.interactables.filter((i) => i.pos.y < CEIL && near(i.pos.x, i.pos.z)).map((i) => i.id)).toEqual([]);
 });
 
 describe('what a happening brings', () => {
