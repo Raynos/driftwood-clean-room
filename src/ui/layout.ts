@@ -68,12 +68,19 @@ export const SEATS: Record<TouchForm, Record<SeatId, Seat>> = { portrait: PORTRA
  */
 export const STANCE_SEATS: Record<Stance, Partial<Record<SeatId, BtnId[]>>> = {
   explore: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['skill'], ranged: ['ranged'], potion: ['potion'], ctx: ['dive', 'whistle', 'swap'] },
-  fight: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['skill'], ranged: ['ranged'], potion: ['potion'], ctx: ['swap'] },
+  fight: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['skill'], ranged: ['ranged'], potion: ['potion'], ctx: ['whistle', 'swap'] },
   aim: { primary: ['fire'], dodge: ['dodge'], jump: ['jump'], skill: ['down', 'barrel'], ranged: ['ranged'], ctx: ['swap'], far: ['fire2'] },
   swim: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['down'], ranged: ['ranged'], potion: ['potion'], ctx: ['whistle'] },
   sail: { primary: ['boost'], ranged: ['ranged'], potion: ['potion'], ctx: ['dive'] },
   ride: { primary: ['boost'], skill: ['down'], ranged: ['ranged'], potion: ['potion'] },
 };
+type Spot = { x: number; y: number; z: number };
+/** In a fight: may the hero whistle for the boat and go? By the water, nobody in reach, no boss, and she is not here already. */
+export function canLeave(f: { boss: boolean; /** metres over the sea */ over: number; foes: readonly { aggro: boolean; alive: boolean; pos: Spot }[]; at: Spot; boat: { x: number; z: number } | null }): boolean {
+  const far = (p: Spot, r: number) => Math.hypot(p.x - f.at.x, p.y - f.at.y, p.z - f.at.z) > r;
+  return !f.boss && f.over < 3 && (!f.boat || Math.hypot(f.boat.x - f.at.x, f.boat.z - f.at.z) > 14) && f.foes.every((e) => !e.aggro || !e.alive || far(e.pos, 7));
+}
+
 /** Seats given up, in this order, when the interaction prompt needs a thumb's turn. */
 const YIELD: SeatId[] = ['ctx', 'potion', 'far'];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { canLeave,
   DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, clearWidth, SLOTS, STANCES, STANCE_SEATS, barGone, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
   type BtnId, type SeatId,
 } from '../src/ui/layout';
@@ -29,6 +29,20 @@ describe('the slot tables: one system, three forms', () => {
     expect(barPick(DESK_BAR.find((b) => b.ids.includes('down'))!, 'ride')).toBe('down');
     expect(STANCE_SEATS.ride.skill).toEqual(['down']);
   });
+  it('in a fight the phone gives the whistle back at the water with nobody in reach, and only then', () => {
+    const at = { x: 30, y: 0.4, z: -120 }, monkey = (d: number, aggro = true, alive = true) => ({ aggro, alive, pos: { x: 30 + d, y: 0.4, z: -120 } });
+    const away = { x: 72, z: 73 }, f = { boss: false, over: 0.4, foes: [monkey(12)], at, boat: away };
+    expect(canLeave(f)).toBe(true);
+    expect(canLeave({ ...f, foes: [monkey(12), monkey(3)] })).toBe(false);
+    expect(canLeave({ ...f, foes: [monkey(12), monkey(3, false), monkey(3, true, false)] })).toBe(true);
+    expect(canLeave({ ...f, boss: true })).toBe(false);
+    expect(canLeave({ ...f, over: 9 })).toBe(false);
+    expect(canLeave({ ...f, boat: { x: 36, z: -120 } })).toBe(false);
+    const ctx = (avail: BtnId[]) => seatsFor('portrait', 'fight', new Set(avail)).find((p) => p.seat === 'ctx')?.id;
+    expect(ctx(['whistle', 'swap'])).toBe('whistle');
+    expect(ctx(['swap'])).toBe('swap');
+  });
+
   it('the stance follows the hero: at sea, astride, aiming, swimming, fighting, or exploring', () => {
     expect(stanceFor({ mode: 'sail', aim: false, fight: true })).toBe('sail');
     expect(stanceFor({ mode: 'ride', aim: false, fight: false })).toBe('ride');

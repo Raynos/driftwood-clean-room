@@ -29,7 +29,7 @@ import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf } from '
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
 import { talkShot } from '../game/shots/talk';
-import { DESK_BAR, SLOTS, barGone, barPick, formFor, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
+import { DESK_BAR, SLOTS, barGone, barPick, canLeave, formFor, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -900,6 +900,9 @@ export class Hud {
     if (sys.potionCount > 0 ? st === 'fight' || st === 'swim' || hurt || !this.touchy : st === 'fight') av.add('potion');
     if (!(aboard && st !== 'aim') && P.ownedWeapons(A.aimMode ? 'ranged' : 'melee').length >= 2) av.add('swap');
     if (!(st === 'sail' || st === 'ride' || st === 'fight' || st === 'aim') && (P.has('boat') || (pl.mode === 'swim' && P.has('mantaWhistle')))) av.add('whistle');
+    // (a foe that cannot be got at keeps a fight going for ever: at the water's edge, with nobody in reach, the boat can be
+    // whistled for. On a phone the hero stood on Turtle Rock, told to sail, with no whistle to press)
+    else if (st === 'fight' && P.has('boat') && canLeave({ boss: !!g.combat.activeBoss, over: pl.pos.y - g.world.sea.level, foes: g.combat.enemies, at: pl.pos, boat: sys.boat?.pos ?? null })) av.add('whistle');
     if (g.traversal.canBell) av.add('dive');
     // what the hero has not got yet: on the desktop bar these shrink to a stub (playtest 2, #5)
     const lk = new Set<BtnId>();
