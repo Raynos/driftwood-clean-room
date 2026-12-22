@@ -7,13 +7,13 @@ import { GameWorld } from '../src/world/world';
 const world = new GameWorld();
 
 describe('Keeper Fitch', () => {
-  it("reminds you of his pests in his own words, not Nana's", () => {
+  it("answers through the door in his own words, not Nana's", () => {
     const h = harness(world);
-    h.q.deserialize({ quests: { mq01_ashore: { s: 'done', step: 1, c: [] }, mq02_boat: { s: 'done', step: 0, c: [] }, mq03_lighthouse: { s: 'active', step: 3, c: [1] } }, flags: ['intro_done', 'boat_ready'] });
+    h.q.deserialize({ quests: { mq01_ashore: { s: 'done', step: 1, c: [] }, mq02_boat: { s: 'done', step: 0, c: [] }, mq03_lighthouse: { s: 'active', step: 2, c: [1] } }, flags: ['intro_done', 'boat_ready'] });
     const v = h.q.talk('fitch')!;
     const text = v.text;
-    expect(text).not.toMatch(/Off you sail/);
-    expect(text).toMatch(/biscuits/);
+    expect(text).not.toMatch(/one with the lighthouse/);
+    expect(text).toMatch(/pirate/);
   });
 });
 

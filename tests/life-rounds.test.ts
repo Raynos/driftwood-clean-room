@@ -19,6 +19,8 @@ describe('folk rounds', () => {
   it('every named NPC keeps a round of two to four stops, starting at their post', () => {
     for (const n of NPCS) {
       const r = ROUNDS[n.id];
+      // somebody who has come for one step of a quest stands and waits for you
+      if (n.visibleWhen?.step) { expect(r, n.id).toBeUndefined(); continue; }
       expect(r, n.id).toBeTruthy();
       expect(r.stops.length, n.id).toBeGreaterThanOrEqual(2);
       expect(r.stops.length, n.id).toBeLessThanOrEqual(4);

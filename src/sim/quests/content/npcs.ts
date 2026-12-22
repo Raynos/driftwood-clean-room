@@ -14,6 +14,7 @@ export const NPCS: NpcDef[] = [
   // ---- Castaway Camp (pad -70, 103) ---------------------------------------------
   npc({
     id: 'nana', name: 'Nana Koa', title: 'Camp Keeper', look: 'nana', at: [-71, 101, 'land'], faces: [-70, 110],
+    visibleWhen: { notStep: ['mq05_lamp', 1] },
     shop: 'camp', shopLine: "Coconuts, snapper, bubbleweed. Cheapest in the archipelago, because I'm the only one here.",
     idle: [
       ["Kettle's on. Kettle's always on. I don't know how to turn it off, honestly."],
@@ -53,6 +54,13 @@ export const NPCS: NpcDef[] = [
       ["The sea likes a lighthouse. Gives it something to look at besides itself."],
     ],
     night: [["Hear that? Lanterns, down on the south beach. Cold ones. Don't go poking at them without a good reason."]],
+  }),
+
+  // Nana climbs up to the lamp the night it is lit (mq05), and is not at the camp meanwhile
+  npc({
+    id: 'nana_rock', name: 'Nana Koa', title: 'Camp Keeper', look: 'nana', at: [-120, -141, 'land'], faces: [-125, -135],
+    visibleWhen: { step: ['mq05_lamp', 1] },
+    idle: [["That lamp hasn't shone in a year. I'd forgotten how far it goes."]],
   }),
 
   // ---- Port Barnacle quay (pad 0, -196) --------------------------------------------
@@ -155,6 +163,12 @@ export const NPCS: NpcDef[] = [
   }),
 
   // ---- Lanternroot, the Dry Deep (pad -80, 95 at -168) -------------------------------------
+  // the Elder follows you to the wall of water round the Throne (mq08)
+  npc({
+    id: 'lumen_wall', name: 'Elder Lumen', title: 'Elder of the Glimmerfolk', look: 'lumen', at: [24, 20, 'deep'], faces: [0, 0], wild: true,
+    visibleWhen: { step: ['mq08_beacons', 1] },
+    idle: [["We bring her a bowl every evening. It is something to do."]],
+  }),
   npc({
     id: 'lumen', name: 'Elder Lumen', title: 'Elder of the Glimmerfolk', look: 'lumen', at: [-78, 92, 'deep'], faces: [-80, 105],
     idle: [

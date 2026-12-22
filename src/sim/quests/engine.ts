@@ -17,6 +17,8 @@ import { MAIN_QUESTS } from './content/main';
 import { NPCS } from './content/npcs';
 import { SIDE_QUESTS } from './content/side';
 import { DEFAULT_SAFE, SAFE_SPOTS, discoverXp, placeById } from './content/world';
+import { EncounterRunner } from './encounters';
+import { WHO } from '../../story';
 import { HappeningRunner, type RaceRing, type WhaleState } from './happenings';
 import { hintFor, snap } from './positions';
 import type { At, Cond, Grant, InteractDef, MarkerRef, NpcDef, ObjDef, Pages, QuestDef, StepDef } from './types';
@@ -36,7 +38,7 @@ interface QState { s: Status; step: number; c: number[]; t: number; low: boolean
 interface IaRec { def: InteractDef; view: Interactable; oneShot: boolean }
 interface NpcRec { def: NpcDef; view: NpcState; idle: number }
 type Act = () => DialogView | null;
-interface Beat { npcId: string; pages: readonly string[]; i: number; options: DialogOption[]; actions: Act[]; onLast?: () => void; fired: boolean; shopId?: string; offer?: QuestOffer }
+interface Beat { npcId: string; pages: Pages; i: number; options: DialogOption[]; actions: Act[]; onLast?: () => void; fired: boolean; shopId?: string; offer?: QuestOffer }
 
 const ONE_SHOT: Partial<Record<InteractKind, boolean>> = {
   chest: true, cache: true, bottle: true, shell: true, vista: true, pickup: true, questItem: true,
@@ -100,6 +102,8 @@ export class QuestSystem implements QuestApi {
   private viewsDirty = true;
   private views: QuestView[] = [];
   private readonly hap: HappeningRunner;
+  /** the main quest's own fights: the nest, the eels, the lantern waves, the ghost tide */
+  readonly enc: EncounterRunner;
   private readonly tmp = new Vector3();
 
   constructor(readonly ctx: SimContext) {
@@ -112,6 +116,16 @@ export class QuestSystem implements QuestApi {
       setUsed: (id, u) => { if (u) this.used.add(id); else this.used.delete(id); const r = this.iaMap.get(id); if (r) r.view.used = u; },
       wantsRider: () => this.isActive('sq_galerider'),
       ready: () => this.st.get('mq01_ashore')?.s === 'done',
+    });
+    this.enc = new EncounterRunner({
+      ctx,
+      wants: (e) => {
+        const def = this.defMap.get(e.quest), s = this.st.get(e.quest);
+        if (!def || !s || s.s !== 'active' || s.step !== e.step || (e.after && !this.used.has(e.after))) return false;
+        return def.steps[s.step].objectives.some((o, i) => o.kind === 'trigger' && o.id === `${e.id}:beaten` && (s.c[i] ?? 0) < 1);
+      },
+      questOn: (id) => this.isActive(id),
+      at: (id) => this.iaMap.get(id)?.view.pos ?? null,
     });
     const bus = ctx.bus;
     bus.on('enemy:death', (e) => this.onKill(e.defId, e.pos, e.rare, e.id));
@@ -172,6 +186,7 @@ export class QuestSystem implements QuestApi {
     if (c.notDone && st(c.notDone)?.s === 'done') return false;
     if (c.active && !this.isActive(c.active)) return false;
     if (c.step) { const s = st(c.step[0]); if (!s || s.s === 'done' || s.step < c.step[1]) return false; }
+    if (c.notStep) { const s = st(c.notStep[0]); if (s && s.s !== 'done' && s.step >= c.notStep[1]) return false; }
     if (c.night && !this.night) return false;
     if (c.day && this.night) return false;
     if (c.killed && !this.kills.has(c.killed)) return false;
@@ -377,6 +392,7 @@ export class QuestSystem implements QuestApi {
     const night = this.night;
     this.credit((o) => o.kind === 'kill' && o.enemies.includes(defId) && (!o.rare || rare) && (!o.night || night) && (!o.place || this.inPlace(pos, o.place)), 1, true);
     this.hap.onDeath(id);
+    this.enc.onDeath(id);
     this.evaluate();
   }
 
@@ -409,6 +425,7 @@ export class QuestSystem implements QuestApi {
   step(dt: number): void {
     if (!this.ensure()) return;
     this.hap.step(dt);
+    this.enc.step(dt);
     this.pollT += dt;
     if (this.pollT >= 0.25) {
       const pdt = this.pollT;
@@ -727,7 +744,9 @@ export class QuestSystem implements QuestApi {
     const last = b.i >= b.pages.length - 1;
     if (last && !b.fired) { b.fired = true; b.onLast?.(); }
     const npc = this.npcMap.get(b.npcId)!;
-    const view: DialogView = { npcId: b.npcId, speaker: npc.def.name, text: b.pages[b.i], options: last ? b.options : [{ text: 'Next' }], page: { i: b.i, n: b.pages.length } };
+    const pg = b.pages[b.i], line = typeof pg === 'string' ? null : pg;
+    const view: DialogView = { npcId: b.npcId, speaker: line ? WHO[line.who]?.name ?? npc.def.name : npc.def.name, text: line ? line.say : pg as string, options: last ? b.options : [{ text: 'Next' }], page: { i: b.i, n: b.pages.length } };
+    if (line) { view.who = line.who; view.voice = line.id; }
     if (b.shopId && last) view.shopId = b.shopId;
     if (b.offer) { view.offer = b.offer; view.final = b.options; if (b.shopId) view.shopId = b.shopId; }
     this.dialog = view;

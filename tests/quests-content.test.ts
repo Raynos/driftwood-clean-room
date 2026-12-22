@@ -12,7 +12,7 @@ import { SIDE_QUESTS } from '../src/sim/quests/content/side';
 import { HappeningRunner, WHALE_CACHE_ID } from '../src/sim/quests/happenings';
 import { padNear, snap, spotProblem, waterProblem } from '../src/sim/quests/positions';
 import { harness, type Harness } from '../src/sim/quests/testkit';
-import type { At, ObjDef, QuestDef } from '../src/sim/quests/types';
+import type { At, ObjDef, Page, QuestDef } from '../src/sim/quests/types';
 import type { ItemId } from '../src/data/items';
 
 const world = new GameWorld();
@@ -128,24 +128,26 @@ describe('positions', () => {
   });
 });
 
+const said = (p: Page) => (typeof p === 'string' ? p : p.say);
+
 describe('dialog text', () => {
   const pages: [string, string][] = [];
   for (const n of NPCS) {
-    for (const p of [...n.idle, ...(n.night ?? [])]) for (const t of p) pages.push([n.id, t]);
+    for (const p of [...n.idle, ...(n.night ?? [])]) for (const t of p) pages.push([n.id, said(t)]);
     if (n.shopLine) pages.push([n.id, n.shopLine]);
   }
   for (const q of [...MAIN_QUESTS, ...SIDE_QUESTS]) {
-    for (const p of Object.values(q.text)) for (const t of p ?? []) pages.push([q.id, t]);
-    for (const s of q.steps) for (const o of s.objectives) if (o.kind === 'talk') for (const t of o.lines) pages.push([q.id, t]);
+    for (const p of Object.values(q.text)) for (const t of p ?? []) pages.push([q.id, said(t)]);
+    for (const s of q.steps) for (const o of s.objectives) if (o.kind === 'talk') for (const t of o.lines) pages.push([q.id, said(t)]);
   }
   it('every page is short enough to read on a phone', () => {
     const long = pages.filter(([, t]) => t.length > 140).map(([id, t]) => `${id} (${t.length}): ${t}`);
     expect(long).toEqual([]);
     for (const [id, t] of pages) expect(t.trim().length, id).toBeGreaterThan(0);
   });
-  it('every beat has 1-4 pages', () => {
+  it('every beat is short: 1-6 pages in a main quest, where two people talk, 1-4 anywhere else', () => {
     for (const q of [...MAIN_QUESTS, ...SIDE_QUESTS]) {
-      for (const p of Object.values(q.text)) if (p) expect(p.length >= 1 && p.length <= 4, q.id).toBe(true);
+      for (const p of Object.values(q.text)) if (p) expect(p.length >= 1 && p.length <= (q.kind === 'main' ? 6 : 4), q.id).toBe(true);
     }
     for (const n of NPCS) for (const p of [...n.idle, ...(n.night ?? [])]) expect(p.length >= 1 && p.length <= 4, n.id).toBe(true);
   });

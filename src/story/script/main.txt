@@ -101,6 +101,9 @@ kit [seeing it, sharp]: Pirates. On a doorstep. Hey! HEY! Try knocking!
 fitch [muffled, shouting through a door]: Go away! All of you! I'm not in!
 kit [fighting, breathless]: He says he's not in!
 
+== mq03.door
+fitch [muffled, suspicious, through a door]: Not in. Still not in. Are you a pirate? That's just what a pirate would say.
+
 == mq03.talk
 fitch [grumpy, through the door]: Are they gone?
 kit [cheerful, out of breath]: They're having a lie down.
@@ -180,7 +183,7 @@ nana [looking at the beam]: She said she'd broken something, and she had to go d
 == mq05.bark.ghosts
 fitch [hoarse, frightened]: The light's woken them. The ones who went down. Amos... Amos, is that you?
 kit [stepping in front, bold]: Behind me! Both of you! Fitch, keep that lamp LIT!
-nana [furious, swinging a kettle]: Get off this beach! There are children here!
+nana [furious, swinging a kettle]: Get off this rock! There are children here!
 
 # ---------------------------------------------------------------- 6. The Ray in the Net
 
@@ -329,7 +332,8 @@ kit [thick, trying to joke]: We had a house, you idiot. It had you in it.
 == mq11.offer
 brakka [huge, booming, blunt]: So. You're the brother. My great-grandmother made that crown. And your sister broke it.
 kit [chin up]: She's sorry.
-brakka [a grunt that might be respect]: She's more than sorry. She's still sitting there. I can mend it. I need a fire that burns under water. There's one. It's in a mountain, inside a monster.
+brakka [a grunt that might be respect]: She's more than sorry. She's still sitting there.
+brakka [blunt]: I can mend it. I need a fire that burns under water. There's one. It's in a mountain, inside a monster.
 kit [weary, cheeky]: Of course it is. Why would it be in a shop?
 
 == mq11.accept

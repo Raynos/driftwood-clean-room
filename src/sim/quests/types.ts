@@ -1,6 +1,7 @@
 // Data shapes for the quest/NPC/world-content system. Content files fill these in;
 // the engine (index.ts, dialog.ts, happenings.ts) runs them. No logic here.
 
+import type { Line } from '../../story';
 import type { CollectKind, InteractKind } from '../api';
 import type { EnemyId } from '../../data/roster';
 import type { ItemId } from '../../data/items';
@@ -21,8 +22,9 @@ export type SpotKind = 'land' | 'tidal' | 'shelf' | 'massif' | 'deep';
 /** [x, z, kind] — y is always derived from the terrain. */
 export type At = readonly [number, number, SpotKind];
 
-/** Dialog: 1-4 pages, each at most ~140 characters. */
-export type Pages = readonly string[];
+/** Dialog: a few short pages, each at most ~140 characters. A Line is spoken by whoever it names, aloud. */
+export type Page = string | Line;
+export type Pages = readonly Page[];
 
 export interface Grant { item: ItemId; count?: number }
 
@@ -41,6 +43,8 @@ export interface Cond {
   active?: string;
   /** quest is active and on this step index or later */
   step?: readonly [string, number];
+  /** the opposite of step: false while the quest is active and this far on */
+  notStep?: readonly [string, number];
   night?: boolean;
   day?: boolean;
   /** enemy type killed at least once */

@@ -20,6 +20,7 @@ import type { SimContext } from '../src/sim/api';
 import { createCombat, type Combat } from '../src/sim/combat';
 import { createProgress, type Progress } from '../src/sim/progress';
 import { createQuests, type QuestSystem } from '../src/sim/quests';
+import { encounterTag } from '../src/sim/quests/encounters';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { Env } from '../src/world/env';
 import { CEIL, MAELSTROM, PLACES, TRENCH } from '../src/world/layout';
@@ -219,6 +220,16 @@ class Play {
     return done;
   }
 
+  /** win one of the main quest's own fights, every wave, where it stands */
+  win(id: string, ids: EnemyId[], seconds = 90): void {
+    const n0 = this.fired(`${id}:beaten`), end = this.t + seconds;
+    expect(this.run(10, () => this.combat.enemies.some((e) => e.tag === encounterTag(id) && e.alive)), `${id} starts`).toBe(true);
+    while (this.fired(`${id}:beaten`) === n0 && this.t < end) {
+      if (this.combat.enemies.some((e) => e.tag === encounterTag(id) && e.alive)) this.kill(ids, 1, { seconds: 20 }); else this.run(0.25);
+    }
+    expect(this.fired(`${id}:beaten`), `${id} beaten`).toBe(n0 + 1);
+  }
+
   /** take the helm of the Sandpiper from the water beside it, through the Board prompt */
   boardBoatAt(x: number, z: number, yaw: number): void {
     const b = this.sys.boat!;
@@ -272,6 +283,7 @@ describe('main quest, played headless', () => {
       g.talk('nana');
       expect(S('mq02_boat')).toBe('active');
       for (const id of ['plank_1', 'plank_2', 'plank_3', 'sailcloth_nest']) g.use(id);
+      g.win('nest', ['biscuitGull']);
       expect(S('mq02_boat')).toBe('ready');
       g.talk('nana');
       expect(S('mq02_boat')).toBe('done');
@@ -305,9 +317,8 @@ describe('main quest, played headless', () => {
       }
       expect(g.state('mq03_lighthouse').step).toBeGreaterThanOrEqual(2);
       g.press(); // disembark
-      g.talk('fitch');
       g.kill(['bilgeDeckhand', 'barnacleBruiser'], 5, { near: () => g.stand(place('lighthouse').x, place('lighthouse').z + 10, 60) });
-      expect(S('mq03_lighthouse')).toBe('ready');
+      expect(g.state('mq03_lighthouse').step).toBe(3);
       g.talk('fitch');
       expect(S('mq03_lighthouse')).toBe('done');
       expect(g.hasItem('harpoon') && g.hasItem('tideBell')).toBe(true);
@@ -335,7 +346,7 @@ describe('main quest, played headless', () => {
         expect(g.state('mq04_wreck').step).toBe(4);
         const esc0 = g.fired('wreck:escaped');
         g.use('chest_marigold');
-        expect(g.hasItem('shardWreck') && g.hasItem('lens') && g.hasItem('breather')).toBe(true);
+        expect(g.hasItem('shardWreck') && g.hasItem('lens')).toBe(true);
         // stay inside: the flood sweeps us out onto the Stepping Sands
         let swept = false;
         g.sp.onFloodSweep.push((e) => { if (e === 'start') swept = true; });
@@ -349,7 +360,9 @@ describe('main quest, played headless', () => {
       g.talk('fitch');
       expect(S('mq05_lamp')).toBe('active');
       g.use('lighthouse_lamp');
-      g.talk('fitch');
+      g.run(0.6);
+      g.talk('nana_rock');
+      g.win('ghosts', ['lostSailor'], 150);
       expect(S('mq05_lamp')).toBe('done');
       expect(g.fired('lighthouse:lit')).toBe(1);
 
@@ -397,8 +410,11 @@ describe('main quest, played headless', () => {
       g.talk('lumen');
       expect(S('mq08_beacons')).toBe('active');
       for (const id of ['beacon_falls', 'beacon_kelp', 'beacon_dunes']) g.use(id);
-      expect(S('mq08_beacons')).toBe('ready');
-      g.talk('lumen');
+      expect(g.state('mq08_beacons').step).toBe(1);
+      g.run(0.6);
+      g.stand(20, 20, -205);
+      g.run(1, () => g.state('mq08_beacons').step >= 2);
+      g.talk('lumen_wall');
       expect(S('mq08_beacons')).toBe('done');
       expect(g.hasItem('trident')).toBe(true);
 
@@ -471,6 +487,7 @@ describe('main quest, played headless', () => {
         g.use('ember_heart');
         expect(g.hasItem('emberHeart')).toBe(true);
         g.use('forge_emberroot');
+        g.talk('brakka');
       }
       expect(S('mq11_ember')).toBe('done');
       expect(g.hasItem('pressureLamp')).toBe(true);

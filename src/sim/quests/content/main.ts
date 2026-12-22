@@ -1,22 +1,20 @@
-// Main quest: The Tide Crown. Thirteen quests chained by prerequisites (docs/DESIGN.md).
+// Main quest: The Light Left On. Thirteen quests chained by prerequisites (docs/v3/story/STORY.md).
+// Every spoken word is in src/story/script/main.txt; the fights the quests start are in encounters.ts.
 
 import { on, onIsle } from '../../../world/layout';
+import { block } from '../../../story';
 import type { QuestDef } from '../types';
 
 export const MAIN_QUESTS: QuestDef[] = [
   {
     id: 'mq01_ashore', name: 'Washed Ashore', kind: 'main', level: 1, giver: null, turnIn: 'nana', area: 'camp',
-    summary: 'You woke on a beach with a driftwood sword and sand in places sand should never be. A woman with a kettle is waving at you.',
+    summary: "You washed up with a stick, a red neckerchief and no boat. Somewhere out here is your sister. First, a woman with a kettle is waving at you.",
     steps: [
       {
         text: 'Talk to Nana Koa at Castaway Camp',
         objectives: [{
           kind: 'talk', npc: 'nana', text: 'Talk to Nana Koa',
-          lines: [
-            "Oh good, you're alive! I was about to name you. Driftwood washes up here all the time. People, less so.",
-            "I'm Nana Koa. This is Castaway Camp: one fire, one kettle, and far too many crabs.",
-            'Speaking of which. The Sand Scuttlers are at my coconuts again. Be a dear and wave that stick at four of them?',
-          ],
+          lines: block('mq01.talk'),
         }],
         done: { flags: ['intro_done'] },
       },
@@ -27,18 +25,12 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
     ],
     rewards: { dollars: 15, items: [{ item: 'coconut', count: 2 }] },
-    text: {
-      remind: ['Four Sand Scuttlers. Sideways, pinchy, rude. You can\'t miss them. They will not miss you.'],
-      turnin: [
-        'Four! And you only screamed twice. You\'ll fit right in.',
-        'Here, coconut water. Drink it when the world goes wobbly.',
-      ],
-    },
+    text: { remind: block('mq01.remind'), turnin: block('mq01.turnin') },
   },
   {
     id: 'mq02_boat', name: 'A Boat of Your Own', kind: 'main', level: 2, giver: 'nana', area: 'driftwood',
     requires: { quests: ['mq01_ashore'] },
-    summary: 'Nana can rig a boat if you bring the bits: three driftwood planks from the beaches, and the sailcloth a gull has nested in up on the lookout.',
+    summary: "Nana can build a boat out of three good planks and a sail. The sail is up at the lookout. Something has nested in it.",
     steps: [{
       text: 'Gather 3 Driftwood Planks and the Sailcloth on Driftwood Isle',
       objectives: [
@@ -46,28 +38,17 @@ export const MAIN_QUESTS: QuestDef[] = [
         // the marker still walks the hero round the beaches to the three washed-up planks
         { kind: 'collect', item: 'driftwood', need: 3, text: 'Driftwood Planks', hint: ['plank_1', 'plank_2', 'plank_3'] },
         { kind: 'collect', item: 'sailcloth', need: 1, text: 'Sailcloth from the gull nest', hint: ['sailcloth_nest'] },
+        { kind: 'trigger', id: 'nest:beaten', text: 'See off the mother gull', at: { ia: 'sailcloth_nest' } },
       ],
     }],
     take: [{ item: 'driftwood', count: 3 }, { item: 'sailcloth', count: 1 }],
     rewards: { items: [{ item: 'boat' }], flags: ['boat_ready'] },
-    text: {
-      offer: [
-        "You can't stay on this rock forever. Well, you can. I did. But you've got that look.",
-        "Bring me three good planks off the beaches, and some sailcloth, and I'll make you a boat.",
-        "There's canvas up at the lookout. A gull nests in it. She bites. Bring a snack, or a sword.",
-      ],
-      accept: ['Three planks, one sail, all your fingers. Off you go.'],
-      remind: ["Three planks off the beaches, and the sailcloth from the gull's nest on the lookout. I'll keep the kettle on."],
-      turnin: [
-        'Ooh, good wood. And the sail only smells a little of gull.',
-        "Give me a moment... There! She's the Sandpiper. She's small, she's yours, and she floats. Mostly.",
-      ],
-    },
+    text: { offer: block('mq02.offer'), accept: block('mq02.accept'), remind: block('mq02.remind'), turnin: block('mq02.turnin') },
   },
   {
     id: 'mq03_lighthouse', name: 'The Dark Lamp', kind: 'main', level: 4, giver: 'nana', turnIn: 'fitch', area: 'lighthouse',
     requires: { quests: ['mq02_boat'] },
-    summary: "Lighthouse Rock has been dark for a year, and its keeper hasn't been seen since. Sail north and check on Keeper Fitch.",
+    summary: "Keeper Fitch writes down every ship that passes. His lamp has been dark for a year. Sail north and ask him about the Marigold.",
     steps: [
       {
         // the marker stands on the hull at the end of the camp dock, not the camp's middle (playtest p1)
@@ -76,42 +57,25 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
       { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Reach Lighthouse Rock' }] },
       {
+        text: "Pirates are at Fitch's door. Fight up the path to him",
+        objectives: [{ kind: 'kill', enemies: ['bilgeDeckhand', 'barnacleBruiser'], place: 'lighthouse', need: 5, text: 'Raiders beaten' }],
+        marker: { place: 'lighthouse' },
+      },
+      {
         text: 'Find Keeper Fitch at the top of the rock',
         objectives: [{
           kind: 'talk', npc: 'fitch', text: 'Talk to Keeper Fitch',
-          lines: [
-            "A visitor? Nobody visits. Did Nana send you? Tell her I'm fine. I'm FINE.",
-            "Except for the pirates. Bilge rats from the Marigold wreck moved onto my rock. They're eating my biscuits.",
-            "Clear five of them off, them or their crabs, and I'll give you something useful.",
-          ],
+          lines: block('mq03.talk'),
         }],
-      },
-      {
-        text: 'Clear 5 pirates and crabs off Lighthouse Rock',
-        objectives: [{ kind: 'kill', enemies: ['bilgeDeckhand', 'barnacleBruiser'], place: 'lighthouse', need: 5, text: 'Pests cleared' }],
-        marker: { place: 'lighthouse' },
       },
     ],
     rewards: { items: [{ item: 'harpoon' }, { item: 'tideBell' }] },
-    text: {
-      offer: [
-        "See that rock to the north, with the dead lamp on top? That's Keeper Fitch's. It hasn't been lit for a year.",
-        "Fitch is a grump, but he's our grump. Sail up and check on him? Take the Sandpiper. Try not to hit anything.",
-      ],
-      accept: ['Tell him Nana says hello. Then duck.'],
-      remind: ['Lighthouse Rock is north of here. Big rock, dead lamp, grumpy man. Off you sail.'],
-      remindTurnIn: ["Five of them. Pirates or crabs, I'm not fussy. They're on the slopes, eating my biscuits. Loudly."],
-      turnin: [
-        "Quiet at last. You've earned these.",
-        'My old harpoon gun: it reels small things in, and hauls you to big things. And the clapper from a tide bell.',
-        'Ring any tide bell with it and the planet swings low. The sea drains off the reefs. Very handy. Very rude to fish.',
-      ],
-    },
+    text: { offer: block('mq03.offer'), accept: block('mq03.accept'), remind: block('mq03.remind'), turnin: block('mq03.turnin'), remindTurnIn: block('mq03.door') },
   },
   {
     id: 'mq04_wreck', name: 'Low Tide at the Marigold', kind: 'main', level: 6, giver: 'fitch', turnIn: null, area: 'wreck',
     requires: { quests: ['mq03_lighthouse'] },
-    summary: "The Marigold sank on Wrecker's Teeth with Fitch's lamp lens aboard. Ring the tide bell, walk in dry, beat Bosun Rustjaw and get out before the sea comes back.",
+    summary: "The Marigold lies on Wrecker's Teeth, and Marin was aboard. Ring the tide bell, walk in while the sea is out, and get out before it comes back.",
     steps: [
       { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands', 'bell_atoll', 'bell_stiltwick', 'bell_lastlight'], text: 'Ring a tide bell' }] },
       {
@@ -123,7 +87,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Enter the wreck', at: { ia: 'chest_marigold' }, alt: { near: onIsle('wreck', { x: -172, z: 52, r: 11, maxY: 2 }) } }],
       },
       { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
-      { text: "Loot the captain's chest", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Captain's chest" }] },
+      { text: "Look for Marin in her cabin", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Marin's sea chest" }] },
       {
         text: 'The sea is coming back. Get out!',
         objectives: [{ kind: 'trigger', id: 'wreck:escaped', text: 'Escape the Marigold', at: { place: 'sands' }, alt: { away: onIsle('wreck', { x: -172, z: 52, r: 42 }) } }],
@@ -131,50 +95,34 @@ export const MAIN_QUESTS: QuestDef[] = [
     ],
     rewards: { dollars: 80 },
     doneToast: 'You made it out! The Marigold sinks back under the waves.',
-    text: {
-      offer: [
-        'My lamp is dark because its lens went down with the Marigold. Her old bosun, Rustjaw, still guards the hold.',
-        'Ring the tide bell on the Stepping Sands. When the sea drains, walk into the wreck, take the lens, and run.',
-        "The sea comes back fast. Fifteen seconds fast. Don't be inside when it does.",
-      ],
-      accept: ["If you drown, don't haunt me. I've got enough ghosts."],
-      remind: ['Ring the bell on the Stepping Sands, walk into the Marigold at low tide, beat Rustjaw, grab the lens. Then RUN.'],
-    },
+    text: { offer: block('mq04.offer'), accept: block('mq04.accept'), remind: block('mq04.remind') },
   },
   {
     id: 'mq05_lamp', name: 'Light the Lamp', kind: 'main', level: 6, giver: 'fitch', turnIn: null, area: 'lighthouse',
     requires: { quests: ['mq04_wreck'] },
-    summary: 'Set the Stormglass Lens back in the lighthouse lamp, and hear what Keeper Fitch has to say about where the beam points.',
+    summary: "Fitch's lens was in Marin's coat. Put it back in the lamp, and find out what it was for.",
     steps: [
       { text: 'Set the lens in the lighthouse lamp', objectives: [{ kind: 'use', ids: ['lighthouse_lamp'], text: 'Light the lamp' }] },
       {
-        text: 'Hear what Keeper Fitch has to say',
+        text: 'Nana has come up from the camp. Talk to her',
         objectives: [{
-          kind: 'talk', npc: 'fitch', text: 'Talk to Keeper Fitch',
-          lines: [
-            "Look at that beam. It doesn't sweep. It's pointing. Straight at the Crown Stones.",
-            'My gran told me the sea is held up. An old crown keeps it floating, high above the true sea floor.',
-            "That shard from the wreck? Part of the crown, I'd bet. It broke. And the sea's been sagging ever since.",
-            'Find the other pieces. Before we all find out what is under the water the hard way.',
-          ],
+          kind: 'talk', npc: 'nana_rock', text: 'Talk to Nana Koa',
+          lines: block('mq05.talk'),
         }],
+      },
+      {
+        text: 'The light has woken the drowned. Hold the rock',
+        objectives: [{ kind: 'trigger', id: 'ghosts:beaten', text: 'Hold off the ghost tide', at: { ia: 'lighthouse_lamp' } }],
       },
     ],
     rewards: { dollars: 60, flags: ['crown_story'] },
-    doneToast: 'The lighthouse burns again. Its beam points at the Crown Stones.',
-    text: {
-      offer: [
-        "You got it! The lens! And you're only a bit soggy.",
-        "Set it in the lamp. I'd do it myself, but my knees and those stairs aren't speaking.",
-      ],
-      accept: ['Mind the third step. And the seventh. All of them, really.'],
-      remind: ['The lamp, the lens. Put one in the other. I believe in you. Mostly.'],
-    },
+    doneToast: 'The lamp is lit, and it points straight down.',
+    text: { offer: block('mq05.offer'), accept: block('mq05.accept'), remind: block('mq05.remind') },
   },
   {
     id: 'mq06_skimmer', name: 'The Ray in the Net', kind: 'main', level: 8, giver: 'fitch', turnIn: null, area: 'coral',
     requires: { quests: ['mq05_lamp'] },
-    summary: 'From the lamp, Fitch spotted a great manta thrashing in ghost nets off Halo Atoll. Dive the Coral Gardens and cut the four net anchors.',
+    summary: "The beam has found a great manta off Halo Atoll, tangled in pirate nets. Dive down and cut her loose.",
     steps: [
       { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Reach the Coral Gardens' }] },
       {
@@ -183,22 +131,15 @@ export const MAIN_QUESTS: QuestDef[] = [
         done: { emit: 'skimmer:freed', flags: ['skimmer_freed'] },
       },
     ],
+    onStart: { give: [{ item: 'breather' }] },
     rewards: { items: [{ item: 'mantaWhistle' }] },
     doneToast: "The manta is free! Her name is Skimmer. Whistle under water and she'll come.",
-    text: {
-      offer: [
-        'Saw something from the lamp last night. A great manta ray, tangled in ghost nets off Halo Atoll.',
-        'Old nets, cut loose by pirates, still fishing for nobody. Cut the four anchors and she goes free.',
-        "You've got the Brass Breather now. Go on, the Coral Gardens are lovely. The eels are less lovely.",
-      ],
-      accept: ['Give her my regards. Mantas are very good listeners.'],
-      remind: ['Four net anchors on the Coral Gardens shelf, around Halo Atoll. Cut them all.'],
-    },
+    text: { offer: block('mq06.offer'), accept: block('mq06.accept'), remind: block('mq06.remind') },
   },
   {
     id: 'mq07_below', name: 'The Floor of the Sea', kind: 'main', level: 10, giver: null, turnIn: null, area: 'lanternroot',
     requires: { quests: ['mq06_skimmer'] },
-    summary: "Skimmer keeps diving toward the dark, then circling back for you. There's light down there, under the sea. Ride her down through the water's floor.",
+    summary: "The manta was wearing Marin's harness. Wherever she took your sister, she is going back there. Hold on.",
     steps: [
       {
         text: 'Ride Skimmer down through the floor of the sea',
@@ -208,11 +149,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         text: 'Find Elder Lumen in Lanternroot',
         objectives: [{
           kind: 'talk', npc: 'lumen', text: 'Talk to Elder Lumen',
-          lines: [
-            "A sky-walker! Fell through the ceiling, did you? Happens. Mind the puddle you're making.",
-            "I'm Lumen, eldest of the Glimmerfolk. We keep the lights down here. Lately they keep going out.",
-            "The sea above is sagging. If our three great lanterns stay dark, it'll come all the way down. With you in it.",
-          ],
+          lines: block('mq07.talk'),
         }],
       },
     ],
@@ -221,32 +158,26 @@ export const MAIN_QUESTS: QuestDef[] = [
     text: {},
   },
   {
-    id: 'mq08_beacons', name: 'Three Lanterns', kind: 'main', level: 11, giver: 'lumen', area: 'lanternroot',
+    id: 'mq08_beacons', name: 'Three Lanterns', kind: 'main', level: 11, giver: 'lumen', turnIn: 'lumen_wall', area: 'lanternroot',
     requires: { quests: ['mq07_below'] },
-    summary: 'Three great lanterns hold back the dark of the Dry Deep: at Glasswater Falls, in the Standing Kelp and on the Shell Dunes. Light them all.',
+    summary: "Lumen knows who came here before you, and will not say until the lights are lit. Falls, Kelp, Dunes.",
     steps: [{
       text: 'Light the 3 great lanterns around Lanternroot',
       objectives: [{ kind: 'use', ids: ['beacon_falls', 'beacon_kelp', 'beacon_dunes'], need: 3, text: 'Great lanterns lit' }],
+    }, {
+      text: 'There is somebody in the light. Run to the wall of water',
+      objectives: [{ kind: 'reach', point: { at: [20, 20, 'deep'], r: 14 }, text: 'Reach the wall of water' }],
+    }, {
+      text: 'Talk to Elder Lumen at the wall',
+      objectives: [{ kind: 'talk', npc: 'lumen_wall', text: 'Talk to Elder Lumen', lines: block('mq08.talk') }],
     }],
     rewards: { items: [{ item: 'trident' }], flags: ['beacons_lit'] },
-    text: {
-      offer: [
-        'Three great lanterns hold back the dark: at Glasswater Falls, in the Standing Kelp, and out on the Shell Dunes.',
-        'The crawlers have been snuffing them. Light all three and the Deep will remember which way is up.',
-      ],
-      accept: ['Take this spark. Hold it gently. It tickles.'],
-      remind: ['Glasswater Falls, the Standing Kelp, the Shell Dunes. Three lanterns. Light them all.'],
-      turnin: [
-        "All three burning! Look at the ceiling. It's stopped sagging. For now.",
-        'This trident was made from lightning that fell into the sea. It has waited a long time for someone silly enough to hold it.',
-        'The next shard went down the Maelstrom. Only one pirate knows the way: Captain Scuttle. Ask at Port Barnacle.',
-      ],
-    },
+    text: { offer: block('mq08.offer'), accept: block('mq08.accept'), remind: block('mq08.remind'), turnin: block('mq08.turnin') },
   },
   {
     id: 'mq09_gull', name: 'The Grinning Gull', kind: 'main', level: 12, giver: 'odessa', area: 'crown',
     requires: { quests: ['mq08_beacons'] },
-    summary: "Captain Scuttle is the only sailor who ever came back up from the Maelstrom, and he keeps a chart of the way down. His ship, the Grinning Gull, never stops moving.",
+    summary: "Marin sold a jewel out of the crown to Captain Scuttle. His ship, the Grinning Gull, never stops moving. Board her anyway.",
     steps: [
       { text: 'Board the Grinning Gull as she circles the Crown Stones', objectives: [{ kind: 'trigger', id: 'ship:boarded', text: 'Board the pirate ship', at: { place: 'crown' } }] },
       {
@@ -257,24 +188,12 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
     ],
     rewards: { dollars: 250, items: [{ item: 'flintlock' }] },
-    text: {
-      offer: [
-        'Scuttle? Captain of the Grinning Gull? He owes this harbour eleven years of mooring fees.',
-        "He's the only one who's sailed down the Maelstrom and back. He keeps the way down on a chart.",
-        'His ship never stops. Sail alongside, climb aboard, and take that chart. And the fees, if you can.',
-      ],
-      accept: ['Bring me his hat. No reason. I just want it.'],
-      remind: ['The Grinning Gull roams the open sea round the Crown Stones. Sail alongside, board her, beat Scuttle.'],
-      turnin: [
-        'You did it! The whole harbour heard the splash.',
-        "This was my father's flintlock. One barrel for air, one for water. He'd want it used on pirates. Mostly.",
-      ],
-    },
+    text: { offer: block('mq09.offer'), accept: block('mq09.accept'), remind: block('mq09.remind'), turnin: block('mq09.turnin') },
   },
   {
     id: 'mq10_maelstrom', name: 'Into the Maelstrom', kind: 'main', level: 15, giver: 'tully', turnIn: null, area: 'keep',
     requires: { quests: ['mq09_gull'] },
-    summary: "Scuttle's chart shows the way: sail into the whirlpool, ride the spiral wall down, and storm Maelstrom Keep at the bottom. Dread Admiral Maw holds the storm shard.",
+    summary: "Scuttle sold the jewel to Dread Admiral Maw, who wears it at the bottom of the Maelstrom. Sail into the hole and take it back.",
     steps: [
       {
         text: 'Sail into the Maelstrom and ride the spiral down',
@@ -288,21 +207,13 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
     ],
     rewards: { dollars: 300, flags: ['maelstrom_beaten'] },
-    doneToast: 'The Storm Shard! It hums like rain on a roof. Smith Brakka at Emberroot Forge wants a word.',
-    text: {
-      offer: [
-        'Scuttle\'s chart? Let me see. Ha! You sail INTO the whirlpool, ride the spiral wall, and drop out the bottom.',
-        "I've braced the Sandpiper's hull. She'll hold. Probably. Maelstrom Keep is waiting at the bottom.",
-        'Dread Admiral Maw holds the storm shard down there. Bring my boat back in one piece. Or two. Two is fine.',
-      ],
-      accept: ['Hold on to something. Anything. Everything.'],
-      remind: ['Sail into the Maelstrom, ride the spiral down, storm the Keep, beat Admiral Maw.'],
-    },
+    doneToast: 'You have the jewel. Smith Brakka at Emberroot Forge can mend a crown.',
+    text: { offer: block('mq10.offer'), accept: block('mq10.accept'), remind: block('mq10.remind') },
   },
   {
-    id: 'mq11_ember', name: "The Mountain's Heart", kind: 'main', level: 15, giver: 'brakka', turnIn: null, area: 'ember',
+    id: 'mq11_ember', name: "The Mountain's Heart", kind: 'main', level: 15, giver: 'brakka', area: 'ember',
     requires: { quests: ['mq10_maelstrom'] },
-    summary: 'The last shard lies in the Trench, deep enough to crush you flat. Smith Brakka can forge a Pressure Lamp, if you fetch the Ember Heart from Cindermaw in the caldera.',
+    summary: "Brakka's family made the crown. To mend it, and to light your way down the Trench, they need a fire that burns under water. It is in a mountain, inside a monster.",
     steps: [
       {
         text: "Climb to Emberpeak's caldera",
@@ -312,22 +223,13 @@ export const MAIN_QUESTS: QuestDef[] = [
       { text: 'Take the Ember Heart', objectives: [{ kind: 'collect', item: 'emberHeart', text: 'Ember Heart', hint: ['ember_heart'] }] },
       { text: 'Bring the Ember Heart to the Emberroot Forge', objectives: [{ kind: 'use', ids: ['forge_emberroot'], text: 'Feed the forge' }] },
     ],
-    rewards: { dollars: 300 },
-    doneToast: 'Brakka forged the Pressure Lamp. The Trench is open to you.',
-    text: {
-      offer: [
-        "Ho, sky-walker! Lumen said you'd come. The last shard is in the Trench. You'd be squashed flat down there.",
-        'Unless you carry a pressure lamp. I can forge one. But my forge needs a heart.',
-        'Climb Emberpeak, beat Cindermaw in the caldera, and bring me its Ember Heart. Mind your eyebrows.',
-      ],
-      accept: ['Up the mountain, down the mountain, fire in your pocket. Easy.'],
-      remind: ['Climb Emberpeak, beat Cindermaw, bring the Ember Heart down to my forge.'],
-    },
+    rewards: { dollars: 300, items: [{ item: 'pressureLamp' }] },
+    text: { offer: block('mq11.offer'), accept: block('mq11.accept'), remind: block('mq11.remind'), turnin: block('mq11.turnin') },
   },
   {
     id: 'mq12_palace', name: 'The Drowned Court', kind: 'main', level: 18, giver: 'brakka', turnIn: null, area: 'palace',
     requires: { quests: ['mq11_ember'] },
-    summary: 'With the Pressure Lamp you can dive the Trench. At its bottom the Sunken Palace still holds court, guarded by the Pearl Warden.',
+    summary: "The last piece is at the bottom of the Trench, with everyone who ever held the sea before Marin. Keep the lamp close.",
     steps: [
       {
         text: 'Dive into the Trench',
@@ -341,38 +243,27 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
     ],
     rewards: { dollars: 400 },
-    doneToast: 'The Pearl Shard! All three pieces of the crown are yours.',
-    text: {
-      offer: [
-        "The Pressure Lamp. Still warm. Don't lick it.",
-        'Dive the Trench. At the bottom is the Sunken Palace, and the Pearl Warden. It never sleeps. Neither will you, after.',
-      ],
-      accept: ['Go on. The drowned kings are waiting. They are very patient.'],
-      remind: ['Dive the Trench, swim the Sunken Palace, beat the Pearl Warden.'],
-    },
+    doneToast: 'The whole crown is in your hands. Marin is waiting.',
+    text: { offer: block('mq12.offer'), accept: block('mq12.accept'), remind: block('mq12.remind') },
   },
   {
-    id: 'mq13_crown', name: 'Crown the Tide', kind: 'main', level: 20, giver: null, turnIn: null, area: 'throne',
+    id: 'mq13_crown', name: 'The Light Left On', kind: 'main', level: 20, giver: null, turnIn: null, area: 'throne',
     requires: { quests: ['mq12_palace'] },
-    summary: 'Three shards, one crown. Set them in the Throne of Tides beneath the Crown Stones, and face whatever the crown was keeping asleep.',
+    summary: "The crown is whole. Set it on the Throne of Tides and bring your sister home. Something underneath has been asleep for as long as somebody sat there.",
     steps: [
       {
-        text: 'Bring the shards to Elder Lumen',
+        text: 'Show Elder Lumen the crown',
         objectives: [{
           kind: 'talk', npc: 'lumen', text: 'Talk to Elder Lumen',
-          lines: [
-            'All three shards. I can feel them humming from here.',
-            'The Throne of Tides lies under the Crown Stones. Set the crown there and the sea will hold. Forever, this time.',
-            "But the crown wasn't only holding up the sea. It was keeping something asleep. Be ready.",
-          ],
+          lines: block('mq13.talk'),
         }],
       },
       { text: 'Go down to the Throne of Tides', objectives: [{ kind: 'reach', place: 'throne', text: 'Reach the Throne of Tides' }] },
-      { text: 'Set the three shards in the Throne', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Crown the tide' }] },
+      { text: 'Take the weight off Marin', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Set the crown' }] },
       { text: 'Beat Old Hunger, the Tide-Eater', objectives: [{ kind: 'kill', enemies: ['oldHunger'], text: 'Old Hunger' }], marker: { ia: 'throne_tides' } },
     ],
     rewards: { dollars: 400, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame'] },
-    doneToast: 'The tide is crowned. The sea will hold. Driftwood Isle is safe.',
+    doneToast: 'The sea holds by itself. Marin is coming home.',
     text: {},
   },
 ];

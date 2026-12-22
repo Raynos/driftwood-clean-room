@@ -464,6 +464,9 @@ export interface DialogView {
   npcId: string;
   speaker: string;
   text: string;
+  /** who says it (a key of story WHO) and the id of the recording, when the page is from the script */
+  who?: string;
+  voice?: string;
   options: DialogOption[];
   /** shop to open if the player picks a 'shop' option */
   shopId?: string;

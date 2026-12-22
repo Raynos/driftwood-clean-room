@@ -49,6 +49,8 @@ const STAGES: ((h: Harness) => void)[] = [
       expect(h.q.interactables.find((i) => i.id === id)!.visible).toBe(true);
       h.q.use(id);
     }
+    expect(main(h, 'mq02_boat'), 'the mother gull comes first').toBe('active');
+    expect(h.win('nest')).toBe(1);
     expect(main(h, 'mq02_boat')).toBe('ready');
     h.converse('nana', ['turnin']);
     expect(main(h, 'mq02_boat')).toBe('done');
@@ -65,10 +67,10 @@ const STAGES: ((h: Harness) => void)[] = [
     h.bus.emit('trigger', { id: 'boat:launched' });
     h.bus.emit('place:enter', { id: 'lighthouse' });
     assertMarkers(h);
-    expect(h.q.npcs.find((n) => n.id === 'fitch')!.marker).toBe('main_turnin');
-    h.converse('fitch', ['accept']);
+    // he will not open the door until the raiders are off it
+    expect(h.converse('fitch')[0].text).toMatch(/Not in/);
     for (let i = 0; i < 5; i++) h.kill(i % 2 ? 'barnacleBruiser' : 'bilgeDeckhand', { place: 'lighthouse' });
-    expect(main(h, 'mq03_lighthouse')).toBe('ready');
+    expect(h.q.npcs.find((n) => n.id === 'fitch')!.marker).toBe('main_turnin');
     h.converse('fitch', ['turnin']);
     expect(main(h, 'mq03_lighthouse')).toBe('done');
     expect(has(h, 'harpoon')).toBe(1);
@@ -93,7 +95,7 @@ const STAGES: ((h: Harness) => void)[] = [
     h.kill('rustjaw', { place: 'wreck' });
     h.q.use('chest_marigold');
     expect(chest.used).toBe(true);
-    for (const it of ['lens', 'breather', 'shardWreck']) expect(has(h, it), it).toBe(1);
+    for (const it of ['lens', 'shardWreck']) expect(has(h, it), it).toBe(1);
     h.bus.emit('trigger', { id: 'wreck:escaped' });
     expect(main(h, 'mq04_wreck')).toBe('done');
   },
@@ -106,8 +108,16 @@ const STAGES: ((h: Harness) => void)[] = [
     expect(h.q.flag('lighthouse_lit')).toBe(true);
     expect(h.of('trigger').some((t) => t.id === 'lighthouse:lit')).toBe(true);
     expect(has(h, 'lens')).toBe(0);
-    h.converse('fitch', ['accept']);
+    const nana = (id: string) => h.q.npcs.find((n) => n.id === id)!;
+    h.step(0.6);
+    expect([nana('nana').visible, nana('nana_rock').visible], 'Nana is up at the lamp, not at the camp').toEqual([false, true]);
+    h.converse('nana_rock');
+    assertMarkers(h);
+    expect(main(h, 'mq05_lamp')).toBe('active');
+    expect(h.win('ghosts')).toBe(9);
     expect(main(h, 'mq05_lamp')).toBe('done');
+    h.step(0.6);
+    expect([nana('nana').visible, nana('nana_rock').visible]).toEqual([true, false]);
   },
   // 6 The Ray in the Net
   (h) => {
@@ -115,6 +125,7 @@ const STAGES: ((h: Harness) => void)[] = [
     if (main(h, 'mq06_skimmer') === 'available') h.converse('fitch', ['accept']);
     expect(main(h, 'mq06_skimmer')).toBe('active');
     assertMarkers(h);
+    expect(has(h, 'breather')).toBe(1);
     h.bus.emit('place:enter', { id: 'coral' });
     for (let i = 1; i <= 4; i++) { assertMarkers(h); h.q.use(`net_${i}`); }
     expect(h.of('trigger').some((t) => t.id === 'skimmer:freed')).toBe(true);
@@ -138,8 +149,11 @@ const STAGES: ((h: Harness) => void)[] = [
     if (main(h, 'mq08_beacons') === 'available') h.converse('lumen', ['accept']);
     expect(main(h, 'mq08_beacons')).toBe('active');
     for (const id of ['beacon_falls', 'beacon_kelp', 'beacon_dunes']) { assertMarkers(h); h.q.use(id); }
-    expect(main(h, 'mq08_beacons')).toBe('ready');
-    h.converse('lumen', ['turnin']);
+    h.step(0.6);
+    assertMarkers(h);
+    h.player.pos.copy(h.q.npcs.find((n) => n.id === 'lumen_wall')!.pos);
+    h.step(0.6);
+    h.converse('lumen_wall', ['turnin']);
     expect(main(h, 'mq08_beacons')).toBe('done');
     expect(has(h, 'trident')).toBe(1);
   },
@@ -184,6 +198,7 @@ const STAGES: ((h: Harness) => void)[] = [
     assertMarkers(h);
     h.q.use('forge_emberroot');
     expect(has(h, 'emberHeart')).toBe(0);
+    h.converse('brakka', ['turnin']);
     expect(has(h, 'pressureLamp')).toBe(1);
     expect(main(h, 'mq11_ember')).toBe('done');
   },
@@ -198,7 +213,7 @@ const STAGES: ((h: Harness) => void)[] = [
     expect(has(h, 'shardPearl')).toBe(1);
     expect(main(h, 'mq12_palace')).toBe('done');
   },
-  // 13 Crown the Tide
+  // 13 The Light Left On
   (h) => {
     h.progress.m.level = 20;
     expect(main(h, 'mq13_crown')).toBe('active');
@@ -220,7 +235,7 @@ const STAGES: ((h: Harness) => void)[] = [
   },
 ];
 
-describe('main quest: The Tide Crown', () => {
+describe('main quest: The Light Left On', () => {
   it('has the 13 designed steps in order', () => {
     expect(MAIN_QUESTS.map((q) => q.id)).toEqual([
       'mq01_ashore', 'mq02_boat', 'mq03_lighthouse', 'mq04_wreck', 'mq05_lamp', 'mq06_skimmer', 'mq07_below',
@@ -283,7 +298,37 @@ describe('main quest: The Tide Crown', () => {
     expect(v.objectives[0].have).toBe(2);
     b.q.use('plank_3');
     b.q.use('sailcloth_nest');
-    expect(main(b, 'mq02_boat')).toBe('ready');
+    // saved with the sail in the bag and the gull still in the air: she comes back on load, not never
+    const c = harness(world, { inv: new Map(b.progress.m.inv) });
+    c.q.deserialize(JSON.parse(JSON.stringify(b.q.serialize())));
+    expect(main(c, 'mq02_boat')).toBe('active');
+    expect(c.win('nest')).toBe(1);
+    expect(main(c, 'mq02_boat')).toBe('ready');
+  });
+
+  it('a lost fight starts over from its first wave', () => {
+    const h = harness(world, { level: 6 });
+    h.q.deserialize({ v: 1, quests: { ...Object.fromEntries(MAIN_QUESTS.slice(0, 4).map((q) => [q.id, { s: 'done' }])), mq05_lamp: { s: 'active', step: 2, c: [0] } }, flags: ['lighthouse_lit'] });
+    h.player.pos.copy(h.q.interactables.find((i) => i.id === 'lighthouse_lamp')!.pos);
+    h.step(2);
+    expect(h.combat.spawned.length).toBe(3);
+    h.player.alive = false;
+    h.step(1);
+    expect(h.combat.cleared).toContain('story:ghosts');
+    h.player.alive = true;
+    expect(h.win('ghosts')).toBe(3 + 9);
+    expect(main(h, 'mq05_lamp')).toBe('done');
+  });
+
+  it('every net wakes eels and every lantern draws crawlers, and neither holds the quest up', () => {
+    const h = harness(world, { level: 11 });
+    h.q.deserialize({ v: 1, quests: { ...Object.fromEntries(MAIN_QUESTS.slice(0, 7).map((q) => [q.id, { s: 'done' }])), mq08_beacons: { s: 'active', step: 0, c: [0] } } });
+    h.q.use('beacon_falls');
+    h.player.pos.copy(h.q.interactables.find((i) => i.id === 'beacon_falls')!.pos);
+    h.step(1.5);
+    expect(h.combat.spawned.filter((s) => s.defId === 'glowCrawler').length).toBe(3);
+    h.q.use('beacon_kelp'); h.q.use('beacon_dunes');
+    expect(h.q.questState('mq08_beacons').step).toBe(1);
   });
 
   it('tolerates junk and missing fields on load', () => {

@@ -8,6 +8,7 @@ import type { ItemId } from '../../data/items';
 import type { EnemyId } from '../../data/roster';
 import { PLACES, type PlaceId } from '../../world/layout';
 import type { GameWorld } from '../../world/world';
+import { ENCOUNTERS, encounterTag } from './encounters';
 import { createQuests } from './index';
 import type { QuestSystem } from './engine';
 
@@ -105,6 +106,8 @@ export interface Harness {
   of<K extends EventName>(name: K): SimEvents[K][];
   kill(defId: EnemyId, opts?: { place?: PlaceId; rare?: boolean; id?: number; pos?: Vector3 }): void;
   converse(npcId: string, prefer?: string[]): DialogView[];
+  /** walk up to one of the main quest's own fights and beat every wave of it; returns how many foes fell */
+  win(id: string): number;
   step(seconds: number, dt?: number): void;
 }
 
@@ -144,6 +147,16 @@ export function harness(world: GameWorld, start?: Partial<MockProgress>): Harnes
         v = q.choose(i);
       }
       return seen;
+    },
+    win(id) {
+      const def = ENCOUNTERS.find((e) => e.id === id)!, tag = encounterTag(id), dead = new Set<number>();
+      if (def.at) player.pos.copy(q.interactables.find((i) => i.id === def.at)!.pos);
+      const over = () => events.some((x) => x.name === 'trigger' && (x.e as { id: string }).id === `${id}:beaten`);
+      for (let n = 0; n < 80 && !over(); n++) {
+        q.step(0.25);
+        for (const s of combat.spawned) if (s.tag === tag && !dead.has(s.id)) { dead.add(s.id); h.kill(s.defId, { id: s.id, pos: new Vector3(s.x, s.y, s.z) }); }
+      }
+      return dead.size;
     },
     step(seconds, dt = 0.25) { for (let t = 0; t < seconds; t += dt) q.step(dt); },
   };

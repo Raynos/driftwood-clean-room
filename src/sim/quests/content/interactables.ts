@@ -26,8 +26,8 @@ const MAIN_OBJECTS: InteractDef[] = [
   {
     id: 'chest_marigold', kind: 'chest', at: [-170.5, 53.5, 'tidal'], prompt: 'Open', radius: 2,
     enabledWhen: { killed: 'rustjaw' }, deny: 'Bosun Rustjaw is still guarding the hold.',
-    give: [{ item: 'lens' }, { item: 'breather' }, { item: 'shardWreck' }], dollars: 60,
-    toast: 'The Stormglass Lens, a Brass Breather... and a shard of something old. It pulls toward the sea.',
+    give: [{ item: 'lens' }, { item: 'shardWreck' }], dollars: 60,
+    toast: "Marin's coat. In one pocket, a lighthouse lens. In the other, a piece of a crown.",
     data: { model: 'captainsChest' },
   },
   // mq05: the lighthouse lamp (at the tower door; the lead may move it to the lamp room)
@@ -35,7 +35,7 @@ const MAIN_OBJECTS: InteractDef[] = [
     id: 'lighthouse_lamp', kind: 'lamp', at: [-125, -135, 'land'], prompt: 'Set the lens', radius: 2.5,
     enabledWhen: { active: 'mq05_lamp', items: ['lens'] }, deny: 'The great lamp is dark. It needs a lens.',
     take: [{ item: 'lens' }], flags: ['lighthouse_lit'], emit: 'lighthouse:lit',
-    toast: 'The lamp blazes! The beam swings round... and stops, pointing at the Crown Stones.', data: { model: 'lighthouseLamp' },
+    toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'lighthouseLamp' },
   },
   // mq06: four ghost-net anchors on the Coral Gardens shelf around Halo Atoll (-8..-20)
   ...([[122, 105], [76, 158], [25, 105], [73, 51]] as const).map(([x, z], i): InteractDef => ({
@@ -67,15 +67,15 @@ const MAIN_OBJECTS: InteractDef[] = [
   {
     id: 'forge_emberroot', kind: 'forge', at: [165, 22, 'deep'], prompt: 'Feed the forge', radius: 3,
     enabledWhen: { active: 'mq11_ember', items: ['emberHeart'] }, deny: 'The forge is banked low. Brakka needs a heart for it.',
-    take: [{ item: 'emberHeart' }], give: [{ item: 'pressureLamp' }], flags: ['forge_lit'],
-    toast: 'The forge roars white! Brakka hammers out a Pressure Lamp.', data: { model: 'forge' },
+    take: [{ item: 'emberHeart' }], flags: ['forge_lit'],
+    toast: 'The forge roars white!', data: { model: 'forge' },
   },
   // mq13: the Throne of Tides
   {
     id: 'throne_tides', kind: 'throne', at: [0, 0, 'deep'], prompt: 'Set the shards', radius: 4,
-    enabledWhen: { step: ['mq13_crown', 1], items: SHARDS }, deny: 'Three hollows in the stone, each the shape of a shard.',
+    enabledWhen: { step: ['mq13_crown', 1], items: SHARDS }, deny: 'The wall of water will not open. Only the whole crown opens it.',
     take: SHARDS.map((item) => ({ item })), flags: ['crown_set'], emit: 'crown:set',
-    toast: 'The shards lock together. The Tide Crown is whole... and something below opens its eyes.', data: { model: 'throne' },
+    toast: 'The weight moves. Something underneath wakes up.', data: { model: 'throne' },
   },
 ];
 
