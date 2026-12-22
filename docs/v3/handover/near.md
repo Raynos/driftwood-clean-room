@@ -64,6 +64,7 @@ him. `nearbase` is the tree before this lane.
   Quarry, dark triangles on Mossback.
 - **Not measured since:** draws and triangles with `tools/look/budget.mjs`. The
   phone views shot for this lane were under 300 draws and 1.0M triangles.
+  The wreck on a desktop was up to 1.46M triangles.
 
 ## Tried and dropped
 
@@ -78,8 +79,9 @@ him. `nearbase` is the tree before this lane.
   `toonMaterial({ screenDoor: true })`.
 - `DOOR_NEAR` (`screenDoor.ts`) thins creatures from 3.4 to 1.5 m of the lens.
   The camera turns it off in scenes and in first person. A new creature
-  material must take `DOOR_NEAR_CUT` as `foes/mat.ts` does. That it is off in
-  scenes is read from the code, not shown in a frame.
+  material must take `DOOR_NEAR_CUT` as `foes/mat.ts` does. Rustjaw's and the
+  Warden's close shots were looked at with it in, and their faces are whole;
+  first person was only read in the code.
 - `findHim` waits a quarter second, and never while the player is turning the
   view. Its speed is five times the usual swing, only while he is lost.
 - `seaSurface.ts` keeps its own copy of where the Marigold lies (`WRECK_AT`).
