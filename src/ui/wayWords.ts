@@ -50,7 +50,7 @@ export function wayWords(f: WayFacts): string | null {
   }
   if (f.quest === 'mq05_lamp' && f.step === 2 && f.near < 22) return 'Hold the beach';
   // the Sandpiper at her dock, from the water: she is climbed into, not dived for
-  if (f.quest === 'mq03_lighthouse' && f.step === 0 && f.mode === 'swim' && f.near < 40) return 'Swim to her side and climb aboard';
+  if (f.quest === 'mq03_lighthouse' && f.step === 0 && f.mode === 'swim' && f.near < 40) return 'Swim over and climb aboard';
   if (f.quest === 'mq09_gull' && f.step <= 1) {
     if (f.mode === 'sail' && f.near < 60) return 'Sail alongside her and board';
     // (over the side in the fight: she has hove to. The route named whatever isle she was passing)

@@ -1056,12 +1056,14 @@ export class Hud {
   private sight = false; private sightT = 0;
   private inSight(m: { x: number; y: number; z: number }): boolean {
     const g = this.g, p = g.player.pos, leg = this.ways?.legs?.[0];
-    if (g.player.mode !== 'ground' || leg?.kind !== 'walk' || this.ways!.legs!.length > 1) return (this.sight = false);
+    // (afloat, what floats near by is swum straight to: the route went round by the beach)
+    const afloat = g.player.mode === 'swim' && Math.abs(m.y - p.y) < 4;
+    if (!afloat && (g.player.mode !== 'ground' || leg?.kind !== 'walk' || this.ways!.legs!.length > 1)) return (this.sight = false);
     const now = performance.now();
     if (now - this.sightT < 250) return this.sight;
     this.sightT = now;
     const dx = m.x - p.x, dy = m.y - p.y - 0.3, dz = m.z - p.z, L = Math.hypot(dx, dy, dz);
-    return (this.sight = L < 45 && Math.abs(m.y - p.y) < 4 && (L < 2.5 || !g.physics.raycast(p.x, p.y + 1.5, p.z, dx / L, dy / L, dz / L, L - 1.5)));
+    return (this.sight = L < 45 && Math.abs(m.y - p.y) < 4 && (L < 2.5 || !g.physics.raycast(p.x, p.y + 1.5, p.z, dx / L, dy / L, dz / L, L - (afloat ? Math.min(3.5, L - 0.5) : 1.5))));
   }
 
   private numbers(dt: number): void {
