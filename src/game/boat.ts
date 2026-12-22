@@ -82,6 +82,8 @@ const UNSTICK_REACH = 40;
 /** pinned again within AGAIN s of being freed, she is walked round (rad/s) to the stick's heading, to a spot this near (m) */
 const TURN_REACH = 8, WALK_ROUND = 4, AGAIN = 4;
 const UNSTICK_GLIDE = 3;
+/** the way she has on (m/s) when she has been worked free */
+const CAST_OFF = 2.5;
 
 /**
  * Poling off: aground, or for `hold` s after, with the stick more than `off` rad from the bow, the hull is pushed
@@ -390,7 +392,12 @@ export class Boat implements Mount {
     }
     if (Number.isFinite(this.free.x)) {
       const fx0 = this.free.x - this.pos.x, fz0 = this.free.z - this.pos.z, d = Math.hypot(fx0, fz0), st = Math.min(d, this.freeV * dt), turn = wrapPi(this.free.y - this.yaw);
-      if (d < 0.05 && Math.abs(turn) < 0.03) { this.freedT = 0; this.free.x = NaN; this.pinnedT = 0; this.grounded = false; }
+      if (d < 0.05 && Math.abs(turn) < 0.03) {
+        this.freedT = 0; this.free.x = NaN; this.pinnedT = 0; this.grounded = false;
+        // pushed off with way on, when she lies the way the stick points
+        const wx = I.wantX ?? 0, wz = I.wantZ ?? 0;
+        if (Math.hypot(wx, wz) > 0.1 && Math.abs(wrapPi(Math.atan2(wx, wz) - this.yaw)) < 0.5) { this.speed = CAST_OFF; this.vel.set(Math.sin(this.yaw) * CAST_OFF, 0, Math.cos(this.yaw) * CAST_OFF); }
+      }
       else { nx = this.pos.x + (fx0 / (d || 1)) * st; nz = this.pos.z + (fz0 / (d || 1)) * st; ny = wrapPi(this.yaw + clamp(turn, -WALK_ROUND * dt, WALK_ROUND * dt)); this.speed = 0; this.vel.set(0, 0, 0); }
     }
     this.pos.x = nx; this.pos.z = nz; this.yaw = ny;
