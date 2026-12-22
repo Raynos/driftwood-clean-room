@@ -9,6 +9,7 @@ import struct
 import numpy as np
 
 F, U32, U16, U8, I16 = 5126, 5125, 5123, 5121, 5122
+SMALL = {np.uint8: U8, np.int8: 5120, np.uint16: U16, np.int16: I16}
 TYPES = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
 
 
@@ -17,7 +18,8 @@ class Doc:
         self.blob = bytearray(); self.views = []; self.acc = []
 
     def push(self, arr, comp, target=None, minmax=False, norm=False):
-        arr = np.ascontiguousarray(arr)
+        arr = np.ascontiguousarray(arr); pad = target == 34962 and arr.ndim == 2 and arr.shape[1] * arr.itemsize % 4
+        if pad: return self.padded(arr, comp, target, norm)
         while len(self.blob) % 4: self.blob.append(0)
         v = {'buffer': 0, 'byteOffset': len(self.blob), 'byteLength': int(arr.nbytes)}
         if target: v['target'] = target
@@ -29,6 +31,11 @@ class Doc:
             a['min'] = [float(x) for x in np.atleast_1d(arr.min(axis=0))]; a['max'] = [float(x) for x in np.atleast_1d(arr.max(axis=0))]
         self.acc.append(a)
         return len(self.acc) - 1
+
+    def padded(self, arr, comp, target, norm):
+        """small whole numbers, each row filled up to four bytes"""
+        n, w = arr.shape; wide = -(-w * arr.itemsize // 4) * 4 // arr.itemsize; q = np.zeros((n, wide), arr.dtype); q[:, :w] = arr; i = self.push(q, comp, target, norm=norm)
+        self.acc[i]['type'] = TYPES[w]; self.views[self.acc[i]['bufferView']]['byteStride'] = wide * arr.itemsize; return i
 
     def write(self, path, doc):
         while len(self.blob) % 4: self.blob.append(0)
@@ -58,7 +65,7 @@ def write_body(path, sk, meshes, extras=None):
     for i in range(n):
         m = np.eye(4); m[3, :3] = -sk.rest[i]; ibm[i] = m.reshape(-1)      # column-major
     skin = {'joints': list(range(n)), 'inverseBindMatrices': d.push(ibm, F), 'skeleton': 0}
-    out = []
+    out = []; small = False
     for name, a in meshes:
         at = {}
         for k, v in a.items():
@@ -67,12 +74,14 @@ def write_body(path, sk, meshes, extras=None):
             elif k == 'WEIGHTS_0':
                 w = np.asarray(v, float); w = w / w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1)
                 at[k] = d.push(q.astype(np.uint8), U8, 34962, norm=True)
+            elif np.asarray(v).dtype.type in SMALL: v = np.asarray(v); at[k] = d.push(v, SMALL[v.dtype.type], 34962, norm=True); small = True
             else: at[k] = d.push(np.asarray(v, np.float32), F, 34962, minmax=k == 'POSITION')
         idx = np.asarray(a['indices']); big = idx.max() > 65534
         ind = d.push(idx.astype(np.uint32 if big else np.uint16), U32 if big else U16, 34963)
         out.append({'name': name, 'primitives': [{'attributes': at, 'indices': ind, 'mode': 4}]})
         nodes.append({'name': 'mesh:' + name, 'mesh': len(out) - 1, 'skin': 0})
     doc = {'scene': 0, 'scenes': [{'nodes': [0] + list(range(n, len(nodes)))}], 'nodes': nodes, 'meshes': out, 'skins': [skin]}
+    if small: doc['extensionsUsed'] = doc['extensionsRequired'] = ['KHR_mesh_quantization']
     if extras: doc['extras'] = extras
     d.write(path, doc)
 

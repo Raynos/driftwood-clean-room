@@ -13,6 +13,8 @@ export type Sock = 'handR' | 'handL' | 'back' | 'hip' | 'hipBack' | 'head';
 /** the ink hull is drawn to here (m); past it the world's own line takes over (ink.ts) */
 export const HULL_TO = 16;
 
+const JAW = new THREE.Vector3(1, 0, 0);
+
 export class CharBody {
   readonly root = new THREE.Group();
   readonly bones: THREE.Bone[] = [];
@@ -38,17 +40,17 @@ export class CharBody {
     this.root.add(this.bones[0]); this.root.updateMatrixWorld(true);
     for (const b of this.bones) this.rest[b.name] = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
     this.animN = kit.bank.bones.length;
-    let bodyG: THREE.BufferGeometry | null = null, hullG: THREE.BufferGeometry | null = null;
-    kit.body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) { if (m.name.includes('hull')) hullG = m.geometry; else bodyG = m.geometry; } });
-    const { material, uniforms } = charSkin(kit.map, !!bodyG!.getAttribute('color'));
+    let bodyG: THREE.BufferGeometry | null = null;
+    kit.body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) bodyG = m.geometry; });
+    const { material, uniforms } = charSkin(kit.map, !!bodyG!.getAttribute('color'), !!bodyG!.getAttribute('_mark'));
     this.material = material; this.skin = uniforms;
     const skeleton = new THREE.Skeleton(this.bones);
     // one sphere round every pose (bible 7.10, the variant with no per-frame cost)
     const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.1);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material): THREE.SkinnedMesh => { const s = new THREE.SkinnedMesh(g, m); s.boundingSphere = bounds; s.frustumCulled = true; s.bind(skeleton); return s; };
     this.mesh = mk(bodyG!, material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.root.add(this.mesh);
-    if (hullG) {
-      const h = this.hull = mk(hullG, charHull(kit.map)), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);
+    if (bodyG!.getAttribute('_hull')) {
+      const h = this.hull = mk(bodyG!, charHull(kit.map)), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);
     }
     // ---- sockets. A held thing lies along its own +Z, its top +Y (models/weapons.ts)
     const out = THREE.MathUtils.degToRad(42);
@@ -57,9 +59,9 @@ export class CharBody {
       const d = this.rest['hand' + S].clone().sub(this.rest['fore' + S]).normalize(), inw = new THREE.Vector3(-s * Math.cos(out), -Math.sin(out), 0);
       sock(`hand${S}`, 'hand' + S, this.rest['hand' + S].clone().addScaledVector(d, 0.082).addScaledVector(inw, 0.026).add(new THREE.Vector3(0, 0, 0.006)), new THREE.Euler(0, 0, s * out));
     }
-    sock('back', this.bone.pack ? 'pack' : 'chest', new THREE.Vector3(0, 1.16, -0.30), new THREE.Euler());
-    sock('hip', 'hips', new THREE.Vector3(-0.165, 0.90, 0.0), new THREE.Euler());
-    sock('hipBack', 'hips', new THREE.Vector3(0.0, 0.93, -0.17), new THREE.Euler());
+    sock('back', this.bone.pack ? 'pack' : 'chest', new THREE.Vector3(0, this.rest.chest.y + 0.04, -0.30), new THREE.Euler());
+    sock('hip', 'hips', new THREE.Vector3(-0.165, this.rest.hips.y + 0.015, 0.0), new THREE.Euler());
+    sock('hipBack', 'hips', new THREE.Vector3(0.0, this.rest.hips.y + 0.045, -0.17), new THREE.Euler());
     sock('head', 'head', this.rest.head.clone(), new THREE.Euler());
     faceBind(this.skin, this.face);
     this.springs = new Springs(this);
@@ -70,7 +72,10 @@ export class CharBody {
     this.bones[0].position.fromArray(p.p);
   }
   /** still pictures: let hair and cloth come to rest in this pose */
-  settle(): void { this.springs.settle(); faceBind(this.skin, this.face); this.root.updateMatrixWorld(true); }
+  settle(): void { this.springs.settle(); this.jaw(); faceBind(this.skin, this.face); this.root.updateMatrixWorld(true); }
+
+  /** the chin drops with an open mouth */
+  private jaw(): void { this.bone.jaw?.quaternion.setFromAxisAngle(JAW, this.face.now.mo * 0.13); }
 
   /** The hot rim of a blow (k 0..1); it fades by itself. */
   flash(k = 1): void { this.flashT = Math.max(this.flashT, k); }
@@ -78,7 +83,7 @@ export class CharBody {
 
   /** after the bones are posed: springs, face, flash */
   update(dt: number): void {
-    this.springs.update(dt); this.face.update(dt); faceBind(this.skin, this.face);
+    this.springs.update(dt); this.face.update(dt); this.jaw(); faceBind(this.skin, this.face);
     this.flashT = Math.max(0, this.flashT - dt * 7);
     const f = this.flashT * this.flashT * 1.6; this.material.emissive.setRGB(this.tint.r + f, this.tint.g + f, this.tint.b + f);
   }

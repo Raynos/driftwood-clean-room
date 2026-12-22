@@ -11,7 +11,7 @@ export interface FaceNums {
   /** pupil size, blush */
   iris: number; blush: number;
 }
-const N: FaceNums = { lid: 1, low: 0, arc: 0.6, brow: 0, tilt: -0.06, cock: 0.2, mw: 0.62, mo: 0, mc: 0.35, mr: 0, mt: 0, clench: 0, smirk: 0.35, iris: 1, blush: 0.5 };
+const N: FaceNums = { lid: 0.9, low: 0, arc: 0.6, brow: 0, tilt: -0.14, cock: 0.25, mw: 0.72, mo: 0, mc: 0.55, mr: 0, mt: 0, clench: 0, smirk: 0.35, iris: 1, blush: 0.5 };
 const X = (o: Partial<FaceNums>): FaceNums => ({ ...N, ...o });
 export const EXPR = {
   neutral: N,

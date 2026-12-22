@@ -9,12 +9,12 @@ import type { CharBody } from './body';
 export interface SpringCfg {
   /** pull back to rest, damping (per s), gravity (m/s2), how much the air of the run lifts it, the most it may turn (rad) */
   k: number; c: number; g: number; wind: number; max: number;
-  /** keep this far off the body's own line (m), for tails that would fall through the chest */
+  /** a tail that lies on the body: kept this far (m) outside the chest and his left shoulder */
   off?: number;
 }
 /** by bone-name prefix, first match */
 const CFG: [string, SpringCfg][] = [
-  ['scarf', { k: 26, c: 5.0, g: 7, wind: 1.0, max: 1.9 }],
+  ['scarf', { k: 26, c: 5.0, g: 7, wind: 1.0, max: 1.9, off: 0.032 }],
   ['hairF', { k: 260, c: 17, g: 0, wind: 0.10, max: 0.35 }],
   ['hair', { k: 210, c: 14, g: 0, wind: 0.14, max: 0.45 }],
   ['rope', { k: 60, c: 6, g: 8, wind: 0.2, max: 0.9 }],
@@ -24,6 +24,7 @@ const CFG: [string, SpringCfg][] = [
 
 interface S { b: THREE.Bone; parent: THREE.Object3D; axis: THREE.Vector3; len: number; tip: THREE.Vector3; vel: THREE.Vector3; cfg: SpringCfg; phase: number }
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _a = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3(), _r = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3();
+const _ci = new THREE.Matrix4(), _sh = new THREE.Vector3(), _p = new THREE.Vector3();
 
 export class Springs {
   readonly list: S[] = [];
@@ -46,6 +47,16 @@ export class Springs {
     }
   }
 
+  /** push a tail's tip out of the trunk (an upright oval about the chest bone) and off the shoulder */
+  private outside(p: THREE.Vector3, off: number): void {
+    const chest = this.body.bone.chest.matrixWorld; _p.copy(p).applyMatrix4(_ci);
+    if (_p.y > -0.26 && _p.y < 0.19) {
+      const a = 0.150 + off, b = (_p.z > 0 ? 0.118 : 0.108) + off, k = Math.hypot(_p.x / a, _p.z / b);
+      if (k < 1) { const f = 1 / Math.max(k, 0.2); _p.x *= f; _p.z *= f; p.copy(_p).applyMatrix4(chest); }
+    }
+    const d = p.distanceTo(_sh), r = 0.078 + off; if (d < r && d > 1e-4) p.sub(_sh).multiplyScalar(r / d).add(_sh);
+  }
+
   settle(): void { this.fresh = true; for (let i = 0; i < 50; i++) this.update(1 / 60); }
 
   update(dt: number): void {
@@ -55,6 +66,7 @@ export class Springs {
     _o.setFromMatrixPosition(this.body.root.matrixWorld); if (_o.distanceToSquared(this.last) > 9) this.fresh = true; this.last.copy(_o);
     if (this.fresh) for (const s of this.list) { _pq.setFromRotationMatrix(s.parent.matrixWorld); s.b.quaternion.identity(); s.tip.setFromMatrixPosition(s.b.matrixWorld).addScaledVector(_a.copy(s.axis).applyQuaternion(_pq), s.len); s.vel.set(0, 0, 0); }
     this.fresh = false;
+    _ci.copy(this.body.bone.chest.matrixWorld).invert(); _sh.setFromMatrixPosition(this.body.bone.armL.matrixWorld);
     this.acc = Math.min(this.acc + dt, 0.1);
     const n = Math.max(1, Math.ceil(this.acc * 60)), h = this.acc / n; this.acc = 0; this.t += dt;
     const gust = 0.75 + 0.25 * Math.sin(this.t * 2.1) + 0.18 * Math.sin(this.t * 5.3), wet = this.water, sp = this.wind.length();
@@ -76,6 +88,7 @@ export class Springs {
         const ang = Math.acos(Math.max(-1, Math.min(1, _v.dot(_d))));
         if (ang > cfg.max) { _r.copy(_v).cross(_d); if (_r.lengthSq() > 1e-8) { _r.normalize(); _v.applyAxisAngle(_r, ang - cfg.max); s.vel.multiplyScalar(0.6); } }
         s.tip.copy(_o).addScaledVector(_v, s.len);
+        if (cfg.off) { this.outside(s.tip, cfg.off); _v.copy(s.tip).sub(_o).normalize(); s.tip.copy(_o).addScaledVector(_v, s.len); }
       }
       _v.applyQuaternion(_q.copy(_pq).invert());
       s.b.quaternion.setFromUnitVectors(s.axis, _v);

@@ -11,12 +11,14 @@ import numpy as np
 
 V = lambda *a: np.array(a, dtype=np.float64)
 
-HERO_BODY = dict(
+# the body the sculpt's numbers are written against (hero_sculpt.py `fit` carries them to HERO_BODY)
+DRAFT_BODY = dict(
     hip_y=0.845, hip_x=0.088, knee_y=0.468, ankle_y=0.088, ankle_z=-0.018, ball_y=0.026, ball_z=0.092, heel_z=-0.075, foot_x=0.100,
     pelvis_y=0.885, spine_y=0.985, chest_y=1.120, neck_y=1.322, head_y=1.414, head_z=0.004, crown_y=1.690,
     clav_x=0.032, clav_y=1.272, shoulder_x=0.152, shoulder_y=1.268, shoulder_z=-0.014,
     upper=0.252, fore=0.222, palm=0.078, finger=0.070, arm_out=42.0,
 )
+HERO_BODY = dict(DRAFT_BODY, hip_y=0.902, knee_y=0.497, pelvis_y=0.944, spine_y=1.045, chest_y=1.181, neck_y=1.384, head_y=1.436, crown_y=1.725, clav_y=1.334, shoulder_y=1.330)
 
 
 class Skeleton:
