@@ -26,6 +26,9 @@ are from `b91469c`, so check them.
   name.
 - **The Mac is shared and busy.** Run vitest with `--maxWorkers=3`. Never judge
   a frame time or a wall-clock test while others run: count work instead.
+- **Heavy jobs take a slot:** `tools/slot.sh <command>` for full test runs,
+  browser shoots and Blender renders. Four run at once across all lanes. Close
+  your browser as soon as you have your frames; never leave the game running.
 - **Scratch** goes in the session scratchpad or `tmp/`, not in commits.
 - **The story is being rewritten.** Do not polish quest text or build anything
   that only makes sense for one quest's current plot. Systems are safe.
