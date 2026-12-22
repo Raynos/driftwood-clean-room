@@ -758,14 +758,16 @@
   }
   // supplies: low on coconuts with sand dollars to spend and a vendor close by, go and buy some
   const SHOP = { want: false, t: 0, n: 0, vendor: null };
-  const vendorOf = (n) => n && (n.shop || (n.def && n.def.shop));
+  const vendorOf = (n) => n && ['nana', 'odessa', 'wren', 'mote'].includes(n.id); // (who sells coconuts)
   function shopStep() {
     const kind = D.panels.kind;
     if (kind === 'shop' && SHOP.want) {
       SHOP.t -= TICK; if (SHOP.t > 0) return true; SHOP.t = 0.4;
       const rows = [...document.querySelectorAll('.row')].filter((r) => /Coconut/.test(r.querySelector('b')?.textContent || ''));
-      const btn = rows[0] && rows[0].querySelector('.sbtn');
-      if (btn && !btn.classList.contains('off') && pr.count('coconut') < 8 && SHOP.n < 12) { IN.click(btn); SHOP.n++; return true; }
+      // chosen on the shelf, then bought at the foot of the card beside it
+      if (rows[0] && !rows[0].classList.contains('sel') && SHOP.n < 12) { IN.click(rows[0]); SHOP.n++; return true; }
+      const btn = [...document.querySelectorAll('.acts .sbtn')].find((b) => /^Buy/.test(b.textContent));
+      if (rows[0] && btn && pr.count('coconut') < 8 && SHOP.n < 12) { IN.click(btn); SHOP.n++; return true; }
       say(`bought coconuts: now ${pr.count('coconut')}, ${pr.sheet.dollars} sand dollars left`);
       SHOP.want = false; SHOP.n = 0; SHOP.vendor = null; closePanel(); return true;
     }
@@ -774,10 +776,10 @@
       goTalk(SHOP.vendor); SR.state = 'to buy coconuts from ' + SHOP.vendor; return true;
     }
     if (pr.count('coconut') >= 4 || pr.sheet.dollars < 30 || g.time < (SHOP.next || 0)) return false;
-    const v = q.npcs.filter((n) => vendorOf(n) && n.visible !== false && Math.abs(n.pos.y - P.pos.y) < 30 && d2(n.pos, P.pos) < 140).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos))[0];
+    const v = q.npcs.filter((n) => vendorOf(n) && n.visible !== false && Math.abs(n.pos.y - P.pos.y) < 30 && d2(n.pos, P.pos) < 260).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos))[0];
     SHOP.next = g.time + (v ? 60 : 6);
     if (!v) return false;
-    SHOP.want = true; SHOP.vendor = v.id; SHOP.until = g.time + 120; say(`low on coconuts (${pr.count('coconut')}): off to ${v.id}'s shop`);
+    SHOP.want = true; SHOP.vendor = v.id; SHOP.until = g.time + 240; say(`low on coconuts (${pr.count('coconut')}): off to ${v.id}'s shop`);
     return true;
   }
   function closePanel() { if (LAYOUT === 'desktop') IN.key('Escape'); else { const x = document.querySelector('.xbtn'); if (x) IN.click(x); } }
