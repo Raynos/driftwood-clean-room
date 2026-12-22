@@ -196,7 +196,7 @@ describe('in the air', () => {
       groundAt: () => 0,
       raycast: (ox: number, _oy: number, oz: number, dx: number, dy: number, dz: number, max: number) => cast(ox, oz, dx, dy, dz, 0, max),
       sphereCast: (ox: number, _oy: number, oz: number, dx: number, dy: number, dz: number, r: number, max: number, _stop?: boolean, skipThin?: boolean) => cast(ox, oz, dx, dy, dz, r, max, skipThin),
-      overlapSphere: (x: number, _y: number, z: number, r: number) => palms.some(([px, pz, R]) => Math.hypot(x - px, z - pz) < r + R),
+      overlapSphere: (x: number, _y: number, z: number, r: number, skipThin?: boolean) => palms.some(([px, pz, R]) => !(skipThin && R <= 0.6) && Math.hypot(x - px, z - pz) < r + R),
     },
   } as unknown as World;
   for (const fps of [30, 60]) {

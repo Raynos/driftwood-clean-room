@@ -589,7 +589,7 @@ export class CameraRig {
 
   /** The near plane cuts a face though the lens is clear of it (crushed on a moving deck, or half way into a shot): the least step that clears it. */
   private edgeOff(c: THREE.Vector3): LensIn {
-    for (const r of [0.1, 0.2, 0.3]) for (let i = 0; i < 10; i++) {
+    for (const r of [0.03, 0.06, 0.1, 0.15, 0.2, 0.3]) for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI) / 4, x = i < 8 ? Math.sin(a) * r : 0, z = i < 8 ? Math.cos(a) * r : 0, y = i < 8 ? 0 : i === 8 ? r : -r;
       if (lensIn(this.world as never, c.x + x, c.y + y, c.z + z) || this.world.raycast(c.x, c.y, c.z, x / r, y / r, z / r, r)) continue;
       c.x += x; c.y += y; c.z += z;
