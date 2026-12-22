@@ -18,7 +18,12 @@ import type { WalkProbe } from '../world/walkmap';
 let ready: Promise<void> | null = null;
 /** Load the Rapier WASM once. Safe to call repeatedly. */
 export function initPhysics(): Promise<void> {
-  return (ready ??= RAPIER.init().then(() => undefined));
+  return (ready ??= (async () => {
+    // (the built page fetches it as a file of its own, vite.config.ts: a line that drops is tried again)
+    for (let i = 0; ; i++) {
+      try { await RAPIER.init(); return; } catch (e) { if (i >= 3) throw e; await new Promise((f) => setTimeout(f, 800 * 2 ** i)); }
+    }
+  })());
 }
 
 // ---- collision groups ------------------------------------------------------------

@@ -4,6 +4,7 @@
 import type * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HERO_FACE, type FacePlace } from './charMat';
+import { fetchPacked, loadGlb } from '../fetchPacked';
 import { pageTier } from '../tier';
 import { clipBank, type ClipBank } from './clips';
 
@@ -25,7 +26,7 @@ export async function loadChar(name: string, tier: 'phone' | 'desktop', clips = 
   const [{ GLTFLoader }, { MeshoptDecoder }, T] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'), import('three')]);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = `${import.meta.env.BASE_URL ?? '/'}chars/`, p = tier === 'phone' ? '.phone' : '';
   const [body, cg, map] = await Promise.all([
-    loader.loadAsync(`${base}${name}${p}.glb`), fetch(`${base}${clips}.clips.glb`).then((r) => { if (!r.ok) throw new Error(`${clips}.clips.glb: ${r.status}`); return r.arrayBuffer(); }),
+    loadGlb(loader, `${base}${name}${p}.glb`), fetchPacked(`${base}${clips}.clips.glb`),
     skin ? new T.TextureLoader().loadAsync(`${base}${name}${p}.webp`) : Promise.resolve(null),
   ]);
   await (map?.image as HTMLImageElement | undefined)?.decode?.().catch(() => {}); // (unpacked here, off the thread, and not as it is first drawn)

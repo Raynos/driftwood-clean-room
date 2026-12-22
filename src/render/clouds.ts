@@ -16,14 +16,14 @@ export interface CloudUniforms { [k: string]: THREE.IUniform }
 /** the dome's radius: inside the far plane, beyond the far isles, nearer than the planet */
 const DOME = 5200;
 
-/** the painted cumulus (public/tex/cumulus.png) as a uniform: nothing is drawn until it arrives */
+/** the painted cumulus (public/tex/cumulus.webp) as a uniform: nothing is drawn until it arrives */
 function cumulusTex(): THREE.IUniform<THREE.Texture> {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1, THREE.RGBAFormat);
   blank.needsUpdate = true;
   const u: THREE.IUniform<THREE.Texture> = { value: blank };
   if (typeof document === 'undefined') return u;
   const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-  new THREE.TextureLoader().load(`${base}tex/cumulus.png`, (t) => {
+  new THREE.TextureLoader().load(`${base}tex/cumulus.webp`, (t) => {
     // fields, not colour: R and G the surface's turn, B the distance to the outline
     t.colorSpace = THREE.NoColorSpace;
     t.flipY = false;

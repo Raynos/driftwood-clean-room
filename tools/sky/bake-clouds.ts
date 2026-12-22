@@ -1,10 +1,11 @@
 // Paints the cumulus atlas (tools/sky/cloudAtlas.ts) and writes the two files the game reads:
-//   public/tex/cumulus.png      1024 x 1024, R and G the surface's turn, B the distance to the outline
+//   public/tex/cumulus.webp     1024 x 1024, R and G the surface's turn, B the distance to the outline
 //   src/render/cloudCells.ts    each cloud's rectangle in it
 // Run from the repo root after changing a shape:   npx tsx tools/sky/bake-clouds.ts
 // Painted at twice the size and halved, so the fields are smooth; about ten seconds.
 
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,12 +34,13 @@ function png(rgb: Uint8Array, w: number, h: number): Buffer {
 
 const t0 = Date.now();
 const atlas = halve(makeCloudAtlas(2));
-const out = resolve(ROOT, 'public/tex/cumulus.png');
+const out = resolve(ROOT, 'tmp/cumulus.png'), webp = resolve(ROOT, 'public/tex/cumulus.webp');
 mkdirSync(dirname(out), { recursive: true });
 const file = png(atlas.data, atlas.width, atlas.height);
 writeFileSync(out, file);
+execFileSync('cwebp', ['-quiet', '-lossless', '-exact', '-z', '9', out, '-o', webp]); // (to the bit, a third smaller)
 const n = (v: number): string => String(Math.round(v * 1e5) / 1e5);
-writeFileSync(resolve(ROOT, 'src/render/cloudCells.ts'), `// Written by tools/sky/bake-clouds.ts with public/tex/cumulus.png: each cloud's rectangle in the atlas. Do not edit.
+writeFileSync(resolve(ROOT, 'src/render/cloudCells.ts'), `// Written by tools/sky/bake-clouds.ts with public/tex/cumulus.webp: each cloud's rectangle in the atlas. Do not edit.
 
 import type { CloudCell } from './cloudField';
 
@@ -46,4 +48,4 @@ export const CLOUD_CELLS: CloudCell[] = [
 ${atlas.cells.map((c) => `  { kind: '${c.kind}', u0: ${n(c.u0)}, v0: ${n(c.v0)}, u1: ${n(c.u1)}, v1: ${n(c.v1)}, aspect: ${n(c.aspect)} },`).join('\n')}
 ];
 `);
-console.log(`cumulus.png ${atlas.width}x${atlas.height}, ${(file.length / 1024).toFixed(0)} KB, ${atlas.cells.length} clouds, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`cumulus.webp ${atlas.width}x${atlas.height}, ${(statSync(webp).size / 1024).toFixed(0)} KB, ${atlas.cells.length} clouds, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

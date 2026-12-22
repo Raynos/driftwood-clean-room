@@ -5,7 +5,7 @@
 // turn of the surface (the big lobes' and the small ones' together, tipped down in the hollows between
 // them), B the distance to the outline. The sky's shader lights and cuts them per frame, so the edge and
 // the light steps stay crisp at any size and follow the sun, the dusk and the moon.
-// Run off line by tools/sky/bake-clouds.ts: the game fetches the picture (public/tex/cumulus.png) and
+// Run off line by tools/sky/bake-clouds.ts: the game fetches the picture (public/tex/cumulus.webp) and
 // reads the cells from src/render/cloudCells.ts.
 
 import { rng } from '../../src/world/noise';

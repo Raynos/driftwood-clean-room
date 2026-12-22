@@ -3,6 +3,7 @@
 // stands in. `?foes=old` keeps V2's.
 
 import * as THREE from 'three';
+import { fetchPacked, loadGlb } from '../fetchPacked';
 import { pageTier } from '../tier';
 import { clipBank, type ClipBank } from '../chars/clips';
 
@@ -18,8 +19,8 @@ export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
   const base = `${import.meta.env.BASE_URL ?? '/'}foes/${file}`, p = tier === 'phone' ? '.phone' : '';
   const [body, cg, map] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}${p}.glb`),
-    fetch(`${base}.clips.glb`).then((r) => { if (!r.ok) throw new Error(`${file}.clips.glb: ${r.status}`); return r.arrayBuffer(); }),
+    loadGlb(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), `${base}${p}.glb`),
+    fetchPacked(`${base}.clips.glb`),
     new THREE.TextureLoader().loadAsync(`${base}${p}.webp`),
   ]);
   await (map.image as HTMLImageElement).decode?.().catch(() => {}); // (unpacked off the thread, not as it is first drawn)
