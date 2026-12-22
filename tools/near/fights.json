@@ -1,0 +1,47 @@
+{
+ "war": {
+  "js": "window.__w?.(); PK.draw?.(true); A.god(true); await PK.story('mq12_palace', PK.bossStep('mq12_palace','pearlWarden')); if(g.quests.dialog) g.quests.endTalk(); A.place(165,165,0,-238); await PK.run(30); A.spawn('pearlWarden',165,158,{y:-238}); for(let i=0;i<90;i++){ await PK.run(6); } const C=g.gfx.camera, cam=g.cam; const hid=()=>{ C.updateMatrixWorld(); const b=P.pos.clone(); b.y+=1.1; const p=b.clone().project(C); return cam.tooClose||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.curDist<1.2; }; window.__bad=[0,0,0]; let run=0; PK.each(()=>{ window.__bad[1]++; if(hid()){ window.__bad[0]++; run++; window.__bad[2]=Math.max(window.__bad[2],run);} else run=0; }); window.__n=0; window.__w=PK.each(()=>{ const n=window.__n++; const e=g.combat.activeBoss??g.combat.enemies.find(e=>e.defId==='pearlWarden'); if(!e) return; const a=Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)+((n%360)<240?Math.PI:0)+Math.sin(n/97)*0.7; const d=a-cam.yaw; A.stick({x:-Math.sin(d)*0.9,y:Math.cos(d)*0.9}); }); await PK.run(1500); const B=window.__bad.slice(); PK.let_go?.(); return [B,P.mode,P.pos.toArray().map(Math.round),!!g.combat.activeBoss];",
+  "strip": [
+   30,
+   60,
+   20
+  ],
+  "cols": 5
+ },
+ "gul": {
+  "js": "window.__w?.(); PK.draw?.(true); A.god(true); await PK.story('mq09_gull', 1); if(g.quests.dialog) g.quests.endTalk(); A.level(12); { const at=g.setPieces.gullToWorld([1.5,2.4,-4],new V()); P.teleport(at.x,at.y+0.6,at.z,g.setPieces.gull.yaw); } for(let i=0;i<120;i++) await PK.run(6); const C=g.gfx.camera, cam=g.cam; const hid=()=>{ C.updateMatrixWorld(); const b=P.pos.clone(); b.y+=1.1; const p=b.clone().project(C); return cam.tooClose||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.curDist<1.2; }; window.__bad=[0,0,0]; let run=0; PK.each(()=>{ window.__bad[1]++; if(hid()){ window.__bad[0]++; run++; window.__bad[2]=Math.max(window.__bad[2],run);} else run=0; }); window.__n=0; window.__w=PK.each(()=>{ const n=window.__n++; const S=g.setPieces, T=[[2,2.2,-6],[-2,2.2,5],[2,2.2,4],[-1.8,2.2,-3]][Math.floor(n/150)%4], q=S.gullToWorld(T,new V()); const far=Math.hypot(q.x-P.pos.x,q.z-P.pos.z)>1, a=Math.atan2(q.x-P.pos.x,q.z-P.pos.z); const d=a-cam.yaw; A.stick(!far?null:{x:-Math.sin(d)*0.9,y:Math.cos(d)*0.9}); }); await PK.run(1500); const B=window.__bad.slice(); PK.let_go?.(); return [B,g.setPieces.gull.aboard,g.combat.enemies.map(e=>e.defId).join(),P.mode,P.pos.toArray().map(Math.round),!!g.combat.activeBoss];",
+  "strip": [
+   30,
+   60,
+   20
+  ],
+  "cols": 5
+ },
+ "flo": {
+  "js": "window.__w?.(); PK.draw?.(true); A.god(true); await PK.story('mq04_wreck', PK.bossStep('mq04_wreck','rustjaw')+1); if(g.quests.dialog) g.quests.endTalk(); A.tide(0.5); await PK.secs(1); A.tide(null); const ch=g.quests.interactables.find(i=>i.id==='chest_marigold'); A.place(ch.pos.x,ch.pos.z,0.9,ch.pos.y); g.world.env.tidePhase=0.55; await PK.run(40); g.setPieces.startFlood(); const C=g.gfx.camera, cam=g.cam; const hid=()=>{ C.updateMatrixWorld(); const b=P.pos.clone(); b.y+=1.1; const p=b.clone().project(C); return cam.tooClose||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.curDist<1.2; }; window.__bad=[0,0,0]; let run=0; PK.each(()=>{ window.__bad[1]++; if(hid()){ window.__bad[0]++; run++; window.__bad[2]=Math.max(window.__bad[2],run);} else run=0; }); window.__n=0; window.__w=PK.each(()=>{ const n=window.__n++; const t=n<240?{x:ch.pos.x+3*Math.sin(n/40),z:ch.pos.z+3*Math.cos(n/40)}:{x:-108,z:86}; const a=Math.atan2(t.x-P.pos.x,t.z-P.pos.z); const d=a-cam.yaw; A.stick({x:-Math.sin(d)*0.9,y:Math.cos(d)*0.9}); }); PK.let_go?.(); return [P.mode,P.pos.toArray().map(Math.round),!!g.combat.activeBoss];",
+  "strip": [
+   10,
+   45,
+   28
+  ],
+  "cols": 7
+ },
+ "rus": {
+  "js": "window.__w?.(); PK.draw?.(true); A.god(true); await PK.story('mq04_wreck', PK.bossStep('mq04_wreck','rustjaw')); if(g.quests.dialog) g.quests.endTalk(); g.quests.setFlag('scene_sea_leaves'); A.tide(0.5); await PK.secs(1); A.place(-172,59,3.14,-2); if(!g.combat.activeBoss) A.spawn('rustjaw',-172,52,{y:-2.6}); for(let i=0;i<70;i++) await PK.run(6); const C=g.gfx.camera, cam=g.cam; const hid=()=>{ C.updateMatrixWorld(); const b=P.pos.clone(); b.y+=1.1; const p=b.clone().project(C); return cam.tooClose||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.curDist<1.2; }; window.__bad=[0,0,0]; let run=0; PK.each(()=>{ window.__bad[1]++; if(hid()){ window.__bad[0]++; run++; window.__bad[2]=Math.max(window.__bad[2],run);} else run=0; }); window.__n=0; window.__w=PK.each(()=>{ const n=window.__n++; const e=g.combat.activeBoss??g.combat.enemies.find(e=>e.defId==='rustjaw'); if(!e) return; const a=Math.atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z)+(n%200<110?1.5:0.15); const d=a-cam.yaw; A.stick({x:-Math.sin(d)*0.9,y:Math.cos(d)*0.9}); }); await PK.run(1500); const B=window.__bad.slice(); PK.let_go?.(); return [B,P.mode,P.pos.toArray().map(Math.round),!!g.combat.activeBoss];",
+  "strip": [
+   30,
+   40,
+   24
+  ],
+  "cols": 8
+ },
+ "wall": {
+  "js": "window.__w?.(); PK.draw?.(true); A.god(true); await PK.story('mq12_palace', PK.bossStep('mq12_palace','pearlWarden')); if(g.quests.dialog) g.quests.endTalk(); A.place(165,165,0,-238); await PK.run(30); A.spawn('pearlWarden',165,158,{y:-238}); for(let i=0;i<90;i++){ await PK.run(6); } const C=g.gfx.camera, cam=g.cam; const hid=()=>{ C.updateMatrixWorld(); const b=P.pos.clone(); b.y+=1.1; const p=b.clone().project(C); return cam.tooClose||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.curDist<1.2; }; await PK.run(260); const walls=[]; for(const h of [0,0.8,-0.8,1.6]){ P.teleport(165,-236,165,h); for(let i=0;i<40;i++){ const d=h-cam.yaw; A.stick({x:-Math.sin(d),y:Math.cos(d)}); await PK.run(6);} A.stick({x:0,y:0}); walls.push([P.pos.x,P.pos.y,P.pos.z,h]); }\nconst out=[]; let bad=0,all=0; window.__n=0; window.__w=PK.each(()=>{ const n=window.__n++; const k=Math.floor(n/60), s=walls[Math.floor(k/5)%4], y=s[3]+Math.PI+[0,0.6,-0.6,1.2,-1.2][k%5]; const e=g.combat.activeBoss; if(n%60===0){ P.teleport(s[0],s[1],s[2],y); cam.yaw=y; cam.pitch=0.1; } if(n%60>20){ all++; if(hid()) bad++; } }); await PK.run(1210); PK.let_go?.(); return [bad,all,walls.map(w=>w.map(q=>+q.toFixed(1)))];",
+  "strip": [
+   30,
+   60,
+   20
+  ],
+  "cols": 5
+ }
+}
