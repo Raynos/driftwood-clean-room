@@ -21,6 +21,27 @@ export const SETS = {
     keep: { eye: [112, -112, 3], to: [142, -128, -147], hero: [115, -115] },
     'sky-from-throne': { eye: [40, 20, 2], to: [70, -120, 60], hero: [43, 23] },
   },
+  // the great shape of each place, from where a player first sees it whole
+  shapes: {
+    'shape-lanternroot': { around: [-103, 108, 34, 34] }, 'shape-kelpwood': { around: [-180, -178, 50, 44] }, 'shape-dunes': { around: [-60, 226, 28, 38] },
+    'shape-fleet': { around: [76, -157, 44, 46] }, 'shape-bonefields': { around: [98, 66, 30, 34] }, 'shape-forge': { around: [204, 4, 44, 46] },
+    'shape-hollow': { around: [-230, 156, 28, 34] }, 'shape-quarry': { around: [162, -234, 34, 40] },
+  },
+  // the same shapes from the middle of their places: what the skyline says from there
+  skyline: {
+    'sky-dunes': { eye: [-13, 162, 3], to: [-60, -178, 226], hero: [-16, 166] }, 'sky-fleet': { eye: [28, -112, 4], to: [76, -182, -157], hero: [31.5, -114] },
+    'sky-lanternroot': { eye: [-66, 82, 3], to: [-103, -154, 108], hero: [-70, 84.4] }, 'sky-hollow': { eye: [-176, 196, 3], to: [-230, -168, 156], hero: [-180, 192] },
+    'sky-throne': { eye: [-30, -36, 3], to: [76, -178, -157], hero: [-28, -40] }, 'sky-road': { eye: [-46, 92, 3], to: [0, -196, 0], hero: [-43, 88] },
+  },
+  cabin: {
+    'cabin-wide': { eye: [-169.6, 54.2, -0.9], to: [-174.8, -1.4, 49.2], hero: [-171.2, 51.6, -2.6], abs: true, fov: 52, tallFov: 66, isle: 'wreck', layer: 'up', low: true },
+    'cabin-near': { eye: [-172.9, 51.6, -1.1], to: [-174.75, -1.35, 49.3], hero: [-168, 56, -2.6], abs: true, fov: 50, tallFov: 64, isle: 'wreck', layer: 'up', low: true },
+  },
+  palace: {
+    'court-in': { eye: [153.5, 153.5, -240.2], to: [169, -241, 169], hero: [157.5, 156.5, -243.5], abs: true, fov: 64, tallFov: 78 },
+    'court-row': { eye: [168, 156, -240.6], to: [156, -240.8, 174], hero: [163, 160.5, -243.5], abs: true, fov: 62, tallFov: 76 },
+    'court-one': { eye: [162.2, 169.2, -240.5], to: [157, -240.6, 174.8], hero: [168, 160, -243.5], abs: true, fov: 50, tallFov: 62 },
+  },
   lanterns: {
     'lantern-falls': { eye: [-98, 14, 5], to: [-142, -190, -12], hero: [-103, 11] },
     'lantern-kelp': { eye: [-126, -122, 5], to: [-150, -196, -150], hero: [-129, -126] },

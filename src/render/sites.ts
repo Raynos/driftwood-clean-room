@@ -1,6 +1,7 @@
 // Every built thing in the world: camps, docks, towns, towers, ruins. Each site is one
 // static mesh plus a collision mesh, light points and anchors.
 
+import { greatShapes, waysideFinds } from './deep/regions';
 import * as THREE from 'three';
 import { T, mixc } from './geo';
 import { Site, WOOD, STONE, type Flight, type LightPoint, type SiteSolids } from './models/kit';
@@ -171,7 +172,7 @@ function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.Buffer
 const idle = () => new Promise<void>((r) => { const w = globalThis as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => void }; if (w.requestIdleCallback) w.requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 60); });
 /** Once a site has been drawn (or six seconds on, where none is in view): fetch the far kit, then build each
  *  site's far geometry, a site at a time between frames. */
-function farSites(todo: { mesh: THREE.Mesh; near: THREE.BufferGeometry; lower: boolean; codeVerts: number; build: () => THREE.BufferGeometry | undefined }[]): void {
+function farSites(todo: { site: Site; mesh: THREE.Mesh; near: THREE.BufferGeometry; lower: boolean; codeVerts: number; build: () => THREE.BufferGeometry | undefined }[]): void {
   let started = false;
   const start = async () => {
     if (started) return;
@@ -182,7 +183,7 @@ function farSites(todo: { mesh: THREE.Mesh; near: THREE.BufferGeometry; lower: b
       await idle();
       const far = t.build();
       if (!far) continue;
-      tagSiteTiles(far, t.lower, t.codeVerts); far.computeBoundingSphere(); far.userData.far = true;
+      tagSiteTiles(far, t.lower, t.codeVerts); t.site.untile(far); far.computeBoundingSphere(); far.userData.far = true;
       farSwap(t.mesh, t.near, far);
     }
     farKitSettled();
@@ -206,6 +207,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     [onIsle('driftwood', SF.lookout), 'upper'], [onIsle('wreck', SF.wreck), 'upper'], [onIsle('lighthouse', SF.lighthouse), 'upper'], [onIsle('stiltwick', SF.stiltwick), 'upper'], [onIsle('port', SF.port), 'upper'], [onIsle('skull', SF.skullCove), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
+    ...[...greatShapes(gL), ...waysideFinds(gL)].map((s): [Site, 'lower'] => [s, 'lower']),
     [onIsle('ember', SF.emberpeak), 'upper'], [onIsle('atoll', SF.atoll), 'upper'], [onIsle('hermit', SF.hermit), 'upper'], [onIsle('mossback', SF.mossback), 'upper'], [SF.corners(gU), 'upper'], [SF.crownStones(gU), 'upper'], [onIsle('stiltwick', SF.westRoad), 'upper'], [trails(terrain), 'upper'], [channel(terrain), 'upper'],
   ];
   // posts, timbers and rails the boom passes through dissolve before the lens (walls stop the boom)
@@ -215,6 +217,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     const codeVerts = s.b.pos.length / 3; // the code-built part: Blender kit pieces are appended after it and keep their own bake
     const { geometry, collision, solids, far } = s.build();
     tagSiteTiles(geometry, layer === 'lower', (geometry.userData.codeVerts as number | undefined) ?? codeVerts);
+    s.untile(geometry, (geometry.userData.shadowOnly as number | undefined) ?? 0);
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
@@ -228,7 +231,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     }
     const bs = geometry.boundingSphere!;
     // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
-    if (far && bs.radius < 150) todo.push({ mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
+    if (far && bs.radius < 150) todo.push({ site: s, mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
     return { name: s.name, mesh, collision, solids, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
   });
   if (wantFarKit()) farSites(todo);

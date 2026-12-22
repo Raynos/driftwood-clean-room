@@ -31,7 +31,15 @@ export class Site {
   /** what the code drew for pieces placed with a shadow proxy: it casts in their place (see `piece`) */
   private readonly shadowB = new Builder(1);
 
+  /** vertex ranges ([start, end)) of the code-built part that wear no painted tile: cloth, skin, gilding */
+  readonly bare: [number, number][] = [];
+
   constructor(readonly name: string, seed = 1) { this.b = new Builder(seed); }
+
+  /** What `draw` lays stays plain colour: the tile rule reads a gold robe as boards (tiles.ts siteTileOf). */
+  plain(draw: () => void): this { const a = this.b.pos.length / 3; draw(); this.bare.push([a, this.b.pos.length / 3]); return this; }
+  /** Take the tiles off those ranges; `at`: where the code-built part starts in `g`. */
+  untile(g: THREE.BufferGeometry, at = 0): void { for (const n of ['aTile', 'aNose']) { const t = g.getAttribute(n); if (t) for (const [a, b] of this.bare) (t.array as Uint8Array).fill(0, at + a, at + b); } }
 
   /** Solid box: visual + collider. Centre at the matrix origin. */
   box(w: number, h: number, d: number, color: ColorSpec, m: THREE.Matrix4, jitter = 0.06, solid = true): this {

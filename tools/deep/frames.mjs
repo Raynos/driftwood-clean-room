@@ -37,6 +37,20 @@ const STAGE = (v) => `(async () => {
   g.progress.restore(); g.bus.emit('trigger', { id: 'breath:refill' });
   { ${v.js ?? ''} }
   const deep = v.layer !== 'up', G = (x, z) => g.world.groundAt(x, z, deep ? -84 : 400);
+  if (v.isle) { const { onIsle } = await import('/src/world/layout.ts'), o = onIsle(v.isle, { x: 0, z: 0 }); v.eye[0] += o.x; v.eye[1] += o.z; v.hero[0] += o.x; v.hero[1] += o.z; v.to[0] += o.x; v.to[2] += o.z; }
+  if (v.around) { // stand where the thing at [x, z] shows from foot to head: the clearest of a ring of places round it
+    const [x, z, h, dist, from] = v.around, y0 = G(x, z); let best = -1e9;
+    for (const d of [dist, dist * 0.8, dist * 1.2]) for (let i = 0; i < 24; i++) {
+      const a = (from ?? 0) + (i / 24) * 6.283, ex = x + Math.sin(a) * d, ez = z + Math.cos(a) * d, ey = G(ex, ez) + 2.6;
+      if (Math.abs(ex) > 240 || Math.abs(ez) > 240) continue;
+      let s = -0.25 * Math.min(i, 24 - i) * (from === undefined ? 0 : 1) - Math.abs(ey - y0 - 4) * 0.12;
+      for (const [t, o] of [[0.15, 0], [0.4, 0], [0.7, 0], [0.95, 0], [0.4, 0.2], [0.4, -0.2]]) {
+        const tx = x + Math.cos(a) * o * h, tz = z - Math.sin(a) * o * h, dx = tx - ex, dy = y0 + h * t - ey, dz = tz - ez, L = Math.hypot(dx, dy, dz), hit = g.world.raycast(ex, ey, ez, dx / L, dy / L, dz / L, L);
+        s += !hit || hit.dist > L - h * 0.35 ? 2 : -2 + (2 * hit.dist) / L;
+      }
+      if (s > best) { best = s; v.eye = [ex, ez, 2.6]; v.hero = [ex - Math.sin(a) * 4.6 + Math.cos(a) * 1.3, ez - Math.cos(a) * 4.6 - Math.sin(a) * 1.3]; v.to = [x, y0 + h * 0.42, z]; }
+    }
+  }
   const [ex, ez, up = 1.7] = v.eye, ey = v.abs ? up : (deep ? G(ex, ez) : Math.max(G(ex, ez), env.tide)) + up;
   const [hx, hz, hy] = v.hero;
   pl.teleport(hx, v.abs && hy !== undefined ? hy : G(hx, hz) + 0.05, hz, Math.atan2(v.to[0] - hx, v.to[2] - hz)); g.cur.copy(pl.pos); g.prev.copy(pl.pos);

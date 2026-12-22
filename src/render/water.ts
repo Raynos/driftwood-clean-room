@@ -2,7 +2,7 @@
 // Maelstrom and the Throne (both built in seaSurface.ts, lane W), the water ceiling over the Dry Deep
 // and the shafts of sun under it (here, lane V).
 
-import { CEIL_LANTERNS, LANTERN_PARS } from './deep/lanternGlsl';
+import { CEIL_AIR, CEIL_LANTERNS, LANTERN_PARS } from './deep/lanternGlsl';
 import * as THREE from 'three';
 import { CEIL, MAELSTROM, THRONE } from '../world/layout';
 import { HEIGHT_UV_GLSL } from './terrainMesh';
@@ -193,7 +193,7 @@ export class Water {
             float net = core * 0.8;
             colB = dC * (0.35 + 0.65 * day) + (lightC * (net * mix(0.16, 0.3, gat) + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * mix(0.06, 0.42, gat) + hot * 0.3 + xKnot * mix(0.3, 0.6, gat) + xLine * s1 * 0.25)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
-${CEIL_LANTERNS}
+${CEIL_LANTERNS}${CEIL_AIR}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);
           vec3 col = mix(colA, colB, below);

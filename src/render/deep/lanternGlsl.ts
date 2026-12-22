@@ -45,3 +45,7 @@ export const CEIL_LANTERNS = /* glsl */ `
             float lum = dot(colB, vec3(0.3, 0.5, 0.2));
             colB = mix(colB, mix(vec3(0.92, 0.26, 0.2), vec3(1.0, 0.72, 0.28), smoothstep(0.3, 0.9, lum)) * (0.5 + 0.55 * lum), up * 0.85 * smoothstep(0.0, 0.5, up));
           }`;
+
+/** and the sky over a place takes some of that place's own air (the colour script's), its seams still the lightest thing */
+export const CEIL_AIR = /* glsl */ `
+          colB = mix(colB, uFogColor * (0.55 + 1.5 * dot(colB, vec3(0.3, 0.5, 0.2))), 0.42 * below);`;
