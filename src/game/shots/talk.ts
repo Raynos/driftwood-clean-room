@@ -41,22 +41,26 @@ export function talkShot(g: Game, v: DialogView): void {
   // on a wide screen the panel (and an offer's card) fills the lower half: aim lower so the face sits a fifth down, clear of it
   if (!port) shot.look.y = headroomLook(shot.pos, shot.look, at.y + Math.min(HEAD_TOP, (his ? 1.78 : g.actors.headOf((who ?? npc).id)) ?? HEAD_TOP), shot.fov);
   g.director.show('talk', shot, { rank: 'talk', hold: true, focus: shot.focus });
-  g.heroHidden = !his;
+  g.heroHidden = !his; g.actors.unseen = his ? npc.id : null; // (the lens is over their shoulder, and their hand was in it)
 }
 
 export function attachTalk(g: Game): void {
-  let page: DialogView | null = null, t = 0, clip: string | null = null, on = false, yes = 0;
+  let page: DialogView | null = null, his = false, back = 0, t = 0, clip: string | null = null, on = false, yes = 0;
   const eyes = new Vector3();
   g.bus.on('quest:start', () => { if (on) yes = 1; });
   g.onFrame.push((dt) => {
     const v = g.quests.dialog;
     if (v !== page) {
-      page = v; t = 0;
+      if (!v && his) { back = 3; g.director.hide('talk'); }
+      page = v; t = 0; his = v?.who === 'kit' && !!g.hero.act;
+      if (!v) g.actors.unseen = null;
       const line = v?.who === 'kit' ? v : null, face = line ? faceOf(line.voice ?? '') : null;
       clip = line ? handsOf(line.text, face) : null;
       if (v) g.hero.act?.(clip, line ? face ?? 'smile' : null);
     }
     t += dt;
+    // (from before his face to behind his back is half way round him: that is a cut)
+    if (back > 0) { back--; g.director.cutTo(null); }
     if (!v) {
       if (on) { on = false; g.hero.lookAt?.(undefined); clip = yes ? 'nod' : null; yes = 0; g.hero.act?.(clip, clip ? 'smile' : null); }
       // (a nod on the way out, and never in the way of his legs)

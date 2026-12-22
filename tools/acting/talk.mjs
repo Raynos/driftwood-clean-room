@@ -13,7 +13,7 @@ const forms = opt('form', 'desktop,portrait').split(','), max = +opt('pages', 5)
 FORMS.desktop = { ...FORMS.desktop, w: 1200, h: 750 };
 mkdirSync(out, { recursive: true });
 // who, and the chapter they are met in
-const WHO = { nana: ['mq05_lamp', 0], pip: ['mq02_boat', 0], fitch: ['mq05_lamp', 0], odessa: ['mq03_town', 0], tully: ['mq03_town', 0], barnaby: ['mq04_wreck', 0], margo: ['mq04_wreck', 0], wren: ['mq06_skimmer', 0], teo: ['mq06_skimmer', 0], hollis: ['mq06_skimmer', 0], lumen: ['mq08_beacons', 0], mote: ['mq08_beacons', 0], dim: ['mq08_beacons', 0], marin: ['mq13_crown', 9] };
+const WHO = { nana: ['mq05_lamp', 0], pip: ['mq02_boat', 0], fitch: ['mq05_lamp', 0], odessa: ['mq04_wreck', 0], tully: ['mq04_wreck', 0], barnaby: ['mq04_wreck', 0], margo: ['mq04_wreck', 0], wren: ['mq06_skimmer', 0], teo: ['mq06_skimmer', 0], hollis: ['mq06_skimmer', 0], lumen: ['mq08_beacons', 0], mote: ['mq08_beacons', 0], dim: ['mq08_beacons', 0], marin: ['mq13_crown', 9] };
 const NOHMR = `{const W=WebSocket;window.WebSocket=function(u,p){return String(p).startsWith('vite')?{addEventListener(){},send(){},close(){},readyState:0}:new W(u,p)};}`;
 const B = await openBrowser('dwtalk-' + process.pid, url, REPO);
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { await B.close(); process.exit(130); });
@@ -28,7 +28,7 @@ const film = async (form, id) => {
   try {
     const [q, s] = WHO[id];
     await p.eval(`MEDIA_ADAPTER.god(true);PK.story('${q}',${s}).then(()=>1)`).catch(() => {});
-    await p.eval(`(async()=>{const g=__dw.game,A=MEDIA_ADAPTER,n=g.quests.npcs.find(n=>n.id==='${id}');n.visible=true;const y=n.yaw??0,x=n.pos.x+Math.sin(y)*2.2,z=n.pos.z+Math.cos(y)*2.2;A.place(x,z,y+Math.PI,n.pos.y+0.3,n.pos.y+2);A.clear?.();await PK.secs(3);A.place(x,z,y+Math.PI+0.9,n.pos.y+0.3,n.pos.y+2);await PK.secs(0.5);window.P0=g.player.pos.clone();return 1})()`);
+    await p.eval(`(async()=>{const g=__dw.game,A=MEDIA_ADAPTER,n=g.quests.npcs.find(n=>n.id==='${id}');n.visible=true;const y=n.yaw??0,x=n.pos.x+Math.sin(y)*2.2,z=n.pos.z+Math.cos(y)*2.2;A.place(x,z,y+Math.PI,n.pos.y+0.3,n.pos.y+2);A.clear?.();await PK.secs(3);while(g.director.playing){g.director.stop('skipped');await PK.secs(0.4);}A.place(x,z,y+Math.PI+0.9,n.pos.y+0.3,n.pos.y+2);await PK.secs(0.8);while(g.director.playing){g.director.stop('skipped');await PK.secs(0.4);}A.place(x,z,y+Math.PI+0.9,n.pos.y+0.3,n.pos.y+2);await PK.secs(0.3);window.P0=g.player.pos.clone();return 1})()`);
     await snap('before');
     await p.eval(`(async()=>{__dw.game.quests.talk('${id}');await PK.secs(0.25);return 1})()`); await snap('in 0.25');
     let pages = 0;

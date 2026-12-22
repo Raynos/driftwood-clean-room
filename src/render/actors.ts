@@ -306,6 +306,8 @@ export class Actors {
   groundAt: import('./chars/feet').GroundAt | null = null;
   /** the V3 body of one of the folk, for a scene to pose; null when they have none yet */
   folk(id: string): Folk | null { return this.npcs.get(id)?.f ?? null; }
+  /** one of the folk the lens is standing in the place of (shots/talk.ts) */
+  unseen: string | null = null;
   /** who a scene has somebody look at (a place), or undefined for whoever is speaking; null when no scene minds */
   eyes: ((id: string) => THREE.Vector3 | undefined) | null = null;
   speaking: { id: string; shape: import('./chars/faceRig').Viseme | null; face?: import('./chars/faceRig').ExprName | null } | null = null;
@@ -631,7 +633,7 @@ export class Actors {
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
       if (vis && !v.f) this.becomeFolk(v);
-      const due = !v.f && folkDue(bodyOf(n.look, n.id)); v.h.root.visible = vis && !v.f && !due; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && d2 + 4.8 - 4.4 * (cam.y - p.y) > MARK_NEAR * MARK_NEAR && !this.quests.dialog;
+      const due = !v.f && folkDue(bodyOf(n.look, n.id)); v.h.root.visible = vis && !v.f && !due; if (v.f) v.f.root.visible = vis && this.unseen !== n.id; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && d2 + 4.8 - 4.4 * (cam.y - p.y) > MARK_NEAR * MARK_NEAR && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed
