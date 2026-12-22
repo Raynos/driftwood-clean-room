@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { toonMaterial } from '../toon';
 import { inkOwnLine } from '../ink';
+import { DOOR_NEAR, DOOR_NEAR_CUT } from '../screenDoor';
 
 export interface FoeUniforms {
   /** wounds 0..1, light of its own (1 as painted), the flare of its lamp 0.., 0 */
@@ -53,10 +54,11 @@ export function foeSkin(map: THREE.Texture | null, inkTo: number, wound: THREE.C
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.customProgramCacheKey = () => key.call(m) + ':foe3d'; // (reach and line width are uniforms: one program for every creature)
   m.onBeforeCompile = (sh, r) => {
-    compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms, { uInkTo: { value: inkTo } });
+    compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms, DOOR_NEAR, { uInkTo: { value: inkTo } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mark;\nvarying vec4 vMark;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMark = _mark;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;\nuniform float uInkTo; uniform vec4 uFoe; uniform vec4 uGlow; uniform vec3 uWound;\nfloat fRimK = 1.0; vec3 fFill = vec3(0.0);')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;\nuniform float uInkTo, uDoorNear; uniform vec4 uFoe; uniform vec4 uGlow; uniform vec3 uWound;\nfloat fRimK = 1.0; vec3 fFill = vec3(0.0);')
       .replace('#define TOON_RIM uRim', '#define TOON_RIM (uRim * fRimK)')
+      .replace('#include <clipping_planes_fragment>', `${DOOR_NEAR_CUT('length(vViewPosition)')}#include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${COLOR_F}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SHINE_F}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`)
@@ -70,12 +72,12 @@ export function foeHull(map: THREE.Texture | null, inkTo: number, most: number):
   const m = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, color: new THREE.Color(0.13, 0.08, 0.13) });
   m.customProgramCacheKey = () => 'foe3-hullb';
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uInkTo: { value: inkTo }, uMost: { value: +most.toFixed(4) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _hull; uniform float uMost;').replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+    Object.assign(sh.uniforms, DOOR_NEAR, { uInkTo: { value: inkTo }, uMost: { value: +most.toFixed(4) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _hull; uniform float uMost; varying float vNearD;').replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
       transformed += normalize(_hull.xyz) * _hull.w * clamp(length(cameraPosition - modelMatrix[3].xyz) * 0.0042 / projectionMatrix[1][1], 0.0016, uMost) / max(length(modelMatrix[0].xyz), 0.01);`)
       // fins are sheets with their line painted on: they have no hull
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  if (_hull.w < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uInkTo;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a = 1.0;').replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine('uInkTo')}`);
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vNearD = length(mvPosition.xyz);\n  if (_hull.w < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uInkTo, uDoorNear; varying float vNearD;').replace('#include <clipping_planes_fragment>', `${DOOR_NEAR_CUT('vNearD')}#include <clipping_planes_fragment>`).replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a = 1.0;').replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine('uInkTo')}`);
   };
   return m;
 }

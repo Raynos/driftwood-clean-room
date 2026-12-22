@@ -29,6 +29,15 @@ export const SCREEN_DOOR = {
   uDoorFoe: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e5, 0, 0)) },
 };
 
+/** 1 while the lens is the player's own, behind the hero: a creature's body opens where it brushes the lens. 0 in a scene's shot (some
+ *  stand close on purpose) and down a sight. */
+export const DOOR_NEAR = { uDoorNear: { value: 0 } };
+/** fragment: what of a creature is within a stride or two of the lens goes on the dither (a crab's claw took half a phone's screen in the
+ *  middle of its own fight). `d` is how far the point is from the lens. */
+export const DOOR_NEAR_CUT = (d: string): string => /* glsl */ `
+  { float nc = uDoorNear * (1.0 - smoothstep(1.5, 3.4, ${d})); if (nc > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard; }
+`;
+
 /** the foes the cut opens toward this frame (at most four; the rest are left off) */
 export const DOOR_FOES = 4;
 export function setDoorFoes(foes: readonly { x: number; y: number; z: number; r: number }[]): void {

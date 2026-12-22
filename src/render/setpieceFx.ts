@@ -232,7 +232,8 @@ export class SetpieceFx {
     ship(site, T(), { ...GULL_SHIP_OPTS, ...(hasKit('gull-rig') ? { sail: null } : {}), ...(hasKit('gull-hull') ? { skin: false } : {}) });
     site.piece('gull-rig', T(), () => {});
     site.piece('gull-hull', T(), () => {});
-    this.gull = new THREE.Mesh(site.build().geometry, mat);
+    // (her masts, sails and shrouds open before the lens as every other place's timbers do: they stood between it and the fight on her deck)
+    this.gull = new THREE.Mesh(site.build().geometry, toonMaterial({ rim: 0.5, side: THREE.DoubleSide, screenDoor: true }));
     this.gull.castShadow = true; this.gull.receiveShadow = true; this.gull.frustumCulled = false;
     scene.add(this.gull);
     this.gullWake = new Wake(scene, (x, z) => g.world.sea.surfaceAt(x, z), 2.2, 5, 2.2);

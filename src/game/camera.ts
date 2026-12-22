@@ -7,7 +7,7 @@ import type { RayHit, World } from '../sim/api';
 import type { SolidQuery } from '../world/world';
 import type { Director } from './shots/director';
 import { FirstPerson } from './cameraFp';
-import { setScreenDoor } from '../render/screenDoor';
+import { DOOR_NEAR, setScreenDoor } from '../render/screenDoor';
 import { LensCount, lensIn, type LensIn } from './lens';
 import { SEATS, STANCE_SEATS, type SeatId } from '../ui/layout';
 
@@ -451,7 +451,8 @@ export class CameraRig {
         want += (fitTilt(want, pts, fovTP) - want) * this.fightK;
       }
       if (this.aim !== this.aim) this.aim = want;
-      this.aim += Math.max(-TILT_RATE * dt, Math.min(TILT_RATE * dt, want - this.aim));
+      const tr = (this.lost ? 5 : 1) * TILT_RATE * dt; // (as fast as the swing that finds him: the lens was round, and looked over his head)
+      this.aim += Math.max(-tr, Math.min(tr, want - this.aim));
       const ca = Math.cos(this.aim);
       this.lookDir.set(yx * ca, Math.sin(this.aim), yz * ca);
       this.eyes.aimLook(this.lookDir, cam.position, this, f);
@@ -460,6 +461,7 @@ export class CameraRig {
     const dir = this.director, fc = dir?.focus;
     if (fc && dir!.k > 0.2) setScreenDoor(fc.x, fc.y, fc.z, 1);
     else setScreenDoor(tg.pos.x, tg.pos.y + 1.2 + tg.lift, tg.pos.z, 1 - f);
+    DOOR_NEAR.uDoorNear.value = (1 - f) * (dir ? 1 - smooth(dir.k) : 1);
     this.tmp.copy(cam.position).add(this.lookDir);
     cam.up.set(0, 1, 0);
     cam.lookAt(this.tmp);
