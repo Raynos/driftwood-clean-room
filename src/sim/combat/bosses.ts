@@ -572,12 +572,17 @@ export const WARDEN_REACH = 4;
 
 class Warden extends BossBase {
   ang = 0;
+  private readonly calm: EAtk[][]; private readonly fierce: EAtk[][];
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
     super(c, x, y, z, 24, 18);
     this.vert = 26;
     const ch = A(e, 'chargeThrough'), tl = A(e, 'tailSweep'), sp = A(e, 'pearlSparks');
     const sp6 = { ...hasten(sp, 0.8), count: 6 }, un = A(e, 'undertow');
-    this.lists = [[ch, tl, sp], [ch, tl, sp, un], [hasten(ch, 0.8), hasten(tl, 0.8), sp6, un, A(e, 'pearlNova')]];
+    this.calm = this.lists = [[ch, tl, sp], [ch, tl, sp, un], [hasten(ch, 0.8), hasten(tl, 0.8), sp6, un, A(e, 'pearlNova')]];
+    // on hard she does not swim off after a pass: she turns in the water and comes back through, shown as fully as the
+    // first; and from the second phase her tail is followed by the pearl
+    const back = { ...ch, next: 'chargeThrough' }, snap = { ...tl, next: 'pearlSparks' };
+    this.fierce = [[back, tl, sp], [back, snap, sp, un], [{ ...hasten(ch, 0.8), next: 'chargeThrough' }, { ...hasten(tl, 0.8), next: 'pearlSparks' }, sp6, un, A(e, 'pearlNova')]];
   }
 
   init(e: Enemy): void {
@@ -616,6 +621,7 @@ class Warden extends BossBase {
   }
 
   step(e: Enemy, dt: number): void {
+    this.lists = this.c.difficulty.id === 'hard' ? this.fierce : this.calm; // (it may change in mid-fight)
     super.step(e, dt);
     this.syncPearl(e);
   }
