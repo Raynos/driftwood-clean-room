@@ -7,6 +7,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-driftwood-real}"
 PORT="${DW_PORT:-5391}"
 BOSS=$1; RUNS=${2:-5}; SKILL=${3:-0.6}; SEED=${4:-1}; DIFF=${5:-normal}; WEAPON=${6:-}
+# (beating Old Hunger opens the ending, and beating Captain Scuttle ends his quest: each of their runs gets a page of its own)
+if { [ "$BOSS" = oldHunger ] || [ "$BOSS" = captainScuttle ]; } && [ "$RUNS" -gt 1 ]; then
+  for i in $(seq "$RUNS"); do "$0" "$BOSS" 1 "$SKILL" $((SEED + i * 13)) "$DIFF" $WEAPON; done
+  exit 0
+fi
 agent-browser open "http://127.0.0.1:$PORT/?nt&new" >/dev/null 2>&1
 agent-browser wait 11000 >/dev/null
 agent-browser eval "$(cat "$HERE/real-boss.js")" >/dev/null

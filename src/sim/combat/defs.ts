@@ -164,7 +164,7 @@ const list: EnemyDef[] = [
   ]),
   D('abyssJelly', { hpMul: 2.0, dmgMul: 1.3, walk: 0.9, run: 1.6, turn: 1.5, aggro: 13, style: 'drift', poise: 8 }, [
     A('sting', 'burst', 0.8, 0.4, 1.4, 3.0, circle(3.2), 'shock', 'strike', 1.2, 2.4),
-    A('sparks', 'cast', 1.0, 0.2, 1.0, 16, circle(1.6), 'shock', 'proj', 0.9, 6.5, { minRange: 4, count: 3, spread: 0.8, proj: SPARK }),
+    A('sparks', 'cast', 1.0, 0.2, 1.0, 16, circle(1.6), 'shock', 'proj', 0.5, 6.5, { minRange: 4, count: 3, spread: 0.8, proj: SPARK }),
   ]),
   D('hollowStalker', { hpMul: 1.6, dmgMul: 1.5, walk: 1.8, run: 5.2, turn: 5, aggro: 15, poise: 6, lure: true, pack: [2, 3] }, [
     A('web', 'ranged', 0.75, 0.1, 0.6, 13, line(14, 1.0), 'poison', 'proj', 0.5, 5, { minRange: 4, follow: true, track: 2.5, proj: WEB }),
@@ -214,7 +214,7 @@ const list: EnemyDef[] = [
     // phase 2: the anchor chain: he hauls the hero in, then sweeps (roll out as the claw comes)
     A('haul', 'cast', 0.8, 1.2, 0.1, 13, circle(13), 'blunt', 'pull', 0, 9, { pull: 6, next: 'clawSweep', minRange: 5 }),
   ]),
-  D('captainScuttle', { hpMul: 1.25, dmgMul: 1.08, walk: 2, run: 4.6, turn: 5, style: 'boss', poise: Infinity, aggro: 12, leash: 16 }, [
+  D('captainScuttle', { hpMul: 1.25, dmgMul: 0.88, walk: 2, run: 4.6, turn: 5, style: 'boss', poise: Infinity, aggro: 12, leash: 16 }, [
     A('sabreFlurry', 'special1', 0.8, 0.9, 0.8, 2.6, cone(3.0, 1.8), 'slash', 'strike', 0.4, 2.6, { pulses: 3, follow: true, track: 2.5 }),
     A('pistolShot', 'ranged', 1.0, 0.1, 0.6, 20, line(22, 0.6), 'shot', 'proj', 1.4, 3.6, { minRange: 4, follow: true, track: 3, lockLast: 0.3, proj: BULLET }),
     A('powderKeg', 'cast', 0.8, 0.2, 0.9, 14, circle(3.2), 'fire', 'proj', 1.8, 7, { atTarget: true, minRange: 3, proj: KEG }),
@@ -223,7 +223,7 @@ const list: EnemyDef[] = [
     // phase 2: the swivel guns on the rail: three marked spots on the deck, all at once
     A('grapeshot', 'special3', 1.0, 0.2, 0.8, 99, circle(2.2), 'shot', 'strike', 0.9, 6, { atTarget: true, count: 3, spread: 5 }),
   ]),
-  D('admiralMaw', { hpMul: 1.1, dmgMul: 1.0, walk: 2, run: 4.4, turn: 3.5, style: 'boss', poise: Infinity, aggro: 14, leash: 26 }, [
+  D('admiralMaw', { hpMul: 1.1, dmgMul: 0.85, walk: 2, run: 4.4, turn: 3.5, style: 'boss', poise: Infinity, aggro: 14, leash: 26 }, [
     A('tridentThrust', 'lunge', 0.8, 0.3, 0.8, 7, line(7.5, 1.6), 'pierce', 'strike', 1.5, 2.4, { follow: true, track: 2 }),
     A('tridentSweep', 'spin', 0.9, 0.35, 0.9, 4.5, cone(5, 2.6), 'slash', 'strike', 1.3, 3.5, { knock: 6, follow: true, track: 2 }),
     A('tidalRing', 'slam', 1.2, 1.6, 1.0, 10, ring(2, 22), 'water', 'ring', 1.2, 8, { inner: 3 }),
@@ -234,7 +234,7 @@ const list: EnemyDef[] = [
     // phase 2: the Maelstrom drags the hero to his trident, then the sweep
     A('maelstrom', 'cast', 0.9, 1.4, 0.1, 16, circle(16), 'water', 'pull', 0, 10, { pull: 6.5, next: 'tridentSweep', minRange: 3.5 }),
   ]),
-  D('pearlWarden', { hpMul: 1.9, dmgMul: 0.85, walk: 4, run: 7, turn: 2, style: 'boss', poise: Infinity, aggro: 18, leash: 24 }, [
+  D('pearlWarden', { hpMul: 1.9, dmgMul: 0.74, walk: 4, run: 7, turn: 2, style: 'boss', poise: Infinity, aggro: 18, leash: 24 }, [
     A('chargeThrough', 'charge', 1.1, 1.2, 1.2, 24, line(24, 3.2), 'pierce', 'dash', 1.25, 6, { speed: 18, follow: true, track: 1.4, knock: 8 }),
     A('tailSweep', 'spin', 0.9, 0.35, 1.0, 7, cone(7, 2.4), 'blunt', 'strike', 1.05, 3.5, { knock: 7, follow: true, track: 1.5 }),
     A('pearlSparks', 'cast', 1.0, 0.3, 0.9, 99, circle(3), 'shock', 'proj', 0.5, 7, { count: 4, spread: 1.2, proj: SPARK }),

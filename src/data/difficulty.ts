@@ -28,6 +28,6 @@ export const WINDUP_MIN = 0.45;
 export const DIFFICULTY: Record<DifficultyId, Difficulty> = {
   easy: { id: 'easy', name: 'Calm seas', blurb: 'Foes hit softer and show their blows for longer. Heals go further.', hurt: 0.6, windup: 1.25, deal: 1.25, heal: 1.4, healWait: 0.6, attackers: 1 },
   normal: { id: 'normal', name: 'Fair wind', blurb: 'The way the island was meant to be played.', hurt: 1, windup: 1, deal: 1, heal: 1, healWait: 1, attackers: 2 },
-  hard: { id: 'hard', name: 'Rough water', blurb: 'Foes hit harder and faster. Heals give less and take longer.', hurt: 1.35, windup: 0.82, deal: 0.9, heal: 0.75, healWait: 1.5, attackers: 2 },
+  hard: { id: 'hard', name: 'Rough water', blurb: 'Foes hit harder and faster. Heals give less and take longer.', hurt: 1.2, windup: 0.85, deal: 0.92, heal: 0.8, healWait: 1.3, attackers: 2 },
 };
 export const DIFFICULTIES: readonly DifficultyId[] = ['easy', 'normal', 'hard'];

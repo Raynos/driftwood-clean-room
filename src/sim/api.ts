@@ -264,6 +264,8 @@ export interface EnemyPart { id: string; pos: Vector3; radius: number; hp: numbe
 export type Affix = 'swift' | 'molten' | 'warded' | 'frenzied';
 
 export interface EnemyState {
+  /** the group it was spawned with (`gull...`: aboard the Grinning Gull, and moving with her) */
+  readonly tag?: string | null;
   readonly id: number;
   readonly defId: EnemyId;
   readonly roster: RosterEntry | BossEntry;

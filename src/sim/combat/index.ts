@@ -103,6 +103,12 @@ export interface CombatExtras {
   readonly slots: readonly SlotDef[];
   /** translate tagged enemies (and their homes / arenas' bodies) with a moving deck */
   carry(tag: string, dx: number, dy: number, dz: number): void;
+  /**
+   * The rest of what foes tagged `prefix...` have about them on a moving deck: the spots they marked, their
+   * shots in the air, fires and shock rings. `move` shifts a point by the deck's own motion. The `pos` of an
+   * `enemy:telegraph` still winding up moves too, so whoever draws or reads it may keep the object.
+   */
+  carryMarks(prefix: string, move: (p: Vector3) => void): void;
   naturalSpawns: boolean;
   /**
    * Spawn the level-20 echo of a boss / named elite (default tag `echo:<defId>`, vars.echo = 1, name
@@ -224,7 +230,10 @@ export class Combat implements CombatApi, CombatExtras {
 
   // ---------------------------------------------------------------- core helpers (used by modules)
 
-  emit<K extends EventName>(name: K, e: SimEvents[K]): void { this.ctx.bus.emit(name, e); }
+  emit<K extends EventName>(name: K, e: SimEvents[K]): void {
+    if (name === 'enemy:telegraph') { const t = e as SimEvents['enemy:telegraph']; this.told.push({ id: t.id, pos: t.pos, until: this.time + t.duration + 0.5 }); }
+    this.ctx.bus.emit(name, e);
+  }
   rand(): number { return this.ctx.rand(); }
 
   playerValid(): boolean {
@@ -445,6 +454,7 @@ export class Combat implements CombatApi, CombatExtras {
     dt = Math.min(dt, 0.1);
     if (!this.started) this.start();
     this.time += dt;
+    while (this.told.length && this.told[0].until < this.time) this.told.shift();
     if (this.riposteT > 0) this.riposteT = Math.max(0, this.riposteT - dt);
     if (this.peace > 0) this.peace = Math.max(0, this.peace - dt);
     { const P = this.ctx.player.pos; this.playerInTown = safeZoneAt(P.x, P.y, P.z) !== null; }
@@ -1098,6 +1108,17 @@ export class Combat implements CombatApi, CombatExtras {
       if (!e.alive || e.script) continue;
       if (e.aggro) { toReturn(this, e); e.ai = 'idle'; e.invuln = false; }
     }
+  }
+
+  /** warnings still winding up: the event's own point, and when it is over */
+  private readonly told: { id: number; pos: Vector3; until: number }[] = [];
+  carryMarks(prefix: string, move: (p: Vector3) => void): void {
+    const mine = (id: number): boolean => !!this.get(id)?.tag?.startsWith(prefix);
+    for (const e of this.enemies) if (!e.removed && e.tag?.startsWith(prefix)) { move(e.tgt); for (let i = 0; i < e.npts; i++) move(e.pts[i]); }
+    for (const t of this.told) if (mine(t.id)) move(t.pos);
+    for (const p of this.proj.list) if (p.alive && !p.fromPlayer && mine(p.owner)) move(p.pos);
+    for (const h of this.proj.hazards) if (mine(h.owner)) move(h.pos);
+    for (const q of this.proj.rings) if (mine(q.owner)) move(q.pos);
   }
 
   carry(tag: string, dx: number, dy: number, dz: number): void {

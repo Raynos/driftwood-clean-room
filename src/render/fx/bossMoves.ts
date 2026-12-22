@@ -27,7 +27,7 @@ export class BossMoves {
   private disc: THREE.Mesh; private discU: Record<string, { value: number | THREE.Color }>;
   private discK = 0;
   private chain: THREE.InstancedMesh;
-  private shots: { x: number; y: number; z: number; t: number; boss: number; side: number }[] = [];
+  private shots: { at: { x: number; y: number; z: number }; t: number; boss: number; side: number }[] = [];
   private musterT = 0; private ringT = 0;
   private was = new Map<number, string>();
   private fading = new Set<number>();
@@ -77,7 +77,7 @@ export class BossMoves {
 
     bus.on('enemy:telegraph', (t) => {
       if (t.attackId !== 'grapeshot') return;
-      this.shots.push({ x: t.pos.x, y: t.pos.y, z: t.pos.z, t: t.duration, boss: t.id, side: this.shots.length % 2 ? 1 : -1 });
+      this.shots.push({ at: t.pos, t: t.duration, boss: t.id, side: this.shots.length % 2 ? 1 : -1 });
     });
     bus.on('enemy:spawn', (s) => {
       // the marines Maw musters step out of a burst of spray at the gate
@@ -196,7 +196,7 @@ export class BossMoves {
         if (Math.random() < dt * 14) this.vfx.p(PT.star, gx + (Math.random() - 0.5) * 0.2, gy + Math.random() * 0.2, gz + (Math.random() - 0.5) * 0.2, 0, 1.2, 0, 0.18, 0xffc04a, 0.26, 0.05);
         continue;
       }
-      const a = this.a.set(gx, gy, gz), b = this.b.set(s.x, s.y + 0.15, s.z);
+      const a = this.a.set(gx, gy, gz), b = this.b.set(s.at.x, s.at.y + 0.15, s.at.z);
       this.vfx.muzzle(a, this.d.subVectors(b, a).normalize(), 0xffd88a, 3);
       this.vfx.bolt(a, b, 0xffe2a8, 0.16, 0.12);
       this.vfx.p(PT.ring, b.x, b.y, b.z, 0, 0, 0, 0.3, 0xffe2a8, 0.3, 2.6);

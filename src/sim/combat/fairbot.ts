@@ -29,6 +29,7 @@ import { SYSTEMS_TUNING } from '../../game/systems';
 import type { Physics } from '../../game/physics';
 import { Fighter, type FighterInput } from '../../game/combat/fighter';
 import { hitStop } from '../../game/combat/feel';
+import { GULL, SetPieces, gullDeckW } from '../../game/setpieces';
 import { createProgress } from '../progress';
 import { EventBus } from '../bus';
 import { rng } from '../../world/noise';
@@ -62,6 +63,8 @@ export const HAND = {
 export interface Lair {
   x: number; y: number; z: number;
   swim?: boolean; lowTide?: boolean; opts?: SpawnOpts;
+  /** Captain Scuttle's real floor: the Grinning Gull under sail, her crew aboard; the hero climbs over the net */
+  ship?: boolean;
   /** where the hero walks in (default 8 m off) */
   from?: readonly [number, number, number];
 }
@@ -117,6 +120,10 @@ export interface FightResult {
   by: Record<string, number>;
   /** the boss's health share at each fall */
   left: number[];
+  /** times the hero went over the ship's side, and the boss's health just before each */
+  overboard: number[];
+  /** seconds the boss stood outside the ship's rail */
+  astray: number;
 }
 
 let WORLD: { T: Terrain; physics: Physics } | null = null;
@@ -149,6 +156,8 @@ export function fight(o: FightOpts): FightResult | null {
   if (o.story && (!S || !(spot || S.spot))) throw new Error(`no story fight ${o.story.id} at ${o.story.at}`);
   const own = S?.spot ?? spot?.at, sp = own && snap(world, own);
   const L = o.lair ?? (sp && { x: sp.x, y: sp.y, z: sp.z, swim: world.inWater(sp.x, sp.y + 1.5, sp.z), from: [sp.x, sp.y, sp.z + 3.5] as const });
+  let r = (seed * 7919 + 17) % 233280;
+  const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
   const found = L ? { camp: [] as SlotDef[], at: new Vector3(...(L.from ?? [L.x, L.y, L.z + 8])) } : campFor({ world }, o.defId, !!o.ashore);
   if (!found) return null;
   const { camp, at } = found;
@@ -158,12 +167,25 @@ export function fight(o: FightOpts): FightResult | null {
   const lx = L ? L.x : camp[0].x, lz = L ? L.z : camp[0].z;
   P.teleport(at.x, at.y + (swim ? 0 : 0.1), at.z, Math.atan2(lx - at.x, lz - at.z));
 
-  let r = (seed * 7919 + 17) % 233280;
-  const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  // ---- the ship, stepped as game.ts steps it, with the quest at the captain
+  let sp0: SetPieces | null = null;
+  const board = (): void => { sp0!.gullToWorld(GULL.boardSpot, at); P.teleport(at.x, at.y, at.z, sp0!.gull.yaw); };
+  if (L?.ship) {
+    env.step(seed * 11); // (she has sailed on: another stretch of her route for every seed)
+    Object.assign(ctx.quests, { questState: (id: string) => (id === 'mq09_gull' ? { state: 'active', step: 1 } : { state: 'locked', step: 0 }) });
+    const systems = { boat: null, dead: false, prompt: null, boatInput: { throttle: 0, steer: 0, boost: false } } as unknown as ConstructorParameters<typeof SetPieces>[0]['systems'];
+    sp0 = new SetPieces({ world, physics, bus, player: P, progress, combat, quests: ctx.quests, systems, rand });
+    for (let i = 0; i < 2; i++) { physics.update(1 / 60); sp0.preStep(1 / 60); sp0.step(1 / 60); }
+    P.teleport(sp0.gull.pos.x, sp0.gull.pos.y + 30, sp0.gull.pos.z, 0);
+    sp0.step(1 / 60);
+    board();
+  }
+
   const gauss = () => (rand() + rand() + rand() + rand() - 2) * 1.73; // about N(0, 1)
 
   // ---- what happened
   let clock = 0, tryT = 0, frozen = 0, taken = 0, maxHit = 0, low = 1, deaths = 0, rolls = 0, drunk = 0, evades = 0, breaks = 0, finishers = 0;
+  const overboard: number[] = []; let overT = 0, astray = 0;
   const tells: Record<string, number> = {}, by: Record<string, number> = {}, left: number[] = [];
   const atkOf = new Map<number, string>(), tellAt = new Map<number, number>();
   const pct = (x: number) => (x * 100).toFixed(0) + '%';
@@ -196,6 +218,8 @@ export function fight(o: FightOpts): FightResult | null {
     bus.on('trigger', (ev) => { if (ev.id === `${S.id}:beaten`) storyEnd = 'won'; });
     bus.on('enemy:spawn', (ev) => { const e = combat.get(ev.id) as Enemy | undefined; if (e?.tag === encounterTag(S.id)) foes.push(e); });
     callStory();
+  } else if (sp0) {
+    foes.push(combat.enemies.find((e) => e.defId === o.defId) as Enemy);
   } else if (L) foes.push(combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
   else for (const q of o.elite ? camp.slice(0, 1) : camp) {
     const e = combat.spawn(o.defId, q.x, q.y, q.z, { level: o.level, elite: !!o.elite }) as Enemy;
@@ -213,7 +237,7 @@ export function fight(o: FightOpts): FightResult | null {
   const share = (): number => (S ? foes.reduce((a, e) => a + (e.alive ? e.hp / e.maxHp : 0), 0) / Math.max(1, foes.length) : boss!.hp / boss!.maxHp);
   const over = (): boolean => (S ? storyEnd !== null : !foes.some((e) => e.alive));
   /** the boss's adds join the fight: target them too */
-  const hostile = (): Enemy[] => (L ? combat.enemies.filter((q) => q.alive && (q === boss || q.tag === tag)) : foes);
+  const hostile = (): Enemy[] => (L ? combat.enemies.filter((q) => q.alive && (q === boss || q.tag === tag || (sp0 && q.aggro && q.tag?.startsWith('gull')))) : foes);
   progress.give('coconut', o.heals ?? 0, true);
   progress.restore();
 
@@ -261,6 +285,7 @@ export function fight(o: FightOpts): FightResult | null {
       if (deaths >= (o.maxDeaths ?? 12)) break;
       combat.step(dt);
       progress.give('coconut', Math.max(0, (o.heals ?? 0) - progress.count('coconut')), true);
+      if (sp0) board();
       P.respawn(at.x, at.y + (swim ? 0 : 0.1), at.z, 0);
       fighter.drop(); roll = null; jumpAt = swatAt = drinkAt = -1; decided.clear(); breath = sheet.breathMax; tryT = 0;
       continue;
@@ -351,11 +376,22 @@ export function fight(o: FightOpts): FightResult | null {
 
     // ---- the game, one step, in game.ts order
     env.step(dt);
+    if (sp0) { physics.update(dt); sp0.preStep(dt); }
     const was = P.dodging;
     P.step(dt, I);
     if (P.dodging && !was) { rolls++; log('roll'); }
     progress.step(dt);
     combat.step(dt);
+    if (sp0) {
+      sp0.step(dt);
+      if (P.alive && P.mode === 'swim') {
+        // over the side. In the game that is a swim, the boat and the net again; here a wait, and then the net
+        if (overT === 0) { overboard.push(boss!.hp / boss!.maxHp); log(`OVERBOARD, the boss at ${pct(boss!.hp / boss!.maxHp)}`); }
+        if ((overT += dt) > 12) { board(); overT = 0; log(`aboard again, the boss at ${pct(boss!.hp / boss!.maxHp)}`); }
+      } else if (P.grounded) overT = 0;
+      const l = sp0.gullToLocal(boss!.pos, c);
+      if (boss!.alive && Math.abs(l.x) > gullDeckW(l.z) / 2 - 0.1) astray += dt;
+    }
     // breath, as systems.ts spends it
     if (P.submerged && !progress.has('breather')) {
       breath = Math.max(0, breath - dt);
@@ -367,7 +403,8 @@ export function fight(o: FightOpts): FightResult | null {
     if (o.trace && Math.floor(clock / 5) !== Math.floor((clock - dt) / 5)) log(`hero (${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(1)}, ${P.pos.z.toFixed(1)}) ${P.mode} ${pct(sheet.hp / sheet.maxHp)}; ` + hostile().map((f) => `${f.defId} ${f.ai} ${pct(f.hp / f.maxHp)} (${f.pos.x.toFixed(1)}, ${f.pos.y.toFixed(1)}, ${f.pos.z.toFixed(1)})`).join('; '));
   }
   (P as unknown as { mover: { dispose(): void } }).mover.dispose();
-  return { won: S ? storyEnd === 'won' : !foes.some((e) => e.alive), t: clock, tryT, deaths, low, taken, maxHit, foes: foes.length, rolls, drunk, evades, perfects: fighter.perfects, breaks, finishers, used: fighter.used, tells, by, left };
+  sp0?.dispose();
+  return { won: S ? storyEnd === 'won' : !foes.some((e) => e.alive), t: clock, tryT, deaths, low, taken, maxHit, foes: foes.length, rolls, drunk, evades, perfects: fighter.perfects, breaks, finishers, used: fighter.used, tells, by, left, overboard, astray };
 }
 
 /** Sideways to the blow, the way with level ground under it (a player doesn't roll off a ledge). */

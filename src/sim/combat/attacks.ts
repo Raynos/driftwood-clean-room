@@ -126,9 +126,13 @@ export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | nul
       const p = e.pts[i];
       if (i === 0) p.copy(e.aim);
       else {
-        const ang = c.rand() * TAU, rr = spread * (0.35 + 0.65 * Math.sqrt(c.rand()));
-        const x = e.aim.x + Math.sin(ang) * rr, z = e.aim.z + Math.cos(ang) * rr;
-        const g = w.groundAt(x, z, e.aim.y + 2);
+        let x = 0, z = 0, g = NaN;
+        // (aboard a ship: a few tries at a spot with deck under it, not the sea beside)
+        for (let k = e.tag?.startsWith('gull') ? 8 : 1; k > 0 && !(Math.abs(g - e.aim.y) < 1.6); k--) {
+          const ang = c.rand() * TAU, rr = spread * (0.35 + 0.65 * Math.sqrt(c.rand()));
+          x = e.aim.x + Math.sin(ang) * rr; z = e.aim.z + Math.cos(ang) * rr;
+          g = w.groundAt(x, z, e.aim.y + 2);
+        }
         p.set(x, Number.isFinite(g) && Math.abs(g - e.aim.y) < 6 ? (a.hazard?.sphere ? e.aim.y : g) : e.aim.y, z);
       }
     }

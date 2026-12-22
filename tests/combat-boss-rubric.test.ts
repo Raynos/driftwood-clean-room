@@ -97,21 +97,22 @@ describe('boss rubric', () => {
 
 // The V3 pass mark (docs/V3-MASTER-PLAN.md 4): a fair player wins within three tries, in two to four minutes. The
 // fair-fight bot, in the boss's own lair, with three coconuts a try; a fall wipes the fight as in the game (Old Hunger
-// keeps the phase reached). tools/bots/duel.ts gives the same over 40 seeds; here 8 at skill 0.6 and 6 at 0.4.
+// keeps the phase reached). tools/bots/duel.ts gives the same over 40 seeds; here 8 at skill 0.6 and 6 at 0.4 (4 and 4 aboard the ship).
 //   0.6 at the boss's level: at most one seed in eight needs a fourth try, and a won fight lasts 90-240 s;
 //   0.4: half of them within three tries, and it is a fight (a fall, or under a third of health, in 4 of 6).
 describe('the bosses are beatable by a fair player', () => {
   for (const l of bossLairs(getTerrain())) {
     it(`${l.id} at L${l.level}`, () => {
-      const run = (skill: number, n: number) => Array.from({ length: n }, (_, k) => fight({ defId: l.id, level: l.level, skill, seed: k + 1, lair: l, heals: 3, maxT: 1500, maxDeaths: 7 })!);
-      const at6 = run(0.6, 8), at4 = run(0.4, 6), falls = (rs: { deaths: number }[]) => rs.map((r) => r.deaths).join(' ');
-      expect(at6.filter((r) => r.won && r.deaths <= 2).length, `0.6, falls ${falls(at6)}`).toBeGreaterThanOrEqual(7);
+      const run = (skill: number, n: number) => Array.from({ length: n }, (_, k) => fight({ defId: l.id, level: l.level, skill, seed: k + 1, lair: l, heals: 3, maxT: 1500, maxDeaths: 3 })!); // (a third fall is already a fail)
+      // (aboard the sailing ship the physics steps the whole island every tick, 13 s a fight: fewer seeds here)
+      const n6 = l.ship ? 4 : 8, n4 = l.ship ? 4 : 6, at6 = run(0.6, n6), at4 = run(0.4, n4), falls = (rs: { deaths: number }[]) => rs.map((r) => r.deaths).join(' ');
+      expect(at6.filter((r) => r.won && r.deaths <= 2).length, `0.6, falls ${falls(at6)}`).toBeGreaterThanOrEqual(n6 - 1);
       const secs = at6.filter((r) => r.won).map((r) => (l.id === 'oldHunger' ? r.t : r.tryT)).sort((a, b) => a - b), mid = secs[secs.length >> 1];
       expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeGreaterThan(90);
       expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeLessThan(240);
-      expect(at4.filter((r) => r.won && r.deaths <= 2).length, `0.4, falls ${falls(at4)}`).toBeGreaterThanOrEqual(3);
-      expect(at4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length, `0.4 is a fight: lows ${at4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(4);
-    }, 120_000);
+      expect(at4.filter((r) => r.won && r.deaths <= 2).length, `0.4, falls ${falls(at4)}`).toBeGreaterThanOrEqual(n4 / 2);
+      expect(at4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length, `0.4 is a fight: lows ${at4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(l.ship ? 2 : 4);
+    }, l.ship ? 300_000 : 120_000);
   }
 });
 

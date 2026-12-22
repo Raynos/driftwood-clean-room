@@ -55,7 +55,8 @@ export const MAW_ENRAGE = 1.15;
 export const DEFEAT_FADE = 2.5;
 // the arena hazards each phase leaves (long-lived; cleared on a wipe or the kill)
 const BILGE: HazardDef = { hk: 'acid', kind: 'poison', r: 2.4, life: 120, dmg: 0.25, tick: 0.5 };
-const POWDER_FIRE: HazardDef = { hk: 'burn', kind: 'fire', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
+/** (small: her deck is barely 6 m wide, and there must be a way past) */
+const POWDER_FIRE: HazardDef = { hk: 'burn', kind: 'fire', r: 1.2, life: 45, dmg: 0.3, tick: 0.5 };
 const STORM_SPOUT: HazardDef = { hk: 'spout', kind: 'water', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
 const CHAMBER_INK: HazardDef = { hk: 'ink', kind: 'poison', r: 3.5, life: 120, dmg: 0.25, tick: 0.5, sphere: true };
 
@@ -498,7 +499,19 @@ class Scuttle extends BossBase {
   }
 
   /** spilled powder catches: each phase sets fires burning at the deck's edge */
-  arena(e: Enemy, phase: number): void { this.rimHazards(e, POWDER_FIRE, phase === 1 ? 2 : 3); }
+  arena(e: Enemy, phase: number): void {
+    const P = this.c.ctx.player, w = this.c.ctx.world, away = yawOf(this.ax - P.pos.x, this.az - P.pos.z), n = phase === 1 ? 2 : 3;
+    for (let i = 0; i < n; i++) {
+      // as far out along its line as there is deck to burn: a ship is long and narrow
+      const a = away + (i - (n - 1) / 2) * 1.6 + phase * 0.5;
+      for (let d = this.ar * 0.68; d > 2; d -= 0.5) {
+        const x = this.ax + Math.sin(a) * d, z = this.az + Math.cos(a) * d, y = w.groundAt(x, z, this.ay + 1.5);
+        if (!(Math.abs(y - this.ay) < (d > 6 ? 2.2 : 0.5)) || Math.hypot(x - P.pos.x, z - P.pos.z) < POWDER_FIRE.r + 1) continue;
+        this.c.proj.addHazard(POWDER_FIRE, x, y, z, this.c.baseDamage(e) * POWDER_FIRE.dmg, e.id);
+        break;
+      }
+    }
+  }
 
   onReset(): void { this.whistled = false; }
 }

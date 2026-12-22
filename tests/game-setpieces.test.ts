@@ -475,6 +475,25 @@ describe('the Grinning Gull', () => {
     expect(over.join('; ')).toBe('');
   });
 
+  it('what her captain marks, throws and sets alight sails with her: a spot on the deck stays that spot', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
+    r.p.teleport(r.sp.gull.pos.x, r.sp.gull.pos.y + 40, r.sp.gull.pos.z, 0);
+    r.run(DT * 2);
+    const cap = r.combat.enemies.find((e) => e.defId === 'captainScuttle')! as Combat['enemies'][number], c = r.combat;
+    const at = [1.5, GULL.deckY, 2] as const, w = r.sp.gullToWorld(at, new Vector3());
+    const told = { id: cap.id, attackId: 'grapeshot', shape: { kind: 'circle' as const, r: 2.2 }, pos: w.clone(), yaw: 0, duration: 1.2, follow: false };
+    c.emit('enemy:telegraph', told);
+    cap.pts[0].copy(w); cap.npts = 1;
+    const fire = c.proj.addHazard({ hk: 'burn', kind: 'fire', r: 1.2, life: 20, dmg: 0, tick: 9 }, w.x, w.y, w.z, 0, cap.id);
+    const shot = c.proj.lobEnemy(cap, { kind: 'bomb', speed: 1, radius: 0.2, range: 30, lob: 60, gravity: 0 }, 0, 'fire', w.x, w.y, w.z, w.x, w.y, w.z);
+    // (the ship and what is on her, without the fight: a shot with no speed of its own stays over its plank)
+    for (let i = 0; i < 60; i++) { r.env.step(DT); physics.update(DT); r.sp.preStep(DT); r.sp.step(DT); }
+    const now = r.sp.gullToWorld(at, new Vector3());
+    expect(now.distanceTo(w)).toBeGreaterThan(2);
+    for (const [name, p] of [['the mark', cap.pts[0]], ['the warning drawn', told.pos], ['the fire', fire.pos], ['the shot', shot.pos]] as const) expect(p.distanceTo(now), name).toBeLessThan(0.05);
+  });
+
   it('the crew and the captain keep off the rail and the transom', () => {
     const r = rig({ frozen: true });
     r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });

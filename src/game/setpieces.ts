@@ -834,7 +834,10 @@ export class SetPieces {
       if (fix) for (const [e, rx, ry, rz] of fix) { e.pos.x += rx; e.pos.y += ry; e.pos.z += rz; e.yaw = wrapPi(e.yaw + pl.dYaw); }
       done = tag;
     }
+    // the spots they marked, their shots, their fires: all of it is on the deck, not on the sea she leaves behind
+    if (done) (this.combat as { carryMarks?(prefix: string, move: (p: Vector3) => void): void }).carryMarks?.('gull', this.onDeckToo);
   }
+  private readonly onDeckToo = (p: Vector3): void => { this.platform.carry(p, _v2); p.add(_v2); };
 
   private knockT = 0;
   /** A blow never throws the hero over the side: while a knock lasts, the rail stops them at any height. (Their own jump still may.) */

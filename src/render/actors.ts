@@ -250,7 +250,8 @@ export class Actors {
       const v = this.enemies.get(t.id);
       // (':arc' links and scattered points are drawn where they were called; the owner's own swing turns with its aim)
       const own = v && !t.attackId.includes(':') ? v.e : null;
-      this.vfx.telegraph(t.shape, t.pos as THREE.Vector3, t.yaw, t.duration, t.follow && v ? (v.e.pos as THREE.Vector3) : null, v?.e.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
+      this.vfx.telegraph(t.shape, t.pos as THREE.Vector3, t.yaw, t.duration, t.follow && v ? (v.e.pos as THREE.Vector3) : v?.e.tag?.startsWith('gull') ? (t.pos as THREE.Vector3) : null, // (a spot on a sailing deck moves with it)
+        v?.e.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
     });
     bus.on('enemy:aggro', (a) => { const v = this.enemies.get(a.id); if (v) { const p = v.e.pos; this.vfx.p(PT.star, p.x, p.y + v.height + 0.5, p.z, 0, 1.2, 0, 0.5, 0xff5a4a, 0.5, 0.1); } });
     bus.on('projectile:hit', (h) => {

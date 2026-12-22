@@ -74,7 +74,7 @@ export class CombatMoments {
     bus.on('enemy:telegraph', (t) => {
       const e = g.combat.get(t.id);
       const own = e && !t.attackId.includes(':') ? e : null;
-      this.marks.tell(t.shape, t.pos, t.yaw, t.duration, t.follow && e ? e.pos : null, e?.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
+      this.marks.tell(t.shape, t.pos, t.yaw, t.duration, t.follow && e ? e.pos : e?.tag?.startsWith('gull') ? t.pos : null, e?.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
     });
     // an affixed elite's signature move: a burst in the affix's colour as it gathers itself, and its name, once
     bus.on('enemy:telegraph', (t) => {

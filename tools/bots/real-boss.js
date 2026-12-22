@@ -53,24 +53,27 @@ window.__realBoss = async (o = {}) => {
   window.__realEvade = () => { if (run) run.evades++; };
   window.__realEnd = (e) => { if (run && e.defId === o.boss && e.won) run.won = true; };
   // ---- the eyes: what a player sees, never combat.threats (the headless bot's exact list)
-  /** blows this player has read, by foe: when to answer, off by a hand's error */
+  /** blows this player has read, by foe: when to answer, off by a hand's error. Times are the fight's own clock
+   *  (C.time): a foe frozen by a blow, or slowed by a perfect dodge, is seen to be, and lands that much later */
   const plans = new Map(), seen = new Map();
   window.__realTell = (e) => {
     if (!run || S.dead) return;
     run.tells++;
     const s = e.shape, dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 1;
     if (rand() >= skill) return;
-    if (s.kind === 'ring') { if (dist < s.r1) jumpAt = t + e.duration + 0.35 * Math.max(0, (dist - s.r0) / (s.r1 - s.r0)) - 0.15 + gauss() * 0.04; return; }
-    plans.set(e.id + (e.attackId.includes(':') ? e.attackId + t : ''), { id: e.id, hits: t + e.duration, from: t + 0.25, off: gauss() * 0.09, shape: s, x: e.pos.x, z: e.pos.z, yaw: e.yaw, side: rand() < 0.5 ? 1 : -1 });
+    // (under the slam itself it is rolled, like any blow; farther out its wave is jumped)
+    if (s.kind === 'ring' && dist > s.r0 + 0.3) { if (dist < s.r1) jumpAt = C.time + e.duration + 0.35 * Math.max(0, (dist - s.r0) / (s.r1 - s.r0)) - 0.15 + gauss() * 0.04; return; }
+    plans.set(e.id + (e.attackId.includes(':') ? e.attackId + t : ''), { id: e.id, hits: C.time + e.duration, from: C.time + 0.25, off: gauss() * 0.09, shape: s.kind === 'ring' ? { kind: 'circle', r: s.r0 } : s, pos: e.pos, yaw: e.yaw, side: rand() < 0.5 ? 1 : -1 });
   };
   /** the roll that answers what is about to land, or null */
   const look = () => {
+    const t = C.time;
     for (const [k, p] of plans) {
       const e = C.enemies.find((q) => q.id === p.id), dash = e?.cur?.fx === 'dash' || e?.cur?.fx === 'leap';
       if (!e || !e.alive || t > p.hits + (dash ? 2 : 0.2) || (dash && t > p.hits + 0.1 && e.ai !== 'attack')) { plans.delete(k); continue; }
       if (t < p.from) continue;
       // a charge is seen coming: it lands when it gets here, not when its warning ends
-      const at = p.shape.follow || dash ? e.pos : p, dx = P.pos.x - at.x, dz = P.pos.z - at.z, dist = Math.hypot(dx, dz) || 1, s = p.shape;
+      const at = p.shape.follow || dash ? e.pos : p.pos, dx = P.pos.x - at.x, dz = P.pos.z - at.z, dist = Math.hypot(dx, dz) || 1, s = p.shape;
       const eta = Math.max(0, p.hits - t) + (dash ? Math.max(0, dist - e.radius - 0.8) / (e.cur.speed || 14) : 0);
       if (eta > 0.16 + p.off) continue;
       const reach = s.kind === 'circle' ? s.r + 1 : s.kind === 'cone' ? s.r + 1.5 : 99;
@@ -103,7 +106,22 @@ window.__realBoss = async (o = {}) => {
     if (o.boss === 'oldHunger' && parts.length) { const q = parts.sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos))[0]; return [q.pos.x, q.pos.y, q.pos.z, q.radius]; }
     return [boss.pos.x, boss.pos.y + boss.height * 0.5, boss.pos.z, boss.radius];
   };
+  // Captain Scuttle's fight is on his ship, under sail, with her crew: the hero comes over the net, as from the boat
+  const SP = g.setPieces, GULL = L.ship ? (await import('/src/game/setpieces.ts')).GULL : null;
+  if (GULL) g.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
+  const aboard = () => { const at = SP.gullToWorld(GULL.boardSpot, P.pos.clone()); P.teleport(at.x, at.y, at.z, SP.gull.yaw); };
+  let overT = 0;
   const enter = () => {
+    if (GULL) {
+      g.world.env.rate = 0; g.world.env.dayPhase = 0.3; g.world.env.tidePhase = 0.05;
+      aboard(); stock();
+      // (he comes on deck when the ship sees the hero near)
+      boss = null;
+      for (let i = 0; i < 600 && !boss; i++) { frame(); if (i % 60 === 4) aboard(); boss = C.enemies.find((e) => e.defId === o.boss && e.alive) ?? null; }
+      if (!boss) throw new Error(`no ${o.boss} aboard: quest ${JSON.stringify(g.quests.questState('mq09_gull'))}, gull aboard ${SP.gull.aboard}, hero ${P.mode} at ${P.pos.toArray().map((v) => v.toFixed(0))}, foes ${C.enemies.map((e) => e.defId)}`);
+      aboard();
+      return;
+    }
     const f = L.from ?? [L.x, L.y, L.z + 8];
     g.world.env.rate = 0; g.world.env.dayPhase = 0.3; g.world.env.tidePhase = L.lowTide ? 0.5 : 0.05;
     P.teleport(f[0], f[1] + 0.1, f[2], Math.PI);
@@ -115,7 +133,7 @@ window.__realBoss = async (o = {}) => {
   for (let n = 0; n < (o.runs ?? 1); n++) {
     for (const e of [...C.enemies]) C.despawn(e, 1e9);
     boss = null; pr.restore();
-    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, evades: 0, drinks: 0, lives: [] }; plans.clear(); holdFrom = -1;
+    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, evades: 0, drinks: 0, lives: [], over: [] }; overT = 0; plans.clear(); holdFrom = -1;
     enter();
     const t0 = t; let tryAt = t, stuckT = 0, veer = 0, k = 0;
     const lastP = P.pos.clone(); jumpAt = -1;
@@ -129,6 +147,10 @@ window.__realBoss = async (o = {}) => {
         for (let i = 0; i < 20; i++) frame();
         enter(); tryAt = t;
         continue;
+      }
+      if (GULL) {
+        // over the side: in the game that is a swim, the boat and the net again; here a wait, and then the net
+        if (P.mode === 'swim') { if (overT === 0) run.over.push(Math.round((boss.hp / boss.maxHp) * 100)); if ((overT += 1 / 60) > 12) { aboard(); overT = 0; } } else if (P.grounded) overT = 0;
       }
       const s = pr.sheet, [tx, ty, tz, tr] = target();
       const dx = tx - P.pos.x, dz = tz - P.pos.z, dist = Math.hypot(dx, dz) || 1, dy = ty - (P.pos.y + 1), swim = P.mode === 'swim';
@@ -148,7 +170,7 @@ window.__realBoss = async (o = {}) => {
       const roll = P.dodging ? null : look();
       if (roll) { sx = roll.x; sz = roll.z; tap('dodge'); run.rolls++; }
       stick(sx, sz);
-      if (jumpAt >= 0 && t >= jumpAt) { if (!swim) tap('jump'); else tap('dodge'); jumpAt = -1; }
+      if (jumpAt >= 0 && C.time >= jumpAt) { if (!swim) tap('jump'); else tap('dodge'); jumpAt = -1; }
       if ((tapT -= 1 / 60) <= 0 && dist < tr + 2.9 && Math.abs(dy) < 2.3 + tr) { tapT = 0.18; tap(g.actions.fighter.skillCd <= 0 && rand() < 0.15 ? 'skill' : 'attack'); }
       if ((drinkT -= 1 / 60) <= 0 && s.hp < s.maxHp * 0.4 && pr.count('coconut') > 0) { drinkT = 2; tap('potion'); run.drinks++; }
       frame();
@@ -165,7 +187,7 @@ window.__realBoss = async (o = {}) => {
   const tot = Object.values(by).reduce((a, b) => a + b, 0) || 1, won = out.filter((q) => q.won), ts = won.map((q) => q.tryT).sort((a, b) => a - b);
   return JSON.stringify({
     boss: o.boss, level: pr.sheet.level, skill, runs: out.length, first: won.filter((q) => !q.falls).length, in3: won.filter((q) => q.falls <= 2).length, ever: won.length,
-    falls: out.map((q) => q.falls), tryT: ts, total: won.map((q) => q.total), endLeft: out.map((q) => q.end), left: out.map((q) => q.left), hurtInShots: out.reduce((a, q) => a + q.shot, 0),
+    falls: out.map((q) => q.falls), tryT: ts, total: won.map((q) => q.total), endLeft: out.map((q) => q.end), over: out.map((q) => q.over), left: out.map((q) => q.left), hurtInShots: out.reduce((a, q) => a + q.shot, 0),
     breaks: out.reduce((a, q) => a + (q.break ?? 0), 0), finishers: out.reduce((a, q) => a + (q.finish ?? 0), 0), opens: out.reduce((a, q) => a + (q.open ?? 0), 0),
     lives: out.map((q) => q.lives), tells: out.reduce((a, q) => a + q.tells, 0), rolls: out.reduce((a, q) => a + q.rolls, 0), evades: out.reduce((a, q) => a + q.evades, 0), drinks: out.reduce((a, q) => a + q.drinks, 0),
     perfects: g.actions.fighter.perfects, used: g.actions.fighter.used,
