@@ -24,6 +24,13 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 interface Tent { up: number; slam: number; yaw: number; sweep: number; grow: number; dead: number; hurt: number; lastHp: number; tip: THREE.Vector3 }
 
+/**
+ * Where Old Hunger's face stands in the wall of water, as a bearing from the Throne (rad, 0 south): it rises just
+ * clear of the chair's back as his entrance sees it, then swims round to a gap between two pillars with an arm on
+ * either side. (Straight behind the chair, its spikes hid the last boss of the game until you walked off.)
+ */
+export const HUNGER_AT = { rise: 2.86, stay: 1.75, r: 46, high: 15, secs: 1.3 } as const;
+
 export class BossFx {
   private group = new THREE.Group();
   private mat = toonMaterial({ rim: 0.9 });
@@ -36,6 +43,9 @@ export class BossFx {
   private eye: THREE.Group;
   private lid: THREE.Mesh;
   private hungerId = -1;
+  /** his entrance is over: he goes round to where he stays (game/combat/moments.ts turns the lens to him) */
+  hungerRound = false;
+  private round = 0; private inWall = false; private wall = new THREE.Vector3();
   // others
   private bell: THREE.Mesh;
   private bellK = 0;
@@ -110,15 +120,23 @@ export class BossFx {
     } else if (e.phase === 0 && e.alive) {
       // a face the size of a house, pushing through the wall of water behind the throne
       const k = ease(e.vars.sea ?? 0), w = sat((e.vars.wind ?? 0) * 1.5);
-      root.position.set(Math.sin(this.t * 0.31) * 2.5, FLOOR + 15 + Math.sin(this.t * 0.7) * 1.1, -66 + k * 20 + w * 3);
-      root.rotation.set(0.16 + Math.sin(this.t * 0.5) * 0.04, Math.sin(this.t * 0.23) * 0.14, Math.sin(this.t * 0.37) * 0.05, 'YXZ');
+      const g = ease(this.round), at = HUNGER_AT.rise + (HUNGER_AT.stay - HUNGER_AT.rise) * g + Math.sin(this.t * 0.31) * 0.05, rr = HUNGER_AT.r + 20 * (1 - k) - w * 3;
+      root.position.set(Math.sin(at) * rr, FLOOR + HUNGER_AT.high + Math.sin(this.t * 0.7) * 1.1, Math.cos(at) * rr);
+      // (it looks at the middle; under way it turns a little into its course)
+      root.rotation.set(0.16 + Math.sin(this.t * 0.5) * 0.04, at - Math.PI + Math.sin(this.t * 0.23) * 0.14 - Math.sin(g * Math.PI) * 0.5, Math.sin(this.t * 0.37) * 0.05, 'YXZ');
       root.scale.setScalar(4.2);
+      this.wall.copy(root.position); this.inWall = true;
     } else if (e.phase === 2 || !e.alive) {
       // stranded: the head lies on the arena floor, one eye up
       root.position.set(e.vars.headX ?? e.pos.x, FLOOR + 4.3, e.vars.headZ ?? e.pos.z);
       root.rotation.set(0.06, e.yaw, 0.32, 'YXZ');
       root.scale.setScalar(2.3 * die);
-    } else root.scale.setScalar(2.3);
+    } else {
+      root.scale.setScalar(2.3);
+      // the sea falls in: it comes out of the wall from where it was
+      const u = this.inWall && e.sp === 'phase' ? ease(e.spT / 1.4) : 1;
+      if (u < 1) { root.position.lerpVectors(this.wall, this.v.copy(root.position), u); root.scale.setScalar(lerp(4.2, 2.3, u)); } else this.inWall = false;
+    }
   }
 
   update(dt: number, cam: THREE.Vector3): void {
@@ -136,13 +154,14 @@ export class BossFx {
       }
       if (e.vars.echo && e.alive && Math.random() < dt * 8) this.vfx.p(PT.glow, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * e.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.8, 0, 0.9, 0x8ff0ff, 0.5, 0, 0, 0, true);
     }
+    if (!hunger || hunger.phase !== 0 || !this.hungerOpen) { this.hungerRound = false; this.round = 0; } else if (this.hungerRound) this.round = Math.min(1, this.round + dt / HUNGER_AT.secs);
     this.hunger(dt, hunger);
     // the fight is lit by the beast itself: a cold glare from its lure, warm when the eye opens
     const lit = !!hunger && hunger.alive && this.hungerOpen;
     this.lampK += ((lit ? 1 : 0) - this.lampK) * Math.min(1, dt * 1.5);
     if (this.lampK > 0.01 && hunger) {
       const warm = hunger.phase === 2 ? 1 : 0;
-      U.uLampPos.value.set(hunger.phase === 0 ? 0 : hunger.pos.x, FLOOR + (hunger.phase === 0 ? 26 : 16), hunger.phase === 0 ? -34 : hunger.pos.z, 120);
+      const wall = hunger.phase === 0; U.uLampPos.value.set(wall ? this.wall.x * 0.74 : hunger.pos.x, FLOOR + (wall ? 26 : 16), wall ? this.wall.z * 0.74 : hunger.pos.z, 120);
       U.uLampColor.value.setRGB(lerp(0.55, 1.5, warm) * this.lampK, lerp(1.05, 1.0, warm) * this.lampK, lerp(1.5, 0.55, warm) * this.lampK);
       this.lampOn = true;
     } else this.lampOn = false;

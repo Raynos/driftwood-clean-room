@@ -11,6 +11,7 @@ import { PERFECT_SLOW } from './feel';
 import { CombatMarks, type MarkFoe } from '../../render/fx/combatMarks';
 import { KIT, WEAPON_FEEL } from './kit';
 import { MeadowAmbush } from './ambush';
+import { HUNGER_AT } from '../../render/bossFx';
 
 /** real seconds the world runs slow as a boss falls (after the last blow's hit-stop) */
 export const DEFEAT_SLOW = 1.2;
@@ -46,6 +47,10 @@ export class CombatMoments {
   /** for tests and bots: perfect dodges so far */
   perfects = 0;
   private wasRolling = false;
+  /** Old Hunger's entrance was on the lens last frame */
+  private entrance = false;
+  /** where the hero stood as the lens was turned to him, for a second: set down elsewhere, it is turned again */
+  private readonly facedAt = new THREE.Vector3(); private facedT = 0;
   private beams: { x: number; y: number; z: number; color: number; tier: number; t: number }[] = [];
   private v = new THREE.Vector3();
   /** rings and markers on every foe in the fight, drawn through foliage */
@@ -310,6 +315,24 @@ export class CombatMoments {
   }
 
   /** dt: sim seconds this frame (0 in hit-stop); raw: real seconds. */
+  /**
+   * The last boss is seen from the first moment of play. The crown leaves the hero looking up at the chair, which fills
+   * the frame (all of a phone's), so as his entrance ends he goes round the wall and the lens is behind the hero facing
+   * him; a try with no entrance is swung round to him, as to any boss.
+   */
+  private faceHunger(raw: number): void {
+    const g = this.g, scene = g.director.scene, was = this.entrance;
+    this.entrance = scene === 'the_crown' || scene === 'hunger_comes';
+    if (this.entrance) { g.bossFx.hungerRound = false; return; }
+    const h = g.combat.activeBoss, p = g.player.pos, moved = this.facedAt.distanceTo(p) > 1.5;
+    this.facedT -= raw; if (this.facedT > 0) this.facedAt.copy(p);
+    if (scene || (g.bossFx.hungerRound && !(this.facedT > 0 && moved)) || h?.defId !== 'oldHunger' || !h.aggro || !((h.vars.sea ?? 0) > 0)) return;
+    if (h.phase !== 0) return;
+    const again = g.bossFx.hungerRound, at = this.v.set(Math.sin(HUNGER_AT.stay) * HUNGER_AT.r, p.y, Math.cos(HUNGER_AT.stay) * HUNGER_AT.r);
+    g.bossFx.hungerRound = true;
+    if (was || again) { g.cam.snapBehind(Math.atan2(at.x - p.x, at.z - p.z)); g.cam.pitch = 0.02; this.facedAt.copy(p); if (was) this.facedT = 1; } else g.cam.beat(at, 14, 2.4);
+  }
+
   update(dt: number, raw: number): void {
     const g = this.g, pl = g.player;
     const rolling = pl.dodging;
@@ -317,6 +340,7 @@ export class CombatMoments {
     this.wasRolling = rolling;
     this.sinceTip += raw;
     this.ambush.update(raw);
+    this.faceHunger(raw);
     if (this.fightTipT > 0 && (this.fightTipT -= raw) <= 0 && g.combat.inCombat) {
       const sk = KIT[g.actions.skillId];
       const far = g.combat.enemies.some((e) => e.alive && e.aggro && e.pos.distanceTo(pl.pos) > 9);
