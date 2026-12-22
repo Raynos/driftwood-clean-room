@@ -63,6 +63,14 @@ game). A fresh reviewer has still to judge him.
   offer (the plate held out). Pip: cheer. Fitch: work, cheer.
   Lumen: cheer (the light held up); no sit, the staff stays planted.
 
+  To seat somebody at a log or a step, stand them on the ground with their back
+  to it: `sit` takes their hips back onto it. Do not put them on its top.
+
+- **story:** camp Marin was behind the log and facing along it. Her post is now
+  (-73, 105.93), looking at the lighthouse, and her shelter (-74.2, 101.6), in
+  `npcs.ts` and `rounds.ts`. Somebody sitting no longer swivels to face Kit;
+  they turn the head, and get up when spoken to.
+
 - **combat:** `combat-balance`'s "no affixed elite" test takes 97 s alone and
   has a 120 s limit, so it times out when the machine is busy.
 - **combat:** an enemy's clip is named by the attack's id. Retime freely; a new
@@ -99,7 +107,8 @@ game). A fresh reviewer has still to judge him.
 - Maw holds the hero's own trident, whose yellow does not suit his silver.
 - Scuttle's moustache hides part of his mouth when he sits and talks.
 - The ghost's blink from place to place (`vars.fade`) is not drawn.
-- Marin's hug is posed for Kit by numbers; the two have not been seen together.
+- Marin's hug is posed for Kit by numbers. No scene plays it, so the two have
+  not been seen together.
 - V3 folk ignore the quest data's `scale`: a body has its own height.
 
 - The scarf tail can still dip into the shirt when he swims with arms ahead.

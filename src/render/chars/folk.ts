@@ -83,17 +83,31 @@ export interface FolkIn {
 
 const v = new THREE.Vector3(), w = new THREE.Vector3(), qr = new THREE.Quaternion(), e = new THREE.Euler();
 
+/** How far behind somebody standing at (x, z) with `y` sand under them is a seat about knee high (a log, a step), to the
+ *  middle of its edge; 0 when there is none, or when they already stand over it (a scene puts them there itself). */
+export function seatBehind(ground: (x: number, z: number, y: number) => number, x: number, y: number, z: number, yaw: number): number {
+  const up = (d: number): number => ground(x - Math.sin(yaw) * d, z - Math.cos(yaw) * d, y + 0.7) - y;
+  if (Math.abs(up(0)) > 0.1) return 0;
+  for (let d = 0.05; d < 0.75; d += 0.05) { const h = up(d); if (h > 0.25 && h < 0.65) return d + 0.12; }
+  return 0;
+}
+
 export class Folk {
   readonly char: CharBody; readonly anim: FolkAnim; readonly feet: Feet;
   readonly root: THREE.Group;
   /** how tall they stand, hair and all (m) */
   readonly height: number;
   groundAt: GroundAt | null = null;
+  /** the height of what can be stood on at (x, z), looked for from y down */
+  floorAt: ((x: number, z: number, y: number) => number) | null = null;
   /** an expression a scene holds on them; null hands the face back */
   asked: ExprName | null = null;
   /** the face they wear when nothing is happening, and when they speak */
   mood: ExprName = 'neutral'; speaks: ExprName = 'smile';
   private blinkT = 1; private blinkU = 1; private lookY = 0; private lookP = 0; private look = 0; private last = new THREE.Vector3(NaN); private seed: number;
+
+  /** the slide back onto a seat: how far it is, and how much of it is done */
+  private seatD = 0; private seatTo = 0; private seatU = 0; private seatAt = '';
 
   constructor(kit: CharKit, seed = 1) {
     this.char = new CharBody(kit); this.root = this.char.root; this.seed = 1 + (Math.floor(seed * 7919) % 2147483646);
@@ -114,6 +128,17 @@ export class Folk {
     c.lod(!near);
     c.setPose(this.anim.update(dt, !this.scene && s.speed > 0.05 && want === 'idle' ? 'walk' : want, s.speed));
     const clip = this.anim.bank.clips.get(this.anim.clip), seated = clip?.seat !== undefined;
+    // their back to a log, their hips go back onto it while their feet stay where they stood
+    const down = seated && this.anim.clip !== 'stand_up';
+    // (looked for again as they turn or are moved: a scene may walk them onto it itself, and then there is nothing left to slide)
+    if (down && this.floorAt) {
+      const at = Math.round(s.x * 50) + ',' + Math.round(s.z * 50) + ',' + Math.round(s.yaw * 40), first = Number.isNaN(this.last.x);
+      if (at !== this.seatAt) { this.seatAt = at; this.seatTo = seatBehind(this.floorAt, s.x, s.y, s.z, s.yaw); }
+      if (first) this.seatU = 1;
+      this.seatD += (this.seatTo - this.seatD) * (first || this.seatU === 0 ? 1 : Math.min(1, dt * 8));
+    }
+    this.seatU = Math.max(0, Math.min(1, this.seatU + (down ? dt : -dt) / 1.3));
+    if (this.seatU > 0 && this.seatD > 0) { const k = this.seatU * this.seatU * (3 - 2 * this.seatU) * this.seatD; r.position.x -= Math.sin(s.yaw) * k; r.position.z -= Math.cos(s.yaw) * k; }
     // far off, the clip's own feet and hair at rest are enough
     if (s.far < 40) this.feet.update(dt, this.anim, this.groundAt, !seated);
     if (near) this.gaze(dt, s);

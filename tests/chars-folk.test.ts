@@ -2,7 +2,7 @@
 // never tears a limb. Runs on the shipped files, no scene.
 import { describe, expect, it } from 'vitest';
 import { clipBank, type ClipBank } from '../src/render/chars/clips';
-import { FolkAnim } from '../src/render/chars/folk';
+import { FolkAnim, seatBehind } from '../src/render/chars/folk';
 import { FOLK } from '../src/render/chars/load';
 
 const fsName = 'node:fs';
@@ -37,6 +37,15 @@ describe.each([...FOLK])('%s', (who) => {
     go('idle', 16); go('talk', 3); go('walk', 2.2, 1.1); go('idle', 1); go('sit', 2); go('idle', 1); for (const c of an.bank.clips.keys()) go(c, 0.9); go('idle', 1);
     expect(worst, where).toBeLessThan(0.42);
   });
+});
+
+it('a seat is found behind somebody, and only there', () => {
+  // a log 0.5 high lying along x, its near face at z = 0.4
+  const log = (_x: number, z: number): number => (z > 0.4 && z < 0.9 ? 2.9 : 2.4);
+  expect(seatBehind(log, 0, 2.4, 0, Math.PI)).toBeCloseTo(0.57, 1); // their back to it
+  expect(seatBehind(log, 0, 2.4, 0, 0)).toBe(0); // facing it
+  expect(seatBehind(log, 0, 2.4, 0.6, Math.PI)).toBe(0); // a scene has put them on it
+  expect(seatBehind(() => 2.4, 0, 2.4, 0, 0)).toBe(0); // open sand
 });
 
 it('Marin has her own scenes: the Throne, the fall, the rise, the crown held up, the hug, the log', () => {

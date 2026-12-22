@@ -28,16 +28,17 @@ export const PRELUDE = `(() => {
 })()`;
 
 // one of the folk where they live: standing, turning to him, talking, sitting down, and seen from far
-const folk = (id, high, say) => async (P) => {
+const folk = (id, high, say, flag) => async (P) => {
+  if (flag) { P.g.quests.setFlag(flag); P.step(30); }
   const g = P.g, V = g.rpos.constructor, n = g.quests.npcs.find((x) => x.id === id), wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); window.__dw.story.speaker.hush();
   g.player.teleport(n.pos.x + 1.2, g.world.groundAt(n.pos.x + 1.2, n.pos.z + 3, n.pos.y + 3) + 0.05, n.pos.z + 3, 0); P.at = new V(n.pos.x, n.pos.y, n.pos.z);
   for (let i = 0; i < 80 && !g.actors.folk(id); i++) { P.step(2); await wait(100); }
   const f = g.actors.folk(id); if (!f) return 'she never came'; P.step(60); const yaw = () => (g.actors.npcs.get(id).yaw * 180) / Math.PI;
   P.view = { yaw: yaw() - 20, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; for (let i = 0; i < 4; i++) { P.step(30); P.cell('idle'); }
-  P.view = { yaw: yaw() + 20, dist: 1.7, up: high, fov: 28, pitch: 3 }; const sp = window.__dw.story.speaker; for (let i = 0; i < 2400 && g.director.holds; i++) { if (g.director.skip) g.director.skip(); P.step(1); } sp.hush(); sp.say([{ id: 'n1', who: id, say }]); for (let i = 0; i < 300 && !(sp.now && sp.now.id === 'n1'); i++) P.step(1); for (let i = 0; i < 8; i++) { P.step(9); const q = g.actors.speaking; P.cell(q ? q.id + ' ' + q.shape : 'nobody speaks'); }
-  window.__dw.story.speaker.hush(); P.view = { yaw: yaw() + 40, dist: 3.4, up: high * 0.6, fov: 34, pitch: 6 }; const low = f.anim.has('sit') ? 'sit' : 'cheer'; f.scene = low; for (let i = 0; i < 5; i++) { P.step(28); P.cell(low); } f.release(); P.step(130); P.view = { yaw: yaw() + 30, dist: 13, up: high * 0.7, fov: 11, pitch: 6 }; P.step(3); P.cell('13 m, near model'); P.view = { ...P.view, dist: 15.5, fov: 9.3 }; P.step(3); P.cell('15.5 m, far model');
-  P.view = { yaw: yaw() + 140, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.step(3); P.cell('behind'); P.view = { yaw: yaw() + 90, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.cell('side');
-  return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y };
+  P.view = { yaw: yaw() + 20, dist: 1.7, up: high, fov: 28, pitch: 3 }; const up = P.onStep; P.onStep = () => { P.view.yaw = yaw() + 20; }; const sp = window.__dw.story.speaker; for (let i = 0; i < 2400 && g.director.holds; i++) { if (g.director.skip) g.director.skip(); P.step(1); } sp.hush(); sp.say([{ id: 'n1', who: id, say }]); for (let i = 0; i < 300 && !(sp.now && sp.now.id === 'n1'); i++) P.step(1); if (g.quests.npcs.find((x) => x.id === id).anim === 'sit') P.step(50); for (let i = 0; i < 8; i++) { P.step(9); const q = g.actors.speaking; P.cell(q ? q.id + ' ' + q.shape : 'nobody speaks'); }
+  P.onStep = up; window.__dw.story.speaker.hush(); P.view = { yaw: yaw() + 40, dist: 3.4, up: high * 0.6, fov: 34, pitch: 6 }; const low = f.anim.has('sit') ? 'sit' : 'cheer'; f.scene = low; for (let i = 0; i < 5; i++) { P.step(28); P.cell(low); } f.release(); P.step(130); P.view = { yaw: yaw() + 30, dist: 13, up: high * 0.7, fov: 11, pitch: 6 }; P.step(3); P.cell('13 m, near model'); P.view = { ...P.view, dist: 15.5, fov: 9.3 }; P.step(3); P.cell('15.5 m, far model');
+  P.view = { yaw: yaw() + 140, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.step(3); P.cell('behind'); P.view = { yaw: yaw() + 90, dist: 3.4, up: high * 0.66, fov: 34, pitch: 6 }; P.step(3); P.cell('side'); P.view = { yaw: yaw() + 35, dist: 4, up: high * 0.5, fov: 34, pitch: 8 }; P.step(3); P.cell('front');
+  return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y, at: [n.pos.x, n.pos.y, n.pos.z].map((v) => +v.toFixed(2)), faces: +n.yaw.toFixed(2) };
 };
 
 // one of the people he fights: he comes on, strikes with everything he has, is hit, dazed, and felled by Kit's own sword
@@ -69,6 +70,7 @@ export const SCENES = {
   pip: [folk, 'pip', 1.05, 'Permission to come aboard! I have a sword, and a map, and it is on my head!'],
   fitch: [folk, 'fitch', 1.5, 'Go away! All of you! I am not in!'],
   lumen: [folk, 'lumen', 1.58, 'Three lanterns. The Falls, the Standing Kelp, the Shell Dunes. Light them, and the sky lifts a little.'],
+  marin: [folk, 'marin', 1.5, 'You left a lamp on. I saw it, you know. Every single night.', 'ending_seen'],
   // the ending, through the director's own lens: who sits, who stands, and whether Marin gets down onto her log
   supper: async (P) => {
     const g = P.g, wait = (ms) => new Promise((r) => setTimeout(r, ms)), who = ['marin', 'nana', 'pip', 'fitch', 'lumen'], n = (id) => g.quests.npcs.find((q) => q.id === id); P.open(); window.__dw.story.speaker.hush();
@@ -102,7 +104,7 @@ export const SCENES = {
     if (!T.marin.folk) return 'she never came'; P.step(40); const look = (yaw, dist, up, fov) => { P.at = new V(0, -211.1, -2.0); P.view = { yaw, dist, up, fov, pitch: 2 }; };
     look(12, 6, 1.4, 30); for (let i = 0; i < 3; i++) { P.step(40); P.cell('open'); } look(20, 2.6, 2.0, 30); P.step(2); P.cell('open, close');
     look(12, 6, 1.4, 30); T.set('broken', 1); for (let i = 0; i < 6; i++) { P.step(20); P.cell('broken'); } T.set('held', 1); for (let i = 0; i < 10; i++) { P.step(24); P.cell('held ' + (i * 0.4).toFixed(1)); }
-    look(20, 3.2, 1.6, 34); P.step(3); P.cell('held, close'); const own = T.marin.folk.height; T.release(); return { own };
+    look(20, 3.2, 1.6, 34); P.step(3); P.cell('held, close'); const sp = window.__dw.story.speaker; for (let i = 0; i < 2400 && g.director.holds; i++) P.step(1); sp.hush(); sp.say([{ id: 'm1', who: 'marin', say: 'You came all this way down. You daft, brave, wonderful boy.' }]); for (let i = 0; i < 300 && !(sp.now && sp.now.id === 'm1'); i++) P.step(1); for (let i = 0; i < 8; i++) { look(20, 3.2, 1.62, 20); P.at.x = -0.3; P.step(8); P.cell('says ' + T.marin.mouth); } sp.hush(); const own = T.marin.folk.height; T.release(); return { own };
   },
   // who speaks moves their mouth: Kit and Nana with no recording, then Kit with a made-up one (quiet, silent, loud) heard through the real analyser
   speech: async (P) => {

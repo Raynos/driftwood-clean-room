@@ -524,7 +524,7 @@ export class Actors {
   /** somebody with a V3 body gets it as soon as its files are here */
   private becomeFolk(v: NpcView): void {
     const kit = folkKit(v.n.look); if (!kit) { wantFolk(v.n.look); return; }
-    const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.mood = MOOD[v.n.look] ?? 'neutral';
+    const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.floorAt = (x, z, y) => this.world.groundAt(x, z, y); f.mood = MOOD[v.n.look] ?? 'neutral';
     addScreenDoor(f.char.material); v.h.root.removeFromParent(); this.group.add(f.root);
   }
   private syncFolk(dt: number, v: NpcView, hero: THREE.Vector3, hd: number, far: number, life: { anim?: string; speed?: number }): void {
@@ -562,7 +562,9 @@ export class Actors {
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed
       const life = n as NpcState & { anim?: Parameters<Humanoid['setMove']>[0]; speed?: number };
       const hd = Math.hypot(hero.x - p.x, hero.z - p.z);
-      const want = hd < 7 && Math.abs(hero.y - p.y) < 3 && !life.speed ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
+      // (somebody sitting stays on their seat and turns only the head, until they are spoken to)
+      const seated = life.anim === 'sit' && this.quests.dialog?.npcId !== n.id && this.speaking?.id !== n.id;
+      const want = hd < 7 && Math.abs(hero.y - p.y) < 3 && !life.speed && !seated ? Math.atan2(hero.x - p.x, hero.z - p.z) : n.yaw;
       const dy = Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
       v.yaw += dy;
       v.turn += ((dt > 0 ? dy / dt : 0) * 0.12 - v.turn) * Math.min(1, dt * 8);

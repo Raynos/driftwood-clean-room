@@ -40,7 +40,7 @@ export const NPCS: NpcDef[] = [
   }),
   // home, once the sea holds by itself: on a log, on purpose
   npc({
-    id: 'marin', name: 'Marin', title: 'Late for Supper', look: 'marin', at: [-72.5, 107.1, 'land'], faces: [-70, 105],
+    id: 'marin', name: 'Marin', title: 'Late for Supper', look: 'marin', at: [-73, 105.93, 'land'], faces: [-75.26, 102.63],
     visibleWhen: { flag: 'ending_seen' },
     ...chatter('marin'),
   }),
