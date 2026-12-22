@@ -28,22 +28,22 @@ export const SEA_LEAVES: SceneDef = {
 
 /** She floats: off the dock, past the people on it, and away. Origin: the boat, looking where she looks. */
 export const LAUNCH: SceneDef = {
-  id: 'launch', length: 10.4, out: 0.9,
+  id: 'launch', length: 10.8, out: 0.9,
   shots: [
     { t: 0, name: 'off', frame: ['boat+1', 'boat+7'], room: 1.4, az: 205, el: 6, fov: 44, push: 1.12, orbit: 14, ease: 0.4, tall: { fov: 60 } },
-    { t: 6.2, name: 'away', frame: ['boat+1', 'boat+9'], room: 2.4, az: -32, el: 5, fov: 50, push: 1.25, orbit: 20, tall: { fov: 66 } },
+    { t: 6.8, name: 'away', frame: ['boat+1', 'boat+9'], room: 2.4, az: -32, el: 5, fov: 50, push: 1.25, orbit: 20, tall: { fov: 66 } },
   ],
-  subs: spoken('mq02.scene', [0.4, 4.4, 6.5], 10.2),
+  subs: spoken('mq02.scene', [0.3, 5, 7], 10.6),
 };
 
 /** The Gull bears down: her whole side, then a very small boat in front of it. Origin: the Gull, looking at the boat. */
 export const BROADSIDE: SceneDef = {
-  id: 'broadside', length: 11, out: 0.5, yields: true,
+  id: 'broadside', length: 13.4, out: 0.5, yields: true,
   shots: [
     { t: 0, name: 'side', frame: ['gull+2', 'gull+20'], room: 5, az: 208, el: -3, fov: 50, push: 0.82, orbit: 12, tall: { fov: 70 } },
-    { t: 6.3, name: 'bathtub', frame: ['boat+1', 'boat+6', 'gull+10'], room: 1.6, az: 172, el: 9, fov: 46, push: 0.92, tall: { fov: 64 } },
+    { t: 8.5, name: 'bathtub', frame: ['boat+1', 'boat+6', 'gull+10'], room: 1.6, az: 172, el: 9, fov: 46, push: 0.92, tall: { fov: 64 } },
   ],
-  subs: spoken('mq09.scene', [0.5, 6.4], 10.8),
+  subs: spoken('mq09.scene', [0.3, 8.6], 13.2),
 };
 
 /** The lamp is lit. It comes round once, then points down into the sea. Origin: the lamp, looking the way it will point. */
