@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt, fromAbove, heightOf, onContour } from '../src/ui/mapLogic';
+import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt, fromAbove, openView, heightOf, onContour } from '../src/ui/mapLogic';
 
 const con = (foe: number, hero: number) => (foe > hero + 2 ? 'red' : foe < hero - 2 ? 'grey' : 'yellow');
 
@@ -121,5 +121,15 @@ describe('a goal on the sea bed', () => {
   });
   it('is never moved when it is ashore, wading deep, or in the Dry Deep', () => {
     for (const y of [3, -2, -210]) { const at = { x: 0, y, z: 0 }; expect(fromAbove(at, 2, -100)).toBe(at); }
+  });
+});
+
+describe('the map opens on what the player looks for', () => {
+  it('shows the hero and the goal, in a tall pane and a wide one, wherever the fog has been lifted', () => {
+    const hero = [-70, 103], goal = [-170, 53];
+    for (const [w, h] of [[366, 595], [617, 300], [860, 700]]) {
+      const must = [goal[0], goal[1], hero[0], hero[1]] as const, v = openView([-240, -230, 40, 220], must, w, h);
+      for (const [x, z] of [hero, goal]) { const [sx, sy] = toScreen(v, w, h, x, z); expect(sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10, `${x},${z} at ${sx.toFixed(0)},${sy.toFixed(0)} of ${w}x${h}`).toBe(true); }
+    }
   });
 });

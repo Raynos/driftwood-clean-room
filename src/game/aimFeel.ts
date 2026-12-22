@@ -25,7 +25,7 @@ export interface Feel {
 
 export const FEELS: Record<FeelId, Feel> = {
   a: {
-    id: 'a', name: 'Steady', about: "Showcase Zone's numbers: an even thumb with no speed-up, a middling lens, a gun with some weight.",
+    id: 'a', name: 'Steady', about: 'An even thumb with no speed-up, a middling lens, a gun with some weight.',
     raise: 0.2, ready: 0.6, fovWide: 50, fovTall: 64,
     touch: 0.0052, flick: 0, mouse: 0.0024, pad: 3.0, padPow: 1.7,
     slow: 0.33, pull: 16, cone: 4.5, bend: 2, kick: 1, recover: 6, lag: 0.42, spring: 11, swing: 1,

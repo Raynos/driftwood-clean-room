@@ -18,7 +18,7 @@ import { KIT } from '../game/combat/kit';
 import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
-import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, drawArea, drawHeight, heightOf, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
+import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, drawArea, drawHeight, heightOf, fitScale, openView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
 import { aimPort, difficultyPort, storage } from './ports';
 import { DEFAULTS, SECTIONS, SETTINGS_KEY, SUB_SCALE, TEXT_SCALE, rangeText, readSettings, stepRange, type AimPort, type DifficultyPort, type Settings } from './settings';
 import { CON_HEX, conColor } from '../data/balance';
@@ -631,9 +631,10 @@ export class Panels {
       const box: [number, number, number, number] = b ? [b[0], b[1], b[2], b[3]] : [pp.x - 60, pp.z - 60, pp.x + 60, pp.z + 60];
       if (b && here) { box[0] = Math.min(box[0], pp.x); box[1] = Math.min(box[1], pp.z); box[2] = Math.max(box[2], pp.x); box[3] = Math.max(box[3], pp.z); }
       // and where the tracked quest goes: the map is opened to find that
-      const goal = here ? questMarker(g, g.quests.tracked()) : null;
-      if (goal && this.inRealm(goal.y, realm)) { box[0] = Math.min(box[0], goal.x); box[1] = Math.min(box[1], goal.z); box[2] = Math.max(box[2], goal.x); box[3] = Math.max(box[3], goal.z); }
-      this.mapView = fitView(box, CW, CH);
+      const goal = here ? questMarker(g, g.quests.tracked()) : null, to = goal && this.inRealm(goal.y, realm) ? goal : pp;
+      const must: [number, number, number, number] = here ? [Math.min(pp.x, to.x), Math.min(pp.z, to.z), Math.max(pp.x, to.x), Math.max(pp.z, to.z)] : box;
+      for (const k of [0, 1] as const) { box[k] = Math.min(box[k], must[k]); box[k + 2] = Math.max(box[k + 2], must[k + 2]); }
+      this.mapView = openView(box, must, CW, CH);
     }
     const v = this.mapView = clampView(this.mapView, CW, CH), T = g.world.terrain;
     const img = realm === 'sea' ? this.seaChart() : this.hud.mapImage(deep ? 'lower' : 'upper');
