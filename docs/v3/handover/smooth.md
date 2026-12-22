@@ -310,3 +310,11 @@ One round, at camp, MB (the Simulator itself holds about 535 of graphics):
 | Now                   |          633 |  368 |      981 | 683k |
 | Now, one step lighter |            - |  354 |      845 | 452k |
 
+Left for a later pass:
+
+- **Fewer triangles still.** By estimate: the Stiltwick near villages
+  30-40k, the Lanternroot sites 30-50k, camp grass, spears and leaves
+  30-40k, the Trench and quay corals 20-40k, the large ground mesh 20k.
+- **`phone.mjs`, the sail at 30 frames a second** fails now and then, on
+  the build before this one too: the boat catches on the shallows near
+  (-40, -30) at some tides. It passes alone.
