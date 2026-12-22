@@ -89,7 +89,9 @@ the ghosts. It fights all it meets, so it runs a level or two ahead.
 - land: `layout.ts` and `terrain.ts` (the caldera's floor and lip),
   `sitesSurface.ts` (the shrine's horns stand further out).
 - combat: `move.ts`, `bosses.ts`, `defs.ts`, `lairs.ts`, `spawner.ts`.
-- `tools/bots/story.js`: it leaves a foe it cannot reach.
+- `tools/bots/story.js`: it leaves foes it cannot reach, and rides Skimmer.
+- feel: `tests/combat-followups.test.ts` waits out the six seconds' peace of
+  `e567890a`, which had left main red.
 
 ## For the lead
 
