@@ -1,0 +1,32 @@
+// Every story boss, fought by a fair player: the story bot, on real input, at the level and with the gear the story
+// gives by then. It reads warnings and dodges six times in ten. Won within three tries, in two to four minutes?
+const MAIN = [['mq04_wreck', 2, 'rustjaw'], ['mq09_gull', 0, 'captainScuttle'], ['mq10_maelstrom', 1, 'admiralMaw'], ['mq11_ember', 1, 'emberTyrant'], ['mq12_palace', 1, 'pearlWarden'], ['mq13_crown', 2, 'oldHunger']];
+
+export default {
+  id: 'bosses', title: 'Story bosses against a fair player',
+  async run(C) {
+    const got = await C.each(MAIN, async ([q, step, id]) => {
+      const p = await C.page('desktop');
+      try {
+        await p.call('story', q, step);
+        if (id === 'rustjaw') await p.eval('MEDIA_ADAPTER.tide(0.5);1');
+        await p.eval("(async()=>{const s=__dw.game.quests.respawnPoint();MEDIA_ADAPTER.place(s.x,s.z,s.yaw,s.y);await PK.run(60);})()");
+        await p.bot({ skill: 0.6 });
+        const runs = () => p.eval(`__sr.bossRuns.filter((r)=>r.id===${JSON.stringify(id)}).map(({id,secs,won,tele,dodges,hpLeft})=>({id,secs,won,tele,dodges,hpLeft}))`);
+        let r = [], t = 0;
+        for (; t < (C.quick ? 300 : 1200); t += 20) { await p.call('secs', 20); r = await runs(); if (r.some((x) => x.won) || r.filter((x) => x.won === false).length >= 3) break; }
+        return { id, runs: r, secs: t, level: await p.eval('__dw.game.progress.sheet.level'), log: await p.eval('__sr.log.slice(-6)') };
+      } finally { await p.close(); }
+    }, (b) => b[2]);
+    const B = got.filter(Boolean), met = B.filter((b) => b.runs.length), won = met.filter((b) => b.runs.some((r) => r.won)), wins = won.map((b) => ({ id: b.id, ...b.runs.find((r) => r.won) })), odd = wins.filter((w) => w.secs < 120 || w.secs > 240);
+    return {
+      rows: [
+        { area: 'Bosses', name: 'story bosses won within 3 tries', value: `${won.length} of ${met.length}`, target: 'all', pass: B.length === MAIN.length && met.length === MAIN.length ? won.length === met.length : won.length < met.length ? false : null },
+        { area: 'Bosses', name: 'wins outside 2 to 4 minutes', value: wins.length ? odd.length : null, target: '0', pass: wins.length ? !odd.length : null },
+      ],
+      notes: B.map((b) => `${b.id} at level ${b.level}: ${b.runs.length ? b.runs.map((r) => (r.won === undefined ? 'unfinished' : `${r.won ? 'won' : 'lost'} in ${r.secs} s`)).join(', ') : `never met in ${b.secs} s; last: ${b.log.at(-1)}`}`),
+      unmeasured: [...B.filter((b) => !b.runs.length).map((b) => `${b.id}: the bot never got the fight started.`), 'Side bosses (Old Pincer, Greatmaw, Mother of Lures, Gale-Rider).', 'A bot is one kind of player: three tries is a small sample, so a fail means "look", not "proved unfair".'],
+      detail: B,
+    };
+  },
+};

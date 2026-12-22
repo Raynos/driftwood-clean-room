@@ -9,6 +9,9 @@ dir="$HOME/.cache/driftwood-slots"
 mkdir -p "$dir"
 n="${SLOTS:-4}"
 [ $# -gt 0 ] || { sed -n 2,7p "$0"; exit 64; }
+# already inside a slot (a queued command that queues again): run on, or four of them would wait for ever
+[ -z "${DRIFTWOOD_SLOT:-}" ] || exec "$@"
+export DRIFTWOOD_SLOT=1
 waited=0
 while :; do
   i=1

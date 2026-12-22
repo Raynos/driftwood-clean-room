@@ -1,0 +1,96 @@
+// One headless, muted browser (an agent-browser session) with many pages in it. Each page is its own
+// window in its own browser context (own storage, own renderer process), and the game in it runs on the
+// fixed 60 Hz clock of tools/media/init.js, pumped back to back: simulated time does not depend on how
+// busy the machine is, only the wait does.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ab, browserUrlAsync, closeSession } from '../../media/cdp.mjs';
+import { REPO } from './tree.mjs';
+
+const read = (p) => readFileSync(join(REPO, p), 'utf8');
+const INIT = read('tools/media/init.js'), ADAPTER = read('tools/media/adapter.js'), KIT = ['kit', 'walk', 'screen', 'bodies'].map((f) => read(`tools/polish/page/${f}.js`)).join('\n;');
+/** the story bot, with the two source modules it imports taken from the build instead */
+const BOT = read('tools/bots/story.js')
+  .replace("await import('/src/world/ways.ts')", '({ buildWays: () => __dw.hud.ways.ways })')
+  .replace("import('/src/data/items.ts')", "import('/__polish/items.js')");
+
+/** the four windows every screen check uses */
+export const FORMS = {
+  portrait: { w: 390, h: 844, touch: true, tier: 'phone', name: 'phone portrait 390x844' },
+  landscape: { w: 844, h: 390, touch: true, tier: 'phone', name: 'phone landscape 844x390' },
+  desktop: { w: 1440, h: 900, touch: false, tier: 'desktop', name: 'desktop 1440x900' },
+  narrow: { w: 480, h: 900, touch: false, tier: 'desktop', name: 'narrow window 480x900, mouse' },
+};
+
+export async function openBrowser(session, baseUrl) {
+  const ws = new WebSocket(await browserUrlAsync(session));
+  await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = () => bad(new Error('no browser socket')); });
+  let id = 0, dead = false;
+  const wait = new Map(), on = new Map();
+  ws.onclose = () => { dead = true; for (const w of wait.values()) w.bad(new Error('browser connection closed')); wait.clear(); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id) { const w = wait.get(m.id); if (!w) return; wait.delete(m.id); if (m.error) w.bad(new Error(w.method + ': ' + m.error.message)); else w.ok(m.result); } else on.get(m.sessionId)?.(m);
+  };
+  const send = (method, params = {}, sessionId) => new Promise((ok, bad) => {
+    if (dead) return bad(new Error('browser connection closed'));
+    wait.set(++id, { ok, bad, method }); ws.send(JSON.stringify({ id, method, params, sessionId }));
+  });
+  // agent-browser shuts a browser nobody talks to; it only counts its own commands
+  const ping = setInterval(() => ab(session, 'get', 'url').catch(() => {}), 45000);
+
+  /** a fresh page of the game, booted and handed over at the first frame of play */
+  async function page(form, { query = '', render = false, title = false } = {}) {
+    const F = typeof form === 'string' ? FORMS[form] : form;
+    const { browserContextId } = await send('Target.createBrowserContext', { disposeOnDetach: true });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const s = (m, p) => send(m, p, sessionId), errors = [];
+    on.set(sessionId, (m) => {
+      if (m.method === 'Runtime.exceptionThrown') errors.push(String(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 300));
+      if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300));
+      if (m.method === 'Inspector.targetCrashed') errors.push('PAGE CRASHED');
+    });
+    await s('Page.enable'); await s('Runtime.enable'); await s('Inspector.enable');
+    await s('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await s('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: 1, mobile: false });
+    await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__MEDIA_OPTS=${JSON.stringify({ touch: F.touch, virtualNow: true })};\n${INIT}\n;if(window.__media)window.__media.fast=true;` });
+    const P = {
+      form: F, errors, send: s,
+      async eval(x, ms = 900000) {
+        let t;
+        try {
+          const r = await Promise.race([s('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }), new Promise((_, bad) => { t = setTimeout(() => bad(new Error('eval timed out: ' + x.slice(0, 60))), ms); })]);
+          if (r.exceptionDetails) throw new Error('page: ' + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text));
+          return r.result.value;
+        } finally { clearTimeout(t); }
+      },
+      /** call a kit function with JSON arguments */
+      call: (fn, ...a) => P.eval(`PK.${fn}(${a.map((x) => JSON.stringify(x)).join(',')})`),
+      /** the bot: layout phone | desktop */
+      bot: (o = {}) => P.eval(`window.__srNoShots=true;window.__layout=${JSON.stringify(F.touch ? 'phone' : 'desktop')};window.__stuckS=${o.stuck ?? 1e9};window.__skill=${o.skill ?? 0.6};${BOT};__sr.wantDeath=${!!o.wantDeath};PK.armBot();1`),
+      /** a real rendered frame, saved as a JPEG */
+      async shot(file, quality = 82) {
+        await P.call('still');
+        const r = await s('Page.captureScreenshot', { format: 'jpeg', quality });
+        writeFileSync(file, Buffer.from(r.data, 'base64'));
+        await P.call('resume');
+        return file;
+      },
+      async close() { on.delete(sessionId); try { await send('Target.closeTarget', { targetId }); await send('Target.disposeBrowserContext', { browserContextId }); } catch { /* gone */ } },
+    };
+    try {
+      await s('Page.navigate', { url: `${baseUrl}?media&new${title ? '' : '&nt'}&tier=${F.tier}${F.touch ? '&touch' : ''}${query ? '&' + query : ''}` });
+      const t0 = Date.now();
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 200));
+        try { if (await P.eval('!!(window.__dw&&__dw.hud&&__dw.life)', 20000)) break; } catch { /* navigating */ }
+        if (Date.now() - t0 > 120000) throw new Error('the game did not boot in 120 s');
+      }
+      await P.eval(`${ADAPTER};\n${KIT};1`);
+      await P.call('init', { render });
+    } catch (e) { await P.close(); throw e; }
+    return P;
+  }
+  return { page, async close() { clearInterval(ping); try { ws.close(); } catch { /* gone */ } await closeSession(session); } };
+}
