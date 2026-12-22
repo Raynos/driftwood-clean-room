@@ -39,7 +39,7 @@ import { bossById, rosterById, type EnemyId } from '../../data/roster';
 import { dealtMod, enemyDamage, takenMod } from '../../data/balance';
 import { Enemy } from './enemy';
 import { PERCH_LIFT, stepEnemy, toReturn } from './ai';
-import { airBase } from './move';
+import { airBase, walkHeight } from './move';
 import { cancelAttack, REACH_IN, stepsIn } from './attacks';
 import { makeBossScript } from './bosses';
 import { ProjectileSystem, type Hazard, type Ring } from './projectiles';
@@ -529,7 +529,7 @@ export class Combat implements CombatApi, CombatExtras {
     }
     const e = new Enemy(defId, level, !!opts.rare, !!opts.elite, echo, !!opts.small);
     if (e.grounded) {
-      const g = this.ctx.world.groundAt(x, z, y + 0.5);
+      const g = e.def.style === 'drift' ? walkHeight(this.ctx.world, e, x, z, y + 0.5) : this.ctx.world.groundAt(x, z, y + 0.5);
       if (Number.isFinite(g) && Math.abs(g - y) < 3) y = g;
     }
     e.pos.set(x, y, z);

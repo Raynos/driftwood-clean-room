@@ -8,6 +8,8 @@ import { clamp, turnTo, yawOf } from './geom';
 
 /** Deepest water (m) a land walker will wade into. */
 export const WADE = 0.8;
+/** The drowned walk on the water: how far their feet sink in it, and how deep the sea under them may be. */
+const DROWNED_DIP = 0.25, DROWNED_OUT = 5;
 /** Max walkable slope (rise / run): 45 degrees. */
 export const MAX_SLOPE = 1.0;
 
@@ -18,6 +20,7 @@ export function walkHeight(w: World, e: Enemy, x: number, z: number, fromY: numb
   if (!Number.isFinite(y) || y > e.yMax) return NaN;
   if (e.habitat === 'land') {
     if (y < CEIL) return NaN;
+    if (e.def.style === 'drift') return w.sea.level - y > DROWNED_OUT ? NaN : Math.max(y, w.sea.level - DROWNED_DIP);
     if (w.sea.level - y > WADE) return NaN;
   } else {
     if (y > CEIL - 3) return NaN;
@@ -100,7 +103,7 @@ export function moveEnemy(w: World, e: Enemy, dt: number, free = false): boolean
       }
       if (!moved) { e.vel.x = 0; e.vel.z = 0; ok = false; }
     } else {
-      const ny = w.groundAt(e.pos.x, e.pos.z, e.pos.y);
+      const ny = e.def.style === 'drift' ? walkHeight(w, e, e.pos.x, e.pos.z, e.pos.y) : w.groundAt(e.pos.x, e.pos.z, e.pos.y);
       if (Number.isFinite(ny) && Math.abs(ny - e.pos.y) < 2) e.pos.y = ny;
     }
   } else if (e.swimmer) {
