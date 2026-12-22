@@ -28,14 +28,15 @@ describe.each([...FOLK])('%s', (who) => {
     }
   });
   it('goes from clip to clip without a jump', () => {
-    const an = new FolkAnim(bankOf(who)), n = an.out.n, last = new Float32Array(n * 4); let worst = 0, where = '', first = true;
+    const an = new FolkAnim(bankOf(who)), n = an.out.n, last = new Float32Array(n * 4); let worst = 0, where = '', blow = 0, first = true;
     const go = (want: string, secs: number, speed = 0): void => { for (let t = 0; t < secs; t += 1 / 60) {
       const q = an.update(1 / 60, want, speed).q;
-      if (!first) for (let b = 0; b < n; b++) { const i = b * 4, d = Math.abs(q[i] * last[i] + q[i + 1] * last[i + 1] + q[i + 2] * last[i + 2] + q[i + 3] * last[i + 3]), a = 2 * Math.acos(Math.min(1, d)); if (a > worst) { worst = a; where = `${an.clip} ${an.bank.bones[b].name}`; } }
+      if (!first) for (let b = 0; b < n; b++) { const i = b * 4, d = Math.abs(q[i] * last[i] + q[i + 1] * last[i + 1] + q[i + 2] * last[i + 2] + q[i + 3] * last[i + 3]), a = 2 * Math.acos(Math.min(1, d)); if (an.bank.clips.get(an.clip)?.marks?.hit) blow = Math.max(blow, a); else if (a > worst) { worst = a; where = `${an.clip} ${an.bank.bones[b].name}`; } }
       last.set(q); first = false;
     } };
     go('idle', 16); go('talk', 3); go('walk', 2.2, 1.1); go('idle', 1); go('sit', 2); go('idle', 1); for (const c of an.bank.clips.keys()) go(c, 0.9); go('idle', 1);
     expect(worst, where).toBeLessThan(0.42);
+    expect(blow, 'a sword cut, held to the fighters\' own limit (chars-foe.test.ts)').toBeLessThan(1.45);
   });
 });
 

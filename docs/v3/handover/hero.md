@@ -61,6 +61,19 @@ game). A fresh reviewer has still to judge him.
 
 <!-- crowd -->
 
+- Whole cast in, measured with `tools/look/budget.mjs` (all passes). Before is
+  main on the morning of 12-22. Other lanes' work since is in the difference
+  too. Phone caps: 300 draws, 1.0M triangles.
+
+| View               | Draws, before | After | Triangles, before | After |
+|--------------------|--------------:|------:|------------------:|------:|
+| Phone, camp        |           218 |   206 |              663k |  652k |
+| Phone, camp chase  |           252 |   205 |              722k |  642k |
+| Phone, port        |           190 |   189 |              552k |  511k |
+| Phone, port chase  |           167 |   171 |              495k |  530k |
+| Phone, Lanternroot |           132 |   125 |              698k |  658k |
+| Desktop, worst     |           306 |   278 |             1.30M | 1.30M |
+
 - Scuttle is beaten, not killed: when `gull:captain` dies his body is handed to
   `chars/beaten.ts`. He skids to the nearest rail or mast, loses his hat, sits
   there, looks at Kit and moves his mouth, until Kit is 60 m off the ship or
