@@ -9,7 +9,7 @@ game; swim and weapons on the phone tier too). Nobody has judged him blind yet.
 
 - `7e25ded`: the whole path with a plain figure (`?hero=v3&body=plain`).
 - `05b3262`: the boy of sheet B, sculpted, painted, with a drawn face.
-- This commit: swim clips on `player.swim.motion`, the manta seat, his palette.
+- `86492f0`: swim clips on `player.swim.motion`, the manta seat, his palette.
 - 72 clips, 13 expressions, 10 mouth shapes, six weapons held and stowed, feet
   planted on slopes, hair, scarf, rope, pouch and pack on springs.
 
