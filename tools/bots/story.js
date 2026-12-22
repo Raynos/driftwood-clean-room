@@ -854,6 +854,8 @@
     'mq07_below#0': () => {
       if (P.pos.y < CEIL + 1 && P.mode !== 'swim') { SR.state = 'falling into the Dry Deep'; IN.release(); return; }
       if (P.pos.y < CEIL + 6 && P.mode === 'swim') { SR.state = 'through the floor of the sea'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', true); return; }
+      // on Skimmer already: the tracker says to ride her down
+      if (P.mode === 'ride') { SR.state = `riding down ${Math.round(P.pos.y)}m`; steer(64, -4, { r: 3 }); IN.hold('jump', false); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', d2({ x: 64, z: -4 }, P.pos) < 40 || P.pos.y < -60); return; }
       if (!R.dive) { const l = npcPos('lumen'); R.dive = diveSpot(l.x, l.z); say(`dive spot ${R.dive && [Math.round(R.dive.x), Math.round(R.dive.z)]}`); }
       const t = R.dive, flat = Math.hypot(t.x - P.pos.x, t.z - P.pos.z);
       if (flat > 8 || P.mode !== 'swim') { SR.state = `to the dive spot ${Math.round(flat)}m`; goSea({ x: t.x, y: SEA.level - 0.5, z: t.z }, 6); return; }
