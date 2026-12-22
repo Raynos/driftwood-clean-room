@@ -10,7 +10,7 @@ import type { ExprName } from './chars/faceRig';
 import { Beaten, type Deck } from './chars/beaten';
 import { Foe } from './chars/foe';
 import { Folk } from './chars/folk';
-import { bodyOf, FOES, folkKit, wantFolk } from './chars/load';
+import { bodyOf, FOES, folkDue, folkKit, wantFolk } from './chars/load';
 import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
@@ -396,7 +396,11 @@ export class Actors {
       if (!v.root.visible) { v.spawnT = hidden ? 0 : v.spawnT; continue; }
       // pop in
       if (v.spawnT < 1) { if (v.spawnT === 0 && d2 < 60 * 60) this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.5, e.pos.z), 0.7 * e.scale, 0xffffff); v.spawnT = Math.min(1, v.spawnT + dt * 4); }
-      if (v.human && d2 < 60 * 60) this.becomeFoe(v);
+      if (v.human) {
+        this.becomeFoe(v);
+        // (not drawn in the old body while the files come, unless Kit is so near that an unseen foe would be unfair)
+        if (v.human && folkDue((e.roster as { look: string }).look) && (e.pos.x - hero.x) ** 2 + (e.pos.z - hero.z) ** 2 > 20 * 20) { v.root.visible = false; continue; }
+      }
       const pop = v.spawnT < 1 ? 1 + Math.sin(v.spawnT * Math.PI) * 0.25 - (1 - v.spawnT) : 1;
       const s = v.input;
       s.e = e; s.time += dt;
@@ -583,7 +587,7 @@ export class Actors {
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
       if (vis && !v.f) this.becomeFolk(v);
-      v.h.root.visible = vis && !v.f; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
+      const due = !v.f && folkDue(bodyOf(n.look, n.id)); v.h.root.visible = vis && !v.f && !due; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed
@@ -597,7 +601,7 @@ export class Actors {
       v.turn += ((dt > 0 ? dy / dt : 0) * 0.12 - v.turn) * Math.min(1, dt * 8);
       if (v.f) this.syncFolk(dt, v, hero, hd, Math.sqrt(d2), life);
       else { v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw; }
-      this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
+      if (!due) this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
       if (!v.f) {
         v.h.params.speed = life.speed ?? 0;
         v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : life.anim ?? 'idle', 0.25);

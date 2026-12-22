@@ -10,7 +10,7 @@ import { makeCreature, type Creature, type CreatureInput } from '../../render/mo
 import { weaponModel } from '../../render/models/weapons';
 import { Folk } from '../../render/chars/folk';
 import { Foe } from '../../render/chars/foe';
-import { FOES, FOLK, folkKit, wantFolk } from '../../render/chars/load';
+import { FOES, FOLK, folkDue, folkKit, wantFolk } from '../../render/chars/load';
 import { toonMaterial } from '../../render/toon';
 import type { Vfx } from '../../render/vfx';
 import { PT } from '../../render/vfx';
@@ -189,7 +189,7 @@ export class SailorView {
 
   private pose(b: Body, dt: number, hero: THREE.Vector3): void {
     this.swap(b); const s = b.s, h = b.h, W = this.world;
-    h.root.visible = true;
+    h.root.visible = !folkDue(s.def.id);
     let move: Parameters<Humanoid['setMove']>[0] = 'idle';
     if (s.mode === 'sail') {
       // at the tiller, astern

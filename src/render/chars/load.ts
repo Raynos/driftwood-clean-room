@@ -64,9 +64,16 @@ const folk = new Map<string, CharKit | 'coming' | number>(), AGAIN = 20_000;
 /** their files, once they are in */
 export function folkKit(look: string): CharKit | null { const k = folk.get(bodyOf(look)); return k && typeof k === 'object' ? k : null; }
 const open = (k: CharKit | 'coming' | number | undefined): boolean => k === undefined || (typeof k === 'number' && performance.now() > k);
+const asked = new Map<string, number>(), WAIT = 8_000;
+/** true while somebody's files are on their way: they are not drawn yet, so nobody is seen in the old body first. A
+ *  failed download, or one of more than 8 s, brings out V2's figure: there must be somebody to talk to. */
+export function folkDue(look: string): boolean {
+  const who = bodyOf(look), k = folk.get(who); if (!FOLK_V3 || !(FOLK.has(who) || FOES.has(who))) return false;
+  return k === undefined || (k === 'coming' && performance.now() - (asked.get(who) ?? 0) < WAIT);
+}
 /** ask for somebody's files; a failed download leaves V2's figure in play, and is tried again later */
 export function wantFolk(look: string): void {
   const who = bodyOf(look); if (!FOLK_V3 || !(FOLK.has(who) || FOES.has(who)) || !open(folk.get(who))) return;
-  folk.set(who, 'coming');
+  folk.set(who, 'coming'); if (!asked.has(who)) asked.set(who, performance.now());
   loadChar(who, pageTier().name, who).then((k) => folk.set(who, k), (e) => { folk.set(who, performance.now() + AGAIN); console.warn(`[dw] ${who}'s V3 body did not load`, e); });
 }

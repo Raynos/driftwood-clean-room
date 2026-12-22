@@ -1,9 +1,9 @@
 // The V3 folk (lane hero): each one's files hold what the driver needs, their feet do not skate, and a change of clip
 // never tears a limb. Runs on the shipped files, no scene.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { clipBank, type ClipBank } from '../src/render/chars/clips';
 import { FolkAnim, seatBehind } from '../src/render/chars/folk';
-import { FOLK } from '../src/render/chars/load';
+import { FOLK, folkDue, wantFolk } from '../src/render/chars/load';
 
 const fsName = 'node:fs';
 const { readFileSync } = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string): Uint8Array };
@@ -51,4 +51,11 @@ it('a seat is found behind somebody, and only there', () => {
 
 it('Marin has her own scenes: the Throne, the fall, the rise, the crown held up, the hug, the log', () => {
   const b = bankOf('marin'); for (const n of ['throne', 'slump', 'bowed', 'rise', 'hold', 'hug_in', 'hug', 'sit']) expect(b.clips.has(n), n).toBe(true);
+});
+
+it('nobody is drawn in the old body while their files are on the way, and somebody is if they never come', () => {
+  expect(folkDue('juno')).toBe(true); expect(folkDue('villager_b')).toBe(true); // (the same person, by look)
+  expect(folkDue('nobody in particular')).toBe(false);
+  const real = performance.now.bind(performance); let on = 0; const clock = vi.spyOn(performance, 'now').mockImplementation(() => real() + on);
+  wantFolk('juno'); expect(folkDue('juno')).toBe(true); on = 9000; expect(folkDue('juno')).toBe(false); clock.mockRestore();
 });
