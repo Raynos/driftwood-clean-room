@@ -67,12 +67,18 @@ game). A fresh reviewer has still to judge him.
 
 | View               | Draws, before | After | Triangles, before | After |
 |--------------------|--------------:|------:|------------------:|------:|
-| Phone, camp        |           218 |   206 |              663k |  652k |
-| Phone, camp chase  |           252 |   205 |              722k |  642k |
-| Phone, port        |           190 |   189 |              552k |  511k |
-| Phone, port chase  |           167 |   171 |              495k |  530k |
-| Phone, Lanternroot |           132 |   125 |              698k |  658k |
-| Desktop, worst     |           306 |   278 |             1.30M | 1.30M |
+| Phone, camp        |           218 |   226 |              663k |  695k |
+| Phone, camp chase  |           252 |   205 |              722k |  655k |
+| Phone, port        |           190 |   192 |              552k |  522k |
+| Phone, port chase  |           167 |   174 |              495k |  535k |
+| Phone, Lanternroot |           132 |   126 |              698k |  677k |
+| Desktop, worst     |           306 |   276 |             1.30M | 1.37M |
+
+- The highest seen on the phone: 257 draws and 788k triangles, in the first ten
+  seconds of a new game at the camp.
+- **Nobody is seen in the old body while the new one loads**: `folkDue()` in
+  `load.ts` keeps them undrawn, for 8 s at most; a failed or slow download
+  brings out V2's figure. Foes wait unseen only when over 20 m from Kit.
 
 - Scuttle is beaten, not killed: when `gull:captain` dies his body is handed to
   `chars/beaten.ts`. He skids to the nearest rail or mast, loses his hat, sits
