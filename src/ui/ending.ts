@@ -18,7 +18,7 @@ export function attachEnding(g: Game, hud: Hud, inPlay: () => boolean, startOver
   // closed after the last blow and before the end card was put away: it is played as the save is entered
   g.onFrame.push(() => { if (owed.frame(inPlay(), g.quests.flag(ENDING_PENDING)) && !live) { live = hud.theEnd = true; setTimeout(run, 900); } });
   // let the kill land first: the beast sinks, the sea closes, then the camera lifts away
-  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = hud.theEnd = true; setTimeout(run, 3600); } });
+  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = hud.theEnd = g.setPieces.calm = true; setTimeout(run, 3600); } });
   function run(): void {
     if (!inPlay()) { live = hud.theEnd = false; return; } // (left for the title meanwhile: played on the way back in)
     live = true;
@@ -36,6 +36,7 @@ export function attachEnding(g: Game, hud: Hud, inPlay: () => boolean, startOver
     const tick = (dt: number) => {
       if (!live) return;
       t += dt;
+      if (g.quests.happening) g.quests.stopHappening(); // (nor a storm, a raid or a race at the supper)
       if (phase === 'climb') {
         const k = Math.min(1, t / D), e = k * k * (3 - 2 * k), a = 0.6 + e * 1.5;
         const y = -204 + e * 196, r = 26 + e * 14;
@@ -71,7 +72,7 @@ export function attachEnding(g: Game, hud: Hud, inPlay: () => boolean, startOver
     function play(): void {
       if (!live) return;
       removeEventListener('keydown', key); g.paused = false;
-      live = hud.theEnd = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
+      live = hud.theEnd = g.setPieces.calm = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 700);
       // he is where the story left him: at the fire
       const x = -71, z = 107.6, yaw = Math.atan2(-70 - x, 105 - z);

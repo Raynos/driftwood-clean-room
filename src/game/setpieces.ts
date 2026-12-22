@@ -1389,7 +1389,11 @@ export class SetPieces {
     return Math.max(Number.isFinite(g) ? g : -Infinity, Number.isFinite(s) ? s : -Infinity, CEIL);
   }
 
+  /** the story is closing (the climb, the supper, the end card): the sea holds, and no storm rolls over the table */
+  calm = false;
+
   private stepStorm(dt: number): void {
+    if (this.calm) { this.front = null; this.storm.nextFront = Math.max(this.storm.nextFront, ST_.frontEvery[0]); }
     const W = this.storm, env = this.world.env, es = env.storm, P = this.player;
     const hap = this.quests.happening;
     const happening = !!hap && hap.id === 'storm_front';
@@ -1445,7 +1449,7 @@ export class SetPieces {
     if (lb) local = Math.max(local, lb.i * (1 - smoothstep(lb.r * 0.6, lb.r, Math.hypot(P.pos.x - lb.x, P.pos.z - lb.z))));
     W.local = P.pos.y < CEIL - 2 ? 0 : local;
     // ---- waterspouts: only in real storm cells
-    const strong = W.active && W.source !== 'local' && I >= ST_.spoutMin;
+    const strong = !this.calm && W.active && W.source !== 'local' && I >= ST_.spoutMin;
     const want = strong ? Math.min(4, 2 + Math.floor((I - ST_.spoutMin) / (1 - ST_.spoutMin) * 2.99)) : 0;
     while (W.spouts.length > want && W.spouts.length) this.spoutPool.push(W.spouts.pop()!);
     while (W.spouts.length < want) {

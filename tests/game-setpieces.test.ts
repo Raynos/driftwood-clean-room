@@ -804,6 +804,25 @@ describe('storms', () => {
     expect(strikes).toBeGreaterThan(1);
   });
 
+  it('no storm rolls over the supper and the end card: a front goes when the story closes, and none comes till it is over', () => {
+    const r = rig({ frozen: true });
+    r.stand(-71, 107);
+    r.sp.startFront(-71, 107, 0, 0, 1, 150, 30);
+    r.run(3);
+    const W = r.sp.storm;
+    expect(W.spouts.length).toBeGreaterThan(1);
+    r.sp.calm = true;
+    W.nextFront = 1;
+    r.run(10);
+    expect(W.source).toBe('none');
+    expect(W.spouts.length).toBe(0);
+    expect(r.world.env.storm.active).toBe(false);
+    r.sp.calm = false;
+    W.nextFront = 1;
+    r.run(2);
+    expect(W.source).toBe('front');
+  });
+
   it('the storm_front happening owns env.storm; SetPieces follows it', () => {
     const r = rig({ frozen: true });
     r.stand(-70, 103);

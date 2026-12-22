@@ -622,6 +622,12 @@
     }
     if (S.sailing || P.mode === 'sail' || P.mode === 'ride' || P.mode === 'zip' || P.mode === 'scripted' || P.inUpdraft || P.gliding) return false;
     const foes = g.combat.enemies.filter(alive);
+    // Old Hunger stands over the bowl, out of reach: what is fought is the arm nearest to hand
+    const oh = g.combat.activeBoss;
+    if (oh && oh.defId === 'oldHunger' && oh.alive && (oh.phase === 0 || oh.phase === 2) && P.mode !== 'scripted') {
+      const a = aimAt(oh);
+      SR.state = `fight oldHunger ${oh.phase} ${Math.round(Math.hypot(a.x - P.pos.x, a.z - P.pos.z))}m`; SR.foe = oh; SR.foeUntil = performance.now() + 900; return true;
+    }
     const near = (e) => d2(e.pos, P.pos);
     let list = foes.filter((e) => e.aggro && near(e) < 16 && Math.abs(e.pos.y - P.pos.y) < 6);
     // (one up a cliff is not run at: the way there is the route's)
@@ -846,6 +852,7 @@
         // none close: walk to the nearest of them anywhere near the marker, or wait there for the next
         const m = v.marker, pl = o.place && place(o.place);
         const far = g.combat.enemies.filter((e) => alive(e) && o.enemies.includes(e.defId) && (!pl || Math.hypot(e.pos.x - pl.x, e.pos.z - pl.z) < pl.r + 25)).sort((a, b) => d2(a.pos, P.pos) - d2(b.pos, P.pos));
+        if (far.length && o.enemies.includes('oldHunger') && !g.combat.activeBoss) return goMarker(v); // back into the bowl
         if (far.length) { SR.state = `hunt ${far[0].defId} ${Math.round(d2(far[0].pos, P.pos))}m`; if (P.mode === 'swim' && d2(far[0].pos, P.pos) < 25 && far[0].pos.y < P.pos.y - 4) return steer(far[0].pos.x, far[0].pos.z, { r: 0.5, ty: far[0].pos.y }); return goTo(far[0].pos, { r: 2 }); }
         if (m && d2(m, P.pos) > 6) return goMarker(v);
         // the mark is on the sea and the place is under it: down, as the tracker says
