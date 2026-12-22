@@ -85,7 +85,8 @@ vec3 cliffStone(vec3 base, vec2 m, float kind, vec2 dx, vec2 dy) {
   }
   // a long crack is never under a pixel wide until it is far off; hairlines only near
   float far = smoothstep(90.0, 260.0, px * 900.0), near = 1.0 - smoothstep(22.0, 50.0, px * 900.0);
-  float w = max(k == 2.0 ? 0.028 : 0.036, px * 0.55), crack = 1.0 - smoothstep(w * 0.7, w + px * 0.9 + 0.008, c.r * ${RUN.toFixed(2)});
+  // (slate's cracks run aslant over the drawing's texels, 4.7 cm each: any thinner and they break up into dashes near by)
+  float w = max(k == 2.0 ? 0.028 : k == 4.0 ? 0.046 : 0.036, px * 0.55), crack = 1.0 - smoothstep(w * 0.7, w + px * 0.9 + 0.008, c.r * ${RUN.toFixed(2)});
   float lit = (1.0 - smoothstep(w, w + px + 0.02, eR * ${RUN.toFixed(2)})) * (1.0 - crack);
   float hair = (1.0 - smoothstep(0.008, 0.02 + px, c.b * ${RUN.toFixed(2)})) * near;
   vec3 ink = base * (k == 1.0 ? vec3(0.6, 0.55, 0.66) : k == 2.0 ? vec3(0.5, 0.42, 0.55) : vec3(0.4, 0.33, 0.44));
@@ -105,9 +106,20 @@ vec3 cliffTide(vec3 col, float y, float n, float along, float steep) {
   float mark = ${(TIDE_HIGH + 0.75).toFixed(2)} + 0.9 * (n - 0.5), wy = y + uSeaLevel;
   // dry above, a dark band to the tide's mark, darker still and glossy where the wash has just been
   float damp = 1.0 - smoothstep(mark - 0.05, mark + 0.05, wy), wet = 1.0 - smoothstep(wash - 0.04, wash + 0.04, y);
-  col = mix(col, col * vec3(0.52, 0.5, 0.62), damp);
+  // (stone that is dark already is let down less: slate in the shade went to one flat black below the mark)
+  float dark = 1.0 - smoothstep(0.05, 0.3, dot(col, vec3(0.3, 0.5, 0.2)));
+  col = mix(col, col * mix(vec3(0.52, 0.5, 0.62), vec3(0.86, 0.84, 0.98), dark), damp);
   float weed = damp * (1.0 - smoothstep(mark - 1.25 + 0.7 * n, mark - 1.15 + 0.7 * n, wy));
-  col = mix(col, col * vec3(0.5, 0.72, 0.5) + vec3(0.004, 0.02, 0.01), weed * 0.75);
+  col = mix(col, col * mix(vec3(0.5, 0.72, 0.5), vec3(0.6, 1.05, 0.62), dark) + vec3(0.004, 0.02, 0.01), weed * 0.75);
+  // barnacles: colonies of small pale rings, thick at the middle of a colony and none between, seen from a few strides
+  float barn = damp * steep * (1.0 - smoothstep(6.0, 11.0, length(cameraPosition - vWPos)));
+  if (barn > 0.01) {
+    vec2 bp = vec2(along, y) * 7.5 + 1.3 * (texture2D(uNoiseTex, vec2(along, y) * 0.23).rg - 0.5), bc = floor(bp); vec3 bh = fract(sin(vec3(dot(bc, vec2(127.1, 311.7)), dot(bc, vec2(269.5, 183.3)), dot(bc, vec2(419.2, 371.9)))) * 43758.5453);
+    float home = texture2D(uNoiseTex, vec2(along, y) * 0.09 + 0.41).r + 0.25 * (texture2D(uNoiseTex, vec2(along, y) * 0.4).g - 0.5);
+    float bd = length(fract(bp) - 0.5 - (bh.xy - 0.5) * 0.62), br = 0.1 + 0.34 * fract(bh.z * 7.3), ba = fwidth(bd) + 0.02, on = step(bh.z, smoothstep(0.53, 0.68, home));
+    float shell = on * (1.0 - smoothstep(br - ba, br + ba, bd)), mouth = on * (1.0 - smoothstep(br * 0.4 - ba, br * 0.4 + ba, bd));
+    col = mix(col, mix(vec3(0.62, 0.6, 0.62), vec3(0.14, 0.11, 0.2), mouth) * mix(1.0, 0.8, bh.x), shell * barn);
+  }
   col = mix(col, col * vec3(0.7, 0.74, 0.82), wet);
   // white water climbing the stone from the sea up, in tongues, with holes in it as the sea's own foam has
   float hole = texture2D(uNoiseTex, vec2(along * 0.31, y * 0.42 - uTime * 0.03)).g;

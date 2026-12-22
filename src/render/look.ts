@@ -57,6 +57,9 @@ export const LAMP_READ = lk(/* glsl */ `
   #ifndef TOON_LIFT
   // a value drop between pools (critic r4 F2): what no lamp reaches in the Deep keeps the sea's blue a step down
   tCol *= mix(0.62, 1.0, lampLit);
+  #else
+  // a figure in the Deep's coloured pools is lit by a quarter of their colour only: under the full of it skin and hair of one hue ran together
+  tLamp = mix(tLamp, vec3(dot(tLamp, vec3(0.35, 0.45, 0.2))), 0.78 * step(vWPos.y, CEIL_Y - 0.5));
   #endif
   // on the Deep's blue stone a warm lamp would turn grey: there (and only on what is blue) a pool keeps more of its own hue
   float tBlue = clamp((diffuseColor.b - max(diffuseColor.r, diffuseColor.g)) * 5.0, 0.0, 1.0) * step(vWPos.y, CEIL_Y - 0.5);
@@ -65,6 +68,30 @@ export const LAMP_READ = lk(/* glsl */ `
 /** §4.10: an emitter is a lamp, not neon: its own light is bounded at a peak of 3 (a lantern reads about 3 : 2 : 1) */
 export const GLOW_BOUND = lk(/* glsl */ `
   tGlow *= min(1.0, 3.0 / max(max(tGlow.r, max(tGlow.g, tGlow.b)), 1e-3));`);
+
+/** What gives light, drawn: everything but a figure (its eyes and lamps are small and its own), (a hearth's mouth, a door of light, the glass of a lantern): the lit part of every
+ *  channel of such a colour is 1, so from a stride away it was a blank white box. Within a stone's throw it is painted in its
+ *  own hue instead, three tones with clean edges, rising slowly: rich where it turns from the eye, hot at the heart. */
+export const GLOW_PAINT = lk(/* glsl */ `
+  #ifndef TOON_LIFT
+  float gK = max(tEm.r, max(tEm.g, tEm.b));
+  if (gK > 0.3) { // (a pale stone painted a shade over white is not a lamp)
+    float gNear = smoothstep(0.3, 0.45, gK) * (1.0 - smoothstep(26.0, 60.0, length(cameraPosition - vWPos)));
+    // (a deep blue gives off no light a lens can show: it is lifted to sky and lilac)
+    vec3 gHue = pow(tEm / gK, vec3(0.8)); gHue = max(gHue, gHue.b * vec3(0.4, 0.47, 1.0));
+    // (by the three planes of the world, softly between them: by the face's own line a curved cap came out in stripes)
+    vec3 gB = pow(abs(tNw), vec3(4.0)); gB /= gB.x + gB.y + gB.z;
+    vec2 gUp = vec2(0.0, -uTime * 0.03), gX = vWPos.zy * vec2(0.17, 0.105) + gUp, gZ = vWPos.xy * vec2(0.17, 0.105) + gUp + 0.31, gY = vWPos.xz * 0.15 + uTime * 0.006;
+    vec2 gN = texture2D(uNoiseTex, gX).rg * gB.x + texture2D(uNoiseTex, gY).rg * gB.y + texture2D(uNoiseTex, gZ).rg * gB.z;
+    float gV = gN.r + 0.35 * (gN.g - 0.5) - 0.34 * smoothstep(0.35, 0.95, 1.0 - abs(dot(tNw, tV)));
+    float gA = fwidth(gV) + 0.012;
+    vec3 gC = mix(gHue * mix(vec3(0.62), vec3(1.0), gHue) * 0.95, gHue * 1.25 + 0.05, smoothstep(0.4 - gA, 0.4 + gA, gV));
+    gC = mix(gC, mix(gHue, vec3(1.0), 0.5) * 1.5, smoothstep(0.56 - gA, 0.56 + gA, gV));
+    gC *= min(1.15, 0.72 + 0.35 * gK);
+    tCol *= 1.0 - gNear;
+    tGlow = mix(tGlow, gC, gNear);
+  }
+  #endif`);
 
 // ---- §3.2 one haze, read by every solid, the sea, the clouds and the far isles. The first strides
 // stay clear (the cel look keeps its colour to the middle distance), the air thins with height

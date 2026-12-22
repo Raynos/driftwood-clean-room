@@ -258,6 +258,8 @@ export class Vfx {
     this.group.add(this.boltMesh);
   }
 
+  /** who the frame is about, and the radius kept clear round them */
+  get keep(): THREE.Vector4 { return KEEP.value; }
   /** Keep puffs and spray from standing between the lens and `at`, `r` metres round it; r 0 lets go. */
   keepClear(at: { x: number; y: number; z: number }, r: number): void { KEEP.value.set(at.x, at.y, at.z, r); }
 

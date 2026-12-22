@@ -339,7 +339,14 @@ export class WorldFx {
     this.acc = 0;
     for (const f of this.falls) {
       if (Math.abs(cam.x - f.x) + Math.abs(cam.z - f.z) > 110 || cam.y > CEIL) continue;
-      for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, d = Math.random() * f.r * 1.3; this.vfx.p(PT.puff, f.x + Math.cos(a) * d, f.y + 0.4, f.z + Math.sin(a) * d, Math.cos(a) * (2 + Math.random() * 3), 1.5 + Math.random() * 2.5, Math.sin(a) * (2 + Math.random() * 3), 0.7 + Math.random() * 0.6, 0xbfeaff, 0.22, 0.85, 0.5, 1.6, false); }
+      // the spray keeps off whoever the frame is about: beside the water it thins to a few small wisps, and none is thrown that
+      // would drift within two metres of him (it stood round him in a ring of clouds as tall as he is)
+      const K = this.vfx.keep, by = Math.hypot(K.x - f.x, K.z - f.z) < f.r * 1.3 + 9 && Math.abs(K.y - f.y) < 6;
+      for (let i = 0; i < (by ? 1 : 3); i++) {
+        const a = Math.random() * 6.283, d = Math.random() * f.r * 1.3, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d, v = (2 + Math.random() * 3) * (by ? 0.6 : 1), T = 0.7 + Math.random() * 0.6;
+        if (by) { const e = v * T * 0.7, t = Math.max(0, Math.min(e, (K.x - x) * Math.cos(a) + (K.z - z) * Math.sin(a))); if (Math.hypot(x + Math.cos(a) * t - K.x, z + Math.sin(a) * t - K.z) < 2.2) continue; }
+        this.vfx.p(PT.puff, x, f.y + 0.4, z, Math.cos(a) * v, (1.5 + Math.random() * 2.5) * (by ? 0.5 : 1), Math.sin(a) * v, T, 0xbfeaff, by ? 0.14 : 0.22, by ? 0.42 : 0.85, 0.5, 1.6, false);
+      }
       const a = Math.random() * 6.283; this.vfx.p(PT.drop, f.x + Math.cos(a) * f.r, f.y + 0.5, f.z + Math.sin(a) * f.r, Math.cos(a) * 4, 5 + Math.random() * 4, Math.sin(a) * 4, 0.9, 0xffffff, 0.16, 0.04, 14, 0.4, false);
     }
     for (const r of this.risers) {

@@ -307,12 +307,21 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
         const mid = at(0.5, 0, high);
         if (stone === STONE.basalt) {
           // a column: three faces of its six show, its head broken off level or a little aslant
-          const d = Math.min(0.3 * wd, 1.5) * (near ? 0.2 : 1), o = need + (near ? 0.05 : 0.1 + 1.1 * hash(id, bed, 41)), snap = hash(id, bed, 42), top = y0 + (high - y0) * (snap < 0.16 ? 0.55 + snap : 0.8 + 0.2 * hash(id, bed, 43)) + (near || brow < 1e8 ? 0 : 0.5), tilt = (hash(id, bed, 44) - 0.5) * 0.7, back = near ? lean : lean * 0.7;
-          const ends: [number, number, number][] = [[0, o, 0], [0.24, o + d, 0.4], [0.76, o + d, 1.6], [1, o, 2]], bv = isle.lite ? 0 : 0.16, grey = 0.82 + 0.4 * hash(id, 7, 45);
-          b.wall(ends.map(([u, out, uu]) => {
-            const y = top + tilt * (u - 0.5), bk = Math.min(y, high) - 0.1, rows: [number, number][] = bv ? [[out, foot(u, out)], [out - back, y - bv], [out - back - bv, y], [-deep, bk]] : [[out, foot(u, out)], [out - back, y], [-deep, bk]], g = u === 0 || u === 1 ? grey * 0.42 : grey;
-            return line(u, id * 2 + uu, rows, bv ? [0.7 * g, 1.1 * g, 1.5, 1.3] : [0.7 * g, 1.15 * g, 1.3], true);
-          }), stone, tc, bv ? [stone, stone, stone] : [stone, stone], [false, false, false, false]);
+          // (where a body can stand at its foot the wide column is a sheaf of narrow ones, each no broader than two strides and
+          // broken off at its own height: beside a path five metres of one plane was a blank wall)
+          const pipes = near && !isle.lite ? Math.max(1, Math.round(wd / 1.9)) : 1, o0 = need + (near ? 0.05 : 0.1 + 1.1 * hash(id, bed, 41));
+          let back = near ? lean : lean * 0.7, o = o0, top = high;
+          for (let q = 0; q < pipes; q++) {
+            const me = pipes > 1 ? id * 31 + q * 7 + 3 : id, jog = (e: number): number => (e <= 0 || e >= pipes ? e : e + 0.36 * (hash(id * 31 + e, bed, 47) - 0.5)) / pipes, a0 = jog(q), a1 = jog(q + 1), w1 = wd * (a1 - a0);
+            const d = pipes > 1 ? 0.2 * w1 : Math.min(0.3 * wd, 1.5) * (near ? 0.2 : 1), snap = hash(me, bed, 42), tilt = (hash(me, bed, 44) - 0.5) * (pipes > 1 ? 0.35 : 0.7);
+            o = pipes > 1 ? o0 - 0.34 * hash(me, bed, 41) : o0;
+            top = y0 + (high - y0) * (snap < 0.16 ? 0.55 + snap : 0.8 + 0.2 * hash(me, bed, 43)) + (near || brow < 1e8 ? 0 : 0.5);
+            const ends: [number, number, number][] = [[0, o, 0], [0.24, o + d, 0.4], [0.76, o + d, 1.6], [1, o, 2]], bv = isle.lite ? 0 : 0.16, grey = 0.82 + 0.4 * hash(me, 7, 45), o1 = o, top1 = top;
+            b.wall(ends.map(([v, out, uu]) => {
+              const u = a0 + (a1 - a0) * v, y = top1 + tilt * (v - 0.5), bk = Math.min(y, high) - 0.1, bk1 = Math.min(back, back + o1 - o0 + 0.3), rows: [number, number][] = bv ? [[out, foot(u, out)], [out - bk1, y - bv], [out - bk1 - bv, y], [-deep, bk]] : [[out, foot(u, out)], [out - bk1, y], [-deep, bk]], g = v === 0 || v === 1 ? grey * (pipes > 1 ? 0.55 : 0.42) : grey;
+              return line(u, me * 2 + uu, rows, bv ? [0.7 * g, 1.1 * g, 1.5, 1.3] : [0.7 * g, 1.15 * g, 1.3], true);
+            }), stone, pipes > 1 ? tint[Math.floor(hash(me, bed, 48) * tint.length)] : tc, bv ? [stone, stone, stone] : [stone, stone], [false, false, false, false]);
+          }
           if (hash(id, bed, 46) < 0.34 && !near) b.m.ledges.push({ x: mid[0] - nx * (back - o + 0.2), y: top + sway(mid[0], mid[2], top), z: mid[2] - nz * (back - o + 0.2), nx, nz, w: wd * 0.6, deep: deep - back - 1.3, green: false });
         } else if (stone === STONE.karst) {
           // a belly of stone over its own hollow foot, and a cushion of moss that hangs past it
@@ -351,6 +360,15 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
 
 // ---------------------------------------------------------------- slate: broken teeth
 
+/** where a face of a blade is on its drawing: metres along the face and metres up it, whichever way it looks (one line along the
+ *  reef for all of them drew the faces across it as long smears) */
+export function blazon(N: P3, x: number, z: number, from: number): (p: P3) => number[] {
+  const h = Math.hypot(N[0], N[2]), flat = h < 0.35, tx = flat ? 1 : -N[2] / h, tz = flat ? 0 : N[0] / h;
+  // up the face: level across N and square to the way along it
+  const ux = flat ? 0 : (-N[0] / h) * N[1], uy = flat ? 0 : h, uz = flat ? 1 : (-N[2] / h) * N[1];
+  return (p) => [(p[0] - x) * tx + (p[2] - z) * tz + from, flat ? p[2] - z : p[1] * uy + (p[0] - x) * ux + (p[2] - z) * uz, STONE.slate, 0];
+}
+
 function teeth(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
   // every blade leans the one way (the reef's stone was tipped up on edge), and is wide along the reef and thin across it
   const lx = 0.86, lz = 0.51, R = Math.ceil(isle.reach), tops: { x: number; z: number; y: number; r: number }[] = [];
@@ -375,24 +393,32 @@ function teeth(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
       const y = y0 + H * v + (head ? cut * p * 0.75 : 0);
       return [x + ax * p + bx * (q + lean * H * v * 0.8), y, z + az * p + bz * (q + lean * H * v * 0.8)];
     });
-    const rows = [ring(0, 1.12, false), ring(0.42, 1.0, false), ring(0.76, 0.76, false), ring(0.93, 0.56, true)];
-    const lit = [0.6, 0.9, 1, 1.12], c = rows[3].reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n, s[2] + p[2] / n], [0, 0, 0]) as P3;
+    // (twice on the way up it is broken back a hand's breadth: a ledge that takes the light, where there was one sheet from sea to head)
+    const s1 = 0.3 + 0.14 * hash(seed, 4, 102), s2 = 0.62 + 0.1 * hash(seed, 5, 103);
+    const rows = [ring(0, 1.12, false), ring(s1, 1.03, false), ring(s1 + 0.025, 0.89, false), ring(s2, 0.8, false), ring(s2 + 0.02, 0.68, false), ring(0.93, 0.54, true)], last = rows.length - 1;
+    const lit = [0.6, 0.88, 1.12, 0.98, 1.16, 1.12], c = rows[last].reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n, s[2] + p[2] / n], [0, 0, 0]) as P3;
     const face = (P: P3[], q: number[]): void => {
       const [p0, p1, p2] = P, e = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], f = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
       let N: P3 = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-      const m = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length, s[2] + p[2] / P.length], [0, 0, 0]), hv = clamp((m[1] - y0) / H, 0, 1) * 0.8, l = Math.hypot(...N) || 1, sgn = N[0] * (m[0] - x - bx * lean * H * hv) + N[1] * (P === rows[3] ? 1 : 0.2) + N[2] * (m[2] - z - bz * lean * H * hv) >= 0 ? 1 / l : -1 / l;
+      const m = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length, s[2] + p[2] / P.length], [0, 0, 0]), hv = clamp((m[1] - y0) / H, 0, 1) * 0.8, l = Math.hypot(...N) || 1, sgn = N[0] * (m[0] - x - bx * lean * H * hv) + N[1] * 0.2 + N[2] * (m[2] - z - bz * lean * H * hv) >= 0 ? 1 / l : -1 / l;
       N = [N[0] * sgn, N[1] * sgn, N[2] * sgn];
-      const side = N[1] > 0.6 ? 0.8 : N[0] * LIGHT[0] + N[2] * LIGHT[1], t = side < -0.25 ? 0.78 : side < 0.35 ? 0.92 : 1.08, k = (p: P3): number[] => [(p[0] - x) * ax + (p[2] - z) * az + seed * 5.3, p[1], STONE.slate, 0], cc = (s: number): P3 => [Math.min(1, tc[0] * t * s), Math.min(1, tc[1] * t * s), Math.min(1, tc[2] * t * s)];
+      const side = N[1] > 0.6 ? 0.8 : N[0] * LIGHT[0] + N[2] * LIGHT[1], t = side < -0.25 ? 0.78 : side < 0.35 ? 0.92 : 1.08, k = blazon(N, x, z, seed * 5.3), cc = (s: number): P3 => [Math.min(1, tc[0] * t * s), Math.min(1, tc[1] * t * s), Math.min(1, tc[2] * t * s)];
       for (let i = 1; i < P.length - 1; i++) this_.tri(P[0], P[i], P[i + 1], N, N, N, cc(q[0]), cc(q[i]), cc(q[i + 1]), k(P[0]), k(P[i]), k(P[i + 1]));
     };
     const this_ = b;
-    for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]], [lit[r], lit[r], lit[r + 1], lit[r + 1]]); }
+    for (let r = 0; r < last; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]], [lit[r], lit[r], lit[r + 1], lit[r + 1]]); }
     // the broken head: a fan from its middle, so it may lie in two planes
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([c, rows[3][i], rows[3][j]], [1.25, 1.2, 1.2]); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([c, rows[last][i], rows[last][j]], [1.25, 1.2, 1.2]); }
   };
   laid.forEach((t, i) => {
     const s = i * 13 + 5, r = clamp(t.r, 1.3, 5), big = t.y + 1.2 + 2.6 * hash(s, 1, 95);
     blade(t.x, t.z, big, r * 0.95, Math.max(0.95, r * 0.55), s, (hash(s, 2, 96) - 0.5) * 0.35);
+    // slate comes off in leaves: two or three thinner ones stand against each broad side, each broken off lower than the last
+    const th = Math.max(0.95, r * 0.55), turn = (hash(s, 2, 96) - 0.5) * 0.35;
+    for (const sd of [1, -1]) for (let q = 0; q < (r > 2 ? 2 : 1); q++) {
+      const at = th * (0.7 + 0.34 * q), al = (hash(s + q, sd + 3, 104) - 0.5) * r * 0.7, x = t.x + lx * at * sd - lz * al, z = t.z + lz * at * sd + lx * al, y = g(t.x, t.z);
+      blade(x, z, Math.max(1, y * (0.74 - 0.24 * q) + 1.1 * hash(s + q, sd + 3, 105)), r * (0.62 - 0.14 * q), th * 0.42, s + 40 + q * 3 + sd, turn);
+    }
     // its shorter mates, along the reef either side of it and in front
     const m = r > 2.4 ? 3 : 2;
     for (let q = 0; q < m; q++) {

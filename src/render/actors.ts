@@ -155,6 +155,39 @@ let flameG: THREE.BufferGeometry | null = null;
 const flameGeo = () => (flameG ??= new Builder(31).octa(0.42, glowc(0xffd88a, 1.6), T(0, 0.75, 0, 0, 0, 0, 1, 1.9, 1)).octa(0.24, glowc(0xffffff, 1.8), T(0, 0.7, 0, 0, 0.8, 0, 1, 1.7, 1)).build());
 const siteGeo = (f: (s: Site) => void) => () => { const s = new Site('p'); f(s); return s.b.build(); };
 
+/** One of the Deep's three great lanterns, dark: a stepped foot with an inlaid ring, a fluted post in brass bands, a rune on
+ *  each face, and a bowl whose six brass leaves stand round where the flame will be. */
+function greatLantern(): THREE.BufferGeometry {
+  const b = new Builder(33), S = 0x6462a6, S2 = 0x524f92, S3 = 0x7f7cc0, BRASS = 0xd8a24a, RUNE = 0x8fe0d8;
+  b.cyl(1.3, 1.36, 0.24, 8, S2, T(), { jitter: 0.05 }).cyl(1.0, 1.08, 0.2, 8, S, T(0, 0.24, 0), { jitter: 0.05 }).cyl(0.72, 0.62, 0.16, 8, S2, T(0, 0.44, 0), { jitter: 0.04 });
+  for (let i = 0; i < 8; i++) { // (the inlay lies in the lower step, a stone's breadth from its edge)
+    const a = (k: number, r: number): THREE.Vector3 => new THREE.Vector3(Math.sin(((i + k) / 8) * 6.2832) * r, 0.258, Math.cos(((i + k) / 8) * 6.2832) * r);
+    b.quad(a(0.08, 1.1), a(0.08, 1.2), a(0.92, 1.2), a(0.92, 1.1), i % 2 ? BRASS : RUNE, true);
+  }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832; b.box(0.17, 1.95, 0.12, i % 2 ? S : S3, T(Math.sin(a) * 0.3, 1.55, Math.cos(a) * 0.3, 0, a, 0), { jitter: 0.03 }); }
+  b.cyl(0.29, 0.29, 1.95, 8, 0x3c3a72, T(0, 0.58, 0));
+  for (const [y, r] of [[0.62, 0.45], [1.24, 0.41], [2.36, 0.43]]) b.cyl(r, r, 0.11, 8, BRASS, T(0, y, 0), { jitter: 0.03 });
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.2832; b.octa(0.13, RUNE, T(Math.sin(a) * 0.37, 1.8, Math.cos(a) * 0.37, 0, a, 0, 0.8, 1.7, 0.35)); }
+  b.lathe([[0.3, 2.44], [0.62, 2.58], [0.86, 2.86], [0.9, 2.98], [0.74, 2.98], [0.5, 2.8], [0.001, 2.74]], 8, (p) => (p.y > 2.9 ? BRASS : p.y > 2.7 ? S3 : S2), T(), { jitter: 0.03 });
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) / 6) * 6.2832, at = (r: number, y: number, w: number): THREE.Vector3 => new THREE.Vector3(Math.sin(a) * r + Math.cos(a) * w, y, Math.cos(a) * r - Math.sin(a) * w);
+    const L: [number, number, number][] = [[0.82, 2.92, 0.1], [0.97, 3.25, 0.17], [0.9, 3.6, 0.13], [0.72, 3.92, 0.012]];
+    for (let k = 0; k < 3; k++) { const [r0, y0, w0] = L[k], [r1, y1, w1] = L[k + 1]; b.quad(at(r0, y0, -w0), at(r0 + 0.04, y0, 0), at(r1 + 0.04, y1, 0), at(r1, y1, -w1), BRASS, true).quad(at(r0 + 0.04, y0, 0), at(r0, y0, w0), at(r1, y1, w1), at(r1 + 0.04, y1, 0), 0xb9822f, true); }
+  }
+  return b.build();
+}
+/** a barred door of five boards, two straps with their studs, a ring to pull */
+function ironDoor(): THREE.BufferGeometry {
+  const b = new Builder(4), IRON = 0x5a6478;
+  for (let i = 0; i < 5; i++) b.box(0.425, 3.0, i % 2 ? 0.24 : 0.28, [0x6a4a34, 0x76543a, 0x614330][i % 3], T(-0.88 + i * 0.44, 1.5, 0), { jitter: 0.05 });
+  for (const y of [0.6, 1.5, 2.4]) {
+    b.box(2.3, 0.2, 0.36, IRON, T(0, y, 0), { jitter: 0.04 });
+    for (let i = 0; i < 5; i++) for (const e of [1, -1]) b.octa(0.055, 0x8a94a8, T(-0.88 + i * 0.44, y, e * 0.19));
+  }
+  for (const e of [1, -1]) b.lathe([[0.13, -0.03], [0.17, 0], [0.13, 0.03]], 8, 0xffd24a, T(0.62, 1.2, e * 0.23, Math.PI / 2, 0, 0)).box(0.14, 0.14, 0.1, 0xd9a03a, T(0.62, 1.36, e * 0.19));
+  return b.build();
+}
+
 function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; fire: boolean; bob: boolean } {
   const I = T();
   const model = (it.data?.model as string | undefined) ?? '';
@@ -190,9 +223,9 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
     case 'bountyBoard': return { obj: prop('board', siteGeo((s) => s.board(I))), glint: false, fire: false, bob: false };
     case 'campfire': return { obj: prop('campfire', siteGeo((s) => s.campfire(I))), glint: false, fire: true, bob: false };
     case 'lever': return { obj: prop('lever', () => new Builder(3).box(0.5, 0.3, 0.5, 0x6a6460, T(0, 0.15, 0), { jitter: 0.06 }).cyl(0.04, 0.04, 0.9, 5, 0x7a5a3c, T(0, 0.25, 0, 0.5, 0, 0)).ico(0.1, 0, 0xd9483a, T(0, 1.05, 0.43)).build()), glint: true, fire: false, bob: false };
-    case 'door': return { obj: prop('door', () => new Builder(4).box(2.2, 3.0, 0.3, 0x6a4a34, T(0, 1.5, 0), { jitter: 0.06 }).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 0.9, 0)).box(2.4, 0.2, 0.36, 0x5a6478, T(0, 2.2, 0)).ico(0.16, 0, 0xffd24a, T(0.7, 1.5, 0.2)).build()), glint: false, fire: false, bob: false };
+    case 'door': return { obj: prop('door', ironDoor), glint: false, fire: false, bob: false };
     case 'lamp':
-      return { obj: prop('lamp', () => { const s = new Site('l'); s.b.cyl(1.0, 1.3, 0.5, 8, 0x4a4a82, I, { jitter: 0.06 }).cyl(0.3, 0.45, 2.2, 6, 0x5a5496, T(0, 0.5, 0), { jitter: 0.06 }).lathe([[0.5, 2.7], [0.75, 2.9], [0.55, 3.3], [0.001, 3.3]], 6, 0x3e3c70, I, { jitter: 0.06 }); return s.b.build(); }), glint: true, fire: false, bob: false };
+      return { obj: prop('lamp', greatLantern), glint: true, fire: false, bob: false };
     case 'net': return { obj: prop('net', () => { const b = new Builder(5); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; b.tube([new THREE.Vector3(0, 2.6, 0), new THREE.Vector3(Math.cos(a) * 1.3, 1.5, Math.sin(a) * 1.3), new THREE.Vector3(Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9)], 0.035, 0.035, 3, 0xe8dcc0); } for (const y of [0.6, 1.4, 2.1]) b.lathe([[1.1 - Math.abs(y - 1.4) * 0.35, y], [1.14 - Math.abs(y - 1.4) * 0.35, y + 0.05]], 6, 0xd9c9a0); b.ico(0.16, 0, 0xd9483a, T(0, 2.7, 0)); return b.build(); }), glint: true, fire: false, bob: false };
     case 'rootLift': case 'zipline': return { obj: new THREE.Group(), glint: true, fire: false, bob: false }; // built by TraversalFx
     case 'throne': return { obj: new THREE.Group(), glint: true, fire: false, bob: false };

@@ -5,6 +5,7 @@
 // a diving bell, a ship's wheel, a crowned stone head (the court's first herald), a bronze bell, and the anchor.
 // (An unlit thing would be a black shape down there: each carries its own lamp.)
 import * as THREE from 'three';
+import { gullBanner, gullMark } from './gullMark';
 import { T, mixc } from '../geo';
 import { glowc } from '../models/flora';
 import { Site, WOOD } from '../models/kit';
@@ -211,13 +212,10 @@ export function kingsStair(s: Site): void {
  *  is fought, takes only paint; everything solid is out by the wall. `cx`, `cz`: the yard's middle; `y0` its floor. */
 export function mawsCourtyard(s: Site, cx: number, cz: number, y0: number): void {
   const P = (a: number, r: number, y = 0): THREE.Vector3 => V(cx + Math.sin(a) * r, y0 + y, cz + Math.cos(a) * r), M = (a: number, r: number): THREE.Matrix4 => T(cx + Math.sin(a) * r, y0, cz + Math.cos(a) * r, 0, a + Math.PI, 0);
-  // painted on the flags: a ring, and the grinning gull (two eyes, a beak, the grin)
-  const paint = (w: number, d: number, c: number, x: number, z: number, ry: number, over = 0): void => { s.b.box(w, 0.05, d, c, T(cx + x, y0 + 0.05 + over, cz + z, 0, ry, 0), { jitter: 0.05 }); }; // (`over`: paint on paint, or the two flicker)
+  // painted on the flags: a ring with its gaps, and the crew's mark in the middle of it (paint: a thumb over the stone, each coat clear of the last, or they flicker)
   s.plain(() => {
-  for (let i = 0; i < 28; i++) if (i % 7 !== 5) { const a = (i / 28) * 6.283; paint(1.9, 0.5, 0xc84a4a, Math.sin(a) * 9.6, Math.cos(a) * 9.6, a); }
-  for (const q of [1, -1]) { paint(1.7, 1.7, 0xe8dcc8, q * 2.5, -2.4, 0.785); paint(0.7, 0.7, 0x2a2440, q * 2.3, -2.2, 0.785, 0.02); }
-  for (let i = -4; i <= 4; i++) paint(0.95, 1.1, 0xe8dcc8, i * 1.05, 3.6 - i * i * 0.16, -i * 0.16);
-  paint(1.5, 1.5, 0xf0a840, 0, 0.3, 0.785);
+    for (let i = 0; i < 9; i++) { const n = 6, g = new THREE.RingGeometry(9.3 + 0.08 * (i % 3), 9.95 - 0.1 * (i % 2), n, 1, (i / 9) * 6.283 + 0.05 * (i % 2), 0.52 + 0.06 * (i % 3)); g.rotateX(-Math.PI / 2); s.b.add(g, 0xc84a4a, T(cx, y0 + 0.05, cz), { jitter: 0.03 }); }
+    gullMark(s, T(cx, y0 + 0.05, cz, -Math.PI / 2, 0, 0), 0.016, true);
   });
   // pennants and green lamps on lines from tower to tower, over everybody's head
   const flags = [0xc84a4a, 0xe8dcc8, 0x3aa89a, 0xf0a840];
@@ -240,5 +238,5 @@ export function mawsCourtyard(s: Site, cx: number, cz: number, y0: number): void
   // harpoons, stood ready
   s.rack(M(5.92, 17));
   // red banners down the curtain wall, a white grin on each
-  for (const a of [0.26, 1.31, 4.45, 5.5]) { const m = M(a, 18.5); s.b.quad(...([[-0.95, 6.3], [-0.95, 2.6], [0.95, 2.6], [0.95, 6.3]].map(([x, y]) => V(x, y, 0.12).applyMatrix4(m)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]), 0xc03a48, true); s.b.box(2.2, 0.12, 0.12, WOOD.dark, m.clone().multiply(T(0, 6.35, 0.1))); for (let i = -2; i <= 2; i++) s.b.box(0.26, 0.42, 0.05, 0xf4ecd8, m.clone().multiply(T(i * 0.31, 4.15 + i * i * 0.07, 0.17, 0, 0, i * 0.14))); for (const q of [1, -1]) s.b.octa(0.17, 0xf4ecd8, m.clone().multiply(T(q * 0.4, 5.05, 0.17, 0, 0, 0, 1, 1, 0.3))); }
+  for (const a of [0.26, 1.31, 4.45, 5.5]) gullBanner(s, M(a, 18.5).multiply(T(0, 6.35, 0.1)), 2.0, 3.9);
 }

@@ -1,6 +1,7 @@
 // The Dry Deep: settlements and landmarks under the held-up sea. Each function returns one Site.
 
 import * as THREE from 'three';
+import { gullBanner } from './deep/gullMark';
 import { T, mixc } from './geo';
 import { drownedCourt } from './deep/court';
 import { mawsCourtyard } from './deep/descent';
@@ -25,6 +26,19 @@ const kit = (s: Site) => (name: string, m: THREE.Matrix4, code: () => void, tint
 function cliffRocks(s: Site, g: G, cx: number, cz: number, r0: number, r1: number, max: number, keep?: (x: number, z: number) => boolean): void {
   if (!hasKit('crag-a')) return;
   for (const p of cliffPlan(g, cx, cz, r0, r1, max, 7, keep)) s.piece(p.name, p.m, () => {}, p.tint, true); // (no shadow of its own: it stands in the face's)
+}
+
+/** a finished sword hung by its pommel, point down: two ground faces to each side, a brass guard, a bound grip (one of them still hot) */
+function hungBlade(s: Site, x: number, y: number, z: number, hot: boolean, yaw: number): void {
+  const M = T(x, y, z, 0, yaw, 0), at = (a: number, b: number, c: number): THREE.Vector3 => V(a, b, c).applyMatrix4(M);
+  const lit = hot ? glowc(0xffb45a, 0.8) : 0xd4def0, dim = hot ? glowc(0xff7a2a, 0.7) : 0x8a96b8;
+  s.plain(() => {
+    for (const e of [1, -1]) for (const h of [1, -1]) { // (each half of each side its own plane: a ridge down the middle)
+      const c = e * h > 0 ? lit : dim;
+      s.b.quad(at(0, -0.4, 0.04 * e), at(0.13 * h, -0.4, 0), at(0.1 * h, -1.2, 0), at(0, -1.2, 0.034 * e), c, true).quad(at(0, -1.2, 0.034 * e), at(0.1 * h, -1.2, 0), at(0.006 * h, -1.52, 0), at(0, -1.52, 0.004 * e), c, true);
+    }
+    s.b.box(0.42, 0.075, 0.12, 0xd9a03a, T(x, y - 0.37, z, 0, yaw, 0)).cyl(0.036, 0.042, 0.26, 6, 0x6a3a30, T(x, y - 0.34, z)).octa(0.075, 0xd9a03a, T(x, y - 0.04, z));
+  });
 }
 
 /** A lantern on a long vine hanging from the island above. */
@@ -293,9 +307,13 @@ export function keep(g: G): Site {
   for (let i = -4; i <= 4; i++) s.b.box(0.9, 0.9, 0.9, K, KM.clone().multiply(T(i * 1.2, 15.4, 2.2)), { jitter: 0.06 });
   s.b.box(3.2, 5, 0.4, 0x1a1a34, KM.clone().multiply(T(0, 2.5, 2.55)));
   s.b.box(2.2, 3.4, 0.2, glowc(0x5ff0ff, 0.7), KM.clone().multiply(T(0, 2.2, 2.7)));
+  // a portcullis over the storm light behind it, let down for good
+  for (let i = -2; i <= 2; i++) s.b.box(0.13, 3.7, 0.12, 0x3a3f66, KM.clone().multiply(T(i * 0.5, 2.3, 2.92)), { jitter: 0.04 }).cone(0.1, 0.28, 4, 0x3a3f66, KM.clone().multiply(T(i * 0.5, 0.46, 2.92, Math.PI, 0, 0)));
+  for (let i = 0; i < 4; i++) s.b.box(2.5, 0.12, 0.09, 0x4a5080, KM.clone().multiply(T(0, 1.05 + i * 0.86, 2.95)), { jitter: 0.04 });
+  for (const sx of [1, -1]) s.b.box(0.42, 4.6, 0.5, K, KM.clone().multiply(T(sx * 1.42, 2.3, 2.85)), { jitter: 0.05 }); s.b.box(3.5, 0.5, 0.56, K, KM.clone().multiply(T(0, 4.5, 2.88)), { jitter: 0.05 });
   for (const sx of [1, -1]) s.b.box(0.7, 1.6, 0.2, glowc(0xffc878, 0.9), KM.clone().multiply(T(sx * 3, 9, 2.56)));
   // banners
-  for (const sx of [1, -1]) { const q = V(sx * 2.6, 0, 3.2).applyMatrix4(KM); s.post(7, 0.1, T(q.x, y0, q.z), K2); s.b.quad(V(q.x, y0 + 7, q.z), V(q.x, y0 + 3.4, q.z), V(q.x + Math.cos(kyaw) * 1.5 * sx, y0 + 3.9, q.z - Math.sin(kyaw) * 1.5 * sx), V(q.x + Math.cos(kyaw) * 1.5 * sx, y0 + 7, q.z - Math.sin(kyaw) * 1.5 * sx), 0xb8283a, true); }
+  for (const sx of [1, -1]) { const q = V(sx * 2.6, 0, 3.9).applyMatrix4(KM); s.post(7.6, 0.1, T(q.x, y0, q.z), K2); gullBanner(s, KM.clone().multiply(T(sx * 3.6, 7.5, 4.0)), 1.8, 3.9); }
   // dais steps
   for (let i = 0; i < 3; i++) s.box(8 - i * 1.4, 0.3, 4 - i * 0.8, i % 2 ? K : 0x5d6383, KM.clone().multiply(T(0, 0.65 + i * 0.3, 4.6 - i * 0.2)), 0.05);
   // courtyard braziers and cannon racks along the wall
@@ -388,6 +406,11 @@ export function forge(g: G, root: G): Site {
   const hy = face(hx, hz, fx, fz), HM = T(hx, y0 - 0.2, hz, 0, hy, 0);
   s.box(3.6, 2.6, 2.8, (p) => mixc(0x4a3a40, 0x000000, (Math.floor(p.y / 0.7) + Math.floor(p.x / 0.9)) % 2 ? 0.12 : 0), HM.clone().multiply(T(0, 1.3, 0)), 0.07);
   s.b.box(1.8, 1.3, 0.3, glowc(0xff8a2a, 1.4), HM.clone().multiply(T(0, 1.0, 1.42)));
+  // its mouth: jambs and a lintel of dressed stone, a bed of coals behind a fire iron's two bars
+  for (const sx of [1, -1]) s.b.box(0.36, 1.7, 0.5, 0x6a5058, HM.clone().multiply(T(sx * 1.02, 1.05, 1.5)), { jitter: 0.05 });
+  s.b.box(2.7, 0.42, 0.6, 0x74585e, HM.clone().multiply(T(0, 1.86, 1.52)), { jitter: 0.05 }).box(2.6, 0.24, 0.8, 0x6a5058, HM.clone().multiply(T(0, 0.3, 1.62)), { jitter: 0.05 });
+  for (let i = 0; i < 9; i++) s.b.ico(0.13 + 0.05 * ((i * 0.618) % 1), 0, i % 3 ? 0x2a1c24 : glowc(0xff5a1a, 0.8), HM.clone().multiply(T(-0.72 + i * 0.18, 0.5 + 0.05 * (i % 2), 1.66, i, i * 2, 0)), { jitter: 0.08 });
+  for (const y of [0.62, 0.8]) s.b.box(1.9, 0.05, 0.05, 0x3a3240, HM.clone().multiply(T(0, y, 1.86)));
   s.b.cyl(0.7, 1.1, 5.5, 6, 0x3a2a30, HM.clone().multiply(T(0, 5.2, -0.3)), { jitter: 0.07 });
   s.light(fx + 1.4, y0 + 1.4, fz - 1, 0xff8a3a, 12, true);
   // anvil, quench trough, bellows, rack
@@ -400,7 +423,7 @@ export function forge(g: G, root: G): Site {
   for (const [dx, dz] of [[-3.4, -2.2], [3.6, -2.2], [-3.4, 4.2], [3.6, 4.2]] as const) s.post(3.6, 0.16, T(fx + dx, y0 - 0.1, fz + dz), 0x3a2a30, true);
   s.b.box(8, 0.2, 7.4, 0x4a3a40, T(fx + 0.1, y0 + 3.7, fz + 1, 0.1, 0, 0), { jitter: 0.07 }).box(8.2, 0.14, 0.5, 0xff7a2a, T(fx + 0.1, y0 + 3.3, fz + 4.7, 0.1, 0, 0));
   // chains and finished blades
-  for (let i = 0; i < 3; i++) { s.rope(V(fx - 2 + i * 2, y0 + 3.6, fz + 4.4), V(fx - 2 + i * 2, y0 + 2.3 - (i % 2) * 0.3, fz + 4.4), 0, 0.03, 0x3a3a48); s.b.box(0.1, 1.1, 0.24, i === 1 ? glowc(0xff9a4a, 0.9) : 0xb8c8e0, T(fx - 2 + i * 2, y0 + 1.7 - (i % 2) * 0.3, fz + 4.4)); }
+  for (let i = 0; i < 3; i++) { s.rope(V(fx - 2 + i * 2, y0 + 3.6, fz + 4.4), V(fx - 2 + i * 2, y0 + 2.3 - (i % 2) * 0.3, fz + 4.4), 0, 0.03, 0x3a3a48); hungBlade(s, fx - 2 + i * 2, y0 + 2.3 - (i % 2) * 0.3, fz + 4.4, i === 1, i * 0.5 - 0.3); }
   s.barrel(T(fx - 3.6, y0, fz + 3.2), 0x4a3a40).crate(0.8, T(fx + 4.6, y0, fz + 0.4, 0, 0.3, 0), 0x5a4034);
   // the mountain's flanks: jointed crags and fins on the steep faces round the forge
   cliffRocks(s, g, 165, 22, 0, 70, 18);
@@ -644,10 +667,14 @@ export const DEEP_FALLS: [number, number, number][] = [[-150, -20, 2.4], [-163, 
 
 /** Still water with rings running out over it: bands of deep and clear blue, each ring a pale line that swells and
  *  thins as a brush does. (It was one flat disc of twelve metres, glowing white.) */
-function pool(s: Site, x: number, y: number, z: number, R: number): void {
-  const N = 20, edge = [0, 0.24, 0.42, 0.47, 0.66, 0.7, 0.9, 0.94, 1], tone = [0xd6f8ff, 0x58c4ea, 0xc8f4ff, 0x3aa6d8, 0xa8e8fa, 0x2b88c4, 0x86d8f0, 0x226fae];
+function pool(s: Site, g: G, x: number, y: number, z: number, R: number): void {
+  // its shore is the land's: along each bearing the water runs out where the bank comes up through it, or the ground falls away
+  // from under it, and is rounded off between bearings (a full disc on a slope was cut into facets by the ground's own)
+  const N = 36, run = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832; let d = 0.6; while (d < R) { const h = g(x + Math.sin(a) * d, z + Math.cos(a) * d); if (h > y - 0.05 || h < y - 1.3) break; d += 0.15; } return Math.min(d, R); });
+  const low = run.map((_, i) => Math.min(run[(i + N - 1) % N], run[i], run[(i + 1) % N])), shore = low.map((v, i) => Math.max(0.9, (low[(i + N - 1) % N] + 2 * v + low[(i + 1) % N]) / 4));
+  const edge = [0, 0.24, 0.42, 0.47, 0.66, 0.7, 0.9, 0.94, 1], tone = [0x9ee4f6, 0x58c4ea, 0xc8f4ff, 0x3aa6d8, 0xa8e8fa, 0x2b88c4, 0x86d8f0, 0xe4fbff];
   const at = (k: number, i: number): THREE.Vector3 => {
-    const a = (i / N) * 6.2832, f = edge[k] * (k && k < edge.length - 1 ? 1 + 0.045 * Math.sin(a * 3 + k * 1.9 + x) + (k % 2 ? 0.02 : -0.02) * Math.sin(a * 5 + k) : 1) * R;
+    const a = (i / N) * 6.2832, f = edge[k] * (k && k < edge.length - 1 ? 1 + 0.045 * Math.sin(a * 3 + k * 1.9 + x) + (k % 2 ? 0.02 : -0.02) * Math.sin(a * 5 + k) : 1) * shore[((i % N) + N) % N];
     return V(x + Math.sin(a) * f, y, z + Math.cos(a) * f);
   };
   for (let k = 0; k < tone.length; k++) for (let i = 0; i < N; i++) s.b.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), tone[k]);
@@ -662,7 +689,7 @@ export function fallsPools(g: G): Site {
       // (kit: bedded, split boulders from the rock library, tinted the Deep's stone)
       s.piece(['boulder-a', 'boulder-b', 'boulder-c'][i % 3], T(px, g(px, pz) - 0.25 * k, pz, 0, a * 2, 0, [1.15, 0.92, 1.85][i % 3] * k), () => s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(px, gy + 0.1, pz, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }), i % 2 ? 0x56569a : 0x6a6ab0, true);
     }
-    pool(s, x, gy + 0.37, z, R * 0.96);
+    pool(s, g, x, gy + 0.37, z, R * 0.96);
     // a basin lights its own rim, not the whole plateau (r 20 washed path, pavilion and wall into one blue)
     s.light(x, gy + 2, z, 0x7fe8ff, LOOK_NEW ? 9 : 20, true);
   }

@@ -55,10 +55,12 @@ class Soft {
       const part = (x0: number, x1: number, y0: number, y1: number, nu: number, nv: number, tint = hex, taper = 0) => {
         this.cloth(nu, nv, (u, v) => { const w = x0 + (x1 - x0) * u, mid = (x0 + x1) / 2; return line(t + (mid + (w - mid) * (1 - taper * v)) / L).add(V(0, -(y0 + (y1 - y0) * v), 0)); }, tint, px, pz, 0.22 * Math.max(0.35, y1), ph);
       };
+      // (a sheet and a shirt were each one flat square from a stride away: woven bands near the hem)
+      const band = [0x6fa3c8, 0xd98a72, 0x7fb59a][k % 3];
       const dark = new THREE.Color(hex).multiplyScalar(0.82).getHex();
-      if (kind === 'sheet') { part(-0.75, 0.75, 0, 1.25, 5, 4); part(-0.75, 0.75, 1.25, 1.36, 5, 1, dark); }
+      if (kind === 'sheet') { part(-0.75, 0.75, 0, 0.86, 5, 3); part(-0.75, 0.75, 0.86, 0.96, 5, 1, band); part(-0.75, 0.75, 0.96, 1.04, 5, 1); part(-0.75, 0.75, 1.04, 1.1, 5, 1, band); part(-0.75, 0.75, 1.1, 1.25, 5, 1); part(-0.75, 0.75, 1.25, 1.36, 5, 1, dark); }
       else if (kind === 'towel') { part(-0.3, 0.3, 0, 0.42, 2, 2); part(-0.3, 0.3, 0.42, 0.5, 2, 1, dark); part(-0.3, 0.3, 0.5, 0.8, 2, 1); }
-      else if (kind === 'shirt') { part(-0.24, 0.24, 0, 0.72, 2, 3); part(-0.56, -0.24, 0.02, 0.24, 2, 1); part(0.24, 0.56, 0.02, 0.24, 2, 1); part(-0.09, 0.09, -0.02, 0.07, 1, 1, dark); }
+      else if (kind === 'shirt') { part(-0.24, 0.24, 0, 0.62, 2, 3); part(-0.24, 0.24, 0.62, 0.72, 2, 1, dark); part(-0.56, -0.24, 0.02, 0.24, 2, 1); part(0.24, 0.56, 0.02, 0.24, 2, 1); part(-0.09, 0.09, -0.02, 0.07, 1, 1, dark); }
       else if (kind === 'trousers') { part(-0.21, 0.21, 0, 0.28, 2, 1); part(-0.21, -0.02, 0.28, 0.92, 1, 3, hex, 0.15); part(0.02, 0.21, 0.28, 0.92, 1, 3, dark, 0.15); }
       else { part(-0.06, 0.06, 0, 0.3, 1, 2); part(-0.06, 0.15, 0.3, 0.4, 1, 1); }
       // the pegs

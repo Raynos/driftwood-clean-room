@@ -5,9 +5,12 @@
 import * as THREE from 'three';
 import { marinsCabin } from './deep/cabin';
 import { T, mixc } from './geo';
+import { hasKit } from './kit/pieces';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
-import { ship } from './models/ship';
+import { dressHull } from './models/hullDress';
+import { breachRibs, ship } from './models/ship';
+import { TILE } from './tiles';
 import { reefPlan } from './deepRocks';
 import { layBedSolids, layShoreRocks } from './cliffRocks';
 import { ISLES, moveOf } from '../world/layout';
@@ -85,6 +88,9 @@ export function wreck(g: G): Site {
   // her back is broken wide open: the hold is Rustjaw's floor, walked into from either beam
   // (the kit draws her, lofted through ship()'s own stations; ship() lays her walls, decks and steps, and casts her shadow)
   s.piece('marigold-hull', M, () => { ship(s, M, { wrecked: true, breach: 4, sail: 0xd8ccb0, hull: 0x5a4034, strake: 0x77523a, trim: 0x9a4a3a, seed: 31, len: 26, beam: 7.6 }); }, undefined, true);
+  if (hasKit('marigold-hull')) dressHull(s, M, 26, 7.6);
+  // (her ribs stop no ray, but one of them stood before Rustjaw's face as he spoke: shots/stage.ts looks round them)
+  breachRibs(26, 7.6, 4).forEach((l, i) => l.forEach((p, k) => { p.applyMatrix4(M); s.anchor(`rib${i}.${k}`, p.x, p.y, p.z); }));
   // spilled cargo and the path through her ribs
   for (const [dx, dz, r] of [[-6, 4, 0.4], [-8, -2, 1.2], [5, -5, 2.2], [7, 5, 0.2], [-2, 8, 0.9], [9, -1, 1.7]] as const) s.piece('crate', T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1, 0.9, 0.9, 0.9), () => s.crate(0.9, T(x + dx, g(x + dx, z + dz), z + dz, 0.15, r, 0.1), WOOD.b));
   for (const [dx, dz] of [[-4, -6], [3, 7], [10, 4], [-10, 3]] as const) s.piece('barrel', T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0), () => s.barrel(T(x + dx, g(x + dx, z + dz) + 0.25, z + dz, 1.4, dx, 0)));
@@ -259,11 +265,16 @@ export function skullCove(g: G): Site {
   const yaw = face(sx, sz, 90, -67);
   const M = T(sx, sy, sz, 0, yaw, 0);
   const bone = (p: THREE.Vector3) => mixc(0xe8dcc4, 0xb8a888, Math.max(0, Math.min(1, 1 - p.y / 9)));
-  s.b.ico(5.4, 1, bone, M.clone().multiply(T(0, 6.2, -1.2, 0, 0, 0, 1, 0.95, 1.1)), { jitter: 0.06, wobble: 0.5 });
-  s.b.box(6.2, 3.4, 4.6, bone, M.clone().multiply(T(0, 1.9, 1.4)), { jitter: 0.06, wobble: 0.3 });
+  // (stone, not boards: the tile rule read the warm grey as timber)
+  s.wear(TILE.rock, () => { s.b.ico(5.4, 1, bone, M.clone().multiply(T(0, 6.2, -1.2, 0, 0, 0, 1, 0.95, 1.1)), { jitter: 0.06, wobble: 0.5 });
+  s.b.box(6.2, 3.4, 4.6, bone, M.clone().multiply(T(0, 1.9, 1.4)), { jitter: 0.06, wobble: 0.3 }); });
   for (const e of [1, -1]) { s.b.ico(1.25, 0, 0x1a1420, M.clone().multiply(T(e * 2.0, 6.4, 3.5, 0, 0, 0, 1, 1.15, 0.6))); s.b.octa(0.3, glowc(0xff5a3a, 1.4), M.clone().multiply(T(e * 2.0, 6.4, 3.75))); }
   s.b.cone(0.6, 1.3, 3, 0x1a1420, M.clone().multiply(T(0, 4.6, 3.9, Math.PI + 0.25, 0, 0)));
-  for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) s.b.box(0.62, 1.0, 0.4, 0xfff4dc, M.clone().multiply(T(i * 0.78, 3.0, 3.72)), { jitter: 0.05 });
+  for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) {
+    // a tooth: a stained root, a worn crown a little out of line, one of them chipped short
+    const h = i === 2 ? 0.72 : 1.0 + 0.12 * Math.abs(i % 2), lean = i * 0.03;
+    s.wear(TILE.rock, () => { s.b.cyl(0.4, 0.3, 0.34, 6, 0xb99a6a, M.clone().multiply(T(i * 0.78, 3.42, 3.72, 0, 0.5 * i, lean))).cyl(0.24, 0.38, h, 6, 0xf0e2c0, M.clone().multiply(T(i * 0.78 + lean, 3.42 - h, 3.74, 0, 0.5 * i, lean)), { jitter: 0.06 }); });
+  }
   s.solid(1.6, 4, 4.6, M.clone().multiply(T(-2.4, 2, 1.4))).solid(1.6, 4, 4.6, M.clone().multiply(T(2.4, 2, 1.4))).solid(6.4, 4, 1.0, M.clone().multiply(T(0, 2, -1.4))).solid(6.4, 6, 6, M.clone().multiply(T(0, 7, 0.4)));
   { const p = V(0, 6.4, 4.2).applyMatrix4(M); s.light(p.x, p.y, p.z, 0xff6a3a, 8); }
   // corsair camp on the pad
@@ -316,6 +327,32 @@ export function emberpeak(g: G): Site {
 }
 
 // ---------------------------------------------------------------- Halo Atoll, Twin Palms, Hermit
+/** A hammock slung from `a` to `c`: a striped cloth hollowed both ways, a hem, and cords drawn together at each post. */
+function hammock(s: Site, a: THREE.Vector3, c: THREE.Vector3): void {
+  const N = 12, K = 6, d = c.clone().sub(a), L = Math.hypot(d.x, d.z), nx = -d.z / L, nz = d.x / L;
+  const at = (i: number, k: number): THREE.Vector3 => { const u = 0.17 + (0.66 * i) / N, v = (k / K) * 2 - 1, e = Math.sin(((i / N) * 0.86 + 0.07) * Math.PI), w = 0.2 + 0.36 * e; return a.clone().addScaledVector(d, u).add(V(nx * v * w, -3.6 * u * (1 - u) - 0.24 * (1 - v * v) * e, nz * v * w)); };
+  s.wear(TILE.sailcloth, () => { for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) s.b.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), i % 3 === 1 ? 0xf6e6c4 : k === 0 || k === K - 1 ? 0xb8362c : 0xe8583e, true); });
+  for (const [i, p] of [[0, a], [N, c]] as const) for (let k = 0; k <= K; k += 2) s.b.tube([at(i, k), p], 0.014, 0.014, 3, WOOD.rope);
+}
+/** A rowboat keel up on the grass: overlapping strakes, a rail, a keel and a mend (it was one teal box, tiled like a roof). */
+function upturnedBoat(s: Site, m: THREE.Matrix4): void {
+  const N = 9, K = 4, at = (i: number, k: number, side: number, out = 0): THREE.Vector3 => {
+    const t = i / N, wide = i === N ? 0.04 : 0.74 * Math.pow(Math.sin(Math.min(1, t < 0.5 ? 0.55 + t : (1 - t) * 2.1) * Math.PI * 0.5), 0.8), a = (k / K) * Math.PI * 0.5;
+    return V(side * (wide * Math.cos(a * 0.94) + out * Math.cos(a)), (0.7 + 0.12 * Math.abs(t - 0.4)) * Math.sin(a) + out * Math.sin(a), -1.7 + 3.4 * t + 0.16 * t * Math.cos(a)).applyMatrix4(m);
+  };
+  s.wear(TILE.planks, () => {
+    for (const side of [1, -1]) for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) {
+      const c = k === 0 ? 0xe9c06a : [0x3f9a9a, 0x55adaa, 0x3a8c92][(k + (i > 5 ? 1 : 0)) % 3];
+      // (each strake stands a finger proud of the one over it along its lower edge)
+      s.b.quad(at(i, k, side, 0.045), at(i + 1, k, side, 0.045), at(i + 1, k + 1, side, 0.005), at(i, k + 1, side, 0.005), c, true);
+      s.b.quad(at(i, k, side, 0.045), at(i + 1, k, side, 0.045), at(i + 1, k, side, -0.01), at(i, k, side, -0.01), 0x2a5f66, true);
+    }
+    for (let k = 0; k < K; k++) s.b.quad(at(0, k, 1), at(0, k + 1, 1), at(0, k + 1, -1), at(0, k, -1), k ? 0x3a8c92 : 0xe9c06a, true);
+  });
+  const ridge = (i: number, up: number): THREE.Vector3 => at(i, K, 1, up);
+  s.b.tube([ridge(0, 0.04), ridge(4, 0.05), ridge(N - 1, 0.04), at(N, 1, 1, 0.03)], 0.05, 0.04, 5, WOOD.pale);
+  s.b.quad(at(3, 1.2, 1, 0.055), at(5, 1.3, 1, 0.055), at(5, 2.3, 1, 0.05), at(3, 2.2, 1, 0.05), WOOD.pale, true);
+}
 export function atoll(g: G): Site {
   const s = new Site('atoll', 181);
   const x = 70, z = 105, y = 1.8;
@@ -345,8 +382,9 @@ export function atoll(g: G): Site {
   // twin palms hammock
   // (in the atoll's frame, so what one isle moves and the other does not is made up here)
   const hx = -8 + moveOf('twinpalms')[0] - moveOf('atoll')[0], hz = 128 + moveOf('twinpalms')[1] - moveOf('atoll')[1], hy = g(hx, hz);
-  s.b.tube([V(hx - 1.7, hy + 1.5, hz - 0.3), V(hx - 0.8, hy + 0.75, hz), V(hx + 0.8, hy + 0.75, hz + 0.2), V(hx + 1.7, hy + 1.5, hz + 0.5)], 0.32, 0.32, 5, 0xe8483a, { jitter: 0.06 });
-  s.post(2.2, 0.09, T(hx - 1.8, hy - 0.2, hz - 0.3, 0, 0, 0.12), WOOD.drift, true).post(2.2, 0.09, T(hx + 1.8, hy - 0.2, hz + 0.5, 0, 0, -0.12), WOOD.drift, true);
+  // (it hung about the zip line's post, which went through it: its own two posts stand clear of that now)
+  { const z0 = hz - 2.3, y0 = g(hx, z0); hammock(s, V(hx - 1.75, y0 + 1.75, z0 - 0.3), V(hx + 1.75, y0 + 1.75, z0 + 0.4));
+    s.post(2.3, 0.09, T(hx - 1.72, y0 - 0.2, z0 - 0.3, 0, 0, 0.12), WOOD.drift, true).post(2.3, 0.09, T(hx + 1.72, y0 - 0.2, z0 + 0.4, 0, 0, -0.12), WOOD.drift, true); }
   s.crate(0.6, T(hx + 0.4, hy, hz + 2.0, 0, 0.5, 0)).lanternPost(T(hx - 2.6, hy, hz + 1.4, 0, 1, 0), 1.9);
   // the Coral Gardens' seaward slope steps down in broad stone shelves (lane K2's rock library; render/deepRocks.ts)
   for (const p of reefPlan(g)) s.piece(p.name, p.m, () => {}, p.tint);
@@ -358,7 +396,7 @@ export function hermit(g: G): Site {
   const x = -208, z = 198, y = g(x, z);
   // a shack made of half a rowboat
   s.hut(3.4, 3.0, 2.1, T(x - 3.5, g(x - 3.5, z - 3), z - 3, 0, face(x - 3.5, z - 3, x, z), 0), { roof: 0xb8483a, wall: WOOD.drift, thatch: true });
-  s.b.box(1.4, 0.7, 3.4, WOOD.teal, T(x + 3.6, y + 0.75, z - 2.6, 0.32, 0.4, 0.1), { jitter: 0.08 }); s.solid(1.6, 1.6, 3.2, T(x + 3.6, y + 0.6, z - 2.6, 0, 0.4, 0));
+  upturnedBoat(s, T(x + 3.6, y + 0.32, z - 2.6, 0.1, 0.4, 0.08)); s.solid(1.6, 1.6, 3.2, T(x + 3.6, y + 0.6, z - 2.6, 0, 0.4, 0));
   s.campfire(T(x + 1.2, y, z + 1.8));
   // Gerald's pen: a tiny fence of shells and sticks
   for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; s.b.cyl(0.03, 0.04, 0.5, 4, WOOD.drift, T(x - 2.4 + Math.cos(a) * 1.0, g(x - 2.4, z + 2.6), z + 2.6 + Math.sin(a) * 1.0, 0, 0, Math.sin(i) * 0.2)); }
