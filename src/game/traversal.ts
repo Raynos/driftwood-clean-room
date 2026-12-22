@@ -601,8 +601,8 @@ export class Traversal {
           } else { ny = top; if (m.pitch > 0) m.pitch = approach(m.pitch, 0, 3 * dt); }
         }
         // down at the floor of the open sea, which is only water's end: she lets the hero through it, to glide on into the Dry Deep
-        // (once held there: a dive that only touches it swims on)
-        if (ny < bottom && floorN === CEIL && this.world.terrain.lowerAt(nx, nz) < CEIL - 8 && (vert < -0.3 || wantPitch < -0.3)) { if ((this.mantaFloorT += dt) > M.through) { this.through(nx, nz); return; } }
+        // (once held there: a dive that only touches it swims on. She levels off at the bottom and noses down again, so near it counts)
+        if (ny < bottom + 2.5 && floorN === CEIL && this.world.terrain.lowerAt(nx, nz) < CEIL - 8 && (vert < -0.3 || wantPitch < -0.3)) { if ((this.mantaFloorT += dt) > M.through) { this.through(nx, nz); return; } }
         else this.mantaFloorT = Math.max(0, this.mantaFloorT - dt);
         if (ny < bottom) { ny = bottom; if (m.pitch < 0) m.pitch = approach(m.pitch, 0, 3 * dt); }
         m.pos.set(nx, ny, nz);
