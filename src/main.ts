@@ -20,6 +20,8 @@ const ui = document.getElementById('ui') as HTMLElement;
 // `?lineup=<set>`: the asset lineup stands in for the game (lane A; src/render/models/lineup.ts, tools/look/lineup.mjs)
 const lineupSet = new URLSearchParams(location.search).get('lineup');
 if (lineupSet) void import('./render/models/lineup').then((m) => m.runLineup(canvas, lineupSet));
+// `?charlab=<name>`: motion strips and turntables of a V3 character (lane hero; src/render/chars/lab.ts)
+else if (new URLSearchParams(location.search).has('charlab')) void import('./render/chars/lab').then((m) => m.runLab(canvas));
 // The boot: the loading screen (index.html #boot, src/front/boot.ts) is up from the first paint;
 // the world is built a stage at a time so its bar moves and the page never locks up for long.
 else Game.create(canvas, ui, bootStage).then(async (game) => {

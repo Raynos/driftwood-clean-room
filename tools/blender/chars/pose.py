@@ -274,6 +274,8 @@ class Solver:
         for S in 'LR':
             q = arms[S] if arms else self.fk_arm(p, S)
             W['clav' + S] = W['chest'] @ m_of(q[0]); W['arm' + S] = W['clav' + S] @ m_of(q[1]); W['fore' + S] = W['arm' + S] @ m_of(q[2]); W['hand' + S] = W['fore' + S] @ m_of(q[3])
+        if p.get('aimR') is not None:
+            fd = W['foreR'] @ unit(sk.at('handR') - sk.at('foreR')); W['handR'] = self.held('R', B @ p['aimR'], None, fd)
         def arm_x(S):
             X['clav' + S] = X['chest'] + W['chest'] @ self.rl[I['clav' + S]]; X['arm' + S] = X['clav' + S] + W['clav' + S] @ self.rl[I['arm' + S]]
             X['fore' + S] = X['arm' + S] + W['arm' + S] @ self.rl[I['fore' + S]]; X['hand' + S] = X['fore' + S] + W['fore' + S] @ self.rl[I['hand' + S]]
@@ -314,9 +316,15 @@ class Solver:
 SCALARS = ['body', 'off', 'hips', 'hipsR', 'spine', 'head', 'jaw', 'two', 'twoAt', 'twoAim']
 
 
+# how thick he is round a joint (m), for lying on the ground
+FLESH = dict(hips=0.115, spine=0.11, chest=0.12, head=0.10, **{b + S: r for S in 'LR' for b, r in dict(arm=0.06, fore=0.045, hand=0.03, leg=0.085, shin=0.055, foot=0.075).items()})
+
+
 class Clip:
     """keys: [(seconds, pose)]; loop: the first key is played again at `dur`. speed: metres a second the feet cover."""
-    def __init__(self, name, keys, dur=None, loop=False, speed=0.0, lag=None, marks=None, post=None, tags=None, feet=None):
+    def __init__(self, name, keys, dur=None, loop=False, speed=0.0, lag=None, marks=None, post=None, tags=None, feet=None, lock=False):
+        self.floor = False        # lift the body wherever a joint would sink into the ground (a fall)
+        self.lock = lock          # the weapon's point runs on its own curve (a thrust stays on its line whatever the arm does)
         self.feet = feet or {}
         self.name, self.keys, self.loop, self.speed, self.post = name, keys, loop, speed, post
         self.dur = dur if dur is not None else keys[-1][0]; self.lag = lag or {}; self.marks = marks or {}; self.tags = tags or {}
@@ -329,6 +337,7 @@ class Clip:
         kn = {f: curve([k[0] for k in fk[f]], [np.array(k[1]['knee'] if k[1]['knee'] is not None else ((0.10 if f == 'lf' else -0.10), 0, 1.0), float) for k in fk[f]], lp) for f in fk}
         fg = {h: {c: curve(ts, [float(p[h][c] if p[h][c] is not None else p[h]['grip']) for p in ps], lp) for c in ('grip', 'thumb', 'point', 'splay')} for h in ('lh', 'rh')}
         pl = curve(ts, [np.array(p['lh']['pole'], float) for p in ps], lp)
+        am = curve(ts, [np.array(p['rh']['aim'], float) for p in ps], lp) if self.lock else None
         ak = {S: [sv.fk_arm(p, S) for p in ps] for S in 'LR'}
         aq = {S: [qcurve(ts, [k[j] for k in ak[S]], lp) for j in range(4)] for S in 'LR'}
         n = max(1, int(round(self.dur * FPS))); N = n if self.loop else n + 1
@@ -348,8 +357,12 @@ class Clip:
                 p[h] = {c: float(fg[h][c](T(t, 'hand'))[0]) for c in fg[h]}
             p['lh']['pole'] = pl(T(t, 'arm'))
             arms = {S: [aq[S][0](T(t, 'arm')), aq[S][1](T(t, 'arm')), aq[S][2](T(t, 'fore')), aq[S][3](T(t, 'hand'))] for S in 'LR'}
+            p['aimR'] = am(T(t, 'hand')) if self.lock else None
             if self.post: self.post(t, p, arms)
             Q[i], P[i], (W, X) = sv.solve(p, arms)
+            if self.floor:
+                up = max(r - X[b][1] for b, r in FLESH.items())
+                if up > 0: P[i, 1] += up; X = {b: x + np.array([0, up, 0]) for b, x in X.items()}
             for j, S in enumerate('LR'):
                 sk = sv.sk; feet[i, j] = X['foot' + S] + W['foot' + S] @ (np.array([sk.at('foot' + S)[0], 0, sk.b['heel_z']]) - sk.at('foot' + S))
                 toes[i, j] = X['foot' + S] + W['foot' + S] @ (np.array([sk.at('foot' + S)[0], 0, sk.b['ball_z']]) - sk.at('foot' + S))

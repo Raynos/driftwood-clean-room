@@ -8,7 +8,7 @@ import struct
 
 import numpy as np
 
-F, U32, U16, U8 = 5126, 5125, 5123, 5121
+F, U32, U16, U8, I16 = 5126, 5125, 5123, 5121, 5122
 TYPES = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
 
 
@@ -77,21 +77,37 @@ def write_body(path, sk, meshes, extras=None):
     d.write(path, doc)
 
 
-def write_clips(path, sk, clips, eps=1e-4):
-    """clips: baked pose.Clip s. Channels that never move are written once."""
-    d = Doc(); n = sk.anim_n; nodes = nodes_of(sk, n); anims = []
+def thin(v, tol, unit=False):
+    """the keys a straight line between neighbours cannot stand in for (indices, first and last always)"""
+    keep = [0]; a = 0; n = len(v)
+    while a < n - 1:
+        b = min(n - 1, a + 2); good = a + 1
+        while a + 1 < b < n:
+            t = (np.arange(a + 1, b) - a)[:, None] / (b - a); w = v[a] * (1 - t) + v[b] * t
+            if unit: w = w / np.linalg.norm(w, axis=1, keepdims=True)
+            if np.abs(w - v[a + 1:b]).max() > tol: break
+            good = b; b += 1
+        keep.append(good); a = good
+    return np.array(keep)
+
+
+def write_clips(path, sk, clips, tol=0.0016):
+    """clips: baked pose.Clip s, packed into a GLB that holds the skeleton as its nodes and the keys as two views
+    (glTF's own animations cost an accessor a bone a clip: 0.7 MB of JSON for this set). Keys a straight line can stand in
+    for are left out (0.18 degrees at most). For each clip, each bone, then the hips' place:
+      view 0, u8:  how many keys (0: the bone never turns), then the frame of each key
+      view 1, i16: x y z w / 32767 for each key; the hips' place in 1/8192 m
+    src/render/chars/clips.ts lays each clip out at 30 frames a second again as it loads."""
     from pose import FPS
-    times = {}
+    n = sk.anim_n; u8 = bytearray(); i16 = []; out = []
     for c in clips:
-        N = len(c.Q)
-        if N not in times: times[N] = d.push((np.arange(N) / FPS).astype(np.float32), F, minmax=True)
-        one = times.setdefault('one', d.push(np.zeros(1, np.float32), F, minmax=True)) if 'one' in times else times.setdefault('one', d.push(np.zeros(1, np.float32), F, minmax=True))
-        sm, ch = [], []
+        assert len(c.Q) < 256, c.name
         for b in range(n):
-            q = c.Q[:, b]; still = np.abs(q - q[0]).max() < eps
-            if still and abs(abs(q[0, 3]) - 1) < 1e-6: continue
-            v = d.push((q[:1] if still else q).astype(np.float32), F)
-            sm.append({'input': one if still else times[N], 'output': v, 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': b, 'path': 'rotation'}})
-        v = d.push(c.P.astype(np.float32), F); sm.append({'input': times[N], 'output': v, 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sm) - 1, 'target': {'node': 0, 'path': 'translation'}})
-        anims.append({'name': c.name, 'samplers': sm, 'channels': ch, 'extras': c.meta()})
-    d.write(path, {'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': nodes, 'animations': anims})
+            q = c.Q[:, b]
+            if np.abs(q - q[0]).max() < tol / 4: k = np.array([], int) if abs(abs(q[0, 3]) - 1) < 1e-6 else np.array([0])
+            else: k = thin(q, tol, True)
+            u8.append(len(k)); u8.extend(int(x) for x in k); i16.append(np.round(np.clip(q[k], -1, 1) * 32767).astype(np.int16).reshape(-1))
+        k = thin(c.P, 0.0006); u8.append(len(k)); u8.extend(int(x) for x in k); i16.append(np.round(c.P[k] * 8192).astype(np.int16).reshape(-1))
+        out.append(dict(name=c.name, **c.meta()))
+    d = Doc(); d.push(np.frombuffer(bytes(u8), np.uint8), U8); d.push(np.concatenate(i16), I16)
+    d.write(path, {'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': nodes_of(sk, n), 'extras': {'fps': FPS, 'clips': out}})

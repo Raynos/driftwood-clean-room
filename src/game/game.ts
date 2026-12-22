@@ -18,6 +18,8 @@ import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
 import { HeroView } from '../render/hero';
+import { heroKit, loadHeroV3 } from '../render/chars/load';
+import { HeroV3 } from '../render/chars/heroV3';
 import { Actors } from '../render/actors';
 import type { MoveAnim } from '../render/models/humanoid';
 import { Physics, initPhysics } from './physics';
@@ -124,7 +126,7 @@ export class Game {
     await stage('islands');
     const terrain = buildTerrainMeshes(world.terrain);
     await stage('villages');
-    await loadKit();
+    await Promise.all([loadKit(), loadHeroV3()]);
     const sites = buildSites(world.terrain);
     await stage('growth');
     const scatter = new Scatter(world.terrain);
@@ -163,7 +165,10 @@ export class Game {
     this.bus.on('hit', () => { this.struckAt = this.vfx.now; });
     this.gfx.scene.add(this.vfx.group);
     this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
-    this.hero = new HeroView(this.gfx.scene, this.vfx);
+    if (heroKit()) { // ?hero=v3 (render/chars): the new hero behind today's surface; his feet ask the world for the ground
+      const h = new HeroV3(this.gfx.scene, this.vfx); h.groundAt = (x, z, y) => this.world.groundAt(x, z, y);
+      this.hero = h as unknown as HeroView;
+    } else this.hero = new HeroView(this.gfx.scene, this.vfx);
 
     this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
     this.gfx.scene.add(this.actors.group);

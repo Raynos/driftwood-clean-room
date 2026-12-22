@@ -90,10 +90,10 @@ def gait(name, speed, cyc, duty, lift, lean, bounce, sink, yaw, arms, back=0.10,
 
 
 #            speed cyc   duty  lift  lean bounce sink  yaw  arms forward / back (x out, y, z)
-gait('walk', 1.7, 0.96, 0.60, 0.13, 4, 0.016, 0.030, 6, ((0.10, -0.84, 0.34), (0.20, -0.90, -0.24)), back=0.05, kick=38, toeoff=34, reach=0.54, strike=-18, width=0.03, roll=4, over=0.03, fist=0.4)
-gait('jog', 3.6, 0.66, 0.42, 0.26, 8, 0.030, 0.055, 9, ((0.02, -0.46, 0.50), (0.24, -0.62, -0.32)), back=0.08, kick=58, toeoff=42, reach=0.50, strike=-10, width=0.045, roll=5, over=0.06)
-gait('run', 6.5, 0.52, 0.29, 0.46, 15, 0.042, 0.075, 13, ((-0.04, -0.26, 0.60), (0.26, -0.50, -0.50)), back=0.14, kick=82, toeoff=52, reach=0.47, strike=-8, width=0.07, roll=6, over=0.10, head=-1)
-gait('sprint', 9.5, 0.46, 0.225, 0.54, 25, 0.046, 0.110, 16, ((-0.08, -0.12, 0.66), (0.28, -0.40, -0.62)), back=0.18, kick=92, toeoff=58, reach=0.42, strike=-4, width=0.09, roll=6, over=0.14, head=-3, fist=0.85)
+gait('walk', 1.7, 0.90, 0.60, 0.13, 4, 0.014, 0.045, 6, ((0.10, -0.84, 0.34), (0.20, -0.90, -0.24)), back=0.05, kick=38, toeoff=36, reach=0.44, strike=-18, width=0.03, roll=4, over=0.03, fist=0.4)
+gait('jog', 3.6, 0.60, 0.40, 0.26, 8, 0.030, 0.070, 9, ((0.02, -0.46, 0.50), (0.24, -0.62, -0.32)), back=0.08, kick=58, toeoff=44, reach=0.42, strike=-10, width=0.045, roll=5, over=0.06)
+gait('run', 6.5, 0.50, 0.27, 0.46, 15, 0.040, 0.095, 13, ((-0.04, -0.26, 0.60), (0.26, -0.50, -0.50)), back=0.14, kick=82, toeoff=54, reach=0.37, strike=-8, width=0.07, roll=6, over=0.06, head=-1)
+gait('sprint', 9.5, 0.44, 0.21, 0.54, 25, 0.046, 0.110, 16, ((-0.08, -0.12, 0.66), (0.28, -0.40, -0.62)), back=0.18, kick=92, toeoff=60, reach=0.34, strike=-4, width=0.09, roll=6, over=0.08, head=-3, fist=0.85)
 gait('wade', 2.6, 0.84, 0.52, 0.36, 9, 0.030, 0.050, 12, ((0.34, -0.30, 0.44), (0.52, -0.42, -0.10)), back=0.04, kick=46, toeoff=30, reach=0.52, strike=-6, width=0.01, roll=7, over=0.02, fist=0.3)
 
 # off the mark: he drops in and drives, head down first
@@ -106,11 +106,12 @@ clip('stop', [(0, pose(hips=(0, -0.10, 0.0), hipsR=(6, 0, 0), spine=(8, 0, 0), l
               (0.10, pose(hips=(0, -0.21, -0.14), hipsR=(-16, -20, 0), spine=(-4, -14, 0), head=(6, 0, 0), lf=foot(0.05, 0, 0.44, -16, 6), rf=foot(-0.10, 0, -0.16, 6, -34), lh=L(p=(0.42, -0.20, 0.66), pole=(1, -0.6, -0.2), grip=0.1, splay=1), rh=L(p=(-0.72, -0.24, 0.20), pole=(-0.6, -1, -0.4), grip=0.1, splay=1))),
               (0.24, pose(hips=(0, -0.15, -0.06), hipsR=(6, -16, 0), spine=(18, -6, 0), head=(4, 0, 0), lf=foot(0.05, 0, 0.34, 0, 8), rf=foot(-0.09, 0, -0.16, 4, -30), lh=L(p=(0.34, -0.58, 0.40), grip=0.2), rh=L(p=(-0.48, -0.60, 0.10), grip=0.2))),
               (0.42, merge(STAND, L(hips=(-0.01, 0.0, 0), hipsR=(-2, -6, 0), spine=(-2, 2, 0)))), (0.62, STAND)], lag=dict(head=0.02, fore=0.03, hand=0.06))
-# about face: he plants, throws his weight round, and is off (the body is already facing the new way: he starts wound up)
-clip('turn', [(0, pose(body=(0, 150, 0), hips=(0, -0.12, 0), hipsR=(4, 0, -10), spine=(8, 22, -6), head=(0, 60, 0), lf=foot(0.05, 0, 0.22), rf=foot(-0.1, 0, -0.22, 10), lh=L(p=(0.5, -0.4, 0.4)), rh=L(p=(-0.5, -0.45, -0.3)))),
-              (0.10, pose(body=(0, 96, 0), hips=(0, -0.22, -0.04), hipsR=(12, 0, -14), spine=(14, -20, -8), head=(4, -20, 0), lf=foot(0.02, 0.04, 0.10, 24), rf=foot(-0.22, 0, 0.0, 4), lh=L(p=(0.30, -0.35, 0.60)), rh=L(p=(-0.72, -0.35, -0.2)))),
-              (0.22, pose(body=(0, 28, 0), hips=(0, -0.18, 0.05), hipsR=(18, 0, -5), spine=(16, -10, 0), head=(2, 0, 0), lf=foot(0, 0.18, 0.30, 10), rf=foot(-0.06, 0, -0.32, 40, toe=36), lh=L(p=(0.24, -0.5, -0.45), grip=0.7), rh=L(p=(0.0, -0.3, 0.58), pole=(-0.8, -0.6, -0.8), grip=0.7))),
-              (0.34, pose(hips=(0, -0.08, 0.03), hipsR=(10, 0, 0), spine=(10, 0, 0)))], lag=dict(arm=0.02, hand=0.05))
+# about face: he plants, throws his weight round, and is off (the game turns the body; this is the rest of him)
+TURN = [(0, pose(hips=(0, -0.12, 0), hipsR=(4, 0, -10), spine=(8, 22, -6), head=(0, 60, 0), lf=foot(0.05, 0, 0.22), rf=foot(-0.1, 0, -0.22, 10), lh=L(p=(0.5, -0.4, 0.4)), rh=L(p=(-0.5, -0.45, -0.3)))),
+              (0.10, pose(hips=(0, -0.22, -0.04), hipsR=(12, 0, -14), spine=(14, -20, -8), head=(4, -20, 0), lf=foot(0.02, 0.04, 0.10, 24), rf=foot(-0.22, 0, 0.0, 4), lh=L(p=(0.30, -0.35, 0.60)), rh=L(p=(-0.72, -0.35, -0.2)))),
+              (0.22, pose(hips=(0, -0.18, 0.05), hipsR=(18, 0, -5), spine=(16, -10, 0), head=(2, 0, 0), lf=foot(0, 0.18, 0.30, 10), rf=foot(-0.06, 0, -0.32, 40, toe=36), lh=L(p=(0.24, -0.5, -0.45), grip=0.7), rh=L(p=(0.0, -0.3, 0.58), pole=(-0.8, -0.6, -0.8), grip=0.7))),
+              (0.34, pose(hips=(0, -0.08, 0.03), hipsR=(10, 0, 0), spine=(10, 0, 0)))]
+clip('turn', TURN, lag=dict(arm=0.02, hand=0.05)); clip('turn_r', [(t, mirror(p)) for t, p in TURN], lag=dict(arm=0.02, hand=0.05))
 
 # ---- air -------------------------------------------------------------------------------------------
 JUMP = pose(hips=(0, 0.0, 0), hipsR=(6, 10, 0), spine=(-6, -14, 0), head=(-8, 0, 0), lf=foot(0, 0.34, 0.30, 16), rf=foot(0, 0.02, -0.34, 62, toe=20),
@@ -146,9 +147,9 @@ clip('stagger', [(0, pose(hips=(0, -0.10, -0.10), hipsR=(-8, 10, 0), spine=(-14,
                  (0.75, pose(hips=(-0.06, -0.17, 0.02), hipsR=(16, 8, -6), spine=(26, 10, -8), head=(18, 10, -10), lf=foot(0.10, 0, 0.18, 0, 14), rf=foot(-0.12, 0, -0.16, 6, -24), lh=L(p=(0.34, -0.74, 0.22), grip=0.4), rh=L(p=(-0.24, -0.80, 0.26), aim=(-0.2, -0.7, 0.6), grip=1)))], 1.1, True, lag=dict(head=0.08, arm=0.1, hand=0.16))
 # knees go, a hand goes out, and he is down on his side
 KN = pose(hips=(0, -0.62, -0.06), hipsR=(6, 0, 0), spine=(22, -8, 0), head=(26, -6, 0), lf=foot(0.02, 0.02, -0.46, 82, toe=30), rf=foot(-0.04, 0.02, -0.52, 82, toe=30), lh=L(p=(0.24, -0.86, 0.22), grip=0.3), rh=L(p=(-0.24, -0.86, 0.2), aim=(-0.5, -0.5, 0.6), grip=0.9))
-DOWN = pose(body=(80, 0, 62), off=(0.0, -0.94, 0.42), hipsR=(0, -10, 0), spine=(14, -14, 0), head=(6, -10, 14), lf=foot(0.06, 0.18, 0.18, 34), rf=foot(-0.02, 0.06, -0.06, 50), lh=L(p=(0.30, -0.20, 0.74), pole=(0.8, -0.8, 0.2), grip=0.25), rh=L(p=(0.10, 0.62, 0.52), pole=(-0.9, 0.2, 0.6), grip=0.35))
+DOWN = pose(body=(8, 0, 84), off=(-0.55, -1.02, 0.0), hipsR=(4, -8, 0), spine=(16, -10, -6), head=(12, -8, 88), lf=foot(-0.02, 0.22, 0.30, 34), rf=foot(0.02, 0.10, 0.02, 44), lh=L(p=(-0.10, -0.52, 0.62), pole=(0.8, -0.4, 0.2), grip=0.25), rh=L(p=(-0.10, 0.30, 0.86), pole=(-0.9, 0.2, 0.6), grip=0.35))
 clip('dead', [(0, pose(READY, rh=L(aim=(0.1, 0.4, 0.9)))), (0.10, pose(hips=(0, -0.12, -0.14), hipsR=(-12, 10, 0), spine=(-22, 10, 6), head=(-28, 0, 10), lf=foot(0.04, 0, 0.26, -10), rf=foot(-0.08, 0, -0.26, 8, -20), lh=L(p=(0.7, 0.1, 0.4), pole=(0.6, -1, 0), grip=0.1, splay=1), rh=L(p=(-0.7, 0.0, 0.3), pole=(-0.6, -1, 0), aim=(-0.6, 0.4, 0.5), grip=0.9))),
-              (0.42, KN), (0.60, merge(KN, L(hips=(0, -0.63, -0.04), spine=(30, -10, 4), head=(38, -10, 6)))), (0.86, merge(DOWN, L(body=(46, 0, 40), off=(0, -0.72, 0.24)))), (1.00, merge(DOWN, L(off=(0, -0.96, 0.42)))), (1.10, merge(DOWN, L(off=(0, -0.93, 0.42), head=(2, -10, 10)))), (1.35, DOWN)], lag=dict(head=0.04, arm=0.03, fore=0.05, hand=0.07))
+              (0.42, KN), (0.60, merge(KN, L(hips=(0, -0.63, -0.04), spine=(30, -10, 4), head=(38, -10, 6)))), (0.86, merge(DOWN, L(body=(10, 0, 46), off=(-0.28, -0.72, 0.0), head=(14, -8, 56)))), (0.98, DOWN), (1.08, merge(DOWN, L(off=(-0.55, -0.99, 0), head=(10, -8, 82)))), (1.18, DOWN), (1.35, DOWN)], lag=dict(head=0.04, arm=0.03, fore=0.05, hand=0.07))
 
 # ---- water -----------------------------------------------------------------------------------------
 # The root is 1.35 m under the surface when he floats: these lift him so his back, not only his hair, is out.
@@ -197,7 +198,7 @@ def dolphin(u, amp=1.0):
     return merge(GL, L(body=(86 + 5 * s(0), 0, 0), off=(0, 0.03 * s(0.1), 0), spine=(-4 - 13 * s(0.0), 0, 0), hipsR=(12 * s(0.16), 0, 0), head=(-42 + 6 * s(0), 0, 0), lf=foot(-0.02, 0.05 + 0.10 * max(0, s(0.30)), -0.02 - 0.26 * s(0.36), 66 + 16 * s(0.45)), rf=foot(0.02, 0.05 + 0.10 * max(0, s(0.30)), -0.02 - 0.26 * s(0.36), 66 + 16 * s(0.45))))
 clip('kick', [(i / 8 * 0.60, dolphin(i / 8)) for i in range(8)], 0.60, True, tags=dict(water=True))
 # hanging in the water
-HV = pose(body=(16, 0, 0), hipsR=(4, 0, 0), spine=(4, 0, 0), head=(-10, 0, 0))
+HV = pose(body=(16, 0, 0), hipsR=(4, 0, 0), spine=(4, 0, 0), head=(-10, 0, 0), lf=foot(0.05, 0.16, 0.08, 48), rf=foot(-0.05, 0.16, -0.20, 48), lh=L(p=(0.62, -0.18, 0.42), pole=(0.5, -1, -0.5), wrist=(0, 0, 50), grip=0.1))
 def hv(a, b): return merge(HV, L(off=(0, 0.014 * a, 0), spine=(4, 5 * a, 0), lh=L(p=(0.62 + 0.08 * a, -0.18 - 0.16 * a, 0.42), pole=(0.5, -1, -0.5), wrist=(-14 * b, 0, 50), grip=0.1), rh=L(p=(-0.62 + 0.08 * a, -0.18 + 0.16 * a, 0.42), pole=(-0.5, -1, -0.5), wrist=(14 * b, 0, 50), grip=0.1), lf=foot(0.05, 0.16 + 0.03 * a, 0.14 * a - 0.06, 48), rf=foot(-0.05, 0.16 - 0.03 * a, -0.14 * a - 0.06, 48)))
 clip('hover', [(0, hv(1, 0)), (0.45, hv(0, 1)), (0.9, hv(-1, 0)), (1.35, hv(0, -1))], 1.8, True, lag=dict(fore=0.08, hand=0.16, head=0.1), tags=dict(water=True))
 # the dash: a corkscrew
@@ -314,17 +315,17 @@ clip('anchor_drop', [(0, merge(A2W, L(hips=(0, -0.2, 0), spine=(10, 0, 0)))), (0
 TT = dict(two=1, twoAt=0.92)
 T1W = pose(hips=(-0.03, -0.16, -0.12), hipsR=(2, -44, 0), spine=(2, -26, 0), head=(4, 4, 0), lf=foot(0.05, 0.03, 0.26, -8, 0), rf=foot(-0.12, 0, -0.30, 4, -50), rh=L(p=(-0.34, -0.34, -0.30), pole=(-1, 0.4, -0.6), aim=(0.06, 0.08, 1), grip=1), lh=L(pole=(0.6, -1, 0), grip=0.9), **TT)
 T1H = pose(hips=(0.02, -0.24, 0.18), hipsR=(12, 14, 0), spine=(14, 34, 0), head=(2, -4, 0), **lunge(0.58, -0.56, h=44), rh=L(p=(0.20, 0.02, 0.96), pole=(-1, -0.8, 0), aim=(0.03, 0.02, 1), grip=1), lh=L(p=(0.50, -0.42, -0.54), pole=(0.7, 0.2, -1), grip=0.4), two=0, twoAt=0.6)
-clip('trident_1', [(0, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT)), (0.10, T1W), (0.145, merge(T1H, L(hips=(0, -0.20, 0.06), hipsR=(8, -10, 0), spine=(8, 4, 0), rh=L(p=(-0.02, -0.16, 0.50)), two=0.6, lh=L(p=(0.4, -0.2, 0.3))))), (0.19, T1H), (0.26, merge(T1H, L(hips=(0.02, -0.24, 0.20), rh=L(p=(0.20, 0.02, 0.98))))), (0.36, merge(T1W, L(hips=(0, -0.17, 0), **lunge(0.44, -0.40)))), (0.50, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], marks=dict(wind=0.10, hit=0.19, hold=0.30), lag=dict(torso=0.006, arm=0.010, fore=0.012, hand=0.014))
+clip('trident_1', [(0, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT)), (0.10, T1W), (0.145, merge(T1H, L(hips=(0, -0.20, 0.06), hipsR=(8, -10, 0), spine=(8, 4, 0), rh=L(p=(-0.02, -0.16, 0.50)), two=0.6, lh=L(p=(0.4, -0.2, 0.3))))), (0.19, T1H), (0.26, merge(T1H, L(hips=(0.02, -0.24, 0.20), rh=L(p=(0.20, 0.02, 0.98))))), (0.36, merge(T1W, L(hips=(0, -0.17, 0), **lunge(0.44, -0.40)))), (0.50, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], lock=True, marks=dict(wind=0.10, hit=0.19, hold=0.30), lag=dict(torso=0.006, arm=0.010, fore=0.012, hand=0.014))
 # the second goes in high, over the guard, off the other foot
 T2W = pose(hips=(0.0, -0.12, -0.08), hipsR=(0, -34, 0), spine=(-10, -34, 0), head=(6, 10, 0), rf=foot(-0.04, 0.10, 0.06, 10, -16), lf=foot(0.08, 0, -0.10, 6, 16), rh=L(p=(-0.46, 0.40, -0.40), pole=(-1, -0.3, -0.2), aim=(0.10, -0.12, 1), grip=1), lh=L(p=(0.10, 0.20, 0.80), pole=(0.8, -1, 0), grip=0.3), two=0, twoAt=0.8)
 T2H = pose(hips=(0, -0.24, 0.18), hipsR=(16, 6, 0), spine=(24, 28, 0), head=(0, -2, 0), **lunge_r(0.56, -0.56, h=46), rh=L(p=(0.12, 0.16, 0.94), pole=(-1, -0.5, 0), aim=(0.02, -0.14, 1), grip=1), lh=L(p=(0.56, -0.34, -0.50), pole=(0.6, 0.2, -1), grip=0.5), two=0, twoAt=0.8)
-clip('trident_2', [(0, merge(T1W, L(hips=(0, -0.17, 0), **lunge(0.40, -0.36)))), (0.10, T2W), (0.19, T2H), (0.27, merge(T2H, L(hips=(0, -0.24, 0.20)))), (0.50, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], marks=dict(wind=0.10, hit=0.19, hold=0.30), lag=dict(torso=0.006, arm=0.010, fore=0.012, hand=0.014))
+clip('trident_2', [(0, merge(T1W, L(hips=(0, -0.17, 0), **lunge(0.40, -0.36)))), (0.10, T2W), (0.19, T2H), (0.27, merge(T2H, L(hips=(0, -0.24, 0.20)))), (0.50, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], lock=True, marks=dict(wind=0.10, hit=0.19, hold=0.30), lag=dict(torso=0.006, arm=0.010, fore=0.012, hand=0.014))
 T3W = merge(A1W, L(two=1, twoAt=0.55, rh=L(p=(-0.60, 0.10, -0.34), aim=(-0.80, 0.16, -0.56)), hips=(-0.04, -0.14, -0.06)))
 T3H = merge(A1H, L(two=1, twoAt=0.55, rh=L(p=(0.52, -0.16, 0.60), aim=(0.96, -0.10, 0.10)), spine=(10, 44, 4)))
 clip('trident_3', [(0, T1W), (0.16, T3W), (0.22, merge(A1M, L(two=1, twoAt=0.55))), (0.28, T3H), (0.40, merge(T3H, L(spine=(8, 52, 4), rh=L(aim=(0.80, 0.0, -0.58))))), (0.50, merge(T3H, L(spine=(8, 50, 4), rh=L(aim=(0.82, 0.0, -0.54))))), (0.74, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], marks=dict(wind=0.16, hit=0.28, hold=0.44), lag=dict(torso=0.01, arm=0.016, fore=0.02, hand=0.026))
 SKW = merge(T1W, L(hips=(-0.04, -0.32, -0.16), hipsR=(14, -48, 0), spine=(12, -30, 0), rf=foot(-0.12, 0, -0.34, 10, -50, toe=8)))
 SKH = merge(T1H, L(hips=(0.02, -0.34, 0.26), hipsR=(26, 14, 0), spine=(22, 34, 0), head=(-8, -4, 0), **lunge(0.66, -0.72, h=56)))
-clip('trident_skewer', [(0, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT)), (0.20, SKW), (0.28, SKH), (0.36, merge(SKH, L(hips=(0.02, -0.35, 0.29)))), (0.54, merge(SKH, L(hips=(0.02, -0.33, 0.27)))), (0.80, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], marks=dict(wind=0.20, hit=0.34, hold=0.50), lag=dict(torso=0.008, arm=0.012, fore=0.014, hand=0.016))
+clip('trident_skewer', [(0, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT)), (0.20, SKW), (0.28, SKH), (0.36, merge(SKH, L(hips=(0.02, -0.35, 0.29)))), (0.54, merge(SKH, L(hips=(0.02, -0.33, 0.27)))), (0.80, pose(READY, rh=L(p=(-0.22, -0.50, 0.20), aim=(0.08, 0.10, 1)), **TT))], lock=True, marks=dict(wind=0.20, hit=0.34, hold=0.50), lag=dict(torso=0.008, arm=0.012, fore=0.014, hand=0.016))
 CSW = pose(hips=(0, -0.22, -0.02), hipsR=(10, -14, 0), spine=(22, -10, 0), head=(14, 0, 0), lf=foot(0.08, 0, 0.14, 0, 12), rf=foot(-0.12, 0, -0.14, 0, -24), rh=L(p=(-0.12, -0.24, 0.52), pole=(-1, -0.8, 0), aim=(0.04, 0.96, 0.24), up=(0, 0.2, -1), grip=1), lh=L(p=(0.30, -0.40, 0.40), pole=(1, -0.6, -0.2), grip=0.2, splay=1))
 CSH = pose(hips=(0, 0.05, 0.03), hipsR=(-6, 0, 0), spine=(-18, 0, 0), head=(-26, 0, 0), lf=foot(0.08, 0, 0.12, 20, 12, toe=18), rf=foot(-0.12, 0, -0.12, 28, -24, toe=26), rh=L(p=(-0.10, 0.97, 0.08), pole=(-1, -0.4, 0.2), aim=(0, 1, 0.04), up=(0, 0.1, -1), grip=1), lh=L(p=(0.66, -0.46, -0.20), pole=(0.6, -0.2, -1), grip=0.05, splay=1))
 clip('trident_cast', [(0, READY), (0.24, CSW), (0.36, CSH), (0.60, merge(CSH, L(hips=(0, 0.04, 0.03), spine=(-20, 0, 0)))), (0.90, READY)], marks=dict(wind=0.24, hit=0.36, hold=0.56), lag=dict(head=0.03, hand=0.01))
@@ -343,5 +344,16 @@ clip('swim_cut_2', [(0, pose(**SWB, hipsR=(6, 32, 0), spine=(18, 52, 0), **scis(
 clip('swim_thrust', [(0, merge(HV, L(rh=L(p=(-0.3, -0.4, 0.2), aim=(0.05, 0.2, 1), grip=1)))), (0.12, pose(body=(54, 0, 0), head=(-36, 0, 0), hipsR=(20, -20, 0), spine=(18, -40, 0), lf=foot(0.03, 0.40, 0.20, 40), rf=foot(-0.03, 0.40, 0.10, 40), rh=L(p=(-0.40, 0.10, -0.30), pole=(-1, 0, -0.6), aim=(0.05, 0.80, 0.60), grip=1), lh=L(p=(0.1, 0.5, 0.7), pole=(0.8, -1, 0), grip=0.3))),
                      (0.22, pose(body=(78, 0, 0), head=(-52, 0, 0), hipsR=(0, 10, 0), spine=(-4, 30, 0), lf=foot(0.02, 0.03, -0.04, 68), rf=foot(-0.02, 0.03, -0.10, 68), rh=L(p=(0.10, 0.94, 0.24), pole=(-1, -0.4, 0.2), aim=(0.02, 0.97, 0.22), grip=1), lh=L(p=(0.40, -0.72, -0.20), pole=(0.7, 0.2, -1), grip=0.2))), (0.36, pose(body=(78, 0, 0), head=(-52, 0, 0), hipsR=(0, 10, 0), spine=(-4, 30, 0), lf=foot(0.02, 0.05, 0.02, 68), rf=foot(-0.02, 0.05, -0.14, 68), rh=L(p=(0.10, 0.94, 0.24), pole=(-1, -0.4, 0.2), aim=(0.02, 0.97, 0.22), grip=1), lh=L(p=(0.40, -0.72, -0.20), pole=(0.7, 0.2, -1), grip=0.2))),
                      (0.66, merge(HV, L(rh=L(p=(-0.3, -0.4, 0.2), aim=(0.05, 0.2, 1), grip=1))))], marks=dict(wind=0.12, hit=0.22, hold=0.36), tags=dict(water=True))
+
+
+# a pointed foot makes the leg longer: in the air and the water the ball is let down by what the ankle gives it
+PT = 0.145
+def pointed(f):
+    a = math.radians(max(0.0, f['r'][0])); x, y, z = f['p']
+    return dict(f, p=(x, y - PT * math.sin(a), z - PT * (1 - math.cos(a))))
+for c in C:
+    if c.tags.get('water') or c.name in ('glide', 'updraft', 'ride', 'grapple', 'tread'):
+        c.keys = [(t, dict(p, lf=pointed(p['lf']), rf=pointed(p['rf']))) for t, p in c.keys]
+    if c.name == 'dead': c.floor = True
 
 CLIPS = C
