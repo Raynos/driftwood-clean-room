@@ -370,7 +370,7 @@ export function mossback(g: G): Site {
   // colonnade leading in
   for (let i = 0; i < 5; i++) for (const e of [1, -1]) { const broken = (i * 3 + (e > 0 ? 1 : 0)) % 4 === 0; s.column(broken ? 1.6 + i * 0.3 : 4.2, 0.36, T(rx + e * 3.4, ry, rz - 13 - i * 2.6 + 12, 0, i, broken ? 0.1 : 0), STONE.white, broken); }
   s.arch(3.4, 3.8, 1.0, T(rx, ry, rz - 9.4 - 0.2, 0, 0, 0), STONE.a);
-  s.arch(3.0, 3.2, 0.9, T(rx - 8.4, ry, rz + 6, 0, 1.2, 0.05), STONE.b);
+  s.arch(3.0, 3.2, 0.9, T(-1.2, g(-1.2, 217.4), 217.4, 0, 0, 0.04), STONE.b);
   // toppled drum sections and a great stone face half buried
   for (const [dx, dz, r] of [[-6.2, -4, 0.3], [7.4, -2.2, 1.4], [8.2, 7.6, 0.8], [-4.4, 9.6, 2.2]] as const) { s.b.cyl(0.45, 0.45, 1.3, 7, STONE.white, T(rx + dx, ry + 0.45, rz + dz, Math.PI / 2, r, 0), { jitter: 0.07 }); s.solid(1.3, 0.9, 0.9, T(rx + dx, ry + 0.45, rz + dz, 0, r, 0)); }
   s.b.ico(2.2, 1, moss(STONE.a), T(rx + 9.2, ry + 0.9, rz - 6.4, 0.3, -0.6, 0.2, 1, 1.25, 0.9), { jitter: 0.06, wobble: 0.2 });

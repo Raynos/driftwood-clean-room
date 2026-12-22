@@ -25,6 +25,14 @@ const SETS = {
     'west-ring': { abs: true, eye: [-126, -36, -7], to: [-150, -11, -50], hero: [-128, -47, -9], wait: 60 },
     'halo-ring': { abs: true, eye: [132, 112, -6], to: [148, -11, 134], hero: [137, 119, -9], wait: 40 },
   },
+  mossback: {
+    'glade-from-the-ruins': { eye: [-1.6, 214.4, 2.2], to: [-1, 19, 231], hero: [-1.2, 219.6], fov: 70 },
+    'jungle-road': { eye: [0.8, 249.6, 2], to: [-1, 17, 231], hero: [-0.2, 245], fov: 65 },
+    'glade-floor': { abs: true, eye: [4.2, 227.4, 10.4], to: [-2.5, 16, 232], hero: [2.6, 235, 8.6], fov: 80 },
+    'root-bridge': { eye: [1.6, 215.6, 3.4], to: [-1.6, 13.6, 227], hero: [-1.2, 221], fov: 65 },
+    'rope-bridge': { eye: [-11.6, 224.4, 2.2], to: [-4, 26, 233], hero: [-10.8, 227.4], fov: 65 },
+    'on-the-deck': { abs: true, eye: [-7.6, 235.6, 27.6], to: [2, 24, 222], hero: [-5, 232.6, 25.4], fov: 70 },
+  },
   shoals: {
     'hand-low-tide': { eye: [-50, -23, 1.8], to: [-68, 4, -50], hero: [-56, -28], low: true },
     'hand-high-tide': { eye: [-47, -20, 5], to: [-68, 5, -50], hero: [-64, -44], fov: 60 },

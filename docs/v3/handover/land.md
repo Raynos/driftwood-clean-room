@@ -9,6 +9,7 @@
 | 3a   | Driftwood grown, in grey                                     |
 | 3b   | Lighthouse Rock grown, in grey                               |
 | 3c   | The Shoals bared by the tide, with the Hand, in grey         |
+| 3d   | Mossback's sunken glade and the Old Fig, in grey             |
 | 4    | Sea currents: the Trench down and up, two rings              |
 
 ### 1. Island-relative positions
@@ -90,6 +91,21 @@
   Worst new view: 209 draws and 508k triangles on the phone, 260 and 1.16M on
   desktop.
 
+### 3d. Mossback (same outline)
+
+- **The sunken glade**, a hole in the jungle between the two peaks, and in it
+  the **Old Fig**: a stair winds round the trunk to a deck with a chest.
+- Ways: the jungle road from the south gate; a root over the hole from the
+  ruins; the peak path, along the west peak's ledge and over a rope bridge.
+- The ruins to the south shore was a 210 m walk round the coast. It is 76 m.
+- One arch of the ruins moved to frame the root, at (-1, 217).
+- **Proof:** three ways walked in `tests/new-land.test.ts`, and the walk map
+  joins all of it. Worst new view: 281 draws and 864k triangles on the phone,
+  398 and 1.35M on desktop (cap 400 draws). **For `look`:** the south gate is
+  the tight one; it has 2 draws to spare on desktop.
+- **For `ground`:** the walk map finds no way to the west peak's summit
+  (-29, 220), and a vista is there. It was so before this.
+
 ### 4. Sea currents (`src/world/currentLines.ts`)
 
 | Line          | Where                                      | Ride |
@@ -119,6 +135,8 @@
   the built floor above the spot. Without it a chest drops to the ground: the
   Hand's was buried under the palm for a few commits. A way in
   `tests/new-land.test.ts` can name what must be in reach at its end (`find`).
+- `world/ways.ts` (`ground`): a landing is looked for inside the world only. The
+  jungle road's foot was given one south of z 250, where no boat can go.
 - `render/cliffRocks.ts`: Driftwood's `reach`. `render/shore.ts`: `span`.
 - `tests/combat-pacing.test.ts` now fights on written-down ground (V2's first
   camps), so land work cannot change its numbers. **For combat:** that ground
@@ -129,12 +147,17 @@
 
 ## For the ground lane
 
-- New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`, `strand_stair`.
+- New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`, `strand_stair`,
+  `jungle_road`, `root_path`, `peak_path`.
 - New walked tops that are not land: the arch (-69, 39) to (-63, 23) and the
   trunk (-42, 80) to (-37, 60), both in site `driftwood-north`; the ramp
   and floor inside the old light and its jetty, in site `lighthouse-low`;
-  the Hand's arm, slab and palm and the Gull Table's steps, in `shoals-hand`.
+  the Hand's arm, slab and palm and the Gull Table's steps, in `shoals-hand`;
+  the Old Fig's root, stair, deck and rope bridge, in `old-fig`.
 - The root lift's last points are higher, over the new green.
+- `tests/ways.test.ts`, "every route is quick to find", judges wall clock (5 ms)
+  and fails on a busy machine: 2 runs of 3 on main and 2 of 3 on my branch, run
+  in turn at a load of 26. I left it alone; counting work would hold.
 
 ## Pictures
 

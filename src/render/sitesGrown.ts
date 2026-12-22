@@ -194,3 +194,50 @@ export function shoalsHand(g: G): Site {
   }
   return s;
 }
+
+// ---------------------------------------------------------------- Mossback: the sunken glade and the Old Fig
+/**
+ * A fig as old as the ruins, standing in a hole in the jungle. A stair of fungus shelves winds one and three quarter
+ * times round its trunk from the glade's floor to a deck in its crown. A root bridges the hole from the ruins and meets
+ * the stair on its first turn; a rope bridge joins the deck to the ledge that winds up the west peak.
+ */
+export function oldFig(g: G): Site {
+  const s = new Site('old-fig', 197);
+  const x = -1, z = 231, y = 8.5, R = 3.5, turn = Math.PI * 3.5, rise = 16.8, BARK = WOOD.dark, MOSS = 0x5a9a4a, LEAF = [0x4f9a3f, 0x63ad48, 0x3f8a44];
+  // the trunk, and what it stands on
+  trunk(s, [V(x, y - 1, z), V(x + 0.3, y + 8, z - 0.2), V(x - 0.2, y + 17, z + 0.2), V(x + 0.5, y + 25, z)], 2.45, 1.3, BARK, 9);
+  for (let i = 0; i < 7; i++) {
+    const a = 0.75 + i * 0.86, e = 5.4 + (i % 3) * 0.5, px = x + Math.sin(a) * e, pz = z + Math.cos(a) * e;
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.7) continue; // (the stair's foot is clear)
+    s.b.tube([V(x + Math.sin(a) * 1.9, y + 2.6, z + Math.cos(a) * 1.9), V(x + Math.sin(a) * 2.9, y + 0.9, z + Math.cos(a) * 2.9), V(px, g(px, pz) - 0.1, pz)], 0.62, 0.22, 6, BARK, { jitter: 0.08 });
+  }
+  // the stair
+  windingRamp(s, x, y, z, R, 1.6, 0, turn, rise, WOOD.b);
+  for (let i = 0; i < 26; i++) { const k = (i + 0.5) / 26, a = k * turn; s.b.cyl(0.95, 0.5, 0.34, 7, i % 2 ? 0xd98a4a : 0xe8b06a, T(x + Math.sin(a) * (R - 0.2), y + rise * k - 0.42, z + Math.cos(a) * (R - 0.2)), { jitter: 0.07 }); }
+  // the deck at its head, with a rail of twigs on the outer side and a lamp
+  const dy = y + rise;
+  s.box(3.4, 0.3, 3.8, WOOD.a, T(x - 4.1, dy - 0.15, z + 1.7), 0.04);
+  s.b.tube([V(x - 2.0, dy - 3.2, z + 0.4), V(x - 4.0, dy - 0.3, z + 1.8)], 0.3, 0.2, 5, BARK).tube([V(x - 2.0, dy - 3.4, z), V(x - 5.0, dy - 0.3, z + 3.2)], 0.3, 0.2, 5, BARK);
+  s.lanternPost(T(x - 2.8, dy, z + 3.3, 0, 2.4, 0), 2.1);
+  // the root over the hole, from the ruins' terrace to the stair's first turn
+  const a = V(-1.2, g(-1.2, 220.8) + 0.1, 221.9), c = V(x, y + rise * (Math.PI / turn) + 0.1, z - R - 0.55), L = a.distanceTo(c), fall = Math.atan2(a.y - c.y, c.z - a.z);
+  s.box(1.9, 0.55, L, BARK, T((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2, 0, Math.atan2(c.x - a.x, c.z - a.z), 0).multiply(T(0, 0, 0, fall, 0, 0)).multiply(T(0, -0.275, 0)), 0.05);
+  s.box(1.9, 0.4, 1.4, BARK, T(a.x, a.y - 0.2, a.z - 0.65), 0.04); // (it lies over the lip, so nobody steps down to it)
+  for (const k of [1, -1]) s.b.tube([V(a.x + k * 1.1, a.y - 0.6, a.z - 0.6), V((a.x + c.x) / 2 + k * 1.05, (a.y + c.y) / 2 - 0.25, (a.z + c.z) / 2), V(c.x + k * 0.9, c.y - 0.5, c.z + 0.2)], 0.34, 0.26, 6, k > 0 ? BARK : MOSS, { jitter: 0.08 });
+  // the rope bridge to the ledge
+  {
+    const ly = g(-11.4, 227.7) + 0.1, yaw = Math.atan2(3.9, 3.4);
+    s.box(1.9, 0.4, 1.7, WOOD.b, T(-11, ly - 0.2, 228, 0, yaw, 0), 0.04);
+    s.ropeBridge(V(x - 5.5, dy, z + 0.9), V(-10.4, ly, 228.5), 1.8, 0.2);
+  }
+  // the crown: great flat clouds of leaf, kept over the head of whoever stands on the deck
+  for (const [dx, h, dz, r] of [[0, 27, 0, 5.4], [5.2, 24.4, 2.4, 4.2], [-5.0, 26.6, -3.6, 4.0], [2.6, 25.2, -5.6, 3.8], [-3.4, 26.4, 5.2, 3.9], [6.0, 26.4, -2.4, 3.4]] as const) {
+    s.b.ico(r, 1, LEAF[Math.round(r * 10) % 3], T(x + dx, y + h, z + dz, 0, dx, 0, 1, 0.5, 1), { jitter: 0.07, wobble: 0.16 });
+    if (dx || dz) s.b.tube([V(x + 0.2, y + 20, z), V(x + dx * 0.6, y + 22.6, z + dz * 0.6), V(x + dx, y + h - 0.8, z + dz)], 0.6, 0.25, 5, BARK);
+  }
+  // vines hang from it to the glade
+  for (let i = 0; i < 9; i++) { const v = 0.5 + i * 0.69, vx = x + Math.sin(v) * 6, vz = z + Math.cos(v) * 6; s.rope(V(vx, y + 24, vz), V(vx + 0.2, y + 11 + (i % 3) * 2.5, vz), 0, 0.06, MOSS); }
+  // on the floor: something the ruins' people left, still lit
+  s.crystalLamp(T(x + 4.6, y, z + 2.6), 0x9aff8a, 0.8); s.crystalLamp(T(x - 4.8, y, z - 2.8), 0x9aff8a, 0.8);
+  return s;
+}

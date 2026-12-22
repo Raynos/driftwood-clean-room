@@ -235,6 +235,7 @@ export class Ways {
       const n = Math.max(1, Math.round(r));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+        if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) continue; // (no boat goes past the edge of the world)
         if (TIDE_HIGH - this.T.upperRawAt(x, z) <= 2) continue;
         const c = v3(x, TIDE_HIGH, z), up = piece >= 0 ? this.ashore(c, s, piece) : null;
         if (up) { out.landing = c; out.shore = up; return; }

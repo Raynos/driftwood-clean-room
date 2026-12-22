@@ -20,8 +20,15 @@ beforeAll(async () => { await initPhysics(); physics = (await browserSolids(T)).
 
 /** the islands V3 made bigger */
 const GROWN: IsleId[] = ['driftwood', 'lighthouse', 'shoals'];
+/** (Mossback, Port and Stiltwick keep their outline: only their insides are new) */
 
 interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number; /** and this is in reach there */ find?: string }
+/** the stair round the Old Fig, from one count of half turns to another, and off onto the deck */
+const WIND = (from: number, to: number): [number, number][] => {
+  const out: [number, number][] = [];
+  for (let k = from; k <= to + 0.01; k += 0.125) out.push([-1 + Math.sin(k * Math.PI) * 3.5, 231 + Math.cos(k * Math.PI) * 3.5]);
+  return [...out, [-4.7, 232.6], [-5.5, 233.2]];
+};
 /** every new place, and the ways to it (chart coordinates) */
 const NEW: Record<string, Way[]> = {
   'the nest on its stack (Driftwood)': [
@@ -45,6 +52,11 @@ const NEW: Record<string, Way[]> = {
   'the palm of the Hand (Shoals)': [
     { name: 'up the arm from the bared sand', isle: 'shoals', low: true, pts: [[-64, -26], [-60, -31.6], [-60.6, -33.4], [-64, -40.5], [-67.6, -48.4], [-69, -51.5]], up: 6.5, find: 'chest_hand' },
     { name: 'up the leaning slab from the islet', isle: 'shoals', pts: [[-72, -44], [-79, -46], [-81.2, -49.7], [-76, -51.1], [-71.8, -52.1], [-69.5, -51.5]], up: 6.5, find: 'chest_hand' },
+  ],
+  'the crown of the Old Fig (Mossback)': [
+    { name: 'up the jungle road from the south gate, and round the trunk', isle: 'mossback', pts: [[-8, 249], [0, 249], [-0.4, 244], [-1, 237], ...WIND(0, 3.5)], up: 24.5, find: 'chest_fig' },
+    { name: 'over the root from the ruins, onto the stair', isle: 'mossback', pts: [[-3.6, 202], [-3.7, 206.5], [-3.6, 212.6], [-1.4, 217], [-1.2, 221.5], [-1, 226.7], ...WIND(1, 3.5)], up: 24.5, find: 'chest_fig' },
+    { name: 'up the ledge of the west peak, and over the rope bridge', isle: 'mossback', pts: [[-3.6, 200], [-6.6, 202.6], [-7.8, 207.5], [-9, 212.4], [-8, 219.4], [-9.6, 223.6], [-11.8, 227], [-10.6, 228.3], [-7, 231.5], [-5.6, 233]], up: 24.5, find: 'chest_fig' },
   ],
   'the Gull Table (Shoals)': [
     { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },

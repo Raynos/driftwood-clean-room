@@ -117,6 +117,7 @@ const CHART_PADS: Pad[] = [
   { x: 70, z: 105, r: 4.5, blend: 4, y: 1.8, layer: 'upper' },     // Atoll bell islet
   { x: -3, z: 172, r: 9, blend: 6, y: 3, layer: 'upper' },         // Mossback landing
   { x: 4, z: 205, r: 10, blend: 6, y: 16, layer: 'upper' },        // Mossback ruins
+  { x: -1, z: 231, r: 6.4, blend: 2.8, y: 8.5, layer: 'upper' },   // Mossback's sunken glade, round the Old Fig
   // Emberpeak vent ledges (game/traversal.ts VENTS climb from the landing to the caldera)
   { x: 169, z: 24, r: 3.5, blend: 3, y: 38, layer: 'upper' },      // ledge 1
   { x: 180, z: 19, r: 3.5, blend: 2.5, y: 72, layer: 'upper' },    // ledge 2
@@ -176,6 +177,12 @@ const CHART_TRAILS: readonly TrailDef[] = [
   // Two legs zig-zag up it to Keeper Fitch's door
   // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee
   // Mossback: from the landing beach up the bank to the ruins' terrace (the bank stopped every walker)
+  // from the south gate up into the sunken glade
+  { id: 'jungle_road', isle: 'mossback', verb: 'Follow', name: 'the jungle road', w: 1.8, blend: 2.6, pts: [[0, 248, 4.6], [-0.4, 244, 7.4], [-1, 236.4, 8.5]] },
+  // round the temple's west side to the root over the glade
+  { id: 'root_path', isle: 'mossback', verb: 'Follow', name: 'the root path', w: 1.2, blend: 0.8, pts: [[-3.7, 206.5, 16], [-3.6, 212.6, 16], [-1.4, 217, 15.9]] },
+  // from the ruins' terrace onto the ledge that winds up the west peak, and so to the rope bridge
+  { id: 'peak_path', isle: 'mossback', verb: 'Climb', name: 'the peak path', w: 1.3, blend: 1.3, treads: true, pts: [[-6.6, 202.6, 16], [-9, 212.4, 21.6], [-8, 219.6, 24.8]] },
   { id: 'mossback_steps', isle: 'mossback', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
   { id: 'port_stair', isle: 'port', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
   // from the Strand up the west face to the headland's grass: the short way to Fitch
@@ -187,6 +194,7 @@ export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts:
 
 /** Discs nothing is planted in, [island, x, z, r]: where a way or a view would be lost behind a bush. */
 const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
+  ['mossback', -1, 231, 9], ['mossback', -11, 227, 3], ['mossback', -6, 219, 3], ['mossback', -1, 220, 3],
   ['shoals', -69, -50, 6], ['shoals', -78, -54, 4], ['shoals', -88, -37, 5],
   ['lighthouse', -131, -166, 3], ['lighthouse', -156, -101, 7], ['lighthouse', -149, -101, 6],
   ['driftwood', -62, 21, 4.6], ['driftwood', -68.5, 38, 3.2], ['driftwood', -52.5, 91, 4.2], ['driftwood', -38.5, 67, 3],

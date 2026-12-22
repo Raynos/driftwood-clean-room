@@ -88,7 +88,7 @@ export const CLIFF_ISLES: IsleCliffs[] = ([
   // Wrecker's Teeth: the reef's teeth are dark slate blades; the Marigold's berth is left bare
   { id: 'wreck', reach: 40, rock: [0x8e8c9c, 0x82808f, 0x9a96a0, 0x888694], blades: true, crown: 2.4, caps: [0x8cc24e, 0.6], avoid: [[-172, 52, 16]], mesh: 'driftwood' },
   // Mossback Isle: its two peaks are grey blades, twice the kit's size; the ruins' terrace and the landing are left bare
-  { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, caps: [0x7cb648, 0.45], avoid: [[4, 205, 17], [-3, 172, 12]] },
+  { id: 'mossback', reach: 58, rock: [0xbcb8a6, 0xaeaa9a, 0xc8c2aa, 0xb4b09e], columns: true, scale: 2, crown: 3, caps: [0x7cb648, 0.45], avoid: [[4, 205, 17], [-3, 172, 12], [-1, 231, 12]] },
 ] satisfies IsleCliffs[]).map((c: IsleCliffs) => {
   const [dx, dz] = moveOf(c.id), { keep, bare } = c;
   const spots = (s?: [number, number, number][]) => s?.map(([x, z, r]): [number, number, number] => [...on(c.id, x, z), r]);
