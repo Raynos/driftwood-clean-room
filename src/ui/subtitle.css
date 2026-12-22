@@ -4,9 +4,16 @@
 .said p { margin: 0; display: inline; padding: calc(var(--s) * 3px) calc(var(--s) * 10px); box-decoration-break: clone; -webkit-box-decoration-break: clone; background: rgba(12, 22, 48, 0.72); border-radius: calc(var(--s) * 9px); color: #fff; font-size: calc(var(--s) * var(--sub, 1) * 16px); font-weight: 700; line-height: 1.62; }
 .said b { color: var(--gold); font-weight: 800; margin-right: 0.45em; }
 .said.kit b { color: #ff9c86; }
+/* a phone held upright: the lower third, over the stick's side and short of the thumb buttons and the prompt above them
+   (it hung mid-screen, on the thing the hero was walking to) */
+.touch.port .said { left: calc(var(--sl) + var(--s) * 10px); right: calc(var(--sr) + var(--s) * 90px); transform: none; width: auto; max-width: none; text-align: left; bottom: calc(var(--sb) + var(--s) * 250px); }
+.touch.port.lefty .said { left: calc(var(--sl) + var(--s) * 90px); right: calc(var(--sr) + var(--s) * 10px); }
+.touch.port.cine .said { left: calc(var(--sl) + 16px); right: calc(var(--sr) + 16px); text-align: center; }
 .touch.land .said { bottom: calc(var(--sb) + var(--s) * 52px); max-width: 44vw; }
 .desk .said { bottom: calc(var(--s) * 178px); max-width: min(720px, 62vw); }
 .desk .said p { font-size: calc(var(--s) * var(--sub, 1) * 18px); }
 .desk.slim .said { bottom: calc(var(--s) * 150px); max-width: 86vw; }
 .desk.slim .said p { font-size: calc(var(--s) * var(--sub, 1) * 14px); }
 .nosubs .said { display: none; }
+/* the title is still fading: the words wait for it */
+.t-off .said { visibility: hidden; }

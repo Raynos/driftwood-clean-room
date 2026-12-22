@@ -106,7 +106,8 @@ export function showTitle(g: Game, hud: Hud, v: TitleView, onChoice: (c: TitleCh
       removeEventListener('keydown', key);
       hud.cine = false;
       el.classList.add('out');
-      setTimeout(() => el.remove(), 700);
+      hud.root.classList.add('t-off'); // (the first line spoken was printed over the button as it faded)
+      setTimeout(() => { el.remove(); hud.root.classList.remove('t-off'); }, 700);
     },
   };
 }

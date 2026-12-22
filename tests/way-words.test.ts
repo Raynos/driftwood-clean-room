@@ -14,6 +14,10 @@ describe('the way line', () => {
     expect(at({ ...climb, vent: 'top', mode: 'air', y: 50 })).toBe("Steer out and glide to Emberpeak's ledge 1");
     expect(at({ ...climb, gliding: true, mode: 'air', y: 48 })).toBe("Glide to Emberpeak's ledge 1");
   });
+  it('the Sandpiper from the water is climbed into, not dived for (second review #6)', () => {
+    expect(at({ quest: 'mq03_lighthouse', step: 0, mode: 'swim', y: -1, near: 9 })).toBe('Swim to her side and climb aboard');
+    expect(at({ quest: 'mq03_lighthouse', step: 1, mode: 'swim', y: -1, near: 9 })).toBeNull();
+  });
   it('to the Dry Deep: the boat, the dive, the whistle, the ride', () => {
     const q = { quest: 'mq07_below', leg: { kind: 'sail', to: 'the water over The Throne of Tides' } };
     expect(at({ ...q, mode: 'sail' })).toBe('Sail out over deep water');
