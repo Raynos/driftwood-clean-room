@@ -353,6 +353,18 @@ export class Spawner {
     st.readyAt = this.c.time + (killed ? s.respawn[0] + this.c.rand() * (s.respawn[1] - s.respawn[0]) : delay);
   }
 
+  /** beaten slots of these kinds in a place are ready again, wherever the hero stands (never lairs, never at arm's length) */
+  restock(place: string, defIds: readonly EnemyId[]): number {
+    const P = this.c.ctx.player.pos;
+    let n = 0;
+    this.slots.forEach((s, i) => {
+      const st = this.state[i];
+      if (s.kind !== 'normal' || s.place !== place || !defIds.includes(s.defId) || st.enemy || Math.hypot(s.x - P.x, s.y - P.y, s.z - P.z) < 9) return;
+      st.killed = false; st.readyAt = 0; n++;
+    });
+    return n;
+  }
+
   step(dt: number): void {
     this.t -= dt;
     if (this.t > 0) return;

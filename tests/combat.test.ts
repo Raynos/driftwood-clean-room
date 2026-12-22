@@ -191,6 +191,24 @@ describe('spawner', () => {
     s.step(1);
     expect(s.combat.enemies.some((q) => (q as Enemy).slot?.index === c.index)).toBe(true);
   });
+
+  it('a quest whose ground has run dry calls its foes back, not at arm\'s length', () => {
+    const s = makeSim({ level: 3 });
+    calmWorld(s.world);
+    const c = slotOf('puddleJelly'), here = () => s.combat.enemies.some((q) => (q as Enemy).slot?.index === c.index && q.alive);
+    s.player.pos.set(c.x + 1, c.y, c.z);
+    s.player.invulnerable = true;
+    s.step(0.5);
+    const e = s.combat.enemies.find((q) => (q as Enemy).slot?.index === c.index)!;
+    while (e.alive) s.combat.strike(e.id, 'driftSword', 50, 'slash');
+    s.step(3);
+    s.combat.restock(c.place, ['puddleJelly']); s.step(1);
+    expect(here()).toBe(false);
+    s.player.pos.x += 14;
+    expect(s.combat.restock(c.place, ['puddleJelly'])).toBeGreaterThan(0);
+    s.step(1);
+    expect(here()).toBe(true);
+  });
 });
 
 describe('enemy attack cycle', () => {

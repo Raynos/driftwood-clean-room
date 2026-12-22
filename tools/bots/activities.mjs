@@ -42,7 +42,7 @@ const ACTS = {
   raid: ['mq03_lighthouse', 4, 9, 0.05, [-84, 118], start('pirate_raid', 'camp'), fight],
   frenzy: ['mq02_boat', 2, 9, 0.05, [-84, 118], start('feeding_frenzy', 'camp_gulls'), fight],
   ghosts: ['mq05_lamp', 6, 22, 0.05, [-100, 104], start('ghost_tide', 'driftwood_west'), fight],
-  whale: ['mq08_beacons', 11, 9, 0.05, [-60, -40, -190], start('whale_song'), `(b)=>{const h=b.g.quests.happening,M=window.__m??={t:0};if(!h){M.t||=b.g.time;b.IN.release();return b.g.time-M.t>7;}
+  whale: ['mq08_beacons', 11, 9, 0.05, [-80, 95, -168], start('whale_song'), `(b)=>{const h=b.g.quests.happening,M=window.__m??={t:0};if(!h){M.t||=b.g.time;b.IN.release();return b.g.time-M.t>7;}
     const c=b.g.quests.interactables.find((x)=>x.id==='whale_cache');if(c&&c.visible&&!c.used)return void b.goUse(['whale_cache']);b.goTo({x:h.x,y:b.P.pos.y,z:h.z},{r:5});}`],
 };
 

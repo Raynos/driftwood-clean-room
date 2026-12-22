@@ -53,6 +53,8 @@ interface Beat { npcId: string; pages: Pages; i: number; options: DialogOption[]
 
 /** a wanted foe this near (m) is what the marker is on; farther off it marks the hunting ground */
 const FOE_REACH = 45;
+/** seconds on a hunt's empty ground before its foes come back */
+const DRY_AFTER = 6;
 type KillObj = Extract<ObjDef, { kind: 'kill' }>;
 
 const ONE_SHOT: Partial<Record<InteractKind, boolean>> = {
@@ -443,6 +445,26 @@ export class QuestSystem implements QuestApi {
     }
   }
 
+  private dry = 0;
+  /**
+   * A hunt never runs dry: the quest in hand wants more of a kind, the hero stands on their ground and none is left
+   * there. One beaten on the way in did not count, and the rest came back only to somebody who had gone away.
+   */
+  private refill(dt: number, p: Vector3): void {
+    const v = this.trackedId ? this.st.get(this.trackedId) : undefined, def = this.trackedId ? this.defMap.get(this.trackedId) : undefined;
+    const step = v?.s === 'active' ? def!.steps[v.step] : undefined;
+    let dry = false;
+    step?.objectives.forEach((o, i) => {
+      if (o.kind !== 'kill' || this.need(o) < 2 || this.have(o, v!, i) >= this.need(o) || (o.night && !this.night)) return;
+      const id = this.huntPlace(o, def!, step), pl = id ? placeById(id) : undefined;
+      if (!id || !pl || !this.inPlace(p, id)) return;
+      if (this.ctx.combat.enemies.some((e) => e.alive && o.enemies.includes(e.defId) && Math.hypot(e.pos.x - pl.x, e.pos.z - pl.z) < pl.r + 20)) return;
+      dry = true;
+      if (this.dry + dt >= DRY_AFTER) this.ctx.combat.restock?.(id, o.enemies);
+    });
+    this.dry = dry && this.dry + dt < DRY_AFTER ? this.dry + dt : 0;
+  }
+
   /** level ground a few metres from a spot, on the same storey, away from the hero's feet; the spot itself if there is none */
   private openGround(c: Vector3): Vector3 {
     const W = this.ctx.world, P = this.ctx.player.pos, turn = this.ctx.rand() * Math.PI * 2;
@@ -512,6 +534,7 @@ export class QuestSystem implements QuestApi {
     if (!p) return;
     const env = ctx.world.env;
     this.waitForDark(p);
+    this.refill(dt, p);
     let changed = false;
     for (const def of this.defs) {
       const st = this.st.get(def.id);

@@ -131,7 +131,7 @@ const SIDE_OBJECTS: InteractDef[] = [
   { id: 'chest_loft', kind: 'chest', at: [-217.3, -26.9, 'tidal'], raised: true, prompt: 'Open', radius: 2, dollars: 80, give: [{ item: 'pearl', count: 1 }], toast: 'The lookout kept snacks up here. And a pearl, for luck.' },
   { id: 'chest_skull', kind: 'chest', at: [90, -73, 'land'], prompt: 'Open', visibleWhen: { flag: 'door_skull_open' }, dollars: 200, give: [{ item: 'pearl', count: 3 }], toast: 'Corsair gold! And pearls. And a very old sandwich.' },
   // Lightning in a Bottle: stormglass in the quarry
-  ...([[195, -200], [210, -215], [187, -215], [204, -190], [215, -205]] as const).map(([x, z], i): InteractDef => ({
+  ...([[195, -200], [202, -216.5], [187, -215], [204, -190], [215, -205]] as const).map(([x, z], i): InteractDef => ({
     id: `stormglass_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Chip off', give: [{ item: 'stormglass' }],
     visibleWhen: { active: 'sq_quarry' }, data: { model: 'stormglass' },
   })),

@@ -227,6 +227,7 @@ export class Combat implements CombatApi, CombatExtras {
   get hazards(): readonly Hazard[] { return this.proj.hazards; }
   get shockwaves(): readonly Ring[] { return this.proj.rings; }
   get slots(): readonly SlotDef[] { return this.spawner.slots; }
+  restock(place: string, defIds: readonly EnemyId[]): number { return this.spawner.restock(place, defIds); }
 
   // ---------------------------------------------------------------- core helpers (used by modules)
 

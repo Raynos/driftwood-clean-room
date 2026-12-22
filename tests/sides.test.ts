@@ -213,6 +213,21 @@ describe('what a side quest asks for is there', () => {
     expect(h.q.happening?.id).toBe('storm_front');
   });
 
+  it('a hunt never runs dry: an empty ground is filled again for the quest in hand, once, while it still wants more', () => {
+    const h = at(MAIN_QUESTS.length, 18), asked: string[] = [];
+    h.ctx.combat.restock = (place, ids) => { asked.push(`${place}:${ids.join()}`); return 1; };
+    h.progress.give('tideBell');
+    h.converse('margo');
+    h.player.pos.set(224, 6.4, 224);
+    h.ctx.world.env.dayPhase = NIGHT;
+    h.q.step(0.3); h.q.use('bell_lastlight'); h.q.step(0.3);
+    for (let t = 0; t < 7; t += 0.25) h.q.step(0.25);
+    expect(asked).toEqual(['lastlight:trenchAngler']);
+    for (let i = 0; i < 3; i++) h.kill('trenchAngler', { place: 'lastlight' });
+    for (let t = 0; t < 14; t += 0.25) h.q.step(0.25);
+    expect(asked.length).toBe(1);
+  });
+
   it('each echo of Seconds, Anyone? is marked where it haunts (Scuttle: Skull Cove, not the middle of the sea)', () => {
     const h = at(MAIN_QUESTS.length, 20), q = SIDE_QUESTS.find((d) => d.id === 'sq_rematch')!;
     h.q.setFlag('ending_seen');

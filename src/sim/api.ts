@@ -430,6 +430,8 @@ export interface CombatApi {
   reel(enemyId: number): boolean;
   // ---- spawning
   spawn(defId: EnemyId, x: number, y: number, z: number, opts?: SpawnOpts): EnemyState;
+  /** the beaten foes of a kind come back to a place now, though the hero stands in it (a quest's hunt run dry); how many */
+  restock?(place: string, defIds: readonly EnemyId[]): number;
   /** remove every enemy carrying a tag (dungeon resets) */
   clearTag(tag: string): void;
   /** Keep the wild camps off a story fight's ground (null: they may come back). */
