@@ -66,7 +66,7 @@ describe('charm mods', () => {
   });
 
   it('burning can finish an enemy off, once', () => {
-    const s = sim(5, { burnOnHit: 5, burnSeconds: 1 });
+    const s = sim(5, { burnOnHit: 9, burnSeconds: 1 });
     s.player.invulnerable = true;
     const e = s.combat.spawn('sandCrab', CAMP.x, CAMP.y, CAMP.z + 2, { level: 5 });
     s.combat.melee({ origin: new Vector3(CAMP.x, CAMP.y + 1.2, CAMP.z), yaw: 0, range: 3, arc: 2, weapon: 'driftSword', power: 0.5, kind: 'slash' });

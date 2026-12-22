@@ -281,8 +281,10 @@ export function fight(o: FightOpts): FightResult | null {
     }
     if (!roll && !P.dodging) for (const th of combat.threats) {
       const src = th.src >= 0 ? combat.get(th.src) : undefined;
-      // (one tell, one read: the blow's own landing time names it)
-      if (!read(th.src + (src?.cur?.id ?? '') + Math.round((clock + th.lands) * 5))) continue;
+      // (one tell, one read: the tell names the blow. Its landing time must not: a charge that homes in keeps changing
+      // it, and every change would be another chance to notice. A volley of shots is one read too.)
+      const key = src ? `${th.src}:${tellAt.get(src.id) ?? 0}` : `shot:${Math.round(clock * 1.5)}`;
+      if (!read(key)) continue;
       if (src && clock - (tellAt.get(src.id) ?? 0) < HAND.react) continue;
       // a flyer diving in: stand and meet it with the heavy (knocks it out of the sky)
       if (src && src.flyer && !src.boss && src.cur?.fx === 'dash') { if (th.lands <= 0.3 && swatAt < 0) swatAt = clock; continue; }

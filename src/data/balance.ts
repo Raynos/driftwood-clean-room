@@ -11,11 +11,11 @@ export const playerMaxHp = (level: number) => 100 + 22 * (level - 1);
 export const playerAttack = (level: number) => 10 + 3 * (level - 1);
 
 /**
- * Enemy health: a same-level normal enemy with hpMul 1 dies to about 3.6 plain light hits.
+ * Enemy health: a same-level normal enemy with hpMul 1 dies to about 5.6 plain light hits, or to three and a finisher.
  * Multiply by the type's hpMul (0.6 fragile .. 2.5 tanky), rare x2, elite x5.
  * Bosses use bossHp.
  */
-export const enemyHp = (level: number) => Math.round(playerAttack(level) * 3.6);
+export const enemyHp = (level: number) => Math.round(playerAttack(level) * 5.6);
 /** Boss health in the same units: two to four minutes for a fair player who counters, breaks and finishes (tools/bots/duel.ts). */
 export const bossHp = (level: number) => Math.round(playerAttack(level) * 540);
 /** Damage of a normal enemy hit before the type's dmgMul. About 12 hits kill a same-level player. */

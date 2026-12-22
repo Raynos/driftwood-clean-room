@@ -1,7 +1,7 @@
 // Pacing: a careless player (runs straight at an idle enemy 10 m away, never dodges, swings the Driftwood
 // Sword combo every 0.5 s once in lunge range)
 // against same-level enemies at levels 1, 5, 10, 15, 20. Prints time-to-kill, swings and damage taken.
-// Targets: normal enemy dies in 3-5 swings and costs 15-30% HP; elites take about 3x as long; any single hit
+// Targets: normal enemy dies in 3-7 swings and costs 15-30% HP; elites take about 3x as long; any single hit
 // over 20% HP has a windup of at least 0.45 s (dodge: 0.3 s i-frames, 0.7 s cooldown).
 
 import { describe, expect, it } from 'vitest';
@@ -212,7 +212,7 @@ describe('pacing', () => {
       checks.push(() => {
       expect(normals.every((d) => d.killed), `L${L} every normal dies`).toBe(true);
       expect(ms, `L${L} median swings`).toBeGreaterThanOrEqual(3);
-      expect(ms, `L${L} median swings`).toBeLessThanOrEqual(5);
+      expect(ms, `L${L} median swings`).toBeLessThanOrEqual(7); // (V3: long enough to break and finish; the string is faster)
       expect(md, `L${L} median damage`).toBeGreaterThanOrEqual(15);
       expect(md, `L${L} median damage`).toBeLessThanOrEqual(30);
       expect(ratio, `L${L} elite ttk ratio`).toBeGreaterThan(2.2);
