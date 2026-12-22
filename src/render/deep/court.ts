@@ -103,11 +103,16 @@ function seat(b: Builder, M: THREE.Matrix4, i: number): void {
   for (const s of [1, -1]) { b.box(0.44, 0.95, 1.7, A, M.clone().multiply(T(s * 1.12, 1.3, -0.05)), { jitter: 0.03 }).cyl(0.3, 0.3, 0.5, 12, gold, M.clone().multiply(T(s * 1.12 + 0.25, 1.78, 0.78, 0, 0, Math.PI / 2)), { jitter: 0.02 }).box(0.5, 0.13, 1.5, B, M.clone().multiply(T(s * 1.12, 1.8, -0.1)), { jitter: 0.03 }); }
 }
 
+/** where the i-th of them sits, round the middle of the floor: [x, z] */
+export function courtSeat(i: number, cx: number, cz: number): [number, number] {
+  const a = 0.785 + (i < 3 ? -1 : 1) * (0.77 + (i % 3) * 0.7); // (three a side of the apse; the way in, opposite it, stays open)
+  return [cx + Math.sin(a) * SEAT_R, cz + Math.cos(a) * SEAT_R];
+}
+
 /** Seat them. `yaw(x, z)` turns a thing at x, z to the middle of the floor. */
 export function drownedCourt(s: Site, cx: number, cz: number, y0: number, yaw: (x: number, z: number) => number): void {
   COURT.forEach((h, i) => {
-    const a = 0.785 + (i < 3 ? -1 : 1) * (0.77 + (i % 3) * 0.7), // (three a side of the apse; the way in, opposite it, stays open)
-      x = cx + Math.sin(a) * SEAT_R, z = cz + Math.cos(a) * SEAT_R, M = T(x, y0 + 0.05, z, 0, yaw(x, z), 0);
+    const [x, z] = courtSeat(i, cx, cz), M = T(x, y0 + 0.05, z, 0, yaw(x, z), 0);
     s.plain(() => { seat(s.b, M, i);
     // (the seat's top is 1.26 m over the floor; the figure's own is 0.62 of a person)
     holder(s.b, M.clone().multiply(T(0, 0.06, -0.22, 0, 0, 0, SIZE)), h, i + 1); });

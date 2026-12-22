@@ -6,7 +6,7 @@ import { lensIn } from '../lens';
 import { Director, type Stage } from './director';
 import { hungerComes } from './hunger';
 import { bossEntrance } from './scenes';
-import { storyEntrance } from './story';
+import { courtPoints, storyEntrance, turnsAt } from './story';
 
 /** after a scene nothing can hurt the hero for this long (s): a blow already on its way when the lens came back is not theirs to dodge */
 const GRACE = 0.5;
@@ -37,6 +37,8 @@ export function createDirector(g: Game): Director {
   return new Director(stage);
 }
 
+/** the drowned court's floor */
+const w0 = (g: Game): number => g.world.terrain.lowerAt(165, 165);
 /** The scenes that the game's own events start: a boss showing itself, and the wall of the Throne. */
 export function bindScenes(g: Game): void {
   const d = g.director, feet = (v: Vector3) => (_t: number, o: Vector3) => o.copy(v);
@@ -45,7 +47,9 @@ export function bindScenes(g: Game): void {
     if (!e) return;
     const p = g.player.pos, yaw = Math.atan2(e.pos.x - p.x, e.pos.z - p.z);
     const on = d.play(storyEntrance(b.defId, b.name, b.title, e.height, e.radius) ?? bossEntrance(b.defId, b.name, b.title, e.height, e.radius, b.secs), {
-      origin: { x: e.pos.x, y: e.pos.y, z: e.pos.z, yaw }, points: { boss: feet(e.pos), hero: feet(p) },
+      origin: { x: e.pos.x, y: e.pos.y, z: e.pos.z, yaw }, points: { boss: feet(e.pos), hero: feet(p), ...(b.defId === 'pearlWarden' ? courtPoints(w0(g)) : {}) },
+      // (held where it stands, it still turns to look at him)
+      frame: (t, dt) => { if (t < turnsAt(b.defId)) return; const by = Math.atan2(p.x - e.pos.x, p.z - e.pos.z) - e.yaw; e.yaw += Math.atan2(Math.sin(by), Math.cos(by)) * (1 - Math.exp(-dt * 3.5)); },
       done: () => g.cam.snapBehind(Math.atan2(e.pos.x - p.x, e.pos.z - p.z)),
     });
     // seen before (a second try): the fight's own framing swings to it, and the thumbs stay the player's

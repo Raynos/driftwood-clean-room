@@ -4,7 +4,8 @@ import { Vector3 } from 'three';
 import type { BlockId } from '../../story';
 import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
-import type { SceneDef } from './data';
+import { courtSeat } from '../../render/deep/court';
+import type { SceneDef, ShotDef } from './data';
 import { hungerComes } from './hunger';
 import type { PlayOpts } from './director';
 import { sailIn } from './scenes';
@@ -108,22 +109,40 @@ export const THE_CROWN: SceneDef = {
 };
 
 /** What a boss of the story says as it shows itself, and when. The rest keep the plain entrance (scenes.ts). */
-const ENTRANCE: Record<string, { words: BlockId; from: number; at: readonly number[]; length: number }> = {
+/** `tall`: her drawn height as a share of the sim's; `turn`: when it turns to the hero (s; left out: it has) */
+const ENTRANCE: Record<string, { words: BlockId; from: number; at: readonly number[]; length: number; tall?: number; turn?: number }> = {
   rustjaw: { words: 'mq04.scene', from: 3, at: [0.9], length: 6 },
-  admiralMaw: { words: 'mq10.scene', from: 1, at: [0.5, 7.95, 16.1], length: 18 },
-  pearlWarden: { words: 'mq12.scene', from: 1, at: [0.4, 2.7, 6.8], length: 12.6 },
+  admiralMaw: { words: 'mq10.scene', from: 1, at: [0.5, 7.95, 16.1], length: 18, tall: 0.8 },
+  pearlWarden: { words: 'mq12.scene', from: 1, at: [0.5, 2.9, 7.2], length: 13.4, turn: 7 },
 };
+const COURT_SHOTS: readonly ShotDef[] = [
+  { t: 0, name: 'court', frame: ['row+2.4'], from: 'aisle+2.6', to: 'aisle2+2.4', az: 0, el: 0, fov: 52, tall: { fov: 70 } },
+  { t: 2.7, name: 'king', frame: ['king+2.5'], from: 'kneel+1.7', to: 'kneel2+2', az: 0, el: 0, fov: 40, tall: { fov: 50 } },
+];
+/** The named places of the drowned court, for her entrance: the row on one side, and one king of it from his own feet. */
+export function courtPoints(floor: number): Record<string, (t: number, o: Vector3) => Vector3> {
+  const C = 165, k = courtSeat(1, C, C), a = courtSeat(0, C, C), at = (x: number, z: number) => (_t: number, o: Vector3) => o.set(x, floor, z);
+  const to = (u: number) => at(k[0] + (C - k[0]) * u, k[1] + (C - k[1]) * u);
+  // (along the row, from the way in: each of them behind the last)
+  const s = courtSeat(2, C, C), by = (u: number, v: number) => at(s[0] + (C - s[0]) * u + (a[0] - s[0]) * v, s[1] + (C - s[1]) * u + (a[1] - s[1]) * v);
+  return { row: at(k[0], k[1]), king: at(k[0], k[1]), kneel: to(0.46), kneel2: to(0.36), aisle: by(0.75, -0.25), aisle2: by(0.7, -0.05) };
+}
+/** when a boss turns to the hero in its entrance (s) */
+export const turnsAt = (defId: string): number => ENTRANCE[defId]?.turn ?? 0;
 /** A story boss's entrance: it is looked at while it speaks, then the hero answers, then the fight. Null: it has none. */
-export function storyEntrance(defId: string, name: string, title: string, h: number, r: number): SceneDef | null {
+export function storyEntrance(defId: string, name: string, title: string, size: number, r: number): SceneDef | null {
   const e = ENTRANCE[defId];
   if (!e) return null;
+  const h = size * (e.tall ?? 1);
   const top = `boss+${h.toFixed(2)}`, low = `boss+${(h * 0.12).toFixed(2)}`, room = Math.max(0.3, r * 0.4), last = e.length - 2.4;
   return {
     id: `boss_${defId}`, length: e.length, yields: true, out: 0.55,
     shots: [
-      { t: 0, name: 'loom', frame: [low, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: 0.3 },
-      ...(e.at.length > 1 ? [{ t: e.at[1], name: 'face', frame: [`boss+${(h * 0.62).toFixed(2)}`, top], room: room * 1.4, az: 22, el: 3, fov: 34, push: 0.9, orbit: -6 }] : []),
-      { t: last, name: 'stand', frame: ['hero', 'hero+1.8', 'boss', top], room: 0.4, az: 14, el: 13, fov: 50, ease: 0.4, tall: { fov: 62 } },
+      // (the last guard is seen last: first the ones she guards, all along the wall, and then one of them)
+      ...(defId === 'pearlWarden' ? COURT_SHOTS : []),
+      { t: e.turn ? e.turn - 0.2 : 0, name: 'loom', frame: [low, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: e.turn ? 0 : 0.3 },
+      ...(defId !== 'pearlWarden' && e.at.length > 1 ? [{ t: e.at[1], name: 'face', frame: [`boss+${(h * 0.62).toFixed(2)}`, top], room: room * 1.4, az: 22, el: 3, fov: 34, push: 0.9, orbit: -6 }] : []),
+      { t: last, name: 'stand', frame: ['hero', 'hero+1.8', 'boss', top], room: 0.4, az: 14, el: e.turn ? 3 : 13, fov: 50, ease: 0.4, tall: { fov: 62 } },
     ],
     subs: spoken(e.words, e.at, e.length - 0.1, e.from),
     card: { t: last, end: e.length, name, title },

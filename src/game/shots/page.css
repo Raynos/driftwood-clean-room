@@ -5,6 +5,9 @@
 .sc-line.on { opacity: 1; }
 .sc-card { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 6%); transform: translateX(-50%); width: 90%; text-align: center; color: #fffaf0; text-shadow: 0 2px 0 #13233c, 0 0 14px rgba(10, 20, 40, .8); opacity: 0; transition: opacity .2s; }
 .sc-card.on { opacity: 1; }
+/* over the line being said, never on it (three lines of it on a phone held upright) */
+.scene:has(.sc-line.on) .sc-card { bottom: calc(env(safe-area-inset-bottom) + 9% + 52px); }
+@media (orientation: portrait) { .scene:has(.sc-line.on) .sc-card { bottom: calc(env(safe-area-inset-bottom) + 9% + 88px); } }
 .sc-card b { display: block; font-size: clamp(26px, 5vh, 46px); line-height: 1.05; }
 .sc-card i { display: block; font-style: normal; font-size: clamp(14px, 2.2vh, 20px); opacity: .92; }
 .sc-skip { position: absolute; right: calc(env(safe-area-inset-right) + 14px); top: calc(env(safe-area-inset-top) + 14px); min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px;
