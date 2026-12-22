@@ -58,6 +58,15 @@ const NEW: Record<string, Way[]> = {
     { name: 'over the root from the ruins, onto the stair', isle: 'mossback', pts: [[-3.6, 202], [-3.7, 206.5], [-3.6, 212.6], [-1.4, 217], [-1.2, 221.5], [-1, 226.7], ...WIND(1, 3.5)], up: 24.5, find: 'chest_fig' },
     { name: 'up the ledge of the west peak, and over the rope bridge', isle: 'mossback', pts: [[-3.6, 200], [-6.6, 202.6], [-7.8, 207.5], [-9, 212.4], [-8, 219.4], [-9.6, 223.6], [-11.8, 227], [-10.6, 228.3], [-7, 231.5], [-5.6, 233]], up: 24.5, find: 'chest_fig' },
   ],
+  'the boathouse in the Careenage (Port)': [
+    { name: 'from the plaza, down Tarpot Lane and its stair', isle: 'port', pts: [[-9, -221.6], [-14.5, -222.4], [-20.5, -221.2], [-27, -219], [-30.4, -214.6], [-30.4, -209.4], [-30.4, -199.2], [-35, -194.4], [-38, -197], [-39.8, -200]], find: 'chest_keel' },
+    { name: 'along the beach from the quay', isle: 'port', pts: [[-8, -194], [-13, -193.2], [-14.8, -191.3], [-17.2, -192.6], [-21, -195], [-27.6, -193.6], [-34.4, -194.4], [-38, -197], [-39.8, -200]], find: 'chest_keel' },
+    { name: 'from a boat, off the jetty', isle: 'port', pts: [[-33.2, -182.4], [-33.2, -191], [-34.4, -194.4], [-38, -197], [-39.8, -200]], find: 'chest_keel' },
+  ],
+  'the mole light (Port)': [
+    { name: 'out along the mole', isle: 'port', pts: [[-26, -194.8], [-22.4, -193], [-21.6, -188.6], [-21.4, -181], [-23.4, -175.4], [-28, -172.8]], up: 2.2 },
+    { name: 'from the quay, by the beach', isle: 'port', pts: [[-8, -194], [-13, -193.2], [-14.8, -191.3], [-17.2, -192.6], [-21, -195], [-22.4, -193], [-21.6, -188.6], [-21.4, -181], [-23.4, -175.4]], up: 2.2 },
+  ],
   'the Gull Table (Shoals)': [
     { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },
     { name: 'its steps, down from the islet', isle: 'shoals', low: true, pts: [[-72, -46], [-72, -40], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },

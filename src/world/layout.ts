@@ -184,6 +184,9 @@ const CHART_TRAILS: readonly TrailDef[] = [
   // from the ruins' terrace onto the ledge that winds up the west peak, and so to the rope bridge
   { id: 'peak_path', isle: 'mossback', verb: 'Climb', name: 'the peak path', w: 1.3, blend: 1.3, treads: true, pts: [[-6.6, 202.6, 16], [-9, 212.4, 21.6], [-8, 219.6, 24.8]] },
   { id: 'mossback_steps', isle: 'mossback', verb: 'Climb', name: 'the jungle steps', w: 1.6, blend: 3.6, treads: true, pts: [[1.5, 174.5], [4.5, 195, 16]] },
+  // Tarpot Lane, Port's back street: off the plaza, along the west terrace, and down a stair to the Careenage
+  { id: 'tarpot_lane', isle: 'port', verb: 'Follow', name: 'Tarpot Lane', w: 2.6, blend: 1.6, pts: [[-14.5, -222.6, 9], [-20.5, -221.2, 8], [-27, -219, 7.7], [-30.4, -214.6, 7.6], [-30.4, -210, 7.5]] },
+  { id: 'lane_stair', isle: 'port', verb: 'Climb', name: 'the lane stair', w: 1.8, blend: 1.4, treads: true, pts: [[-30.4, -199.4, 2.2], [-30.4, -209.2, 7.5]] },
   { id: 'port_stair', isle: 'port', verb: 'Climb', name: 'the grand stair', w: 2.6, blend: 1.2, pts: [[0, -204.5, 3.45], [0, -214.5, 8.6], [0, -217, 9]] },
   // from the Strand up the west face to the headland's grass: the short way to Fitch
   { id: 'strand_stair', isle: 'lighthouse', verb: 'Climb', name: 'the Strand stair', w: 1.2, blend: 1.8, treads: true, pts: [[-147.5, -112, 2.3], [-142.5, -101.5, 7.4], [-127, -108]] },
@@ -194,6 +197,7 @@ export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts:
 
 /** Discs nothing is planted in, [island, x, z, r]: where a way or a view would be lost behind a bush. */
 const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
+  ['port', -30, -192, 7], ['port', -40, -197, 6], ['port', -22, -222, 4], ['port', -31, -217, 4],
   ['mossback', -1, 231, 9], ['mossback', -11, 227, 3], ['mossback', -6, 219, 3], ['mossback', -1, 220, 3],
   ['shoals', -69, -50, 6], ['shoals', -78, -54, 4], ['shoals', -88, -37, 5],
   ['lighthouse', -131, -166, 3], ['lighthouse', -156, -101, 7], ['lighthouse', -149, -101, 6],

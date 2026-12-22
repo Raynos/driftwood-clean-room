@@ -188,8 +188,9 @@ export interface InteractDef {
   collect?: CollectKind;
   /** camp/town furniture: must sit on or beside a build pad */
   onPad?: boolean;
-  /** stands on a floor someone built (a deck, the palm of the Hand), not on the ground under it */
-  raised?: boolean;
+  /** stands on a floor someone built (a deck, the palm of the Hand), not on the ground under it; a height, for a
+   *  floor with a roof over it: the first floor under that height */
+  raised?: true | number;
   /** shown and handled by the running happening (dig spots, the whale cache) */
   happening?: boolean;
 }

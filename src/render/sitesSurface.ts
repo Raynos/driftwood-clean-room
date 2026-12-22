@@ -27,7 +27,7 @@ function bunting(s: Site, a: THREE.Vector3, c: THREE.Vector3, sag = 0.7): void {
   }
 }
 /** A two-storey town house with a coloured roof; door on +z. */
-function house(s: Site, x: number, y: number, z: number, yaw: number, w: number, d: number, roof: number, tall = true): void {
+export function house(s: Site, x: number, y: number, z: number, yaw: number, w: number, d: number, roof: number, tall = true): void {
   const m = T(x, y, z, 0, yaw, 0);
   // the Blender kit's half-timbered house (render/kit, tools/blender/sets/port.py), its roof tinted `roof`
   const kit = !tall ? '' : w > 5.5 ? 'port-tavern' : 'port-house', kw = w > 5.5 ? 6.4 : 4.4, kd = w > 5.5 ? 4.6 : 3.8;

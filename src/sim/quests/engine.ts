@@ -69,8 +69,9 @@ const MAIN_FIRST = (a: QuestDef, b: QuestDef) => (a.kind === b.kind ? 0 : a.kind
 
 /** Things that stand on the ground themselves must not end up on a roof, a post or their own collider. */
 const GROUND_KINDS = new Set(['sign', 'bountyBoard', 'tideBell', 'lamp', 'campfire', 'lever', 'door', 'chest']);
-function snapInteractable(world: World, kind: string, at: At, raised = false): Vector3 {
+function snapInteractable(world: World, kind: string, at: At, raised?: true | number): Vector3 {
   const p = snap(world, at);
+  if (typeof raised === 'number') { p.y = world.groundAt(at[0], at[1], raised); return p; }
   // a pickup may lie on a scaffold or a rock, but not on a rooftop
   const limit = raised ? Infinity : GROUND_KINDS.has(kind) ? 1.5 : kind === 'pickup' ? 4 : Infinity;
   if (limit < Infinity) {

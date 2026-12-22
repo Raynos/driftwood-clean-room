@@ -244,6 +244,9 @@ function port(x: number, z: number): IsleSample {
     const point = bump(x, z, 42, -204, 20, 15) * (0.7 + 0.5 * ridged(x / 9, z / 9, 2, 3));
     h = beachLand(m, 0.01) + smoothstep(2, 9, m) * (terr + point) + 0.25 * vnoise(x / 6, z / 6, 7);
   }
+  // the Careenage: a small harbour dredged into the west beach, and its channel out to deep water
+  const cut = Math.max(8.5 - Math.hypot(x + 31, z + 183.5), 5.5 - capsuleDist(x, z, -31, -183.5, -46, -177), 6.5 - capsuleDist(x, z, -46, -177, -62, -169));
+  if (cut > 0) h = Math.min(h, lerp(h, -7, smoothstep(0, 3.6, cut)));
   return { h, mm: footM(m, 16, 15), rootK: 1.2 };
 }
 

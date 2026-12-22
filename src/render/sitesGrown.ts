@@ -4,8 +4,11 @@
 
 import * as THREE from 'three';
 import { T } from './geo';
+import { glowc } from './models/flora';
 import { Site, WOOD, STONE } from './models/kit';
+import { house } from './sitesSurface';
 
+const glow = (c: number) => glowc(c, 1.1);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type G = (x: number, z: number) => number;
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
@@ -239,5 +242,67 @@ export function oldFig(g: G): Site {
   for (let i = 0; i < 9; i++) { const v = 0.5 + i * 0.69, vx = x + Math.sin(v) * 6, vz = z + Math.cos(v) * 6; s.rope(V(vx, y + 24, vz), V(vx + 0.2, y + 11 + (i % 3) * 2.5, vz), 0, 0.06, MOSS); }
   // on the floor: something the ruins' people left, still lit
   s.crystalLamp(T(x + 4.6, y, z + 2.6), 0x9aff8a, 0.8); s.crystalLamp(T(x - 4.8, y, z - 2.8), 0x9aff8a, 0.8);
+  return s;
+}
+
+// ---------------------------------------------------------------- Port Barnacle: Tarpot Lane and the Careenage
+/**
+ * The side of Port that visitors are not shown. Tarpot Lane leaves the plaza under a room built across it, bends along
+ * the west terrace between tall houses and goes down a stair to the Careenage, where boats are hauled out and scraped:
+ * a dredged basin behind a mole with a light at its end, and a ship's hull turned keel up for a boathouse.
+ */
+export function portBack(g: G): Site {
+  const s = new Site('port-back', 199);
+  // the lane's houses: [x, z, the way the door looks, width, roof]
+  for (const [x, z, yaw, w, roof] of [
+    [-21.6, -226.0, 0.12, 4.4, 0xd98a4a], [-27.4, -223.8, 0.42, 4.2, 0x3f9a9a], [-33.8, -219.6, 1.15, 4.4, 0xc9545a], [-34.9, -213.4, Math.PI / 2, 4.2, 0x4a7ad8],
+    [-20.6, -216.4, Math.PI + 0.12, 4.4, 0xe8a84a], [-25.6, -213.2, -Math.PI / 2 - 0.1, 4.4, 0x7a8ad0],
+  ] as const) house(s, x, g(x, z) - 0.1, z, yaw, w, 3.8, roof, true);
+  // the room over the lane's mouth
+  {
+    const x = -17.4, z = -222, y = g(x, z);
+    for (const e of [1, -1]) s.box(2.6, 4.4, 0.8, STONE.b, T(x, y + 1.6, z + e * 2.7), 0.06);
+    s.box(3.0, 2.5, 6.4, 0xf0e4cc, T(x, y + 4.95, z), 0.04);
+    s.b.box(3.2, 0.24, 6.6, WOOD.dark, T(x, y + 3.75, z)).box(0.1, 0.8, 0.8, glow(0xffd88a), T(x + 1.52, y + 5, z + 1.2)).box(0.1, 0.8, 0.8, glow(0xffd88a), T(x + 1.52, y + 5, z - 1.2)).box(0.1, 0.8, 0.8, glow(0xffd88a), T(x - 1.52, y + 5, z));
+    for (const e of [1, -1]) s.box(2.1, 0.22, 7.0, 0xc9545a, T(x + e * 0.85, y + 6.85, z, 0, 0, -e * 0.62), 0.05);
+    s.light(x, y + 3.2, z, 0xffd88a, 7);
+  }
+  for (const [x, z, r] of [[-23.4, -218.4, 1], [-28.4, -211.4, 2], [-32.4, -210.4, 0]] as const) s.lanternPost(T(x, g(x, z), z, 0, r, 0), 2.3);
+  // washing between the houses
+  for (const [a, c] of [[V(-23.0, 12.6, -224.0), V(-21.6, 12.4, -218.4)], [V(-31.8, 12.2, -218.6), V(-27.6, 12.0, -215.0)], [V(-32.9, 12.0, -213.0), V(-27.6, 12.2, -212.4)]] as const) {
+    s.rope(a, c, 0.4, 0.025);
+    for (let i = 1; i < 5; i++) { const p = a.clone().lerp(c, i / 5); s.b.box(0.62, 0.8, 0.04, [0xfff4e4, 0x7fd0e8, 0xe88a6a, 0xffd86a][i - 1], T(p.x, p.y - 0.75, p.z, 0, Math.atan2(c.x - a.x, c.z - a.z) + Math.PI / 2, 0), { jitter: 0.05 }); }
+  }
+  s.barrel(T(-23.6, g(-23.6, -222.9), -222.9)).barrel(T(-28.0, g(-28.0, -209.9), -209.9)).crate(0.9, T(-32.6, g(-32.6, -216.4), -216.4, 0, 0.4, 0));
+  // ---- the Careenage: two jetties, a mole and its light
+  s.dock(10, 2.2, T(-33.2, 1.9, -191.4), 8).dock(7, 1.8, T(-27.6, 1.9, -191.6), 8);
+  s.lanternPost(T(-32.3, 1.9, -181.9), 2.2).anchor('careenage', -33.2, 1.9, -182.2);
+  const mole = [V(-22.4, 1.55, -193.2), V(-21.6, 2.3, -188.6), V(-21.4, 2.3, -181.0), V(-23.4, 2.3, -175.4), V(-28.4, 2.3, -172.6)];
+  for (let i = 0; i < mole.length - 1; i++) {
+    const a = mole[i], c = mole[i + 1], flat = Math.hypot(c.x - a.x, c.z - a.z);
+    s.box(2.8, 5, flat + 0.9, i % 2 ? STONE.a : STONE.b, T((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2, 0, Math.atan2(c.x - a.x, c.z - a.z), 0).multiply(T(0, 0, 0, -Math.atan2(c.y - a.y, flat), 0, 0)).multiply(T(0, -2.5, 0)), 0.04);
+  }
+  {
+    const x = -29.9, z = -172.2;
+    s.box(4.2, 6, 4.2, STONE.b, T(x, -0.7, z, 0, 0.5, 0), 0.05);
+    s.tower(1.15, 5.6, T(x - 0.5, 2.3, z + 0.4), STONE.white, null, 9);
+    s.b.cyl(1.32, 1.32, 1.1, 9, 0xe8483a, T(x - 0.5, 4.2, z + 0.4)).cyl(0.75, 0.75, 1.1, 8, glow(0xffe07a), T(x - 0.5, 7.9, z + 0.4)).cone(1.25, 1.1, 9, 0xe8483a, T(x - 0.5, 9.0, z + 0.4));
+    s.light(x - 0.5, 8.4, z + 0.4, 0xffe07a, 22, true);
+  }
+  // a boat on the hard, on her side to be scraped
+  { const m = T(-25.6, g(-25.6, -197.0) + 0.75, -197.0, 0, 1.1, 0.5); s.b.lathe([[0.001, -3.1], [0.85, -2.2], [1.25, 0], [1.05, 2.0], [0.5, 3.0]], 8, WOOD.b, m.clone().multiply(T(0, 0, 0, Math.PI / 2, 0, 0)), { jitter: 0.05 }); s.solid(2.1, 1.6, 5.4, m); s.post(1.7, 0.09, T(-24.2, g(-24.2, -196.2), -196.2, 0, 0, 0.4)); }
+  // the Keel: a hull turned over for a roof, open toward the basin
+  {
+    const x = -39.2, z = -198.6, y = 2.0, r = 3.3, L = 11, M = T(x, y, z, 0, 0.66, 0), at = (m: THREE.Matrix4) => M.clone().multiply(m);
+    s.box(6.4, 1.6, L - 0.6, STONE.b, at(T(0, -0.8, 0)), 0.04);
+    for (let k = -4; k <= 4; k++) { const a = k * 0.36; s.box(1.28, 0.2, L, k % 2 ? WOOD.b : WOOD.drift, at(T(Math.sin(a) * r, 0.9 + Math.cos(a) * r, 0, 0, 0, -a)), 0.05); }
+    for (const e of [1, -1]) s.box(0.3, 1.0, L, STONE.a, at(T(e * 3.25, 0.4, 0)), 0.05);
+    s.box(0.5, 0.7, L + 1.6, WOOD.dark, at(T(0, 0.9 + r + 0.4, 0)), 0.04); // her keel
+    s.box(5.8, 3.9, 0.3, WOOD.b, at(T(0, 1.9, -L / 2 + 0.2)), 0.04); // planked up behind
+    for (const e of [1, -1]) s.b.box(0.18, 1.7, 1.2, WOOD.dark, at(T(e * 0.02, 0.9 + r + 0.3 + (e > 0 ? 0.4 : -0.1), -L / 2 - 0.7)), { jitter: 0.05 }); // and her rudder
+    for (const d of [-3.4, 0, 3.4]) s.b.tube([-1.35, -0.7, 0, 0.7, 1.35].map((a) => V(Math.sin(a) * (r - 0.25), 0.9 + Math.cos(a) * (r - 0.25), d).applyMatrix4(M)), 0.13, 0.13, 5, WOOD.dark);
+    const p = V(0, 3.2, 1.2).applyMatrix4(M); s.light(p.x, p.y, p.z, 0xffc86a, 9); s.b.ico(0.22, 0, glow(0xffd88a), T(p.x, p.y, p.z)).cyl(0.02, 0.02, 0.8, 3, WOOD.rope, T(p.x, p.y + 0.1, p.z));
+    s.crate(0.9, at(T(2.1, 0, -3.6, 0, 0.3, 0))).barrel(at(T(-2.2, 0, -3.4))).barrel(at(T(-2.3, 0, -2.4)));
+  }
   return s;
 }

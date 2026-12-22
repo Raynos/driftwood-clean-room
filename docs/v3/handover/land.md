@@ -10,6 +10,7 @@
 | 3b   | Lighthouse Rock grown, in grey                               |
 | 3c   | The Shoals bared by the tide, with the Hand, in grey         |
 | 3d   | Mossback's sunken glade and the Old Fig, in grey             |
+| 3e   | Port's back street and small harbour, in grey                |
 | 4    | Sea currents: the Trench down and up, two rings              |
 
 ### 1. Island-relative positions
@@ -106,6 +107,19 @@
 - **For `ground`:** the walk map finds no way to the west peak's summit
   (-29, 220), and a vista is there. It was so before this.
 
+### 3e. Port Barnacle (same outline)
+
+- **Tarpot Lane**, the back street: off the plaza under a room built across it,
+  between six tall houses on the west terrace, and down a stair.
+- **The Careenage**, the small harbour at its foot: a basin dredged into the
+  west beach with a channel out, two jetties, a mole you can walk with a light
+  at its end, and **the Keel**, an upturned hull for a boathouse, with a chest.
+- Ways: the lane, the beach from the quay, a boat. `shell_08` moved 2 m, out
+  from under a new house.
+- **Proof:** five ways walked in `tests/new-land.test.ts`. Worst new view: 206
+  draws and 661k triangles on the phone, 328 and 1.41M on desktop.
+- Nobody lives there yet. `game/life/` has room for a careener and a watchman.
+
 ### 4. Sea currents (`src/world/currentLines.ts`)
 
 | Line          | Where                                      | Ride |
@@ -132,7 +146,8 @@
 ## Changed in other lanes' files
 
 - `sim/quests/{types,engine}.ts`: `raised: true` on a thing to find stands it on
-  the built floor above the spot. Without it a chest drops to the ground: the
+  the built floor above the spot; a number, the first floor under that height,
+  for one with a roof. Without it a chest drops to the ground: the
   Hand's was buried under the palm for a few commits. A way in
   `tests/new-land.test.ts` can name what must be in reach at its end (`find`).
 - `world/ways.ts` (`ground`): a landing is looked for inside the world only. The
@@ -148,12 +163,13 @@
 ## For the ground lane
 
 - New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`, `strand_stair`,
-  `jungle_road`, `root_path`, `peak_path`.
+  `jungle_road`, `root_path`, `peak_path`, `tarpot_lane`, `lane_stair`.
 - New walked tops that are not land: the arch (-69, 39) to (-63, 23) and the
   trunk (-42, 80) to (-37, 60), both in site `driftwood-north`; the ramp
   and floor inside the old light and its jetty, in site `lighthouse-low`;
   the Hand's arm, slab and palm and the Gull Table's steps, in `shoals-hand`;
-  the Old Fig's root, stair, deck and rope bridge, in `old-fig`.
+  the Old Fig's root, stair, deck and rope bridge, in `old-fig`;
+  the jetties, the mole and the Keel's floor, in `port-back`.
 - The root lift's last points are higher, over the new green.
 - `tests/ways.test.ts`, "every route is quick to find", judges wall clock (5 ms)
   and fails on a busy machine: 2 runs of 3 on main and 2 of 3 on my branch, run
