@@ -242,6 +242,7 @@ export class Traversal {
   private bellParkY = 0;
   private readonly combat: { readonly inCombat: boolean };
   private deepT = 0;
+  private backUp: { t: number; text: string } | null = null;
   /** the riser that breaks through beside a hero no way leads out from (game.ts gives the walk map) */
   wayOut: WayOut | null = null;
   private outDraft: Updraft | null = null;
@@ -739,6 +740,7 @@ export class Traversal {
     const P = this.player, p = P.pos, Q = this.quests;
     const deep = p.y < CEIL - 2 && this.systems.layer === 'deep';
     this.deepT = deep && !this.lift.active ? this.deepT + dt : 0;
+    if (!deep) this.backUp = null;
     // which column are we in
     let riser: string | null = null, vent: string | null = null;
     if (P.inUpdraft) {
@@ -799,8 +801,10 @@ export class Traversal {
         if (d < best) { best = d; bx = b.x; bz = b.z; what = 'root lift'; }
       }
       const known = this.riserUses > 0 || this.risers.some((r) => this.quests.flag(r.id) && Math.hypot(r.x - p.x, r.z - p.z) < 120);
-      if (best > 30 && (!known || this.deepT > 90)) return `To get back up, find a ${what}: about ${Math.round(best / 10) * 10} m ${compass(bx - p.x, bz - p.z)}.`;
-      return null;
+      if (!(best > 30 && (!known || this.deepT > 90))) return null;
+      // said once, and not again for four minutes: the same words with every ten metres walked was a new toast each time
+      if (!this.backUp || this.deepT > this.backUp.t + 240) this.backUp = { t: this.deepT, text: `To get back up, find a ${what}: about ${Math.round(best / 10) * 10} m ${compass(bx - p.x, bz - p.z)}.` };
+      return this.backUp.text;
     }
     // at the foot of Emberpeak with no idea how to climb it
     const v0 = this.vents[0];
