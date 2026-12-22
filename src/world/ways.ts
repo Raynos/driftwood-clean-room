@@ -903,7 +903,8 @@ export class WayTracker {
     leg = this.legs?.[0];
     this.label = leg ? (goal && leg.to.id === 'there' ? this.ways.label(leg).replace(/ to .*/, ` to ${goal}`) : this.ways.label(leg)) : null;
     // out of a riser and still far under: the sail begins at the top of the water
-    if (leg?.kind === 'sail' && !o.sailing && hero.y < -6 && hero.y > CEIL) this.label = 'Swim up to the surface';
+    // (and a riser lets go just inside the sea, five metres over its floor: "Ride it up" was said to somebody hanging there. The Trench's own carries on)
+    if ((leg?.kind === 'sail' && !o.sailing || leg?.kind === 'riser' && leg.to.id !== 'trench') && hero.y < -6 && hero.y > CEIL) this.label = 'Swim up to the surface';
     if (!leg) {
       this.aim.copy(target); this.left = hero.distanceTo(target);
       // right under it, or on the deck over it: the way said nothing here, and the ladder went unlooked for

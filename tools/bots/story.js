@@ -415,6 +415,7 @@
       // glided onto the ledge's own vent and it carried us on up: that ledge is passed, ride on to the next
       if (R.rode && P.mode !== 'ground' && Math.hypot(P.pos.x - end.x, P.pos.z - end.z) < 3 && P.pos.y > end.y - 1) { const nx = R.legs[R.i + 1]; if (nx && nx.kind === leg.kind) { nextLeg(); R.rode = true; return; } }
       if (P.inUpdraft || (inCol && P.pos.y > path[0].y + 1.5)) {
+        if (leg.kind === 'riser' && P.mode === 'swim') { SR.state = 'out of the riser, up to the air'; IN.stick(0, 0); IN.hold(LAYOUT === 'desktop' ? 'dive' : 'down', false); IN.hold('jump', true); R.rode = true; return; }
         if (P.pos.y < top - (leg.kind === 'riser' ? 1 : 9)) {
           SR.state = `riding the ${leg.kind} ${Math.round(P.pos.y)}/${Math.round(top)}`; R.rode = true;
           // hold the middle of the column: a small push back whenever it drifts

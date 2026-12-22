@@ -293,6 +293,13 @@ describe('the tracker', () => {
     tr.update(new Vector3(top.x + 1, -0.8, top.z), CAMP, o, 0.02);
     expect(tr.legs![0].kind).not.toBe('riser');
   });
+  it('at the top of a riser, inside the sea where it lets go, says to swim up', () => {
+    const tr = new WayTracker(W), r = W.ways.find((w) => w.id === 'riser_fleet')!, foot = r.path[0], port = at(0, -196), o = { boat: true, flag: () => true };
+    settle(tr, foot.clone(), port, o, 0.1);
+    expect(tr.label).toBe('Ride the Fleet Riser up');
+    settle(tr, new Vector3(42, -67.4, -95), port, o, 0.5);
+    expect(tr.label).toBe('Swim up to the surface');
+  });
   it('points straight at the waypoint on a plain walk', () => {
     const tr = new WayTracker(W), goal = at(-75, 100);
     settle(tr, CAMP, goal, { boat: true }, 0.1);
