@@ -207,6 +207,8 @@ export function cliffPlans(terrain: Terrain): CliffPlan[] {
   return plans;
 }
 const planned = new WeakMap<Terrain, CliffPlan[]>();
+/** The cliffs stand and nobody asks for their plans again: 14 MB of loose numbers go. */
+export function dropCliffPlans(terrain: Terrain): void { planned.delete(terrain); }
 
 /** The land's heights as they are drawn: let down out of the way wherever the cliffs' rock covers them (what a body stands on is not touched). */
 export function drawnLand(terrain: Terrain): Float32Array {

@@ -3,16 +3,20 @@
 // lifted, a save not made, a blank canvas); this puts it right.
 
 import type { Game } from './game';
+import { goTo, LIGHT_DPR, mayStartAgain, trouble, type Light } from '../front/again';
 
 /** Away this long (s) in play, the menu is up on the return: the thumbs are not back on the glass yet. */
 export const AWAY_MENU = 2;
-/** The picture must be back this long (ms) after it was lost, or the page starts again from the save. */
+/** The picture must be back this long (ms) after it was lost, or the page starts again from the save: by itself once in a while (front/again.ts), else at a tap. */
 export const LOST_WAIT = 6000;
 
 /** What a return to the tab does: open the menu (which holds the world still), or just go on. */
 export function onReturn(s: { away: number; inPlay: boolean; menuOpen: boolean; held: boolean }): 'menu' | 'go on' {
   return s.inPlay && !s.menuOpen && !s.held && s.away >= AWAY_MENU ? 'menu' : 'go on';
 }
+
+/** A picture of fewer points: what a phone's graphics memory mostly goes on (the canvas, the scene and every pass are of its size). */
+export function lighten(g: Game, by: Light): void { if (g.gfx.tier.name === 'phone') g.gfx.tier.maxDpr = Math.min(g.gfx.tier.maxDpr, LIGHT_DPR[by]); }
 
 interface Lock { released: boolean; release(): Promise<void> }
 /**
@@ -74,26 +78,36 @@ export function attachPhone(g: Game, p: PhonePorts): void {
   // the graphics context is taken away (memory, a long time in the background). three.js builds everything again from
   // what it holds when the browser gives it back; if that does not come, the page starts again from the save.
   const canvas = g.gfx.canvas;
-  let note: HTMLElement | null = null, timer = 0;
+  let note: HTMLElement | null = null, timer = 0, tap: (() => void) | null = null;
+  const untap = (): void => { if (tap) removeEventListener('pointerdown', tap); tap = null; };
+  const startAgain = (): void => { untap(); g.lost = true; goTo(); };
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     g.lost = true;
     g.gfx.forget();
     g.input.letGo();
     if (p.inPlay()) g.systems.save();
+    // taken away in front of the player: the phone is short of memory, and gets the picture back lighter
+    if (!document.hidden) lighten(g, trouble());
     if (!note) {
       note = document.createElement('div');
       note.setAttribute('role', 'status');
-      note.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0b2a5a;color:#fff6dc;font-size:20px;font-weight:800';
-      note.textContent = 'One moment…';
+      note.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 12vw;box-sizing:border-box;background:#0b2a5a;color:#fff6dc;font-size:20px;font-weight:800';
       g.ui.append(note);
     }
-    clearTimeout(timer);
-    const again = (): void => { if (document.hidden) timer = window.setTimeout(again, LOST_WAIT); else location.reload(); };
+    note.textContent = 'One moment…';
+    clearTimeout(timer); untap();
+    // (never a page that only ever starts itself again: the second time in a while it is the player who says so)
+    const again = (): void => {
+      if (document.hidden) { timer = window.setTimeout(again, LOST_WAIT); return; }
+      if (mayStartAgain()) { startAgain(); return; }
+      if (note) note.textContent = 'Your phone took the picture away. Your game is saved. Tap to go on.';
+      addEventListener('pointerdown', (tap = startAgain));
+    };
     timer = window.setTimeout(again, LOST_WAIT);
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    clearTimeout(timer);
+    clearTimeout(timer); untap();
     g.gfx.restored();
     g.lost = false;
     note?.remove(); note = null;

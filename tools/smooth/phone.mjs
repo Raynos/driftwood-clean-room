@@ -52,6 +52,8 @@ await withGame(async ({ page, say }) => {
   }
   if (has('lost')) {
     await p.eval(`SM.go('camp').then(()=>PK.secs(2)).then(()=>PK.draw(true))`);
+    // (a picture that was taken away comes back lighter, front/again.ts: here it is at its lightest from the start, so that the two can be compared)
+    await p.eval(`__dw.gfx.tier.maxDpr=1.15;PK.secs(0.2)`);
     const r = await p.eval(`(async()=>{const g=__dw.game,H=__media;H.freeze();SM.pixels();const a0=SM.pixels(),a=SM.pixels(),noise=SM.differ(a0,a),A=g.gfx.renderer.domElement.toDataURL('image/jpeg',0.85),t=g.time,x=g.gfx.renderer.getContext().getExtension('WEBGL_lose_context');
       x.loseContext();await new Promise((f)=>setTimeout(f,400));const lost=g.lost,note=[...g.ui.children].some((e)=>/One moment/.test(e.textContent));H.thaw();await PK.secs(1);const still=g.time===t;
       x.restoreContext();for(let i=0;i<100&&g.lost;i++)await new Promise((f)=>setTimeout(f,100));const back=!g.lost;const gone=![...g.ui.children].some((e)=>/One moment/.test(e.textContent));
@@ -59,8 +61,11 @@ await withGame(async ({ page, say }) => {
     r.pics.forEach((u, i) => writeFileSync(join(dir, `lost-${i ? 'after' : 'before'}.jpg`), Buffer.from(u.split(',')[1], 'base64'))); delete r.pics;
     want(r.lost && r.note && r.still, 'the picture is taken away: the game says so and stands still', r);
     want(r.back && r.gone, 'given back, it plays on', r);
-    want(r.n < r.of * 0.1, `the picture is the same as before (${r.n} of ${r.of} pixels differ)`, r);
+    want(r.n < r.of * 0.14, /* (a second goes by: the sea, the gulls; at this size 0.115 on the build before) */ `the picture is the same as before (${r.n} of ${r.of} pixels differ)`, r);
     await p.eval('PK.secs(1)'); await p.shot(join(dir, 'lost-and-back.jpg'));
+    // taken away twice more in front of the player: a step lighter each time, and never a page that starts itself again
+    const light = await p.eval(`(async()=>{const g=__dw.game,x=g.gfx.renderer.getContext().getExtension('WEBGL_lose_context'),out=[performance.timeOrigin];localStorage.removeItem('dw-trouble');g.gfx.tier.maxDpr=2;for(let k=0;k<2;k++){x.loseContext();await new Promise((f)=>setTimeout(f,300));x.restoreContext();for(let i=0;i<100&&g.lost;i++)await new Promise((f)=>setTimeout(f,100));g.gfx.resize();out.push(g.gfx.canvas.width);}out.push(performance.timeOrigin);localStorage.removeItem('dw-trouble');return out;})()`);
+    want(light[1] === Math.round(PHONE.w * 1.5) && light[2] < light[1] && light[0] === light[3], `taken away twice, the picture is lighter each time (${light[1]}, ${light[2]} points across)`, light);
   }
   if (has('notch')) {
     for (const [F, inset, how] of [[PHONE, NOTCH.up, 'upright'], [SIDE, NOTCH.side, 'on its side']]) {

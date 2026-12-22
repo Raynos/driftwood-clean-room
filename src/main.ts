@@ -10,6 +10,7 @@ import { attachEnding } from './ui/ending';
 import { attachThreats } from './ui/threat';
 import { bootFailed, bootStage } from './front/boot';
 import { Front } from './front/front';
+import { lightness } from './front/again';
 import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
@@ -19,8 +20,9 @@ import { attachStory } from './game/story/story';
 import { attachLips } from './render/chars/lips';
 import { crewOf } from './ui/frames';
 import { dropKit } from './render/kit/pieces';
+import { dropCliffPlans } from './render/cliffRocks';
 import { everybody, Ready } from './render/ready';
-import { attachPhone } from './game/phone';
+import { attachPhone, lighten } from './game/phone';
 import { attachLife } from './game/life/life';
 import { sailorLook } from './game/life/sailorView';
 
@@ -35,11 +37,15 @@ else if (new URLSearchParams(location.search).has('charlab')) void import('./ren
 // The boot: the loading screen (index.html #boot, src/front/boot.ts) is up from the first paint;
 // the world is built a stage at a time so its bar moves and the page never locks up for long.
 else Game.create(canvas, ui, bootStage).then(async (game) => {
+  dropCliffPlans(game.world.terrain);
+  if (game.gfx.tier.name === 'phone') { // (all of it is built: what it was built from goes before the shaders and the first picture want their share)
+    dropKit(); for (const s of game.gfx.sites) { s.collision = null; s.solids = { hulls: [], sheets: null }; } // (the physics has them)
+    lighten(game, lightness()); // (a phone that has closed this page, or taken its picture away, gets a lighter one)
+  }
   // compile every shader before the first visible frame (bible §1.5)
   await bootStage('lamps');
   const warmMs = await game.gfx.warm().catch((e) => { console.warn('warm-up failed', e); return -1; });
   console.info(`[dw] tier ${game.gfx.tier.name}, shaders warmed in ${Math.round(warmMs)} ms`);
-  if (game.gfx.tier.name === 'phone') { dropKit(); for (const s of game.gfx.sites) { s.collision = null; s.solids = { hulls: [], sheets: null }; } } // (the physics has them)
   attachSound(game);
   const hud = new Hud(game, game.systems);
   const panels = new Panels(game, hud);

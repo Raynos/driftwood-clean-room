@@ -13,6 +13,7 @@ import { MAIN_QUESTS } from '../sim/quests/content/main';
 import { CEIL } from '../world/layout';
 import { SAVE_KEY } from '../game/systems';
 import { bootDone } from './boot';
+import { goTo } from './again';
 import { TIPS_KEY } from '../ui/tips';
 import { FOG_KEY } from '../ui/mapLogic';
 import { dropParam, FRONT_KEY, frontNext, isFresh, playTime, readFront, saveCard, type FrontEvent, type FrontQuery, type FrontState } from './front-logic';
@@ -119,7 +120,8 @@ export class Front {
       // a new game: the first-time tips show again, and the map is fog once more
       try { for (const k of [FRONT_KEY, TIPS_KEY, FOG_KEY]) localStorage.removeItem(k); } catch { /* storage blocked */ }
       const s = dropParam(dropParam(location.search, 'new'), 'sail');
-      location.replace(location.pathname + (s ? s + '&sail' : '?sail'));
+      this.g.lost = true; // (nothing more is drawn or saved: the graphics go back before the next page asks for its own)
+      goTo(location.pathname + (s ? s + '&sail' : '?sail'));
     }
   }
 

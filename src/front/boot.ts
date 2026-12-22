@@ -6,6 +6,7 @@
 
 import { firstLine, holdFor, LAST_LINE_AT, LOAD_STAGES, LoadProgress, nextIndex, type LoadStage } from './front-logic';
 import { LORE } from './lore';
+import { goTo } from './again';
 import { BAY, Stones } from './stones';
 
 const BEST_KEY = 'driftwood-skip-best';
@@ -245,13 +246,13 @@ export function bootFailed(err: unknown): void {
   if (n < 2) {
     tried(n + 1);
     if (now) now.textContent = 'The line went slack. Casting off again\u2026';
-    setTimeout(() => location.reload(), 1500 * (n + 1));
+    setTimeout(() => goTo(), 1500 * (n + 1));
     return;
   }
   tried(0);
   if (now) now.textContent = 'The tide would not turn. Tap to try again. (' + (err instanceof Error ? err.message : String(err)).slice(0, 120) + ')';
-  addEventListener('pointerdown', () => location.reload(), { once: true });
-  addEventListener('keydown', () => location.reload(), { once: true });
+  addEventListener('pointerdown', () => goTo(), { once: true });
+  addEventListener('keydown', () => goTo(), { once: true });
 }
 
 /** the screen is up (for main.ts: skip the fade when nothing is showing) */
