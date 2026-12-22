@@ -472,7 +472,9 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
         if (rk) rock.push(rk[iv * 4], rk[iv * 4 + 1], rk[iv * 4 + 2], rk[iv * 4 + 3]); else if (kind === 1) rock.push(255, 0, 255, 0); else rock.push(0, 0, 0, 0);
         cols.push(src[iv * 3], src[iv * 3 + 1], src[iv * 3 + 2]);
       }
-      if (rk && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && !(kind === 0 && K3_ISLE(isle) && Math.abs(fy) < 0.64) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
+      // (where the ground carries no stone, beside a trail, its stone colour is nothing: a ledge there was a black box)
+      const stoneAt = (i: number): boolean => rk![i * 4] + rk![i * 4 + 1] + rk![i * 4 + 2] > 24;
+      if (rk && stoneAt(ia) && stoneAt(ib) && stoneAt(ic) && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && !(kind === 0 && K3_ISLE(isle) && Math.abs(fy) < 0.64) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
         const sg = fy < 0 ? -1 : 1;
         ledges(pos, cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
       }

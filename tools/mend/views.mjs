@@ -24,6 +24,7 @@ SETS.marks = {
   'mark-gull': { js: `const at = (x, y, z) => g.setPieces.gullToWorld([x, y, z], new V()); g.setPieces.boardGull(1); await PK.run(40); const G = g.setPieces.gull, l = g.setPieces.gullToLocal(P.pos, new V()); const yaw = G.yaw; g.cam.snapBehind(yaw + 0.6); g.cam.pitch = -0.2; await PK.run(30); { const p = at(0, l.y + 0.3, l.z + 5); p.y = W.groundAt(p.x, p.z, p.y); ${TELL('p', 'yaw')} }`, ...S },
   'mark-cliff': { js: `A.place(-85, 80, 2.4); await PK.run(60); g.cam.snapBehind(2.4); g.cam.pitch = -0.45; await PK.run(20); ${TELL(GROUND(-82.5, 77), 2.2)}`, ...S },
   'mark-camp': { js: `A.place(-68, 108, 3.6); await PK.run(60); g.cam.snapBehind(3.6); await PK.run(20); ${TELL(GROUND(-69.5, 104), 3.6)}`, ...S },
+  'mark-floor': { js: `A.place(60, 80, 0.6, W.groundAt(60, 80, -84)); await PK.run(90); const yaw = 0.6; g.cam.snapBehind(yaw); g.cam.pitch = 0.42; await PK.run(20); ${TELL('new V(P.pos.x + Math.sin(yaw) * 5, W.groundAt(P.pos.x + Math.sin(yaw) * 5, P.pos.z + Math.cos(yaw) * 5, P.pos.y + 3), P.pos.z + Math.cos(yaw) * 5)', 0.6)}`, ...S },
   'mark-deep': { js: `A.place(-120, 40, 1, undefined, -84); A.place(20, -96, 0.6, W.groundAt(20, -96, -84)); await PK.run(60); g.cam.snapBehind(0.6); await PK.run(20); ${TELL(GROUND(22, -92, -100), 0.6)}`, ...S },
   'mark-sea': { js: `A.sail(-20, 40, 2.6); await PK.run(60); const o = P.pos.clone().add(new V(3, 0, -7)); o.y = W.sea.surfaceAt(o.x, o.z); g.vfx.telegraph({ kind: 'circle', r: 3 }, o, 0, 1.2, null, 0xbfe0ff);`, ...S },
 };
@@ -47,7 +48,7 @@ SETS.dive = {
   'dive-down': { js: `const at = new V(160, -30, 165); window.__pin?.(); A.place(160, 165, 0, -30); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.shot = { pos: new V(160, -28, 180), look: new V(163, -80, 163), fov: innerHeight > innerWidth ? 72 : 60 }; g.cam.shotK = 1; await PK.run(90); return DEAR();` },
 };
 // (what is that? and what does it cost?)
-const SPOT = (x, z, yaw, picks, y = 'undefined') => ({ js: `A.place(${x}, ${z}, 0, ${y}); await PK.run(60); g.cam.snapBehind(${yaw}); await PK.run(16); return [${picks.map(([u, v]) => `PICK(${u}, ${v})`)}];` });
+const SPOT = (x, z, yaw, picks, y = 'undefined') => ({ js: `A.place(${x}, ${z}, 0, ${y}); await PK.run(60); g.cam.snapBehind(${yaw}); await PK.run(16); return [${picks.map(([u, v]) => `PICK(${u}, ${v}, true)`)}];` });
 SETS.ask = {
   'ask-hole': SPOT(-58.5, 66, -Math.PI / 4, [[0.728, 0.278], [0.735, 0.27]]),
   'ask-holew': SPOT(-58.5, 66, -Math.PI / 2, [[0.385, 0.33], [0.4, 0.34]]),
@@ -78,3 +79,29 @@ SETS.tour = JSON.parse(readFileSync(new URL('./tour.json', import.meta.url), 'ut
 /** the pictures kept in docs/v3/art/mend-world, before and after */
 const KEEP = 'puff-chest puff-kill puff-storm mark-wreck mark-gull mark-camp mark-deep sea-shelf sea-trench sea-stilt stone-hand stone-hand-s stone-arch-side rock-gullwing rock-ember rock-lastlight rock-teeth rock-meadow rock-slope rock-lagoon ask-slab ask-slab2 dive-60 dive-82 dive-116 dive-150 dive-164 dive-190 dive-down sky-up-camp'.split(' ');
 SETS.art = Object.fromEntries(KEEP.map((k) => [k, Object.values(SETS).map((s) => s[k]).find(Boolean)]));
+/** #20: the lip of the Trench, looking down, from where a diver may be (for its cost) */
+const LIP = (x, y, z, tx, ty, tz) => ({ js: `const at = new V(${x}, ${y}, ${z}); window.__pin?.(); A.place(${x}, ${z}, 0, ${y}); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.shot = { pos: new V(${x}, ${y} + 2, ${z}), look: new V(${tx}, ${ty}, ${tz}), fov: innerHeight > innerWidth ? 72 : 60 }; g.cam.shotK = 1; await PK.run(90); return DEAR(8);` });
+SETS.lip = { 'lip-review': { js: `const at = new V(169, -36, 163); window.__pin?.(); A.place(169, 163, 0, -36); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.shot = { pos: new V(172, -30, 168), look: new V(160, -62, 149), fov: innerHeight > innerWidth ? 78 : 66 }; g.cam.shotK = 1; await PK.run(90); return DEAR(30);` }, 'lip-down': LIP(160, -30, 165, 160.5, -200, 164), 'lip-e': LIP(150, -30, 165, 175, -70, 165), 'lip-w': LIP(170, -30, 165, 140, -70, 165), 'lip-s': LIP(160, -30, 155, 160, -70, 185), 'lip-n': LIP(160, -30, 178, 160, -70, 150), 'lip-top': LIP(160, -12, 165, 166, -90, 160), 'lip-rim': LIP(118, -40, 160, 166, -90, 166) };
+/** what is that? the tour's oddities, named (`PICK` with the instanced plants and stones too) */
+SETS.what = {
+  'what-pool': SPOT(-150, -10, Math.PI, [[0.5, 0.8]], -214), 'what-ember': { eye: [206, 226, 14], to: [213, 222, 5], hero: [208, 12] }, 'what-quarry': { eye: [208, -221, -192], to: [198, -223, -208], hero: [203, -198, -225] },
+  'what-box': SPOT(-76, 61, 0, [[0.66, 0.48], [0.68, 0.47], [0.7, 0.5]]), 'what-spikes': SPOT(205, 8, Math.PI * 0.75, [[0.5, 0.35], [0.61, 0.35], [0.7, 0.47]]),
+  'what-plate': SPOT(140, -145, Math.PI, [[0.28, 0.69], [0.3, 0.7], [0.6, 0.69]], -119.9), 'what-flap': SPOT(40.2, -206.4, Math.PI, [[0.45, 0.72], [0.55, 0.72], [0.4, 0.85], [0.6, 0.9]]),
+  'what-floor': SPOT(70, 105, 0, [[0.4, 0.9], [0.6, 0.9]]), 'what-lines': { js: SETS.dive['dive-60'].js.replace('return DEAR(12)', 'return [PICK(0.1, 0.1, true), PICK(0.3, 0.1, true), PICK(0.5, 0.1, true), PICK(0.8, 0.1, true)]') },
+};
+/** the dark hairs over the Trench's rim: which drawing makes them? each view takes one thing away */
+const HAIR = (what) => ({ js: SETS.dive['dive-60'].js.replace('return DEAR(12);', `${what}; return DEAR(24);`) });
+SETS.hair = {
+  'hair-none': HAIR(''), 'hair-scat': HAIR('g.gfx.scatter.lower.position.y = 3000; g.gfx.scatter.lower.updateMatrixWorld(true)'), 'hair-sites': HAIR('g.gfx.scatter.lower.position.y = 0; g.gfx.scatter.lower.updateMatrixWorld(true); for (const q of g.gfx.sites) q.mesh.visible = false; for (const q of g.gfx.sites) q.mesh.scale.setScalar(0), q.mesh.matrix.makeScale(0, 0, 0)'),
+};
+/** what a turn round at the lip costs, way by way, and what the dearest way draws */
+const TURN = (x, y, z) => ({ js: `const at = new V(${x}, ${y}, ${z}); window.__pin?.(); g.cam.shot = null; A.place(${x}, ${z}, 0, ${y}); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); P.vel.set(0, 0, 0); g.bus.emit('trigger', { id: 'breath:refill' }); }); await PK.run(40); let top = [0]; const all = []; for (let i = 0; i < 8; i++) { g.cam.snapBehind(i * Math.PI / 4); await PK.run(20); DRAW(); const s = __dw.stats(), k = Math.round((s.main.tris + s.shadow.tris + s.post.tris) / 1000); all.push(k); if (k > top[0]) top = [k, i * Math.PI / 4]; } g.cam.snapBehind(top[1]); await PK.run(20); return [all.join(' '), ...DEAR(26)];` });
+SETS.turncost = { 'cost-trench': TURN(160, -30, 165), 'cost-shelf': TURN(119, -18, 166), 'cost-quarry': TURN(200, -225.4, -205), 'cost-teeth': TURN(208.5, 10.9, -215) };
+/** the smaller things: the sign over a giver and the shop's purse from close by; rain, with the lens under water */
+SETS.small = {
+  'small-mark': { js: `A.place(-70, 104, 3.14); await PK.run(60); const n = [...g.actors.npcs?.values?.() ?? []]; const c = g.gfx.camera; g.cam.snapBehind(3.14); await PK.run(30);` },
+  'small-rain': { js: `await A.weather({ x: -20, z: 30, peak: 1 }); const at = new V(-20, -9, 30); A.place(-20, 30, 0, -9); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); P.vel.set(0, 0, 0); g.bus.emit('trigger', { id: 'breath:refill' }); }); g.cam.snapBehind(0.4); await PK.run(200);` },
+};
+/** down the Maelstrom's throat, from over it and from its edge: the Deep must show where it can be seen */
+SETS.mael = { 'mael-over': { eye: [140, 34, -108], to: [140, -60, -147], hero: [208.5, -215] }, 'mael-edge': { eye: [140, 6, -84], to: [140, -30, -145], hero: [208.5, -215] } };
+SETS.crown = { 'crown-root': W8(-20, 30, -9), 'crown-under': { eye: [-14, -22, 28], to: [10, -14, 50], hero: [-20, 30, -9] } };

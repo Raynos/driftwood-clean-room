@@ -157,6 +157,8 @@ export function rimPlan(g: G, isle: IsleCliffs, turf: (x: number, z: number, y: 
     const ux = -dx / sl, uz = -dz / sl;
     // a brow: gentle and higher behind the line, a drop in front of it
     if (slope(mx - ux * 1.6, mz - uz * 1.6) > 0.75 || g(mx - ux * 1.6, mz - uz * 1.6) < y || y - g(mx + ux * 2.2, mz + uz * 2.2) < 1.7) continue;
+    // the tip of a knoll is no brow: the strips of its two sides met there and stood up through each other
+    if (g(mx - ux * 3.4, mz - uz * 3.4) < y - 0.4 || slope(mx - ux * 3, mz - uz * 3) > TH) continue;
     if ((isle.bare && isle.bare(mx, mz, y)) || nearTrail(mx, mz, 3.6)) continue;
     const a = vert(pts[0][0], pts[0][1], 1), b = vert(pts[1][0], pts[1][1], 1), m = vert(mx, mz, 0.45);
     if (!a || !b || !m) continue;

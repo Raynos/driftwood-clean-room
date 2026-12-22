@@ -303,7 +303,7 @@ export function emberpeak(g: G): Site {
   // the summit shrine around the Ember Heart
   const hx = 213, hz = 5, hy = g(hx, hz);
   s.b.cyl(4.4, 5.0, 0.8, 8, 0x2a2430, T(hx, hy - 0.5, hz), { jitter: 0.07 }); s.solidCyl(4.4, 0.3, T(hx, hy, hz), 8);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 3.7; s.b.cone(0.7, 4.5 + (i % 2) * 1.6, 5, (p) => mixc(0x2a2430, 0xff6a2a, Math.max(0, p.y - 3) * 0.12), T(hx + Math.cos(a) * r, hy + 0.2, hz + Math.sin(a) * r, Math.cos(a) * -0.18, 0, Math.sin(a) * 0.18), { jitter: 0.08 }); s.solidCyl(0.6, 3, T(hx + Math.cos(a) * r, hy, hz + Math.sin(a) * r), 5); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 3.7; s.b.cone(0.7, 4.5 + (i % 2) * 1.6, 5, (p) => mixc(0x2a2430, 0xff6a2a, Math.min(1, Math.max(0, p.y - hy - 1.4) * 0.26)), T(hx + Math.cos(a) * r, hy + 0.2, hz + Math.sin(a) * r, Math.cos(a) * -0.18, 0, Math.sin(a) * 0.18), { jitter: 0.08 }); s.solidCyl(0.6, 3, T(hx + Math.cos(a) * r, hy, hz + Math.sin(a) * r), 5); }
   s.b.cyl(0.7, 0.9, 1.0, 6, 0x3a3440, T(hx, hy + 0.3, hz), { jitter: 0.06 });
   s.light(hx, hy + 2, hz, 0xff7a2a, 16);
   // ---- the east road: an obsidian causeway off the edge of the world
@@ -325,6 +325,23 @@ export function atoll(g: G): Site {
     for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.78; s.column(3.4 - (i % 2) * 1.2, 0.3, T(x + Math.cos(a) * 3.0, y, z + Math.sin(a) * 3.0, 0, a, i === 2 ? 0.08 : 0), STONE.white, i % 2 === 1); }
   });
   s.crystalLamp(T(x + 2.2, y, z - 2.0), 0x7ffff0, 0.8);
+  // the floor under the bell is laid as a tide dial (it was one blank disc of eight metres): a ring of slabs, a
+  // band of sea-green, and a star with a long point for each quarter of the sky
+  {
+    const top = y + 0.17, at = (r: number, a: number, up = 0) => V(x + Math.sin(a) * r, top + up, z + Math.cos(a) * r), N = 16;
+    const lay = (r0: number, r1: number, a0: number, a1: number, c: number, up = 0) => s.b.quad(at(r0, a0, up), at(r1, a0, up), at(r1, a1, up), at(r0, a1, up), c);
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * 6.2832 + 0.012, a1 = ((i + 1) / N) * 6.2832 - 0.012;
+      lay(1.62, 2.62, a0, a1, [0xe9dfca, 0xd6c8ae, 0xe2d6be, 0xcdbfa6][(i * 3) % 4]);
+      lay(1.32, 1.56, a0, a1, i % 2 ? 0x2f8f9a : 0x46aeb0);
+      lay(0.02, 1.26, a0, a1, i % 2 ? 0xdccfb6 : 0xd0c2a8);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.2832, L = i % 2 ? 0.86 : 1.5, w = i % 2 ? 0.3 : 0.39, up = i % 2 ? 0.012 : 0.02;
+      s.b.quad(at(0, a, up), at(w * 0.62, a - w, up), at(L, a, up), at(w * 0.62, a, up), i % 2 ? 0x3a7f96 : 0xf0b64a);
+      s.b.quad(at(0, a, up), at(w * 0.62, a, up), at(L, a, up), at(w * 0.62, a + w, up), i % 2 ? 0x2a6076 : 0xb9782a);
+    }
+  }
   // twin palms hammock
   // (in the atoll's frame, so what one isle moves and the other does not is made up here)
   const hx = -8 + moveOf('twinpalms')[0] - moveOf('atoll')[0], hz = 128 + moveOf('twinpalms')[1] - moveOf('atoll')[1], hy = g(hx, hz);
@@ -449,6 +466,11 @@ export function crownStones(g: G): Site {
       s.b.box(0.9, 2.2, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 4, -1.72, 0.03, 0, 0)));
       s.b.box(1.5, 0.14, 0.14, glowc(0x7ffff0, 1.2), M.clone().multiply(T(0, hh - base - 3.4 + (i % 3) * 0.5, -1.72)));
     }, undefined, true);
+    // the shaft ends 32 m down, over the drop to the Throne, where there is no bed to stand on: cut off flat it hung in
+    // the water like a box. It goes on as the rock it was dressed from, broken to a point, a vein of its light in the break
+    const cut = hh - base - 31, dark = (p: THREE.Vector3): THREE.Color => mixc(0x3f6a6a, 0x7f9a9c, Math.max(0, Math.min(1, (p.y + 30) / 20)));
+    for (const [y0, len, r0, r1, turn, off] of [[cut + 0.9, 4.6, 2.9, 2.35, 0.5, 0], [cut - 3.2, 6.4, 2.5, 1.5, 1.1, 0.25], [cut - 9, 7.5, 1.6, 0.7, 1.9, -0.2], [cut - 16, 5.5, 0.75, 0.06, 2.6, 0.1]]) s.b.cyl(r0, r1, len, 6, dark, M.clone().multiply(T(off, y0 - len, off * 0.7, 0, turn, 0)), { jitter: 0.1, wobble: 0.35 });
+    s.b.box(0.16, 5.2, 0.16, glowc(0x7ffff0, 0.9), M.clone().multiply(T(0.3, cut - 4.5, -2.0, 0.16, 0, 0.2)));
     s.solidCyl(2.0, hh - base + 3, T(x, base, z), 6);
     const p = V(0, hh - base - 4, -2.2).applyMatrix4(M); s.light(p.x, p.y, p.z, 0x7ffff0, 12, false);
   }

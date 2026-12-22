@@ -116,8 +116,10 @@ export class SeaLife {
     for (let i = 0; i < 9; i++) {
       const wm = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uP: { value: 0 }, uA: { value: 1 } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec2 vUv; uniform float uP; uniform float uA; void main(){ float head = uP * 1.6 - 0.3; float a = smoothstep(head - 0.42, head - 0.1, vUv.x) * (1.0 - smoothstep(head, head + 0.02, vUv.x)); gl_FragColor = vec4(1.0, 1.0, 1.0, a * 0.8 * uA); }',
+        // near the lens a stroke would be a white plank across the frame: it is air, and thins away. Seen along its
+        // own length its curl stood on the sea as a white arch, so an end-on stroke is not drawn; and it runs out to a point
+        vertexShader: 'varying vec2 vUv; varying float vNear; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 ax = normalize((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz); vNear = smoothstep(12.0, 30.0, -mv.z) * smoothstep(0.4, 0.75, length(ax - normalize(mv.xyz) * dot(ax, normalize(mv.xyz)))); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'varying vec2 vUv; varying float vNear; uniform float uP; uniform float uA; void main(){ float head = uP * 1.6 - 0.3; float a = smoothstep(head - 0.42, head - 0.1, vUv.x) * (1.0 - smoothstep(head - 0.08, head + 0.02, vUv.x)); a *= 1.0 - smoothstep(a * 0.7, a * 0.7 + 0.3, abs(vUv.y - 0.5) * 2.0); gl_FragColor = vec4(1.0, 1.0, 1.0, a * 0.8 * uA * vNear); }',
       });
       const mesh = new THREE.Mesh(wg, wm); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 13; scene.add(mesh);
       this.streaks.push({ mesh, mat: wm, t: 9, life: 1 });

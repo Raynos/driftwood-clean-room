@@ -466,6 +466,8 @@ export function siteTileOf(r: number, g: number, b: number, ny: number, deep: bo
     if (l > 0.8 && s < 0.6) return 1 + TILE.sailcloth;
     if (s < 0.72 && l < 0.82) return 1 + TILE.planks;
   }
+  // stone gone green with moss (sites' `moss` mixes, the painted green slabs of Mossback's road): it is still stone
+  if (!deep && hd > 70 && hd < 175 && s < 0.42 && l < 0.7 && (ny > 0.97 || ny < 0.25)) return 1 + (ny > 0.7 ? TILE.paving : TILE.rock);
   // coloured roofs; in the Dry Deep a coloured dome is a mushroom cap
   if (deep && s > 0.45 && ny > 0.25) return 1 + TILE.mushcap;
   if (slope && s > 0.3) return 1 + TILE.shingles;

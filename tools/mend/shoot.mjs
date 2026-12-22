@@ -48,14 +48,17 @@ const stage = async (v, ui) => {
   const pin = (x, y, z) => { const at = new V(x, y, z); window.__pin = PK.each(() => { P.pos.copy(at); P.vel?.set(0, 0, 0); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); };
   const put = (x, z, y, yaw) => { const gy = y === undefined ? G(x, z) : v.swim ? y : G(x, z, y + 1.6); A.place(x, z, yaw, gy); if (v.swim) pin(x, y, z); };
   // what is drawn at a point of the frame (0..1, from the top left): the nearest few surfaces, by name and place
-  window.PICK = (u, w) => { const c = g.gfx.camera, a = c.position.clone(), b = new V(u * 2 - 1, 1 - w * 2, 0.5).unproject(c).sub(a).normalize(), R = new window.__dw.Ray(a, b, 0.1, 900); R.camera = c;
-    return R.intersectObjects(g.gfx.scene.children, true).filter((h) => h.object.visible && !h.object.isInstancedMesh).slice(0, 4).map((h) => { let o = h.object, n = []; while (o && n.length < 4) { if (o.name || o === h.object) n.push(o.name || o.type); o = o.parent; } return `${n.join('<')} ${h.object.material?.type ?? ''} #${h.object.id} [${h.object.geometry?.boundingSphere?.center.toArray().map((q) => q.toFixed(0))}] d${h.distance.toFixed(1)} at ${h.point.toArray().map((q) => q.toFixed(1))}`; }); };
+  window.PICK = (u, w, inst = false) => { const c = g.gfx.camera, a = c.position.clone(), b = new V(u * 2 - 1, 1 - w * 2, 0.5).unproject(c).sub(a).normalize(), R = new window.__dw.Ray(a, b, 0.1, 900); R.camera = c;
+    for (const q of g.gfx.sites) q.mesh.name ||= 'site:' + q.name;
+    return R.intersectObjects(g.gfx.scene.children, true).filter((h) => h.object.visible && (inst || !h.object.isInstancedMesh)).slice(0, 4).map((h) => { let o = h.object, n = []; while (o && n.length < 4) { if (o.name || o === h.object) n.push(o.name || o.type); o = o.parent; } return `${n.join('<')} ${h.object.material?.type ?? ''}${h.instanceId === undefined ? '' : ' x' + h.instanceId + ' c' + (h.object.instanceColor ? [0, 1, 2].map((k) => h.object.instanceColor.array[h.instanceId * 3 + k].toFixed(2)).join('/') : '')} #${h.object.id} [${h.object.geometry?.boundingSphere?.center.toArray().map((q) => q.toFixed(0))}] d${h.distance.toFixed(1)} at ${h.point.toArray().map((q) => q.toFixed(1))}${h.face && h.object.geometry.getAttribute('color') ? ' col ' + ['getX', 'getY', 'getZ'].map((k) => h.object.geometry.getAttribute('color')[k](h.face.a).toFixed(3)) + ' tile ' + h.object.geometry.getAttribute('aTile')?.getX(h.face.a) : ''}`; }); };
   // the dearest meshes in the frame: triangles of the main pass, by name and place
-  window.DEAR = (n = 25) => { const c = g.gfx.camera, M = c.projectionMatrix.clone().multiply(c.matrixWorldInverse), out = {}; let sum = 0;
-    const plane = (p, r) => { const e = M.elements; for (const [i, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const a = e[3] + s * e[i], b = e[7] + s * e[4 + i], d = e[11] + s * e[8 + i], w = e[15] + s * e[12 + i]; if ((a * p.x + b * p.y + d * p.z + w) / Math.hypot(a, b, d) < -r) return false; } return true; };
-    const walk = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry && o.layers.test(c.layers)) { const G = o.geometry; let on = true; if (o.frustumCulled) { if (!G.boundingSphere) G.computeBoundingSphere(); const q = G.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); on = plane(q, G.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()); }
-      if (on) { const k = G.index ? G.index.count : G.attributes.position?.count ?? 0, t = (Math.min(k, G.drawRange.count) / 3) * (o.isInstancedMesh ? o.count : 1); sum += t; const nm = (o.name || '') + '<' + (o.parent?.name || o.parent?.parent?.name || '') + ' ' + (o.isInstancedMesh ? 'x' + o.count : '') + ' ' + (G.boundingSphere ? G.boundingSphere.center.toArray().map((q) => q.toFixed(0)) : ''); out[nm] = (out[nm] || 0) + t; } } for (const k of o.children) walk(k); };
-    walk(g.gfx.scene); return [Math.round(sum / 1000) + 'k', ...Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => Math.round(t / 1000) + 'k ' + k)]; };
+  // (`PK.run` steps the game and draws nothing: a frame is drawn first, long enough for what eases, such as the look under water, to have settled)
+  window.DRAW = () => { PK.draw?.(true); for (let i = 0; i < 4; i++) g.gfx.frame(0.25, P.pos); };
+  window.DEAR = (n = 25) => { DRAW(); const R = g.gfx.renderer, was = R.renderBufferDirect, out = {};
+    // (counted where it is drawn: the main pass, and 'S ' for the shadow map's)
+    R.renderBufferDirect = function (cam, sc, geo, mat, o, grp) { const t = R.info.render.triangles; was.call(R, cam, sc, geo, mat, o, grp); let n = o, nm = []; while (n && nm.length < 3) { if (n.name) nm.push(n.name); n = n.parent; } const S = geo.boundingSphere, k = (cam === g.gfx.camera ? '' : 'S ') + (g.gfx.sites.find((q) => q.mesh === o)?.name ?? '') + ' ' + nm.join('<') + (o.isInstancedMesh ? ' inst' : '') + ' ' + (S && !o.isInstancedMesh ? S.center.toArray().map((q) => q.toFixed(0)) : ''); out[k] = (out[k] || 0) + R.info.render.triangles - t; };
+    try { g.gfx.frame(0.02, P.pos); g.gfx.frame(0.02, P.pos); } finally { R.renderBufferDirect = was; }
+    return Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => Math.round(t / 2000) + 'k ' + k); };
   const js = v.js ? new Function('A', 'g', 'PK', 'V', 'W', 'P', 'return (async () => {' + v.js + '})()') : null;
   if (v.chase) { const [x, z, tx, tz, y] = v.chase, yaw = Math.atan2(tx - x, tz - z); put(x, z, y, yaw); await PK.run(v.wait ?? 50); g.cam.snapBehind(yaw); g.cam.pitch = v.pitch ?? g.cam.pitch; await PK.run(20); }
   else if (v.turn) { const [x, z, y] = v.turn; put(x, z, v.floor ? W.groundAt(x, z, y) + 0.1 : y, 0); await PK.run(v.wait ?? 60); }
@@ -66,11 +69,12 @@ const stage = async (v, ui) => {
     g.cam.shot = { pos: new V(ex, y, ez), look: new V(...v.to), fov: v.fov ?? (innerHeight > innerWidth ? 72 : 60) }; g.cam.shotK = 1; await PK.run(v.wait ?? 60);
   }
   const said = js ? await js(A, g, PK, V, W, P) : undefined; // (what `js` returns is printed)
+  if (!v.strip) DRAW();
   if (v.strip) __media.freeze();
   return P.pos.toArray().map((n) => +n.toFixed(1)) + (said === undefined ? '' : ' ' + JSON.stringify(said));
 };
 const face = async (yaw, pitch) => { const g = __dw.game; __media.thaw(); g.cam.snapBehind(yaw); if (pitch !== null) g.cam.pitch = pitch; await PK.run(16); return true; };
-const cost = () => { const s = __dw.stats(); return [s.main.calls + s.shadow.calls + s.post.calls, s.main.tris + s.shadow.tris + s.post.tris]; };
+const cost = () => { const s = __dw.stats(); return [s.main.calls + s.shadow.calls + s.post.calls, s.main.tris + s.shadow.tris + s.post.tris, [s.main, s.shadow, s.post].map((q) => Math.round(q.tris / 1000)).join('+')]; };
 const label = (f, t) => ['-gravity', 'northwest', '-fill', 'white', '-undercolor', '#000a', '-pointsize', '15', '-font', '/System/Library/Fonts/Supplemental/Arial.ttf', '-annotate', '+4+4', ` ${t} `, f];
 const sheet = (pics, cols, file) => { execFileSync('magick', ['montage', ...pics, '-geometry', '+3+3', '-tile', `${cols}x`, '-background', '#222', '-quality', '86', file]); for (const f of pics) rmSync(f); };
 
@@ -79,7 +83,7 @@ try {
     const p = await B.page(form, { query }), tall = form === 'portrait', px = tall ? 'p' : 'd';
     for (const name of names) {
       const v = all[name], file = join(out, `${name}-${px}${tag ? '-' + tag : ''}.jpg`), t0 = Date.now(); let most = [0, 0], at;
-      const count = async () => { const c = await p.eval(`(${cost})()`); most = [Math.max(most[0], c[0]), Math.max(most[1], c[1])]; };
+      const count = async () => { const c = await p.eval(`(${cost})()`); most = [Math.max(most[0], c[0]), Math.max(most[1], c[1]), c[1] >= most[1] ? c[2] : most[2]]; };
       try {
         at = await p.eval(`(${stage})(${JSON.stringify(v)}, ${ui})`);
         const cell = cellOf || (tall ? '300x650' : '640x400'), pics = [];
@@ -93,7 +97,7 @@ try {
           execFileSync('magick', [f, ...(v.crop ? ['-gravity', 'center', '-crop', v.crop, '+repage'] : []), '-resize', cell, ...label(f, v.strip[0] + i * v.strip[1])]); pics.push(f);
         }
         if (pics.length) sheet(pics, v.cols ?? 4, file); else { await p.shot(file, 86); await count(); }
-        console.log(`${form.padEnd(9)}${name.padEnd(26)}${String(most[0]).padStart(4)} draws ${(most[1] / 1000).toFixed(0).padStart(5)}k  hero ${at}  ${((Date.now() - t0) / 1000).toFixed(0)}s${p.errors.length ? '  ERRORS ' + p.errors.splice(0).slice(0, 2).join(' | ') : ''}`);
+        console.log(`${form.padEnd(9)}${name.padEnd(26)}${String(most[0]).padStart(4)} draws ${(most[1] / 1000).toFixed(0).padStart(5)}k (${most[2]})  hero ${at}  ${((Date.now() - t0) / 1000).toFixed(0)}s${p.errors.length ? '  ERRORS ' + p.errors.splice(0).slice(0, 2).join(' | ') : ''}`);
         await p.call('resume');
       } catch (e) { console.log(name, 'BROKE', String(e.stack ?? e).slice(0, 500)); }
     }

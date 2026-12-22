@@ -573,6 +573,18 @@ export function shellDunes(g: G): Site {
   return s;
 }
 
+/** A shard of stormglass: a five-sided column cut to an off-centre point, deep violet where it leaves the ground and
+ *  alight at the tip, each face its own value. (Plain cones glowing one white read as paper hats.) */
+function shard(s: Site, m: THREE.Matrix4, rad: number, h: number, tint: number): void {
+  const inv = m.clone().invert(), q = V(0, 0, 0), foot = new THREE.Color(0x3b3f8e), c = new THREE.Color(tint), cut = 0.62;
+  const tone = (p: THREE.Vector3): THREE.Color => {
+    q.copy(p).applyMatrix4(inv);
+    const t = Math.min(1, Math.max(0, q.y / h)), face = [0.72, 1.12, 0.86, 1.25, 0.98][((Math.floor(((Math.atan2(q.x, q.z) + 6.2832) / 6.2832) * 5) % 5) + 5) % 5];
+    return foot.clone().lerp(c, Math.min(1, t * 1.5)).multiplyScalar(face * (0.75 + 0.75 * t));
+  };
+  s.b.cyl(rad * 0.86, rad, h * cut, 5, tone, m).cone(rad * 0.86, h * (1 - cut), 5, tone, m.clone().multiply(T(rad * 0.06, h * cut, 0, 0, 0, -0.1)));
+}
+
 export function quarry(g: G): Site {
   const s = new Site('quarry', 391);
   const cx = 200, cz = -205;
@@ -591,7 +603,7 @@ export function quarry(g: G): Site {
     }
     s.solidCyl(1.0, 12, T(x, y0 - 1, z), 5);
     // crystal crown where it hit
-    for (let k = 0; k < 7; k++) { const a = k * 0.9 + sd, r = 1.4 + (k % 3) * 0.9; s.b.cone(0.5 + (k % 2) * 0.3, 2.2 + (k % 4) * 1.3, 5, glowc(k % 2 ? 0x9fe8ff : 0xb0a0ff, 0.9), T(x + Math.sin(a) * r, g(x + Math.sin(a) * r, z + Math.cos(a) * r) - 0.2, z + Math.cos(a) * r, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35)); }
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + sd, r = 1.4 + (k % 3) * 0.9; shard(s, T(x + Math.sin(a) * r, g(x + Math.sin(a) * r, z + Math.cos(a) * r) - 0.2, z + Math.cos(a) * r, Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35), 0.42 + (k % 2) * 0.24, 2.2 + (k % 4) * 1.3, k % 2 ? 0x7fdcff : 0xa592ff); }
   }
   // the diggings: terraces of scaffolding, a crane, crates of glass
   const y0 = g(cx + 9, cz - 9);
@@ -599,7 +611,7 @@ export function quarry(g: G): Site {
   s.ladder(3.1, T(cx + 6.6, y0, cz - 6.6, 0, 0.5 + Math.PI, 0));
   s.post(7, 0.2, T(cx + 10.4, y0 + 3.1, cz - 10.2), 0x4a3a6a); s.beam(V(cx + 10.4, y0 + 10, cz - 10.2), V(cx + 5.4, y0 + 8.6, cz - 7), 0.14, 0x4a3a6a); s.rope(V(cx + 5.6, y0 + 8.6, cz - 7.1), V(cx + 5.6, y0 + 3.2, cz - 7.1), 0, 0.03); s.b.octa(0.7, glowc(0x9fe8ff, 1.0), T(cx + 5.6, y0 + 2.5, cz - 7.1, 0, 0, 0, 1, 1.6, 1));
   s.crate(1.0, T(cx - 6, g(cx - 6, cz + 4), cz + 4, 0, 0.3, 0), 0x6a5a8a).crate(0.8, T(cx - 7.3, g(cx - 7.3, cz + 5), cz + 5, 0, 0.9, 0), 0x6a5a8a).barrel(T(cx - 4.6, g(cx - 4.6, cz + 5.4), cz + 5.4), 0x5a4a7a);
-  for (let i = 0; i < 12; i++) { const a = i * 1.9, d = 9 + (i % 5) * 4.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, k = 0.6 + (i % 4) * 0.5; s.b.cone(0.6 * k, 3.4 * k, 5, glowc(i % 3 ? 0x9fe8ff : 0xd8c8ff, 0.7), T(x, g(x, z) - 0.3, z, Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3), { jitter: 0.05 }); if (i % 4 === 0) s.light(x, g(x, z) + 2, z, 0x9fe8ff, 12, true); }
+  for (let i = 0; i < 12; i++) { const a = i * 1.9, d = 9 + (i % 5) * 4.5, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d, k = 0.6 + (i % 4) * 0.5; shard(s, T(x, g(x, z) - 0.3, z, Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3), 0.52 * k, 3.4 * k, i % 3 ? 0x7fdcff : 0xb9a4ff); shard(s, T(x + 0.7 * k, g(x + 0.7 * k, z + 0.4 * k) - 0.2, z + 0.4 * k, 0.5, a, -0.45), 0.3 * k, 1.7 * k, i % 3 ? 0xa592ff : 0x7fdcff); if (i % 4 === 0) s.light(x, g(x, z) + 2, z, 0x9fe8ff, 12, true); }
   return s;
 }
 
@@ -618,11 +630,28 @@ export function hollow(g: G): Site {
     s.solidCyl(0.4, 3, T(x, gy - 0.5, z), 5);
   }
   // the jaws: two rows of teeth around the cache
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283, r = 6.4, x = cx + Math.sin(a) * r, z = cz - 1 + Math.cos(a) * r * 0.8; if (i === 0 || i === 7) continue; s.b.cone(0.6, 3.6 + (i % 3), 5, 0xe6e2d6, T(x, g(x, z) - 0.3, z, Math.cos(a) * -0.3, 0, Math.sin(a) * 0.3), { jitter: 0.06 }); s.solidCyl(0.5, 2.5, T(x, g(x, z) - 0.3, z), 5); }
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283, r = 6.4, x = cx + Math.sin(a) * r, z = cz - 1 + Math.cos(a) * r * 0.8; if (i === 0 || i === 7) continue; 
+    // a fang: it leans out of its gum and hooks back in over the cache, ringed with age and stained at the root
+    const gy = g(x, z) - 0.4, hh = 3.8 + (i % 3) * 1.1, ox = Math.sin(a), oz = Math.cos(a) * 0.8;
+    s.b.tube([V(x, gy, z), V(x + ox * 0.55, gy + hh * 0.38, z + oz * 0.55), V(x + ox * 0.45, gy + hh * 0.74, z + oz * 0.45), V(x - ox * 0.35, gy + hh, z - oz * 0.35)], 0.62, 0.05, 7,
+      (p) => { const t = Math.min(1, Math.max(0, (p.y - gy) / hh)); return mixc(mixc(0x7a5a72, 0xd9c9b4, Math.min(1, t * 2.2)), 0xf6efdf, Math.max(0, t * 1.6 - 0.6)).multiplyScalar(Math.floor(t * 9) % 2 ? 1 : 0.88); }, { jitter: 0.04 });
+    s.b.ico(0.82, 1, 0x5a2f58, T(x, gy + 0.25, z, 0, a, 0, 1.15, 0.6, 1.15), { jitter: 0.08 });
+    s.solidCyl(0.5, 2.5, T(x, g(x, z) - 0.3, z), 5); }
   return s;
 }
 
 export const DEEP_FALLS: [number, number, number][] = [[-150, -20, 2.4], [-163, -29, 1.5], [-141, -33, 1.8], [-156, -6, 1.2]];
+
+/** Still water with rings running out over it: bands of deep and clear blue, each ring a pale line that swells and
+ *  thins as a brush does. (It was one flat disc of twelve metres, glowing white.) */
+function pool(s: Site, x: number, y: number, z: number, R: number): void {
+  const N = 20, edge = [0, 0.24, 0.42, 0.47, 0.66, 0.7, 0.9, 0.94, 1], tone = [0xd6f8ff, 0x58c4ea, 0xc8f4ff, 0x3aa6d8, 0xa8e8fa, 0x2b88c4, 0x86d8f0, 0x226fae];
+  const at = (k: number, i: number): THREE.Vector3 => {
+    const a = (i / N) * 6.2832, f = edge[k] * (k && k < edge.length - 1 ? 1 + 0.045 * Math.sin(a * 3 + k * 1.9 + x) + (k % 2 ? 0.02 : -0.02) * Math.sin(a * 5 + k) : 1) * R;
+    return V(x + Math.sin(a) * f, y, z + Math.cos(a) * f);
+  };
+  for (let k = 0; k < tone.length; k++) for (let i = 0; i < N; i++) s.b.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), tone[k]);
+}
 
 /** Rock basins under the Glasswater Falls (the water itself is drawn by DeepFx). */
 export function fallsPools(g: G): Site {
@@ -633,7 +662,7 @@ export function fallsPools(g: G): Site {
       // (kit: bedded, split boulders from the rock library, tinted the Deep's stone)
       s.piece(['boulder-a', 'boulder-b', 'boulder-c'][i % 3], T(px, g(px, pz) - 0.25 * k, pz, 0, a * 2, 0, [1.15, 0.92, 1.85][i % 3] * k), () => s.b.ico(1, 1, i % 2 ? 0x4a4a8a : 0x5a5a9a, T(px, gy + 0.1, pz, a, a * 2, 0, 1.5 * k, 1.0 * k, 1.3 * k), { jitter: 0.07, wobble: 0.2 }), i % 2 ? 0x56569a : 0x6a6ab0, true);
     }
-    s.b.cyl(R * 0.96, R * 0.96, 0.1, 10, glowc(0x7fe8ff, 0.55), T(x, gy + 0.32, z));
+    pool(s, x, gy + 0.37, z, R * 0.96);
     // a basin lights its own rim, not the whole plateau (r 20 washed path, pavilion and wall into one blue)
     s.light(x, gy + 2, z, 0x7fe8ff, LOOK_NEW ? 9 : 20, true);
   }
