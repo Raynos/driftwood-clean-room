@@ -91,8 +91,8 @@ the ghosts. It fights all it meets, so it runs a level or two ahead.
 - combat: `move.ts`, `bosses.ts`, `defs.ts`, `lairs.ts`, `spawner.ts`.
 - `tools/bots/story.js`: it leaves foes it cannot reach, and rides Skimmer.
 - foes: `tyrant_clips.py` has two more clips, for Cindermaw's ram and for the
-  mountain's answer; `public/foes/tyrant.clips.glb` is rebuilt with them. Seen
-  as strips, not yet judged in play.
+  mountain's answer; `public/foes/tyrant.clips.glb` is rebuilt with them. The
+  ram was seen in the game; the mountain only as strips.
 
 ## For the lead
 
