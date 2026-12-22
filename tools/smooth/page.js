@@ -2,6 +2,8 @@
 // story and combat, and counted while they are drawn. Loaded after tools/polish/page/kit.js (PK) and the media adapter.
 (() => {
   const H = window.__media, D = window.__dw, g = D.game, A = window.MEDIA_ADAPTER, PK = window.PK, L = window.__ledger, P = g.player;
+  // (the adapter keeps the story quiet for its stills; these checks play the game as a player gets it: cutscenes, entrances, lines)
+  for (const k of ['_scenes', '_cues']) Object.defineProperty(A, k, { get: () => true, set: () => {}, configurable: true });
   const DEEP = -84;
   const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   /** on foot at (x, z), looking at (tx, tz) */
