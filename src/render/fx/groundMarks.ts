@@ -127,6 +127,9 @@ const FRAG = /* glsl */ `
     if (gl_FragColor.a < 0.01) discard;
   }`;
 
+/** the net's material (one is kept for good by specimens.ts, so the shader is there for the first blow) */
+export const markMaterial = (uniforms: Record<string, THREE.IUniform>, ghost = false): THREE.ShaderMaterial => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: !ghost, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+
 interface Mark {
   mesh: THREE.Mesh; ghost: THREE.Mesh; geo: THREE.BufferGeometry; u: { uAt: { value: THREE.Vector4 }; uShape: { value: THREE.Vector4 }; uColor: { value: THREE.Color }; uOut: { value: number } };
   shape: TelegraphShape; floor: MarkFloor | null; deck: THREE.Matrix4 | null; sea: boolean;
@@ -156,7 +159,7 @@ export class GroundMarks {
     const half = shape.kind === 'cone' ? Math.min(Math.PI, shape.angle / 2) : shape.kind === 'line' ? shape.width / 2 : 0;
     const u = { uAt: { value: new THREE.Vector4() }, uShape: { value: new THREE.Vector4(KIND[shape.kind], shape.kind === 'line' ? shape.len : reachOf(shape), half, 0) }, uColor: { value: new THREE.Color(color) }, uOut: { value: 0 } };
     const geo = new THREE.BufferGeometry();
-    const mat = (ghost: boolean) => new THREE.ShaderMaterial({ uniforms: { ...u, uGhost: { value: ghost ? 1 : 0 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: !ghost, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const mat = (ghost: boolean) => markMaterial({ ...u, uGhost: { value: ghost ? 1 : 0 } }, ghost);
     const mesh = new THREE.Mesh(geo, mat(false)), ghost = new THREE.Mesh(geo, mat(true));
     mesh.renderOrder = 5; ghost.renderOrder = 15;
     for (const m of [mesh, ghost]) { m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); }

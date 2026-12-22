@@ -28,6 +28,8 @@ export const VIEW_WALL = { depth: 8, idle: 0.3 } as const;
 /** the yaw swings a near wall tries, nearest first (rad); then the same risen, then sunk (under a rib or an arch the way out is low) */
 const YAW_TRIES = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, 3.1];
 const RISE_TRIES = [0, -0.3, -0.6, 0.22, 0.4];
+/** how many of them are looked at in one frame (each is 128 rays: all 65 at once took 30 ms, every second a hero stood in a corner) */
+const TRIES_FRAME = 4;
 /** the boom's lens keeps this clear of anything solid (m) */
 export const BOOM_R = 0.4;
 /** a talk shot wants no occluder this near the lens anywhere in its frame but the top (m) */
@@ -276,7 +278,7 @@ export class CameraRig {
   snapBehind(yaw: number): void {
     this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN;
     // a new heading: no wall swing is held or under way (one kept across a teleport swung the view round)
-    this.heldY = this.heldP = 0; this.going = false; this.from = null;
+    this.heldY = this.heldP = 0; this.going = false; this.from = this.hunt = null;
     this.eyes.cut();
   }
   /** off the ground last frame (a swing under way at take-off is dropped) */
@@ -629,13 +631,16 @@ export class CameraRig {
   }
   private tmp2 = new THREE.Vector3();
 
+  /** a better view being looked for, a few tries a frame */
+  private hunt: { yaw: number; pitch: number; at: number; idle: boolean; limit: number; share: number; open: (yaw: number) => number; best: { dy: number; dp: number; cost: number; share: number } | null } | null = null;
+
   private steerClear(dt: number, lookIdle: number, air: boolean, tg: CamTarget, k: PoseK): void {
     // in the air only what is truly in the way moves the lens: the near share at the steering limit, no wall
     // alongside and no swing back (a glide past a cliff no longer swings the view off and back)
     if (air) {
       lookIdle = 0;
       // a swing under way at take-off stops where it is: a wall beside the run-up is no reason to turn a jump
-      if (!this.wasAir) { this.going = false; this.from = null; }
+      if (!this.wasAir) { this.going = false; this.from = this.hunt = null; }
     }
     this.wasAir = air;
     const limit = lookIdle > LOOK_GRACE ? VIEW_NEAR.idle : VIEW_NEAR.steer;
@@ -645,7 +650,33 @@ export class CameraRig {
     // how many frames had passed, and the swing it chose (or not) with it: at the camp fire the view came to
     // rest at -2.41 or -2.22 for one asked at -2.51, by frame rate (lane G, the budget tool).
     const settled = tg.speed > 0.5 || (Math.abs(this.curDist - this.distGoal) < 0.04 * Math.max(1, this.distGoal) && Math.abs(this.tilt - this.tiltGoal) < 0.02);
-    if (this.viewT <= 0 && !this.going && settled) {
+    const overOf = (idle: boolean, lim: number) => (sh: { near: number; wall: number; boom: number }, m: number) => sh.near > lim * m || (idle && sh.wall > VIEW_WALL.idle * m) || sh.boom < (idle ? CRUSHED.idle : CRUSHED.steer);
+    // a short boom fills the frame with the hero's back: it counts as near as a wall would
+    const scoreOf = (idle: boolean) => (sh: { near: number; wall: number; boom: number }) => sh.near + (idle ? sh.wall : 0) + Math.max(0, 0.75 - sh.boom) * 2;
+    const H = this.hunt;
+    if (H) {
+      // (the player has turned the view, or the hero has gone off: what was being looked for is no more)
+      if (this.going || Math.abs(angDiff(this.yaw, H.yaw)) > 0.06 || Math.abs(this.pitch - H.pitch) > 0.06 || (H.idle && lookIdle <= LOOK_GRACE)) this.hunt = null;
+      else {
+        const over = overOf(H.idle, H.limit), score = scoreOf(H.idle), Y = YAW_TRIES.length;
+        for (let n = 0; n < TRIES_FRAME && this.hunt; n++) {
+          const dy = YAW_TRIES[H.at % Y], p = Math.max(-1.2, H.pitch + RISE_TRIES[Math.floor(H.at / Y)]), sh = this.shareFor(H.yaw + dy, p, tg, k);
+          const ok = !over(sh, 0.75) && sh.boom >= 0.75;
+          // hysteresis: swung one way already, the other side costs more (no flip from side to side)
+          const flip = Math.abs(this.heldY) > 0.05 && (this.heldY + dy) * this.heldY < 0 ? 0.6 : 0;
+          const cost = (ok ? 0 : 10 + score(sh) * 10) + Math.abs(dy) * 0.5 + Math.abs(p - H.pitch) * 1.5 - 0.6 * H.open(H.yaw + dy) + flip;
+          if (!H.best || cost < H.best.cost) H.best = { dy, dp: p - H.pitch, cost, share: score(sh) };
+          H.at++;
+          if (H.at < Y * RISE_TRIES.length && !(H.at % Y === 0 && H.best.cost < 10)) continue;
+          this.hunt = null;
+          if (H.best.share < H.share - 0.05) {
+            this.from = { y: H.yaw, p: H.pitch, share: H.share };
+            this.goY = H.yaw + H.best.dy; this.goP = H.pitch + H.best.dp; this.going = true;
+          } else this.lockT = 1;
+        }
+      }
+    }
+    if (this.viewT <= 0 && !this.going && !this.hunt && settled) {
       this.viewT = 0.2;
       // the frame as it stands (last frame's lens and look); the tries below are predictions, and the next
       // look measures where they landed
@@ -653,9 +684,7 @@ export class CameraRig {
       const nowS = this.frameShares(this.camera.position, this.lookDir, k.fov, k.aspect, 8, 16);
       const now = this.viewNear = nowS.near;
       const nowS0 = { ...nowS, boom: this.camera.position.distanceTo(this.pivot) / Math.max(0.1, k.boom * (1 + Math.max(0, -this.pitch) * 0.25)) };
-      const over = (sh: { near: number; wall: number; boom: number }, m: number) => sh.near > limit * m || (idle && sh.wall > VIEW_WALL.idle * m) || sh.boom < (idle ? CRUSHED.idle : CRUSHED.steer);
-      // a short boom fills the frame with the hero's back: it counts as near as a wall would
-      const score = (sh: { near: number; wall: number; boom: number }) => sh.near + (idle ? sh.wall : 0) + Math.max(0, 0.75 - sh.boom) * 2;
+      const over = overOf(idle, limit), score = scoreOf(idle);
       const from = this.from;
       this.from = null;
       if (from && score(nowS0) > from.share + 0.02) {
@@ -663,24 +692,7 @@ export class CameraRig {
         this.goY = from.y; this.goP = from.p; this.going = true; this.lockT = 2;
       } else if (over(nowS0, 1) && this.lockT <= 0) {
         // the open bearings round the hero: sky and sea count, a wall within 25 m does not
-        const open = this.openRing();
-        let best: { dy: number; dp: number; cost: number; share: number } | null = null;
-        for (const dp of RISE_TRIES) {
-          const p = Math.max(-1.2, this.pitch + dp);
-          for (const dy of YAW_TRIES) {
-            const sh = this.shareFor(this.yaw + dy, p, tg, k);
-            const ok = !over(sh, 0.75) && sh.boom >= 0.75;
-            // hysteresis: swung one way already, the other side costs more (no flip from side to side)
-            const flip = Math.abs(this.heldY) > 0.05 && (this.heldY + dy) * this.heldY < 0 ? 0.6 : 0;
-            const cost = (ok ? 0 : 10 + score(sh) * 10) + Math.abs(dy) * 0.5 + Math.abs(p - this.pitch) * 1.5 - 0.6 * open(this.yaw + dy) + flip;
-            if (!best || cost < best.cost) best = { dy, dp: p - this.pitch, cost, share: score(sh) };
-          }
-          if (best && best.cost < 10) break;
-        }
-        if (best && best.share < score(nowS0) - 0.05) {
-          this.from = { y: this.yaw, p: this.pitch, share: score(nowS0) };
-          this.goY = this.yaw + best.dy; this.goP = this.pitch + best.dp; this.going = true;
-        } else this.lockT = 1;
+        this.hunt = { yaw: this.yaw, pitch: this.pitch, at: 0, idle, limit, share: score(nowS0), open: this.openRing(), best: null };
       } else if (!this.going && lookIdle > LOOK_GRACE && (Math.abs(this.heldY) > 0.02 || Math.abs(this.heldP) > 0.02)) {
         // the wall is behind us: go back to the frame the player had, if that one is clear now
         // (with the boom long there too, by more than a swing asks: a wall that crushed the boom onto the hero's

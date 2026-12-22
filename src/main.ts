@@ -22,6 +22,7 @@ import { crewOf } from './ui/frames';
 import { everybody, Ready } from './render/ready';
 import { attachPhone } from './game/phone';
 import { attachLife } from './game/life/life';
+import { sailorLook } from './game/life/sailorView';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
@@ -51,7 +52,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
-  const ready = new Ready(everybody(game.quests.npcs.map((n) => n.look)));
+  const ready = new Ready(everybody(game.quests.npcs.map((n) => n.look), life.sailors.list.map((s, i) => ({ id: s.def.id, look: sailorLook(s, i) }))));
   game.onFrame.push(() => ready.frame(front.state === 'play')); // the bodies of who is met later, built behind the title
   attachPhone(game, { inPlay: () => front.state === 'play', menuOpen: () => panels.isOpen, openMenu: () => panels.open('menu') });
   attachEnding(game, hud, () => front.startOver());

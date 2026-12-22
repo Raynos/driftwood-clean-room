@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { Builder, T, mixc } from '../../render/geo';
-import { Humanoid } from '../../render/models/humanoid';
+import { Humanoid, type HumanLook } from '../../render/models/humanoid';
 import { makeCreature, type Creature, type CreatureInput } from '../../render/models/creatures';
 import { weaponModel } from '../../render/models/weapons';
 import { Folk } from '../../render/chars/folk';
@@ -61,6 +61,9 @@ for (const r of ROSTER) FOE_LOOK.set(r.name, { arch: r.archetype, look: r.look }
 interface Body { s: SailorState; h: Humanoid; /** their V3 body, once its files are in; `h` is then out of the scene */ f: Folk | null; weapon: THREE.Object3D; inHand: boolean; rod: THREE.Mesh; foe: Creature | null; /** a staged foe who is a person, in their V3 body (`foe` is then not drawn) */ man: Foe | null; foeName: string; foeIn: CreatureInput; lastSwing: number; swingT: number; lastBlows: number; hurtT: number }
 interface BoatBody { s: SailorState; mesh: THREE.Mesh }
 
+/** the n-th sailor's looks: the same whoever is met first, so that the body can be built ahead (render/ready.ts) */
+export const sailorLook = (s: SailorState, n: number): HumanLook => ({ ...s.def.look, seed: 60 + n });
+
 export class SailorView {
   readonly group = new THREE.Group();
   private bodies = new Map<string, Body>();
@@ -83,7 +86,7 @@ export class SailorView {
   private body(s: SailorState): Body {
     let b = this.bodies.get(s.def.id);
     if (b) return b;
-    const h = new Humanoid({ ...s.def.look, seed: 60 + this.bodies.size });
+    const h = new Humanoid(sailorLook(s, this.sim.list.indexOf(s)));
     h.root.scale.setScalar(s.def.scale);
     h.params.time = Math.random() * 10;
     const weapon = weaponModel(s.def.weapon).mesh;

@@ -15,7 +15,7 @@ import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
-import { specimens } from './specimens';
+import { shadowSpecimens, specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
 import { bakeLampMap } from './lampMap';
@@ -215,9 +215,11 @@ export class Gfx {
       this.renderer.setRenderTarget(prev);
       [t.upper.visible, t.lower.visible, t.roots.visible] = vis;
     }
-    this.specimens.position.copy(this.camera.position);
+    const shades = shadowSpecimens(); // (drawn, not compiled ahead: only the shadow pass wants them)
+    this.scene.add(shades);
+    shades.position.copy(this.specimens.position.copy(this.camera.position));
     this.renderer.shadowMap.needsUpdate = true;
-    try { this.post.render(this.scene, this.camera); } finally { this.specimens.visible = false; }
+    try { this.post.render(this.scene, this.camera); } finally { this.specimens.visible = shades.visible = false; }
     return performance.now() - t0;
   }
 

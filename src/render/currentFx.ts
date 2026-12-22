@@ -39,6 +39,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** the ribbons' material (one is kept for good by specimens.ts) */
+export const currentMaterial = (uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms });
+
 interface Drawn { c: Current; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; k: number }
 
 export class CurrentFx {
@@ -89,7 +92,7 @@ export class CurrentFx {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3)); g.setAttribute('aRib', new THREE.Float32BufferAttribute(rib, 4));
     g.setIndex(idx); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uK: { value: 0 }, uSpeed: { value: c.speed }, uLen: { value: c.closed ? 1e6 : c.length } } }));
+    const m = new THREE.Mesh(g, currentMaterial({ uT: { value: 0 }, uK: { value: 0 }, uSpeed: { value: c.speed }, uLen: { value: c.closed ? 1e6 : c.length } }));
     m.name = 'current:' + c.id;
     return m;
   }

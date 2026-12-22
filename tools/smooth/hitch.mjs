@@ -32,7 +32,7 @@ await withGame(async ({ page, tree, say }) => {
     const home = events.find((e) => /^f\d+$/.test(e.name)); if (!home) { say(id, 'no marks', err); continue; }
     const every = events.filter((e) => e.pid === home.pid && e.tid === home.tid && e.ph === 'X' && /RunTask/.test(e.name));
     // (the task the trace begins in is the profiler's own first look at the page)
-    const t00 = marks[0]?.[0] ?? 0, tasks = every.filter((e) => e.ts > t00), long = tasks.filter((e) => (e.tdur ?? e.dur) / 1000 >= MARK).sort((a, b) => b.tdur - a.tdur);
+    const t00 = marks[0]?.[0] ?? 0, tasks = every.filter((e) => e.ts > t00), big = tasks.filter((e) => (e.tdur ?? e.dur) / 1000 >= MARK).sort((a, b) => b.tdur - a.tdur);
     // the profile's samples by time
     const nodes = new Map(profile.nodes.map((n) => [n.id, n])); for (const n of profile.nodes) for (const c of n.children ?? []) nodes.get(c).up = n.id;
     let t = profile.startTime; const samples = profile.samples.map((s, i) => [(t += profile.timeDeltas[i]), s]);
@@ -40,6 +40,9 @@ await withGame(async ({ page, tree, say }) => {
       for (const [ts, s] of samples) { if (ts < a || ts > b) continue; n++; const seen = new Set(); let x = nodes.get(s); const f0 = x.callFrame; const sk = `${f0.functionName || '?'}`; self.set(sk, (self.get(sk) ?? 0) + 1); for (; x; x = nodes.get(x.up)) { const f = x.callFrame, key = f.functionName || `${f.url.split('/').pop()}:${f.lineNumber}`; if (!seen.has(key)) { seen.add(key); by.set(key, (by.get(key) ?? 0) + 1); } } }
       const top = (m, k) => [...m].sort((p, q) => q[1] - p[1]).slice(0, k).map(([q, c]) => `${q} ${Math.round((100 * c) / Math.max(1, n))}%`);
       return { incl: top(by, 26).filter((q) => !/^\((root|program|idle)/.test(q)), self: top(self, 6) }; };
+    // (nor is the one in which the profiler walks the heap: it starts within the first second and runs none of the page's code; nor the one in which it packs up)
+    const own = big.filter((e) => e.ts + e.dur > profile.endTime - 2000 || e.ts - profile.startTime < 1.5e6 && /^\(program\) (100|9\d)%/.test(why(e.ts, e.ts + e.dur).self[0] ?? '')), long = big.filter((e) => !own.includes(e));
+    for (const e of own) tasks.splice(tasks.indexOf(e), 1);
     const all = tasks.map((e) => (e.tdur ?? e.dur) / 1000).sort((a, b) => a - b), q = (u) => all[Math.min(all.length - 1, Math.floor(u * all.length))];
     say(`${id.padEnd(12)} ${tasks.length} tasks, middle ${q(0.5).toFixed(1)} ms, 99% ${q(0.99).toFixed(1)}, most ${q(1).toFixed(0)}; over ${MARK}: ${long.length}; programs ${L.filter((e) => e.kind === 'program').length}${err ? '  BROKE ' + err : ''}`);
     const frameAt = (ts) => { let f = 0; for (const [m, n] of marks) if (m <= ts) f = n; else break; return f; };

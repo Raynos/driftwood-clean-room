@@ -164,12 +164,13 @@ export class Game {
    */
   static async create(canvas: HTMLCanvasElement, ui: HTMLElement, stage: (id: LoadStage) => Promise<void> = async () => {}): Promise<Game> {
     await stage('tide');
+    const files = Promise.all([loadKit(), loadHeroV3()]); // (sent for at once: they come while the sea and the land are made)
     await initPhysics();
     const world = new GameWorld();
     await stage('islands');
     const drawn = drawnLand(world.terrain), terrain = buildTerrainMeshes(world.terrain, drawn);
     await stage('villages');
-    await Promise.all([loadKit(), loadHeroV3()]);
+    await files;
     const sites = buildSites(world.terrain);
     await stage('growth');
     const scatter = new Scatter(world.terrain);
