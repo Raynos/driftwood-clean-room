@@ -265,7 +265,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       { text: 'Take the weight off Marin', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Set the crown on the Throne' }] },
       { text: 'Beat Old Hunger, the Tide-Eater', objectives: [{ kind: 'kill', enemies: ['oldHunger'], text: 'Beat Old Hunger', past: true }], marker: { ia: 'throne_tides' } },
     ],
-    rewards: { dollars: 400, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame'] },
+    rewards: { dollars: 400, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame', 'ending_pending'] },
     doneToast: 'The sea holds by itself. Marin is coming home.',
     text: {},
   },

@@ -56,7 +56,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   const ready = new Ready(everybody(game.quests.npcs.map((n) => n.look), life.sailors.list.map((s, i) => ({ id: s.def.id, look: sailorLook(s, i) }))), [() => { hud.mapImage('lower'); }]);
   game.onFrame.push(() => ready.frame(front.state === 'play')); // the bodies of who is met later, built behind the title
   attachPhone(game, { inPlay: () => front.state === 'play', menuOpen: () => panels.isOpen, openMenu: () => panels.open('menu') });
-  attachEnding(game, hud, () => front.startOver());
+  attachEnding(game, hud, () => front.state === 'play', () => front.startOver());
   game.start();
   const entered = front.loaded();
   // debug handle for automated looks and tests

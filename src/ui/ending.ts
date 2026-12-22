@@ -5,17 +5,22 @@ import * as THREE from 'three';
 import type { Game } from '../game/game';
 import { holdLens, supper } from '../game/shots/supper';
 import { h, onTap, type Hud } from './hud';
+import { ENDING_PENDING, EndingOwed } from './endingOwed';
 import './title.css';
 
 /** seconds the card shows before a key can put it away (one still held from the scene is not an answer) */
 const CARD_KEYS = 0.8;
 
-/** `startOver` erases the save and begins a new game: the card's second button, which asks once more first. */
-export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
+/** `inPlay`: past the title. `startOver` erases the save and begins a new game: the card's second button, which asks once more first. */
+export function attachEnding(g: Game, hud: Hud, inPlay: () => boolean, startOver: () => void): void {
   let live = false;
+  const owed = new EndingOwed();
+  // closed after the last blow and before the end card was put away: it is played as the save is entered
+  g.onFrame.push(() => { if (owed.frame(inPlay(), g.quests.flag(ENDING_PENDING)) && !live) { live = hud.theEnd = true; setTimeout(run, 900); } });
   // let the kill land first: the beast sinks, the sea closes, then the camera lifts away
   g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = hud.theEnd = true; setTimeout(run, 3600); } });
   function run(): void {
+    if (!inPlay()) { live = hud.theEnd = false; return; } // (left for the title meanwhile: played on the way back in)
     live = true;
     hud.cine = true;
     g.musicOverride = 'victory';
@@ -71,6 +76,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
       // he is where the story left him: at the fire
       const x = -71, z = 107.6, yaw = Math.atan2(-70 - x, 105 - z);
       g.player.respawn(x, g.world.groundAt(x, z, 12) + 0.1, z, yaw); g.cam.snapBehind(yaw);
+      g.quests.setFlag(ENDING_PENDING, false);
       g.systems.save();
     }
   }

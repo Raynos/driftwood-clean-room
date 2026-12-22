@@ -73,6 +73,7 @@ export class Life {
       hidden: () => root.classList.contains('talk') || root.classList.contains('menu') || root.classList.contains('cine'),
       fighting: () => !!g.combat.activeBoss || g.combat.enemies.some((e) => e.aggro && e.alive),
       releasePointer: () => g.input.releasePointer(),
+      takePointer: () => { if (!g.input.blocked) g.input.takePointer(); },
       sfx: (name) => g.bus.emit('sfx', { name }),
       ask: (id) => this.ask(id),
     }, this.director);

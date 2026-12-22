@@ -24,6 +24,8 @@ export interface ChatHost {
   /** a fight is on: the phone sheet steps aside */
   fighting(): boolean;
   releasePointer(): void;
+  /** the mouse turns the view again, if the dock took it and no menu or talk has it */
+  takePointer(): void;
   sfx(name: 'ui_open' | 'ui_close' | 'ui_tap'): void;
   ask(id: QuickId): void;
 }
@@ -107,14 +109,14 @@ export class ChatDock {
     this.peekT = 0;
     this.host.sfx(on ? 'ui_open' : 'ui_close');
     if (on) { this.dir.markRead(); this.host.releasePointer(); this.scrollEnd(); }
-    if (!on) this.focused = false;
+    if (!on) { this.focused = false; this.host.takePointer(); }
   }
 
   /** desktop: the dock takes the keys (and the mouse is let go so its buttons can be clicked) */
   private focus(on: boolean): void {
     if (on && !this.open) this.toggle(true);
     this.focused = on;
-    if (on) { this.host.releasePointer(); this.dir.markRead(); }
+    if (on) { this.host.releasePointer(); this.dir.markRead(); } else this.host.takePointer();
   }
 
   private say(id: QuickId): void {

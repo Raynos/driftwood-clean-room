@@ -106,7 +106,7 @@ export class Input {
     addEventListener('keyup', (e) => { this.keys.delete(e.code); const b = KEYS[e.code]; if (b) this.release(b); });
     addEventListener('blur', () => this.letGo());
     // (let go by the player's own Esc, the mouse is theirs until they click the picture again)
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; if (!this.locked && !this.weLetGo) this.lent = false; this.weLetGo = false; });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; if (!this.locked) this.mouseUp(0); if (!this.locked && !this.weLetGo) this.lent = false; this.weLetGo = false; });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
       const k = (this.aiming ? this.feel.mouse : 0.0023) * this.sens;
@@ -134,7 +134,7 @@ export class Input {
       if (btnEl) { this.press(btnEl.dataset.btn as Btn); btnEl.classList.add('on'); const up = () => { this.release(btnEl.dataset.btn as Btn); btnEl.classList.remove('on'); removeEventListener('pointerup', up); }; addEventListener('pointerup', up); return; }
       if (el === this.canvas || el === this.ui) {
         if (!this.locked && !this.blocked) { this.canvas.requestPointerLock?.(); return; }
-        if (!this.blocked) this.press(mouseButton(e.button));
+        if (!this.blocked) { const b = mouseButton(e.button); this.press(b); this.mouseHeld.set(e.button, b); }
       }
       return;
     }
@@ -159,7 +159,7 @@ export class Input {
   }
 
   private pmove(e: PointerEvent): void {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse') { if (this.mouseHeld.size) this.mouseUp(e.buttons); return; }
     if (e.pointerId === this.stickId) {
       const R = Math.min(innerWidth, innerHeight) * 0.13;
       let dx = e.clientX - this.stickOX, dy = e.clientY - this.stickOY;
@@ -188,8 +188,13 @@ export class Input {
     }
   }
 
+  /** what the mouse holds down, by its button: let go when the button is, whoever has the pointer by then */
+  private readonly mouseHeld = new Map<number, Btn>();
+  /** `buttons`: those still down, as the browser counts them (left 1, right 2, middle 4). With two down, only the last to go up sends a pointerup. */
+  private mouseUp(buttons: number): void { for (const [k, b] of this.mouseHeld) if (!(buttons & (k === 1 ? 4 : k === 2 ? 2 : 1 << k))) { this.mouseHeld.delete(k); this.release(b); } }
+
   private pup(e: PointerEvent): void {
-    if (e.pointerType === 'mouse') { if (this.locked) this.release(mouseButton(e.button)); return; }
+    if (e.pointerType === 'mouse') { this.mouseUp(e.buttons); return; }
     if (e.pointerId === this.stickId) {
       this.stickId = null; this.stickX = this.stickY = 0;
       if (this.stickEl) this.stickEl.classList.remove('on');
@@ -204,7 +209,7 @@ export class Input {
 
   /** Everything held is let go: no key, thumb or pad button outlives a hidden tab, a lost window or a turned phone. */
   letGo(): void {
-    this.keys.clear();
+    this.keys.clear(); this.mouseHeld.clear();
     for (const b of [...this.down]) this.release(b);
     this.stickId = null; this.stickX = this.stickY = 0;
     this.stickEl?.classList.remove('on');
