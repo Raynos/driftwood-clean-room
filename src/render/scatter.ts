@@ -2,6 +2,7 @@
 // Deterministic. Chunks the instances so far-off detail can be culled.
 
 import * as THREE from 'three';
+import { leafDepthMaterial, tagNoLeaf, withLeafCards } from './leafCards';
 import { CEIL, HALF, ISLE_LIST, ISLES, moveOf, PADS, PLACES, TRENCH, trailClear } from '../world/layout';
 import { fbm, hash2, rng, smoothstep } from '../world/noise';
 import type { Terrain } from '../world/terrain';
@@ -18,6 +19,8 @@ import { upperColor } from './terrainMesh';
 import { pageTier } from './tier';
 
 type LayerKey = 'upper' | 'lower' | 'root';
+/** the materials that cut leaves (leafCards.ts): every geometry they draw carries `aLeaf` */
+const LEAFY: ReadonlySet<string> = new Set(['leaf', 'leafMid', 'leafLow']);
 type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafMid' | 'leafLow' | 'blade';
 
 interface TypeDef {
@@ -342,7 +345,7 @@ function celTypes(many: <T>(n: number, f: (i: number) => T) => T[], phone: boole
     tree2: { geos: many(2, (i) => VG.tree(41 + i, 2)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5], foot: [0.6, 0.5], pool: [1.7, 0.24], span: 2 },
     // a slight young tree of few lobes: many of them make a hill's canopy
     treeYoung: { geos: many(2, (i) => VG.tree(45 + i, 0, true)), mat: 'leaf', cast: true, cull: 420, collide: [0.3, 5], foot: [0.6, 0.5], pool: [2.2, 0.28], span: 2 },
-    banana: { geos: many(2, (i) => F.bananaPlant(61 + i)), mat: 'leaf', cast: true, cull: 200, foot: [0.5, 0.4], pool: [1.3, 0.2], span: 2 },
+    banana: { geos: many(2, (i) => F.bananaPlant(61 + i)), mat: 'leafMid', cast: true, cull: 200, foot: [0.5, 0.4], pool: [1.3, 0.2], span: 2 },
     // a bush's shadow is the shade baked under it (groundShade.ts): on the phone it casts no other
     bush: { geos: many(2, (i) => VG.bush(71 + i)), mat: 'leafLow', cast: !phone, cull: 220, foot: [0.8, 0.42], span: 2 },
     // each variant flowers in its own colour, baked in: the rule's tint would dye the leaves
@@ -582,6 +585,7 @@ export class Scatter {
     const types = buildTypes(phone);
     // trunks and boughs wear the painted bark tile (render/tiles.ts), read from their own colour
     for (const td of Object.values(types)) if (td.mat === 'leaf' || td.mat === 'sway' || td.mat === 'solid') td.geos.forEach(tagPlantTiles);
+    if (LOOK_NEW) for (const td of Object.values(types)) if (LEAFY.has(td.mat)) td.geos.forEach(tagNoLeaf);
     const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafMid: 0, leafLow: 0, blade: 0 };
     // §6.4: each plant size its own amount, metres per metre of height squared: a palm's head moves a hand's width, a tuft's tip a finger's
     const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafMid: 0.012, leafLow: 0.03, blade: 0.16 };
@@ -591,12 +595,14 @@ export class Scatter {
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide, screenDoor: true }), // grass and ground plants open toward the hero and the foes too (playtest 2, #1)
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
       // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
-      leaf: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), 0.45),
+      leaf: withLeafCards(toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' })),
       // head-high thickets: they open on the screen-door cut toward the hero and the foes, and drop out of the lens's line
-      leafMid: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leafMid, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }), 0.45),
-      leafLow: inkVeil(toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true }), 0.45),
+      leafMid: withLeafCards(toonMaterial({ rim: 0.3, wind: wind.leafMid, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true })),
+      leafLow: withLeafCards(toonMaterial({ rim: 0.3, wind: wind.leafLow, duck: true, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true })),
       blade: inkVeil(toonMaterial({ rim: 0.2, wind: wind.blade, tread: true, duck: true, leaf: true, wrap: -0.6, side: THREE.DoubleSide, screenDoor: true }), 1),
     };
+    // the sun's shadow of a leafy plant is cut to its leaves: dapple on the ground under it (leafCards.ts)
+    const depth: Partial<Record<MatKey, THREE.Material>> = LOOK_NEW ? { leaf: leafDepthMaterial(wind.leaf), leafMid: leafDepthMaterial(wind.leafMid), leafLow: leafDepthMaterial(wind.leafLow) } : {};
     const CH = 70; // chunk size (m)
     const nCh = Math.ceil((HALF * 2 + 40) / CH);
     const lists = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; type: string; variant: number; layer: LayerKey; cx: number; cz: number; span: number }>();
@@ -917,6 +923,7 @@ export class Scatter {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.castShadow = td.cast;
+      if (depth[td.mat]) im.customDepthMaterial = depth[td.mat]!;
       im.receiveShadow = true;
       im.matrixAutoUpdate = false;
       im.computeBoundingSphere();

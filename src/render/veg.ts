@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { rng } from '../world/noise';
 import { Builder, T, mixc } from './geo';
+import { leafUv, type LeafCell } from './leafCards';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -22,6 +23,8 @@ const _n = new THREE.Vector3(), _m = new THREE.Vector3();
  */
 class Soup {
   private P: number[][] = [[], [], []]; private C: number[][] = [[], [], []]; private N: number[][] = [[], [], []];
+  /** leaf cards (leafCards.ts): a corner's reach and its place in the atlas; -1 where there is no leaf cut */
+  private F: number[][] = [[], [], []];
   private part = 1;
   /** what follows is the plant's fine detail, drawn near only */
   mark(): void { this.part = 2; }
@@ -29,11 +32,22 @@ class Soup {
   far(f: () => void): void { const was = this.part; this.part = 0; f(); this.part = was; }
   /** `f` adds near detail */
   near(f: () => void): void { const was = this.part; this.part = 2; f(); this.part = was; }
-  v(p: THREE.Vector3, c: THREE.Color, n: THREE.Vector3): void {
+  v(p: THREE.Vector3, c: THREE.Color, n: THREE.Vector3, rx = 0, ry = 0, u = -1, v = 0): void {
+    this.F[this.part].push(rx, ry, u, v);
     this.P[this.part].push(p.x, p.y, p.z); this.C[this.part].push(c.r, c.g, c.b); this.N[this.part].push(n.x, n.y, n.z);
   }
   tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, ca: THREE.Color, cb: THREE.Color, cc: THREE.Color, na: THREE.Vector3, nb = na, nc = na): void {
     this.v(a, ca, na); this.v(b, cb, nb); this.v(c, cc, nc);
+  }
+  /** a spray of leaves at `p` that faces the lens: `size` across, turned by `rot`, lit as skin whose way out is `n` */
+  card(p: THREE.Vector3, n: THREE.Vector3, size: number, rot: number, cell: LeafCell, c: THREE.Color): void {
+    const co = Math.cos(rot) * size * 0.5, si = Math.sin(rot) * size * 0.5;
+    for (const [x, y] of QUAD) { const [u, v] = leafUv(cell, x * 0.5 + 0.5, y * 0.5 + 0.5); this.v(p, c, n, x * co - y * si, x * si + y * co, u, v); }
+  }
+  /** a flat piece of the atlas: corners a, b along u at v = 0, then d, e along u at v = v1 (a palm frond's half) */
+  quad(P: THREE.Vector3[], C: THREE.Color[], n: THREE.Vector3, cell: LeafCell, u0: number, u1: number, v1: number): void {
+    const at: [number, number][] = [[u0, 0], [u1, 0], [u0, v1], [u1, v1]];
+    for (const i of [0, 1, 3, 0, 3, 2]) { const [u, v] = leafUv(cell, at[i][0], at[i][1]); this.v(P[i], C[i], n, 0, 0, u, v); }
   }
   /** trunks, nuts and other hard parts come from the kit, with its creased normals */
   kit(b: Builder): this {
@@ -41,15 +55,17 @@ class Soup {
     this.P[this.part].push(...(g.getAttribute('position').array as Float32Array));
     this.C[this.part].push(...(g.getAttribute('color').array as Float32Array));
     this.N[this.part].push(...(g.getAttribute('normal').array as Float32Array));
+    for (let i = 0, k = g.getAttribute('position').count; i < k; i++) this.F[this.part].push(0, 0, -1, 0);
     g.dispose();
     return this;
   }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    const cat = (a: number[][]) => new THREE.Float32BufferAttribute(a[0].concat(a[1], a[2]), 3);
+    const cat = (a: number[][], n = 3) => new THREE.Float32BufferAttribute(a[0].concat(a[1], a[2]), n);
     g.setAttribute('position', cat(this.P));
     g.setAttribute('color', cat(this.C));
     g.setAttribute('normal', cat(this.N));
+    g.setAttribute('aLeaf', cat(this.F, 4));
     const f0 = this.P[0].length / 3, f1 = f0 + this.P[1].length / 3;
     if (f1 > 0 && (f0 > 0 || this.P[2].length > 0)) {
       g.userData.lod = [f0, f1];
@@ -60,6 +76,8 @@ class Soup {
     return g;
   }
 }
+
+const QUAD = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const;
 
 const BALL = [0, 1, 2].map((d) => new THREE.IcosahedronGeometry(1, d).toNonIndexed().getAttribute('position').array as Float32Array);
 
@@ -105,6 +123,36 @@ function lobes(s: Soup, L: Lobe[], heart: THREE.Vector3, g: Greens, y0: number, 
       }
       if (buried === 3) continue;
       for (let k = 0; k < 3; k++) s.v(P3[k], C3[k], N3[k]);
+    }
+  }
+}
+
+/**
+ * A mass of leaves (V3): the lobes are its dark heart, drawn small and few-faced, and over them lie leaf cards
+ * (leafCards.ts), which are what is seen. A card's colour is the mass's own at its place, a step brighter than the
+ * heart, and its normal the mass's way out there: one bold round form, lit in two tones, whose edge and terminator
+ * are leaves. `n` cards to a lobe of radius `R`, `size` a card's width against `R`. Far off and in the sun's shadow
+ * pass there are half as many, larger.
+ */
+function foliage(s: Soup, r: () => number, L: Lobe[], heart: THREE.Vector3, R: number, g: Greens, y0: number, y1: number, cell: LeafCell, n: number, size: number, far: boolean): void {
+  const core = L.filter((l) => l.r > R * 0.36).map((l) => ({ ...l, r: l.r * 0.84, detail: 0, tone: l.tone * 0.5 }));
+  lobes(s, core, heart, g, y0, y1, 0.3);
+  const u = V(0, 0, 0), nn = V(0, 0, 0);
+  for (const l of L) {
+    const count = Math.max(3, Math.round(n * (l.r / R) * (l.r / R) * (far ? 2.6 : 5.6)));
+    for (let i = 0; i < count; i++) {
+      const cy = 1 - ((i + 0.5) / count) * 1.6, sy = Math.sqrt(Math.max(0, 1 - cy * cy)), a = i * 2.39996 + l.seed;
+      u.set(Math.cos(a) * sy, cy, Math.sin(a) * sy);
+      const p = V(l.c.x + u.x * l.r * 0.86, l.c.y + u.y * l.r * l.squash * 0.86, l.c.z + u.z * l.r * 0.86);
+      let deep = 9;
+      for (const o of L) if (o !== l) deep = Math.min(deep, inLobe(p, o));
+      if (deep < 0.8) continue;
+      // (toward the mass's way out, so the light crosses it whole; the lobe's own way keeps its heaps apart)
+      nn.set(u.x, u.y / l.squash, u.z).normalize().lerp(_m.copy(p).sub(heart).normalize(), l.bend).normalize();
+      const k = THREE.MathUtils.clamp((p.y - y0) / (y1 - y0), 0, 1);
+      const c = ramp(g, THREE.MathUtils.clamp(k * 0.66 + 0.36 * (nn.y * 0.5 + 0.5), 0, 1)).multiplyScalar(l.tone * 1.16 * (0.93 + 0.14 * r()) * (1 - 0.3 * (1 - THREE.MathUtils.smoothstep(deep, 0.85, 1.3))) * (1 - 0.28 * (1 - THREE.MathUtils.smoothstep(nn.y, -0.8, 0.1))));
+      c.setRGB(Math.min(c.r, 0.99), Math.min(c.g, 0.99), Math.min(c.b, 0.99));
+      s.card(p, nn, R * size * (0.8 + 0.4 * r()) * (far ? 1.5 : 1), r() * 6.28, cell, c);
     }
   }
 }
@@ -174,7 +222,7 @@ function shell(s: Soup, r: () => number, L: Lobe[], heart: THREE.Vector3, per: n
 }
 
 /** A crown (§6.3, the lobed crown): big lobes round a heart, small lit ones heaped over the top, leaves at its edge. */
-function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: number, small: number, squash: number, g: Greens, seed: number, drift = 0, fineHeart = false, flat = 0): void {
+function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: number, small: number, squash: number, g: Greens, seed: number, drift = 0, fineHeart = false, flat = 0, cell: LeafCell = 'broad'): void {
   // `flat` (0 to 1) lays the heaps out level round the heart and keeps the small ones off its top: a broad crown with
   // a level top, the island broadleaf of the paintings
   // the small lobes are twenty faces each: their leaves cover them near, and far off they are a few pixels
@@ -194,43 +242,35 @@ function crown(s: Soup, r: () => number, heart: THREE.Vector3, R: number, big: n
     const c = V(heart.x + Math.cos(a) * Math.cos(e) * d + drift * (big - 1) * r(), heart.y + Math.sin(e) * d * squash, heart.z + Math.sin(a) * Math.cos(e) * d);
     L.push({ c, r: R * (0.26 + r() * 0.14), squash: squash + 0.1, detail: 0, bend: 0.28, tone: 1.05, seed: seed + 40 + i * 2.3 });
   }
-  // far off and in the shadow pass the crown is the same lobes of twenty faces each (§6.11)
-  s.far(() => lobes(s, L.map((l) => ({ ...l, detail: l.detail === 2 ? 1 : 0 })), heart, g, y0, y1, 0.34));
+  s.far(() => foliage(s, r, L, heart, R, g, y0, y1, cell, 12, 0.8, true));
   s.mark();
-  lobes(s, L, heart, g, y0, y1, 0.34);
-  shell(s, r, L, heart, 28, 0.34, g, y0, y1, new THREE.Color(0xe6f08a));
+  foliage(s, r, L, heart, R, g, y0, y1, cell, 12, 0.8, false);
 }
 
 /**
- * A feathered frond: leaflets in pairs along a rib that rises and droops. Each leaflet is one
- * triangle on the rib; together they give the leaf its combed edge. Normals lean to the sky and away
- * from `heart`, so a crown of fronds is lit on top and on its sunward side. `comb` is how far a leaflet's foot runs
- * under its neighbours' (0.5 a whole leaf with a combed edge, near 0 leaflets standing apart); `sweep` rakes them
- * toward the tip.
+ * A feathered frond: a rib that rises and droops, and on each side of it a strip of drawn leaflets (leafCards.ts,
+ * the `frond` cell) that hangs from the rib. `N` joints along. Normals lean to the sky and away from `heart`, so a
+ * crown of fronds is lit on top and on its sunward side, one normal a side: half a frond takes the light as one
+ * piece, not leaflet by leaflet. `u1` is how much of the drawn half the strip shows.
  */
-function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: number, droop: number, w: number, pairs: number, c0: number, c1: number, heart: THREE.Vector3, r: () => number, comb = 0.5, sweep = 0): void {
+function frond(s: Soup, base: THREE.Vector3, d: THREE.Vector3, L: number, rise: number, droop: number, w: number, N: number, c0: number, c1: number, heart: THREE.Vector3, r: () => number, hang = 0.4): void {
   const side = V(-d.z, 0, d.x);
   const at = (t: number) => base.clone().addScaledVector(d, L * t * (1 - 0.14 * t)).add(V(0, L * (rise * t - droop * t * t), 0));
-  const nAt = (p: THREE.Vector3, lean: THREE.Vector3 | null) => {
+  const nAt = (p: THREE.Vector3, lean: THREE.Vector3) => {
     _n.copy(p).sub(heart); _n.y = 0;
     if (_n.lengthSq() > 1e-6) _n.normalize();
-    _n.multiplyScalar(0.5).addScaledVector(UP, 0.8);
-    if (lean) _n.addScaledVector(lean, 0.35);
-    return _n.clone().normalize();
+    return _n.multiplyScalar(0.5).addScaledVector(UP, 0.8).addScaledVector(lean, 0.35).clone().normalize();
   };
-  const tw = (r() - 0.5) * 0.5; // each frond twists a little on its rib
-  for (let k = 0; k < pairs; k++) {
-    const t0 = k / pairs, t1 = (k + 1) / pairs, tm = (t0 + t1) / 2;
-    // each leaflet's foot runs half way under its neighbours': the leaf is whole near the rib and combed at its edge
-    const a = at(Math.max(0, t0 - comb / pairs)), b = at(Math.min(1, t1 + comb / pairs)), mid = at(tm);
-    const len = w * (0.4 + 0.6 * Math.sin(Math.PI * Math.pow(tm, 0.75))) * (1 - 0.35 * tm * tm);
-    const ca = mixc(c0, c1, 0.1 + t0 * 0.6), cb = mixc(c0, c1, 0.1 + t1 * 0.6), ct = mixc(c0, c1, 0.42 + tm * 0.5);
-    for (const sg of [1, -1]) {
-      const tip = mid.clone().addScaledVector(side, sg * len * 0.9).addScaledVector(d, len * (0.3 + 0.25 * tm + sweep)).add(V(0, -len * (0.06 + 0.2 * tm) + sg * tw * len, 0));
-      // one normal a side: half a frond takes the light as one piece, not leaflet by leaflet
-      const nn = nAt(mid, side.clone().multiplyScalar(sg * 0.45));
-      if (sg > 0) s.tri(a, tip, b, ca, ct, cb, nn);
-      else s.tri(a, b, tip, ca, cb, ct, nn);
+  const tw = (r() - 0.5) * 0.4; // each frond twists a little on its rib
+  const wide = (t: number) => w * (0.34 + 0.66 * Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.96 + 0.04), 0.62)));
+  for (const sg of [1, -1]) {
+    const lean = side.clone().multiplyScalar(sg * 0.45), nn = nAt(at(0.5), lean);
+    const edge = (t: number, p: THREE.Vector3) => p.clone().addScaledVector(side, sg * wide(t)).addScaledVector(d, wide(t) * 0.3).add(V(0, -wide(t) * (hang + 0.25 * t) + sg * tw * wide(t), 0));
+    for (let k = 0; k < N; k++) {
+      const t0 = k / N, t1 = (k + 1) / N, a = at(t0), b = at(t1);
+      const i0 = mixc(c0, c1, 0.12 + t0 * 0.62).multiplyScalar(1.18), i1 = mixc(c0, c1, 0.12 + t1 * 0.62).multiplyScalar(1.18), o0 = mixc(c0, c1, 0.4 + t0 * 0.6).multiplyScalar(1.18), o1 = mixc(c0, c1, 0.4 + t1 * 0.6).multiplyScalar(1.18);
+      for (const c of [i0, i1, o0, o1]) c.setRGB(Math.min(c.r, 0.99), Math.min(c.g, 0.99), Math.min(c.b, 0.99));
+      s.quad([a, b, edge(t0, a), edge(t1, b)], [i0, i1, o0, o1], nn, 'frond', t0, t1, 0.97);
     }
   }
 }
@@ -284,11 +324,11 @@ export function palm(seed: number, height = 7, lean = 0.9): THREE.BufferGeometry
   const heart = top.clone().add(V(0, -0.9, 0));
   // three tiers: a few old fronds hang below the bud, the full ones arch out and dip at the tip, young spears stand
   // up: a star of feathers seen from any side, with sky between them, not a mop
-  // count, length, rise, droop, pairs, dark, light
+  // count, length, rise, droop, joints, dark, light
   const tiers: [number, number, number, number, number, number, number][] = [
-    [3, 0.42, 0.3, 0.85, 8, 0x1f7e44, 0x86c852],
-    [8, 0.5, 0.72, 0.88, 10, 0x279046, 0xa8e05a],
-    [4, 0.36, 1.15, 0.9, 8, 0x3cae4c, 0xcaf066],
+    [3, 0.42, 0.3, 0.85, 4, 0x1f7e44, 0x86c852],
+    [8, 0.5, 0.72, 0.88, 6, 0x279046, 0xa8e05a],
+    [4, 0.36, 1.15, 0.9, 4, 0x3cae4c, 0xcaf066],
   ];
   tiers.forEach(([n, len, rise, droop, pairs, c0, c1], ti) => {
     for (let i = 0; i < n; i++) {
@@ -296,9 +336,9 @@ export function palm(seed: number, height = 7, lean = 0.9): THREE.BufferGeometry
       const d = V(Math.cos(a), 0, Math.sin(a));
       const L = height * (len + r() * 0.08);
       const up = rise + r() * 0.2, down = droop + r() * 0.22, at = top.clone().add(V(0, 0.12, 0));
-      // far off and in the shadow pass a frond is three leaflets a side (§6.11)
-      s.far(() => frond(s, at, d, L, up, down, L * 0.23, 3, c0, c1, heart, () => 0.5));
-      s.near(() => frond(s, at, d, L, up, down, L * 0.23, pairs, c0, c1, heart, r, 0.2, 0.2));
+      // far off and in the shadow pass a frond has three joints (§6.11)
+      s.far(() => frond(s, at, d, L, up, down, L * 0.27, 3, c0, c1, heart, () => 0.5));
+      s.near(() => frond(s, at, d, L, up, down, L * 0.27, pairs, c0, c1, heart, r));
     }
   });
   return s.build();
@@ -323,7 +363,7 @@ export function tree(seed: number, kind = 0, young = false): THREE.BufferGeometr
   const s = new Soup().kit(b);
   // deep green under the crown, yellow-green where the sun lands on its heaps
   const g: Greens = kind === 1 ? [0x146a48, 0x2a9c52, 0x86d45a] : kind === 2 ? [0x1f6248, 0x38905a, 0x86cc66] : [0x1f7a40, 0x4cb24a, 0xbce45e];
-  crown(s, r, V(bend, h + R * 0.2, 0), R, young ? 4 : kind === 1 ? 7 : kind === 2 ? 4 : 6, young ? 4 : kind === 1 ? 9 : kind === 2 ? 5 : 7, kind === 2 ? 0.6 : kind === 0 ? 0.68 : 0.72, g, seed, kind === 2 ? 0.6 : 0, false, kind === 0 ? 0.5 : 0);
+  crown(s, r, V(bend, h + R * 0.2, 0), R, young ? 4 : kind === 1 ? 7 : kind === 2 ? 4 : 6, young ? 4 : kind === 1 ? 9 : kind === 2 ? 5 : 7, kind === 2 ? 0.6 : kind === 0 ? 0.68 : 0.72, g, seed, kind === 2 ? 0.6 : 0, false, kind === 0 ? 0.5 : 0, kind === 1 ? 'jungle' : kind === 2 ? 'small' : 'broad');
   return s.build();
 }
 
@@ -364,7 +404,8 @@ export function bush(seed: number, flowers = -1, big = false): THREE.BufferGeome
     const c = V(Math.cos(a) * d, top ? 0.74 + r() * 0.1 : rad * 0.6 + (i === 0 ? 0.12 : 0), Math.sin(a) * d);
     L.push({ c, r: rad, squash: 0.78, detail: 1, bend: 0.4, tone: top ? 1.05 : 1, seed: seed + i * 5.1 });
   }
-  s.far(() => lobes(s, L.map((l) => ({ ...l, detail: 0 })), heart, g, 0, big ? 1.15 : 1.0, 0.3));
+  const cell: LeafCell = big ? 'broad' : 'small';
+  s.far(() => foliage(s, r, L, heart, 1, g, 0, big ? 1.15 : 1.0, cell, 9, 0.7, true));
   if (flowers >= 0) {
     const [pc, ec] = PETALS[flowers % PETALS.length];
     // blooms in threes and fours, the way a bush flowers on its sunny shoulders
@@ -381,9 +422,7 @@ export function bush(seed: number, flowers = -1, big = false): THREE.BufferGeome
     }
   }
   s.mark();
-  lobes(s, L, heart, g, 0, big ? 1.15 : 1.0, 0.3);
-  shell(s, r, L, heart, 48, 0.4, g, 0, big ? 1.15 : 1.0, new THREE.Color(0xdcf07e));
-  sprigs(s, r, L, big ? 8 : 6, 0.26, mixc(g[1], g[2], 0.35), new THREE.Color(0xd4f47a));
+  foliage(s, r, L, heart, 1, g, 0, big ? 1.15 : 1.0, cell, 9, 0.7, false);
   return s.build();
 }
 
@@ -396,7 +435,7 @@ export function fern(seed: number, big = false): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.28 + r() * 0.4, L = (big ? 1.7 : 0.9) * (0.8 + r() * 0.4);
     const up = i % 3 === 2; // every third frond stands, the rest arch out: a mound, not a star
-    frond(s, V(0, 0.04, 0), V(Math.cos(a), 0, Math.sin(a)), L * (up ? 0.8 : 1), up ? 1.3 + r() * 0.2 : 0.8 + r() * 0.3, up ? 0.7 : 0.8 + r() * 0.25, L * 0.24, big ? 10 : 6, big ? 0x1b8048 : 0x278e44, big ? 0x86d85e : 0xaee462, heart, r);
+    frond(s, V(0, 0.04, 0), V(Math.cos(a), 0, Math.sin(a)), L * (up ? 0.8 : 1), up ? 1.3 + r() * 0.2 : 0.8 + r() * 0.3, up ? 0.7 : 0.8 + r() * 0.25, L * 0.27, big ? 5 : 4, big ? 0x1b8048 : 0x278e44, big ? 0x86d85e : 0xaee462, heart, r);
   }
   return s.build();
 }

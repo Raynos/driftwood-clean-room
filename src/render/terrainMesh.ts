@@ -7,6 +7,7 @@ import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
+import { LEAF_U } from './leafCards';
 import { SHADE_FRAG, SHADE_PARS, SHADE_U } from './groundShade';
 
 const c = (hex: number) => new THREE.Color(hex);
@@ -43,7 +44,7 @@ const IS = {
 // deep green that take over in patches so a hillside is several greens
 const GRASS_WARM = c(0xb6cc58), GRASS_DEEP = c(0x4a9a52);
 // (V3: beach sand is warm cream, as the painted camp has it; f7e2a0 came off the grade as mustard)
-if (LOOK_NEW) Object.assign(P, { sand: c(0xf9deae), sandWet: c(0xdcc398) });
+if (LOOK_NEW) Object.assign(P, { sand: c(0xf9deae), sandWet: c(0xdcc398), sandPink: c(0xf8d8ba), jungle: c(0x55a848), jungle2: c(0x2f8e4c) });
 if (LOOK_NEW) Object.assign(P, { grass: c(0x94c652), grass2: c(0x66b250), grassDry: c(0xc0cc5e) });
 
 function mix3(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
@@ -207,7 +208,7 @@ const CHUNK = 40; // cells per chunk side
 
 export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U } } : { rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U, ...LEAF_U } } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -536,6 +537,7 @@ const GROUND_VERT = /* glsl */ `vRock = aRock;`;
 export const GROUND_H_U = { uGroundH: { value: null as THREE.Texture | null } };
 const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;
 uniform sampler2D uGroundH;
+uniform sampler2D uLeafTex;
 float groundHSmooth(vec2 xz) {
   vec2 st = (xz + ${EXTENT.toFixed(1)}) / ${CELL.toFixed(1)};
   vec2 i = floor(st), f = st - i;
@@ -593,9 +595,15 @@ const GROUND_PAINT = /* glsl */ `
     // turf is painted as grass (§6.1, the painted room: three values, combed): short strokes of lit blade and of
     // the shade between tufts, all lying one way, so the carpet reads between the tufts that stand on it
     float gpTurf = smoothstep(0.05, 0.16, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * (1.0 - smoothstep(45.0, 120.0, length(cameraPosition - vWPos)));
-    vec2 gpC = vec2(dot(vWPos.xz, vec2(0.8, 0.6)) * 0.31, dot(vWPos.xz, vec2(-0.6, 0.8)) * 0.085 + vWPos.y * 0.05);
-    float gpB = texture2D(uNoiseTex, gpC).b, gpB2 = texture2D(uNoiseTex, gpC * 0.47 + 0.37).b;
-    gpGround *= 1.0 + gpTurf * (vec3(0.16, 0.12, 0.04) * smoothstep(0.56, 0.6, gpB) - 0.13 * smoothstep(0.45, 0.41, gpB2));
+    // (V3: with the same drawn leaves the bushes wear, leafCards.ts: a spray to a cell of the world, each turned its
+    // own way, so a bank and the plants on it are one painting. One read, in place of two of noise)
+    vec2 gpC = vec2(vWPos.x + vWPos.y * 0.35, vWPos.z - vWPos.y * 0.35) * 0.95 + (gpN - 0.5) * 1.6, gpCi = floor(gpC);
+    float gpCh = fract(sin(dot(gpCi, vec2(127.1, 311.7))) * 43758.5453), gpCa = gpCh * 6.2832;
+    mat2 gpCr = mat2(cos(gpCa), sin(gpCa), -sin(gpCa), cos(gpCa));
+    vec2 gpCu = clamp(gpCr * (fract(gpC) - 0.5) * 0.86 + 0.5, 0.01, 0.99), gpCx = gpCr * dFdx(gpC) * 0.43, gpCy = gpCr * dFdy(gpC) * 0.43;
+    vec2 gpLf = textureGrad(uLeafTex, vec2(0.5 + gpCu.x * 0.5, gpCu.y * 0.5), gpCx, gpCy).rg;
+    float gpIn = smoothstep(0.45, 0.55, gpLf.g);
+    gpGround *= mix(vec3(1.0), mix(vec3(0.8, 0.86, 0.9), vec3(1.2, 1.17, 1.0) * (0.5 + 0.66 * gpLf.r), gpIn), gpTurf * 0.85);
     // far off, where no tuft is drawn (scatter culls them at 75 m), the carpet is still painted (§6.11): clumps of
     // lit and shaded grass a few metres across, and the meadow's flowers as specks lying in drifts
     float gpDist = length(cameraPosition - vWPos);
