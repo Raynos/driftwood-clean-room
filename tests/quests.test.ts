@@ -493,3 +493,15 @@ describe('discovery and respawn', () => {
     expect(r.y).toBeLessThan(CEIL);
   });
 });
+
+describe('what the tracker shows', () => {
+  it('a favour asked in the same talk as the next step of the story does not hide the story', () => {
+    const h = harness(world);
+    for (const stage of STAGES.slice(0, 5)) stage(h);
+    expect(main(h, 'mq06_skimmer')).toBe('available');
+    h.converse('fitch', ['accept']); // the manta, and then his brother's lantern
+    expect(main(h, 'mq06_skimmer')).toBe('active');
+    expect(main(h, 'sq_ghost')).toBe('active');
+    expect(h.q.tracked()?.id).toBe('mq06_skimmer');
+  });
+});

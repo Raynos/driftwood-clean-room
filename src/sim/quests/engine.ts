@@ -112,6 +112,8 @@ export class QuestSystem implements QuestApi {
   private readonly collectIds: Record<CollectKind, string[]> = { bottle: [], shell: [], vista: [], cache: [] };
   private respawnId: PlaceId = DEFAULT_SAFE;
   private trackedId: string | null = null;
+  /** the story's next quest was taken on in the talk going on now */
+  private storyTaken = false;
   private beat: Beat | null = null;
   private inEval = false;
   private evalAgain = false;
@@ -849,6 +851,7 @@ export class QuestSystem implements QuestApi {
     const r = this.npcMap.get(npcId);
     if (!r || !r.view.visible) return null;
     this.close();
+    this.storyTaken = false;
     this.ctx.bus.emit('dialog:open', { npcId });
     const v = this.root(npcId, false);
     if (!v) this.close();
@@ -967,7 +970,10 @@ export class QuestSystem implements QuestApi {
       if (def.giver !== npcId || !this.available(def)) continue;
       this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, ...so, { text: 'Not now', kind: 'bye' }], [() => {
         this.start(def);
-        this.trackedId = def.id; // the one just taken on is the one to show; when it is done the story comes back
+        // the one just taken on is the one to show; when it is done the story comes back. (But a favour asked in the
+        // same breath as the story's next step does not hide it: Fitch sent the hero to the manta and the tracker to his beach.)
+        if (def.kind === 'main') this.storyTaken = true;
+        if (def.kind === 'main' || !this.storyTaken) this.trackedId = def.id;
         this.evaluate();
         return def.text.accept ? this.show(npcId, def.text.accept, [{ text: 'On my way' }], [cont]) : cont();
       }, ...sa, () => null], undefined, so.length ? npc.shop : undefined);
