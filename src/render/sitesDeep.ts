@@ -445,7 +445,7 @@ export function palace(g: G): Site {
   const ax = cx + 9.2, az = cz + 9.2, ay = face(ax, az, cx, cz), AM = T(ax, y0, az, 0, ay, 0);
   for (let i = 0; i < 3; i++) s.box(9 - i * 1.6, 0.36, 5 - i * 1, i % 2 ? PB : PA, AM.clone().multiply(T(0, 0.18 + i * 0.36, 0.6 - i * 0.5)), 0.04);
   for (let i = -3; i <= 3; i++) { const a = i * 0.36, hh = 9 - Math.abs(i) * 0.5; s.b.box(1.5, hh, 0.7, i % 2 ? PA : PB, AM.clone().multiply(T(Math.sin(a) * 5.4, hh / 2, -Math.cos(a) * 5.4 + 2.2, 0, a, 0)), { jitter: 0.05 }); }
-  s.b.lathe([[5.9, 0], [5.3, 1.8], [3.8, 3.4], [1.7, 4.3], [0.001, 4.6]], 9, (p) => mixc(0x7a6ac8, 0xa898e8, Math.max(0, Math.min(1, p.y / 4.6))), AM.clone().multiply(T(0, 8.6, -1.2)), { jitter: 0.05 });
+  s.plain(() => { s.b.lathe([[5.9, 0], [5.3, 1.8], [3.8, 3.4], [1.7, 4.3], [0.001, 4.6]], 9, (p) => mixc(0x7a6ac8, 0xa898e8, Math.max(0, Math.min(1, p.y / 4.6))), AM.clone().multiply(T(0, 8.6, -1.2)), { jitter: 0.05 }); });
   s.b.ico(0.9, 1, glowc(0xffe8f8, 1.4), AM.clone().multiply(T(0, 13.6, -1.2)));
   s.solid(11, 9, 1.2, AM.clone().multiply(T(0, 4.5, -3.4)));
   s.box(2.6, 1.0, 2.0, PB, AM.clone().multiply(T(0, 1.55, -1.2)), 0.04); s.b.box(2.6, 4.4, 0.5, PA, AM.clone().multiply(T(0, 3.3, -2.2)), { jitter: 0.04 }); s.b.octa(0.5, glowc(0xffc83a, 1.2), AM.clone().multiply(T(0, 5.9, -2.0, 0, 0, 0, 1, 1.5, 0.5)));

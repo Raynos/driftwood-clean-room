@@ -132,10 +132,36 @@ site; nothing solid stands within 14 m of its middle.
 ## Frames and traps
 
 `tools/slot.sh node tools/deep/frames.mjs --set regions --out tmp/deep` (sets
-in `tools/deep/views.mjs`; `--js` sets a state first). Before and after frames
-are in `docs/v3/art/deep/`.
+in `tools/deep/views.mjs`; `--js` sets a state first). Do not save a source
+file while it runs: vite reloads the page under it.
+
+`docs/v3/art/deep/<subject>-<phone|desktop>.jpg`: before on top, after below.
+`lanterns-*` has three rows: before, unlit now, lit now. "Before" is `b1c6690`,
+older than the look lane's palettes and the new Kit, so part of the change in
+colour is theirs.
+
+`tools/look/budget.mjs`, all draws / triangles (phone caps 300 and 1.0M):
+
+| Phone view  | Now        | Desktop    |
+| ----------- | ---------- | ---------- |
+| lanternroot | 133 / 702k | 154 / 1.3M |
+| throne      | 119 / 636k | 145 / 1.2M |
+| shell-dunes | 148 / 828k | 196 / 1.6M |
+
 
 - `glowc(hex, 1)` blooms to white. Anything whose hue must show wants under 0.7.
 - Additive materials need `ADD` (`light.ts`): plain `AdditiveBlending`
   multiplies by an alpha this renderer uses for something else.
 - `ways.test.ts` needs `--hookTimeout=120000` on a busy Mac.
+
+## Open
+
+- **The Trench's lip is over the phone cap:** 1.58M triangles looking down from
+  y -30. It was 1.37M before this lane; most of it is the sea bed round the
+  hole. It is not one of the budget tool's views.
+- **Marin is still a figure from the old parts.** Waiting on lane `hero`.
+- **The storm piece has no place in the world,** only a model.
+- **From the edge of the Dunes** a lit lantern shows as its shaft and the warm
+  ground; the lifted sky is out of frame until you walk in or look up.
+- **The Forge, Hollow and Quarry shapes** were judged on desktop and one phone
+  view each, not walked to on a phone.
