@@ -119,6 +119,8 @@ export const SETPIECE_TUNING = {
     strikeRest: 9,
     /** lightning alone never takes the hero below this share of full health */
     strikeSpare: 0.15,
+    /** in a fight the storm stands back: no bolt is aimed at the hero, and none falls nearer than this, m */
+    strikeFight: 12,
     strikeR: 3,
     strikeDamage: 0.2,
   },
@@ -1485,7 +1487,7 @@ export class SetPieces {
         let x: number, z: number;
         // the storm never hunts a hero inside a settlement, and its bolts land outside the town
         const inside = Math.hypot(P.pos.x - W.x, P.pos.z - W.z) < W.r * 0.85 && P.pos.y > CEIL && P.alive && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z, ST_.strikeR);
-        if (inside && this.strikeRest <= 0 && !this.combat.activeBoss && this.rand() < 0.45) {
+        if (inside && this.strikeRest <= 0 && !this.combat.inCombat && !this.combat.activeBoss && this.rand() < 0.45) {
           const a = this.rand() * Math.PI * 2, rr = this.rand() * 2.5, lead = this.atSea ? ST_.strikeWarnSea : ST_.strikeWarn;
           x = P.pos.x + P.vel.x * lead + Math.cos(a) * rr; z = P.pos.z + P.vel.z * lead + Math.sin(a) * rr;
         } else {
@@ -1494,7 +1496,9 @@ export class SetPieces {
         }
         _v.set(x, 0, z);
         if (pushOutOfSafe(_v, ST_.strikeR + 1)) { x = _v.x; z = _v.z; }
-        if (Number.isFinite(this.surfaceY(x, z))) this.strikeAt(x, z); // (the Maelstrom's throat has no surface to strike)
+        // (two foes may strike at once; the sky is not a third)
+        const spared = (this.combat.inCombat || !!this.combat.activeBoss) && Math.hypot(x - P.pos.x, z - P.pos.z) < ST_.strikeFight;
+        if (!spared && Number.isFinite(this.surfaceY(x, z))) this.strikeAt(x, z); // (the Maelstrom's throat has no surface to strike)
       }
     } else this.strikeT = Math.max(this.strikeT, 2);
   }

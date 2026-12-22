@@ -51,7 +51,7 @@ function D(id: EnemyId, base: Base, attacks: EAtk[]): EnemyDef {
 const list: EnemyDef[] = [
   // ---- band 1-3
   D('sandCrab', { hpMul: 0.8, dmgMul: 0.8, walk: 1.6, run: 4.2, turn: 7, aggro: 11, leash: 28, style: 'orbit', orbitR: 2.8, poise: 2.5, skittish: 0.3 }, [
-    A('pinch', 'quick', 0.5, 0.4, 0.5, 1.8, cone(1.9, 1.5), 'slash', 'strike', 0.75, 1.4, { pulses: 2, follow: true, track: 4 }),
+    A('pinch', 'quick', 0.62, 0.4, 0.5, 1.8, cone(1.9, 1.5), 'slash', 'strike', 0.75, 1.4, { pulses: 2, follow: true, track: 4 }),
   ]),
   D('puddleJelly', { walk: 1.1, run: 2.6, turn: 4, aggro: 10, poise: 3, hop: true }, [
     A('flop', 'slam', 0.65, 0.35, 0.9, 4.0, circle(1.8), 'water', 'leap', 1.5, 2.2, { atTarget: true }),
@@ -102,7 +102,7 @@ const list: EnemyDef[] = [
   ]),
   D('cutthroat', { hpMul: 1.1, walk: 2, run: 5, turn: 6, aggro: 14, dodge: 2 }, [
     A('flurry', 'special1', 0.6, 0.9, 0.8, 2.2, cone(2.5, 1.6), 'slash', 'strike', 0.7, 3.0, { pulses: 3, follow: true, track: 2.5, unflinching: 3 }),
-    A('slash', 'quick', 0.5, 0.2, 0.5, 2.0, cone(2.3, 1.5), 'slash', 'strike', 0.85, 1.6, { follow: true, track: 3 }),
+    A('slash', 'quick', 0.62, 0.2, 0.5, 2.0, cone(2.3, 1.5), 'slash', 'strike', 0.85, 1.6, { follow: true, track: 3 }),
   ]),
   D('powderMonkey', { hpMul: 0.8, walk: 2, run: 4.2, turn: 5, aggro: 17, style: 'kite', kite: [7, 13], poise: 3 }, [
     A('pistol', 'ranged', 1.0, 0.1, 0.7, 15, line(16, 0.5), 'shot', 'proj', 1.3, 2.6, { minRange: 3.5, follow: true, track: 3, lockLast: 0.3, proj: BULLET }),
@@ -117,7 +117,7 @@ const list: EnemyDef[] = [
   D('gullCorsair', { hpMul: 1.6, dmgMul: 1.3, walk: 1.8, run: 4.0, turn: 4, poise: 6 }, [
     A('overhead', 'heavy', 1.0, 0.2, 0.9, 2.8, line(3.2, 1.6), 'slash', 'strike', 1.4, 3.2, { knock: 5, follow: true, track: 2 }),
     A('shoulder', 'charge', 0.7, 0.5, 0.8, 8, line(8, 1.4), 'blunt', 'dash', 1.2, 5.5, { minRange: 3, speed: 13, knock: 8, follow: true, track: 2 }),
-    A('slash', 'quick', 0.55, 0.2, 0.55, 2.4, cone(2.6, 1.6), 'slash', 'strike', 0.9, 1.8, { follow: true, track: 3 }),
+    A('slash', 'quick', 0.62, 0.2, 0.55, 2.4, cone(2.6, 1.6), 'slash', 'strike', 0.9, 1.8, { follow: true, track: 3 }),
   ]),
   D('glowCrawler', { hpMul: 1.3, dmgMul: 1.2, walk: 1.6, run: 3.4, turn: 4, poise: 5, burrow: true }, [
     A('acid', 'ranged', 0.7, 0.1, 0.6, 12, circle(1.5), 'poison', 'proj', 1.0, 2.8, { minRange: 4, atTarget: true, proj: ACIDSPIT }),

@@ -744,6 +744,22 @@ describe('storms', () => {
     expect(S.hp).toBeGreaterThan(S.maxHp * 0.14);
   });
 
+  it('lightning is never a third attacker: in a fight no bolt is aimed at the hero or falls beside them (halfway review M7)', () => {
+    const near = (fight: boolean): { close: number; all: number } => {
+      const r = rig({ frozen: true }), out = { close: 0, all: 0 };
+      r.stand(-90, 110);
+      r.sp.startFront(-90, 110, 0, 0, 1, 150, 40);
+      if (fight) for (const dx of [6, 7]) (r.combat.spawn('barnacleBruiser', r.p.pos.x + dx, r.p.pos.y, r.p.pos.z, { level: 5, aggro: true, leash: 200 }) as { hp: number }).hp = 1e9;
+      r.sp.onStrikeWarn.push((p) => { if (r.combat.inCombat !== fight) return; out.all++; if (Math.hypot(p.x - r.p.pos.x, p.z - r.p.pos.z) < 12) out.close++; });
+      r.run(80, () => { r.progress.restore(); for (const e of r.combat.enemies) if (fight && !e.aggro) r.combat.aggroOn(e as never, false); });
+      return out;
+    };
+    const calm = near(false), fight = near(true);
+    expect(calm.close).toBeGreaterThan(2);
+    expect(fight.all).toBeGreaterThan(5);
+    expect(fight.close).toBe(0);
+  });
+
   it('lightning over the hole in the sea, which has no surface, keeps to real places', () => {
     const r = rig({ frozen: true }), at: Vector3[] = [];
     r.sp.onStrikeWarn.push((p) => at.push(p.clone())); r.sp.onStrike.push((p) => at.push(p.clone()));
