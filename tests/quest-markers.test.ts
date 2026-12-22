@@ -9,7 +9,9 @@ import { chipLine } from '../src/ui/quiet';
 import { harness, type Harness } from '../src/sim/quests/testkit';
 import type { QuestDef } from '../src/sim/quests/types';
 import { Env } from '../src/world/env';
-import { getTerrain } from '../src/world/terrain';
+import { getTerrain, inTrenchMassif } from '../src/world/terrain';
+import { CEIL } from '../src/world/layout';
+import { fromAbove } from '../src/ui/mapLogic';
 import { GameWorld } from '../src/world/world';
 import { browserSolids } from './world-solids';
 
@@ -50,6 +52,19 @@ function standBy(p: { x: number; y: number; z: number }, r: number): Vector3 | n
 }
 
 describe('every quest step', () => {
+  it('in the sea is marked on the water above for a hero on deck, the Trench too, however deep its floor', () => {
+    let dives = 0;
+    for (const s of steps()) {
+      const m = s.h.q.tracked()?.marker;
+      if (!m || !inTrenchMassif(m.x, m.z)) continue;
+      dives++;
+      expect(m.y, `${s.id} ${s.i} lies under the ceiling`).toBeLessThan(CEIL);
+      expect(fromAbove(m, 1.2, CEIL, true), `${s.id} ${s.i}`).toMatchObject({ y: 0.4, under: { y: m.y } });
+      expect(fromAbove(m, -20, CEIL, true)).toBe(m);
+    }
+    expect(dives).toBeGreaterThan(1);
+  });
+
   it('has a marker with a name', () => {
     const bad: string[] = [];
     for (const s of steps()) {

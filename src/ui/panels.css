@@ -146,9 +146,11 @@
 .minfo span { display: block; font-size: calc(var(--s) * var(--t) * 12px); font-weight: 600; color: var(--text-2); margin-top: 2px; }
 .mlegend { flex: none; width: calc(var(--s) * 210px); overflow-y: auto; display: flex; flex-direction: column; gap: calc(var(--s) * 3px); }
 .mlegend .sub { margin-top: 0; }
+.mlegend .lpc { font-weight: 700; font-size: calc(var(--s) * var(--t) * 11px); color: var(--gold); }
+.slim .mlegend .lfoot { display: none; }
 .slim.land .mlegend { width: calc(var(--s) * 180px); }
 .slim.port .mlegend { width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 2px) calc(var(--s) * 8px); max-height: calc(var(--s) * 170px); }
-.slim.port .mlegend .sub, .slim.port .mlegend .lfoot { grid-column: 1 / 3; }
+.slim.port .mlegend .lpc { text-align: right; }
 .lr { display: flex; align-items: center; gap: calc(var(--s) * 8px); font-size: calc(var(--s) * var(--t) * 11.5px); font-weight: 600; color: var(--text-2); }
 .lfoot { margin-top: calc(var(--s) * 6px); font-size: calc(var(--s) * var(--t) * 10.5px); }
 .lm { flex: none; width: calc(var(--s) * 16px); height: calc(var(--s) * 16px); position: relative; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: calc(var(--s) * var(--t) * 10px); color: var(--ink); }

@@ -10,6 +10,7 @@ import { itemById } from '../data/items';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
 import { PLACES, CEIL } from '../world/layout';
+import { inTrenchMassif } from '../world/terrain';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
@@ -902,7 +903,8 @@ export class Hud {
     const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0];
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
     if (W?.label) return W.label;
-    return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${m?.under ? m.label ?? 'the buoy' : leg.to.name}` : '';
+    if (m?.under) return 'Sail to the red buoy'; // (src/game/life/buoy.ts stands over every dive)
+    return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${leg.to.name}` : '';
   }
 
   private marker(q: QuestView | null): void {
@@ -957,5 +959,5 @@ export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | nul
   const m = q.marker, foe = m?.foe === undefined ? null : g.combat.get(m.foe);
   if (m && foe?.alive) { m.x = foe.pos.x; m.y = foe.pos.y; m.z = foe.pos.z; }
   // on the sea bed: from a deck or a beach the place to go is the sea above it
-  return m ? fromAbove(m, g.player.pos.y, CEIL) : null;
+  return m ? fromAbove(m, g.player.pos.y, CEIL, inTrenchMassif(m.x, m.z)) : null;
 }

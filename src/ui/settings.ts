@@ -83,6 +83,10 @@ export interface AimPort {
   /** called from the player's own tap (a phone asks for its motion sensor only then) */
   set(key: string, value: number | boolean | string): void;
 }
+/** a range's value as a player reads it: a share, degrees, or times the usual */
+export function rangeText(f: { max: number; step: number }, v: number): string {
+  return f.max <= 1 ? `${Math.round(v * 100)}%` : f.step >= 1 ? `${v > 0 ? '+' : v < 0 ? '\u2212' : ''}${Math.abs(v)}°` : `${v.toFixed(1)}×`;
+}
 /** a range one step up or down, on its grid and in its bounds */
 export function stepRange(f: { min: number; max: number; step: number }, v: number, dir: 1 | -1): number {
   const n = Math.round((v - f.min) / f.step) + dir;

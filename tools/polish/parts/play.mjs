@@ -1,17 +1,18 @@
 // Camera, fights and fairness, counted while the story bot (tools/bots/story.js: real touch, key and mouse
 // events) plays from eight points of the story, in all three layouts. 8 legs of 2 minutes: 16 minutes.
 const LEGS = [
-  ['mq01_ashore', 0, 'portrait'], ['mq02_boat', 0, 'landscape'], ['mq03_lighthouse', 3, 'desktop'], ['mq04_wreck', 0, 'portrait'],
-  ['mq06_skimmer', 0, 'landscape'], ['mq08_beacons', 0, 'portrait'], ['mq10_maelstrom', 1, 'desktop'], ['mq11_ember', 0, 'landscape'],
+  // (a quest, the foe whose step it starts at or null for the quest's first step, the layout)
+  ['mq01_ashore', 'sandCrab', 'portrait'], ['mq02_boat', null, 'landscape'], ['mq03_lighthouse', 'bilgeDeckhand', 'desktop'], ['mq04_wreck', 'rustjaw', 'portrait'],
+  ['mq06_skimmer', null, 'landscape'], ['mq09_gull', 'captainScuttle', 'portrait'], ['mq10_maelstrom', 'admiralMaw', 'desktop'], ['mq11_ember', 'emberTyrant', 'landscape'],
 ];
 export default {
   id: 'play', title: 'Camera, fights and fairness in 16 minutes of play', areas: ['Camera', 'Fights', 'Fairness'],
   async run(C) {
     const secs = C.quick ? 40 : 120;
-    const legs = await C.each(LEGS, async ([q, step, form]) => {
+    const legs = await C.each(LEGS, async ([q, foe, form]) => {
       const p = await C.page(form);
       try {
-        await p.call('story', q, step);
+        await p.call('story', q, foe ? await p.call('bossStep', q, foe) : 0);
         // the hero stands where the quest says a fallen hero gets up
         await p.eval(`(async()=>{const s=__dw.game.quests.respawnPoint();MEDIA_ADAPTER.place(s.x,s.z,s.yaw,s.y);await PK.run(60);PK.watch();})()`);
         await p.bot({});

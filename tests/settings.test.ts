@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, SECTIONS, SUB_SCALE, TEXT_SCALE, readSettings, stepRange } from '../src/ui/settings';
+import { DEFAULTS, SECTIONS, SUB_SCALE, TEXT_SCALE, rangeText, readSettings, stepRange } from '../src/ui/settings';
 import { STATS, statSheet } from '../src/ui/compare';
 import { newSheet } from '../src/sim/progress/sheet';
 
@@ -25,6 +25,7 @@ describe('settings', () => {
     expect(v).toBe(2);
     expect(stepRange(f, 1, -1)).toBe(0.9);
     expect(stepRange(f, 0.4, -1)).toBe(0.4);
+    expect([rangeText(f, 1.2), rangeText({ max: 1, step: 0.1 }, 0.5), rangeText({ max: 16, step: 2 }, -4)]).toEqual(['1.2×', '50%', '\u22124°']);
   });
 });
 

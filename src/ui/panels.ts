@@ -19,7 +19,8 @@ import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
 import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, drawArea, drawHeight, heightOf, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
-import { DEFAULTS, SECTIONS, SETTINGS_KEY, SUB_SCALE, TEXT_SCALE, readSettings, stepRange, type AimPort, type DifficultyPort, type Settings } from './settings';
+import { aimPort } from './ports';
+import { DEFAULTS, SECTIONS, SETTINGS_KEY, SUB_SCALE, TEXT_SCALE, rangeText, readSettings, stepRange, type AimPort, type DifficultyPort, type Settings } from './settings';
 import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear, statSheet } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
@@ -48,6 +49,7 @@ export class Panels {
 
   constructor(private g: Game, private hud: Hud) {
     try { this.settings = readSettings(localStorage.getItem(SETTINGS_KEY)); } catch { /* storage blocked */ }
+    this.aim = aimPort(g);
     this.applySettings();
     hud.onMenu = (k) => this.toggle(k);
     hud.onShop = (id) => { this.shopId = id; this.open('shop'); };
@@ -480,10 +482,10 @@ export class Panels {
     tool('ui-target', 'Find me', () => { const q = g.player.pos, c = this.mapCanvas!; this.mapView = clampView({ cx: q.x, cz: q.z, zoom: Math.max(1.6, this.mapView.zoom) }, c.clientWidth, c.clientHeight); });
     this.mapInfo = h('minfo hide', '', w);
     // the legend: beside the map on a desk and a landscape phone, under it upright
-    const lg = h('mlegend card', `<div class="sub">Legend</div>`, body);
-    for (const r of legendFor(this.realm())) h('lr', `<i class="lm ${r.mark}"></i><span>${esc(r.text)}</span>`, lg);
     const fogN = Math.round(this.fog.charted(this.realm()) * 100);
-    h('lfoot muted', `${fogN}% of ${this.realm() === 'deep' ? 'the Dry Deep' : 'the isles'} explored · drag to pan, pinch or scroll to zoom, tap a place to read it`, lg);
+    const lg = h('mlegend card', `<div class="sub">Legend</div><div class="lpc">${fogN}% of ${this.realm() === 'deep' ? 'the Dry Deep' : 'the isles'} explored</div>`, body);
+    for (const r of legendFor(this.realm())) h('lr', `<i class="lm ${r.mark}"></i><span>${esc(r.text)}</span>`, lg);
+    h('lfoot muted', 'Drag to pan, pinch or scroll to zoom, tap a place to read it', lg);
     this.mapInput(w);
     this.drawMap();
   }
@@ -625,6 +627,9 @@ export class Panels {
       const b = this.fog.bounds(realm === 'deep' ? 'deep' : 'surface'), pp = g.player.pos, here = this.inRealm(pp.y, realm);
       const box: [number, number, number, number] = b ? [b[0], b[1], b[2], b[3]] : [pp.x - 60, pp.z - 60, pp.x + 60, pp.z + 60];
       if (b && here) { box[0] = Math.min(box[0], pp.x); box[1] = Math.min(box[1], pp.z); box[2] = Math.max(box[2], pp.x); box[3] = Math.max(box[3], pp.z); }
+      // and where the tracked quest goes: the map is opened to find that
+      const goal = here ? questMarker(g, g.quests.tracked()) : null;
+      if (goal && this.inRealm(goal.y, realm)) { box[0] = Math.min(box[0], goal.x); box[1] = Math.min(box[1], goal.z); box[2] = Math.max(box[2], goal.x); box[3] = Math.max(box[3], goal.z); }
       this.mapView = fitView(box, CW, CH);
     }
     const v = this.mapView = clampView(this.mapView, CW, CH), T = g.world.terrain;
@@ -780,7 +785,7 @@ export class Panels {
       if (f.kind === 'switch') this.pickRow(parent, f.label, [false, true].map((on) => ({ text: on ? 'On' : 'Off', on: v === on, tap: () => A.set(f.key, on) })));
       else if (f.kind === 'choice') this.pickRow(parent, f.label, f.options.map((c) => ({ text: c.label, on: v === c.value, tap: () => A.set(f.key, c.value) })), f.options.find((c) => c.value === v)?.about);
       else {
-        const o = h('opt', `<span>${esc(f.label)}</span><div class="seg"><div class="sbtn alt">−</div><b class="num">${Number(v)}</b><div class="sbtn alt">+</div></div>`, parent);
+        const o = h('opt', `<span>${esc(f.label)}</span><div class="seg"><div class="sbtn alt">−</div><b class="num">${rangeText(f, Number(v))}</b><div class="sbtn alt">+</div></div>`, parent);
         o.querySelectorAll<HTMLElement>('.sbtn').forEach((e, i) => onTap(e, () => { A.set(f.key, stepRange(f, Number(v), i ? 1 : -1)); this.render(); }));
       }
     }

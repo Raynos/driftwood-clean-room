@@ -177,10 +177,11 @@ export const DIVE_NEAR = 12;
 interface Spot3 { x: number; y: number; z: number }
 /**
  * A goal on the sea bed, for a hero who is not under water: where to go is the sea above it (`under` keeps
- * where it really lies). Under the water, or for anything else, the goal as it is.
+ * where it really lies). Under the water, or for anything else, the goal as it is. A goal under the ceiling (`ceil`)
+ * is in the Dry Deep, which has its own ways down, unless the sea runs all the way down there (`shaft`: the Trench).
  */
-export function fromAbove<M extends Spot3>(m: M, heroY: number, ceil: number): M & { under?: Spot3 } {
-  if (m.y > -DIVE_DEPTH || m.y < ceil || heroY < -2.5) return m;
+export function fromAbove<M extends Spot3>(m: M, heroY: number, ceil: number, shaft = false): M & { under?: Spot3 } {
+  if (m.y > -DIVE_DEPTH || (m.y < ceil && !shaft) || heroY < -2.5) return m;
   return { ...m, y: 0.4, under: { x: m.x, y: m.y, z: m.z } };
 }
 
