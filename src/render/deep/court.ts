@@ -115,6 +115,6 @@ export function drownedCourt(s: Site, cx: number, cz: number, y0: number, yaw: (
     // a pearl at each one's feet, left alight
     const p = V(-h.side * 1.25, 0.62, 1.55).applyMatrix4(M);
     s.b.lathe([[0.001, -0.2], [0.3, -0.18], [0.42, 0.02], [0.36, 0.05]], 10, 0xd8a84a, T(p.x, p.y, p.z)).ico(0.24, 2, glowc(0xffc87a, 0.4), T(p.x, p.y + 0.12, p.z), { jitter: 0 });
-    const l = V(0, 3, 2.4).applyMatrix4(M); s.light(l.x, l.y, l.z, 0xffc880, 7, true);
+    const l = V(0, 3, 2.4).applyMatrix4(M); s.light(l.x, l.y, l.z, 0xffc880, 10, true);
   });
 }

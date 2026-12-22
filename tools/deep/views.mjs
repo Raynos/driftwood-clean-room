@@ -17,8 +17,8 @@ export const SETS = {
     bonefields: { eye: [46, 40, 3], to: [78, -200, 62], hero: [50, 43] },
     forge: { eye: [124, 14, 3], to: [168, -192, 24], hero: [129, 15] },
     hollow: { eye: [-160, 160, 3], to: [-198, -215, 198], hero: [-164, 164] },
-    quarry: { eye: [170, -172, 3], to: [202, -210, -208], hero: [174, -176] },
-    keep: { eye: [112, -112, 3], to: [142, -128, -147], hero: [115, -115] },
+    quarry: { eye: [176, -180, 4], to: [176, -196, -226], hero: [178, -185] },
+    keep: { eye: [118, -167, 4], to: [146, -108, -150], hero: [121, -163.5] },
     'sky-from-throne': { eye: [40, 20, 2], to: [70, -120, 60], hero: [43, 23] },
   },
   // the great shape of each place, from where a player first sees it whole
