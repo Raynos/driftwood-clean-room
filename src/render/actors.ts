@@ -10,7 +10,7 @@ import type { ExprName } from './chars/faceRig';
 import { Beaten, type Deck } from './chars/beaten';
 import { Foe } from './chars/foe';
 import { Folk } from './chars/folk';
-import { FOES, folkKit, wantFolk } from './chars/load';
+import { bodyOf, FOES, folkKit, wantFolk } from './chars/load';
 import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
@@ -52,7 +52,7 @@ interface EnemyView {
   water: boolean;
 }
 /** the face a V3 villager wears when nothing is happening */
-const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin', fitch: 'stern', lumen: 'smile' };
+const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin', fitch: 'stern', lumen: 'smile', juno: 'smile', odessa: 'stern', tully: 'grin', marisol: 'smile', barnaby: 'smile', quill: 'stern', wren: 'smile', teo: 'grin', hollis: 'sad', gus: 'grin', rook: 'neutral', ines: 'smile', margo: 'smile', mote: 'smile', flicker: 'smile', wick: 'sad', dim: 'worry', brakka: 'stern', dorrit: 'smile', caskie: 'neutral', clover: 'neutral', hob: 'stern', sela: 'stern', minnow: 'neutral', osk: 'grin', tansy: 'grin', pell: 'sad' };
 interface NpcView { n: NpcState; h: Humanoid; /** their V3 body, once its files are in (chars/folk.ts); `h` is then out of the scene */ f: Folk | null; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
 interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
 interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }
@@ -454,7 +454,7 @@ export class Actors {
         h.update(dt);
       } else if (v.foe) {
         const p = v.root.position, a = atkOn ? e.atk! : null;
-        v.foe.update(dt, { x: p.x, y: p.y, z: p.z, yaw, speed: s.speed, scale: sc, atk: a, atkT: e.atkT, hitT: e.hitT, deadT: e.alive ? -1 : e.deadT, stagger: s.stagger, aggro: e.aggro, gaze: hero, far: Math.sqrt(d2) });
+        v.foe.gone(e.vars.rout ? 0 : e.vars.fade ?? 0); v.foe.update(dt, { x: p.x, y: p.y, z: p.z, yaw, speed: s.speed, scale: sc, atk: a, atkT: e.atkT, hitT: e.hitT, deadT: e.alive ? -1 : e.deadT, stagger: s.stagger, aggro: e.aggro, gaze: hero, far: Math.sqrt(d2) });
       } else v.creature!.update(dt, s);
       v.shudder?.apply(this.raw);
       // health bar
@@ -548,8 +548,8 @@ export class Actors {
 
   /** somebody with a V3 body gets it as soon as its files are here */
   private becomeFolk(v: NpcView): void {
-    const kit = folkKit(v.n.look); if (!kit) { wantFolk(v.n.look); return; }
-    const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.floorAt = (x, z, y) => this.world.groundAt(x, z, y); f.mood = MOOD[v.n.look] ?? 'neutral';
+    const who = bodyOf(v.n.look, v.n.id), kit = folkKit(who); if (!kit) { wantFolk(who); return; }
+    const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.floorAt = (x, z, y) => this.world.groundAt(x, z, y); f.mood = MOOD[who] ?? 'neutral';
     addScreenDoor(f.char.material); v.h.root.removeFromParent(); this.group.add(f.root);
   }
   private syncFolk(dt: number, v: NpcView, hero: THREE.Vector3, hd: number, far: number, life: { anim?: string; speed?: number }): void {

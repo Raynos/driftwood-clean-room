@@ -107,6 +107,33 @@ its paint, its clips, the look in `FOES` (`load.ts`), a line each in `ARMS` and
 - A bone in `EXTRA` that no name in `springs.ts` matches is not sprung: code
   moves it (Scuttle's hat).
 
+## A crowd from one wardrobe
+
+Past the first dozen nobody starts from nothing. `wardrobe.py` is a `Figure`
+whose garments are methods: shirts, coats, gowns, aprons, boots, clogs, hats,
+scarves, beards, buns, plaits, satchels. A person is a class of 5 to 25 lines:
+
+- `PARTS`: the garments worn, by name, in order.
+- `FIT_Y`, `GIRTH`, `HEAD`, `CHIN`, `ARM`, `LEG`: the body under them.
+- `FACE`, `EXTRA`: the drawn face, and the bones that swing.
+- a `wears(name, ...)` line of paint (`folk_paint.py`): skin, hair, a colour
+  for each chart, and `aged`, `freckles`, `cheeks`, `shaven` or `tired`.
+- a `person(name, stance, work, cheer, ...)` line of clips (`clips_folk.py`).
+
+| File           | Who                                                   |
+|----------------|-------------------------------------------------------|
+| `villagers.py` | the thirteen of camp, port and Stiltwick              |
+| `deepfolk.py`  | Mote, Flicker, Wick, Dim, Brakka: one Deep base       |
+| `fighters.py`  | gunner, corsair, marine, sentinel, golem              |
+| `sailors.py`   | the eight other players                               |
+| `residents.py` | the nine of the new land                              |
+
+`bodyOf(look, id)` in `load.ts` picks the body: a person's own id first, so two
+who share a look in the quest data are not twins, then their look.
+
+`cast_build.py <who> <outdir> --half --flat` paints at half size with no
+Blender: settle a new person there, then build in full.
+
 ## For something that is not a person
 
 These know nothing of a human body, so import them:
@@ -135,6 +162,9 @@ game `clips.ts` (`sample`, `Pose`) and `charMat.ts` are free of that too, but
   spoken line until it ends.
 - Many pieces sharing one patch of paint share its baked shading too: name such
   charts in `BARE` (`cast_paint.py`), or one lock's corner shows on them all.
+- A chart cut into fewer cells than it has pieces overflows in silence and
+  paints its neighbours (the golem's eyes went to rock). Count the pieces.
+- Hair under a hat: call `under()`, or use `tricorn`, which pushes it in.
 - An open sheet over cloth needs its winding checked in `peek.py`; closed
   pieces turn themselves.
 

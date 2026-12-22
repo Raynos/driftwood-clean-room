@@ -21,6 +21,8 @@ export interface AnimIn {
   hold: 'driftSword' | 'anchor' | 'trident' | 'pistol' | 'long' | null;
   /** the swimmer's own numbers (game/swim.ts): arm cycle, bank, pitch, dash, haul. Left out, they are guessed from the rest. */
   swim?: SwimMotion;
+  /** going up something, hand over hand (game/traversal.ts, the climb to a zipline) */
+  climb?: boolean;
 }
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
@@ -141,6 +143,7 @@ export class Animator {
     const stance = this.sinceAtk < 4.5 && !!s.hold;
     // (the game lifts him over the edge; the clip's last third, standing up, plays on as he comes to rest)
     if (M && M.haul >= 0) { cl = 'climb_out'; ct = M.haul * 0.66; }
+    else if (s.climb) { cl = 'climb'; ct = this.time * 1.8; }
     else if (this.one) { cl = this.one; ct = this.oneT; }
     else if (M && M.dash >= 0 && m === 'dive') { cl = 'swim_dash'; ct = M.dash * this.c(cl).dur; }
     else if (M && (m === 'swim' || m === 'swimIdle' || m === 'dive')) {

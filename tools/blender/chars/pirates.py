@@ -179,6 +179,8 @@ class Cutthroat(Crew):
         """a round crown; a brim turned up on three sides, its corners out over the shoulders and behind"""
         sk, b = self.sk, self.b; C = self.r(26, 48); az = np.arange(C) / C * 360 - 180; o = V(0, 1.612, H.HC[2] - 0.004); up = lambda P: solid(sk, P, 'hat' if 'hat' in sk.index else 'head')      # a hat that comes off has a bone
         R = [(0.108, -0.012), (0.110, 0.030), (0.104, 0.070), (0.088, 0.094), (0.050, 0.104), (0.001, 0.106)]; P = np.array([[o + V(r * 0.98 * math.sin(math.radians(a)), y * peak, r * 1.12 * math.cos(math.radians(a))) for a in az] for r, y in R]); b.grid('hat0', Piece(P), up(P), 'crown', CLOTH, group=120)
+        for i, (n, _) in enumerate(b.parts):                               # hair stays under the brim, or inside the crown
+            if n.startswith(('lock', 'scalp')): q = b.pos[i] - o; r = np.hypot(q[:, 0] / 0.98, q[:, 2] / 1.10); q[:, 1] = np.where(r > 0.098, np.minimum(q[:, 1], -0.026), np.minimum(q[:, 1], 0.072 * peak)); b.pos[i] = o + q
         # corners at both sides (a little forward) and behind; between them the brim stands up, the middle of the front lower or higher by `mid`
         c = np.array([78.0, -78.0, 180.0]); dist = np.min(np.abs((az[:, None] - c[None] + 180) % 360 - 180), 1); corner = np.exp(-(dist / 30.0) ** 2); front = np.exp(-(az / 26.0) ** 2); reach = (0.046 + 0.080 * corner + 0.012 * front) * wide; high = (0.082 * (1 - corner) ** 0.8 + mid * front + 0.022 * corner) * lift; low = -0.012 * corner
         def brim(k, h, off): return [o + V((0.108 + reach[i] * k + off * 0.7) * 0.98 * math.sin(math.radians(a)), low[i] * k + high[i] * h - 0.010 - off * 0.7, (0.108 + reach[i] * k + off * 0.7) * 1.08 * math.cos(math.radians(a))) for i, a in enumerate(az)]

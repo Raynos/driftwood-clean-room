@@ -38,7 +38,7 @@ class Canvas:
 
     def noise(self, x, y, k=0):
         """smooth value noise 0..1 at (x, y) in cells"""
-        L = self.lat[k]; xi, yi = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - xi, y - yi; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        L = self.lat[k % len(self.lat)]; xi, yi = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = x - xi, y - yi; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
         g = lambda a, b: L[(yi + b) % 64, (xi + a) % 64]
         return (g(0, 0) * (1 - fx) + g(1, 0) * fx) * (1 - fy) + (g(0, 1) * (1 - fx) + g(1, 1) * fx) * fy
 

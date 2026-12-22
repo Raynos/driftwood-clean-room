@@ -46,6 +46,18 @@ game). A fresh reviewer has still to judge him.
 | Scuttle   | 9,955  | 22,481  | 2,200 / 3,599        | 426 KB       |
 | Maw       | 10,743 | 23,903  | 2,200 / 3,600        | 440 KB       |
 
+<!-- crowd -->
+- **Everybody else** has a V3 body from one wardrobe (`wardrobe.py`; method in
+  `CHARACTER-METHOD.md`, "A crowd from one wardrobe"). Far models are about
+  2,200 triangles on the phone and 3,600 on desktop, as before.
+
+| Who           | No | Phone triangles | Desktop          | Phone files   |
+|---------------|----|-----------------|------------------|---------------|
+| Villagers     | 13 | 6,800 to 8,854  | 16,954 to 20,589 | 283 to 341 KB |
+| Deep folk     |  5 | 6,612 to 9,796  | 16,115 to 21,270 | 267 to 364 KB |
+
+<!-- crowd -->
+
 - Scuttle is beaten, not killed: when `gull:captain` dies his body is handed to
   `chars/beaten.ts`. He skids to the nearest rail or mast, loses his hat, sits
   there, looks at Kit and moves his mouth, until Kit is 60 m off the ship or

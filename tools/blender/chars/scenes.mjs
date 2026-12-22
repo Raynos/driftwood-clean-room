@@ -64,6 +64,24 @@ const foe = (def, high, hour = null) => async (P) => {
   const f = view()?.foe; return { at, done: Object.keys(done), seen: Object.keys(seen), alive: e.alive, height: f?.height };
 };
 
+// the other sailors, a row each: standing by, close, running, a rod out, on guard, two cuts at somebody, sat down, at the tiller
+const crew = (...ids) => async (P) => {
+  const g = P.g, V = g.rpos.constructor, L = g.life, view = L.sailorView, wait = (ms) => new Promise((r) => setTimeout(r, ms)), was = L.sailors.step; P.open(); window.__dw.story.speaker.hush(); L.sailors.step = () => {}; const out = {}, [x, z] = P.spot, far = L.sailors.list.map((s) => [s, s.x, s.z]);
+  const sea = (() => { for (let r = 20; r < 400; r += 6) for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, u = x + Math.cos(a) * r, w = z + Math.sin(a) * r; if (g.world.terrain.upperAt(u, w) < -4) return [u, w]; } return null; })();
+  for (const id of ids) {
+    const s = L.sailors.list.find((q) => q.def.id === id); if (!s) { out[id] = 'nobody'; continue; } for (const [q] of far) if (q !== s) { q.x = 9e3; q.z = 9e3; }
+    Object.assign(s, { x: x + 2.2, z: z + 1.6, yaw: 0, speed: 0, mode: 'do', doing: 'shop', foe: null, wave: 0, cheer: 0, held: false }); const b = () => view.bodies.get(id), at = (u, w, y) => { P.at = new V(u, y ?? g.world.groundAt(u, w, 400), w); };
+    for (let i = 0; i < 80 && !(b() && b().f); i++) { P.step(2); await wait(100); } if (!b() || !b().f) { out[id] = 'never came'; continue; }
+    const hi = b().f.height * 0.9; at(s.x, s.z); P.view = { yaw: 24, dist: 3.8, up: hi * 0.58, fov: 34, pitch: 6 }; s.doing = 'chat'; P.step(40); P.cell(id); P.view = { yaw: 24, dist: 1.8, up: hi, fov: 26, pitch: 3 }; P.step(20); P.cell('close');
+    s.speed = 4; P.view = { yaw: 62, dist: 3.8, up: hi * 0.55, fov: 34, pitch: 6 }; P.step(33); P.cell('run'); P.step(9); P.cell('run'); s.speed = 0; s.doing = 'fish'; P.view = { ...P.view, yaw: 40 }; P.step(40); P.cell('fish');
+    s.doing = 'fight'; s.foe = { name: 'Gull Corsair', x: s.x, z: s.z + 1.7, hp: 1, blows: 0, dead: -1 }; for (let i = 0; i < 60 && !b().man; i++) { P.step(2); await wait(60); } P.view = { yaw: 90, dist: 5.4, up: hi * 0.55, fov: 34, pitch: 6 }; at(s.x, s.z + 0.8); P.step(40); P.cell('ready'); for (const k of [1, 2]) { s.swings++; P.step(k === 1 ? 17 : 19); P.cell('cut ' + k); P.step(30); }
+    s.foe = null; s.doing = 'rest'; at(s.x, s.z); P.view = { yaw: 40, dist: 3.8, up: hi * 0.4, fov: 34, pitch: 8 }; P.step(100); P.cell('sit');
+    if (sea) { s.mode = 'sail'; s.boat.moored = false; s.boat.x = s.x = sea[0]; s.boat.z = s.z = sea[1]; s.boat.yaw = 0; g.player.teleport(x, g.world.groundAt(x, z, 400) + 0.05, z, 0); at(sea[0], sea[1] - 0.6, 0.3); P.view = { yaw: 70, dist: 6.5, up: 0.9, fov: 34, pitch: 10 }; P.step(60); P.cell('sail'); }
+    out[id] = { height: +b().f.height.toFixed(2), tris: [b().f.char.near.index.count / 3, b().f.char.farG.index.count / 3], man: !!b().man };
+  }
+  P.cols = 10; for (const [q, a, c] of far) { q.x = a; q.z = c; } L.sailors.step = was; return out;
+};
+
 // a scene is sent as its source: one made for somebody is [maker, ...what it is told]
 export const SCENES = {
   nana: [folk, 'nana', 1.25, 'Eat first. Then you may be brave, and not one minute before.'],
@@ -71,6 +89,35 @@ export const SCENES = {
   fitch: [folk, 'fitch', 1.5, 'Go away! All of you! I am not in!'],
   lumen: [folk, 'lumen', 1.58, 'Three lanterns. The Falls, the Standing Kelp, the Shell Dunes. Light them, and the sky lifts a little.'],
   marin: [folk, 'marin', 1.5, 'You left a lamp on. I saw it, you know. Every single night.', 'ending_seen'],
+  // the villages and the Deep
+  juno: [folk, 'juno', 1.54, 'Mind the wet paint. And the dry paint. It is all paint, really.'],
+  odessa: [folk, 'odessa', 1.67, 'Anchor down, mouth shut, eyes on the water. That is the whole job.'],
+  tully: [folk, 'tully', 1.62, 'Fresh this morning! Well. Fresh when it was morning.'],
+  marisol: [folk, 'marisol', 1.44, 'Sit down, you look like something the tide thought better of.'],
+  rook: [folk, 'rook', 1.69, 'I counted them twice. There is one more boat than there are people.'],
+  wren: [folk, 'wren', 1.22, 'These boards have held me ninety years. They will hold you a minute.'],
+  teo: [folk, 'teo', 1.20, 'Can you really breathe down there? Show me! Show me now!'],
+  gus: [folk, 'gus', 1.49, 'Shh. The big one is listening.'],
+  quill: [folk, 'quill', 1.69, 'It is all written down. Nobody reads it, but it is written down.'],
+  barnaby: [folk, 'barnaby', 1.59, 'I have pulled worse than you out of worse than that.'],
+  margo: [folk, 'margo', 1.49, 'Forty years on that bell. It has never once rung itself.'],
+  hollis: [folk, 'hollis', 1.55, 'The nets come up lighter every week.'],
+  ines: [folk, 'ines', 1.61, 'If it is broken, bring it here. If it is not, bring it anyway.'],
+  mote: [folk, 'mote', 1.05, 'You are very dry. Is it sore, being dry?'],
+  flicker: [folk, 'flicker', 1.55, 'I dance so the dark has something to look at.'],
+  wick: [folk, 'wick', 1.73, 'We were the lamp lighters. Now we are only the lamps.'],
+  dim: [folk, 'dim', 1.00, 'I am not hiding. I am only being small.'],
+  brakka: [folk, 'brakka', 1.84, 'Hold still. This is iron. It will not bite unless you do.'],
+  // the new land
+  dorrit: [folk, 'dorrit', 1.42, 'I hear everything at this tub, and I name no names.'],
+  caskie: [folk, 'caskie', 1.47, 'Slow fire. Slow tar. That is all there is to it.'],
+  clover: [folk, 'clover', 1.46, 'It is not a yawn. It is the oven. The oven is warm.'],
+  hob: [folk, 'hob', 1.55, 'She floats. I would not put it more strongly than that.'],
+  sela: [folk, 'sela', 1.5, 'Broken things come here. Mostly pots.'],
+  minnow: [folk, 'minnow', 1.13, 'You have to whisper now. The crabs are asleep.'],
+  osk: [folk, 'osk', 1.6, 'Biggest fish on the island! And I will tell you where, if you keep it quiet.'],
+  tansy: [folk, 'tansy', 1.47, 'Every plank of that bridge is mine. Ask me about the third one!'],
+  pell: [folk, 'pell', 1.58, 'The wind has had four of my hats. I think it is saving up.'],
   // the ending, through the director's own lens: who sits, who stands, and whether Marin gets down onto her log
   supper: async (P) => {
     const g = P.g, wait = (ms) => new Promise((r) => setTimeout(r, ms)), who = ['marin', 'nana', 'pip', 'fitch', 'lumen'], n = (id) => g.quests.npcs.find((q) => q.id === id); P.open(); window.__dw.story.speaker.hush();
@@ -97,6 +144,19 @@ export const SCENES = {
   ghost: [foe, 'lostSailor', 1.66, 0.86],
   captain: [foe, 'captainScuttle', 2.2],
   admiral: [foe, 'admiralMaw', 3.0],
+  gunner: [foe, 'powderMonkey', 1.39],
+  corsair: [foe, 'gullCorsair', 1.69],
+  marine: [foe, 'keepMarine', 1.61],
+  golem: [foe, 'coralGolem', 2.0],
+  sentinel: [foe, 'drownedSentinel', 1.81],
+  crewA: [crew, 'marlo', 'kaia', 'wim', 'sunny'],
+  crewB: [crew, 'nell', 'bram', 'pem', 'dax'],
+  // Kit going up the mast to a zipline, and away down it
+  climb: async (P) => {
+    const g = P.g, T = g.traversal; P.open(); window.__dw.story.speaker.hush(); g.player.teleport(-210.5, g.world.groundAt(-210.5, -205.6, 400) + 0.05, -205.6, Math.PI); P.step(40); const got = T.startZipline('zip_stormwatch'); const seen = [];
+    P.view = { yaw: 40, dist: 4.4, up: 1.0, fov: 30, pitch: 4 }; for (let i = 0; i < 8; i++) { P.step(8); seen.push(T.zip.climbing); P.cell((T.zip.climbing ? 'up ' : 'not ') + (g.hero.anim ? g.hero.anim.clip : '?')); } P.view = { yaw: 130, dist: 4.4, up: 1.0, fov: 30, pitch: 4 }; for (let i = 0; i < 4; i++) { P.step(8); P.cell(g.hero.anim ? g.hero.anim.clip : '?'); }
+    for (let i = 0; i < 1500 && T.zip.climbing; i++) P.step(1); for (let i = 0; i < 4; i++) { P.step(10); P.cell('ride ' + (g.hero.anim ? g.hero.anim.clip : '?')); } return { got, seen };
+  },
   // Marin on the Throne, state by state
   throne: async (P) => {
     const g = P.g, V = g.rpos.constructor, T = g.throne, wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); g.player.teleport(0, -211.9, 8, Math.PI); T.set('open', 0); P.step(5);

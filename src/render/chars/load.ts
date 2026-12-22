@@ -41,17 +41,27 @@ export async function loadHeroV3(): Promise<void> {
 }
 
 // ---- the folk: fetched one by one as somebody first comes near, so none of them costs the first load anything
-/** who has a V3 body, by the look the quest data gives them (render/models/looks.ts) */
-export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana', 'pip', 'fitch', 'lumen']);
+/** whose body a look means, where the quest data's look is not already a person's name (render/models/looks.ts) */
+const WEARS: Record<string, string> = {
+  villager_a: 'marisol', villager_b: 'juno', villager_c: 'rook', villager_d: 'quill', villager_e: 'hollis', villager_f: 'teo',
+  pirate_a: 'barnaby', pirate_b: 'margo', pirate_c: 'ines', glimmer_a: 'flicker', glimmer_b: 'wick', glimmer_c: 'dim',
+};
+/** `id`: who they are, for those who share a look in the quest data and have a body of their own */
+export const bodyOf = (look: string, id = ''): string => (FOLK.has(id) ? id : WEARS[look] ?? look);
+/** who has a V3 body */
+export const FOLK: ReadonlySet<string> = new Set([
+  'marin', 'nana', 'pip', 'fitch', 'lumen', 'juno', 'odessa', 'tully', 'marisol', 'rook', 'ines', 'barnaby', 'quill', 'margo', 'wren', 'teo', 'hollis', 'gus',
+  'mote', 'flicker', 'wick', 'dim', 'brakka',
+]);
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
 export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral']);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';
 const folk = new Map<string, CharKit | 'coming' | 'failed'>();
 /** their files, once they are in */
-export function folkKit(look: string): CharKit | null { const k = folk.get(look); return k && typeof k === 'object' ? k : null; }
+export function folkKit(look: string): CharKit | null { const k = folk.get(bodyOf(look)); return k && typeof k === 'object' ? k : null; }
 /** ask for somebody's files; a failed download leaves V2's figure in play */
 export function wantFolk(look: string): void {
-  if (!FOLK_V3 || !(FOLK.has(look) || FOES.has(look)) || folk.has(look)) return;
-  folk.set(look, 'coming');
-  loadChar(look, pageTier().name, look).then((k) => folk.set(look, k), (e) => { folk.set(look, 'failed'); console.warn(`[dw] ${look}'s V3 body did not load`, e); });
+  const who = bodyOf(look); if (!FOLK_V3 || !(FOLK.has(who) || FOES.has(who)) || folk.has(who)) return;
+  folk.set(who, 'coming');
+  loadChar(who, pageTier().name, who).then((k) => folk.set(who, k), (e) => { folk.set(who, 'failed'); console.warn(`[dw] ${who}'s V3 body did not load`, e); });
 }

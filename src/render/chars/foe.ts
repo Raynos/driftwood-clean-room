@@ -15,15 +15,18 @@ import { turnIn } from './heroV3';
 import type { CharKit } from './load';
 
 /** what each holds; a look with nothing here has it modelled into the body (the ghost's lantern) */
-const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, cutthroat: { right: 'cutlass', left: 'cutlass' }, captain: { right: 'cutlass' }, admiral: { right: 'kraken' } };
+const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, gunner: { right: 'pistol' }, corsair: { right: 'cutlass' }, marine: { right: 'trident' }, sentinel: { right: 'spear' }, cutthroat: { right: 'cutlass', left: 'cutlass' }, captain: { right: 'cutlass' }, admiral: { right: 'kraken' } };
 /** clips that put something else in his right hand, and when (s): out of his coat, and back (null: an empty hand) */
 const DRAWS: Record<string, Record<string, { hold: string | null; from: number; to: number }>> = {
+  gunner: { bomb: { hold: null, from: 0.10, to: 1.30 } }, sentinel: { spear: { hold: null, from: 0.965, to: 1.45 } },
   captain: { pistolShot: { hold: 'flintlock', from: 0.22, to: 1.46 }, grapeshot: { hold: 'blunderbuss', from: 0.24, to: 1.62 }, whistle: { hold: null, from: 0.18, to: 1.10 }, beaten: { hold: null, from: 0.12, to: 99 }, beaten_idle: { hold: null, from: 0, to: 99 }, beaten_talk: { hold: null, from: 0, to: 99 }, dead: { hold: null, from: 0.12, to: 99 } },
 };
 /** the face for each turn of the fight */
 const FACES: Record<string, { idle: ExprName; ready: ExprName; attack: ExprName; hurt: ExprName; dead: ExprName }> = {
   deckhand: { idle: 'glare', ready: 'sneer', attack: 'shout', hurt: 'hurt', dead: 'down' },
   cutthroat: { idle: 'glare', ready: 'sneer', attack: 'grit', hurt: 'hurt', dead: 'down' },
+  gunner: { idle: 'grin', ready: 'grin', attack: 'laugh', hurt: 'surprise', dead: 'down' },
+  corsair: { idle: 'glare', ready: 'sneer', attack: 'shout', hurt: 'hurt', dead: 'down' },
   captain: { idle: 'glare', ready: 'sneer', attack: 'shout', hurt: 'hurt', dead: 'down' },
   admiral: { idle: 'glare', ready: 'glare', attack: 'shout', hurt: 'grit', dead: 'down' },
   ghost: { idle: 'sad', ready: 'worry', attack: 'surprise', hurt: 'hurt', dead: 'down' },
@@ -187,6 +190,8 @@ export class Foe {
 
   /** his full size in the world: set once by whoever places him */
   size = 1;
+  /** 0..1: how far the mist has closed over him (the ghost, between here and there) */
+  gone(k: number): void { const c = this.char, h = c.hull?.material as THREE.Material | undefined; if (c.skin.uGone.value === k) return; c.skin.uGone.value = k; if (h?.userData.gone) h.userData.gone.value = k; if (this.airy) c.skin.uGlow.value.w = 0.26 + k * 0.9; c.mesh.castShadow = k < 0.5; }
 
   private gaze(dt: number, s: Pick<FoeIn, 'x' | 'z' | 'yaw' | 'gaze' | 'deadT' | 'stagger' | 'aggro'>): void {
     let ty = 0, on = 0;

@@ -8,6 +8,9 @@ import { Builder, T, mixc } from '../../render/geo';
 import { Humanoid } from '../../render/models/humanoid';
 import { makeCreature, type Creature, type CreatureInput } from '../../render/models/creatures';
 import { weaponModel } from '../../render/models/weapons';
+import { Folk } from '../../render/chars/folk';
+import { Foe } from '../../render/chars/foe';
+import { FOES, FOLK, folkKit, wantFolk } from '../../render/chars/load';
 import { toonMaterial } from '../../render/toon';
 import type { Vfx } from '../../render/vfx';
 import { PT } from '../../render/vfx';
@@ -55,7 +58,7 @@ function rodGeo(): THREE.BufferGeometry {
 const FOE_LOOK = new Map<string, { arch: string; look: string }>();
 for (const r of ROSTER) FOE_LOOK.set(r.name, { arch: r.archetype, look: r.look });
 
-interface Body { s: SailorState; h: Humanoid; weapon: THREE.Object3D; inHand: boolean; rod: THREE.Mesh; foe: Creature | null; foeName: string; foeIn: CreatureInput; lastSwing: number; swingT: number; lastBlows: number; hurtT: number }
+interface Body { s: SailorState; h: Humanoid; /** their V3 body, once its files are in; `h` is then out of the scene */ f: Folk | null; weapon: THREE.Object3D; inHand: boolean; rod: THREE.Mesh; foe: Creature | null; /** a staged foe who is a person, in their V3 body (`foe` is then not drawn) */ man: Foe | null; foeName: string; foeIn: CreatureInput; lastSwing: number; swingT: number; lastBlows: number; hurtT: number }
 interface BoatBody { s: SailorState; mesh: THREE.Mesh }
 
 export class SailorView {
@@ -67,7 +70,7 @@ export class SailorView {
   private rodG = rodGeo();
   private t = 0;
   private q = new THREE.Quaternion(); private e = new THREE.Euler(); private m = new THREE.Matrix4(); private v = new THREE.Vector3(); private sc = new THREE.Vector3(1, 1, 1); private c = new THREE.Color();
-  private seat = new THREE.Vector3(); private km = new THREE.Matrix4();
+  private seat = new THREE.Vector3(); private eye = new THREE.Vector3(); private km = new THREE.Matrix4();
   /** rigs drawn this frame (for the budget check) */
   drawnRigs = 0; drawnBoats = 0; drawnFar = 0;
 
@@ -86,7 +89,7 @@ export class SailorView {
     const weapon = weaponModel(s.def.weapon).mesh;
     const rod = new THREE.Mesh(this.rodG, this.mat); rod.visible = false; h.handR.add(rod);
     const fi: CreatureInput = { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: true, pitch: 0, turn: 0, special: false, stagger: false, time: 0 };
-    b = { s, h, weapon, inHand: true, rod, foe: null, foeName: '', foeIn: fi, lastSwing: s.swings, swingT: 9, lastBlows: 0, hurtT: 0 };
+    b = { s, h, f: null, weapon, inHand: true, rod, foe: null, man: null, foeName: '', foeIn: fi, lastSwing: s.swings, swingT: 9, lastBlows: 0, hurtT: 0 };
     this.stow(b, false);
     this.group.add(h.root);
     this.bodies.set(s.def.id, b);
@@ -99,8 +102,17 @@ export class SailorView {
     b.inHand = hand;
     const w = b.weapon;
     w.removeFromParent(); w.position.set(0, 0, 0); w.rotation.set(0, 0, 0);
-    if (hand) b.h.handR.add(w);
+    if (hand) (b.f ? b.f.char.sock.handR : b.h.handR).add(w);
+    else if (b.f) { b.f.char.sock.back.add(w); w.position.set(0.12, 0.30, 0.09); w.rotation.set(-Math.PI / 2 - 0.12, 0, 0.5); }
     else { b.h.back.add(w); w.position.set(0.1, 0.4, -0.05); w.rotation.set(-Math.PI / 2 - 0.25, 0, 0.5); }
+  }
+
+  /** the V3 body steps in as soon as its files are here (render/chars/); the weapon and the rod change hands */
+  private swap(b: Body): void {
+    const id = b.s.def.id; if (b.f || !FOLK.has(id)) return; wantFolk(id); const kit = folkKit(id); if (!kit) return;
+    const f = b.f = new Folk(kit, 1 + this.bodies.size * 0.83); f.mood = 'smile';
+    f.groundAt = (x, z, y) => this.world.groundAt(x, z, y);
+    b.h.root.removeFromParent(); this.group.add(f.root); f.char.sock.handR.add(b.rod); const hand = b.inHand; b.inHand = !hand; this.stow(b, hand);
   }
 
   private boatMesh(s: SailorState): BoatBody {
@@ -134,7 +146,7 @@ export class SailorView {
     const nearBoats = list.filter((s) => d(s.boat.x, s.boat.z) < BOAT_R).sort((a, b) => d(a.boat.x, a.boat.z) - d(b.boat.x, b.boat.z)).slice(0, BOATS);
     // a sailor under sail is drawn in their boat, so their boat comes first
     for (const s of near) if (s.mode === 'sail' && !nearBoats.includes(s)) { if (nearBoats.length >= BOATS) nearBoats.pop(); nearBoats.unshift(s); }
-    for (const [id, b] of this.bodies) if (!near.includes(b.s)) { b.h.root.visible = false; if (b.foe) b.foe.root.visible = false; void id; }
+    for (const [id, b] of this.bodies) if (!near.includes(b.s)) { b.h.root.visible = false; if (b.f) b.f.root.visible = false; if (b.foe) b.foe.root.visible = false; if (b.man) b.man.root.visible = false; void id; }
     for (const [, bb] of this.boats) if (!nearBoats.includes(bb.s)) bb.mesh.visible = false;
     this.drawnRigs = near.length; this.drawnBoats = nearBoats.length;
     // ---- dinghies
@@ -168,11 +180,11 @@ export class SailorView {
     this.far.instanceMatrix.needsUpdate = true;
     if (this.far.instanceColor) this.far.instanceColor.needsUpdate = true;
     // ---- rigs
-    for (const s of near) this.pose(this.body(s), dt);
+    for (const s of near) this.pose(this.body(s), dt, hero);
   }
 
-  private pose(b: Body, dt: number): void {
-    const s = b.s, h = b.h, W = this.world;
+  private pose(b: Body, dt: number, hero: THREE.Vector3): void {
+    this.swap(b); const s = b.s, h = b.h, W = this.world;
     h.root.visible = true;
     let move: Parameters<Humanoid['setMove']>[0] = 'idle';
     if (s.mode === 'sail') {
@@ -204,12 +216,20 @@ export class SailorView {
     b.swingT += dt;
     if (fighting && b.swingT < 0.6) { const u = b.swingT / 0.6; h.setAttack(s.swings % 2 ? 'slash1' : 'slash2', u < 0.35 ? 0 : u < 0.55 ? 1 : 2, u < 0.35 ? u / 0.35 : u < 0.55 ? (u - 0.35) / 0.2 : (u - 0.55) / 0.45); }
     else h.clearAttack();
-    h.update(dt);
+    const v3 = b.f;
+    if (v3) { // (the V3 clips' own words: chars' tools/blender/chars/clips_sailors.py; at the tiller they sit with their feet in the bilge)
+      const p = h.root.position, d = p.distanceTo(hero), blow = fighting && b.swingT < 0.6 ? (s.swings % 2 ? 'slash1' : 'slash2') : null; v3.root.visible = true;
+      if (blow && v3.scene !== blow) v3.play(blow, 0.06); else if (!blow && v3.scene) v3.release();
+      const m = move === 'idle' && fighting ? 'ready' : move === 'idle' && s.mode === 'do' && s.doing === 'fish' ? 'fish' : move === 'run' && s.speed < 2.2 ? 'walk' : move;
+      v3.update(dt, { x: p.x, y: p.y - (move === 'sail' ? 0.42 : 0), z: p.z, yaw: h.root.rotation.y, speed: move === 'run' ? s.speed : 0, move: m, gaze: d < 8 && !fighting && s.mode !== 'sail' ? this.eye.copy(hero).setY(hero.y + 1.5) : null, mouth: null, far: d });
+      if (move === 'sail') { v3.root.rotation.copy(this.e); } else v3.root.rotation.set(0, h.root.rotation.y, 0);
+    } else h.update(dt);
     // ---- the staged foe
     const f = s.foe;
     if (fighting && f && f.name) {
       if (!b.foe || b.foeName !== f.name) {
         if (b.foe) this.group.remove(b.foe.root);
+        b.man?.dispose(); b.man = null;
         const fl = FOE_LOOK.get(f.name) ?? { arch: 'crab', look: 'sand' };
         b.foe = makeCreature(fl.arch, fl.look, false); b.foeName = f.name;
         if (b.foe) { b.foe.root.scale.setScalar(0.85); this.group.add(b.foe.root); }
@@ -225,9 +245,14 @@ export class SailorView {
         if (f.blows !== b.lastBlows) { b.lastBlows = f.blows; fi.atk = 'quick'; fi.atkU = 0; }
         if (fi.atk) { fi.atkU += dt / 0.4; fi.atkPhase = fi.atkU < 0.5 ? 0 : fi.atkU < 0.75 ? 1 : 2; if (fi.atkU >= 1) fi.atk = null; }
         fi.dead = f.dead; fi.hurt = b.hurtT; fi.time = this.t;
-        b.foe.update(dt, fi);
+        const look = FOE_LOOK.get(f.name)?.look ?? '', kit = b.man || !FOES.has(look) ? null : (wantFolk(look), folkKit(look));
+        if (kit) { b.man = new Foe(kit, look, 1 + s.x); b.man.groundAt = (x, z, y) => W.groundAt(x, z, y); this.group.add(b.man.root); }
+        if (b.man) {
+          const p = fr.position, m = b.man; m.root.position.copy(p); m.root.rotation.y = fr.rotation.y; m.root.visible = f.dead <= 1.6; fr.visible = false;
+          m.update(dt, { x: p.x, y: p.y, z: p.z, yaw: fr.rotation.y, speed: 0, scale: 1, atk: fi.atk ? { id: 'slash', anim: 'quick', windup: 0.2, active: 0.1, recover: 0.1 } : null, atkT: fi.atkU * 0.4, hitT: b.hurtT > 0 ? (1 - b.hurtT) / 3 : 9, deadT: f.dead, stagger: false, aggro: true, gaze: null, far: p.distanceTo(hero) });
+        } else b.foe.update(dt, fi);
         if (f.dead > 1.6) fr.visible = false;
       }
-    } else if (b.foe) b.foe.root.visible = false;
+    } else { if (b.foe) b.foe.root.visible = false; if (b.man) b.man.root.visible = false; }
   }
 }

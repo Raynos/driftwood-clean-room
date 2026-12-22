@@ -174,6 +174,15 @@ class Body:
         vi = np.array([q[0] for q in order]); uv = np.array([[q[1], q[2]] for q in order])
         self._push((name, chart), c.V[vi], uv, c.W[vi], mark, np.asarray(ink)[vi] if np.ndim(ink) else ink, np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]), group if group is not None else 1000 + len(self.parts))
 
+    def room(self, wants, top=1.45):
+        """the same wants, all of them larger or smaller by one factor, so that they just fill the atlas"""
+        for f in np.arange(top, 0.4, -0.02):
+            sky = np.zeros(1024, int); ok = True
+            for w, h in sorted(((int(w * (f if w * f < 1000 else 1000 / w)), int(h * f)) for w, h in wants.values()), key=lambda q: (-q[1], -q[0])):
+                tops = np.lib.stride_tricks.sliding_window_view(sky, w).max(1); x = int(np.argmin(tops)); y = int(tops[x]); sky[x:x + w] = y + h; ok = ok and y + h <= 1020
+            if ok: return {k: (int(w * (f if w * f < 1000 else 1000 / w)), int(h * f)) for k, (w, h) in wants.items()}
+        raise SystemExit('nothing fits')
+
     def pack(self, wants):
         """wants {chart: (w, h) in texels of a 1024 atlas}: each goes as low as the skyline lets it; every chart's uvs move into its place"""
         k = self.size / 1024; pad = 3; sky = np.zeros(self.size, int)

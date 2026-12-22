@@ -36,6 +36,8 @@ export interface SkinUniforms {
   uIris0: { value: THREE.Color }; uIris1: { value: THREE.Color }; uLine: { value: THREE.Color }; uBrowW: { value: number }; uBrow: { value: THREE.Color };
   /** a rim of coloured light (rgb, strength) */
   uGlow: { value: THREE.Vector4 };
+  /** 0..1 how much of a drowned man the mist has taken: it climbs from his feet and closes over his head */
+  uGone: { value: number };
 }
 
 const PARS_V = /* glsl */ `
@@ -58,7 +60,7 @@ varying vec3 vFaceN;
 uniform vec4 uF0; uniform vec4 uF1; uniform vec4 uF2; uniform vec4 uF3; uniform vec4 uF4;
 uniform vec4 uPEye; uniform vec4 uPMouth; uniform vec3 uPPlaster;
 uniform vec3 uIris0; uniform vec3 uIris1; uniform vec3 uLine; uniform vec3 uBrow; uniform float uBrowW;
-uniform vec4 uGlow;
+uniform vec4 uGlow; uniform float uGone;
 uniform vec3 uFit;
 float cLit = 0.0; float cRimK = 1.0; float cFace = 0.0; float cFaceNdl = 0.0; float cSkin = 0.0;
 float charFaceNdl(float raw, float wrap) { float d = raw + 0.34 - wrap; return wrap + d * mix(0.09, 1.0, smoothstep(0.1, 0.5, abs(d))); }
@@ -172,7 +174,7 @@ vec3 drawFace(vec3 col, vec2 p) {
 const COLOR_F = /* glsl */ `
 {
   // a drowned man's legs go to mist
-  if (uPMouth.w == 4.0) { float my = (vRest.y - uFit.x) * uFit.z + uFit.y; if (smoothstep(0.02, 0.46, my) * 0.86 + 0.14 * step(0.46, my) < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard; }
+  if (uPMouth.w == 4.0) { float my = (vRest.y - uFit.x) * uFit.z + uFit.y - uGone * 2.5; if (smoothstep(0.02, 0.46, my) * 0.86 + 0.14 * step(0.46, my) < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard; }
   // the rim is for what curves away from the eye: a flat panel of coat seen edge-on would be rim all over (1/m)
   float cCurve = length(fwidth(vNormal)) / max(length(fwidth(vViewPosition)), 1e-6);
   cRimK = (1.0 - 0.8 * vMark.y) * smoothstep(2.2, 6.0, cCurve); cFace = vMark.x * smoothstep(0.030, 0.052, vRest.z); cSkin = vMark.z; cFaceNdl = dot(normalize(vFaceN), uSunDir);
@@ -206,11 +208,11 @@ export function charSkin(map: THREE.Texture | null, vertexColors: boolean, marke
   const uniforms: SkinUniforms = {
     uF0: { value: new THREE.Vector4(1, 1, 0, 0.6) }, uF1: { value: new THREE.Vector4(0, 0, 1, 0.5) }, uF2: v4(), uF3: { value: new THREE.Vector4(0.62, 0, 0.35, 0) }, uF4: v4(),
     uPEye: { value: new THREE.Vector4(...f.eye) }, uPMouth: { value: new THREE.Vector4(f.mouth[0], f.mouth[1], f.brow, f.mark ? MARKS[f.mark] : 0) }, uPPlaster: { value: new THREE.Vector3(f.plaster?.[0] ?? 0, f.plaster?.[1] ?? 0, f.plaster ? 1 : 0) }, uFit: { value: new THREE.Vector3(...f.fit) },
-    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uBrowW: { value: f.browW ?? 1 }, uBrow: { value: new THREE.Color(f.brows ?? f.line) }, uGlow: v4(),
+    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uBrowW: { value: f.browW ?? 1 }, uBrow: { value: new THREE.Color(f.brows ?? f.line) }, uGlow: v4(), uGone: { value: 0 },
   };
   if (!marked) return { material: m, uniforms };
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => key.call(m) + ':char8';
+  m.customProgramCacheKey = () => key.call(m) + ':char9';
   m.onBeforeCompile = (sh, r) => {
     compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${PARS_V}`)
@@ -230,11 +232,12 @@ export function charSkin(map: THREE.Texture | null, vertexColors: boolean, marke
 /** The ink line: a dark of the paint under it, about two pixels of a thousand-line screen, never fatter than 7 mm. */
 export function charHull(map: THREE.Texture | null, mist = false): THREE.Material {
   const m = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, color: mist ? new THREE.Color(0.24, 0.42, 0.42) : new THREE.Color(0.17, 0.095, 0.10) });
-  m.customProgramCacheKey = () => 'char3-hull' + (mist ? ':mist' : '');
+  m.customProgramCacheKey = () => 'char4-hull' + (mist ? ':mist' : ''); const gone = m.userData.gone = { value: 0 };
   m.onBeforeCompile = (sh) => {
+    if (mist) sh.uniforms.uGone = gone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 _hull;${mist ? ' varying float vMistY;' : ''}`).replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
       transformed += normalize(_hull.xyz) * _hull.w * clamp(length(cameraPosition - modelMatrix[3].xyz - vec3(0.0, 1.0, 0.0)) * 0.0040 / projectionMatrix[1][1], 0.0016, 0.0070);${mist ? ' vMistY = position.y;' : ''}`);
-    if (mist) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMistY;').replace('#include <color_fragment>', '#include <color_fragment>\n  if (vMistY < 0.44) discard;');
+    if (mist) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMistY; uniform float uGone;').replace('#include <color_fragment>', '#include <color_fragment>\n  if (vMistY < 0.44 + uGone * 2.5) discard;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(16)}`);
   };
   return m;

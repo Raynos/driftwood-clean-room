@@ -424,10 +424,10 @@ export class Game {
     const rc = this.recoil.off;
     const foot = this.hero.update(held, this.vfx.now, {
       x: this.rpos.x + rc.x, y: this.rpos.y + rc.y, z: this.rpos.z + rc.z, yaw: player.yaw,
-      move: (this.scenePose ?? this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
+      move: (this.scenePose ?? this.heroMoveOverride ?? (this.traversal.zip.climbing ? 'zip' : a.state)) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, atkId: this.actions.fighter.move?.id ?? null, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
-      ...this.motionIn(a.state), swim: player.swim.motion,
+      ...this.motionIn(a.state), swim: player.swim.motion, climb: this.traversal.zip.climbing,
     });
     if (this.recoil.live) this.hero.root.quaternion.premultiply(this.recoil.turn);
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }

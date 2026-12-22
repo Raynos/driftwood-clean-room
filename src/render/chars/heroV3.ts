@@ -89,7 +89,7 @@ export class HeroV3 {
     this.move = s.move; this.attacking = !!s.attack && s.attack !== 'throw'; this.hang();
     const held = this.inHand, id = held === 'melee' ? this.meleeId : held === 'ranged' ? this.rangedId : null;
     const inp: AnimIn = {
-      move: s.move, speed: s.speed, vy: s.vy, pitch: s.pitch, turn: s.turn, yaw: s.yaw, attack: s.attack, atkPhase: s.atkPhase, atkU: s.atkU, atkFull: s.atkFull, atkId: s.atkId, swim: s.swim,
+      move: s.move, speed: s.speed, vy: s.vy, pitch: s.pitch, turn: s.turn, yaw: s.yaw, attack: s.attack, atkPhase: s.atkPhase, atkU: s.atkU, atkFull: s.atkFull, atkId: s.atkId, swim: s.swim, climb: s.climb,
       hold: id === null ? null : held === 'ranged' ? (LONG.has(id) ? 'long' : 'pistol') : id === 'anchor' || id === 'trident' ? id : 'driftSword',
     };
     const phase0 = this.anim.phase, pose = this.anim.update(dt, inp);
