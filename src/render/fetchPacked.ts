@@ -11,8 +11,8 @@ const STALL = 12_000;
 
 /**
  * `late` after `ms` in which the page was free to listen; call what it returns to stop it. A plain timer also counts the
- * seconds the page is busy making the land: a file that had come in the meantime was taken for lost, and V2's hero and
- * the plain houses stood there for the whole session. So it is counted in short waits, and a busy spell is one of them.
+ * seconds the page is busy making the land: a file that had come in the meantime could be taken for lost, and what it is
+ * for is drawn plain for the whole session. So it is counted in short waits, and a busy spell is one of them.
  */
 function patient(ms: number, late: () => void): () => void {
   const step = Math.min(500, ms / 10); let left = ms, t = setTimeout(function tick() { left -= step; if (left <= 0) late(); else t = setTimeout(tick, step); }, step);

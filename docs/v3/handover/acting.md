@@ -25,7 +25,7 @@ All filmed in both forms unless it says otherwise.
 
 | Scene | Fixed | Still open |
 |-------|-------|------------|
-| sail_in | | seen with V2's Kit only |
+| sail_in | | |
 | launch | lens on Kit at the tiller | |
 | sea_leaves | his face, then all of the wreck | bow just cut on a phone |
 | the_beam | the lamp stands still for the line | |
@@ -38,8 +38,8 @@ All filmed in both forms unless it says otherwise.
 | supper | hug, bowl, faces, no marks | |
 | Rustjaw | | |
 | Scuttle | | on a phone a rail hides much of him |
-| Maw | | V2's figure for 3 s, see the trap |
-| Cindermaw | | two frames only |
+| Maw | | |
+| Cindermaw | | two frames only; smoke on him in one |
 | Pearl Warden | | |
 
 - The hug opens the supper, until 4.4 s. It reads well.
