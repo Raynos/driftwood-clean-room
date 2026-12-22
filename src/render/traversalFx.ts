@@ -209,8 +209,10 @@ export class TraversalFx {
       }
     }
     // (the lifts, lines and chimneys span the zone: in cells, so only what is in view draws, and casts)
+    // nothing stops the boom at a root or a mast, so they dissolve before the lens (screenDoor.ts)
+    const timber = toonMaterial({ rim: 0.7, side: THREE.DoubleSide, screenDoor: true });
     for (const g of splitByCell(placeKit(st.build(), kit), 80)) {
-      const stat = new THREE.Mesh(g, mat);
+      const stat = new THREE.Mesh(g, timber);
       stat.castShadow = true;
       this.group.add(stat);
     }
