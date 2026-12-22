@@ -300,6 +300,19 @@ describe('by sea, and down', () => {
     expect(to[to.length - 1].x).toBe(MAELSTROM.x);
     expect(off(to)).toBe(0);
   });
+  it('aboard beside a pier, or on Skimmer in a leap: still the way by sea (no words for 3 s, or "Walk to Skull Cove", before)', () => {
+    const halo = new Vector3(70, 1.8, 105), ember = new Vector3(213, 219.1, 5), all = () => true;
+    expect(W.route(new Vector3(-124.9, 1.4, -78.1), halo, { boat: true, sailing: true, flag: all })?.[0]?.kind).toBe('sail');
+    for (const p of [new Vector3(68.5, 4.4, -64.7), new Vector3(68.5, 4.2, -91.1)]) {
+      const r = W.route(p, ember, { boat: true, skimmer: true, manta: true, flag: all })!;
+      expect(r[0].kind, r.map((l) => l.way.id).join()).toBe('sail');
+    }
+  });
+
+  it('Last Light: from the south beach to the bell on foot, no jump (55 degrees all round before)', () => {
+    expect(M.path({ x: 222, y: 0.2, z: 235 }, { x: 224, y: 6.4, z: 224 })).toBeTruthy(); // (hops not allowed)
+  });
+
   it('off a wreck no walk leaves: over the side, and by water (mq04: "straight at the marker", into the hull)', () => {
     const r = W.route(new Vector3(-169.3, 0.7, 57.3), new Vector3(-131, -2.6, 74), { boat: true })!;
     expect(r).not.toBeNull();

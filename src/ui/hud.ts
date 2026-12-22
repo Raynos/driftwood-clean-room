@@ -916,7 +916,7 @@ export class Hud {
     const sys = this.sys;
     // a foe wanders: the way to it is worked out again only once it has gone some way
     if (m && !(m.foe !== undefined && Math.hypot(m.x - this.wayTo.x, m.z - this.wayTo.z) < 6)) this.wayTo.set(m.x, m.y, m.z);
-    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, bell: g.progress.has('divingBell'), skimmer: g.progress.has('mantaWhistle'), flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
+    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, manta: g.player.mode === 'ride', bell: g.progress.has('divingBell'), skimmer: g.progress.has('mantaWhistle'), flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
   }
 
   /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */

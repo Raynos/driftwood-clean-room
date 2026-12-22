@@ -354,11 +354,19 @@ function islet(id: IsleId, seed: number, peak: number, rough: number, shelfW = 1
   };
 }
 
+/** Last Light, with a way up from its south beach to the bell (its sides stand at 55 degrees all round). */
+const lastlightRock = islet('lastlight', 131, 6, 0.3);
+function lastlight(x: number, z: number): IsleSample {
+  const s = lastlightRock(x, z), a = z - CHART.lastlight.z, k = 1 - smoothstep(1.6, 4, Math.abs(x - CHART.lastlight.x + 2));
+  if (k > 0 && a > 0 && a < 14) s.h = lerp(s.h, 6.9 - 0.69 * Math.max(0, a - 2), k * smoothstep(0, 2, a) * (1 - smoothstep(11, 14, a)));
+  return s;
+}
+
 const ISLE_FNS: ((x: number, z: number) => IsleSample)[] = [
   driftwood, sands, wreck, stiltwick, lighthouse, shoals, port, skull, ember, atoll, mossback,
   islet('stormwatch', 111, 9, 0.5),
   islet('teeth', 121, 15, 0.85),
-  islet('lastlight', 131, 6, 0.3),
+  lastlight,
   islet('hermit', 141, 4.5, 0.25, 16, 10),
   islet('turtle', 151, 4.5, 0.2),
   islet('twinpalms', 161, 1.4, 0.1, 14, 8),

@@ -81,6 +81,8 @@ export interface RouteOpts {
   flag?: (id: string) => boolean;
   /** aboard the boat now: the route starts with a sail */
   sailing?: boolean;
+  /** riding Skimmer now: at sea, however high she leaps */
+  manta?: boolean;
   /** the Sandpiper has her diving bell */
   bell?: boolean;
   /** Skimmer comes when called: the open sea can be dived right through, into the Dry Deep */
@@ -290,8 +292,9 @@ export class Ways {
   // ---- the route -------------------------------------------------------------------------------
 
   /** The point as a spot of its own: in the water, or set on the floor it stands on (or over). */
-  private pin(id: string, p: Vector3): Spot {
-    const water = this.wetAt(p), g = water ? null : this.map?.ground(p);
+  private pin(id: string, p: Vector3, aboard = false): Spot {
+    // (aboard: at sea, whatever pier or sand lies beside her)
+    const water = (aboard && layerOf(p) === 'surface' && this.T.upperRawAt(p.x, p.z) < TIDE_HIGH) || this.wetAt(p), g = water ? null : this.map?.ground(p);
     const s = makeSpot(id, '', g ? v3(g.x, g.y, g.z) : p.clone(), false, water) as Mutable<Spot>;
     let bd = 8;
     for (const o of this.spots) { const d = o.pos.distanceTo(s.pos); if (o.layer === s.layer && o.water === water && d <= bd) { bd = d; s.name = o.name; } }
@@ -310,7 +313,7 @@ export class Ways {
     const legs = this.find(here, target, o) ?? (o.sailing || this.thinking ? null : this.find(here, target, o, true));
     if (legs || this.thinking) return legs;
     // out on a hull, a stack, a pier no walk leaves: over the side, and by water
-    if (!o.sailing) { const l = this.overside(here, target, o); if (l || this.thinking) return l; }
+    if (!o.sailing && !o.manta) { const l = this.overside(here, target, o); if (l || this.thinking) return l; }
     const layer = layerOf(target), by = this.spots.filter((s) => s.layer === layer && !s.water && flat(s.pos, target) < NEAR_SPOT).sort((a, b) => a.pos.distanceTo(target) - b.pos.distanceTo(target));
     for (const s of by.slice(0, 3)) { const l = this.find(here, s.pos, o); if (l || this.thinking) return l; }
     return null;
@@ -390,7 +393,7 @@ export class Ways {
 
   /** `scramble`: from where the hero stands no walk leads on, so straight for the nearest spots, by jumping */
   private find(here: Vector3, target: Vector3, o: RouteOpts, scramble = false): Leg[] | null {
-    const H = this.pin('here', here), G = this.pin('there', target), near = flat(here, target);
+    const H = this.pin('here', here, !!(o.sailing || o.manta)), G = this.pin('there', target), near = flat(here, target);
     if (H.water && G.water && H.layer === G.layer && (H.layer === 'deep' || near < 40)) {
       const path = H.layer === 'deep' ? [] : this.swimPath(H.pos, G.pos);
       if (path.length < 3) return [];
@@ -403,7 +406,7 @@ export class Ways {
       const l = extra.get(a);
       if (l) l.push(w); else extra.set(a, [w]);
     };
-    const ph = o.sailing ? -1 : this.pieceOf(H), pg = this.pieceOf(G);
+    const ph = o.sailing || o.manta ? -1 : this.pieceOf(H), pg = this.pieceOf(G);
     if (this.joins(ph, pg) && near < WALK_FAR) {
       const w = this.walk(H.pos, G.pos);
       // nothing in the way: no route at all
