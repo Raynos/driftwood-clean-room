@@ -159,7 +159,8 @@ colour is theirs.
 - **The Trench's lip is over the phone cap:** 1.58M triangles looking down from
   y -30. It was 1.37M before this lane; most of it is the sea bed round the
   hole. It is not one of the budget tool's views.
-- **Marin is still a figure from the old parts.** Waiting on lane `hero`.
+- **The Throne's frames show the stand-in Marin.** Lane `hero` has since seated
+  the real one (`MarinSitter`, `340f936`): shoot `--set throne` again with her.
 - **The storm piece has no place in the world,** only a model.
 - **From the edge of the Dunes** a lit lantern shows as its shaft and the warm
   ground; the lifted sky is out of frame until you walk in or look up.
