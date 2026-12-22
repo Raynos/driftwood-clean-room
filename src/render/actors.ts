@@ -659,7 +659,7 @@ export class Actors {
         const hull = v.h.rig.hull?.parent;
         if (hull) hull.visible = !v.h.rig.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1 * v.baseScale, p.z), cam) < 0.5;
       }
-      if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
+      if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); nm.visible = v.marker.visible; /* (a new one stood over the supper) */ this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
       v.marker.position.set(p.x, p.y + (v.f ? v.f.height + 0.32 : 2.25 * v.baseScale) + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
       faceMark(v.marker, this.eye, this.time + p.x, n.marker === 'main' || n.marker === 'main_turnin' ? 1.2 : 0.95);
     }

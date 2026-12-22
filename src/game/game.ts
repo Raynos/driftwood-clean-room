@@ -43,7 +43,7 @@ import { Actions } from './actions';
 import { Systems } from './systems';
 import { THRONE_WALL, ThroneWall } from './throneWall';
 import { WreckTide } from './wreckTide';
-import { wayOut } from './folk';
+import { wayOut, type Body } from './folk';
 import { BoatView } from '../render/boatView';
 import { WayOut } from './wayOut';
 import { WorldFx } from '../render/worldFx';
@@ -162,6 +162,8 @@ export class Game {
   heroMoveOverride: MoveAnim | null = null;
   /** what he is doing in a scene, over everything play would have him do */
   scenePose: MoveAnim | null = null;
+  /** the other players who are on their feet close by: as solid as the folk (folk.ts `solidSailors`) */
+  others: readonly Body[] = [];
   /** and how fast it covers the ground (m/s) */
   scenePace = 0;
   heroArmed = true;
@@ -447,7 +449,7 @@ export class Game {
       if (player.mode === 'sail') this.systems.steerToward(this.mv.x, this.mv.z, it.sprint);
       for (const f of this.onStep) f(STEP);
       player.step(STEP, it);
-      if (!this.director.holds) { const w = wayOut(player.pos, player.yaw, this.quests.npcs); if (w) player.edge(w.x, w.z); }
+      if (!this.director.holds) { const w = wayOut(player.pos, player.yaw, this.quests.npcs) ?? wayOut(player.pos, player.yaw, this.others); if (w) player.edge(w.x, w.z); }
       this.progress.step(STEP);
       this.combat.step(STEP);
       this.quests.step(STEP);

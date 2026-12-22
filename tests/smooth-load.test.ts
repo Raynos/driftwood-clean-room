@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { fetchPacked } from '../src/render/fetchPacked';
+import { fetchPacked, within } from '../src/render/fetchPacked';
 import config from '../vite.config';
 
 const bytes = (a: ArrayBuffer): number[] => [...new Uint8Array(a)];
@@ -30,6 +30,12 @@ describe('the first load', () => {
     await vi.advanceTimersByTimeAsync(20_000);
     expect(bytes(await got)).toEqual([...glb]); expect(n).toBe(2);
     vi.useRealTimers();
+  });
+  it('does not count the time the page was too busy to hear the answer', async () => {
+    const came = within(new Promise<string>((yes) => setTimeout(() => yes('here'), 260)), 200), from = performance.now();
+    while (performance.now() - from < 450); // (the land is being made)
+    expect(await came).toBe('here');
+    await expect(within(new Promise(() => {}), 100)).rejects.toThrow('nothing came');
   });
   it('takes the physics out of the script', () => {
     const plugin = (config as unknown as { plugins: { name: string; transform?: (this: unknown, code: string, id: string) => { code: string } | null }[] }).plugins.find((p) => p.name === 'dw-physics-apart')!;

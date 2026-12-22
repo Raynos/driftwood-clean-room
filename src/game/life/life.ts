@@ -3,6 +3,7 @@
 // hands the chat dock its words. The rules live in the pure modules beside this one.
 
 import type { Game } from '../game';
+import { solidSailors } from '../folk';
 import type { Hud } from '../../ui/hud';
 import { DiveBuoy } from './buoy';
 import { questMarker } from '../../ui/hud';
@@ -81,6 +82,7 @@ export class Life {
     const T = g.world.terrain;
     this.sailors = new Sailors((x, z) => T.upperAt(x, z));
     this.sailorView = new SailorView(this.sailors, g.world, g.vfx);
+    g.others = solidSailors(this.sailors.list, g.player.pos, (x, z, y) => g.world.groundAt(x, z, y)); // (one stood inside the hero on the camp dock)
     g.gfx.scene.add(this.sailorView.group);
     // the folk's rounds: stops whose way there is not walkable are dropped at the start
     // happenings that call: a pillar and flares over them, a countdown on screen

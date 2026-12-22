@@ -17,7 +17,7 @@ const boss=(k,x,z,o)=>{const e=A.spawn(k,x,z,o);return e;};
 window.FILM={
  sail_in:async()=>{__dw.scene('intro');},
  launch:async()=>{await T('mq02_boat',9);A.clear();if(!g.systems.sailing)A.sail(-49,124,0.9);await PK.secs(1);__dw.scene('mq02.scene');},
- sea_leaves:async()=>{await T('mq04_wreck',0);A.tide(0.4);st(-126,81,-172,52);await PK.secs(1.5);__dw.scene('mq04.scene');},
+ sea_leaves:async()=>{await T('mq04_wreck',0);A.tide(0.4);st(-122.5,84,-172,52);await PK.secs(1.5);__dw.scene('mq04.scene');},
  the_beam:async()=>{await T('mq05_lamp',1);st(-120.5,-135.5,-125,-142);await PK.secs(1.5);g.quests.setFlag('lighthouse_lit');__dw.scene('mq05.scene');},
  freed:async()=>{await T('mq06_skimmer',1);A.place(66,42,0,-8);await PK.secs(1.5);__dw.scene('mq06.scene');},
  another_sky:async()=>{await T('mq07_below',1);const p=window.AT??[-74,86];st(p[0],p[1],-78,92,null,D);await PK.secs(1.5);__dw.scene('mq07.scene');},
@@ -50,7 +50,7 @@ const film = async (form, id) => {
         const f = join(out, `${id}-${form}-${String(n++).padStart(2, '0')}.jpg`);
         const at = await p.eval(`(()=>{const c=__dw.gfx.camera.position;return [(__dw.game.hero.act?'':'(V2 KIT) ')+(PK.inside(c)??''),c.toArray().map(v=>+v.toFixed(1)).join(' ')]})()`);
         await p.shot(f, 84, 'still');
-        execFileSync('magick', [f, '-gravity', 'northwest', '-fill', 'white', '-undercolor', '#000a', '-pointsize', '15', '-font', '/System/Library/Fonts/Supplemental/Arial.ttf', '-annotate', '+4+4', ` ${s.id} ${s.t.toFixed(1)}/${s.L} ${s.shot} ${s.line} ${at[0] ? 'INSIDE ' + at[0] : ''}`, f]);
+        execFileSync('magick', [f, '-gravity', 'northwest', '-fill', 'white', '-undercolor', '#000a', '-pointsize', '15', '-font', '/System/Library/Fonts/Supplemental/Arial.ttf', '-annotate', '+4+4', ` ${s.id} ${s.t.toFixed(1)}/${s.L} ${s.shot} ${s.line} ${at[0] ? (at[0].startsWith('(V2') ? '' : 'INSIDE ') + at[0] : ''}`, f]);
         pics.push(f);
       }
       await p.eval(`PK.secs(${s.t < from ? Math.max(0.05, Math.min(from - s.t, 1)) : every})`);

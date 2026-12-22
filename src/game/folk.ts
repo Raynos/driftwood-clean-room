@@ -23,3 +23,11 @@ export function wayOut(p: { x: number; y: number; z: number }, yaw: number, folk
   const l = Math.hypot(x, z), k = l > REACH ? REACH / l : 1;
   return { x: x * k, z: z * k };
 }
+
+/** The other players on their feet, as bodies. Their sim keeps no height: they stand on the ground at the hero's level, and only one within reach is looked at. */
+export function solidSailors(list: readonly { x: number; z: number; mode: string }[], hero: { x: number; y: number; z: number }, groundAt: (x: number, z: number, y: number) => number): Body[] {
+  return list.map((s) => ({
+    get visible() { return s.mode !== 'sail' && Math.abs(s.x - hero.x) < FOLK_R && Math.abs(s.z - hero.z) < FOLK_R; },
+    pos: { get x() { return s.x; }, get y() { return groundAt(s.x, s.z, hero.y + 1); }, get z() { return s.z; } },
+  }));
+}

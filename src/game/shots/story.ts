@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import type { BlockId } from '../../story';
 import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
-import { crownActs, skyActs, somebodyActs } from './acting';
+import { crownActs, kit, skyActs, somebodyActs } from './acting';
 import { RING_R } from '../../render/deep/throneState';
 import { courtSeat } from '../../render/deep/court';
 import type { SceneDef, ShotDef } from './data';
@@ -19,8 +19,9 @@ import { SUPPER } from './supper';
 export const SEA_LEAVES: SceneDef = {
   id: 'sea_leaves', length: 7.6, out: 0.8,
   shots: [
-    { t: 0, name: 'left', frame: ['hero', 'hero+1.8', 'wreck+5'], room: 0.5, az: 16, el: 7, fov: 46, push: 0.94, ease: 0.8, tall: { fov: 64 } },
-    { t: 4.2, name: 'marigold', frame: ['wreck', 'wreck+9'], room: 4, az: 34, el: 5, fov: 42, push: 0.8, orbit: -8, tall: { fov: 58 } },
+    // his face, and then what he sees: the whole of her, from the one side no rock stands on
+    { t: 0, name: 'left', frame: ['hero+0.7', 'hero+1.8'], room: 0.45, az: 158, el: 3, fov: 40, push: 0.92, ease: 0.8, tall: { fov: 50 } },
+    { t: 2.6, name: 'marigold', frame: ['wreck+6'], from: 'strand+4.2', to: 'strand2+4.6', az: 0, el: 0, fov: 50, tall: { fov: 78 } },
   ],
   subs: spoken('mq04.scene', [0.5, 5], 7.4),
 };
@@ -29,7 +30,8 @@ export const SEA_LEAVES: SceneDef = {
 export const LAUNCH: SceneDef = {
   id: 'launch', length: 10.8, out: 0.9,
   shots: [
-    { t: 0, name: 'off', frame: ['boat+1', 'boat+7'], room: 1.4, az: 205, el: 6, fov: 44, push: 1.12, orbit: 14, ease: 0.4, tall: { fov: 60 } },
+    // close on the boy at the tiller, inside the posts of the channel, with the people on the dock behind him
+    { t: 0, name: 'off', frame: ['boat+0.6', 'boat+3.6'], room: 1.5, az: 198, el: 9, fov: 42, push: 1.15, orbit: 8, ease: 0.4, tall: { fov: 54 } },
     { t: 6.8, name: 'away', frame: ['boat+1', 'boat+9'], room: 2.4, az: -32, el: 5, fov: 50, push: 1.25, orbit: 20, tall: { fov: 66 } },
   ],
   subs: spoken('mq02.scene', [0.3, 5, 7], 10.6),
@@ -71,7 +73,8 @@ export const FREED: SceneDef = {
   shots: [
     { t: 0, name: 'snap', frame: ['ray'], room: 3.4, az: 142, el: -8, fov: 52, push: 1.2, ease: 0.2, tall: { fov: 70 } },
     { t: 1.5, name: 'run', frame: ['ray'], room: 3.6, az: 18, el: 10, fov: 62, push: 0.8, orbit: -30, tall: { fov: 80 } },
-    { t: 3.2, name: 'breach', frame: ['ray'], from: 'perch', to: 'perch+1.2', az: 0, el: 0, fov: 50, tall: { fov: 64 } },
+    // low over the water and running beside her, with nothing behind her but the sea's edge: she comes up through it, twice
+    { t: 3.2, name: 'breach', frame: ['leap'], from: 'perch', to: 'perch+0.4', az: 0, el: 0, fov: 46, tall: { fov: 66 } },
   ],
   subs: spoken('mq06.scene', [2.6], 5.4, 2),
 };
@@ -105,7 +108,7 @@ export const THE_CROWN: SceneDef = {
   shots: [
     { t: 0, name: 'late', frame: ['marin+0.5', 'marin+1.8'], room: 0.35, az: 150, el: -2, fov: 34, push: 0.92, ease: 0.6 },
     { t: 2.1, name: 'supper', frame: ['hero', 'hero+1.8'], room: 0.4, az: 24, el: 4, fov: 38, push: 0.92 },
-    { t: 5.9, name: 'both', frame: ['marin+0.2', 'marin+2.3', 'hero+0.5', 'hero+1.8'], room: 0.4, az: 132, el: 3, fov: 38, push: 0.9, orbit: 8, tall: { fov: 50 } },
+    { t: 5.9, name: 'both', frame: ['marin+0.4', 'marin+2.1', 'hero+0.6', 'hero+1.8'], from: [3.3, 2.6, 0.7], to: [3, 2.5, 0.4], az: 0, el: 0, fov: 42, tall: { from: [2.5, 2.6, 1.7], to: [2.4, 2.5, 1.4], frame: ['marin+0.4', 'marin+1.9'], fov: 60 } },
     { t: 12, name: 'weight', frame: ['marin+0.4', 'marin+1.6', 'hero+0.9', 'hero+1.7'], room: 0.3, az: 160, el: 3, fov: 36, push: 1.12 },
     { t: 17.6, name: 'floor', frame: ['hero', 'hero+1.8', 'marin+2'], room: 0.9, az: 146, el: 24, fov: 50, push: 1.5, tall: { fov: 66 } },
   ],
@@ -171,7 +174,7 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       const b = g.systems.boat;
       if (!b) return null;
       // she goes by herself while the lens is on her: the hero's hands are on the tiller, not the player's
-      return { origin: { x: b.pos.x, y: b.pos.y, z: b.pos.z, yaw: b.yaw }, points: { boat: (t, o) => o.set(b.pos.x + Math.sin(b.yaw) * 4.5 * (t - g.director.time), b.pos.y, b.pos.z + Math.cos(b.yaw) * 4.5 * (t - g.director.time)) }, frame: () => { b.speed = Math.max(b.speed, 4.5); }, done: () => g.cam.snapBehind(b.yaw) };
+      return { origin: { x: b.pos.x, y: b.pos.y, z: b.pos.z, yaw: b.yaw }, points: { boat: (t, o) => o.set(b.pos.x + Math.sin(b.yaw) * 4.5 * (t - g.director.time), b.pos.y, b.pos.z + Math.cos(b.yaw) * 4.5 * (t - g.director.time)) }, frame: (t) => { b.speed = Math.max(b.speed, 4.5); kit(g, null, t < 6.8 ? 'grin' : 'laugh'); }, done: () => { kit(g, null); g.cam.snapBehind(b.yaw); } };
     },
   },
   'mq09.scene': {
@@ -192,7 +195,8 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       const wreck = g.quests.interactables.find((i) => i.id === 'chest_marigold')?.pos, p = g.player.pos;
       if (!wreck) return null;
       const yaw = Math.atan2(wreck.x - p.x, wreck.z - p.z);
-      return { origin: { x: p.x, y: p.y, z: p.z, yaw }, points: { hero: live(p), wreck: live(wreck) }, done: () => g.cam.snapBehind(yaw) };
+      return { origin: { x: p.x, y: p.y, z: p.z, yaw }, points: { hero: live(p), wreck: live(wreck), strand: (_t, o) => o.set(wreck.x + 6.4, wreck.y, wreck.z + 25), strand2: (_t, o) => o.set(wreck.x + 4.4, wreck.y, wreck.z + 21) },
+        frame: () => kit(g, null, 'surprise', wreck), done: () => { kit(g, null); g.cam.snapBehind(yaw); } };
     },
   },
   'mq05.scene': {
@@ -223,9 +227,9 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
     at(g) {
       const T = g.traversal, O = SKIMMER_HELD, yaw = Math.PI;
       if (!T.breakFree(O, yaw)) return null;
-      const up = 2.9, perch = new Vector3(O.x + 9, g.world.sea.surfaceAt(O.x, O.z - 50) + 1.6, O.z - 58);
+      const up = 2.9, ray = T.manta.pos, sea = g.world.sea.surfaceAt(O.x, O.z - 60);
       return {
-        origin: { x: O.x, y: O.y, z: O.z, yaw }, points: { ray: live(T.manta.pos), perch: live(perch) },
+        origin: { x: O.x, y: O.y, z: O.z, yaw }, points: { ray: live(ray), leap: (_t, o) => o.set(ray.x, sea + 2.5, ray.z), perch: (_t, o) => o.set(ray.x + 13, sea + 1.5, Math.max(ray.z - 1.5, O.z - 111)) },
         frame: (t) => { T.auto = { yaw, pitch: t < up ? 0.02 : 1.1, boost: true }; },
         // (eight seconds at full tilt is 150 m: she was handed over in mid-leap with Skull Cove's beach dead ahead, and threw
         // the hero on it. She has come about by the time the hero has her: under water, and heading for the way down)

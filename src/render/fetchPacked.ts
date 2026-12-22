@@ -9,15 +9,25 @@ const AGAIN = [500, 2000];
 /** no byte for this long (ms) and the line is taken for dead: a phone that changes networks leaves a download hanging, with no error */
 const STALL = 12_000;
 
+/**
+ * `late` after `ms` in which the page was free to listen; call what it returns to stop it. A plain timer also counts the
+ * seconds the page is busy making the land: a file that had come in the meantime was taken for lost, and V2's hero and
+ * the plain houses stood there for the whole session. So it is counted in short waits, and a busy spell is one of them.
+ */
+function patient(ms: number, late: () => void): () => void {
+  const step = Math.min(500, ms / 10); let left = ms, t = setTimeout(function tick() { left -= step; if (left <= 0) late(); else t = setTimeout(tick, step); }, step);
+  return () => clearTimeout(t);
+}
+
 /** `p`, or a failure after `ms`: for what the browser may never answer (a picture on a dead line, a decode in a page that is hidden) */
 export function within<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise((yes, no) => { const t = setTimeout(() => no(new Error(`nothing came in ${ms / 1000} s`)), ms); p.then((v) => { clearTimeout(t); yes(v); }, (e) => { clearTimeout(t); no(e); }); });
+  return new Promise((yes, no) => { const stop = patient(ms, () => no(new Error(`nothing came in ${ms / 1000} s`))); p.then((v) => { stop(); yes(v); }, (e) => { stop(); no(e); }); });
 }
 
 /** the whole of a file, given up when nothing more of it comes */
 async function read(url: string, get: typeof fetch): Promise<ArrayBuffer> {
   const stop = new AbortController();
-  let t = setTimeout(() => stop.abort(), STALL);
+  let heard = patient(STALL, () => stop.abort());
   try {
     const r = await get(url, { signal: stop.signal });
     if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { gone: r.status >= 400 && r.status < 500 && r.status !== 429 });
@@ -26,10 +36,10 @@ async function read(url: string, get: typeof fetch): Promise<ArrayBuffer> {
     for (const from = r.body.getReader(); ;) {
       const { done, value } = await from.read();
       if (done) break;
-      parts.push(value); clearTimeout(t); t = setTimeout(() => stop.abort(), STALL);
+      parts.push(value); heard(); heard = patient(STALL, () => stop.abort());
     }
     return await new Blob(parts).arrayBuffer();
-  } finally { clearTimeout(t); }
+  } finally { heard(); }
 }
 
 export async function fetchPacked(url: string, get: typeof fetch = (...a) => fetch(...a)): Promise<ArrayBuffer> {
