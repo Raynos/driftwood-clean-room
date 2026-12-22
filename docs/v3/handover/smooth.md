@@ -139,6 +139,9 @@ equally so both times: trust the bytes more than the seconds.
 A tip is up the whole of a second load. 7.7 MB alone take 15.4 s on that line.
 The start's own work on the processor went from 11.8 s to 7.9 s.
 
+- Of the 64 files, any picture, model, voice or track can fail and the game is
+  played. The scripts, the style and the physics cannot: when one is lost the page
+  begins again by itself twice, then at a tap (`load.mjs --fail --once`).
 - The physics is a file of its own (`vite.config.ts`), compiled as it comes. It
   was text inside the script. The page asks for both at once.
 - The build packs every model with gzip under its own name, and
@@ -160,21 +163,18 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
 | It never comes back  | after 6 s the page starts again from the save   |
 | 30 frames a second   | the same distances walked, jumped and sailed    |
 
-## Ten things only a real iPhone shows
+## What only a real iPhone shows
 
-1. Open it on mobile data: how long to the title, and is a tip readable?
-2. Play ten minutes at the camp, the port and the Deep: does it stay smooth?
-3. Is the phone hot after twenty minutes, and does it slow down then?
-4. Play an hour. Does the page ever reload by itself?
-5. Lock the phone in a fight, wait a minute, unlock: is the menu up, with sound?
-6. Take a call in a scene, hang up: do voices and music come back?
-7. Turn the phone over in a fight and in a talk: is anything cut or stuck?
-8. Turn on Low Power Mode: slower to look at, but the same speed of play?
-9. Swipe up from the home bar and in from the left edge while running: does the
-   page leave, scroll or zoom?
-10. Go to another app that uses the camera for a minute, and come back: does the
-    picture return, or "One moment…" and then the save?
+Ten steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
 
 ## What is left
 
-LEFT
+- **No real iPhone has run this.** Frame times, heat, Safari's own memory and its
+  sound after a call are not proven. Nor are frame times on any machine: the Mac
+  was never quiet enough to take them.
+- The Maelstrom has 40k triangles to spare. Look there before adding anything.
+- The first download is 7.7 MB. The next thing to take out of it is the kits of
+  the new land, the port and the Deep (2.9 MB), which are built before play
+  though they are far away. It needs the sites to be built late, a part a frame.
+- An hour's play was not run in one go: three laps of the zone were, and half
+  hours at random with three seeds.
