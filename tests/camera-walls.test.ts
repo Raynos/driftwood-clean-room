@@ -113,10 +113,10 @@ describe('near walls in the frame', () => {
     expect(worst).toEqual([]);
     // the wall faces a little further off: a cliff alongside turns the view, short of a swing that finds nothing
     // (facing a cliff square on, nothing turns it away without crushing the boom: those keep their frame;
-    // a swing off a wall at the lens may take a little more wall further off)
+    // a swing off a wall at the lens may take a little more wall further off: as much as it took away near, and 0.05)
     const wall = stats(res.idle.map((x) => x.wall));
     expect(wall.p90).toBeLessThanOrEqual(VIEW_WALL.idle);
-    const worse = pick.filter((_, i) => res.before[i].near <= VIEW_NEAR.idle && res.idle[i].wall > res.before[i].wall + 0.05).map((s) => `${s.where} ${s.x},${s.z}`);
+    const worse = pick.filter((_, i) => res.before[i].near <= VIEW_NEAR.idle && res.idle[i].wall > res.before[i].wall + 0.05 + Math.max(0, res.before[i].near - res.idle[i].near)).map((s) => `${s.where} ${s.x},${s.z}`);
     expect(worse).toEqual([]);
   }, 600_000);
 
