@@ -71,7 +71,7 @@ export function plainWay(label: string, o: { to: string; here: string | null; ne
   if (o.mode !== 'sail' && /^Sail to /.test(label)) return label.replace('Sail to', 'Take the boat to'); // (ashore, "Sail to" read as if the hero stood on deck)
   if (!/^(Walk|Climb|Swim) /.test(label)) return label;
   if (/ Riser$/.test(o.to) && o.next === 'riser') return `To the ${o.to}: its bubbles lift you up`;
-  if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return 'Walk to the shore, for your boat'; // (the metres beside it are to the shore; the line above says where to sail)
+  if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return 'Walk down to your boat'; // (the metres beside it are to the shore; the line above says where to sail)
   if (o.to === o.here) return o.goal ? `On towards ${o.goal}` : label;
   return label;
 }
