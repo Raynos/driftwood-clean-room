@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS, SCREEN_DOOR_VEIL } from './screenDoor';
 import { CEIL, TRENCH } from '../world/layout';
 import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET, DEEP_UNDER, FAR_BODY } from './look';
+import { CEL_SHADOW_PARS, SHADE_FLOOR_ADD } from './shade';
+import { pageTier } from './tier';
 import { noiseTex } from './noiseTex';
 import { causticTex } from './causticTex';
 import { LAMP_N, LAMP_SPAN, LAMP_Y0, LAMP_YSPAN } from './lampMap';
@@ -18,6 +20,8 @@ export const U = {
   uSunColor: { value: new THREE.Color(1.0, 0.95, 0.85) },
   uAmbSky: { value: new THREE.Color(0.42, 0.55, 0.9) },
   uAmbGround: { value: new THREE.Color(0.55, 0.45, 0.4) },
+  /** the violet that shade does not go under, whatever the thing's own colour (shade.ts) */
+  uShadeFloor: { value: new THREE.Color(0.03, 0.02, 0.055) },
   uRimColor: { value: new THREE.Color(1.0, 0.95, 0.8) },
   uFogColor: { value: new THREE.Color(0.7, 0.85, 0.95) },
   uFogSun: { value: new THREE.Color(1.0, 0.85, 0.65) },
@@ -55,6 +59,7 @@ uniform vec3 uSunColor;
 uniform vec3 uAmbSky;
 uniform vec3 uAmbGround;
 uniform vec3 uRimColor;
+uniform vec3 uShadeFloor;
 uniform vec3 uFogColor;
 uniform vec3 uFogSun;
 uniform float uFogDensity;
@@ -142,7 +147,7 @@ const TOON_LIGHT = /* glsl */ `
   vec3 tNw = normalize((vec4(tN, 0.0) * viewMatrix).xyz);
   vec3 tV = normalize(cameraPosition - vWPos);
   float tNdl = dot(tNw, uSunDir);
-  float tShadow = mix(1.0, smoothstep(0.3, 0.7, getShadowMask()), uShadowK);
+  float tShadow = mix(1.0, ${lk('celShadow()', 'smoothstep(0.3, 0.7, getShadowMask())')}, uShadowK);
   // the toon ramp${CEL_RAMP}
   // depth below the sea surface: sunlight thins and blues, caustics play
   float tUnder = 0.0;
@@ -167,7 +172,7 @@ const TOON_LIGHT = /* glsl */ `
     float tSide = deepAir * (1.0 - abs(tNw.y));
     ${DEEP_SIDE}
   #endif
-  // lit sum${CEL_SUM}${CHAR_LIFT}
+  // lit sum${CEL_SUM}${SHADE_FLOOR_ADD}${CHAR_LIFT}
   // carried lamp
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
@@ -308,7 +313,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${LOOK_NEW && o.tiles === 'terrain' ? '#define TOON_GROUND\n' : ''}${LOOK_NEW && o.far ? '#define TOON_FAR\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
-      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${LOOK_NEW ? CEL_SHADOW_PARS(pageTier().name === 'phone') : ''}`)
       .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))
       .replace('#include <fog_fragment>', '');
   };

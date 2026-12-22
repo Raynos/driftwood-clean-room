@@ -61,7 +61,7 @@ export class Post {
     bloom: LOOK_NEW ? 0.27 : 0.55,
     exposure: 1.0,
     /** the cel look is vivid: the grade, once, at the end (law 3) */
-    saturation: LOOK_NEW ? 1.17 : 1.12,
+    saturation: LOOK_NEW ? 1.3 : 1.12,
     vignette: 0.28,
     /** 0..1 camera is under water */
     underwater: 0,
@@ -142,8 +142,14 @@ export class Post {
         c = mix(c, vec3(ld), over * 0.6);`, /* glsl */ `float over = smoothstep(0.9, 2.5, l);
         c = mix(c, vec3(ld), over * 0.7);`)}
         float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = mix(vec3(lum), c, uSat);
-        c = (c - 0.5) * ${LOOK_NEW ? '1.08' : '1.04'} + 0.5;${INK ? INK_APPLY : ''}
+        ${lk(/* glsl */ `// the grade never clips a dark: saturation is lifted least where a colour is strong already (a plain lift
+        // drives its weakest channel under 0), and contrast turns about middle grey as a gain on light (bible §10.3),
+        // where (c - 0.5) * k + 0.5 in linear light sent everything under 54/255 to black
+        float cMx = max(c.r, max(c.g, c.b)), chroma = (cMx - min(c.r, min(c.g, c.b))) / max(cMx, 1e-4);
+        c = max(mix(vec3(lum), c, mix(uSat, 1.0, chroma * chroma * 0.6)), vec3(0.0));
+        float cv = clamp(lum, 1e-4, 0.999), odds = pow(cv * 0.82 / ((1.0 - cv) * 0.18), 1.3);
+        c *= (0.18 * odds / (0.82 + 0.18 * odds)) / cv;`, /* glsl */ `c = mix(vec3(lum), c, uSat);
+        c = (c - 0.5) * 1.04 + 0.5;`)}${INK ? INK_APPLY : ''}
         vec2 q = vUv - 0.5;
         q.x *= mix(1.0, uAspect, 0.5);
         float v = dot(q, q);

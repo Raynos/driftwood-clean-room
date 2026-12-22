@@ -42,12 +42,14 @@ const NIGHT: Pal = { zenith: 0x0a1650, mid: 0x18328a, horizon: 0x3a62c2, sun: 0x
 // The cel look (bible §2.9): the colour goes into the sky's fill and the sun gives it up, so the two
 // still sum to a near-white lit side while shade is a light violet-blue, as in a painted cel.
 if (LOOK_NEW) {
-  Object.assign(DAY, { sun: 0xf6ecc4, sunK: 0.86, ambSky: 0xb4aaff, ambSkyK: 0.5, ambGround: 0xe0b888, ambGroundK: 0.34 });
+  // (V3: shade is 0.38 of the lit side, as the painted targets have it, where it was 0.22: the sun gives up what the
+  // sky takes, so the lit side stands where it did)
+  Object.assign(DAY, { sun: 0xf7eec2, sunK: 0.76, ambSky: 0xbcaaf4, ambSkyK: 0.62, ambGround: 0xe0b888, ambGroundK: 0.3 });
   // a cloud's shade by day is a cool blue-grey, the sea's side of blue (it read lavender beside lane S's cumulus)
   DAY.cloudShade = 0xa4c0e8;
   // night (§3.7): the moon is a key light, cool and clear enough to cast, over a deep blue fill; clouds catch it
   Object.assign(NIGHT, { sun: 0x9cbaff, sunK: 0.56, ambSky: 0x3048c4, ambSkyK: 0.46, ambGround: 0x2a3a80, ambGroundK: 0.28, cloudLit: 0x9cb6f6, cloudShade: 0x22347e });
-  Object.assign(GOLD, { sun: 0xffb469, sunK: 0.85, ambSky: 0xa58cf0, ambSkyK: 0.52 });
+  Object.assign(GOLD, { sun: 0xffb469, sunK: 0.82, ambSky: 0xb090ec, ambSkyK: 0.64 });
 }
 // the Dry Deep: light falls through the sea
 const DEEP = { sun: 0x9af0ea, sunK: 0.62, ambSky: 0x4a66d8, ambSkyK: 0.5, ambGround: 0x5a3a9a, ambGroundK: 0.45, fog: 0x14306e, rim: 0x8ff5ee };
@@ -109,6 +111,10 @@ export class Sky {
   private sunDir = new THREE.Vector3();
   private planetDir = new THREE.Vector3();
   private tmp = new THREE.Vector3();
+  /** the direction the shadow map is drawn along (it steps after the sun), and that map's own right and up */
+  private shadowDir = new THREE.Vector3(0, 1, 0);
+  private sR = new THREE.Vector3();
+  private sU = new THREE.Vector3();
   /** 0..1: how much the camera is in the Dry Deep */
   deepK = 0;
 
@@ -458,6 +464,7 @@ export class Sky {
     blend(U.uSunColor.value, DAY.sun, GOLD.sun, NIGHT.sun, d * DAY.sunK, g * GOLD.sunK, n * NIGHT.sunK);
     blend(U.uAmbSky.value, DAY.ambSky, GOLD.ambSky, NIGHT.ambSky, d * DAY.ambSkyK, g * GOLD.ambSkyK, n * NIGHT.ambSkyK);
     blend(U.uAmbGround.value, DAY.ambGround, GOLD.ambGround, NIGHT.ambGround, d * DAY.ambGroundK, g * GOLD.ambGroundK, n * NIGHT.ambGroundK);
+    U.uShadeFloor.value.setRGB(0.026 * d + 0.03 * g + 0.008 * n, 0.016 * d + 0.014 * g + 0.012 * n, 0.042 * d + 0.05 * g + 0.05 * n);
     blend(U.uFogColor.value, DAY.fog, GOLD.fog, NIGHT.fog, d, g, n);
     blend(U.uFogSun.value, DAY.fogSun, GOLD.fogSun, NIGHT.fogSun, d, g, n);
     // §3.2 law 8: the haze is the sky's own horizon, a step toward its blue, so far isles fade into the sky they stand against
@@ -557,12 +564,25 @@ export class Sky {
       if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.updateProjectionMatrix(); }
     }
     const size = (L.shadow.camera.right - L.shadow.camera.left) / L.shadow.mapSize.x;
-    this.tmp.copy(focus);
-    this.tmp.x = Math.round(this.tmp.x / size) * size;
-    this.tmp.y = Math.round(this.tmp.y / size) * size;
-    this.tmp.z = Math.round(this.tmp.z / size) * size;
-    L.target.position.copy(this.tmp);
-    L.position.copy(this.tmp).addScaledVector(U.uSunDir.value, 150);
+    if (LOOK_NEW) {
+      // the sun creeps every frame and the map's grid turned with it, so every shadow edge crawled: its shadow stands
+      // still and moves on in steps under a texel wide (0.4 degrees: 4 cm at the tip of a 6 m palm's shadow), and the
+      // map follows the hero in whole texels of its own axes, not of the world's
+      if (this.shadowDir.dot(U.uSunDir.value) < 0.999976) this.shadowDir.copy(U.uSunDir.value);
+      const D = this.shadowDir;
+      this.sR.set(0, 1, 0).cross(D).normalize(); this.sU.copy(D).cross(this.sR);
+      const a = Math.round(focus.dot(this.sR) / size) * size, b = Math.round(focus.dot(this.sU) / size) * size, c = Math.round(focus.dot(D));
+      this.tmp.copy(this.sR).multiplyScalar(a).addScaledVector(this.sU, b).addScaledVector(D, c);
+      L.target.position.copy(this.tmp);
+      L.position.copy(this.tmp).addScaledVector(D, 150);
+    } else {
+      this.tmp.copy(focus);
+      this.tmp.x = Math.round(this.tmp.x / size) * size;
+      this.tmp.y = Math.round(this.tmp.y / size) * size;
+      this.tmp.z = Math.round(this.tmp.z / size) * size;
+      L.target.position.copy(this.tmp);
+      L.position.copy(this.tmp).addScaledVector(U.uSunDir.value, 150);
+    }
     L.target.updateMatrixWorld();
   }
 

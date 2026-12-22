@@ -53,8 +53,8 @@ export const SHADE_FRAG = /* glsl */ `
       vec2 gsUv = clamp((vWPos.xz + ${(SHADE_SPAN / 2).toFixed(1)}) / ${SHADE_SPAN.toFixed(1)}, 0.001, 0.999);
       float gs = texture2D(uShadeMap, vec2((gsUv.x + gsDeep) * 0.5, gsUv.y)).r;
       gs = mix(1.0, gs, uShadeK * smoothstep(-0.2, 0.3, gpNw.y));
-      // squared: lit sand and the Deep's bright floor sit high on the grade's shoulder, where a plain multiply hardly shows
-      diffuseColor.rgb *= mix(vec3(0.12, 0.14, 0.26), vec3(1.0), gs * gs);
+      // (a warm violet a step down, as shade.ts: squared and near black it read as soot round every rock and post)
+      diffuseColor.rgb *= mix(vec3(0.5, 0.44, 0.6), vec3(1.0), gs);
       gsOpen = gs;
     }`;
 

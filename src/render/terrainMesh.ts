@@ -42,6 +42,8 @@ const IS = {
 // §6.1 turf under the cel look: off the neon lime (more yellow in it, a little less chroma), with a warm and a
 // deep green that take over in patches so a hillside is several greens
 const GRASS_WARM = c(0xb6cc58), GRASS_DEEP = c(0x4a9a52);
+// (V3: beach sand is warm cream, as the painted camp has it; f7e2a0 came off the grade as mustard)
+if (LOOK_NEW) Object.assign(P, { sand: c(0xf9deae), sandWet: c(0xcfa877) });
 if (LOOK_NEW) Object.assign(P, { grass: c(0x94c652), grass2: c(0x66b250), grassDry: c(0xc0cc5e) });
 
 function mix3(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number): THREE.Color {
