@@ -176,6 +176,7 @@
 .loot div { display: flex; align-items: center; gap: calc(var(--s) * 5px); padding: calc(var(--s) * 2px) calc(var(--s) * 9px) calc(var(--s) * 2px) calc(var(--s) * 3px); background: linear-gradient(90deg, rgba(18, 24, 52, 0.8), rgba(18, 24, 52, 0.4)); border-radius: 99px; font-size: calc(var(--s) * 11.5px); max-width: calc(var(--s) * 200px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: linl 0.25s ease-out, tout 0.5s ease-in forwards; animation-delay: 0s, 3.2s; }
 .loot[data-at$="r"] div { animation-name: lin, tout; }
 .loot div svg { width: calc(var(--s) * 20px); height: calc(var(--s) * 20px); flex: none; }
+.loot div.say { white-space: normal; border-radius: calc(var(--s) * 11px); max-width: calc(var(--s) * 230px); line-height: 1.2; animation-delay: 0s, 3.2s; }
 .loot .xp { color: var(--xp); } .loot .gold { color: var(--gold); }
 @keyframes lin { 0% { transform: translateX(30px); opacity: 0; } }
 @keyframes linl { 0% { transform: translateX(-30px); opacity: 0; } }
@@ -330,7 +331,7 @@
 /* ---- a happening's countdown heads the notice lane (src/ui/chat.ts HapClock, adopted by Hud.adopt):
    it flows with the lane in every form, so it never meets the tracker, the target or a notice */
 #ui .toasts > .hapclk { position: static; left: auto; top: auto; transform: none; flex: none; max-width: 100%; }
-#ui .toasts > .hapclk:not(.on) { display: none; }
+#ui .toasts > .hapclk:not(.on), #ui .toasts > .hapclk.far { display: none; }
 #ui .toasts > .hapclk.on { animation: tin 0.3s ease-out; }
 #ui.slim .toasts > .hapclk { padding: calc(var(--s) * 4px) calc(var(--s) * 10px); font-size: calc(var(--s) * 12px); }
 #ui.talk .toasts > .hapclk, #ui.menu .toasts > .hapclk, #ui.cine .toasts > .hapclk { display: none; }
@@ -356,6 +357,8 @@
 .dlg .in.of .op.accept { flex: 1.4; justify-content: center; font-weight: 900; }
 /* the route's next leg (src/world/ways.ts), under the objective: "Climb the meadow stair" */
 .tr .qw { display: flex; align-items: center; gap: calc(var(--s) * 5px); margin: calc(var(--s) * 2px) 0 0 calc(var(--s) * 17px); font-size: calc(var(--s) * var(--t) * 11.5px); font-weight: 800; color: #9fe8ff; }
+.tr .qw em { font-style: normal; color: #fff4d6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr .qw em:empty { display: none; }
 .tr .qw svg { width: calc(var(--s) * 13px); height: calc(var(--s) * 13px); flex: none; }
 /* a blow from off the screen: a red arrow at the edge, pointing out to where it came from */
 .hurtdir { position: absolute; left: 0; top: 0; width: calc(var(--s) * 34px); height: calc(var(--s) * 34px); pointer-events: none; z-index: 7; }

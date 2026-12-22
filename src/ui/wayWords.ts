@@ -6,6 +6,8 @@ import type { PlayerMode } from '../sim/api';
 export interface WayFacts {
   quest: string; step: number;
   mode: PlayerMode;
+  /** thumbs on glass, not keys */
+  touch?: boolean;
   /** the hero's feet */
   y: number;
   gliding: boolean;
@@ -33,12 +35,14 @@ export function wayWords(f: WayFacts): string | null {
   if (f.vent === 'top') return `Steer out and glide to ${next ?? 'the ledge'}`;
   if (f.gliding && next && f.y > 20) return `Glide to ${next}`;
   if (f.quest === 'mq04_wreck') {
-    if (f.step >= 1 && f.step <= 3 && f.low < 0.6) return f.near > 60 ? null : f.step === 1 || f.ebbing ? 'The sea is going out. Wait for it' : 'Low tide opens his shell. Wait for it';
+    if (f.step >= 1 && f.step <= 3 && f.low < 0.6) return f.near > 60 ? null : f.step === 1 || f.ebbing ? 'The sea is going out. Wait for it' : f.step === 3 ? 'He wakes at low tide. Ring a tide bell' : 'Ring a tide bell to send the sea out';
+    // (she lies in a ring of reef with her back broken: the way in is through either side amidships, and nothing said so)
+    if (f.step >= 2 && f.step <= 4 && f.near < 32 && f.near > 12) return 'In through the gap in her side';
     if (f.step === 5) return 'Run for the Stepping Sands!';
   }
   if (f.quest === 'mq07_below' && f.step === 0 && f.y <= SEA_FLOOR) return 'Glide down to the floor';
   if (f.quest === 'mq07_below' && f.step === 0) {
-    if (f.mode === 'ride') return 'Look down and ride, right through the floor';
+    if (f.mode === 'ride') return f.touch ? 'Hold the down button, right through the floor' : 'Hold Z to dive, right through the floor';
     // (one line for a head above water and a head below it: bobbing on the swell said each by turns, twice a second)
     if (f.mode === 'swim') return f.deep ? 'Dive and whistle for Skimmer' : 'Swim out to deeper water';
     if (f.near < 45) return f.mode === 'sail' ? 'Step off the boat here and dive' : null;
@@ -55,6 +59,18 @@ export function wayWords(f: WayFacts): string | null {
   // the sea has left the reef: nobody swims there
   if (f.leg?.kind === 'swim' && f.mode === 'ground' && f.low > 0.6) return `Walk to ${f.leg.to}`;
   return null;
+}
+
+/**
+ * The route's own words, made plain: "Walk to Driftwood Isle" said to somebody standing on it meant its landing, and
+ * "Walk to Forge Riser" did not say what a riser is for. `here`: the place the hero is in; `next`: the leg after this one.
+ */
+export function plainWay(label: string, o: { to: string; here: string | null; next: string | null; goal: string | null }): string {
+  if (!/^(Walk|Climb|Swim) /.test(label)) return label;
+  if (/ Riser$/.test(o.to) && o.next === 'riser') return `To the ${o.to}: its bubbles lift you up`;
+  if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return o.goal ? `Take the boat to ${o.goal}` : 'Go down to the boat';
+  if (o.to === o.here) return o.goal ? `On to ${o.goal}` : label;
+  return label;
 }
 
 /** The death card's promise: the place the tide really sets you down (it said "camp" and woke you at Stiltwick). */

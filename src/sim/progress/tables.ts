@@ -194,13 +194,10 @@ export const CHARM_SELL = 0.35;
 /** an owned charm that drops again turns into this fraction of its value in dollars */
 export const CHARM_DUP_DOLLARS = 0.25;
 /**
- * What somebody pays in place of a charm or a fitting they meant to give and the hero has already: the full price
- * when a shop sells it (buying early never costs more than waiting for the gift), else the same share a dropped one makes.
+ * What somebody pays in place of a charm or a fitting they meant to give and the hero has already: what a shop would
+ * give for the second one. (It was the full shop price, and Lightning in a Bottle paid 1,330 for a 380 dollar errand.)
  */
-export function giftDollars(id: ItemId): number {
-  const v = VALUE[id] ?? 0, sold = Object.values(SHOPS).flat().find((s) => s.id === id);
-  return sold ? sold.price ?? v : Math.round(v * CHARM_DUP_DOLLARS);
-}
+export function giftDollars(id: ItemId): number { return Math.floor((VALUE[id] ?? 0) * CHARM_SELL); }
 
 // -----------------------------------------------------------------------------
 // Shops

@@ -15,6 +15,18 @@ export function inView(ndcX: number, ndcY: number, behind: boolean): boolean {
   return !behind && Math.abs(ndcX) < 0.9 && ndcY > -0.92 && ndcY < 0.92;
 }
 
+interface Rect { left: number; right: number; top: number; bottom: number }
+/** The spot nearest (x, y), toward the middle of the screen, where a mark of this half size covers none of the boxes: the arc never lies over the quest chip. */
+export function clearOf(x: number, y: number, half: number, boxes: readonly Rect[], w: number, h: number): [number, number] {
+  for (let turn = 0; turn < 3; turn++) {
+    const b = boxes.find((r) => x + half > r.left && x - half < r.right && y + half > r.top && y - half < r.bottom);
+    if (!b) break;
+    const nx = (b.left + b.right) / 2 > w / 2 ? b.left - half - 1 : b.right + half + 1, ny = (b.top + b.bottom) / 2 > h / 2 ? b.top - half - 1 : b.bottom + half + 1;
+    if (Math.abs(nx - x) < Math.abs(ny - y)) x = nx; else y = ny;
+  }
+  return [x, y];
+}
+
 export class ThreatMarks {
   readonly root: HTMLElement;
   private marks: HTMLElement[] = [];
@@ -66,14 +78,25 @@ export class ThreatMarks {
     for (let i = n; i < MAX; i++) this.marks[i].style.display = 'none';
   }
 
+  /** half the arc's length (px) at scale 1, and the words on the glass it keeps off: read at most twice a second */
+  private half = 60; private chips: Rect[] = []; private chipsAt = -1;
+  private chipBoxes(): Rect[] {
+    const now = performance.now();
+    if (now - this.chipsAt > 500) {
+      this.chipsAt = now; this.half = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 3.2;
+      this.chips = [...this.g.ui.querySelectorAll<HTMLElement>(':scope > .tr:not(.qz-tg), :scope > .mm, :scope > .boss:not(.hide), :scope > .tg:not(.hide)')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    }
+    return this.chips;
+  }
+
   /** `angle` round the screen (0 right, pi/2 up), `urgency` 0..1. */
   private show(i: number, angle: number, urgency: number, big: boolean): void {
     const m = this.marks[i];
-    const x = 50 + Math.cos(angle) * 46, y = 50 - Math.sin(angle) * 42;
     const s = (big ? 1.4 : 1.1) * (0.9 + urgency * 0.6);
+    const [x, y] = clearOf(innerWidth * (0.5 + Math.cos(angle) * 0.46), innerHeight * (0.5 - Math.sin(angle) * 0.42), this.half * s, this.chipBoxes(), innerWidth, innerHeight);
     m.style.display = '';
-    m.style.left = `${x.toFixed(1)}%`;
-    m.style.top = `${y.toFixed(1)}%`;
+    m.style.left = `${x.toFixed(1)}px`;
+    m.style.top = `${y.toFixed(1)}px`;
     m.style.opacity = (0.75 + urgency * 0.25).toFixed(2);
     m.classList.toggle('late', urgency > 0.6);
     m.style.transform = `translate(-50%,-50%) rotate(${((-angle * 180) / Math.PI).toFixed(1)}deg) scale(${s.toFixed(2)})`;

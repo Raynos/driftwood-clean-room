@@ -176,11 +176,11 @@ export const SIDE_QUESTS: QuestDef[] = [
     steps: [{
       text: 'Lay the five echoes to rest',
       objectives: [
-        { kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' },
-        { kind: 'kill', enemies: ['captainScuttle'], haunt: 'skull', text: 'Captain Scuttle' },
-        { kind: 'kill', enemies: ['admiralMaw'], text: 'Dread Admiral Maw' },
-        { kind: 'kill', enemies: ['pearlWarden'], text: 'The Pearl Warden' },
-        { kind: 'kill', enemies: ['hollowMother'], text: 'Mother of Lures' },
+        { kind: 'kill', enemies: ['rustjaw'], text: 'Beat Bosun Rustjaw' },
+        { kind: 'kill', enemies: ['captainScuttle'], haunt: 'skull', text: 'Beat Captain Scuttle' },
+        { kind: 'kill', enemies: ['admiralMaw'], text: 'Beat Dread Admiral Maw' },
+        { kind: 'kill', enemies: ['pearlWarden'], text: 'Beat the Pearl Warden' },
+        { kind: 'kill', enemies: ['hollowMother'], text: 'Beat the Mother of Lures' },
       ],
     }],
     rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 5 }, { item: 'pearl', count: 10 }] },

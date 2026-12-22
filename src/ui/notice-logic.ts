@@ -12,7 +12,11 @@
 // - Repeats collapse: the same words again (three snuffer toasts) are one line with a count.
 // - A ticking count ("Wave 2 of 5", then "Wave 3 of 5") is one line whose words change in place.
 // - In a fight only warnings and the fight's own call-outs take the lane; rewards and news become
-//   quiet feed lines, and headlines wait for the fight to end.
+//   quiet feed lines. A headline waits for the fight to end, but no longer than LATE.
+// - Nothing comes up more than LATE seconds after it happened: headlines that would queue behind
+//   one another share one card (the greatest is its big line, the rest a line under it), and what is
+//   still waiting after that is a quiet feed line. (A place, a title and a level after a busy fight
+//   used to file past for ten seconds.)
 // - A line that names a headline just shown or waiting says nothing new and is dropped.
 // - With a window, a talk or a cutscene up, nothing shows and nothing ages.
 
@@ -35,6 +39,8 @@ export interface Notice {
   hold: number;
   age: number;
   count: number;
+  /** headlines that came with this one and share its card: "Level 6", "Discovered: Skull Cove" */
+  also: string[];
   /** a headline shown small: its kind was up in the last minute, or these words were up before */
   minor: boolean;
 }
@@ -59,6 +65,10 @@ export const KEEP = 4;
 /** feed lines kept, and how long each stays */
 export const FEED_KEEP = 3;
 export const FEED_SECS = 6;
+/** nothing shows this many seconds after it happened (a talk or a window stops the clock) */
+export const LATE = 3;
+/** headlines one card carries under its big line */
+export const ALSO = 3;
 /** a line naming a headline this recent is an echo */
 export const ECHO = 15;
 /** a headline of the same kind within this many seconds is shown small */
@@ -100,7 +110,7 @@ export class NoticeQueue {
       // a reward in a fight is a quiet line; a quest line waits its turn after
       if (kind !== 'quest') { this.toFeed(text, kind); return; }
     }
-    this.push(this.make({ key: keyOf(text), text, kind, pri: PRI[kind], secs: TOAST_SECS, fight: warn, hold: kind === 'quest' ? 30 : 10 }));
+    this.push(this.make({ key: keyOf(text), text, kind, pri: PRI[kind], secs: TOAST_SECS, fight: warn, hold: LATE }));
   }
 
   /** A headline: small caps, a big line, an optional line under it. `fight`: it is the fight's own (an elite's name). */
@@ -112,7 +122,7 @@ export class NoticeQueue {
     this.heads = this.heads.filter((h) => this.clock - h.at < ECHO);
     this.heads.push({ title: text, at: this.clock });
     this.push(this.make({ key: 'h:' + keyOf(small + '|' + text), text, small, em, kind: 'head', gold: !!o.gold, pri: o.fight ? 5 : o.gold ? PRI.head + 0.5 : PRI.head, // (a win is told before a place's name)
-      secs: o.secs ?? HEAD_SECS, fight: !!o.fight, hold: o.fight ? 4 : 90 }));
+      secs: o.secs ?? HEAD_SECS, fight: !!o.fight, hold: LATE }));
   }
 
   /** A first-time tip: only into a quiet lane. False if it cannot have the lane now; ask again later. */
@@ -123,7 +133,7 @@ export class NoticeQueue {
   }
 
   /** Drop everything shown and waiting (a clean frame for a capture, a wake after a fall). */
-  clear(): void { this.q.length = 0; if (this.cur) this.end(); this.gap = 0; this.feed.length = 0; this.feedRev++; }
+  clear(): void { this.q.length = 0; if (this.cur) this.end(); this.gap = 0; this.feed.length = this.fresh.length = 0; this.feedRev++; }
 
   tick(dt: number, f: LaneFacts): void {
     this.clock += dt;
@@ -134,6 +144,8 @@ export class NoticeQueue {
       if (this.cur) { if (this.cur.kind === 'head' && this.shown < 1.2) { this.cur.age = 0; this.q.unshift(this.cur); } this.end(); }
       return;
     }
+    // what waits grows old whether or not something is up
+    for (let i = this.q.length - 1; i >= 0; i--) { const n = this.q[i]; if ((n.age += dt) > n.hold) { this.q.splice(i, 1); this.drop(n); } }
     if (this.cur) {
       this.t -= dt; this.shown += dt;
       const c = this.cur;
@@ -148,8 +160,6 @@ export class NoticeQueue {
     let best = -1;
     for (let i = this.q.length - 1; i >= 0; i--) {
       const n = this.q[i];
-      n.age += dt;
-      if (n.age > n.hold) { this.q.splice(i, 1); this.toFeed(n.text, n.kind, n.count); if (best > i) best--; continue; }
       if (f.fight && !n.fight) continue;
       if (best < 0 || n.pri > this.q[best].pri || (n.pri === this.q[best].pri && n.age >= this.q[best].age)) best = i;
     }
@@ -158,7 +168,19 @@ export class NoticeQueue {
 
   // ------------------------------------------------------------ inside
   private make(o: Partial<Notice> & Pick<Notice, 'key' | 'text' | 'kind' | 'pri' | 'secs' | 'fight' | 'hold'>): Notice {
-    return { small: '', em: '', gold: false, age: 0, count: 1, minor: false, ...o };
+    return { small: '', em: '', gold: false, age: 0, count: 1, also: [], minor: false, ...o };
+  }
+
+  /** what a headline is called in one line; a level is its own words */
+  private brief(n: Notice): string { return n.small && !/^level up$/i.test(n.small) ? `${n.small}: ${n.text}` : n.text; }
+  /** a notice that will not be shown: quiet lines for it and for what shared its card */
+  private drop(n: Notice): void {
+    this.toFeed(n.kind === 'head' ? this.brief(n) : n.text, n.kind, n.count);
+    for (const a of n.also) this.toFeed(a, n.kind);
+  }
+  /** `n` and all it carries go on the card that `card` is. */
+  private share(card: Notice, n: Notice): void {
+    for (const a of [this.brief(n), ...n.also]) if (!card.also.includes(a)) { if (card.also.length < ALSO) card.also.push(a); else this.toFeed(a, 'head'); }
   }
 
   private echoes(text: string): boolean {
@@ -177,6 +199,16 @@ export class NoticeQueue {
     }
     const w = this.q.find((x) => x.key === n.key);
     if (w) { if (w.text === n.text) w.count++; else { w.text = n.text; w.em = n.em; } return; }
+    // a calm headline that comes while another is up joins its card, and gives it time to be read
+    // (a level or a win takes the big line from a place's name, which goes under it)
+    if (c && c.kind === 'head' && n.kind === 'head' && !c.fight && !n.fight && n.gold && !c.gold) { this.share(n, c); this.show(n); return; }
+    if (c && c.kind === 'head' && n.kind === 'head' && !c.fight && !n.fight) {
+      this.share(c, n); this.t = Math.max(this.t, TOAST_SECS); this.rev++;
+      this.kinds.set(n.small, this.clock); this.titles.add(n.small + '|' + n.text);
+      return;
+    }
+    // a tip steps aside for a headline: it comes again (hud.ts retires it only once it has been read)
+    if (c?.kind === 'tip' && n.kind === 'head') { this.end(); this.gap = 0; }
     // what the fight needs does not wait behind news
     if (c && n.pri >= 5 && c.pri < 5) { if (c.kind === 'head' && this.shown < 1.2) { c.age = 0; this.q.unshift(c); } this.end(); this.gap = 0; }
     this.q.push(n);
@@ -184,28 +216,35 @@ export class NoticeQueue {
       let lo = 0;
       for (let i = 1; i < this.q.length; i++) if (this.q[i].pri < this.q[lo].pri) lo = i;
       const d = this.q.splice(lo, 1)[0];
-      this.toFeed(d.text, d.kind, d.count);
+      this.drop(d);
     }
   }
 
   private show(n: Notice): void {
     if (n.kind === 'head') {
+      // the other headlines waiting share this card
+      if (!n.fight) this.q = this.q.filter((w) => { if (w.kind !== 'head' || w.fight) return true; this.share(n, w); this.kinds.set(w.small, this.clock); this.titles.add(w.small + '|' + w.text); return false; });
       const at = this.kinds.get(n.small);
       n.minor = (at !== undefined && this.clock - at < MINOR) || this.titles.has(n.small + '|' + n.text);
       this.kinds.set(n.small, this.clock);
       this.titles.add(n.small + '|' + n.text);
       // a small one need not hold the lane as long
-      if (n.minor) n.secs = Math.min(n.secs, TOAST_SECS);
+      if (n.minor && !n.also.length) n.secs = Math.min(n.secs, TOAST_SECS);
     }
     this.cur = n; this.t = n.secs; this.shown = 0; this.rev++;
   }
   private end(): void { this.cur = null; this.gap = GAP; this.rev++; }
+
+  private fresh: FeedLine[] = [];
+  /** the quiet lines since the last call, for the HUD to draw */
+  takeFeed(): FeedLine[] { if (!this.fresh.length) return this.fresh; const f = this.fresh; this.fresh = []; return f; }
 
   private toFeed(text: string, kind: NoticeKind, count = 1): void {
     if (kind === 'tip' || kind === 'zone') return;
     const last = this.feed[this.feed.length - 1];
     if (last && last.text === text) { last.count += count; last.t = this.clock; this.feedRev++; return; }
     this.feed.push({ text, kind, t: this.clock, count });
+    this.fresh.push({ text, kind, t: this.clock, count });
     while (this.feed.length > FEED_KEEP) this.feed.shift();
     this.feedRev++;
   }

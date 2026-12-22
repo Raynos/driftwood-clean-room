@@ -32,7 +32,7 @@ describe('one notice lane', () => {
     q.toast('Wren wants a word', 'quest');
     q.head('Discovered', 'The Archery Green');
     q.toast('The beacon is going out!', 'warn');
-    expect(run(q, 20)).toEqual(['The beacon is going out!', 'The Archery Green', 'Wren wants a word', 'a bit of news']);
+    expect(run(q, 20)).toEqual(['The beacon is going out!', 'The Archery Green']);
   });
 
   it('collapses repeats into one line with a count', () => {
@@ -58,15 +58,50 @@ describe('one notice lane', () => {
     expect(keyOf('Wave 2 of 5')).toBe(keyOf('Wave 3 of 5'));
   });
 
-  it('turns rewards in a fight into quiet feed lines, and holds headlines for after', () => {
+  it('turns rewards in a fight into quiet feed lines, and holds a headline for a fight about to end', () => {
     const q = new NoticeQueue();
     q.tick(0.01, fight);
     q.toast('+3 Honey Cake', 'loot');
     q.head('Level up', 'Level 4');
-    run(q, 3, fight);
+    run(q, 2, fight);
     expect(q.cur).toBe(null);
     expect(q.feed.map((l) => l.text)).toEqual(['+3 Honey Cake']);
     expect(run(q, 1, calm)).toEqual(['Level 4']);
+  });
+
+  it('nothing comes up more than three seconds late: after a long fight a headline is a quiet line, not a parade', () => {
+    const q = new NoticeQueue();
+    q.tick(0.01, fight);
+    q.head('Discovered', 'Skull Cove'); q.head('Level up', 'Level 5', '', { gold: true });
+    run(q, 12, fight);
+    expect(run(q, 10, calm)).toEqual([]);
+    expect(q.takeFeed().map((l) => l.text).sort()).toEqual(['Discovered: Skull Cove', 'Level 5']);
+    expect(q.takeFeed()).toEqual([]);
+  });
+
+  it('a place, a title and a level at once share one card, the level the big line; one that comes while it is up joins it', () => {
+    const q = new NoticeQueue();
+    q.head('Discovered', 'Skull Cove'); q.head('Title Earned', 'Crab Rangoon’d'); q.head('Level up', 'Level 5', '', { gold: true });
+    q.tick(0.05, calm);
+    expect(q.cur?.text).toBe('Level 5');
+    expect(q.cur?.also).toEqual(['Discovered: Skull Cove', 'Title Earned: Crab Rangoon’d']);
+    run(q, 1);
+    q.head('Main Quest', 'The Dark Lamp');
+    expect(q.cur?.also).toContain('Main Quest: The Dark Lamp');
+    expect(q.waiting).toBe(0);
+    // and a level takes the big line from a place that is up
+    const p = new NoticeQueue();
+    p.head('Discovered', 'Skull Cove'); p.tick(0.05, calm);
+    p.head('Level up', 'Level 5', '', { gold: true });
+    expect([p.cur?.text, p.cur?.also]).toEqual(['Level 5', ['Discovered: Skull Cove']]);
+  });
+
+  it('a tip steps aside for a headline', () => {
+    const q = new NoticeQueue();
+    q.tick(0.01, calm); q.tip('Look', 'Move the mouse.');
+    q.head('Discovered', 'Skull Cove');
+    q.tick(0.05, calm);
+    expect(q.cur?.text).toBe('Skull Cove');
   });
 
   it('lets a warning and the fight’s own headline through in a fight', () => {
@@ -100,7 +135,8 @@ describe('one notice lane', () => {
     run(q, TOAST_SECS - 0.15);
     expect(q.cur?.text).toBe('one');
     const seen = run(q, 6);
-    expect(seen).toEqual(['two', 'three']);
+    expect(seen).toEqual(['two']); // (the third would have come up five seconds late: a quiet line instead)
+    expect(q.feed.map((l) => l.text)).toContain('three');
     const h = new NoticeQueue();
     h.head('A wonder', 'The Glowworm Sky'); h.toast('news');
     h.tick(0.01, calm);

@@ -1,6 +1,6 @@
 // Each tracker line is true where the player stands (halfway review U9, U11, #14).
 import { describe, expect, it } from 'vitest';
-import { deathWords, wayWords, type WayFacts } from '../src/ui/wayWords';
+import { deathWords, plainWay, wayWords, type WayFacts } from '../src/ui/wayWords';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { harness } from '../src/sim/quests/testkit';
 import { GameWorld } from '../src/world/world';
@@ -21,7 +21,8 @@ describe('the way line', () => {
     for (const y of [-0.4, -1.2, -12]) expect(at({ ...q, mode: 'swim', y })).toBe('Dive and whistle for Skimmer');
     // (in the shallows she cannot come, and the line went on asking for the whistle)
     expect(at({ ...q, mode: 'swim', y: -0.8, deep: false })).toBe('Swim out to deeper water');
-    expect(at({ ...q, mode: 'ride', y: -78 })).toBe('Look down and ride, right through the floor');
+    expect(at({ ...q, mode: 'ride', y: -78 })).toBe('Hold Z to dive, right through the floor');
+    expect(at({ ...q, mode: 'ride', y: -40, touch: true })).not.toMatch(/\bZ\b/);
     expect(at({ ...q, mode: 'air', gliding: true, y: -84 })).toBe('Glide down to the floor');
   });
   it('after the Gull: alongside, or back up her net, and never to the isle she happens to pass (second review #7)', () => {
@@ -34,10 +35,16 @@ describe('the way line', () => {
   it('at the Marigold: the tide is spoken of while it is in, and nobody swims over dry sand', () => {
     const q = { quest: 'mq04_wreck', near: 10 };
     expect(at({ ...q, step: 1 })).toMatch(/sea is going out/);
-    expect(at({ ...q, step: 3 })).toMatch(/Low tide opens his shell/);
+    expect(at({ ...q, step: 3 })).toMatch(/Ring a tide bell/);
     expect(at({ ...q, step: 3, low: 1 })).toBeNull();
     expect(at({ ...q, step: 2, low: 1, near: 50, leg: { kind: 'swim', to: 'the chest' } })).toBe('Walk to the chest');
+    expect(at({ ...q, step: 2, low: 1, near: 20, leg: { kind: 'swim', to: 'the chest' }, mode: 'swim' })).toMatch(/gap in her side/);
     expect(at({ ...q, step: 5, low: 1 })).toMatch(/Run/);
+  });
+  it('says what a riser is for, and never sends anybody to the island they stand on', () => {
+    expect(plainWay('Walk to Forge Riser', { to: 'Forge Riser', here: 'The Throne of Tides', next: 'riser', goal: 'The Trench' })).toBe('To the Forge Riser: its bubbles lift you up');
+    expect(plainWay('Walk to Driftwood Isle', { to: 'Driftwood Isle', here: 'Driftwood Isle', next: 'sail', goal: 'Lighthouse Rock' })).toBe('Take the boat to Lighthouse Rock');
+    expect(plainWay('Climb the meadow stair', { to: 'the top of the meadow stair', here: 'Driftwood Isle', next: 'walk', goal: 'x' })).toBe('Climb the meadow stair');
   });
   it('the death card names the place you wake at', () => {
     const world = new GameWorld();

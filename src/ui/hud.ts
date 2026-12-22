@@ -1,7 +1,7 @@
 // In-play HUD: one DOM tree, three layouts (touch portrait, touch landscape, desktop).
 // Pure presentation: reads the game every frame, listens to the bus for one-shot feedback.
 
-import { deathWords, wayWords } from './wayWords';
+import { deathWords, plainWay, wayWords } from './wayWords';
 import './theme.css';
 import './hud.css';
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ import type { DialogView, EnemyState, QuestMarker, QuestView } from '../sim/api'
 import { itemById } from '../data/items';
 import { Chart, chartPicture, drawCross } from './chart';
 import { KEEPER, pickWish } from '../sim/progress/wish';
+import { discoverXp } from '../sim/quests/content/world';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
 import { FINISH_REACH } from '../data/moves';
@@ -19,7 +20,7 @@ import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
 import { chipLine, clockWords, paidWords, restShow, tidePill, tideState, tideWords } from './quiet';
-import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
+import { readTips, tipStep, tipText, TIP_GAP, TIP_READ, TIPS_KEY, type TipId } from './tips';
 import { AFFIX_NAME, buffRow, castOf, dmgScale, killLine, kitFor, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
 import { KIT, type KitEntry } from '../game/combat/kit';
@@ -59,6 +60,8 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c =
 interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; up: number; on: boolean; k: number }
 interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
 
+/** how long (s) a happening's chip shows to somebody who is not there, and how near (m) is there */
+const HAP_NEWS = 8, HAP_NEAR = 90;
 /** px a metre of the minimap's picture of the chart */
 const MINI_RES = 2.4;
 /** the roofs the chart draws where people live */
@@ -68,6 +71,8 @@ export class Hud {
   readonly root: HTMLElement;
   private pf: HTMLElement; private lv: HTMLElement; private hpB: HTMLElement; private hpU: HTMLElement; private hpT: HTMLElement; private brBar: HTMLElement; private brB: HTMLElement; private money: HTMLElement;
   private tr: HTMLElement; private trSig = '';
+  /** "84 m" to where the marker stands ('' within reach of it, or with no marker), and where the tracker writes it */
+  private far = ''; private farS = ''; private trFar: HTMLElement | null = null;
   private buffs: HTMLElement; private party: HTMLElement; private xpb: HTMLElement;
   // ---- the slot tables (src/ui/layout.ts)
   private slotEl: Partial<Record<SlotId, HTMLElement>>;
@@ -99,6 +104,7 @@ export class Hud {
   /** first-time tips speak (off for `?nt`: the media kit and the bots) */
   tipsOn = true;
   private tipsDone: Set<TipId> = new Set(); private tipT = 1; private playT = 0; private walked = 0; private lastX = NaN; private lastZ = 0;
+  private tipUp: TipId | null = null; private tipSeen = 0; private tipGap = 0; private sinceFight = Infinity; private hitOne = false; private readonly pressed = new Set<string>();
   private looked = false; private dodged = false; private swum = false; private sailed = false;
   private nums: Num[] = []; private wm: HTMLElement; private wmD: HTMLElement;
   private xh: HTMLElement; private hm: HTMLElement; private ammo: HTMLElement;
@@ -115,7 +121,18 @@ export class Hud {
   cine = false;
   /** a cinematic that lets the lines of play go on over it (the climb out of the Throne) */
   spoken = false;
-  private hintT = 3; private hintLast: string | null = null;
+  private hintT = 3; private readonly hinted = new Set<string>();
+  /**
+   * A line for somebody plainly stuck: each once, whatever its metres and its compass say by now ("To get back up, find a
+   * bubble riser" came again with every ten metres walked), into a quiet lane, and not while the tracker knows the way.
+   */
+  private hint(): void {
+    const g = this.g, hint = g.traversal.hint();
+    if (!hint || g.combat.enemies.some((e) => e.aggro) || g.director.holds || g.quests.dialog || !this.lane.quiet) return;
+    const id = hint.split(/[:,]/)[0];
+    if (this.hinted.has(id) || (id === 'To get back up' && (this.ways?.label || this.far))) return;
+    this.hinted.add(id); this.toast(hint, 'info');
+  }
   onShop: ((shopId: string) => void) | null = null;
   /** is this line recorded? Then the letters come up without their blips */
   voiced: ((id: string | undefined) => boolean) | null = null;
@@ -258,6 +275,20 @@ export class Hud {
     if (k) this.toasts.prepend(k);
   }
 
+  /**
+   * A happening's chip is news for a few seconds; after that it stays only for who is there, or has begun it
+   * (a raid two isles off kept its countdown on the glass for minutes). The maps go on marking it.
+   */
+  private hapId = ''; private hapT = 0;
+  private hapNear(): void {
+    const v = this.g.quests.happening, p = this.g.player.pos, el = this.toasts.querySelector<HTMLElement>(':scope > .hapclk');
+    if (!el) return;
+    const id = v ? v.id : '';
+    if (id !== this.hapId) { this.hapId = id; this.hapT = 0; }
+    this.hapT += 0.2;
+    el.classList.toggle('far', !!v && this.hapT > HAP_NEWS && v.progress <= 0 && Math.hypot(v.x - p.x, v.z - p.z) > HAP_NEAR);
+  }
+
   /** "Heavy: finisher. Heavy (or hold Attack): ..." for a button, from lane F2's kit */
   private roleText(id: string): string | null {
     const e = this.kitOf(id);
@@ -332,6 +363,7 @@ export class Hud {
   private bind(): void {
     const g = this.g, bus = g.bus;
     bus.on('hit', (e) => {
+      this.hitOne = true;
       if (e.kind === 'fire' || e.kind === 'poison') { if (e.amount >= 1) this.num(e.pos.x, e.pos.y + 0.3, e.pos.z, String(Math.round(e.amount)), 'weak', 0.6); return; }
       if (e.blocked) return this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, 'Blocked', 'block', 0.7);
       // the pellets of one shot add up to one number
@@ -366,7 +398,7 @@ export class Hud {
     });
     bus.on('player:levelup', () => { this.tXp = 0; });
     bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
-    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
+    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p && discoverXp(p) > 0) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
     bus.on('quest:start', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', q.kind === 'main' ? 'Main Quest' : q.kind === 'happening' ? 'Happening' : 'New Quest', q.name, '', 2.2); });
     bus.on('quest:complete', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', 'Quest Complete', q.name, paidWords(e), 3.2); });
     bus.on('quest:update', () => { this.tr.classList.remove('flash'); void this.tr.offsetWidth; this.tr.classList.add('flash'); });
@@ -402,8 +434,8 @@ export class Hud {
     const k: NoticeKind = kind === 'good' || kind === 'warn' || kind === 'loot' || kind === 'quest' ? kind : kind === 'title' ? 'good' : 'info';
     this.lane.toast(esc(text), k);
   }
-  feed(html: string, ic: string): void {
-    const d = h('sh', icon(ic) + html, this.loot);
+  feed(html: string, ic: string, cls = ''): void {
+    const d = h('sh ' + cls, icon(ic) + html, this.loot);
     setTimeout(() => d.remove(), 3800);
     while (this.loot.childElementCount > 5) this.loot.firstElementChild!.remove();
   }
@@ -441,6 +473,15 @@ export class Hud {
     }
   }
 
+  /** the line under a headline: what came with it, or its own words */
+  private under(n: Notice): string {
+    return n.also.length ? `<div class="d">${n.also.join(' · ')}</div>` : n.em && !n.minor ? `<div class="d">${n.em}</div>` : '';
+  }
+  /** what the lane had no room or no time for goes down the side with the loot */
+  private drawFeed(): void {
+    for (const l of this.lane.takeFeed()) this.feed(`<span>${l.text}${l.count > 1 ? ` ×${l.count}` : ''}</span>`, l.kind === 'quest' ? 'ui-quest' : l.kind === 'head' ? 'ui-star' : 'ui-compass', 'say');
+  }
+
   /** Draw what the lane holds: a banner, a toast (with its count) or a tip, one at a time. */
   private drawLane(): void {
     const n = this.lane.cur;
@@ -449,6 +490,7 @@ export class Hud {
     if (n && n === this.laneCur && this.laneEl) {
       // the same line again: its count, or new words, in place
       const c = this.laneEl.querySelector('.c');
+      if (n.kind === 'head') { this.laneEl.querySelector('.d')?.remove(); this.laneEl.insertAdjacentHTML('beforeend', this.under(n)); }
       if (c) c.innerHTML = n.text + (n.count > 1 ? ` <em>×${n.count}</em>` : '');
       this.laneEl.style.animation = 'none'; void this.laneEl.offsetWidth; this.laneEl.style.animation = '';
       return;
@@ -459,7 +501,7 @@ export class Hud {
     if (!n) return;
     let e: HTMLElement;
     if (n.kind === 'head') {
-      e = h('banner sh' + (n.gold ? ' lvl' : '') + (n.minor ? ' minor' : ''), `<div class="k">${n.small}</div><div class="t c">${n.text}</div>${n.em && !n.minor ? `<div class="d">${n.em}</div>` : ''}`, this.toasts);
+      e = h('banner sh' + (n.gold ? ' lvl' : '') + (n.minor ? ' minor' : ''), `<div class="k">${n.small}</div><div class="t c">${n.text}</div>${this.under(n)}`, this.toasts);
     } else if (n.kind === 'tip') {
       e = h('toast tip sh', `<b>${n.small}</b><span class="c">${n.text}</span>`, this.toasts);
     } else {
@@ -472,8 +514,17 @@ export class Hud {
   /** First-time tips: each once, when it first matters; retired unseen when already done. */
   private tips(dt: number, fight: boolean, busy: boolean): void {
     const g = this.g, pl = g.player, P = g.progress;
-    if (!this.tipsOn || busy) return;
-    this.playT += dt;
+    if (!this.tipsOn || busy) { if (busy) this.tipUp = null; return; }
+    this.playT += dt; this.tipGap -= dt;
+    // what the hands have done already needs no teaching
+    const I = g.input;
+    for (const b of ['heavy', 'skill', 'potion', 'swap', 'whistle'] as const) if (I.pressed(b)) this.pressed.add(b);
+    this.sinceFight = fight ? 0 : this.sinceFight + dt;
+    // a tip is taught once it has been up long enough to read: one that a fight or a talk cut short comes again
+    if (this.tipUp) {
+      if (this.lane.cur?.kind === 'tip') { if ((this.tipSeen += dt) > TIP_READ) { this.tipsDone.add(this.tipUp); this.keepTips(); this.tipUp = null; } }
+      else this.tipUp = null;
+    }
     if (Number.isFinite(this.lastX)) this.walked += Math.min(2, Math.hypot(pl.pos.x - this.lastX, pl.pos.z - this.lastZ));
     this.lastX = pl.pos.x; this.lastZ = pl.pos.z;
     if (g.input.lookIdle < 0.2) this.looked = true;
@@ -486,16 +537,21 @@ export class Hud {
     const r = tipStep(this.tipsDone, {
       touch, since: this.playT, walked: this.walked, looked: this.looked, prompt, fight, dodged: this.dodged,
       ranged, drawn: g.actions.aimMode, sailed: this.sailed, swimming: pl.mode === 'swim', swum: this.swum,
+      foe: !fight && g.combat.enemies.some((e) => e.alive && e.ai !== 'hidden' && e.pos.distanceTo(pl.pos) < 24),
+      hit: this.hitOne, sinceFight: this.sinceFight, pressed: this.pressed, level: P.sheet.level,
+      hurt: P.sheet.hp < P.sheet.maxHp * 0.6 && this.sys.potionCount > 0, spare: P.ownedWeapons('melee').length > 1 || P.ownedWeapons('ranged').length > 1,
+      sailing: pl.mode === 'sail', riding: pl.mode === 'ride', farGoal: /km$|[2-9]\d\d m$/.test(this.far),
       boatFar: !!boat && P.has('boat') && pl.mode === 'ground' && Math.hypot(boat.pos.x - pl.pos.x, boat.pos.z - pl.pos.z) > 45,
     });
     let changed = r.retire.length > 0;
     for (const id of r.retire) this.tipsDone.add(id);
-    if (r.due) {
+    if (r.due && !this.tipUp && this.tipGap <= 0) {
       const t = tipText(r.due, { touch, ranged });
-      if (this.lane.tip(t.title, t.text, fight)) { this.tipsDone.add(r.due); changed = true; }
+      if (this.lane.tip(t.title, t.text)) { this.tipUp = r.due; this.tipSeen = 0; this.tipGap = TIP_GAP; }
     }
-    if (changed) try { localStorage.setItem(TIPS_KEY, JSON.stringify([...this.tipsDone])); } catch { /* storage blocked */ }
+    if (changed) this.keepTips();
   }
+  private keepTips(): void { try { localStorage.setItem(TIPS_KEY, JSON.stringify([...this.tipsDone])); } catch { /* storage blocked */ } }
 
   // ---- dialog ----------------------------------------------------------------------------
   /** an offer still has pages to read: its choices are up already, and a tap on the words turns the page */
@@ -681,7 +737,7 @@ export class Hud {
     this.cardT = Math.max(0, this.cardT - dt);
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
     // traversal hints (lost in the Dry Deep, vents, the manta whistle)
-    if ((this.hintT -= dt) < 0) { this.hintT = 2; const hint = g.combat.enemies.some((e) => e.aggro) ? null : g.traversal.hint(); if (hint && hint !== this.hintLast) this.toast(hint, 'info'); if (hint) this.hintLast = hint; }
+    if ((this.hintT -= dt) < 0) { this.hintT = 2; this.hint(); }
     A.locked = g.input.blocked;
 
     // ---- player frame
@@ -720,22 +776,26 @@ export class Hud {
     this.tTide += dt;
     for (const k of ['tHp', 'tXp', 'tMoney', 'tQuest', 'tPlace', 'fightT'] as const) this[k] += dt;
     // a phone upright has room for the chip only; on any phone the target frame takes the chip's place in a fight
-    const trMode = this.form === 'portrait' || this.form === 'compact' ? 'line' : rs.tracker;
+    // (and a step with one thing to do is that one line: the card would only say it twice)
+    const trMode = this.form === 'portrait' || this.form === 'compact' || (q && q.objectives.length < 2) ? 'line' : rs.tracker;
     this.tr.classList.toggle('qz-tg', this.form !== 'desktop' && (!!g.combat.activeBoss || !!g.actors.focus));
     this.route(q, dt);
-    const way = this.wayLine(q), clock = clockWords(q?.clock, g.world.env);
+    this.marker(q);
+    const clock = clockWords(q?.clock, g.world.env), way = this.wayLine(q) || (q && this.far ? questMarker(g, q)?.label ?? '' : '');
     const sig = qsig + '|' + trMode + '|' + way + '|' + clock;
     if (sig !== this.trSig) {
       this.trSig = sig;
       this.trMode = trMode;
       this.tr.classList.toggle('side', !!q && q.kind !== 'main');
-      const foot = (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '') + (clock ? `<div class="qw qk">${icon('ui-clock')}<span>${esc(clock)}</span></div>` : '');
+      const foot = (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span><em></em></div>` : '') + (clock ? `<div class="qw qk">${icon('ui-clock')}<span>${esc(clock)}</span></div>` : '');
       if (q && trMode === 'line') {
         const line = chipLine(q);
         this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '') + foot;
       } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') + foot : '';
+      this.trFar = this.tr.querySelector('.qw:not(.qk) em'); this.farS = '';
     }
-    this.marker(q);
+    // how far, beside the way: the number over the marker, so the two never disagree
+    if (this.trFar && this.farS !== this.far) { this.farS = this.far; this.trFar.textContent = this.far; }
     this.hurtDir(dt);
 
     // ---- minimap
@@ -858,6 +918,7 @@ export class Hud {
 
     // ---- the one notice lane, and first-time tips
     this.drawLane();
+    this.drawFeed();
     this.tips(dt, g.combat.enemies.some((e) => e.aggro && e.alive), talking || this.menuOpen || cine || sys.dead);
 
     this.numbers(dt);
@@ -877,6 +938,7 @@ export class Hud {
   private frames(): void {
     const g = this.g, P = g.progress, S = P.sheet, pl = g.player.pos, sys = this.sys;
     this.adopt();
+    this.hapNear();
     const place = g.world.placeAt(pl.x, pl.y, pl.z);
     const chips = buffRow(P.buffs, { safe: !!place?.safe, breath: sys.breath < sys.breathMax - 0.05 ? sys.breath / sys.breathMax : null, low: S.hp < S.maxHp * 0.3 && S.hp > 0, night: g.world.env.isNight });
     const bs = chips.map((c) => c.id + c.time + Math.round(c.k * 20)).join();
@@ -937,31 +999,34 @@ export class Hud {
   private wayLine(q: QuestView | null): string {
     const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0], env = g.world.env;
     const said = q && (q.state === 'active' || g.player.vent || g.traversal.wayOut?.spring) ? wayWords({
-      quest: q.id, step: g.quests.questState(q.id).step, mode: g.player.mode, y: p.y, deep: g.traversal.mantaCanCome(p.x, p.z), gliding: g.player.gliding, vent: g.player.vent,
+      quest: q.id, step: g.quests.questState(q.id).step, mode: g.player.mode, touch: this.touchy, y: p.y, deep: g.traversal.mantaCanCome(p.x, p.z), gliding: g.player.gliding, vent: g.player.vent,
       pit: pitAt(g), low: env.lowness, ebbing: env.rush, near: m ? Math.hypot(m.x - p.x, m.z - p.z) : Infinity, leg: leg ? { kind: leg.kind, to: leg.to.id === 'there' && m?.label ? m.label : leg.to.name } : null,
     }) : null;
     if (said) return said;
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
     // (a foe on the wing or on a ledge is not climbed to)
-    if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : W.label;
+    if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : leg ? plainWay(W.label, { to: leg.to.name, here: g.world.placeAt(p.x, p.y, p.z)?.name ?? null, next: W.legs?.[1]?.kind ?? null, goal: m?.label ?? null }) : W.label;
     if (m?.under) return 'Sail to the red buoy'; // (src/game/life/buoy.ts stands over every dive)
     return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${leg.to.name}` : '';
   }
 
+  private wmSide = 0;
   private marker(q: QuestView | null): void {
     const g = this.g, qm = pitMarker(g) ?? questMarker(g, q);
     // the arrow heads for the end of the route's leg (a stair foot, a lift, the dock), the marker itself on the last stretch
-    const m = qm && (this.ways?.label || this.ways?.legs?.[0]?.kind === 'sail') ? this.ways.aim : qm; // (a sea lane bends round the isles between)
+    // (a sea lane bends round the isles between; what stands in plain sight is pointed at itself, not at a turn of the path to it)
+    const m = qm && (this.ways?.label || this.ways?.legs?.[0]?.kind === 'sail') && !this.inSight(qm) ? this.ways!.aim : qm;
+    const p = g.player.pos, dist = !m ? 0 : m === qm ? Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) : this.ways!.left; // (by the turns of the way, not to the next of them)
+    this.far = !m || dist < 4 ? '' : dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m';
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
-    // (by the turns of the way, not to the next of them)
-    const p = g.player.pos, dist = m === qm ? Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) : this.ways!.left;
     if (dist < 4) { this.wm.classList.add('hide'); return; }
     v.applyMatrix4(cam.matrixWorldInverse);
-    const behind = v.z > -0.1;
+    const behind = v.z > -0.1, side = v.x;
     v.applyMatrix4(cam.projectionMatrix);
     let sx = v.x, sy = v.y;
-    if (behind) { sx = -sx; sy = -Math.abs(sy) - 2; }
+    // behind the lens: at the side to turn to, not at the foot of the screen, where it lay over the hero
+    if (behind) { if (Math.abs(side) > 1.5 || !this.wmSide) this.wmSide = side < 0 ? -1 : 1; sx = this.wmSide * 2; sy = -0.1; } else this.wmSide = 0;
     // the frame the marker may sit in: clear of the HUD (in landscape the health bar owns the bottom middle)
     const port = innerHeight > innerWidth, lx = 0.84, ly = sy > 0 ? (port ? 0.6 : 0.74) : port ? 0.42 : 0.46;
     let edge = false;
@@ -972,8 +1037,19 @@ export class Hud {
     // pinned or not, it never sits under a thumb button (landscape: the jump and the skill by the right edge)
     if (this.touchy) [px, py] = offThumbs(px, py, this.thumbBoxes(), 26 * this.sNow());
     this.wm.style.transform = `translate(${px}px, ${py}px)`;
-    const txt = dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m';
-    if (this.wmD.textContent !== txt) this.wmD.textContent = txt;
+    if (this.wmD.textContent !== this.far) this.wmD.textContent = this.far;
+  }
+
+  /** On the last walk, with nothing solid between the hero's eyes and the goal: the arrow stands over Nana, not over the water the path skirts. */
+  private sight = false; private sightT = 0;
+  private inSight(m: { x: number; y: number; z: number }): boolean {
+    const g = this.g, p = g.player.pos, leg = this.ways?.legs?.[0];
+    if (g.player.mode !== 'ground' || leg?.kind !== 'walk' || this.ways!.legs!.length > 1) return (this.sight = false);
+    const now = performance.now();
+    if (now - this.sightT < 250) return this.sight;
+    this.sightT = now;
+    const dx = m.x - p.x, dy = m.y - p.y - 0.3, dz = m.z - p.z, L = Math.hypot(dx, dy, dz);
+    return (this.sight = L < 45 && Math.abs(m.y - p.y) < 4 && (L < 2.5 || !g.physics.raycast(p.x, p.y + 1.5, p.z, dx / L, dy / L, dz / L, L - 1.5)));
   }
 
   private numbers(dt: number): void {
@@ -1009,6 +1085,8 @@ function pitMarker(g: Game): QuestMarker | null {
 /** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */
 export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | null } | null | undefined): (QuestMarker & { under?: { x: number; y: number; z: number } }) | null {
   if (!q) return null;
+  // the Sandpiper floats: her mark is on her deck (its spot is on the sea bed under the dock, and the tracker said "Dive here")
+  if (q.id === 'mq03_lighthouse' && g.quests.questState(q.id).step === 0 && g.systems.boat) { const b = g.systems.boat.pos; return { x: b.x, y: Math.max(0.4, b.y), z: b.z, label: 'the Sandpiper' }; }
   if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
   // a foe walks on between the engine's looks at it
   const m = q.marker, foe = m?.foe === undefined ? null : g.combat.get(m.foe);

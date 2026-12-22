@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chipLine, inMiddle, tidePill, tideState, tideWords, LINGER, NEWS, overlaps, PLACE_SHOW, QUEST_OPEN, restCount, restShow, type RestFacts } from '../src/ui/quiet';
-import { readTips, tipStep, tipText, type TipFacts, type TipId } from '../src/ui/tips';
+import { readTips, TIP_ORDER, tipStep, tipText, type TipFacts, type TipId } from '../src/ui/tips';
 
 const rest = (o: Partial<RestFacts> = {}): RestFacts => ({
   fight: false, hp: 100, hpMax: 100, sinceHp: Infinity, sinceXp: Infinity, sinceMoney: Infinity, sinceQuest: Infinity, sincePlace: Infinity, breath: false, desktop: false, ...o,
@@ -55,7 +55,7 @@ describe('a HUD that rests', () => {
 });
 
 const tf = (o: Partial<TipFacts> = {}): TipFacts => ({
-  touch: true, since: 0, walked: 0, looked: false, prompt: null, fight: false, dodged: false, ranged: null, drawn: false, boatFar: false, sailed: false, swimming: false, swum: false, ...o,
+  touch: true, since: 0, walked: 0, looked: false, prompt: null, fight: false, dodged: false, ranged: null, drawn: false, boatFar: false, sailed: false, foe: false, hit: false, sinceFight: Infinity, pressed: new Set(), level: 1, hurt: false, spare: false, sailing: false, riding: false, farGoal: false, swimming: false, swum: false, ...o,
 });
 
 describe('tips once', () => {
@@ -69,13 +69,34 @@ describe('tips once', () => {
   it('a retired tip never comes back', () => {
     expect(tipStep(new Set<TipId>(['move']), tf({ since: 3 })).due).toBe(null);
   });
-  it('in a fight only the roll may speak', () => {
-    expect(tipStep(new Set<TipId>(['move', 'look']), tf({ fight: true, ranged: 'harpoon', prompt: 'talk' })).due).toBe('dodge');
-    expect(tipStep(new Set<TipId>(['move', 'look', 'dodge']), tf({ fight: true, ranged: 'harpoon' })).due).toBe(null);
+  it('nothing speaks in a fight; how to strike and roll is said as the first foe comes in sight, or after', () => {
+    const met = new Set<TipId>(['move', 'look', 'talk']);
+    expect(tipStep(met, tf({ fight: true, foe: true, hurt: true, ranged: 'harpoon', prompt: 'talk' })).due).toBe(null);
+    expect(tipStep(met, tf({ foe: true })).due).toBe('attack');
+    expect(tipStep(new Set<TipId>([...met, 'attack']), tf({ foe: true })).due).toBe('dodge');
+    // set upon before a word could be said: the roll is told when it is over, the blow needs no telling
+    const after = tipStep(met, tf({ hit: true, sinceFight: 1 }));
+    expect(after.retire).toContain('attack');
+    expect(after.due).toBe('dodge');
+    expect(tipStep(met, tf({ hit: true, sinceFight: 60 })).due).toBe(null);
   });
-  it('the whistle when the boat is far; sailing retires it', () => {
+  it('each control at its own moment, once, and never when the hands know it', () => {
+    const met = new Set<TipId>(['move', 'look', 'talk', 'attack', 'dodge']);
+    expect(tipStep(met, tf({ hurt: true })).due).toBe('eat');
+    expect(tipStep(met, tf({ hurt: true, pressed: new Set(['potion']) })).retire).toContain('eat');
+    expect(tipStep(met, tf({ sailing: true })).due).toBe('sail');
+    expect(tipStep(met, tf({ riding: true })).due).toBe('ride');
+    expect(tipStep(met, tf({ level: 2, foe: true })).due).toBe('skill');
+    expect(tipStep(met, tf({ farGoal: true, since: 90 })).due).toBe('map');
+    for (const id of TIP_ORDER) for (const touch of [true, false]) {
+      const t = tipText(id, { touch, ranged: 'harpoon' }).text;
+      expect(t.length, id).toBeGreaterThan(10);
+      if (touch) expect(t, id).not.toMatch(/<b>|click|mouse/i); else expect(t, id).not.toMatch(/\btap\b|thumb/i);
+    }
+  });
+  it('the whistle when the boat is far; whistling retires it', () => {
     expect(tipStep(new Set<TipId>(['move', 'look']), tf({ boatFar: true })).due).toBe('whistle');
-    expect(tipStep(new Set<TipId>(['move', 'look']), tf({ boatFar: true, sailed: true })).retire).toContain('whistle');
+    expect(tipStep(new Set<TipId>(['move', 'look']), tf({ boatFar: true, pressed: new Set(['whistle']) })).retire).toContain('whistle');
   });
   it('speaks the device: thumbs on a phone, keys on a desk', () => {
     expect(tipText('dodge', { touch: true, ranged: null }).text).toMatch(/arrow/);

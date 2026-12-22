@@ -137,12 +137,14 @@ describe('gifts and shelves', () => {
     const ctx = { bus, combat: { inCombat: false }, player: { submerged: false }, world: {}, quests: { flag: () => true }, rand: () => 0.5 } as unknown as SimContext;
     return { p: createProgress(ctx), toasts };
   };
-  it('a charm you have already is paid for, at what the shop asks', () => {
+  it('a charm you have already is paid for, at what a shop would give for it (Lightning in a Bottle paid 1,330)', () => {
     const { p, toasts } = rig(), id: ItemId = 'charmGull';
     p.give(id);
     const had = p.sheet.dollars;
-    expect(p.giftPay(id)).toBeGreaterThan(0);
+    expect(p.giftPay(id)).toBe(p.sellPrice(id));
     p.give(id);
+    p.give('charmStorm');
+    expect(p.giftPay('charmStorm')).toBeLessThan(380);
     expect(p.count(id)).toBe(1);
     expect(p.sheet.dollars - had).toBe(p.giftPay(id));
     expect(toasts.some((t) => t.includes('already'))).toBe(true);

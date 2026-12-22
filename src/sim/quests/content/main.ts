@@ -20,8 +20,8 @@ export const MAIN_QUESTS: QuestDef[] = [
         done: { flags: ['intro_done'] },
       },
       {
-        text: 'Beat 4 Sand Scuttlers on Driftwood Isle',
-        objectives: [{ kind: 'kill', enemies: ['sandCrab'], need: 4, text: 'Sand Scuttlers beaten' }],
+        text: 'Beat 4 Sand Scuttlers in the meadow above camp',
+        objectives: [{ kind: 'kill', enemies: ['sandCrab'], need: 4, text: 'Beat Sand Scuttlers in the meadow' }],
         marker: { place: 'driftwood' },
       },
     ],
@@ -37,8 +37,8 @@ export const MAIN_QUESTS: QuestDef[] = [
       objectives: [
         // any plank in the bag counts (playtest p1: three in the bag and zero on the quest read as a bug);
         // the marker still walks the hero round the beaches to the three washed-up planks
-        { kind: 'collect', item: 'driftwood', need: 3, text: 'Driftwood Planks', hint: ['plank_1', 'plank_2', 'plank_3'] },
-        { kind: 'collect', item: 'sailcloth', need: 1, text: 'Sailcloth from the gull nest', hint: ['sailcloth_nest'] },
+        { kind: 'collect', item: 'driftwood', need: 3, text: 'Pick up Driftwood Planks on the beaches', hint: ['plank_1', 'plank_2', 'plank_3'] },
+        { kind: 'collect', item: 'sailcloth', need: 1, text: 'Take the Sailcloth from the gull nest', hint: ['sailcloth_nest'] },
         { kind: 'trigger', id: 'nest:beaten', text: 'See off the mother gull', at: { ia: 'sailcloth_nest' } },
       ],
     }],
@@ -56,10 +56,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         text: 'Board the Sandpiper at the end of the camp dock',
         objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [...on('driftwood', -49, 121), 'land'], label: 'the Sandpiper' }, alt: { mode: 'sail' } }],
       },
-      { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Reach Lighthouse Rock' }] },
+      { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Sail to Lighthouse Rock' }] },
       {
         text: "Pirates are at Fitch's door. Fight up the path to him",
-        objectives: [{ kind: 'kill', enemies: ['bilgeDeckhand', 'barnacleBruiser'], place: 'lighthouse', need: 5, text: 'Raiders beaten' }],
+        objectives: [{ kind: 'kill', enemies: ['bilgeDeckhand', 'barnacleBruiser'], place: 'lighthouse', need: 5, text: 'Beat the raiders on the path' }],
         marker: { place: 'lighthouse' },
       },
       {
@@ -80,20 +80,20 @@ export const MAIN_QUESTS: QuestDef[] = [
     summary: "The Marigold lies on Wrecker's Teeth, and Marin was aboard. Ring the tide bell, walk in while the sea is out, and get out before it comes back.",
     steps: [
       // (only the sands' own bell: Fitch's rock is nearer to Stiltwick's, and the marker went there, past the sea leaving)
-      { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands'], text: 'Ring the tide bell' }] },
+      { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands'], text: 'Ring the tide bell on the Stepping Sands' }] },
       {
         text: "Wait at Wrecker's Teeth for the sea to drain off the reef",
-        objectives: [{ kind: 'trigger', id: 'tide:low', text: 'Low tide', at: { ia: 'chest_marigold' }, alt: { lowTide: true } }],
+        objectives: [{ kind: 'trigger', id: 'tide:low', text: 'Wait at the wreck for low tide', at: { ia: 'chest_marigold' }, alt: { lowTide: true } }],
       },
       {
         text: 'Walk into the Marigold while the sea is out',
-        objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Enter the wreck', at: { ia: 'chest_marigold' }, alt: { near: onIsle('wreck', { x: -172, z: 52, r: 11, maxY: 2 }) } }],
+        objectives: [{ kind: 'trigger', id: 'wreck:entered', text: 'Walk into the wreck', at: { ia: 'chest_marigold' }, alt: { near: onIsle('wreck', { x: -172, z: 52, r: 11, maxY: 2 }) } }],
       },
-      { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
-      { text: "Look for Marin in her cabin", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Marin's sea chest" }] },
+      { text: 'Beat Bosun Rustjaw inside the Marigold', objectives: [{ kind: 'kill', enemies: ['rustjaw'], text: 'Beat Bosun Rustjaw' }], marker: { ia: 'chest_marigold' } },
+      { text: "Look for Marin in her cabin", objectives: [{ kind: 'use', ids: ['chest_marigold'], text: "Open Marin's sea chest" }] },
       {
         text: 'The sea is coming back. Get out!',
-        objectives: [{ kind: 'trigger', id: 'wreck:escaped', text: 'Escape the Marigold', at: { place: 'sands' }, alt: { away: onIsle('wreck', { x: -172, z: 52, r: 42 }) } }],
+        objectives: [{ kind: 'trigger', id: 'wreck:escaped', text: 'Get out before the sea comes back', at: { place: 'sands' }, alt: { away: onIsle('wreck', { x: -172, z: 52, r: 42 }) } }],
       },
     ],
     rewards: { dollars: 80 },
@@ -105,7 +105,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq04_wreck'] },
     summary: "Fitch's lens was in Marin's coat. Put it back in the lamp, and find out what it was for.",
     steps: [
-      { text: 'Set the lens in the lighthouse lamp', objectives: [{ kind: 'use', ids: ['lighthouse_lamp'], text: 'Light the lamp' }] },
+      { text: 'Set the lens in the lighthouse lamp', objectives: [{ kind: 'use', ids: ['lighthouse_lamp'], text: 'Set the lens in the lighthouse lamp' }] },
       {
         text: 'Nana has come up from the camp. Talk to her',
         objectives: [{
@@ -127,10 +127,10 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq05_lamp'] },
     summary: "The beam has found a great manta off Halo Atoll, tangled in pirate nets. Dive down and cut her loose.",
     steps: [
-      { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Reach the Coral Gardens', mark: { ia: 'net_1' } }] },
+      { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Dive into the Coral Gardens', mark: { ia: 'net_1' } }] },
       {
         text: 'Cut the 4 ghost-net anchors in the Coral Gardens',
-        objectives: [{ kind: 'use', ids: ['net_1', 'net_2', 'net_3', 'net_4'], need: 4, text: 'Net anchors cut' }],
+        objectives: [{ kind: 'use', ids: ['net_1', 'net_2', 'net_3', 'net_4'], need: 4, text: 'Cut the net anchors' }],
         done: { emit: 'skimmer:freed', flags: ['skimmer_freed'] },
       },
     ],
@@ -146,7 +146,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: 'Ride Skimmer down through the floor of the sea',
-        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Reach the Dry Deep', at: { at: [...FIRST_SIGHT[0], 'deep'], label: 'the Dry Deep' }, alt: { layer: 'deep' } }],
+        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Ride Skimmer down through the sea floor', at: { at: [...FIRST_SIGHT[0], 'deep'], label: 'the Dry Deep' }, alt: { layer: 'deep' } }],
       },
       {
         text: 'Find Elder Lumen in Lanternroot',
@@ -166,10 +166,10 @@ export const MAIN_QUESTS: QuestDef[] = [
     summary: "Lumen knows who came here before you, and will not say until the lights are lit. Falls, Kelp, Dunes.",
     steps: [{
       text: 'Light the 3 great lanterns around Lanternroot',
-      objectives: [{ kind: 'use', ids: ['beacon_falls', 'beacon_kelp', 'beacon_dunes'], need: 3, text: 'Great lanterns lit' }],
+      objectives: [{ kind: 'use', ids: ['beacon_falls', 'beacon_kelp', 'beacon_dunes'], need: 3, text: 'Light the great lanterns' }],
     }, {
       text: 'There is somebody in the light. Run to the wall of water',
-      objectives: [{ kind: 'reach', point: { at: [20, 20, 'deep'], r: 14 }, mark: { at: [20, 20, 'deep'], label: 'the wall of water' }, text: 'Reach the wall of water' }],
+      objectives: [{ kind: 'reach', point: { at: [20, 20, 'deep'], r: 14 }, mark: { at: [20, 20, 'deep'], label: 'the wall of water' }, text: 'Run to the wall of water' }],
     }, {
       text: 'Talk to Elder Lumen at the wall',
       objectives: [{ kind: 'talk', npc: 'lumen_wall', text: 'Talk to Elder Lumen', lines: block('mq08.talk') }],
@@ -182,10 +182,10 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq08_beacons'] },
     summary: "Marin sold a jewel out of the crown to Captain Scuttle. His ship, the Grinning Gull, never stops moving. Board her anyway.",
     steps: [
-      { text: 'Board the Grinning Gull as she circles the Crown Stones', objectives: [{ kind: 'trigger', id: 'ship:boarded', text: 'Board the pirate ship', at: { place: 'crown' } }] },
+      { text: 'Board the Grinning Gull as she circles the Crown Stones', objectives: [{ kind: 'trigger', id: 'ship:boarded', text: 'Board the Grinning Gull', at: { place: 'crown' } }] },
       {
         text: 'Beat Captain Scuttle on the deck of the Grinning Gull',
-        objectives: [{ kind: 'kill', enemies: ['captainScuttle'], text: 'Captain Scuttle' }],
+        objectives: [{ kind: 'kill', enemies: ['captainScuttle'], text: 'Beat Captain Scuttle' }],
         marker: { place: 'crown' },
         done: { give: [{ item: 'maelstromChart' }], toast: 'You took the Maelstrom Chart!' },
       },
@@ -200,11 +200,11 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: 'Sail into the Maelstrom and ride the spiral down',
-        objectives: [{ kind: 'trigger', id: 'maelstrom:descended', text: 'Ride the Maelstrom down', at: { place: 'maelstrom' }, alt: { place: 'keep' } }],
+        objectives: [{ kind: 'trigger', id: 'maelstrom:descended', text: 'Sail into the Maelstrom', at: { place: 'maelstrom' }, alt: { place: 'keep' } }],
       },
       {
         text: 'Storm Maelstrom Keep and beat Dread Admiral Maw',
-        objectives: [{ kind: 'kill', enemies: ['admiralMaw'], text: 'Dread Admiral Maw' }],
+        objectives: [{ kind: 'kill', enemies: ['admiralMaw'], text: 'Beat Dread Admiral Maw' }],
         marker: { place: 'keep' },
         done: { give: [{ item: 'shardStorm' }] },
       },
@@ -220,11 +220,11 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: "Climb to Emberpeak's caldera",
-        objectives: [{ kind: 'trigger', id: 'summit:reached', text: 'Reach the caldera', at: { at: [...on('ember', 213, 5), 'land'], label: 'the caldera' }, alt: { near: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }) } }],
+        objectives: [{ kind: 'trigger', id: 'summit:reached', text: "Climb to Emberpeak's caldera", at: { at: [...on('ember', 213, 5), 'land'], label: 'the caldera' }, alt: { near: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }) } }],
       },
-      { text: 'Beat Cindermaw, Tyrant of the Caldera', objectives: [{ kind: 'kill', enemies: ['emberTyrant'], text: 'Cindermaw' }], marker: { at: [213, 5, 'land'] } },
-      { text: 'Take the Ember Heart', objectives: [{ kind: 'collect', item: 'emberHeart', text: 'Ember Heart', hint: ['ember_heart'] }] },
-      { text: 'Bring the Ember Heart to the Emberroot Forge', objectives: [{ kind: 'use', ids: ['forge_emberroot'], text: 'Feed the forge' }] },
+      { text: 'Beat Cindermaw, Tyrant of the Caldera', objectives: [{ kind: 'kill', enemies: ['emberTyrant'], text: 'Beat Cindermaw' }], marker: { at: [213, 5, 'land'] } },
+      { text: 'Take the Ember Heart', objectives: [{ kind: 'collect', item: 'emberHeart', text: 'Take the Ember Heart', hint: ['ember_heart'] }] },
+      { text: 'Bring the Ember Heart to the Emberroot Forge', objectives: [{ kind: 'use', ids: ['forge_emberroot'], text: 'Feed the Ember Heart to the forge' }] },
     ],
     rewards: { dollars: 300, items: [{ item: 'pressureLamp' }] },
     text: { offer: block('mq11.offer'), accept: block('mq11.accept'), remind: block('mq11.remind'), turnin: block('mq11.turnin') },
@@ -236,11 +236,11 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: 'Dive into the Trench',
-        objectives: [{ kind: 'trigger', id: 'trench:entered', text: 'Enter the Trench', at: { place: 'trench' }, alt: { place: 'trench' } }],
+        objectives: [{ kind: 'trigger', id: 'trench:entered', text: 'Dive into the Trench', at: { place: 'trench' }, alt: { place: 'trench' } }],
       },
       {
         text: 'Swim the Sunken Palace and beat the Pearl Warden',
-        objectives: [{ kind: 'kill', enemies: ['pearlWarden'], text: 'The Pearl Warden' }],
+        objectives: [{ kind: 'kill', enemies: ['pearlWarden'], text: 'Beat the Pearl Warden' }],
         marker: { place: 'palace' },
         done: { give: [{ item: 'shardPearl' }] },
       },
@@ -255,15 +255,15 @@ export const MAIN_QUESTS: QuestDef[] = [
     summary: "The crown is whole. Set it on the Throne of Tides and bring your sister home. Something underneath has been asleep for as long as somebody sat there.",
     steps: [
       {
-        text: 'Show Elder Lumen the crown',
+        text: 'Show Elder Lumen the crown in Lanternroot',
         objectives: [{
-          kind: 'talk', npc: 'lumen', text: 'Talk to Elder Lumen',
+          kind: 'talk', npc: 'lumen', text: 'Show Elder Lumen the crown',
           lines: block('mq13.talk'),
         }],
       },
-      { text: 'Go down to the Throne of Tides', objectives: [{ kind: 'reach', place: 'throne', text: 'Reach the Throne of Tides' }] },
-      { text: 'Take the weight off Marin', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Set the crown' }] },
-      { text: 'Beat Old Hunger, the Tide-Eater', objectives: [{ kind: 'kill', enemies: ['oldHunger'], text: 'Old Hunger' }], marker: { ia: 'throne_tides' } },
+      { text: 'Go down to the Throne of Tides', objectives: [{ kind: 'reach', place: 'throne', text: 'Go down to the Throne of Tides' }] },
+      { text: 'Take the weight off Marin', objectives: [{ kind: 'use', ids: ['throne_tides'], text: 'Set the crown on the Throne' }] },
+      { text: 'Beat Old Hunger, the Tide-Eater', objectives: [{ kind: 'kill', enemies: ['oldHunger'], text: 'Beat Old Hunger' }], marker: { ia: 'throne_tides' } },
     ],
     rewards: { dollars: 400, items: [{ item: 'charmCrown' }], flags: ['ending_seen', 'endgame'] },
     doneToast: 'The sea holds by itself. Marin is coming home.',
