@@ -14,7 +14,7 @@ import { turnIn } from './heroV3';
 import type { CharKit } from './load';
 
 /** what each holds; a look with nothing here has it modelled into the body (the ghost's lantern) */
-const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, cutthroat: { right: 'cutlass', left: 'cutlass' }, captain: { right: 'cutlass' }, admiral: { right: 'trident' } };
+const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, cutthroat: { right: 'cutlass', left: 'cutlass' }, captain: { right: 'cutlass' }, admiral: { right: 'kraken' } };
 /** clips that put something else in his right hand, and when (s): out of his coat, and back (null: an empty hand) */
 const DRAWS: Record<string, Record<string, { hold: string | null; from: number; to: number }>> = {
   captain: { pistolShot: { hold: 'flintlock', from: 0.22, to: 1.46 }, grapeshot: { hold: 'blunderbuss', from: 0.24, to: 1.62 }, whistle: { hold: null, from: 0.18, to: 1.10 }, beaten: { hold: null, from: 0.12, to: 99 }, beaten_idle: { hold: null, from: 0, to: 99 }, beaten_talk: { hold: null, from: 0, to: 99 }, dead: { hold: null, from: 0.12, to: 99 } },

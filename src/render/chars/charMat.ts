@@ -70,7 +70,7 @@ float charWarm(inout vec3 c, float ndl, float sh) {
   return 0.0;
 }
 #ifndef TOON_DAB
-  #define TOON_DAB (tShadow = mix(tShadow, 1.0, cFace * 0.62), charWarm(diffuseColor.rgb, mix(tNdl, charFaceNdl(cFaceNdl, TOON_WRAP), cFace), tShadow) + cFace * (charFaceNdl(cFaceNdl, TOON_WRAP) - tNdl))
+  #define TOON_DAB (tShadow = mix(tShadow, 1.0, cFace * 0.82), charWarm(diffuseColor.rgb, mix(tNdl, charFaceNdl(cFaceNdl, TOON_WRAP), cFace), tShadow) + cFace * (charFaceNdl(cFaceNdl, TOON_WRAP) - tNdl))
 #endif
 float cIn(float d, float aa) { return smoothstep(-aa, aa, d); }
 vec3 cHex(float r, float g, float b) { return pow(vec3(r, g, b), vec3(2.2)); }

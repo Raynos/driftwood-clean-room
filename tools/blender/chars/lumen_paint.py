@@ -25,10 +25,10 @@ def scroll(b, X, Y, k, pitch, a=0.006, w=0.0013):
 
 
 def lumen(cv):
-    c = dict(skin=0x84B2A9, warm=0x7F9BAA, deep=0x5F8388, light=0xB0CABD, hroot=0xAE9C9E, hdark=0xCBBBB4, hlight=0xF6EEDF, htip=0xF0E3D2, hridge=0xFFF7E6); s_ = c['skin']; r = np.random.default_rng(27)
-    fill(cv, dict(LEATHER, head=s_, ear=0x7FAAA6, neck=s_, arm=s_, hand=s_, foot=s_, lobe=s_, fin=0xE9A93C, hair=0xE6DACD, pony=0xE6DACD, scalp=0xC4AEB4, shirt=N, slv=N, robe=N, cape=N, mantle=N, belt=0xE8A83A, sash=0xE8A83A, sole=0x5A3A30, strap=0x6A3E2C, wood=0xC9A98A, gold=0xDDA23A, glass=0xFFC04A))
+    c = dict(skin=0x84B2A9, warm=0x7F9BAA, deep=0x5F8388, light=0xB0CABD, hroot=0x8FA79C, hdark=0xB4C8B8, hlight=0xEFFAE6, htip=0xE4F2DC, hridge=0xF8FFEE); s_ = c['skin']; r = np.random.default_rng(27)
+    fill(cv, dict(LEATHER, head=s_, ear=0x7FAAA6, neck=s_, arm=s_, hand=s_, foot=s_, lobe=s_, fin=0xE9A93C, hair=0xD6E6D2, pony=0xD6E6D2, scalp=0x9DB4A8, shirt=N, slv=N, robe=N, cape=N, mantle=N, belt=0xE8A83A, sash=0xE8A83A, sole=0x5A3A30, strap=0x6A3E2C, wood=0xC9A98A, gold=0xDDA23A, glass=0xFFC04A))
     skin(cv, c, legs=False); hair(cv, c); hair(cv, c, 'pony', 3, 1.6)
-    b = cv.on('scalp'); n = cv.noise(b.u * 60, b.v * 3 + b.u * 6, 1); b.lay(0xE0CFCE, 0.7 * ss(0.10, 0.5, b.v)); b.lay(0xB9A2AB, 0.6 * ss(0.5, 0.38, n)); b.done()
+    b = cv.on('scalp'); n = cv.noise(b.u * 60, b.v * 3 + b.u * 6, 1); b.lay(0xD2E2D2, 0.7 * ss(0.10, 0.5, b.v)); b.lay(0x93AA9E, 0.6 * ss(0.5, 0.38, n)); b.done()
     # ---- the lights in the skin: a crown of them on the brow, a few under each eye
     b = cv.on('head'); x, ax, y, f = b.x, np.abs(b.x), b.y, (b.z > 0.02).astype(float); b.lay(c['deep'], 0.35 * f * np.exp(-(((ax - 0.040) / 0.026) ** 2 + ((y - 1.549) / 0.008) ** 2)))
     for px, py, R in ((0, 1.5700, 0.0036), (0, 1.5835, 0.0046), (0, 1.5985, 0.0034), (0.0095, 1.5765, 0.0028), (0.0125, 1.5905, 0.0036), (0.0225, 1.5835, 0.0027), (0.0245, 1.5980, 0.0032), (0.0360, 1.5920, 0.0022), (0.0270, 1.4985, 0.0026), (0.0355, 1.4935, 0.0038), (0.0460, 1.4950, 0.0042), (0.0560, 1.5000, 0.0032), (0.0410, 1.4860, 0.0022), (0.0520, 1.4870, 0.0025)):

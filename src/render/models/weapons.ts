@@ -98,6 +98,27 @@ export function trident(): WeaponModel {
   });
 }
 
+/** the Admiral's own: tarnished silver on a black haft, the outer tines curled like a kraken's arms, his jewel's twin at the fork */
+export function krakenTrident(): WeaponModel {
+  return make('kraken', V(0, 0, 1.72), V(0, 0, 1.0), () => {
+    const b = new Builder(61), sil = 0x9a96a6, silD = 0x5c586e, silL = 0xd8d4e0, lamp = glowc(0x4fe6b0, 1.0);
+    b.cyl(0.031, 0.036, 1.62, 7, (p) => mixc(0x1c1a30, 0x34304e, p.z * 0.6 + 0.3), T(0, 0, -0.58, Math.PI / 2, 0, 0), { jitter: 0.03 });
+    b.cone(0.05, 0.20, 5, sil, T(0, 0, -0.66, -Math.PI / 2, 0, 0)); for (const z of [-0.54, 0.24, 0.98]) b.cyl(0.05, 0.05, 0.045, 8, sil, T(0, 0, z, Math.PI / 2, 0, 0));
+    // one weed-thin arm wound up the haft
+    b.tube(Array.from({ length: 15 }, (_, i) => { const a = i * 0.95, z = 0.34 + i * 0.044; return V(Math.cos(a) * 0.043, Math.sin(a) * 0.043, z); }), 0.017, 0.008, 4, silD);
+    b.ico(0.072, 1, lamp, T(0, 0, 1.08)); for (const s of [1, -1]) b.tube([V(0.052 * s, 0, 0.98), V(0.086 * s, 0, 1.08), V(0.045 * s, 0, 1.17), V(0, 0, 1.21)], 0.018, 0.012, 4, silL);
+    // the middle tine: long, four-sided, a dark root and a bright point
+    b.cone(0.052, 0.54, 4, (p) => mixc(silD, silL, (p.z - 1.18) * 2), T(0, 0, 1.45, Math.PI / 2, Math.PI / 4, 0));
+    // the outer two leave the fork like arms, come forward to points, and curl out at the root
+    for (const s of [1, -1]) {
+      b.tube([V(0, 0.03 * s, 1.02), V(0, 0.15 * s, 1.03), V(0, 0.235 * s, 1.12), V(0, 0.225 * s, 1.26), V(0, 0.165 * s, 1.40), V(0, 0.150 * s, 1.55)], 0.042, 0.004, 6, (p) => mixc(sil, silL, (p.z - 1.1) * 2.2));
+      b.tube([V(0, 0.20 * s, 1.07), V(0, 0.285 * s, 1.03), V(0, 0.335 * s, 1.09), V(0, 0.310 * s, 1.16), V(0, 0.268 * s, 1.125)], 0.027, 0.008, 5, sil);
+      for (let i = 0; i < 3; i++) b.ico(0.0135, 0, silD, T(0.026, (0.238 - i * 0.022) * s, 1.17 + i * 0.075));
+    }
+    return b.build();
+  });
+}
+
 export function harpoonGun(): WeaponModel {
   return make('harpoon', V(0, 0.07, 0.86), V(0, 0.07, 0.5), () => {
     const b = new Builder(53);
@@ -150,6 +171,7 @@ export function weaponModel(id: string, swordTier = 0): WeaponModel {
     case 'driftSword': return driftSword(swordTier);
     case 'anchor': return anchor();
     case 'trident': return trident();
+    case 'kraken': return krakenTrident();
     case 'harpoon': return harpoonGun();
     case 'flintlock': return flintlock();
     case 'blunderbuss': return blunderbuss();

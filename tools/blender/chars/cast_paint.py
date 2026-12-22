@@ -172,6 +172,8 @@ def pip(cv):
     b = cv.on('scalp', chart=True); n = cv.noise(b.u * 60, b.v * 3 + b.u * 6, 1); b.lay(0xDC7428, 0.7 * ss(0.10, 0.5, b.v)); b.lay(0xA8481A, 0.6 * ss(0.5, 0.38, n)); b.done()
     b = cv.on('head'); f = (b.z > 0.02).astype(float); b.lay(0xEC8A62, 0.45 * f * np.exp(-(((np.abs(b.x) - 0.054) / 0.019) ** 2 + ((b.y - 1.492) / 0.012) ** 2)))
     for px, py in ((0.034, 1.499), (0.043, 1.504), (0.050, 1.497), (0.058, 1.502), (0.064, 1.496), (0.046, 1.491), (-0.032, 1.500), (-0.041, 1.496), (-0.049, 1.503), (-0.057, 1.498), (-0.065, 1.502), (-0.050, 1.490), (0.010, 1.503), (-0.008, 1.506)): b.lay(0xC9683A, 0.75 * f * (1 - ss(0.0011, 0.0020, np.hypot(b.x - px, b.y - py))))
+    # the hat's own shade across his brow, cut like a brim, and the round of the cheeks
+    b.lay(0xD98A60, 0.75 * f * ss(-0.0025, 0.0025, b.y - (1.5665 - 0.55 * np.abs(b.x)) - 0.03 * (np.abs(b.x) > 9))); b.lay(0xDE8E64, 0.45 * f * ss(0.062, 0.080, np.abs(b.x) + 0.35 * np.maximum(0, 1.475 - b.y))); b.lay(0xFFD8AE, 0.55 * f * np.exp(-((b.x / 0.010) ** 2 + ((b.y - 1.512) / 0.016) ** 2)))
     b.done()
     # ---- the shirt: washed blue, a placket down the front
     b = cv.on('shirt'); a = np.arctan2(b.x, b.z + 0.006); X, Y = a * 0.13, fit_p(b.y); k = (b.u < 0.625).astype(float); st = []; f = k * (b.z > 0)

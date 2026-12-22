@@ -340,9 +340,9 @@ class Nana(Figure):
 class Pip(Figure):
     """9 and three quarters, to be a pirate (docs/v3/art/cast/pip.jpg): a paper hat folded from a map, a shirt two sizes up, a wooden sword"""
     PARTS = 'head locks hat neck shirt tails collar kerchief arms hands shorts legs bare waist sword'
-    FIT_Y = [(-1, -1), (0.09, 0.076), (0.225, 0.165), (0.468, 0.325), (0.606, 0.394), (0.845, 0.600), (0.971, 0.726), (1.12, 0.850), (1.322, 0.978), (1.36, 1.002), (1.424, 1.046), (3, 2.622)]
+    FIT_Y = [(-1, -1), (0.09, 0.076), (0.225, 0.165), (0.468, 0.325), (0.606, 0.394), (0.845, 0.600), (0.971, 0.726), (1.12, 0.850), (1.322, 0.976), (1.36, 0.992), (1.424, 1.020), (3, 2.596)]
     GIRTH = [(0.0, 0.9, 0.9), (0.60, 0.98, 0.98), (0.971, 1.0, 1.02), (1.12, 1.0, 1.02), (1.21, 0.98, 1.0), (1.27, 1.00, 0.98), (1.32, 0.94, 0.92), (2, 0.9, 0.9)]
-    HEAD, CHIN = (1.02, 1.05, 1.0), 1.044
+    HEAD, CHIN = (1.05, 1.06, 1.0), 1.016
     ARM = (0.112, 0.966, 0.188, 0.170, 0.86, 0.90); LEG = (0.072, 0.094, 0.84, 0.86); COLLAR = -0.335; RAW = ('toy',)
     EXTRA = [('hairF', 'head', hp(8, 40, 1.10), 'head'), ('hairT', 'head', V(0.020, 1.690, 0.040), 'head'), ('hairL', 'head', hp(90, 10, 1.05), 'head'), ('hairR', 'head', hp(-90, 10, 1.05), 'head'), ('hairB', 'head', hp(180, 0, 1.05), 'head'),
              ('scarfA1', 'chest', V(-0.012, 1.200, 0.112), 'x'), ('scarfB1', 'chest', V(0.012, 1.200, 0.112), 'x'), ('toy', 'hips', V(0.112, 0.735, 0.085), 'raw')]
