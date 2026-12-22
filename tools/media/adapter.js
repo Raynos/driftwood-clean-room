@@ -494,7 +494,7 @@ window.MEDIA_ADAPTER = {
         css: ' .tcard{font-family:"Driftwood UI",system-ui,sans-serif;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(10,16,48,.3),rgba(10,16,48,0) 70%)}'
           + ' .tcard .tc-logo{animation:tc-in .45s cubic-bezier(.2,1.2,.3,1) both}'
           + ' .tcard .dw-logo{margin-top:0}'
-          + ' .tcard .dw-logo .tag{display:inline-block;margin-top:1.6vh;color:#ffe9b0;text-shadow:0 1px 3px rgba(8,12,40,.95),0 0 18px rgba(255,200,100,.35);animation:tc-fade .9s .6s both}',
+          + ' .tcard .dw-logo .tag{display:inline-block;margin-top:1.6vh;color:#ffe9b0;font-size:min(3.4vw,3.6vh);text-shadow:0 1px 3px rgba(8,12,40,.95),0 0 18px rgba(255,200,100,.35);animation:tc-fade .9s .6s both}',
         async scene(M, A) {
           A.story('mq06_skimmer'); A.clear();
           A.place(-96, -96, Math.PI);

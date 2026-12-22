@@ -253,7 +253,7 @@
       await scene(M, A, { id: 'mq08.scene', scene: 'somebody', from: 6.6, async start() { A.story('mq08_beacons'); A.clear(); A.place(2, 15, 3.14, null, DEEP); await M.secs(1); } });
     } }),
     S({ name: 'v3-late', dur: 2.6, async setup(M, A) {
-      await scene(M, A, { id: 'mq13.scene', scene: 'the_crown', from: 0.25, async start() { A.story('mq13_crown'); A.g.quests.setFlag('lanterns_lit'); A.clear(); A.place(0.5, 6, 3.14, null, DEEP); await M.secs(1); } });
+      await scene(M, A, { id: 'mq13.scene', scene: 'the_crown', from: 0.02, async start() { A.story('mq13_crown'); A.g.quests.setFlag('lanterns_lit'); A.clear(); A.place(0.5, 6, 3.14, null, DEEP); await M.secs(1); } });
     } }),
   );
 })();

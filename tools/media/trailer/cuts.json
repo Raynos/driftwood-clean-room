@@ -26,9 +26,14 @@
           "beats": 22
         },
         {
-          "shot": "v3-tide",
+          "shot": "v3-drain",
           "in": 0,
-          "beats": 34
+          "beats": 20
+        },
+        {
+          "shot": "v3-tide",
+          "in": 16,
+          "beats": 14
         },
         {
           "shot": "v3-sky",
@@ -37,7 +42,7 @@
         },
         {
           "shot": "v3-freed",
-          "in": 0,
+          "in": 8,
           "beats": 12
         },
         {
@@ -47,7 +52,7 @@
         },
         {
           "shot": "v3-sword",
-          "in": 20,
+          "in": 10,
           "beats": 11
         },
         {
@@ -62,7 +67,7 @@
         },
         {
           "shot": "v3-warden",
-          "in": 0,
+          "in": 6,
           "beats": 23
         },
         {
@@ -85,8 +90,8 @@
           "file": "public/music/theme.m4a",
           "from": 0,
           "at": 0,
-          "until": 25.0,
-          "out": 0.12,
+          "until": 25.4,
+          "out": 0.5,
           "gain": 1.0
         },
         {
@@ -154,7 +159,7 @@
         },
         {
           "line": "mq13.scene.1",
-          "at": 25.7,
+          "at": 25.5,
           "gain": 1.15
         }
       ]
