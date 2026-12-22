@@ -316,6 +316,7 @@ describe('boss echoes (sq_rematch)', () => {
       slay(s, e!);
       expect(e!.alive, id).toBe(false);
       expect(s.events('enemy:death').some((d) => d.id === e!.id && d.defId === id && d.level === 20)).toBe(true);
+      s.step(6.2); // (nobody picks a fight for six seconds after a boss falls: bosses.ts DEFEAT_PEACE)
     }
     const view = q.quests().find((v) => v.id === 'sq_rematch')!;
     expect(view.objectives.every((o) => o.done), JSON.stringify(view.objectives)).toBe(true);
