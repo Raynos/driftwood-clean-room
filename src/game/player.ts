@@ -9,6 +9,7 @@ import type { Bus, DamageKind, PlayerApi, PlayerMode, ProgressApi, SfxName } fro
 import type { GameWorld } from '../world/world';
 import { CEIL, EXTENT } from '../world/layout';
 import { newMoveResult, type CharacterMover, type Physics, type Platform } from './physics';
+import { SWIM_TUNING, Swimmer, type SwimHost } from './swim';
 import { NO_PROGRESS, NoProgressWatch } from './unstuck';
 
 // ---- tuning ------------------------------------------------------------------------------
@@ -37,21 +38,6 @@ export const PLAYER_TUNING = {
   dodgeCooldown: 0.7,
   /** a roll pressed a moment early (mid-cooldown, mid-air) still comes out */
   dodgeBuffer: 0.15,
-  swimDashDist: 4.2,
-  /** water depth at the feet beyond which you swim (with hysteresis on the way out) */
-  swimDepth: 1.25,
-  swimExitDepth: 1.05,
-  /** feet sit this far under the surface when floating (head rides the waves) */
-  floatDepth: 1.35,
-  swimSurf: 4.2,
-  swimSurfSprint: 6,
-  swimUnder: 5,
-  swimUnderSprint: 7.5,
-  swimAccel: 16,
-  swimDecel: 9,
-  /** camPitch below this while swimming forward dives */
-  diveLookPitch: -0.6,
-  breachSpeed: 12.5,
   glideFall: 9,
   glideSpeed: 10,
   glideAccel: 26,
@@ -61,6 +47,8 @@ export const PLAYER_TUNING = {
   zipHang: 1.9,
   ledgeDrop: 1.2,
   respawnGrace: 1.5,
+  // the water: swim.ts
+  ...SWIM_TUNING,
 } as const;
 const K = PLAYER_TUNING;
 const JUMP_V = Math.sqrt(2 * K.gravityUp * K.jumpApex);
@@ -158,7 +146,7 @@ export interface PlayerEvent { type: PlayerEventType; x: number; y: number; z: n
 
 export interface PlayerDeps { world: GameWorld; physics: Physics; bus: Bus; progress: ProgressApi }
 
-type AirKind = 'jump' | 'double' | 'fall' | 'breach';
+export type AirKind = 'jump' | 'double' | 'fall' | 'breach';
 
 const _v = new Vector3();
 const _u = new Vector3();
@@ -167,7 +155,7 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const approach = (v: number, t: number, d: number) => (v < t ? Math.min(v + d, t) : Math.max(v - d, t));
 
-export class PlayerController implements PlayerApi {
+export class PlayerController implements PlayerApi, SwimHost {
   readonly pos = new Vector3();
   readonly vel = new Vector3();
   yaw = 0;
@@ -189,9 +177,9 @@ export class PlayerController implements PlayerApi {
   glideDiving = false;
   inUpdraft = false;
   /** under water (diving) vs floating on the surface, while mode === 'swim' */
-  underwater = false;
+  get underwater(): boolean { return this.swim.underwater; }
   /** seconds the head has been under water */
-  underwaterTime = 0;
+  get underwaterTime(): number { return this.swim.underwaterTime; }
   /** platform currently stood on */
   platform: Platform | null = null;
   /** last solid, dry ground position (respawn fallback) */
@@ -199,31 +187,33 @@ export class PlayerController implements PlayerApi {
   /** the quest's respawn, for a body with no open ground in reach and no safe spot (Systems sets it) */
   home: (() => { x: number; y: number; z: number }) | null = null;
 
+  /** the water: swim.ts. The members marked (swim) are its SwimHost, and not for anyone else */
+  readonly swim = new Swimmer(this);
+  readonly body = K;
+
   private _mode: PlayerMode = 'air';
   private _alive = true;
   private _submerged = false;
-  /** the surface under a floating swimmer at the last step (NaN when not floating) */
-  private floatPrev = NaN;
   private scripted = false;
-  private readonly world: GameWorld;
-  private readonly physics: Physics;
+  /* (swim) */ readonly world: GameWorld;
+  /* (swim) */ readonly physics: Physics;
   private readonly bus: Bus;
-  private readonly progress: ProgressApi;
-  private readonly mover: CharacterMover;
-  private readonly mres = newMoveResult();
+  /* (swim) */ readonly progress: ProgressApi;
+  /* (swim) */ readonly mover: CharacterMover;
+  /* (swim) */ readonly mres = newMoveResult();
 
   private coyoteT = 0;
-  private jumpBufT = 0;
+  /* (swim) */ jumpBufT = 0;
   /** jump velocity was applied this tick (a jump, a double jump, a breach hop): the only jumps the watch is fed */
-  private jumpedNow = false;
-  private doubleUsed = false;
-  private cutEnabled = false;
-  private airKind: AirKind = 'fall';
-  private airT = 0;
-  private dodgeT = -1;
-  private dodgeCd = 0;
-  private dodgeKind: 'roll' | 'air' | 'swim' = 'roll';
-  private readonly dodgeDir = new Vector3();
+  /* (swim) */ jumpedNow = false;
+  /* (swim) */ doubleUsed = false;
+  /* (swim) */ cutEnabled = false;
+  /* (swim) */ airKind: AirKind = 'fall';
+  /* (swim) */ airT = 0;
+  /* (swim) */ dodgeT = -1;
+  /* (swim) */ dodgeCd = 0;
+  /* (swim) */ dodgeKind: 'roll' | 'air' | 'swim' = 'roll';
+  /* (swim) */ readonly dodgeDir = new Vector3();
   /** the roll met a steep edge: it stays where it is for the rest of the roll (ROLL_SLOPE) */
   private rollHalt = false;
   /** UNSTICK: seconds held still in the air, the height it is held at, and when it last set the body free */
@@ -246,27 +236,24 @@ export class PlayerController implements PlayerApi {
   private escapeT = Infinity;
   /** seconds on the ground without a break */
   private footT = 0;
-  private airDashUsed = false;
-  private rootT = 0;
+  /* (swim) */ airDashUsed = false;
+  /* (swim) */ rootT = 0;
   /** feet planted by the hero's own swing: no walking, but a roll or a jump still gets out of it */
   private plantT = 0;
   private dodgeBufT = 0;
   private hurtT = 0;
   private graceT = 0;
   private landT = 1;
-  private autoSurface = false;
   private stepDist = 0;
-  private strokeT = 0;
-  private lng = { t: 0, dx: 0, dz: 0, speed: 0 };
+  /* (swim) */ lng = { t: 0, dx: 0, dz: 0, speed: 0 };
   private readonly updrafts: Required<Updraft>[] = [];
   private lastDraft: Required<Updraft> | null = null;
   private mountRef: Mount | null = null;
   private zip = { from: new Vector3(), to: new Vector3(), dir: new Vector3(), len: 0, s: 0, speed: 0, maxSpeed: Infinity };
   private grapple = { target: new Vector3(), speed: 0, t: 0, maxT: 0, stuck: 0 };
   private readonly carry = new Vector3();
-  private readonly desired3 = new Vector3();
-  private waterDepth = -1;
-  private surfaceY = -Infinity;
+  /* (swim) */ waterDepth = -1;
+  /* (swim) */ surfaceY = -Infinity;
   private prevState: AnimState = 'idle';
 
   constructor(deps: PlayerDeps) {
@@ -279,6 +266,8 @@ export class PlayerController implements PlayerApi {
 
   // ---- PlayerApi ---------------------------------------------------------------------
   get mode(): PlayerMode { return this._mode; }
+  /** (swim) */
+  set mode(m: PlayerMode) { this._mode = m; }
   get alive(): boolean { return this._alive; }
   get submerged(): boolean { return this._submerged; }
   get invulnerable(): boolean {
@@ -427,7 +416,7 @@ export class PlayerController implements PlayerApi {
     this.vel.set(0, 0, 0);
     this.dodgeT = -1; this.lng.t = 0;
     this.gliding = this.glideDiving = false;
-    this.underwater = false;
+    this.swim.underwater = false;
     m.seat(this.pos);
     this.yaw = m.yaw;
     this.mover.setFeet(this.pos);
@@ -543,7 +532,7 @@ export class PlayerController implements PlayerApi {
     }
     this.inUpdraft = draft;
     if (du) this.lastDraft = du;
-    if (this._mode === 'swim') this.tickSwim(dt, I, dodgeReq);
+    if (this._mode === 'swim') this.swim.tick(dt, I, dodgeReq);
     else this.tickLand(dt, I, dodgeReq);
     // (fed only a jump that really started: never one pressed and refused while dodging, swinging, rooted or swimming)
     this.trapCheck(dt, I, draft, this.jumpedNow);
@@ -551,7 +540,7 @@ export class PlayerController implements PlayerApi {
   }
 
   // ---- water sampling ---------------------------------------------------------------------
-  private sampleWater(): void {
+  /* (swim) */ sampleWater(): void {
     const S = this.world.sea;
     this.surfaceY = S.surfaceAt(this.pos.x, this.pos.z);
     this.waterDepth = this.surfaceY === -Infinity ? -1e6 : this.surfaceY - this.pos.y;
@@ -562,7 +551,7 @@ export class PlayerController implements PlayerApi {
     this._submerged = this.world.inWater(this.pos.x, head, this.pos.z);
   }
 
-  private updraftAt(): Required<Updraft> | null {
+  /* (swim) */ updraftAt(): Required<Updraft> | null {
     const cy = this.pos.y + 0.9;
     for (const u of this.updrafts) {
       if (cy < u.y0 || cy > u.y1) continue;
@@ -764,14 +753,14 @@ export class PlayerController implements PlayerApi {
       const column = this.surfaceY - ground;
       const fromBelow = this.pos.y < CEIL + 1 && this.world.inWater(this.pos.x, this.pos.y + 0.9, this.pos.z);
       if (fromBelow || (column > K.swimDepth && (this.grounded ? this.waterDepth > K.swimDepth : this.waterDepth > 0.4 && v.y <= 0.5))) {
-        this.enterWater(prevVy, fromBelow);
+        this.swim.enter(prevVy, fromBelow);
       }
     } else if (!this.grounded && !this.gliding && !this.glideDiving && v.y < 0 && S.inHole(this.pos.x, this.pos.z) && this.pos.y < S.level - 2) {
       this.startGlide();
     }
   }
 
-  private startDodge(kind: 'roll' | 'air' | 'swim', mx: number, mz: number, mag: number, my = 0): void {
+  /* (swim) */ startDodge(kind: 'roll' | 'air' | 'swim', mx: number, mz: number, mag: number, my = 0): void {
     if (mag > 0.2 || Math.abs(my) > 0.2) this.dodgeDir.set(mx, my, mz).normalize();
     else this.dodgeDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     this.dodgeKind = kind;
@@ -783,6 +772,9 @@ export class PlayerController implements PlayerApi {
     this.event(kind === 'roll' ? 'dodge' : kind === 'air' ? 'airDash' : 'swimDash', 0);
     this.sfx(kind === 'swim' ? 'swim_stroke' : 'roll');
   }
+
+  /** (swim) */
+  dodgeSpeed(dist: number): number { return dodgeV(dist, Math.min(this.dodgeT, K.dodgeTime)); }
 
   private doJump(vy: number, kind: AirKind): void {
     const v = this.vel;
@@ -837,228 +829,14 @@ export class PlayerController implements PlayerApi {
     return s - g > K.swimDepth;
   }
 
-  private turnToward(target: number, dt: number): void {
+  /* (swim) */ turnToward(target: number, dt: number): void {
     const d = wrapPi(target - this.yaw);
     const m = K.turnRate * dt;
     this.yaw = wrapPi(this.yaw + clamp(d, -m, m));
   }
 
-  // ---- water ------------------------------------------------------------------------------------
-  private enterWater(prevVy: number, fromBelow: boolean): void {
-    const v = this.vel;
-    const wasAir = this._mode === 'air';
-    this._mode = 'swim';
-    this.grounded = false;
-    this.platform = null;
-    this.gliding = this.glideDiving = false;
-    this.dodgeT = this.dodgeKind === 'swim' ? this.dodgeT : -1;
-    this.lng.t = 0;
-    this.doubleUsed = false; this.airDashUsed = false; this.cutEnabled = false;
-    this.mover.setSnap(false);
-    if (fromBelow) {
-      this.underwater = true;
-      this.autoSurface = false;
-      v.y *= 0.6;
-    } else if (wasAir && prevVy < -3) {
-      const sp = -prevVy;
-      this.event('splash', sp);
-      this.sfx(sp > 12 ? 'splash_big' : 'splash_small', clamp(sp / 25, 0.3, 1));
-      if (sp > 9) {
-        this.underwater = true; this.autoSurface = true;
-        v.y = -Math.min(sp * 0.4, 10);
-        this.event('dive', sp);
-      } else {
-        this.underwater = false;
-        v.y = prevVy * 0.3;
-      }
-      v.x *= 0.6; v.z *= 0.6;
-    } else {
-      this.underwater = this.waterDepth > K.floatDepth + 1.2;
-      v.y = Math.max(v.y, -2);
-    }
-    this.floatPrev = NaN;
-    this.event('enterWater', Math.max(0, -prevVy));
-  }
-
-  private tickSwim(dt: number, I: PlayerIntent, dodgeReq: boolean): void {
-    const v = this.vel;
-    const S = this.world.sea;
-    const sheet = this.progress.sheet;
-    const rooted = this.rootT > 0;
-    let mx = rooted ? 0 : I.moveX, mz = rooted ? 0 : I.moveZ;
-    let mag = Math.hypot(mx, mz);
-    if (mag > 1) { mx /= mag; mz /= mag; mag = 1; }
-    const sy = Math.sin(I.camYaw), cyw = Math.cos(I.camYaw);
-    const fwd = mx * sy + mz * cyw; // forward component along the camera
-    const swimMult = sheet.swimMult || 1;
-    const surf = this.surfaceY;
-
-    // ---- surface swim
-    if (!this.underwater) {
-      const lookDive = mag > 0.3 && fwd > 0.5 * mag && I.camPitch < K.diveLookPitch;
-      if (!rooted && (I.vertical < -0.3 || lookDive) && this.dodgeT < 0) {
-        this.underwater = true;
-        this.autoSurface = false;
-        v.y = Math.min(v.y, -3);
-        this.event('dive', 0);
-        this.sfx('dive');
-      } else if (this.jumpBufT > 0 && !rooted && this.waterDepth < K.floatDepth + 0.6) {
-        // breach hop: out of the water and onto ledges / decks
-        this.jumpBufT = 0;
-        v.y = K.breachSpeed;
-        this.jumpedNow = true;
-        this._mode = 'air';
-        this.airKind = 'breach';
-        this.airT = 0;
-        this.cutEnabled = false;
-        this.doubleUsed = false;
-        this.event('breach', K.breachSpeed);
-        this.sfx('splash_small', 0.6);
-        const r = this.mover.move(this.pos, v.x * dt, v.y * dt, v.z * dt, this.mres);
-        if (r.ceiling) v.y = 0;
-        this.event('exitWater', 0);
-        return;
-      }
-    }
-
-    if (dodgeReq && this.dodgeCd <= 0 && this.dodgeT < 0) {
-      if (this.underwater) {
-        this.desiredSwim(I, mx, mz, mag, fwd);
-        const d = this.desired3;
-        this.startDodge('swim', d.x, d.z, Math.hypot(d.x, d.z), d.y);
-      } else this.startDodge('swim', mx, mz, mag, 0);
-    }
-
-    if (this.dodgeT >= 0) {
-      const sp = dodgeV(K.swimDashDist, Math.min(this.dodgeT, K.dodgeTime));
-      v.x = this.dodgeDir.x * sp; v.z = this.dodgeDir.z * sp;
-      if (this.underwater) v.y = this.dodgeDir.y * sp;
-      this.dodgeT += dt;
-      if (this.dodgeT >= K.dodgeTime) this.dodgeT = -1;
-    }
-
-    if (!this.underwater) {
-      // ---- float on the animated surface
-      if (this.dodgeT < 0) {
-        const top = (I.sprint ? K.swimSurfSprint : K.swimSurf) * swimMult;
-        this.accelH(mx * top, mz * top, mag, K.swimAccel, K.swimDecel, dt);
-      }
-      const target = surf - K.floatDepth;
-      // (the swell's faces rise and fall at up to 2 m/s under a swimmer: she rides them, not lags them, so a crest
-      // never closes over her head)
-      const rise = Number.isFinite(this.floatPrev) && dt > 0 ? clamp((surf - this.floatPrev) / dt, -4, 4) : 0;
-      this.floatPrev = surf;
-      const want = clamp((target - this.pos.y) * 7 + rise, -5, 5);
-      v.y += (want - v.y) * Math.min(1, 9 * dt);
-    } else {
-      this.floatPrev = NaN;
-      // ---- 3D swim along the camera
-      if (this.dodgeT < 0) {
-        const top = (I.sprint ? K.swimUnderSprint : K.swimUnder) * swimMult;
-        this.desiredSwim(I, mx, mz, mag, fwd);
-        const d = this.desired3;
-        const dl = d.length();
-        if (dl > 0.05 || Math.abs(I.vertical) > 0.05) this.autoSurface = false;
-        let tx = d.x * top, ty = d.y * top, tz = d.z * top;
-        if (this.autoSurface) ty = 3;
-        const ex = tx - v.x, ey = ty - v.y, ez = tz - v.z;
-        const el = Math.hypot(ex, ey, ez);
-        if (el > 1e-6) {
-          const rate = dl > 0.05 || this.autoSurface ? K.swimAccel : K.swimDecel;
-          const s = Math.min(el, rate * dt) / el;
-          v.x += ex * s; v.y += ey * s; v.z += ez * s;
-        }
-      }
-      // never rise past the floating height while diving: surface instead
-      const head = this.pos.y + K.eye;
-      if (head > surf - 0.15 && v.y > -0.5 && I.vertical >= -0.1) {
-        this.underwater = false;
-        this.autoSurface = false;
-        if (this.underwaterTime > 0.6) { this.event('surface', this.underwaterTime); this.sfx(this.underwaterTime > 8 ? 'gasp' : 'surface'); }
-      }
-    }
-
-    // updraft (risers) also push through water
-    const draft = this.updraftAt();
-    if (draft) { v.y += (draft.speed * 0.8 - v.y) * Math.min(1, 4 * dt); if (!this.underwater && this.pos.y < surf - K.floatDepth - 0.5) this.underwater = true; }
-
-    // facing
-    if (!this.lockYaw) {
-      const hx = this.dodgeT >= 0 ? this.dodgeDir.x : mx, hz = this.dodgeT >= 0 ? this.dodgeDir.z : mz;
-      if (Math.hypot(hx, hz) > 0.1) this.turnToward(Math.atan2(hx, hz), dt);
-    }
-
-    this.mover.setSnap(false);
-    const r = this.mover.move(this.pos, v.x * dt, v.y * dt, v.z * dt, this.mres);
-    if (r.wall) {
-      const want = Math.hypot(v.x, v.z) * dt, got = Math.hypot(r.dx, r.dz);
-      if (got < want - 1e-4) { const k = got / Math.max(want, 1e-6); v.x *= k; v.z *= k; }
-    }
-    if (r.ceiling && v.y > 0) v.y = 0;
-    if (r.grounded && v.y < 0) v.y = 0;
-
-    // strokes
-    const hs = Math.hypot(v.x, v.z);
-    if (hs > 1 || (this.underwater && v.length() > 1)) {
-      this.strokeT += dt * (I.sprint ? 1.4 : 1);
-      if (this.strokeT > 0.9) { this.strokeT = 0; this.event('stroke', hs); if (!this.underwater) this.sfx('swim_stroke', 0.5); }
-    }
-
-    // ---- transitions out of the water
-    this.sampleWater();
-    const cy = this.pos.y + 0.9;
-    const x = this.pos.x, z = this.pos.z;
-    if (!this.world.inWater(x, cy, z) && !this.world.inWater(x, this.pos.y + 0.1, z)) {
-      const below = S.inHole(x, z) || cy < S.floorAt(x, z);
-      if (below && this.surfaceY > cy || S.inHole(x, z) && this.pos.y < S.level - 2) {
-        // out through the bottom of the held-up sea (or a hole's wall): bubble glide
-        this._mode = 'air';
-        this.underwater = false;
-        this.event('exitWater', 0);
-        this.startGlide();
-        return;
-      }
-    }
-    const ground = this.physics.groundAt(x, z, this.pos.y + 0.3);
-    if (ground !== null && this.surfaceY - ground < K.swimExitDepth && this.pos.y - ground < 0.35 && this.pos.y - ground > -0.25) {
-      // shallow enough to stand: wade out
-      this._mode = 'ground';
-      this.grounded = true;
-      this.underwater = false;
-      this.dodgeT = -1;
-      this.event('exitWater', 0);
-      return;
-    }
-    if (!this.underwater && this.waterDepth < 0.3) {
-      // the water left us (tide, waves): fall
-      this._mode = 'air';
-      this.airKind = 'fall';
-      this.event('exitWater', 0);
-    }
-  }
-
-  private desiredSwim(I: PlayerIntent, mx: number, mz: number, mag: number, fwd: number): void {
-    const sy = Math.sin(I.camYaw), cyw = Math.cos(I.camYaw);
-    // side axis (perpendicular to the camera's horizontal forward)
-    const rx = cyw, rz = -sy;
-    const side = mx * rx + mz * rz;
-    const cp = Math.cos(I.camPitch), sp = Math.sin(I.camPitch);
-    const d = this.desired3.set(sy * cp * fwd + rx * side, sp * fwd + clamp(I.vertical, -1, 1), cyw * cp * fwd + rz * side);
-    const l = d.length();
-    if (l > 1) d.divideScalar(l);
-  }
-
-  private accelH(tx: number, tz: number, mag: number, accel: number, decel: number, dt: number): void {
-    const v = this.vel;
-    const dx = tx - v.x, dz = tz - v.z;
-    const dl = Math.hypot(dx, dz);
-    if (dl < 1e-6) return;
-    const s = Math.min(dl, (mag > 0.05 ? accel : decel) * dt) / dl;
-    v.x += dx * s; v.z += dz * s;
-  }
-
   // ---- the Dry Deep glide ---------------------------------------------------------------------
-  private startGlide(): void {
+  /* (swim) */ startGlide(): void {
     this.gliding = true;
     this.glideDiving = false;
     this.grounded = false;
@@ -1162,13 +940,13 @@ export class PlayerController implements PlayerApi {
     this.sampleWater();
     this.grounded = false;
     this.platform = null;
-    this.underwater = false;
+    this.swim.underwater = false;
     const x = this.pos.x, z = this.pos.z;
     if (this.world.inWater(x, this.pos.y + 0.9, z)) {
       const g = this.physics.groundAt(x, z, this.pos.y + 0.2) ?? -Infinity;
       if (this.surfaceY - g > K.swimDepth) {
         this._mode = 'swim';
-        this.underwater = this.waterDepth > K.floatDepth + 1.2;
+        this.swim.underwater = this.waterDepth > K.floatDepth + 1.2;
         return;
       }
     }
@@ -1392,12 +1170,12 @@ export class PlayerController implements PlayerApi {
     this.sfx(name, 0.5);
   }
 
-  private sfx(name: SfxName, vol = 1): void {
+  /* (swim) */ sfx(name: SfxName, vol = 1): void {
     if (!this.emitSfx) return;
     this.bus.emit('sfx', { name, pos: this.pos.clone(), vol });
   }
 
-  private event(type: PlayerEventType, strength: number): void {
+  /* (swim) */ event(type: PlayerEventType, strength: number): void {
     if (!this.onEvent.length) return;
     const e: PlayerEvent = { type, x: this.pos.x, y: this.pos.y, z: this.pos.z, strength };
     for (const fn of this.onEvent) fn(e);
@@ -1413,7 +1191,7 @@ export class PlayerController implements PlayerApi {
     a.surfaceY = this.surfaceY;
     const tp = this._mode === 'swim' && this.underwater ? Math.atan2(v.y, Math.max(a.speed, 0.5)) : 0;
     a.pitch += (tp - a.pitch) * Math.min(1, 8 * dt);
-    if (this._submerged) this.underwaterTime += dt; else this.underwaterTime = 0;
+    if (this._submerged) this.swim.underwaterTime += dt; else this.swim.underwaterTime = 0;
 
     let s: AnimState;
     const m = this._mode;

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { World } from '../sim/api';
 import type { SolidQuery } from '../world/world';
+import { FirstPerson } from './cameraFp';
 import { setScreenDoor } from '../render/screenDoor';
 import { SEATS, STANCE_SEATS, type SeatId } from '../ui/layout';
 
@@ -138,9 +139,12 @@ export interface CamTarget {
 export class CameraRig {
   yaw = 2.4;
   pitch = -0.2;
+  /** the first-person half: cameraFp.ts */
+  readonly eyes = new FirstPerson();
   /** 0 third person .. 1 first person */
-  fp = 0;
-  wantFp = false;
+  get fp(): number { return this.eyes.fp; }
+  get wantFp(): boolean { return this.eyes.want; }
+  set wantFp(on: boolean) { this.eyes.want = on; }
   dist = 5;
   /** multiplier from the zoom wheel / settings */
   zoom = 1;
@@ -161,17 +165,16 @@ export class CameraRig {
   private tilt = 0;
   trauma = 0;
   private fovKick = 0;
-  private recoilP = 0; private recoilY = 0;
   private curDist = 5;
   private t = 0;
   private pivot = new THREE.Vector3(); private first = true;
   /** scripted shot: when set, blends in over `blend` seconds */
   shot: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; focus?: THREE.Vector3 } | null = null;
   private shotK = 0;
-  private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private eyeP = new THREE.Vector3(); private tpP = new THREE.Vector3();
+  private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private tpP = new THREE.Vector3();
   readonly forward = new THREE.Vector3();
   /** world-space point the first-person crosshair looks from */
-  readonly eyePos = new THREE.Vector3();
+  get eyePos(): THREE.Vector3 { return this.eyes.eyePos; }
   autoFollow = true;
   /**
    * Seconds a mouse-look heading is held (desktop, once the player has steered with the mouse; 0 elsewhere):
@@ -222,7 +225,7 @@ export class CameraRig {
   }
   shake(k: number): void { this.trauma = Math.min(1, this.trauma + k); }
   kick(fov: number): void { this.fovKick += fov; }
-  recoil(pitch: number, yaw = 0): void { this.recoilP += pitch; this.recoilY += yaw; }
+  recoil(pitch: number, yaw = 0): void { this.eyes.recoil(pitch, yaw); }
   /**
    * A framing beat for `secs`: the frame swings round behind the hero to hold `at` (a boss's feet, `h` tall)
    * whatever the thumb does, pulls the boom out a quarter and widens a touch, then hands back.
@@ -281,11 +284,8 @@ export class CameraRig {
     this.framed = foe;
     // let go faster when the hero turns from a foe still there (no slow drift after the walk away)
     this.fightK = damp(this.fightK, foe ? 1 : 0, foe ? 3 : near ? 3 : 1.2, dt);
-    // recoil settles back
-    const rp = this.recoilP * Math.min(1, dt * 14), ry = this.recoilY * Math.min(1, dt * 14);
-    this.pitch = Math.min(1.25, this.pitch + rp); this.yaw += ry; this.recoilP -= rp; this.recoilY -= ry;
-    this.fp = Math.max(0, Math.min(1, this.fp + (this.wantFp ? dt : -dt) / 0.26));
-    const f = smooth(this.fp);
+    // recoil settles back, the raise to the eyes
+    const f = this.eyes.settle(dt, this);
 
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
     if (this.autoFollow && !this.wantFp && lookIdle > LOOK_GRACE && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
@@ -382,11 +382,10 @@ export class CameraRig {
     if (f < 0.5) this.settleLens(air);
 
     // first-person eye
-    this.eyeP.set(tg.pos.x + Math.sin(this.yaw) * 0.12, tg.pos.y + tg.eye, tg.pos.z + Math.cos(this.yaw) * 0.12);
-    this.eyePos.copy(this.eyeP);
+    this.eyes.eye(tg, this.yaw);
 
-    cam.position.copy(this.tpP).lerp(this.eyeP, f);
-    const fovTP = 54 + portrait * 22, fovFP = 68 + portrait * 16;
+    this.eyes.blendPos(cam.position, this.tpP, f);
+    const fovTP = 54 + portrait * 22;
     // compose the third-person frame (§9.5b): the boom sits where the orbit puts it, the lens tilts so the
     // feet sit low on the screen and the way ahead fills it; in a fight, so hero, foe and warning all show
     {
@@ -427,7 +426,7 @@ export class CameraRig {
     cam.up.set(0, 1, 0);
     cam.lookAt(this.tmp);
 
-    let fov = fovTP + (fovFP - fovTP) * f + this.fovKick - 5 * push * (1 - f);
+    let fov = this.eyes.blendFov(fovTP, portrait, f) + this.fovKick - 5 * push * (1 - f);
     this.fovKick = damp(this.fovKick, 0, 7, dt);
 
     // scripted shot
