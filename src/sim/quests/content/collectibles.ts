@@ -32,6 +32,8 @@ const SHELL_AT: At[] = [
   [220, -120, 'deep'], [210, 60, 'deep'], [54, 23, 'deep'], [30, 200, 'deep'], [-150, 160, 'deep'], [-40, -60, 'deep'],
 ];
 
+const SHELL_PAYS = { land: 10, tidal: 15, shelf: 20, massif: 35, deep: 35 } as const;
+
 // ---- 10 vistas (data.name) -------------------------------------------------------------------
 
 const VISTA_AT: [string, At, string][] = [
@@ -77,7 +79,7 @@ export const BOTTLES: InteractDef[] = BOTTLE_AT.map((at, i) => ({
 }));
 
 export const SHELLS: InteractDef[] = SHELL_AT.map((at, i) => ({
-  id: `shell_${String(i + 1).padStart(2, '0')}`, kind: 'shell', at: pin(at), prompt: 'Take', collect: 'shell', dollars: 10,
+  id: `shell_${String(i + 1).padStart(2, '0')}`, kind: 'shell', at: pin(at), prompt: 'Take', collect: 'shell', dollars: SHELL_PAYS[at[2]], // (a shell from the floor of the sea is worth the dive)
 }));
 
 export const VISTAS: InteractDef[] = VISTA_AT.map(([id, at, name]) => ({

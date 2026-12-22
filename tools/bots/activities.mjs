@@ -60,6 +60,15 @@ ACTS['race@north'] = ['mq07_below', 9, 9, 0.05, 'sail:-62,-138', start('flying_f
 for (const [z, [x, y, lvl]] of Object.entries({ lookout: [-97, 84, 6], lighthouse: [-124, -132, 6], ember: [205, 6, 14], stormwatch: [-207, -209, 14], mossback: [6, 204, 9] }))
   ACTS[`zip@${z}`] = [lvl > 9 ? 'mq11_ember' : 'mq06_skimmer', lvl, 9, 0.05, [x, y], '', use(`zip_${z}`)];
 for (const [l, [x, z]] of Object.entries({ driftwood: [-60, 98], ember: [148, 21], lighthouse: [-133, -114] })) ACTS[`lift@${l}`] = ['mq11_ember', 14, 9, 0.05, [x, z], `for(const f of ['lift_driftwood','lift_ember','lift_lighthouse'])g.quests.setFlag(f);`, use(`lift_${l}_top`, `lift_${l}_bottom`)];
+// the toys that carry you, with the hands off: a riser, a current, the vents
+const ride = (hold, done) => `(b)=>{const M=window.__m??={t:0},p=b.P.pos;b.IN.stick(0,0);b.IN.hold('dive',${hold});if((M.n=(M.n||0)+1)%30===0)b.say('at '+[p.x,p.y,p.z].map(Math.round)+' '+b.P.mode);if(${done})M.t||=b.g.time;return M.t&&b.g.time-M.t>3;}`;
+ACTS['riser@palace'] = ['mq13_crown', 18, 9, 0.05, [152, 158, -243], '', ride('false', 'p.y>-9')];
+ACTS['riser@throne'] = ['mq08_beacons', 11, 9, 0.05, [0, -74, -194], '', `(b)=>{const M=window.__m??={t:0};if(b.P.pos.y<-190)b.goTo({x:0,y:-197.6,z:-68},{r:0.3});else b.IN.release();if(b.P.pos.y>-79)M.t||=b.g.time;return M.t&&b.g.time-M.t>3;}`];
+ACTS.current = ['mq12_palace', 17, 9, 0.05, [162.5, 165, -8], '', ride('p.y>-14', 'p.y<-215')];
+ACTS.vents = ['mq11_ember', 14, 9, 0.05, [150, 25], '', `(b)=>{const M=window.__m??={t:0};if(b.P.pos.y>215&&b.P.grounded)M.t||=b.g.time;else if(!M.t)b.goTo({x:207,y:219,z:4},{r:3});if(M.t)b.IN.release();return M.t&&b.g.time-M.t>3;}`];
+// the boxes off the beaten way, from a few steps off
+for (const [c, [x, z, lvl, y]] of Object.entries({ lagoon: [-46, 79, 3], palms: [-6, 131, 3], hermit: [-206, 196, 6], turtle: [34, -130, 8], cutthroat: [34, -212, 8], atoll: [56, 100, 8], mossback_shore: [27, 236, 8], ember_ledge: [181, 22, 14], ember_high: [187, 12, 14], teeth: [214, -218, 17], kelp_edge: [-112, -128, 11, -218], kelp_far: [-176, -182, 11, -194], west_floor: [-204, 78, 11, -200], south_floor: [-88, 222, 11, -200], dune_end: [76, 224, 11, -184], north_floor: [8, -198, 11, -205], ash_road: [160, -16, 14, -205], ash_far: [214, -24, 14, -204], keep: [130, -156, 14, -120], palace: [172, 160, 17, -242] }))
+  ACTS[`box@${c}`] = [lvl > 16 ? 'mq13_crown' : lvl > 12 ? 'mq11_ember' : lvl > 9 ? 'mq08_beacons' : lvl > 5 ? 'mq06_skimmer' : 'mq03_lighthouse', lvl, 9, 0.05, y ? [x, z, y] : [x, z], '', use(`chest_${c}`)];
 
 const form = opt('form', 'desktop'), want = opt('a', Object.keys(ACTS).join(',')).split(','), port = +opt('port', 5467), max = +opt('max', 260);
 const out = join(REPO, 'tmp/acts', form); mkdirSync(out, { recursive: true });

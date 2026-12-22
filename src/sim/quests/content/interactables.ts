@@ -2,7 +2,7 @@
 // Collectibles (bottles, shells, vistas, caches) live in collectibles.ts.
 
 import { placed } from '../positions';
-import type { InteractDef } from '../types';
+import type { At, Grant, InteractDef } from '../types';
 import { TRAVEL_INTERACTABLES } from './traversal';
 
 const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
@@ -108,7 +108,7 @@ const SIDE_OBJECTS: InteractDef[] = [
   })),
   // wild glowcaps in the Dry Deep
   ...([[-110, -30], [-170, -10], [-43, 149], [6, 185], [-133, 131], [-49, 60]] as const).map(([x, z], i): InteractDef => ({
-    id: `glowcap_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Pick', give: [{ item: 'glowcap' }],
+    id: `glowcap_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Pick', give: [{ item: 'glowcap' }], toast: 'A glowcap, and it goes on glowing.',
     data: { model: 'glowcap' },
   })),
   // Afraid of the Dark
@@ -137,6 +137,36 @@ const SIDE_OBJECTS: InteractDef[] = [
   })),
 ];
 
+// ---- boxes off the beaten way: something at the end of every walk that had nothing (docs/v3/handover/finds.md) ---------
+
+const BOXES: [string, At, number, Grant[], string][] = [
+  // Driftwood and the first sail
+  ['lagoon', [-37, 71, 'land'], 35, [{ item: 'coconut', count: 2 }], "Somebody's picnic. The gulls got the sandwiches."],
+  ['palms', [-11, 123, 'land'], 30, [{ item: 'gingerFizz' }], 'Two palms, one hammock, one secret bottle of fizz.'],
+  ['hermit', [-201, 204, 'land'], 60, [{ item: 'pearl' }], "Gerald's savings. There is a tiny note. It says: fine."],
+  // the middle isles
+  ['turtle', [30, -125, 'land'], 90, [{ item: 'pearl', count: 2 }], 'Hidden on a rock that might swim off one day. Brave.'],
+  ['cutthroat', [41, -206, 'land'], 100, [{ item: 'gingerFizz' }], 'The cutthroats were saving this for a rainy day.'],
+  ['atoll', [46, 97, 'land'], 80, [{ item: 'coral', count: 3 }, { item: 'pearl' }], 'Half full of sand. The other half is better.'],
+  ['mossback_shore', [37, 232, 'land'], 90, [{ item: 'pearl', count: 2 }], 'The jungle had one root in it already.'],
+  // Emberpeak, on the way up
+  ['ember_ledge', [179, 13, 'land'], 130, [{ item: 'obsidian', count: 3 }, { item: 'gingerFizz' }], 'Warm to the touch. The fizz is, sadly, also warm.'],
+  ['ember_high', [189, 16, 'land'], 100, [{ item: 'charmEmber' }], 'One coal in the ash, still burning. It likes you.'],
+  ['teeth', [210, -225, 'land'], 190, [{ item: 'pearl', count: 3 }], 'Whoever sailed here twice left this the first time.'],
+  // the Dry Deep, out where nobody walks
+  ['kelp_edge', [-106, -116, 'deep'], 120, [{ item: 'glowcap', count: 3 }, { item: 'pearl' }], 'The kelp grew over it, then grew bored.'],
+  ['kelp_far', [-187, -193, 'deep'], 130, [{ item: 'pearl', count: 3 }], 'A long walk for a small box. Worth it.'],
+  ['west_floor', [-213, 87, 'deep'], 150, [{ item: 'pearl', count: 3 }], 'It fell off a ship a hundred years ago. Straight down.'],
+  ['south_floor', [-98, 230, 'deep'], 150, [{ item: 'stormglass', count: 3 }, { item: 'gingerFizz' }], 'Nobody has stood here since the sea was lifted.'],
+  ['dune_end', [84, 231, 'deep'], 150, [{ item: 'pearl', count: 3 }], 'The last box before the edge of the world.'],
+  ['north_floor', [1, -208, 'deep'], 120, [{ item: 'ghostRope', count: 2 }, { item: 'gingerFizz' }], 'Port Barnacle is right overhead. So that is where it went.'],
+  ['ash_road', [154, -28, 'deep'], 140, [{ item: 'obsidian', count: 3 }, { item: 'pearl' }], "A smith's lunch box. The lunch is now obsidian."],
+  ['ash_far', [222, -31, 'deep'], 160, [{ item: 'pearl', count: 3 }], 'Scorched outside, untouched within.'],
+  ['keep', [123, -150, 'deep'], 170, [{ item: 'gingerFizz', count: 2 }, { item: 'pearl' }], "The Admiral's petty cash. He will be so cross."],
+  ['palace', [179, 153, 'massif'], 200, [{ item: 'pearl', count: 4 }], 'A drowned king was sitting on this. He moved.'],
+];
+const OFF_ROAD: InteractDef[] = BOXES.map(([id, at, dollars, give, toast]) => ({ id: `chest_${id}`, kind: 'chest', at, prompt: 'Open', radius: 2, dollars, give, toast }));
+
 // ---- towns: signs, campfires, the bounty board -----------------------------------------------
 
 const sign = (id: string, x: number, z: number, kind: 'land' | 'deep', text: string, onPad = true): InteractDef =>
@@ -160,4 +190,4 @@ const TOWN: InteractDef[] = [
   sign('sign_forge', 160, 28, 'deep', 'EMBERROOT FORGE. Knock. If nobody answers, knock harder. Brakka is deaf in the anvil ear.'),
 ];
 
-export const INTERACTABLES: InteractDef[] = [...[...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...TOWN].map(placed), ...TRAVEL_INTERACTABLES];
+export const INTERACTABLES: InteractDef[] = [...[...MAIN_OBJECTS, ...BELLS, ...SIDE_OBJECTS, ...OFF_ROAD, ...TOWN].map(placed), ...TRAVEL_INTERACTABLES];
