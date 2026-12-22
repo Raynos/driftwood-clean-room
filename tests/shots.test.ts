@@ -80,6 +80,15 @@ describe('a scene', () => {
     free();
   });
 
+  it('comes to its end and gives everything back even when its own frame throws every time', () => {
+    const say = console.error; console.error = () => {};
+    try {
+      D.play(SCENE, { ...opts(), frame: () => { throw new Error('broken'); } });
+      for (let i = 0; i < 5 / DT; i++) try { D.step(DT, 16 / 9); } catch { /* the game draws on */ }
+    } finally { console.error = say; }
+    expect(ends).toEqual(['end']);
+    free();
+  });
   it('is never played twice, not even after a death in it; and never while dead', () => {
     D.play(SCENE, opts()); run(0.5); S.isDead = true; run(0.1);
     expect(D.play(SCENE, opts())).toBe(false);

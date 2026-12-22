@@ -156,7 +156,8 @@ export class Director {
       r.t = Math.min(r.def.length, r.t + play);
       const ev = r.def.events ?? [];
       while (this.run === r && r.did < ev.length && ev[r.did].t <= r.t) { const e = ev[r.did++]; r.o.do?.(e.do, e.with); }
-      if (this.run === r) r.o.frame?.(r.t, play);
+      // (one that breaks is let go: thrown again every frame, the scene would never come to its end)
+      if (this.run === r && r.o.frame) try { r.o.frame(r.t, play); } catch (e) { r.o = { ...r.o, frame: undefined }; console.error('[dw] a scene\'s frame broke', r.def.id, e); }
       if (this.run === r && r.t >= r.def.length) this.stop('end');
     }
     for (let i = this.claims.length - 1; i >= 0; i--) if (!this.claims[i].o.hold && ++this.claims[i].fresh > FORGET) this.claims.splice(i, 1);
