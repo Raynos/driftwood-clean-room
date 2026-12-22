@@ -110,5 +110,41 @@
   "dim": {
     "says": "I'm going to be a lamplighter when I'm big. Or a whale. Whichever happens first.",
     "voice": "A very small shy magical child, tiny high soft voice, sweet, earnest, a little breathless"
+  },
+  "dorrit": {
+    "says": "Red sock. There's always a red sock. You can read a street by its washing, you know.",
+    "voice": "A brisk laundress in her fifties, quick bright knowing voice, East London cockney accent, a gossip who loves a secret"
+  },
+  "caskie": {
+    "says": "Tar keeps the sea out of the boat. Nothing keeps it out of the tea. Thirty years, and I can't smell a thing.",
+    "voice": "A slow old man in his seventies, deep smoky crackling voice, Scottish Highland accent, solemn about silly things, fond"
+  },
+  "clover": {
+    "says": "I bake at three in the morning, so this is my midnight. Good midnight to you.",
+    "voice": "A sleepy young woman baker, twenty four, soft round yawning voice, light Irish accent, dignified, sweet"
+  },
+  "hob": {
+    "says": "Barnacles. You scrape one lot off and the next lot's queuing. I'm starting to know the faces.",
+    "voice": "A gruff tired working man in his forties, low flat gravelly voice, Birmingham English accent, dry, soft underneath"
+  },
+  "sela": {
+    "says": "Mum said never marry a sailor. So I married a boatbuilder, and I live in a boat. Upside down.",
+    "voice": "A proud dry woman in her thirties, smooth low unhurried voice, Jamaican accent, amused"
+  },
+  "minnow": {
+    "says": "I've caught eleven crabs today. Or one crab, eleven times. He won't say.",
+    "voice": "A matter of fact eight year old girl, small clear steady voice, light Jamaican accent, serious about everything"
+  },
+  "osk": {
+    "says": "Fresh fish! So fresh it's still cross! Mind your fingers on the left-hand side.",
+    "voice": "A huge booming fishmonger in his fifties, big chesty voice, Norwegian accent, hearty, then confiding"
+  },
+  "tansy": {
+    "says": "I look after the bridges. If it sways, that's normal. If it stops swaying, run.",
+    "voice": "A cheerful practical woman in her forties, warm bouncy voice, New Zealand accent, pleased with her work"
+  },
+  "pell": {
+    "says": "There's snacks in the nest for whoever's on watch. Nobody's ever on watch. Snacks keep going, though.",
+    "voice": "A wistful young man of nineteen, soft mumbling tenor voice, West Country English accent, shy, dreamy"
   }
 }
