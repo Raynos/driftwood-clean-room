@@ -1,11 +1,14 @@
-// The island cliffs (tools/blender/sets/cliffs.py, src/render/cliffRocks.ts; lane K3): every piece the plan
-// asks for is built for both tiers with a far level, the plan lays rock only on faces a hero cannot walk and
-// clear of every trail, the turf rim lies on the land and keeps off the trails too, and the count of pieces
-// stays inside what the triangle budget was measured with.
+// The islands' cliffs as they are drawn (src/render/cliffRocks.ts, cliffSkin.ts): each island its own kind of stone, on
+// steep land only, clear of every trail, close to the land wherever a body can stand, inside the triangle budget; the
+// turf rim lies on the land; the land let down under the rock stays covered. And the cliffs kit
+// (tools/blender/sets/cliffs.py), whose boulders and reef pieces are still laid.
 import { describe, expect, it } from 'vitest';
 import { Terrain } from '../src/world/terrain';
 import { TRAILS } from '../src/world/layout';
-import { cliffPlans, cliffTops, shoreRocks } from '../src/render/cliffRocks';
+import { CLIFF_ISLES, cliffPlans, cliffSkinOf, drawnLand, shoreRocks } from '../src/render/cliffRocks';
+import { STONE } from '../src/render/cliffPaint';
+import { skinTops } from '../src/render/cliffSkin';
+import { ISLES } from '../src/world/layout';
 import { lipPlan, reefPlan, rimTops } from '../src/render/deepRocks';
 import * as THREE from 'three';
 
@@ -34,12 +37,8 @@ function offTrail(x: number, z: number): number {
 }
 
 describe('the island cliffs', () => {
-  it('every piece the plan lays is built for both tiers, and each run has a far level', () => {
-    const asked = new Set<string>();
-    for (const { places } of plans) for (const p of places) { asked.add(p.name); asked.add(p.far); }
-    for (const isle of ['driftwood', 'port'] as const) for (const r of shoreRocks(g, isle)) asked.add(r.name);
-    expect(asked.size).toBeGreaterThan(8);
-    for (const name of asked) { expect(desk.has(name), name + ' on a desktop').toBe(true); expect(phone.has(name), name + ' on a phone').toBe(true); }
+  it('every boulder of the shore is built for both tiers', () => {
+    for (const isle of ['driftwood', 'port'] as const) for (const { name } of shoreRocks(g, isle)) { expect(desk.has(name), name + ' on a desktop').toBe(true); expect(phone.has(name), name + ' on a phone').toBe(true); }
   });
   it('triangles: a run under 320 on a desktop and 120 on a phone, its far level under 100', () => {
     for (const [name, d] of desk) {
@@ -50,50 +49,69 @@ describe('the island cliffs', () => {
       else expect(d, name).toBeLessThanOrEqual(340);
     }
   });
-  it('the whole plan stays inside the measured budget', () => {
-    let near = 0, far = 0, n = 0, rim = 0;
-    for (const { places, rim: r } of plans) { rim += r.pos.length / 9; for (const p of places) { n++; near += desk.get(p.name)!; far += desk.get(p.far)!; } }
-    expect(n).toBeGreaterThan(100);
-    expect(near).toBeLessThan(70_000);
-    expect(far).toBeLessThan(18_000);
-    expect(rim).toBeGreaterThan(1000);
-    expect(rim).toBeLessThan(8000);
+  it('every island wears a stone of its own, inside the measured budget, a light build on a phone', () => {
+    let full = 0, lite = 0, rim = 0;
+    for (const { id, skin, rim: r } of plans) {
+      const isle = CLIFF_ISLES.find((c) => c.id === id)!, n = skin.pos.length / 9, l = cliffSkinOf(g, isle, true).pos.length / 9;
+      full += n; lite += l; rim += r.pos.length / 9;
+      expect(n, id).toBeGreaterThan(800); expect(l, id).toBeLessThanOrEqual(n);
+      expect(skin.pos.every(Number.isFinite) && skin.nor.every(Number.isFinite), id).toBe(true);
+      expect(skin.col.length, id).toBe(skin.pos.length); expect(skin.rk.length / 4, id).toBe(skin.pos.length / 3);
+      for (let k = 2; k < skin.rk.length; k += 4) if (skin.rk[k] < STONE.turf) expect(skin.rk[k], id).toBe(isle.stone);
+    }
+    expect(new Set(CLIFF_ISLES.map((c) => c.stone)).size).toBe(5);
+    expect(full).toBeLessThan(60_000); expect(lite).toBeLessThan(42_000);
+    expect(rim).toBeGreaterThan(1000); expect(rim).toBeLessThan(8000);
   });
-  it('rock stands only on steep faces: the ground rises over 42 degrees behind every run (the plan asks 50 of the face as a whole)', () => {
-    const o = new THREE.Vector3(), f = new THREE.Vector3();
-    for (const { id, places } of plans) for (const p of places) {
-      if (p.name.startsWith('slabs')) continue;
-      o.set(0, 0, 0).applyMatrix4(p.m); f.set(0, 0, 1).transformDirection(p.m).setY(0).normalize();
-      // the steepest stride or two of ground from just in front of the run's origin to a run's depth behind it,
-      // along its own facing (a run three times the size reaches three times as far)
-      const reach = 4 * new THREE.Vector3().setFromMatrixScale(p.m).z, where = id + ' ' + p.name + ' at ' + o.x.toFixed(0) + ', ' + o.z.toFixed(0);
-      let steep = 0;
-      for (let t = -2; t <= reach; t += 0.5) steep = Math.max(steep, (g(o.x - f.x * (t + 2.4), o.z - f.z * (t + 2.4)) - g(o.x - f.x * t, o.z - f.z * t)) / 2.4);
-      if (id !== 'wreck') { expect(steep, where).toBeGreaterThan(0.9); continue; }
-      // (a reef's tooth is a stride or two thick, too thin for that measure: a blade stands against a tooth
-      // that rises two metres over the reef in front of it within three metres)
-      let top = -1e9;
-      for (let a = 0; a < 8; a++) for (const r of [0, 1, 2, 3]) top = Math.max(top, g(o.x + Math.cos(a * 0.785) * r, o.z + Math.sin(a * 0.785) * r));
-      expect(top - g(o.x + f.x * 2.5, o.z + f.z * 2.5), where).toBeGreaterThan(2);
+  it('no rock within 2 m of a trail, nor any turf rim', () => {
+    for (const { id, skin, rim } of plans) for (const P of [skin.pos, rim.pos]) for (let k = 0; k < P.length; k += 9) {
+      // (what lies under the land, a wall's buried foot, is in nobody's way)
+      if (P[k + 1] > g(P[k], P[k + 2]) - 0.3) expect(offTrail(P[k], P[k + 2]), `${id} ${P[k].toFixed(0)}, ${P[k + 2].toFixed(0)}`).toBeGreaterThan(2);
     }
   });
-  it('a scarp a hero can climb carries only plates that lie on it: none stands a metre over the land', () => {
-    const v = new THREE.Vector3();
-    let n = 0;
-    for (const { id, places } of plans) for (const p of places) {
-      if (!p.name.startsWith('slabs')) continue;
-      n++;
-      // the plate's top is 0.55 over its own plane at most; its middle and its four quarters
-      for (const [lx, lz] of [[0, 0], [-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]]) {
-        v.set(lx, 0.55, lz).applyMatrix4(p.m);
-        expect(v.y - g(v.x, v.z), id + ' ' + p.name + ' at ' + p.x.toFixed(0) + ', ' + p.z.toFixed(0)).toBeLessThan(1.8);
+  it('where a body can stand at its foot the rock keeps to the land: nobody walks half a stride into a wall', () => {
+    for (const { id, skin } of plans) {
+      if (CLIFF_ISLES.find((c) => c.id === id)!.beds || id === 'wreck') continue;    // (solid walls: cliff-beds.test.ts; the reef's teeth stand in the sea)
+      const P = skin.pos;
+      const deep = new Set<string>();
+      let n = 0;
+      for (let k = 0; k < P.length; k += 3) {
+        const x = P[k], y = P[k + 1], z = P[k + 2], h = g(x, z), sl = Math.hypot(g(x + 1, z) - g(x - 1, z), g(x, z + 1) - g(x, z - 1)) / 2;
+        // a point of rock at chest height over ground a hero stands on
+        if (h < -0.5 || sl > 0.8 || y - h < 0.6 || y - h > 1.8) continue;
+        n++;
+        let to = 9;
+        for (let a = 0; a < 16; a++) for (let r = 0.25; r < to; r += 0.25) if (g(x + Math.cos(a * 0.3927) * r, z + Math.sin(a * 0.3927) * r) > y) { to = r; break; }
+        if (to > 1.6) deep.add(`${Math.round(x)}, ${Math.round(z)}`);
       }
+      // (a corner or two on high shoulders no way leads to)
+      expect(deep.size, `${id}: of ${n} points at chest height, off the land at ${[...deep].join(' | ')}`).toBeLessThanOrEqual(4);
     }
-    expect(n).toBeGreaterThan(0); // (Port Barnacle's and Driftwood's plates went when their cliffs became beds, cliffBeds.ts)
   });
-  it('no rock within 2.5 m of a trail, no turf rim within 2 m', () => {
-    for (const { id, places } of plans) for (const p of places) expect(offTrail(p.x, p.z), id + ' ' + p.name).toBeGreaterThan(2.5);
-    for (const { id, rim } of plans) for (let k = 0; k < rim.pos.length; k += 9) expect(offTrail(rim.pos[k], rim.pos[k + 2]), id + ' rim').toBeGreaterThan(2);
+  it('no rock stands over ground a hero can stand on: nobody is up to the waist in a cliff top', () => {
+    for (const { id, skin } of plans) {
+      const isle = CLIFF_ISLES.find((c) => c.id === id)!;
+      if (isle.beds || id === 'wreck') continue;                                      // (as above)
+      const { top, w, x0, z0, step } = skinTops(skin, { ...ISLES[id], reach: isle.reach });
+      const bad: string[] = [];
+      let covered = 0;
+      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+        const y = top[j * w + i], x = x0 + i * step, z = z0 + j * step, h = g(x, z);
+        if (y < h) continue;
+        covered++;
+        // level enough to stand on for a stride every way, and dry
+        if (h < -0.5 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => Math.abs(g(x + a, z + b) - h) > 0.8)) continue;
+        if (y - h > 0.7) bad.push(`${x.toFixed(0)}, ${z.toFixed(0)}: ${(y - h).toFixed(1)}`);
+      }
+      expect(covered, id).toBeGreaterThan(300);
+      expect(bad.length / covered, `${id}: ${bad.length} of ${covered}; ${bad.slice(0, 12).join(' | ')}`).toBeLessThan(0.02);
+    }
+  });
+  it('the land drawn is the land walked, but where the rock covers it: there it is let down', () => {
+    const H = drawnLand(terrain);
+    let moved = 0;
+    for (let k = 0; k < H.length; k++) if (H[k] !== terrain.upper[k]) { moved++; expect(H[k]).toBeLessThan(terrain.upper[k]); }
+    expect(moved).toBeGreaterThan(200);
   });
   it('the turf rim lies on the land: no corner far under the ground or high over it', () => {
     for (const { id, rim } of plans) for (let k = 0; k < rim.pos.length; k += 3) {
@@ -125,11 +143,11 @@ describe('the island cliffs', () => {
     expect(tops.length).toBeGreaterThan(5);
     for (const t of tops) { const over = t.y - g(t.x, t.z); expect(over).toBeGreaterThan(0.2); expect(over).toBeLessThan(9); expect(t.r).toBeGreaterThan(0.7); }   // (a top on the lip stands out over the drop)
   });
-  it("Emberpeak's fins leave its foot bare and list their level tops for the plants", () => {
-    const ember = plans.find((p) => p.id === 'ember')!, v = new THREE.Vector3();
-    let low = 1e9;
-    for (const p of ember.places) if (p.name.startsWith('fins')) { v.setFromMatrixPosition(p.m); low = Math.min(low, v.y); }
-    expect(low).toBeGreaterThan(5);                                    // (a piece's origin is at most a course's foot drop under the floor of 11 m)
-    for (const t of cliffTops(g, 'ember')) { expect(t.y).toBeGreaterThan(g(t.x, t.z) + 0.3); expect(t.r).toBeGreaterThan(0.5); expect(t.r).toBeLessThanOrEqual(2.4); }
+  it("the ledges stand on the rock's own tops, off the trails, and Emberpeak's foot is left bare", () => {
+    for (const { id, skin } of plans) for (const t of skin.ledges) { expect(offTrail(t.x, t.z), id).toBeGreaterThan(1.5); let up = -1e9, dn = 1e9;
+      for (let r = 0; r <= 6; r++) for (let a = 0; a < 8; a++) { const h = g(t.x + Math.cos(a * 0.785) * r, t.z + Math.sin(a * 0.785) * r); up = Math.max(up, h); dn = Math.min(dn, h); }
+      expect(t.y, `${id} ${t.x.toFixed(0)}, ${t.z.toFixed(0)}`).toBeLessThan(up + 2.5); expect(t.y).toBeGreaterThan(dn - 1); }
+    const ember = plans.find((p) => p.id === 'ember')!.skin.pos;
+    for (let k = 0; k < ember.length; k += 3) if (ember[k + 1] < 6) expect(ember[k + 1]).toBeGreaterThan(-3);
   });
 });

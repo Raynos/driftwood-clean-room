@@ -66,7 +66,13 @@ export function contours(H: Float32Array, w: number, lv: number): [number, numbe
   return out;
 }
 
-export function bedPlan(g: G, isle: BedIsle): BedMesh {
+/** a corner of a contour: where it is, the way down the hill, how far back the land takes to climb the bed, how high it gets, whether rock may stand there */
+export interface Corner { x: number; z: number; ux: number; uz: number; run: number; top: number; ok: boolean }
+/** one contour of one bed as the walls are laid on it: its corners, and how far each wall's corner stands out from the land */
+export interface BedRun { y0: number; bed: number; seed: number; C: Corner[]; P: number[]; /** a corner a body can walk up: its wall lies back along the land */ lie: (c: Corner) => boolean }
+
+/** The solid walls of an island's cliffs (what a body, a boat and the lens meet), and with `onRun` the lines they stand on, for the skin drawn inside them (cliffSkin.ts). */
+export function bedPlan(g: G, isle: BedIsle, onRun?: (r: BedRun) => void): BedMesh {
   const n = Math.ceil(isle.reach) + 2, w = 2 * n + 1, H = new Float32Array(w * w);
   let peak = 0;
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { H[j * w + i] = g(isle.x + i - n, isle.z + j - n); peak = Math.max(peak, H[j * w + i]); }
@@ -89,7 +95,6 @@ export function bedPlan(g: G, isle: BedIsle): BedMesh {
       if (len < 3) continue;
       const on = (s: number): [number, number] => { let i = 1; while (i < S.length - 1 && S[i] < s) i++; const t = (s - S[i - 1]) / Math.max(1e-6, S[i] - S[i - 1]); return [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]; };
       // corners: where one plane of the wall ends and the next begins, 2.6 to 6.4 m apart
-      interface Corner { x: number; z: number; ux: number; uz: number; run: number; top: number; ok: boolean }
       // (chances are drawn from where a thing is on its island, so an island that moves takes its cliffs along)
       const seed = Math.round((L[0][0] - isle.x) * 7 + (L[0][1] - isle.z) * 13) + bed * 101, C: Corner[] = [];
       for (let s = 0, k = 0; ; k++) {
@@ -130,6 +135,7 @@ export function bedPlan(g: G, isle: BedIsle): BedMesh {
         for (const c of [k, k + 1]) need[c] = Math.max(need[c], Math.min(out, cap));
       }
       for (let k = 0; k < C.length; k++) P[k] += need[k];
+      onRun?.({ y0, bed, seed, C, P, lie });
       for (let k = 0; k < C.length - 1; k++) {
         const a = C[k], b = C[k + 1];
         if (!a.ok || !b.ok) continue;

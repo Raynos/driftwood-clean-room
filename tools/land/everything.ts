@@ -20,7 +20,7 @@ import { LIFTS, VENTS, ZIPLINES } from '../../src/game/traversal';
 import { SYSTEMS_TUNING } from '../../src/game/systems';
 import { FLOOD_SWEEP_TO, LOCAL_STORMWATCH, WRECK } from '../../src/game/setpieces';
 import { TRAILS as PRINTS, buildShoreGeometry } from '../../src/render/shore';
-import { cliffPlan, CLIFF_ISLES } from '../../src/render/cliffRocks';
+import { cliffSkinOf, CLIFF_ISLES } from '../../src/render/cliffRocks';
 import { buildWays } from '../../src/world/ways';
 import { browserSolids } from '../../tests/world-solids';
 
@@ -84,7 +84,7 @@ export async function everything(): Promise<string[]> {
   scatter.colliders.forEach((c, i) => say(`scatter:${i}`, c.x, c.y, c.z));
   PRINTS.forEach((t, i) => t.forEach(([x, z], k) => say(`prints:${i}:${k}`, x, 0, z)));
   { const s = buildShoreGeometry(T); out.push(`shore\t${s.items}\t${print(s.solid.getAttribute('position').array)}`); }
-  for (const c of CLIFF_ISLES) { const p = cliffPlan((x, z) => T.upperAt(x, z), c); out.push(`cliffs:${c.id}\t${p.length}\t${print(p.flatMap((q) => q.m.elements))}`); }
+  for (const c of CLIFF_ISLES) { const p = cliffSkinOf((x, z) => T.upperAt(x, z), c).pos; out.push(`cliffs:${c.id}\t${p.length / 9}\t${print(p)}`); }
   for (const s of buildWays(T, sites.flatMap((x) => x.flights)).spots) say(`way:${s.id}`, s.pos.x, s.pos.y, s.pos.z);
   return out;
 }

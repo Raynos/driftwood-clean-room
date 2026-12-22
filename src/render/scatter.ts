@@ -11,7 +11,7 @@ import * as F from './models/flora';
 import * as VG from './veg';
 import { kitGeometry } from './kit/pieces';
 import { reefTops, lipPlan, rimTops } from './deepRocks';
-import { cliffPlans, cliffTops } from './cliffRocks';
+import { cliffPlans } from './cliffRocks';
 import { LOOK_NEW } from './look';
 import { toonMaterial } from './toon';
 import type { LightPoint } from './models/kit';
@@ -842,20 +842,18 @@ export class Scatter {
       }
     }
 
-    // Emberpeak's fins (lane K3, cliffRocks.ts cliffTops: the flat patches of fin rock up the lower two thirds of the
-    // peak, empty until the cliffs kit is loaded): a shrub or a young tree stands on each ledge wide enough for one, with
-    // a fern or spear grass beside it, so the basalt has green on its steps. Kept inside half the ledge's radius, as a
-    // ledge may tilt; the shrub is sized to overhang its ledge a little, as it must read from across the water.
+    // The cliffs' ledges (cliffSkin.ts): a shrub on every few, a fern or a spear grass on others, by the stone: chalk and
+    // basalt carry little, sandstone some, karst is grown over. Each stands at the ledge's back, under the wall behind.
     if (LOOK_NEW) {
-      cliffTops(land, 'ember').forEach((t, ti) => {
-        const r = rng(6151 + ti * 23), a0 = r() * 6.283;
-        const at = (a: number, d: number): [number, number] => [t.x + Math.cos(a0 + a) * d, t.z + Math.sin(a0 + a) * d];
-        const big = Math.min(1.8, Math.max(0.7, t.r * 0.8)) * (0.85 + r() * 0.3);
-        if (t.r >= 1.5 && ti % 2 === 0) put('treeYoung', t.x, t.y - 0.15, t.z, 0.8 + r() * 0.4, 0xffffff, r);
-        else { const [x, z] = at(0, t.r * 0.2 * r()); put('ledgeBush', x, t.y - 0.12, z, big, 0xffffff, r); }
-        if (ti % 4 === 1) { const [x, z] = at(3.1, t.r * 0.4); put('bushFlower', x, t.y - 0.1, z, 0.7 + r() * 0.4, FLOWERS[Math.floor(r() * FLOWERS.length) % FLOWERS.length], r); }
-        const n = t.r >= 1.4 ? 3 : 2;
-        for (let i = 0; i < n; i++) { const [x, z] = at(1.2 + i * 2.1, t.r * (0.3 + 0.2 * r())); put(i === 0 ? 'fernBig' : 'spear', x, t.y - 0.1, z, 0.6 + r() * 0.4, 0xffffff, r); }
+      cliffPlans(T).forEach((plan, pi) => {
+        const lush = plan.id === 'mossback' ? 0.6 : plan.id === 'ember' ? 0.45 : plan.id === 'lighthouse' ? 0.35 : 0.4;
+        plan.skin.ledges.forEach((t, ti) => {
+          const r = rng(6151 + pi * 997 + ti * 23);
+          if (r() > lush * (phone ? 0.7 : 1)) return;
+          const s = r() - 0.5, x = t.x - t.nz * s * t.w * 0.6, z = t.z + t.nx * s * t.w * 0.6, big = Math.min(1.5, 0.5 + t.deep * 0.25) * (0.8 + r() * 0.4), k = r();
+          put(k < 0.45 ? 'ledgeBush' : k < 0.75 ? 'fernBig' : 'spear', x, t.y - 0.12, z, big, 0xffffff, r);
+          if (k < 0.3) put('spear', x + t.nz * 0.7, t.y - 0.1, z - t.nx * 0.7, 0.6 + r() * 0.3, 0xffffff, r);
+        });
       });
     }
 

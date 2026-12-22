@@ -103,7 +103,9 @@ export const windGlsl = (wind: number, tread: boolean, duck: boolean): string =>
           float dl = length(dh);
           vec3 dp = ip + vec3(0.0, 0.5 * sc, 0.0) - cameraPosition;
           float da = dot(dp, dh / dl);
-          transformed *= (da > 0.0 && da < dl - 0.5) ? smoothstep(0.35 + 0.45 * sc, 0.8 + 0.7 * sc, length(dp - dh / dl * da)) : 1.0;` : ''}
+          transformed *= (da > 0.0 && da < dl - 0.5) ? smoothstep(0.35 + 0.45 * sc, 0.8 + 0.7 * sc, length(dp - dh / dl * da)) : 1.0;
+          // and one the lens has come up against folds away, whichever side of the hero it stands: a leaf never fills the frame
+          transformed *= smoothstep(1.0 + 0.7 * sc, 1.8 + 1.4 * sc, length(ip + iy * clamp(dot(cameraPosition - ip, iy) / (sc * sc), 0.0, 1.5) - cameraPosition));` : ''}
           float h = max(transformed.y, 0.0) * sc;
           float ph = ip.x * 0.13 + ip.z * 0.17;
           float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.9 + ph * 1.7) * 0.4;

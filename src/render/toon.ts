@@ -234,6 +234,8 @@ export interface ToonOpts {
   uniforms?: Record<string, THREE.IUniform>;
   /** cut a dithered window where it stands between the lens and the hero (render/screenDoor.ts, bible §9.4) */
   screenDoor?: boolean;
+  /** GLSL, 0..1: where a surface that is part ground and part rock takes the world's ink line (ink.ts; 0: open ground) */
+  inkKeep?: string;
   /** painted surface tiles (TILES below, render/tiles.ts): 'terrain' picks its own per pixel, 'site' reads `aTile` */
   tiles?: 'terrain' | 'site';
 }
@@ -318,7 +320,7 @@ export function toonMaterial(o: ToonOpts = {}): THREE.MeshLambertMaterial {
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n#define TOON_RIM ${rim}\n${LOOK_NEW ? `#define TOON_WRAP ${wrap}\n` : ''}${o.noWater ? '#define TOON_NO_WATER' : ''}\n${o.noFog ? '#define TOON_NO_FOG' : ''}\n${LOOK_NEW && TILES_ON && o.tiles === 'site' ? '#define TOON_NET_TILE\n' : ''}${LOOK_NEW && o.tiles === 'terrain' ? '#define TOON_GROUND\n' : ''}${LOOK_NEW && o.far ? '#define TOON_FAR\n' : ''}${TOON_PARS}\n${LOOK_NEW ? 'uniform sampler2D uNoiseTex;\nuniform vec3 uCharLift;\n' : ''}${leaf ? LEAF_PARS : ''}${o.fragPars ?? ''}${tl.fragPars}${o.screenDoor ? SCREEN_DOOR_PARS : ''}`)
       .replace('#include <clipping_planes_fragment>', (o.screenDoor ? SCREEN_DOOR_CUT : '') + '#include <clipping_planes_fragment>')
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${LOOK_NEW ? CEL_SHADOW_PARS(pageTier().name === 'phone') : ''}`)
-      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.tiles === 'terrain' ? inkGround('smoothstep(0.4, 0.6, vRock.a)') : leaf ? inkGround('0.0') : '') + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))
+      .replace('#include <opaque_fragment>', (leaf ? LEAF_NORMAL : '') + (o.fragColor ?? '') + tl.frag + (m.transparent ? TOON_LIGHT : TOON_LIGHT + TOON_OPAQUE_TAIL + (o.tiles === 'terrain' ? inkGround('smoothstep(0.4, 0.6, vRock.a)') : o.inkKeep ? inkGround(o.inkKeep) : leaf ? inkGround('0.0') : '') + (o.screenDoor ? SCREEN_DOOR_VEIL : '')))
       .replace('#include <fog_fragment>', '');
   };
   return m;

@@ -2,13 +2,13 @@
 // roots, and the Dry Deep floor. One flat colour per triangle, painted by biome.
 
 import * as THREE from 'three';
-import { CEIL, CELL, EXTENT, GRID_N, ISLE_LIST, MAELSTROM, on, PLACES, THRONE, TRENCH } from '../world/layout';
+import { CEIL, CELL, EXTENT, GRID_N, ISLES, ISLE_LIST, MAELSTROM, on, PLACES, THRONE, TRENCH } from '../world/layout';
 import { fbm, hash2, ridged, saturate, smoothstep, vnoise } from '../world/noise';
 import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
 import { LEAF_U } from './leafCards';
-import { BEDS, LOW } from './cliffBeds';
+import { CLIFF_PARS, CLIFF_U, STONE } from './cliffPaint';
 import { SHADE_FRAG, SHADE_PARS, SHADE_U } from './groundShade';
 
 const c = (hex: number) => new THREE.Color(hex);
@@ -19,7 +19,8 @@ const P = {
   slate: c(0x6c6878), slate2: c(0x514d60), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
   cobble: c(0xc9b79a), dirt: c(0xa9825a),
   // Port Barnacle under the cel look: warm grey paving, and a cliff that is clearly another, redder stone
-  pave: c(0xd2c0a8), pave2: c(0xc4ae98), cliffWarm: c(0xdcb48e), cliffWarm2: c(0xc89c78),
+  pave: c(0xd2c0a8), pave2: c(0xc4ae98), karst: c(0xb4b6a4), karst2: c(0x9ea290), basaltWarm: c(0x74585c), basaltWarm2: c(0x5e4a54), terra: c(0xecaa7e), terra2: c(0xd8946e),
+  cliffWarm: c(0xdcb48e), cliffWarm2: c(0xc89c78),
   bedSand: c(0xefe6b4), bedGreen: c(0xa9c79b), bedRock: c(0x5f7d8f), bedDeep: c(0x3d5a7a),
   coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
   root: c(0x4b4465), root2: c(0x362f4f), rootMoss: c(0x3f8f86), rootTip: c(0x7ad6d0),
@@ -65,6 +66,10 @@ function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Col
   let rockA = P.rock, rockB = P.rock2;
   if (h < -3.4) { rockA = P.bedRock; rockB = P.bedDeep; }
   else if (isle === IS.lighthouse) { rockA = P.chalk; rockB = P.chalk2; }
+  // (the bare stone between the cliffs' rock is the cliffs' own: cliffRocks.ts CLIFF_ISLES)
+  else if (LOOK_NEW && isle === IS.ember) { rockA = P.basaltWarm; rockB = P.basaltWarm2; }
+  else if (LOOK_NEW && isle === IS.mossback) { rockA = P.karst; rockB = P.karst2; }
+  else if (LOOK_NEW && isle === IS.driftwood) { rockA = P.terra; rockB = P.terra2; }
   else if (isle === IS.ember) { rockA = h > 150 ? P.basalt : P.ash; rockB = h > 90 ? P.lavaRock : P.rust; }
   else if (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch) { rockA = P.slate; rockB = P.slate2; }
   else if (isle === IS.port) { rockA = LOOK_NEW ? P.cliffWarm : P.rockWarm; rockB = LOOK_NEW ? P.cliffWarm2 : P.rock; }
@@ -213,9 +218,10 @@ export interface TerrainMeshes {
 
 const CHUNK = 40; // cells per chunk side
 
-export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
+/** `drawn`: the upper land's heights as they are to be seen, where that is not what a body stands on (cliffRocks.ts drawnLand: let down under the cliffs' rock) */
+export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U, ...LEAF_U } } : { rim: 0.35 });
+  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U, ...LEAF_U, ...CLIFF_U } } : { rim: 0.35 });
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -295,7 +301,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
   const BANK = on('driftwood', -74, 93);
   const campBank = (x: number, y: number, z: number): boolean => y > 2.6 && y < 16 && Math.hypot((x - BANK[0]) / 1.4, z - BANK[1]) < 11;
   // where lane K3's modules stand (faces over 50 degrees on these isles) the terrain lays no shelf of its own
-  const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse;
+  const K3_ISLE = (isle: number): boolean => isle === IS.driftwood || isle === IS.port || isle === IS.lighthouse || isle === IS.ember || isle === IS.mossback || isle === IS.wreck;
   const steepOf = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, lo = 0.6, hi = 0.7): number => {
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
     const nx = uy * vz - uz * vy, nyv = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -506,7 +512,7 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
         for (let i = ci; i < Math.min(ci + CHUNK, n - 1); i++) {
           const k = j * n + i;
           if (T.upper[k] > CEIL || T.upper[k + 1] > CEIL || T.upper[k + n] > CEIL || T.upper[k + n + 1] > CEIL) {
-            cell(up, upC, colU, T.upper, k, CEIL, false, 0, T.isle[k]);
+            cell(up, upC, colU, drawn, k, CEIL, false, 0, T.isle[k]);
             if (LOOK_NEW && !(T.upper[k] > CEIL && T.upper[k + 1] > CEIL && T.upper[k + n] > CEIL && T.upper[k + n + 1] > CEIL)) rootClip(rt, rtC, k);
             else cell(rt, rtC, colR, T.root, k, -1e9, true, 1, -1);
           }
@@ -535,14 +541,18 @@ export function buildTerrainMeshes(T: Terrain): TerrainMeshes {
 // ---- the cel look's ground paint (toonMaterial's fragColor splice). Law 1 holds: the cliff is in the
 // mesh; this only chooses stone or turf per pixel, so their meeting line is crisp and organic, not a
 // row of triangles (bible §4.1's harlequin trap), and beds the stone in two values (§4.2).
-const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock;`;
-const GROUND_VERT = /* glsl */ `vRock = aRock;`;
+const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock; varying float vStone;`;
+/** the kind of stone an island is (cliffPaint.ts), by where a corner of the land lies; sandstone if it is none of these */
+const STONE_AT = ([['lighthouse', STONE.chalk], ['ember', STONE.basalt], ['mossback', STONE.karst], ['wreck', STONE.slate], ['skull', STONE.slate], ['teeth', STONE.slate], ['stormwatch', STONE.slate]] as const)
+  .map(([id, k]) => `if (distance(position.xz, vec2(${ISLES[id].x.toFixed(1)}, ${ISLES[id].z.toFixed(1)})) < ${(Math.max(ISLES[id].r, 30) + 26).toFixed(1)}) vStone = ${k.toFixed(1)};`).join(' ');
+const GROUND_VERT = /* glsl */ `vRock = aRock; vStone = 0.0; ${STONE_AT}`;
 /** The ground's height as a curve (lane T2's reading of Halo Atoll: the edge of the dry sand ran in straight
  *  pieces 4 to 6 m long). A contour of the drawn mesh is a polygon on the 2 m grid, whatever is painted along
  *  it; the same heights read from the height texture through a cubic B-spline (four bilinear taps) have curved
  *  contours. The painted tiles (tiles.ts) read this for the shore's wet margin. */
 export const GROUND_H_U = { uGroundH: { value: null as THREE.Texture | null } };
-const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock;
+const GROUND_FRAG_PARS = /* glsl */ `varying vec4 vRock; varying float vStone;
+${CLIFF_PARS}
 uniform sampler2D uGroundH;
 uniform sampler2D uLeafTex;
 float groundHSmooth(vec2 xz) {
@@ -556,9 +566,8 @@ float groundHSmooth(vec2 xz) {
        + g1.y * (g0.x * texture2D(uGroundH, vec2(p0.x, p1.y)).r + g1.x * texture2D(uGroundH, vec2(p1.x, p1.y)).r);
 }
 ${SHADE_PARS}`;
-/** GLSL: which bed (cliffBeds.ts) a height falls in: leaves the height over its foot in gpY, its thickness in gpTh */
-const BED_PICK = BEDS.slice(1).map((t, i) => `if (gpY > gpTh) { gpY -= gpTh; gpTh = ${t.toFixed(1)}; gpB = ${(i + 1).toFixed(1)}; }`).join(' ');
 const GROUND_PAINT = /* glsl */ `
+  vec3 gpWx = dFdx(vWPos), gpWy = dFdy(vWPos);
   float gpRockW = 0.0; // the stone's share, read by the painted tiles (toon.ts TILES)
   {
     vec2 gpN = texture2D(uNoiseTex, vWPos.xz * 0.021 + vWPos.y * 0.013).rg;
@@ -584,25 +593,18 @@ const GROUND_PAINT = /* glsl */ `
     vec3 gpJ = abs(fract(gpQ) - 0.5);
     float gpTone = 0.76 + 0.2 * smoothstep(0.3, 0.36, gpL) + 0.1 * smoothstep(0.62, 0.68, gpL) + 0.06 * step(0.55, gpH);
     gpTone *= 1.0 - 0.2 * smoothstep(0.455, 0.485, max(gpJ.x, max(gpJ.y, gpJ.z)));
-    // the islands' stone lies in beds (V3 plan 5.1 item 5; the same beds cliffBeds.ts stands up as walls, so paint and
-    // rock are one): each has a lit lip along its top and shade at its foot, and is cut upright into broad planes,
-    // three tones by the way each looks. Level lines and a few big shapes, on any slope the land takes
-    if (vWPos.y > -60.0) {
-      float gpY = mod(vWPos.y + ${(-LOW).toFixed(1)} + (gpN.g - 0.5) * 0.25, ${BEDS.reduce((a, b) => a + b, 0).toFixed(1)}), gpTw = max(fwidth(vWPos.y) * 0.8, 0.02);
-      float gpB = 0.0, gpTh = ${BEDS[0].toFixed(1)};
-      ${BED_PICK}
-      vec2 gpFw = normalize(gpNw.xz + 1e-4);
-      // planes 4 to 7 m across, off their neighbours above and below
-      float gpU = dot(vWPos.xz, vec2(0.8, 0.6)) * 0.17 + gpB * 0.37 + (gpN.r - 0.5) * 0.9, gpUi = floor(gpU), gpUf = gpU - gpUi;
-      float gpOh = fract(sin(dot(vec2(gpUi, gpB + floor((vWPos.y + 1.6) * 0.0613) * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
-      float gpSd = dot(gpFw, vec2(-0.8, 0.6)) + (gpOh - 0.5) * 1.1;
-      gpTone = gpSd < -0.35 ? 0.76 : gpSd < 0.4 ? 0.9 : 1.06;
-      gpTone *= 1.0 - 0.16 * (1.0 - smoothstep(0.5, 0.5 + gpTw, gpY));
-      gpTone *= 1.0 + 0.2 * smoothstep(gpTh - 0.42 - gpTw, gpTh - 0.42, gpY);
-      // (a joint between two planes: a thin dark line, in the body of the bed, on some of them)
-      gpTone *= 1.0 - 0.16 * step(0.45, gpOh) * (1.0 - smoothstep(0.012, 0.03, gpUf)) * (1.0 - smoothstep(gpTh - 0.5, gpTh - 0.42, gpY));
+    vec3 gpStone = vRock.rgb * gpTone;
+    // the islands' bare stone is their cliffs' stone (cliffPaint.ts): the same drawn cracks and planes, in metres along
+    // the slope and up it, over three tones by the way each face looks, and the tide's mark at its foot
+    if (vWPos.y > -60.0 && gpRock > 0.003) {
+      // (along whichever of four compass lines lies nearest the face)
+      vec2 gpA = abs(gpNw.xz), gpT = gpA.y > gpA.x * 2.414 ? vec2(1.0, 0.0) : gpA.x > gpA.y * 2.414 ? vec2(0.0, 1.0) : gpNw.x * gpNw.z > 0.0 ? vec2(0.7071, -0.7071) : vec2(0.7071, 0.7071);
+      vec2 gpM = vec2(dot(vWPos.xz, gpT), vWPos.y * 1.2);
+      float gpSd = dot(normalize(gpNw.xz + 1e-4), vec2(-0.8, 0.6));
+      gpStone = cliffStone(vRock.rgb * (gpSd < -0.3 ? 0.84 : gpSd < 0.4 ? 0.95 : 1.05), gpM, vStone, vec2(dot(gpWx.xz, gpT), gpWx.y * 1.2), vec2(dot(gpWy.xz, gpT), gpWy.y * 1.2));
+      gpStone = cliffTide(gpStone, vWPos.y - uSeaLevel, gpF, gpM.x);
     }
-    vec3 gpStone = vRock.rgb * gpTone * (1.0 - 0.45 * gpLip);
+    gpStone *= 1.0 - 0.45 * gpLip;
     // turf and sand in broad soft patches, light and dark
     vec3 gpGround = diffuseColor.rgb * (0.94 + 0.12 * smoothstep(0.38, 0.62, gpN.g));
     // turf is painted as grass (§6.1, the painted room: three values, combed): short strokes of lit blade and of

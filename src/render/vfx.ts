@@ -8,7 +8,7 @@ import { U } from './toon';
 /** `c` most of the way to white by k, for the hot middle of a coloured burst */
 const mixWhite = (c: number, k: number): number => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
 
-export const enum PT { glow = 0, diamond = 1, ring = 2, streak = 3, star = 4, puff = 5, bubble = 6, drop = 7 }
+export const enum PT { glow = 0, diamond = 1, ring = 2, streak = 3, star = 4, puff = 5, bubble = 6, drop = 7, /** a drawn drop of spray: a tapering dash along its flight */ fleck = 8 }
 
 export interface Burst {
   type: PT; n: number; color: number; color2?: number;
@@ -46,6 +46,10 @@ const VS = /* glsl */ `
       vec2 d = normalize(vv.xy + vec2(0.0001));
       float len = 1.0 + length(vv) * 0.09;
       q = d * q.x * len + vec2(-d.y, d.x) * q.y * 0.28;
+    } else if (type == 8.0) {
+      vec3 vv = (viewMatrix * vec4(vel, 0.0)).xyz;
+      vec2 d = normalize(vv.xy + vec2(0.0001));
+      q = d * q.x * (1.0 + length(vv.xy) * 0.22) + vec2(-d.y, d.x) * q.y * 0.62;
     } else if (type == 1.0 || type == 4.0) {
       float a = iA.w * 37.0 + age * (fract(iA.w * 13.7) - 0.5) * 9.0;
       q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
@@ -68,6 +72,7 @@ const FS = /* glsl */ `
     else if (vType < 4.5) { a = step(sqrt(abs(vUv.x)) + sqrt(abs(vUv.y)), 1.0) * (1.0 - vAge * vAge); c += 0.5 * step(r, 0.2); }
     else if (vType < 5.5) { a = step(r, 0.95) * (1.0 - smoothstep(0.35, 1.0, vAge)) * 0.85; c *= 0.82 + 0.3 * step(0.0, vUv.y - vUv.x * 0.4 - 0.1); }
     else if (vType < 6.5) { a = (step(abs(r - 0.82), 0.1) * 0.75 + step(length(vUv - vec2(-0.35, 0.35)), 0.16)) * fade; }
+    else if (vType > 7.5) { float w = 0.8 * sqrt(max(0.0, 1.0 - vUv.x * vUv.x)) * smoothstep(-1.1, 0.7, vUv.x); a = 1.0 - smoothstep(w - 0.14, w, abs(vUv.y)); a *= fade; }
     else { a = step(r, 0.9) * fade; c *= 0.85 + 0.3 * step(0.2, vUv.y); }
     if (a < 0.01) discard;
     gl_FragColor = vec4(c * mix(1.0, a, uAdd), mix(a, 1.0, uAdd));

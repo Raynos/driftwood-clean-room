@@ -110,6 +110,8 @@ export class Sky {
   private farIsles: THREE.Mesh | null = null;
   /** how far under the sea's ceiling the eye is: below the Deep's horizon the dome falls to the abyss */
   private domeDeep = { value: 0 };
+  /** 1 with the lens in the sea: the dome is then the far water, and no cloud, planet or isle is drawn (gfx.ts sets it) */
+  readonly inSea = { value: 0 };
   private sunDir = new THREE.Vector3();
   private planetDir = new THREE.Vector3();
   private tmp = new THREE.Vector3();
@@ -125,7 +127,7 @@ export class Sky {
     this.dome = new THREE.Mesh(
       new THREE.IcosahedronGeometry(8000, 3),
       new THREE.ShaderMaterial({
-        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep, uSeaTime: SEA_U.uSeaTime },
+        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep, uSeaTime: SEA_U.uSeaTime, uInSea: this.inSea, uSeaLevel: U.uSeaLevel, uWaterShallow: U.uWaterShallow, uWaterDeep: U.uWaterDeep, uNight: U.uNight },
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
@@ -139,7 +141,8 @@ export class Sky {
         fragmentShader: /* glsl */ `
           varying vec3 vDir;
           uniform vec3 uSunDir;
-          uniform float uTime, uDeepK;
+          uniform float uTime, uDeepK, uInSea, uSeaLevel, uNight;
+          uniform vec3 uWaterShallow, uWaterDeep;
           ${SKY_GLSL}
           float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
           ${lk(/* glsl */ `uniform sampler2D uNoiseTex; uniform float uSeaTime;
@@ -163,6 +166,14 @@ export class Sky {
           }`)}
           void main() {
             vec3 d = normalize(vDir);
+            // in the sea there is no sky past the far water: what the haze of the sea comes to at its end (toon.ts
+            // applyAtmosphereGlow), by the middle of the stretch looked through, up to the surface or down to the ceiling
+            if (uInSea > 0.5) {
+              float reach = min(260.0, (d.y > 0.0 ? uSeaLevel - cameraPosition.y : cameraPosition.y - (${CEIL.toFixed(1)})) / max(abs(d.y), 1e-3));
+              float mid = uSeaLevel - (cameraPosition.y + d.y * reach * 0.5);
+              gl_FragColor = vec4(mix(uWaterShallow, uWaterDeep, clamp(mid / 55.0, 0.0, 1.0)) * (0.35 + 0.65 * (1.0 - uNight * 0.75)), 1.0);
+              return;
+            }
             vec3 col = ${lk('skyWash(d)', 'skyGradient(d)')};${lk(/* glsl */ `
             // the Dry Deep: off the edge of the floor the world falls away into dark water
             col = mix(col, vec3(0.05, 0.13, 0.58) * uZenith.b, uDeepK * smoothstep(0.0, -0.22, d.y));
@@ -574,7 +585,7 @@ export class Sky {
     this.clouds.rotation.y = env.time * 0.0012;
     // under the sea's ceiling no sky shows: the cumulus are not drawn there
     this.domeDeep.value = this.deepK;
-    if (LOOK_NEW) { this.clouds.visible = this.planet.visible = this.deepK < 0.98; if (this.farIsles) this.farIsles.visible = this.deepK < 0.98; }
+    if (LOOK_NEW) { const open = this.deepK < 0.98 && this.inSea.value < 0.5; this.clouds.visible = this.planet.visible = open; if (this.farIsles) this.farIsles.visible = open; }
 
     // shadow camera: centred on the focus, snapped to texels to stop shimmer
     const L = this.sunLight;

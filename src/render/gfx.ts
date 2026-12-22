@@ -5,7 +5,7 @@ import { CEIL, MAELSTROM } from '../world/layout';
 import type { GameWorld } from '../world/world';
 import { Post } from './post';
 import { Scatter } from './scatter';
-import { buildCliffRocks } from './cliffRocks';
+import { buildCliffRocks, drawnLand } from './cliffRocks';
 import { buildSites, type BuiltSite } from './sites';
 import { Sky } from './sky';
 import { buildTerrainMeshes, type TerrainMeshes } from './terrainMesh';
@@ -75,7 +75,7 @@ export class Gfx {
     this.countPasses();
     this.sky = new Sky(this.tier.shadow);
     this.scene.add(this.sky.group);
-    this.terrain = built?.terrain ?? buildTerrainMeshes(world.terrain);
+    this.terrain = built?.terrain ?? buildTerrainMeshes(world.terrain, drawnLand(world.terrain));
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
     this.sites = built?.sites ?? buildSites(world.terrain);
     for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
@@ -117,6 +117,7 @@ export class Gfx {
     const cy = cam.position.y, cx = cam.position.x, cz = cam.position.z;
     this.camUnder = sea.inWater(cx, cy, cz);
     U.uCamDeepWater.value = this.camUnder && cy < CEIL ? 1 : 0;
+    this.sky.inSea.value = this.camUnder && cy >= CEIL ? 1 : 0;
     this.sky.update(env, cam, focus, dt);
     this.water.update(cam, env.time, this.camUnder);
     SEA_U.uStorm.value.set(env.storm.x, env.storm.z, env.storm.r, env.storm.active ? env.storm.intensity : 0);

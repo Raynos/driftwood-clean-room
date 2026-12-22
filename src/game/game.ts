@@ -11,6 +11,7 @@ import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
 import { Gfx, type WorldMeshes } from '../render/gfx';
 import { buildTerrainMeshes } from '../render/terrainMesh';
+import { drawnLand } from '../render/cliffRocks';
 import { buildSites } from '../render/sites';
 import { loadKit } from '../render/kit/pieces';
 import { placeSolids } from './solids';
@@ -158,7 +159,7 @@ export class Game {
     await initPhysics();
     const world = new GameWorld();
     await stage('islands');
-    const terrain = buildTerrainMeshes(world.terrain);
+    const terrain = buildTerrainMeshes(world.terrain, drawnLand(world.terrain));
     await stage('villages');
     await Promise.all([loadKit(), loadHeroV3()]);
     const sites = buildSites(world.terrain);

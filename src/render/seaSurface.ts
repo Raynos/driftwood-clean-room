@@ -275,7 +275,7 @@ function makeSeaTex(): THREE.DataTexture {
   return t;
 }
 let seaTexOnce: THREE.DataTexture | null = null;
-const seaTex = (): THREE.DataTexture => (seaTexOnce ??= makeSeaTex());
+export const seaTex = (): THREE.DataTexture => (seaTexOnce ??= makeSeaTex());
 
 /** the angle one CSS pixel covers at the game's lenses (50 to 55 degrees over about 900 px): sizes the wavelets to the screen */
 const PX = 0.001;
