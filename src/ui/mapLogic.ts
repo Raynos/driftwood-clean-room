@@ -92,11 +92,15 @@ export function fitView(b: readonly [number, number, number, number], w: number,
   const zoom = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh) / fitScale(w, h);
   return clampView({ cx: (b[0] + b[2]) / 2, cz: (b[1] + b[3]) / 2, zoom }, w, h);
 }
+/** the least (m) a map opens on, along the pane's short side: closer in than an isle and its neighbours the chart is a blur */
+export const OPEN_SPAN = 280;
 /** The view a map opens on: all of `all` if the pane can show it, else at least `must` (the hero and the goal). */
 export function openView(all: Box4, must: Box4, w: number, h: number): View {
-  const v = fitView(all, w, h), m = 24;
+  const far = Math.min(w, h) / OPEN_SPAN / fitScale(w, h);
+  const fit = (b: Box4): View => { const f = fitView(b, w, h); return f.zoom <= far ? f : clampView({ cx: (b[0] + b[2]) / 2, cz: (b[1] + b[3]) / 2, zoom: far }, w, h); };
+  const v = fit(all), m = 24;
   const [x0, y0] = toScreen(v, w, h, must[0], must[1]), [x1, y1] = toScreen(v, w, h, must[2], must[3]);
-  return x0 >= m && y0 >= m && x1 <= w - m && y1 <= h - m ? v : fitView(must, w, h);
+  return x0 >= m && y0 >= m && x1 <= w - m && y1 <= h - m ? v : fit(must);
 }
 type Box4 = readonly [number, number, number, number];
 export function toScreen(v: View, w: number, h: number, x: number, z: number): [number, number] {

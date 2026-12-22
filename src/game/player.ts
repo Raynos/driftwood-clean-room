@@ -323,6 +323,12 @@ export class PlayerController implements PlayerApi, SwimHost {
     return dealt;
   }
 
+  /** Moved aside by a body in the way (folk.ts): the walk's own sweep, so never through a wall. */
+  edge(dx: number, dz: number): void {
+    if (!this._alive || this.scripted || (this._mode !== 'ground' && this._mode !== 'air')) return;
+    this.mover.setSnap(this.grounded);
+    this.mover.move(this.pos, dx, 0, dz, this.mres);
+  }
   push(vx: number, vy: number, vz: number): void {
     if (!this.freeMode()) return;
     this.vel.x += vx; this.vel.y += vy; this.vel.z += vz;

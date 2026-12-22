@@ -42,6 +42,7 @@ import { Actions } from './actions';
 import { Systems } from './systems';
 import { ThroneWall } from './throneWall';
 import { WreckTide } from './wreckTide';
+import { wayOut } from './folk';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { HomesFx } from '../render/homesFx';
@@ -440,6 +441,7 @@ export class Game {
       if (player.mode === 'sail') this.systems.steerToward(this.mv.x, this.mv.z, it.sprint);
       for (const f of this.onStep) f(STEP);
       player.step(STEP, it);
+      if (!this.director.holds) { const w = wayOut(player.pos, player.yaw, this.quests.npcs); if (w) player.edge(w.x, w.z); }
       this.progress.step(STEP);
       this.combat.step(STEP);
       this.quests.step(STEP);

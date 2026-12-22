@@ -7,6 +7,9 @@ import { holdLens, supper } from '../game/shots/supper';
 import { h, onTap, type Hud } from './hud';
 import './title.css';
 
+/** seconds the card shows before a key can put it away (one still held from the scene is not an answer) */
+const CARD_KEYS = 0.8;
+
 /** `startOver` erases the save and begins a new game: the card's second button, which asks once more first. */
 export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
   let live = false;
@@ -24,7 +27,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
     const D = 6.4;
     hud.spoken = true;
     let t = 0, phase: 'climb' | 'supper' | 'card' = 'climb';
-    const card = () => { phase = 'card'; t = 0; g.musicOverride = 'title'; hud.cine = true; fin.classList.add('on'); };
+    const card = () => { phase = 'card'; t = 0; g.musicOverride = 'title'; hud.cine = true; fin.classList.add('on'); g.input.releasePointer(); };
     const tick = (dt: number) => {
       if (!live) return;
       t += dt;
@@ -44,6 +47,9 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
       } else if (phase === 'card') {
         holdLens(t, pos, look); shot.fov = innerWidth < innerHeight ? 62 : 46;
         g.director.show('ending', shot, { rank: 'front', hold: true, in: 0 });
+        // the world holds still behind the card (this runs after the panels' own rule each frame), and he is at the fire, not in it
+        g.paused = true;
+        if (t > CARD_KEYS && (g.input.pressedUi('jump') || g.input.pressedUi('interact'))) play();
       }
     };
     g.onFrame.push(tick);
@@ -53,13 +59,19 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
       if (sure) { startOver(); return; }
       sure = true; over.classList.add('sure'); over.textContent = `This erases your save. ${document.getElementById('ui')?.classList.contains('touch') ? 'Tap' : 'Click'} again to start over`;
     });
-    onTap(fin.querySelector('.play') as HTMLElement, () => {
+    // (Enter too; Space, E and a pad's button come through the game's own input, above)
+    const key = (e: KeyboardEvent) => { if (e.code === 'Enter' && !e.repeat && phase === 'card' && t > CARD_KEYS) { e.preventDefault(); play(); } };
+    addEventListener('keydown', key);
+    onTap(fin.querySelector('.play') as HTMLElement, () => play());
+    function play(): void {
+      if (!live) return;
+      removeEventListener('keydown', key); g.paused = false;
       live = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 700);
       // he is where the story left him: at the fire
       const x = -71, z = 107.6, yaw = Math.atan2(-70 - x, 105 - z);
       g.player.respawn(x, g.world.groundAt(x, z, 12) + 0.1, z, yaw); g.cam.snapBehind(yaw);
       g.systems.save();
-    });
+    }
   }
 }

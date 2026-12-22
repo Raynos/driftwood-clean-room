@@ -129,6 +129,13 @@ describe('the map opens on what the player looks for', () => {
       for (const [x, z] of [hero, goal]) { const [sx, sy] = toScreen(v, w, h, x, z); expect(sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10, `${x},${z} at ${sx.toFixed(0)},${sy.toFixed(0)} of ${w}x${h}`).toBe(true); }
     }
   });
+  it('never opens closer in than an isle and its neighbours, where the chart is a blur (halfway review #23)', () => {
+    for (const [w, h] of [[366, 595], [617, 300], [485, 395], [860, 700]]) {
+      const v = openView([-240, -230, 240, 220], [-2, -190, 5, -186], w, h), [x0, y0] = toWorld(v, w, h, 0, 0), [x1, y1] = toWorld(v, w, h, w, h);
+      expect(Math.min(x1 - x0, y1 - y0), `${w}x${h}`).toBeGreaterThan(240);
+      const [sx, sy] = toScreen(v, w, h, 0, -188); expect(sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10).toBe(true);
+    }
+  });
 });
 
 describe('the drawn chart', () => {

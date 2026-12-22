@@ -670,7 +670,9 @@ export class Hud {
     root.classList.toggle('menu', this.menuOpen);
     const cine = this.cine || g.setpieceFx.cine || g.director.holds;
     root.classList.toggle('cine', cine || sys.dead);
+    const wasBlocked = g.input.blocked;
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
+    if (wasBlocked && !g.input.blocked) g.input.takePointer();
     this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead || this.cardT > 0 });
     this.cardT = Math.max(0, this.cardT - dt);
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }

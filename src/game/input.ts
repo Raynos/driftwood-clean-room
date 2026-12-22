@@ -105,7 +105,8 @@ export class Input {
     });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); const b = KEYS[e.code]; if (b) this.release(b); });
     addEventListener('blur', () => this.letGo());
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; });
+    // (let go by the player's own Esc, the mouse is theirs until they click the picture again)
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; if (!this.locked && !this.weLetGo) this.lent = false; this.weLetGo = false; });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
       const k = (this.aiming ? this.feel.mouse : 0.0023) * this.sens;
@@ -224,7 +225,17 @@ export class Input {
     this.turned.x = out.x; this.turned.y = out.y; this.lookX = this.lookY = 0;
   }
   get pointerLocked(): boolean { return this.locked; }
-  releasePointer(): void { if (this.locked) document.exitPointerLock?.(); }
+  /** Let the mouse go for a talk, a panel or a card; `takePointer` has it back after. */
+  releasePointer(): void { if (this.locked) { this.lent = this.weLetGo = true; document.exitPointerLock?.(); } }
+  /** The talk or the card is over: the mouse turns the view again with no click (a browser that wants one gets it as before). */
+  takePointer(): void {
+    if (!this.lent) return;
+    this.lent = false;
+    if (this.locked || this.device !== 'mouse') return;
+    try { (this.canvas.requestPointerLock?.() as unknown as Promise<void> | undefined)?.catch?.(() => { /* a click will do it */ }); } catch { /* the same */ }
+  }
+  /** the mouse was turning the view until a talk or a card took it */
+  private lent = false; private weLetGo = false;
   /** Synthesise a press (HUD taps on non-data-btn elements, tests). */
   tap(b: Btn): void { this.pressedSet.add(b); this.releasedSet.add(b); }
 
