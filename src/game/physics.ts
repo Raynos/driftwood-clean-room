@@ -13,6 +13,7 @@ import type { SolidQuery } from '../world/world';
 import { CEIL, CELL, EXTENT } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import { insideMesh, lineClear, overlapsInto, type P3 } from './unstuck';
+import type { WalkProbe } from '../world/walkmap';
 
 let ready: Promise<void> | null = null;
 /** Load the Rapier WASM once. Safe to call repeatedly. */
@@ -41,6 +42,8 @@ export const CREASE_FACING = 0.3;
 /** the steepest a crease's own line may climb and still be stood in (degrees; the route graph's WALK_MAX) */
 export const CREASE_SLOPE_DEG = 38;
 const CREASE_TAN = Math.tan((CREASE_SLOPE_DEG * Math.PI) / 180);
+/** the walk map's body: a round this wide (the hero's own is 0.4) from the top of a step to over the head, on floors no steeper than 46 degrees */
+const WALK_BODY_R = 0.42, WALK_BODY = [0.53, 1.75] as const, WALK_FLAT = 0.69;
 /** the rounding of a scatter collider's rims on the Dry Deep's floor (m; Physics.addScatter) */
 export const SCATTER_ROUND = 0.15;
 
@@ -710,6 +713,59 @@ export class Physics implements SolidQuery {
     this.sync();
     if (!this.closedMeshes.size) return null;
     return insideMesh(RAPIER, this.world, x, y, z, groups(0xffff, G_STRUCT), (c) => this.closedMeshes.has(c.handle))?.handle ?? null;
+  }
+
+  /** What the walk map asks of the static solids (world/walkmap.ts); the ways' own moving platforms are no ground. */
+  walkProbe(): WalkProbe {
+    const Q = groups(0xffff, G_STRUCT), ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }), body = new RAPIER.Cylinder((WALK_BODY[1] - WALK_BODY[0]) / 2, WALK_BODY_R), at = { x: 0, y: 0, z: 0 };
+    return {
+      footprints: (box) => {
+        this.sync();
+        this.world.forEachCollider((c) => {
+          if (c.collisionGroups() >>> 16 !== G_STRUCT) return;
+          const t = c.translation(), st = c.shapeType(), v = st === RAPIER.ShapeType.TriMesh || st === RAPIER.ShapeType.ConvexPolyhedron ? c.vertices() : null;
+          if (!v) {
+            // upright rounds; a turned box by the ball round it
+            const cub = st === RAPIER.ShapeType.Cuboid, he = cub ? c.halfExtents() : null;
+            const r = he ? Math.hypot(he.x, he.y, he.z) : c.radius() + (st === RAPIER.ShapeType.RoundCylinder ? c.roundRadius() : 0), h = he ? r : st === RAPIER.ShapeType.Ball ? r : c.halfHeight() + 0.2;
+            box(t.x - r, t.z - r, t.x + r, t.z + r, t.y - h, t.y + h);
+            return;
+          }
+          const q = c.rotation(), rot = new Quaternion(q.x, q.y, q.z, q.w), p = new Vector3(), idx = st === RAPIER.ShapeType.TriMesh ? c.indices() : null;
+          // a hull whole; a sheet triangle by triangle
+          const step = idx ? 3 : v.length / 3, n = idx ? idx.length : v.length / 3;
+          for (let k = 0; k < n; k += step) {
+            let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+            for (let e = 0; e < step; e++) {
+              const w = (idx ? idx[k + e] : k + e) * 3;
+              p.set(v[w], v[w + 1], v[w + 2]).applyQuaternion(rot).add(t as Vector3);
+              x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); z0 = Math.min(z0, p.z); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); z1 = Math.max(z1, p.z);
+            }
+            box(x0, z0, x1, z1, y0, y1);
+          }
+        });
+      },
+      floors: (x, z, y0, y1, out) => {
+        out.length = 0;
+        ray.origin.x = x; ray.origin.z = z;
+        let y = y1;
+        for (let k = 0; k < 12 && y > y0; k++) {
+          ray.origin.y = y;
+          const h = this.world.castRayAndGetNormal(ray, y - y0, false, undefined, Q);
+          if (!h) break;
+          y -= h.timeOfImpact;
+          // (a sheet has two faces: its normal may come back pointing down)
+          const ny = h.collider.shapeType() === RAPIER.ShapeType.TriMesh ? Math.abs(h.normal.y) : h.normal.y;
+          if (ny > WALK_FLAT && (!out.length || out[out.length - 1] - y > 0.1)) out.push(y);
+          y -= 0.02;
+        }
+        return out;
+      },
+      stands: (x, y, z) => {
+        at.x = x; at.y = y + (WALK_BODY[0] + WALK_BODY[1]) / 2; at.z = z;
+        return !this.world.intersectionWithShape(at, this.ident, body, undefined, Q);
+      },
+    };
   }
 
   /** Add to `out` every solid a ball at (x, y, z) overlaps. */
