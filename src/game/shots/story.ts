@@ -21,7 +21,7 @@ export const SEA_LEAVES: SceneDef = {
   shots: [
     // his face, and then what he sees: the whole of her, from the one side no rock stands on
     { t: 0, name: 'left', frame: ['hero+0.7', 'hero+1.8'], room: 0.45, az: 158, el: 3, fov: 40, push: 0.92, ease: 0.8, tall: { fov: 50 } },
-    { t: 2.6, name: 'marigold', frame: ['wreck+6'], from: 'strand+4.2', to: 'strand2+4.6', az: 0, el: 0, fov: 50, tall: { fov: 78 } },
+    { t: 2.6, name: 'marigold', frame: ['wreck+6'], from: 'strand+4.2', to: 'strand2+4.6', az: 0, el: 0, fov: 50, tall: { fov: 92 } },
   ],
   subs: spoken('mq04.scene', [0.5, 5], 7.4),
 };

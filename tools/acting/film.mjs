@@ -30,15 +30,17 @@ window.FILM={
  boss_admiralMaw:async()=>{await T('mq10_maelstrom','admiralMaw');st(140,-152,140,-145,-120,-115);boss('admiralMaw',140,-139,{y:-120});await PK.until(()=>g.director.scene?.startsWith('boss_'),15);},
  boss_emberTyrant:async()=>{await T('mq11_ember',0);st(213,12,213,5);boss('emberTyrant',213,3);await PK.until(()=>g.director.scene?.startsWith('boss_'),15);},
  boss_pearlWarden:async()=>{await T('mq12_palace','pearlWarden');const y=A.ground(165,165,-100)+6;A.place(165,155,0,y);boss('pearlWarden',165,171,{y});await PK.until(()=>g.director.scene?.startsWith('boss_'),15);},
+ hunger_dais:async()=>{await T('mq13_crown',3);A.place(0.5,1.6,Math.PI,null,D);g.combat.startFinale();await PK.until(()=>g.director.scene,15);},
  hunger_comes:async()=>{await T('mq13_crown',3);A.place(0,30,Math.PI,null,D);g.combat.startFinale();await PK.until(()=>g.director.scene,15);},
 };return Object.keys(FILM);})()`;
-const NOHMR = `{const W=WebSocket;window.WebSocket=function(u,p){return String(p).startsWith('vite')?{addEventListener(){},send(){},close(){},readyState:0}:new W(u,p)};}`;
+// (the page loads by the real clock: under the kit's fast one 12 s of waiting for a file pass in two, and V2's figures come out)
+const NOHMR = `setTimeout(()=>{if(window.__media)__media.fast=false},0);{const W=WebSocket;window.WebSocket=function(u,p){return String(p).startsWith('vite')?{addEventListener(){},send(){},close(){},readyState:0}:new W(u,p)};}`;
 const B = await openBrowser('dwacting-' + process.pid, url, REPO);
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { await B.close(); process.exit(130); });
 const film = async (form, id) => {
   const p = await B.page(form, { early: NOHMR });
   try {
-    await p.eval(STAGE); await p.eval(`MEDIA_ADAPTER.god(true);g=__dw.game;1`).catch(() => {});
+    await p.eval('if(window.__media)__media.fast=true;1'); await p.eval(STAGE); await p.eval(`MEDIA_ADAPTER.god(true);g=__dw.game;1`).catch(() => {});
     if (js) await p.eval(js);
     // (everybody's files are here before the lens is on them)
     await p.eval(`FILM['${id}']().then(()=>1)`);
