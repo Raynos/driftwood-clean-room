@@ -15,6 +15,7 @@ import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
+import { specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
 import { bakeLampMap } from './lampMap';
@@ -196,18 +197,27 @@ export class Gfx {
     P.post.tris = r.info.render.triangles - P.main.tris - (P.shadowDrawn ? P.shadow.tris : 0);
   }
 
+  /** kept, unseen: with the last material that used it three deletes a shader too */
+  private readonly specimens = specimens();
+
   /** Compile every material the world uses before the first visible frame (bible §1.5), all
-   *  layers shown so the Dry Deep compiles too. Resolves with the ms it took. */
+   *  layers shown so the Dry Deep compiles too, and one of each thing that is not in the world yet
+   *  (specimens.ts). Then one frame is drawn: the shadow pass has shaders of its own, which only
+   *  drawing makes. Resolves with the ms it took. */
   async warm(): Promise<number> {
     const t0 = performance.now(), t = this.terrain;
     const vis = [t.upper.visible, t.lower.visible, t.roots.visible];
     t.upper.visible = t.lower.visible = t.roots.visible = true;
     const prev = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.post.sceneRT);
+    this.scene.add(this.specimens);
     try { await this.renderer.compileAsync(this.scene, this.camera); } finally {
       this.renderer.setRenderTarget(prev);
       [t.upper.visible, t.lower.visible, t.roots.visible] = vis;
     }
+    this.specimens.position.copy(this.camera.position);
+    this.renderer.shadowMap.needsUpdate = true;
+    try { this.post.render(this.scene, this.camera); } finally { this.specimens.visible = false; }
     return performance.now() - t0;
   }
 

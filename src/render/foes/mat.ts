@@ -51,16 +51,16 @@ export function foeSkin(map: THREE.Texture | null, inkTo: number, wound: THREE.C
   const m = toonMaterial({ rim: 0.75, flat: false, vertexColors: false, side: THREE.DoubleSide }); m.map = map; m.shadowSide = THREE.DoubleSide;
   const uniforms: FoeUniforms = { uFoe: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlow: { value: new THREE.Vector4() }, uWound: { value: new THREE.Color(wound) } };
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => key.call(m) + ':foe3d:' + inkTo;
+  m.customProgramCacheKey = () => key.call(m) + ':foe3d'; // (reach and line width are uniforms: one program for every creature)
   m.onBeforeCompile = (sh, r) => {
-    compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms);
+    compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms, { uInkTo: { value: inkTo } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mark;\nvarying vec4 vMark;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMark = _mark;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;\nuniform vec4 uFoe; uniform vec4 uGlow; uniform vec3 uWound;\nfloat fRimK = 1.0; vec3 fFill = vec3(0.0);')
-      .replace(/#define TOON_RIM ([\d.]+)/, '#define TOON_RIM ($1 * fRimK)')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMark;\nuniform float uInkTo; uniform vec4 uFoe; uniform vec4 uGlow; uniform vec3 uWound;\nfloat fRimK = 1.0; vec3 fFill = vec3(0.0);')
+      .replace('#define TOON_RIM uRim', '#define TOON_RIM (uRim * fRimK)')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${COLOR_F}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SHINE_F}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`)
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(inkTo)}`);
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine('uInkTo')}`);
   };
   return { material: m, uniforms };
 }
@@ -68,13 +68,14 @@ export function foeSkin(map: THREE.Texture | null, inkTo: number, wound: THREE.C
 /** The ink line: about two pixels of a thousand-line screen, never fatter than `most` metres. */
 export function foeHull(map: THREE.Texture | null, inkTo: number, most: number): THREE.Material {
   const m = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, color: new THREE.Color(0.13, 0.08, 0.13) });
-  m.customProgramCacheKey = () => `foe3-hullb:${inkTo}:${most}`;
+  m.customProgramCacheKey = () => 'foe3-hullb';
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _hull;').replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-      transformed += normalize(_hull.xyz) * _hull.w * clamp(length(cameraPosition - modelMatrix[3].xyz) * 0.0042 / projectionMatrix[1][1], 0.0016, ${most.toFixed(4)}) / max(length(modelMatrix[0].xyz), 0.01);`)
+    Object.assign(sh.uniforms, { uInkTo: { value: inkTo }, uMost: { value: +most.toFixed(4) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _hull; uniform float uMost;').replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+      transformed += normalize(_hull.xyz) * _hull.w * clamp(length(cameraPosition - modelMatrix[3].xyz) * 0.0042 / projectionMatrix[1][1], 0.0016, uMost) / max(length(modelMatrix[0].xyz), 0.01);`)
       // fins are sheets with their line painted on: they have no hull
       .replace('#include <project_vertex>', '#include <project_vertex>\n  if (_hull.w < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a = 1.0;').replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine(inkTo)}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uInkTo;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a = 1.0;').replace('#include <dithering_fragment>', `#include <dithering_fragment>${inkOwnLine('uInkTo')}`);
   };
   return m;
 }

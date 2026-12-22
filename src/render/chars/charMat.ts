@@ -220,7 +220,7 @@ export function charSkin(map: THREE.Texture | null, vertexColors: boolean, marke
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>\n${FACE_N_V}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${PARS_F}`)
       // (seen end-on a lock is all edge: hair keeps a fifth of the rim)
-      .replace(/#define TOON_RIM ([\d.]+)/, '#define TOON_RIM ($1 * cRimK)')
+      .replace('#define TOON_RIM uRim', '#define TOON_RIM (uRim * cRimK)')
       .replace('#include <color_fragment>', `#include <color_fragment>\n${COLOR_F}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SHINE_F}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${RIM_F}`)

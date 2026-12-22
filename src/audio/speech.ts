@@ -2,6 +2,7 @@
 // exist and how long they are. Lines are fetched when they are about to be needed, so nothing waits for them:
 // a line whose file has not come yet is shown and not heard.
 
+import { fetchList } from './list';
 import type { VoiceSink } from '../story/speaker';
 import type { DriftwoodAudio } from './index';
 
@@ -30,7 +31,7 @@ export class Speech implements VoiceSink {
   private late: string | null = null;
 
   constructor(private audio: () => DriftwoodAudio | null, private get: typeof fetch = (...a) => fetch(...a)) {
-    this.get(`${BASE}voices.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { this.lengths = j as Record<string, number>; }).catch(() => { /* silent is fine */ });
+    void fetchList<typeof this.lengths>((u) => this.get(u), `${BASE}voices.json`).then((j) => { this.lengths = j; });
   }
 
   has(id: string): boolean { return id in this.lengths; }

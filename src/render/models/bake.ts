@@ -237,14 +237,14 @@ export function bakeIntoColor(g: THREE.BufferGeometry, o: BakeOpts & { shade?: n
 
 const queue: BakeJob[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
-/** milliseconds of baking a slice may take */
-const SLICE = 5;
+/** milliseconds of baking a slice may take, and how long till the next (about one a frame: at every chance it took a third of the time there is) */
+const SLICE = 3, GAP = 12;
 
 function pump(): void {
   timer = null;
   const t0 = performance.now();
   while (queue.length && performance.now() - t0 < SLICE) if (queue[0].step(SLICE - (performance.now() - t0))) queue.shift();
-  if (queue.length) timer = setTimeout(pump, 0);
+  if (queue.length) timer = setTimeout(pump, GAP);
 }
 
 /** Give the mesh a neutral `aBake` now and bake it in idle slices: the look arrives a moment after the mesh does. */

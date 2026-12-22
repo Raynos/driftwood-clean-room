@@ -3,6 +3,7 @@
 //
 // The files are cut by tools/music/loop.py: a whole number of bars whose end runs into its beginning, with a little
 // more of the same on either side. A loop from `at` for `len` seconds is seamless however a decoder pads the file.
+import { fetchList } from './list';
 import type { MusicState } from '../sim/api';
 import type { DriftwoodAudio } from './index';
 
@@ -48,7 +49,7 @@ export class RecordedScore {
   private want: TrackId | null = null;
 
   constructor(private readonly audio: Pick<DriftwoodAudio, 'engine'>, private readonly get: typeof fetch = (...a) => fetch(...a)) {
-    this.get(`${BASE}score.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { this.info = j as typeof this.info; }).catch(() => { /* the code-made music plays */ });
+    void fetchList<typeof this.info>((u) => this.get(u), `${BASE}score.json`).then((j) => { this.info = j; });
   }
 
   /** what is heard now (null: the code-made music's turn) */

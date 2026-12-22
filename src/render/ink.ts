@@ -132,8 +132,8 @@ export function veilBlend(ctx: WebGLRenderingContext | WebGL2RenderingContext): 
  * `reach` metres, where its hull is drawn, the world's line leaves it alone (alpha 2 is "veiled, not
  * glowing"); past that the hull is gone and the world's line takes over. A glowing pixel keeps its mark.
  */
-export const inkOwnLine = (reach: number): string => (INK ? /* glsl */ `
-  if (gl_FragColor.a > 0.999) gl_FragColor.a = 2.0 - smoothstep(${(reach * 0.75).toFixed(1)}, ${(reach * 1.1).toFixed(1)}, 1.0 / gl_FragCoord.w);` : '');
+export const inkOwnLine = (reach: number | string): string => (INK ? /* glsl */ `
+  if (gl_FragColor.a > 0.999) gl_FragColor.a = 2.0 - smoothstep(${typeof reach === 'string' ? `${reach} * 0.75, ${reach} * 1.1` : `${(reach * 0.75).toFixed(1)}, ${(reach * 1.1).toFixed(1)}`}, 1.0 / gl_FragCoord.w);` : '');
 
 /** Last in the fragment shader of open ground and foliage: no line within it (alpha 1.25). `keep`: GLSL, 0..1, where it takes the line after all (rock) */
 export const inkGround = (keep: string): string => (INK ? /* glsl */ `

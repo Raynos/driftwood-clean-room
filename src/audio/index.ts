@@ -83,6 +83,18 @@ export function createAudio(): DriftwoodAudio {
 
   const resume = () => {
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+    else if (ctx?.state === 'running') wake(ctx);
+  };
+  let looking = false;
+  /** after a call Safari may say 'running' while the clock stands still: put to sleep and woken, it goes again */
+  const wake = (c: AudioContext) => {
+    if (looking) return;
+    looking = true;
+    const t = c.currentTime;
+    setTimeout(() => {
+      looking = false;
+      if (c.state === 'running' && c.currentTime === t && !document.hidden) c.suspend().then(() => c.resume()).catch(() => {});
+    }, 400);
   };
 
   const attachLifecycle = () => {
@@ -96,6 +108,8 @@ export function createAudio(): DriftwoodAudio {
     const gesture = () => resume();
     for (const ev of ['touchend', 'pointerdown', 'keydown']) document.addEventListener(ev, gesture, { passive: true, capture: true });
     window.addEventListener('pageshow', () => resume());
+    // the system gives the sound back (a call ended with the game on the screen the whole time)
+    ctx?.addEventListener('statechange', () => { if (ctx && ctx.state !== 'running' && !document.hidden) setTimeout(resume, 300); });
   };
 
   const api: DriftwoodAudio = {

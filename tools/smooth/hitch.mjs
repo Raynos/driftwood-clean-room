@@ -11,6 +11,8 @@ await withGame(async ({ page, tree, say }) => {
   const events = []; p.onEvent((m) => { if (m.method === 'Tracing.dataCollected') events.push(...m.params.value); });
   if (has('sound')) await p.eval(`__dw.game.input.gesture();__dw.panels.settings.master=1;__dw.panels.applySettings();1`);
   const views = opt('views') === 'none' ? [] : opt('views', Object.keys(await p.eval('SM.VIEWS')).join(',')).split(','), scenes = opt('scenes', 'all') === 'all' ? await p.eval('SM.SCENES') : opt('scenes') === 'none' ? [] : opt('scenes').split(',');
+  // within a frame the harness's clock stands still, and work that stops by the clock (models/bake.ts) would never stop: here it runs on
+  await p.eval(`(() => { const set = performance.now, real = window.__realNow; let last = -1, base = 0; performance.now = () => { const x = set.call(performance), r = real(); if (x !== last) { last = x; base = r; } return x + (r - base); }; })();1`);
   // the first minute of play is not counted: that is where the last of the warming may go
   await p.eval(`(async()=>{PK.draw(true);PK.calm();await PK.secs(${opt('first', 60)});__ledger.on=true;1})()`);
   const got = [];

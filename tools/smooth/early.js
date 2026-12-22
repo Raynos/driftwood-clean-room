@@ -2,6 +2,7 @@
 // and in audio, and of what is sent there, by watching the browser's own calls. It changes nothing the game sees,
 // but for one thing: whatever is played goes through a gain of 0, so no run is ever heard.
 (() => {
+  window.__realNow = performance.now.bind(performance); // (the harness sets the game's clock; this is the wall's)
   const L = (window.__ledger = {
     tex: new Map(), buf: new Map(), rb: new Map(), programs: 0, live: new Set(),
     /** counted up for ever; a reader takes differences */

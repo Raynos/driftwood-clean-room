@@ -1,5 +1,6 @@
 // A phone's own troubles (src/game/phone.ts, input.ts letGo): the tab hidden with a thumb down, the return, the turn.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fetchList } from '../src/audio/list';
 import { AWAY_MENU, onReturn } from '../src/game/phone';
 
 const G = globalThis as Record<string, unknown>, saved: Record<string, unknown> = {}, doc: Record<string, ((e: unknown) => void)[]> = {}, win: typeof doc = {};
@@ -33,6 +34,18 @@ describe('the tab is left with thumbs on the glass', () => {
     // the old finger, still down when the player comes back, moves nothing until it is put down afresh
     fire('pointermove', 1, 200, 200); I.poll(1 / 60); expect(I.move.y).toBe(0);
     fire('pointerdown', 9, 80, 650); fire('pointermove', 9, 80, 560); I.poll(1 / 60); expect(I.move.y).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the lists of voices and music', () => {
+  it('are asked for again when the line drops, and not when there is none', async () => {
+    let n = 0;
+    const flaky = async (): Promise<Response> => { if (++n < 3) throw new Error('offline'); return new Response('{"a":1}'); };
+    expect(await fetchList(flaky, 'x', [0, 0, 0])).toEqual({ a: 1 });
+    expect(n).toBe(3);
+    n = 0;
+    expect(await fetchList(async () => { n++; return new Response('', { status: 404 }); }, 'x', [0, 0, 0])).toEqual({});
+    expect(n).toBe(1);
   });
 });
 

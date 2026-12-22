@@ -11,7 +11,8 @@ export const FOES_V3 = Q.get('foes') !== 'old' && Q.get('look') !== 'old';
 
 export interface FoeKit { nodes: { name: string; children?: number[]; translation?: number[] }[]; joints: number[]; geometry: THREE.BufferGeometry; map: THREE.Texture | null; bank: ClipBank }
 
-const kits = new Map<string, FoeKit | 'loading' | 'failed'>();
+/** (a number: the download failed, and is tried again after that time) */
+const kits = new Map<string, FoeKit | 'loading' | number>(), AGAIN = 20_000;
 
 export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<FoeKit> {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
@@ -21,6 +22,7 @@ export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<
     fetch(`${base}.clips.glb`).then((r) => { if (!r.ok) throw new Error(`${file}.clips.glb: ${r.status}`); return r.arrayBuffer(); }),
     new THREE.TextureLoader().loadAsync(`${base}${p}.webp`),
   ]);
+  await (map.image as HTMLImageElement).decode?.().catch(() => {}); // (unpacked off the thread, not as it is first drawn)
   map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
   let geometry: THREE.BufferGeometry | null = null;
   body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) geometry = m.geometry; });
@@ -31,9 +33,9 @@ export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<
 /** The kit if it is here; the first ask sends for it. */
 export function foeKit(file: string): FoeKit | null {
   const k = kits.get(file);
-  if (k === undefined) {
+  if (k === undefined || (typeof k === 'number' && performance.now() > k)) {
     kits.set(file, 'loading');
-    loadFoe(file, pageTier().name).then((v) => kits.set(file, v), (e) => { kits.set(file, 'failed'); console.warn(`[dw] the V3 ${file} did not load`, e); });
+    loadFoe(file, pageTier().name).then((v) => kits.set(file, v), (e) => { kits.set(file, performance.now() + AGAIN); console.warn(`[dw] the V3 ${file} did not load`, e); });
   }
   return typeof k === 'object' ? k : null;
 }

@@ -564,6 +564,8 @@ export class Actors {
     for (const n of this.quests.npcs) {
       let v = this.npcs.get(n.id);
       if (!v) {
+        // (made as they come in sight: all of them at once held the first frame for a second)
+        if (!n.visible || (n.pos.x - cam.x) ** 2 + (n.pos.y - cam.y) ** 2 + (n.pos.z - cam.z) ** 2 > 150 * 150) continue;
         const d = HUMAN_LOOKS[n.look] ?? HUMAN_LOOKS.villager_a;
         const h = new Humanoid(d.look);
         markFigure(h.root);

@@ -28,6 +28,7 @@ export async function loadChar(name: string, tier: 'phone' | 'desktop', clips = 
     loader.loadAsync(`${base}${name}${p}.glb`), fetch(`${base}${clips}.clips.glb`).then((r) => { if (!r.ok) throw new Error(`${clips}.clips.glb: ${r.status}`); return r.arrayBuffer(); }),
     skin ? new T.TextureLoader().loadAsync(`${base}${name}${p}.webp`) : Promise.resolve(null),
   ]);
+  await (map?.image as HTMLImageElement | undefined)?.decode?.().catch(() => {}); // (unpacked here, off the thread, and not as it is first drawn)
   if (map) { map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter; }
   const x = (body.parser.json as { extras?: { face?: FacePlace; far?: number } }).extras, far = x?.far !== undefined ? ((await body.parser.getDependency('accessor', x.far)) as THREE.BufferAttribute) : null;
   return { body, bank: clipBank(cg), map, face: x?.face ?? HERO_FACE, far };
@@ -56,12 +57,14 @@ export const FOLK: ReadonlySet<string> = new Set([
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
 export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral', 'gunner', 'corsair', 'marine', 'sentinel', 'golem']);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';
-const folk = new Map<string, CharKit | 'coming' | 'failed'>();
+/** (a number: the download failed, and is tried again after that time) */
+const folk = new Map<string, CharKit | 'coming' | number>(), AGAIN = 20_000;
 /** their files, once they are in */
 export function folkKit(look: string): CharKit | null { const k = folk.get(bodyOf(look)); return k && typeof k === 'object' ? k : null; }
-/** ask for somebody's files; a failed download leaves V2's figure in play */
+const open = (k: CharKit | 'coming' | number | undefined): boolean => k === undefined || (typeof k === 'number' && performance.now() > k);
+/** ask for somebody's files; a failed download leaves V2's figure in play, and is tried again later */
 export function wantFolk(look: string): void {
-  const who = bodyOf(look); if (!FOLK_V3 || !(FOLK.has(who) || FOES.has(who)) || folk.has(who)) return;
+  const who = bodyOf(look); if (!FOLK_V3 || !(FOLK.has(who) || FOES.has(who)) || !open(folk.get(who))) return;
   folk.set(who, 'coming');
-  loadChar(who, pageTier().name, who).then((k) => folk.set(who, k), (e) => { folk.set(who, 'failed'); console.warn(`[dw] ${who}'s V3 body did not load`, e); });
+  loadChar(who, pageTier().name, who).then((k) => folk.set(who, k), (e) => { folk.set(who, performance.now() + AGAIN); console.warn(`[dw] ${who}'s V3 body did not load`, e); });
 }
