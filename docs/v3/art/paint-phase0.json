@@ -1,0 +1,50 @@
+[
+ {
+  "name": "hero-a-classic",
+  "out": "docs/v3/art/hero/hero-a-classic.jpg",
+  "images": [
+   "docs/look/assets/concept/hero.jpg"
+  ],
+  "prompt": "The attached picture is a character sheet for the hero of Driftwood Isle, an anime sea adventure game: a cheeky, brave teenage boy, a castaway. Redraw him as a new character sheet for a 3D modeller, keeping him clearly the same boy: tousled spiky brown hair, big warm brown eyes, cream short-sleeved shirt with gold trim, red neckerchief with a trailing end, teal knee shorts, gold belt and wrist cuffs, brown boots, leather backpack with a bedroll, hip pouch.\n\nWhat changes: he is taller and older, about fifteen, with teen anime proportions, SIX heads tall, longer legs, slim athletic build, real hands with fingers. Look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThis version stays closest to the sheet: the same neat outfit, cleaner hair made of fewer, larger, softer clumps that sweep up and back like a breaking wave.\n\nOne landscape sheet on a plain pale neutral background, flat even studio light: full-body front view, full-body three-quarter view and full-body back view in a relaxed stance with the arms a little away from the body, all at the same height, plus a large close-up of the face with a cheeky half-grin, plus three small heads showing him shouting, worried and laughing. The same boy in every view."
+ },
+ {
+  "name": "hero-b-sailor",
+  "out": "docs/v3/art/hero/hero-b-sailor.jpg",
+  "images": [
+   "docs/look/assets/concept/hero.jpg"
+  ],
+  "prompt": "The attached picture is a character sheet for the hero of Driftwood Isle, an anime sea adventure game: a cheeky, brave teenage boy, a castaway. Redraw him as a new character sheet for a 3D modeller, keeping him clearly the same boy: tousled spiky brown hair, big warm brown eyes, cream short-sleeved shirt with gold trim, red neckerchief with a trailing end, teal knee shorts, gold belt and wrist cuffs, brown boots, leather backpack with a bedroll, hip pouch.\n\nWhat changes: he is taller and older, about fifteen, with teen anime proportions, SIX heads tall, longer legs, slim athletic build, real hands with fingers. Look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThis version leans sailor: shirt sleeves rolled, collar open, rope-knot belt detail beside the gold buckle, sun-faded and salt-worn cloth, one boot cuff folded lower than the other, hair windswept to one side with a loose lock over the brow, a small plaster on one cheek.\n\nOne landscape sheet on a plain pale neutral background, flat even studio light: full-body front view, full-body three-quarter view and full-body back view in a relaxed stance with the arms a little away from the body, all at the same height, plus a large close-up of the face with a cheeky half-grin, plus three small heads showing him shouting, worried and laughing. The same boy in every view."
+ },
+ {
+  "name": "hero-c-bold",
+  "out": "docs/v3/art/hero/hero-c-bold.jpg",
+  "images": [
+   "docs/look/assets/concept/hero.jpg"
+  ],
+  "prompt": "The attached picture is a character sheet for the hero of Driftwood Isle, an anime sea adventure game: a cheeky, brave teenage boy, a castaway. Redraw him as a new character sheet for a 3D modeller, keeping him clearly the same boy: tousled spiky brown hair, big warm brown eyes, cream short-sleeved shirt with gold trim, red neckerchief with a trailing end, teal knee shorts, gold belt and wrist cuffs, brown boots, leather backpack with a bedroll, hip pouch.\n\nWhat changes: he is taller and older, about fifteen, with teen anime proportions, SIX heads tall, longer legs, slim athletic build, real hands with fingers. Look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThis version is the boldest and simplest: fewer, larger shapes, almost no embroidery, a longer and wider neckerchief that streams behind him like a flag, chunky boots and cuffs, very strong dark-to-light colour blocking, a silhouette you would know from a hundred metres away.\n\nOne landscape sheet on a plain pale neutral background, flat even studio light: full-body front view, full-body three-quarter view and full-body back view in a relaxed stance with the arms a little away from the body, all at the same height, plus a large close-up of the face with a cheeky half-grin, plus three small heads showing him shouting, worried and laughing. The same boy in every view."
+ },
+ {
+  "name": "castaway-camp",
+  "out": "docs/v3/art/places/castaway-camp.jpg",
+  "images": [
+   "docs/media/golden/castaway-camp-d.jpg"
+  ],
+  "prompt": "The first attached picture is a real frame from the anime sea adventure game Driftwood Isle. Paint the same place from the same camera as it should look in the finished remake. Keep the layout, landmarks, camera height and time of day, so an artist could compare the two side by side. It must look like a real-time game frame at its very best, not a book illustration.\n\nThe look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThe first beach of the game, in full sun. Crisp leaf-shaped shade dapple on the sand, painted sand with footprints and shells, palms and bushes made of layered leaf masses instead of hard lumps, thatch and rope and cloth with weight, a calm shallow turquoise edge with drawn white foam lines, huge glowing cumulus and the ringed planet behind. It should make a player want to run straight into it."
+ },
+ {
+  "name": "shell-dunes",
+  "out": "docs/v3/art/places/shell-dunes.jpg",
+  "images": [
+   "docs/media/golden/shell-dunes-d.jpg"
+  ],
+  "prompt": "The first attached picture is a real frame from the anime sea adventure game Driftwood Isle. Paint the same place from the same camera as it should look in the finished remake. Keep the layout, landmarks, camera height and time of day, so an artist could compare the two side by side. It must look like a real-time game frame at its very best, not a book illustration.\n\nThe look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThe Dry Deep: a dry secret world under the sea, with the underside of the ocean as its sky. Today it is one flat blue. Give this place its own colour: warm rose and pearl dunes, giant ribbed shells with mother-of-pearl light inside them, slow gold shafts coming down through the water ceiling, cool teal only in the far distance. The path ahead must be easy to read."
+ },
+ {
+  "name": "the-maelstrom",
+  "out": "docs/v3/art/places/the-maelstrom.jpg",
+  "images": [
+   "docs/media/golden/the-maelstrom-d.jpg"
+  ],
+  "prompt": "The first attached picture is a real frame from the anime sea adventure game Driftwood Isle. Paint the same place from the same camera as it should look in the finished remake. Keep the layout, landmarks, camera height and time of day, so an artist could compare the two side by side. It must look like a real-time game frame at its very best, not a book illustration.\n\nThe look: rich modern anime on bold, simple, readable shapes: big clean forms and a strong silhouette first, then richness only where the eye rests (face, hair, cloth, leaves, water, light, sky). Smooth soft anime shading with one crisp shadow edge, shadows tinted warm violet and never black, a coloured rim light, thin tinted outlines.\n\nThe biggest sight in the game: a giant whirlpool pulling the whole sea down. Make the ocean around it tilt and stream towards it, with thick layered bands of dark green and white water, drawn foam spirals, torn spray, broken ships caught in the wall, a storm sky curling above it in the same spiral with one break of gold light, and the small sailboat on the rim for scale. Frightening and beautiful."
+ }
+]

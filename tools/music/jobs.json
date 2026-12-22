@@ -1,0 +1,20 @@
+{
+ "lyrics": {
+  "title": "[Intro]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Outro]",
+  "loop": "[Instrumental]\n[Instrumental]\n[Instrumental]"
+ },
+ "jobs": {
+  "theme/hornpipe": {
+   "style": "orchestral", "slot": "theme", "duration": 75, "lyrics": "title",
+   "prompt": "Genre: sea adventure video game main theme, full orchestra with a folk heart. BPM: 126. Instrumental only, no vocals, no choir. Setting: a cheeky teenage castaway and his tiny sailboat on a bright turquoise sea under a ringed planet. Arrangement: a bold, hummable, leaping melody on tin whistle and fiddle over driving strings, bodhran and bouncing low brass, then French horns take the tune with the whole orchestra, a short tender break for solo violin and harp, and a huge joyful finish on a final chord. Production: bright concert hall, crisp percussion."
+  },
+  "theme/horizon": {
+   "style": "orchestral", "slot": "theme", "duration": 75, "lyrics": "title",
+   "prompt": "Genre: sweeping anime adventure film main theme for orchestra. BPM: 96. Instrumental only, no vocals, no choir. Setting: the first sight of an endless sea, wonder and courage with a little ache underneath. Arrangement: starts with a lone wooden flute and harp playing a simple, memorable, singable melody, piano joins, strings swell, then French horns and trumpets carry the melody over rolling timpani and cymbals to a soaring climax, and it ends quietly on the flute alone. Production: warm, wide concert hall."
+  },
+  "theme/tidecaller": {
+   "style": "orchestral", "slot": "theme", "duration": 75, "lyrics": "title",
+   "prompt": "Genre: heroic fantasy sea adventure main theme, orchestra with island percussion. BPM: 112. Instrumental only, no vocals, no choir. Setting: a boy who jokes in the face of storms, pirates and a falling sea. Arrangement: deep island drums and marimba set a rolling groove like waves, a catchy brass and violin melody rides on top, steel pan and ukulele sparkle in the middle section, then the full orchestra returns louder with the melody in the trumpets, driving to a triumphant last hit. Production: punchy, modern, bright."
+  }
+ }
+}
