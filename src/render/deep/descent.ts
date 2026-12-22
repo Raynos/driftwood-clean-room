@@ -26,8 +26,8 @@ export function trenchDescent(): Site {
   const n = Math.floor((top - foot - 11.5) / 2.3);
   for (let i = 0; i < n; i++) {
     const y = top - i * 2.3 - 1, sw = Math.sin(i * 0.21) * 0.7, m = T(x + sw, y, z + Math.cos(i * 0.17) * 0.7, 0, i % 2 ? Math.PI / 2 : 0.1, 0), pts: THREE.Vector3[] = [];
-    for (let k = 0; k <= 8; k++) { const a = (k / 8) * 6.283; pts.push(V(Math.cos(a) * 0.62, Math.sin(a) * 1.45, 0).applyMatrix4(m)); }
-    s.b.tube(pts, 0.2, 0.2, 5, i % 5 === 3 ? 0x6a8a8a : i % 2 ? IRON : IRON_DK, { jitter: 0.05 });
+    for (let k = 0; k <= 5; k++) { const a = (k / 5) * 6.283; pts.push(V(Math.cos(a) * 0.62, Math.sin(a) * 1.45, 0).applyMatrix4(m)); }
+    s.b.tube(pts, 0.21, 0.21, 4, i % 5 === 3 ? 0x6a8a8a : i % 2 ? IRON : IRON_DK, { jitter: 0.05 });
     s.solid(1.3, 2.3, 1.3, T(x + sw, y, z + Math.cos(i * 0.17) * 0.7));
   }
   const at = (k: number, ox: number, oz: number, ry = 0, rx = 0, rz = 0): THREE.Matrix4 => T(x + ox, top - k * step, z + oz, rx, ry, rz);
@@ -37,7 +37,7 @@ export function trenchDescent(): Site {
   for (const [dx, dy, dz, r, c] of [[0, 1.4, 0, 1.5, 0x4ad0c0], [2.1, 0.3, 0.6, 1.1, 0x6ab8f0], [-1.7, 0.1, 1.0, 1.2, 0x8ae0a0], [0.4, -0.5, -1.7, 1.0, 0xf0c070]] as const) {
     const m = at(0, dx, dz).multiply(T(0, dy, 0));
     s.b.ico(r, 2, c, m, { jitter: 0.02 }); s.solid(r * 1.5, r * 1.5, r * 1.5, m);
-    for (let k = 0; k < 3; k++) { const q: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * 6.283; q.push(V(Math.cos(a) * r * 1.03, Math.sin(a) * r * 1.03, 0).applyMatrix4(m.clone().multiply(T(0, 0, 0, k === 2 ? Math.PI / 2 : 0, k * 1.57, 0)))); } s.b.tube(q, 0.05, 0.05, 4, WOOD.rope); }
+    for (let k = 0; k < 3; k++) { const q: THREE.Vector3[] = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * 6.283; q.push(V(Math.cos(a) * r * 1.03, Math.sin(a) * r * 1.03, 0).applyMatrix4(m.clone().multiply(T(0, 0, 0, k === 2 ? Math.PI / 2 : 0, k * 1.57, 0)))); } s.b.tube(q, 0.05, 0.05, 3, WOOD.rope); }
   }
   lamp(at(0, 0.4, 0.4).multiply(T(0, -1.6, 0)), 0xffd890, 0.4, 22);
 

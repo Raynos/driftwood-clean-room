@@ -34,7 +34,7 @@ const COURT: readonly Holder[] = [
 function sheet(b: Builder, M: THREE.Matrix4, nu: number, nv: number, at: (u: number, v: number) => THREE.Vector3, color: (u: number, v: number) => THREE.Color | number): void {
   const p: THREE.Vector3[][] = [];
   for (let j = 0; j <= nv; j++) { p[j] = []; for (let i = 0; i <= nu; i++) p[j][i] = at((i / nu) * 2 - 1, j / nv).applyMatrix4(M); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) b.quad(p[j][i], p[j + 1][i], p[j + 1][i + 1], p[j][i + 1], color(((i + 0.5) / nu) * 2 - 1, (j + 0.5) / nv) as number, true);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) b.quad(p[j][i], p[j + 1][i], p[j + 1][i + 1], p[j][i + 1], color(((i + 0.5) / nu) * 2 - 1, (j + 0.5) / nv) as number);
 }
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -65,7 +65,7 @@ function holder(b: Builder, M: THREE.Matrix4, h: Holder, seed: number): void {
     const d = wr.clone().sub(el).normalize(), pal = wr.clone().addScaledVector(d, 0.13 * SIZE);
     if (how === 'arms') pal.y -= 0.01 * SIZE;
     b.ico(0.075 * SIZE, 1, h.skin, new THREE.Matrix4().makeTranslation(pal.x, pal.y, pal.z), { jitter: 0.02 });
-    for (let i = 0; i < 4; i++) { const f = pal.clone().add(V((i - 1.5) * 0.036, 0, 0).transformDirection(M).multiplyScalar(Math.abs(i - 1.5) * 0.036 * SIZE)); const tip = how === 'chin' ? f.clone().addScaledVector(V(-s * 0.5, 0.75, 0.1).transformDirection(M), 0.11 * SIZE) : f.clone().addScaledVector(d, 0.1 * SIZE).addScaledVector(V(0, -1, 0), 0.055 * SIZE); b.tube([f, f.clone().lerp(tip, 0.55).addScaledVector(V(0, 1, 0), 0.015 * SIZE), tip], 0.024 * SIZE, 0.015 * SIZE, 4, h.skin, { jitter: 0.02 }); }
+    for (let i = 0; i < 4; i++) { const f = pal.clone().add(V((i - 1.5) * 0.036, 0, 0).transformDirection(M).multiplyScalar(Math.abs(i - 1.5) * 0.036 * SIZE)); const tip = how === 'chin' ? f.clone().addScaledVector(V(-s * 0.5, 0.75, 0.1).transformDirection(M), 0.11 * SIZE) : f.clone().addScaledVector(d, 0.1 * SIZE).addScaledVector(V(0, -1, 0), 0.055 * SIZE); b.tube([f, f.clone().lerp(tip, 0.55).addScaledVector(V(0, 1, 0), 0.015 * SIZE), tip], 0.024 * SIZE, 0.015 * SIZE, 3, h.skin, { jitter: 0.02 }); }
   }
   // the head, bowed
   const H = M.clone().multiply(T(0, 1.6, 0.0, h.nod, h.turn, h.tilt)), hp = (x: number, y: number, z: number): THREE.Vector3 => V(x, y, z).applyMatrix4(H);
@@ -78,7 +78,7 @@ function holder(b: Builder, M: THREE.Matrix4, h: Holder, seed: number): void {
   }
   b.box(0.075, 0.012, 0.02, mixc(h.skin, 0x3a2a4a, 0.55), H.clone().multiply(T(0, 0.028, 0.212)), { jitter: 0 });
   // hair and beard: locks that the water lifts a little and lets fall
-  const lock = (x: number, y: number, z: number, dx: number, dy: number, dz: number, L: number, r: number): void => { const w = Math.sin(seed * 3 + x * 9) * 0.06; b.tube([hp(x, y, z), hp(x + dx * 0.4 + w, y + dy * 0.35, z + dz * 0.4), hp(x + dx * 0.8 - w, y + dy * 0.72, z + dz * 0.8), hp(x + dx, y + dy, z + dz)].map((q, i) => (i ? q.add(V(0, 0.02 * i * L, 0)) : q)), r * SIZE, r * 0.18 * SIZE, 6, (p) => mixc(h.hair, 0xffffff, 0.08 + 0.1 * Math.sin(p.y * 6)), { jitter: 0.03 }); };
+  const lock = (x: number, y: number, z: number, dx: number, dy: number, dz: number, L: number, r: number): void => { const w = Math.sin(seed * 3 + x * 9) * 0.06; b.tube([hp(x, y, z), hp(x + dx * 0.4 + w, y + dy * 0.35, z + dz * 0.4), hp(x + dx * 0.8 - w, y + dy * 0.72, z + dz * 0.8), hp(x + dx, y + dy, z + dz)].map((q, i) => (i ? q.add(V(0, 0.02 * i * L, 0)) : q)), r * SIZE, r * 0.18 * SIZE, 5, (p) => mixc(h.hair, 0xffffff, 0.08 + 0.1 * Math.sin(p.y * 6)), { jitter: 0.03 }); };
   b.ico(0.212, 2, h.hair, H.clone().multiply(T(0, 0.225, -0.028, -0.25, 0, 0, 0.94, 0.95, 0.97)), { jitter: 0.02 });
   for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 3.9; lock(Math.sin(a) * 0.17, 0.2, -Math.cos(a) * 0.15 - 0.02, Math.sin(a) * (0.16 + 0.05 * h.long), -0.3 - 0.4 * h.long, -0.05 - 0.14 * Math.cos(a), h.long, 0.062); }
   if (h.beard > 0) for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.06; lock(x, 0.02 - Math.abs(x) * 0.1, 0.17 - Math.abs(x) * 0.5, x * 1.1, -0.42 * h.beard + Math.abs(x) * 1.2, 0.1, 0.6, 0.05); }

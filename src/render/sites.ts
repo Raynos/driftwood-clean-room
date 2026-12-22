@@ -223,7 +223,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     s.untile(geometry, (geometry.userData.shadowOnly as number | undefined) ?? 0);
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    mesh.castShadow = s.name !== 'descent'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; // (the Trench's chain hangs where no sun gets: no shadow pass for it)
     // kit pieces placed with a shadow proxy (models/kit.ts Site.piece): the geometry is [proxy | code | kit that casts |
     // kit that does not]; the main pass draws from the code on, the shadow pass from the proxy up to the kit that casts
     if (geometry.userData.castTo !== undefined) {
