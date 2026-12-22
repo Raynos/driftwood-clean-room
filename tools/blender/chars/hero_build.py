@@ -39,7 +39,7 @@ def ao(b, out):
 def palette():
     """his colours for code that draws a part of him itself (first-person hands): generated, so the two cannot drift"""
     import hero_paint as H
-    c = dict(skin=H.BASE['arm'], skinWarm=0xE88F68, skinLight=0xFAC79C, sleeve=H.BASE['sleeve'], sleeveFold=0xC2A078, sleeveLight=0xF8EBCF, thread=H.GOLDEN, gold=H.BASE['gold'], goldGroove=0x8E5714, goldLight=0xFFE595, hair=H.BASE['hair'], scarf=H.BASE['scarf'], shorts=H.BASE['shorts'], leather=H.BASE['boot'], strap=H.BASE['strap'], ink=0x34180F)
+    c = dict(skin=H.BASE['arm'], skinWarm=0xE88F68, skinLight=0xF7B988, sleeve=H.BASE['sleeve'], sleeveFold=0xC2A078, sleeveLight=0xF8EBCF, thread=H.GOLDEN, gold=H.BASE['gold'], goldGroove=0x8E5714, goldLight=0xFFE595, hair=H.BASE['hair'], scarf=H.BASE['scarf'], shorts=H.BASE['shorts'], leather=H.BASE['boot'], strap=H.BASE['strap'], ink=0x34180F)
     f = os.path.join(HERE, '../../../src/render/chars/palette.ts'); body = ', '.join(f'{k}: 0x{v:06x}' for k, v in c.items())
     open(f, 'w').write(f'// Written by tools/blender/chars/hero_build.py from hero_paint.py: the V3 hero\'s paint, sRGB. Do not edit.\n// A sleeve is `sleeve` with folds of `sleeveFold` and a rolled cuff stitched in `thread`; the wrist band is `gold`, its engraving `goldGroove`.\nexport const HERO_PALETTE = {{ {body} }} as const;\n')
 

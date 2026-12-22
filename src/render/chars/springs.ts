@@ -11,10 +11,12 @@ export interface SpringCfg {
   k: number; c: number; g: number; wind: number; max: number;
   /** a tail that lies on the body: kept this far (m) outside the chest and his left shoulder */
   off?: number;
+  /** 0..1 how much of his own travel it shares: what is left is what a sudden stop can throw */
+  carry?: number;
 }
 /** by bone-name prefix, first match */
 const CFG: [string, SpringCfg][] = [
-  ['scarf', { k: 26, c: 5.0, g: 7, wind: 1.0, max: 1.9, off: 0.032 }],
+  ['scarf', { k: 95, c: 9, g: 2.4, wind: 0.8, max: 0.62, off: 0.026, carry: 0.85 }],
   ['hairF', { k: 260, c: 17, g: 0, wind: 0.10, max: 0.35 }],
   ['hair', { k: 210, c: 14, g: 0, wind: 0.14, max: 0.45 }],
   ['rope', { k: 60, c: 6, g: 8, wind: 0.2, max: 0.9 }],
@@ -24,7 +26,7 @@ const CFG: [string, SpringCfg][] = [
 
 interface S { b: THREE.Bone; parent: THREE.Object3D; axis: THREE.Vector3; len: number; tip: THREE.Vector3; vel: THREE.Vector3; cfg: SpringCfg; phase: number }
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _a = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3(), _r = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3();
-const _ci = new THREE.Matrix4(), _sh = new THREE.Vector3(), _ar = new THREE.Vector3(), _p = new THREE.Vector3();
+const _ci = new THREE.Matrix4(), _sh = new THREE.Vector3(), _ar = new THREE.Vector3(), _p = new THREE.Vector3(), _z = new THREE.Vector3();
 
 export class Springs {
   readonly list: S[] = [];
@@ -36,6 +38,7 @@ export class Springs {
   private armUp = 0;
   private t = 0; private fresh = true; private acc = 0;
   private last = new THREE.Vector3();
+  private readonly gone = new THREE.Vector3();
 
   constructor(private body: CharBody) {
     for (let i = body.animN; i < body.bones.length; i++) {
@@ -50,14 +53,16 @@ export class Springs {
   }
 
   /** push a tail's tip out of the trunk (an upright oval about the chest bone) and off the shoulder */
-  private outside(p: THREE.Vector3, off: number): void {
+  private outside(p: THREE.Vector3, off: number, root: THREE.Vector3): void {
     const chest = this.body.bone.chest.matrixWorld; _p.copy(p).applyMatrix4(_ci);
+    // it was tied to fly behind him: thrown ahead of its own root by a hard stop it would catch on the shoulder and stay there
+    const z = _z.copy(root).applyMatrix4(_ci).z - 0.012; if (_p.z > z) { _p.z = z; p.copy(_p).applyMatrix4(chest); }
     if (_p.y > -0.26 && _p.y < 0.19) {
-      const a = 0.150 + off + 0.034 * this.armUp, b = (_p.z > 0 ? 0.132 : 0.108) + off + 0.03 * this.armUp, k = Math.hypot(_p.x / a, _p.z / b);
+      const a = 0.140 + off + 0.075 * this.armUp, b = (_p.z > 0 ? 0.132 : 0.108) + off + 0.075 * this.armUp, k = Math.hypot(_p.x / a, _p.z / b);
       if (k < 1) { const f = 1 / Math.max(k, 0.2); _p.x *= f; _p.z *= f; p.copy(_p).applyMatrix4(chest); }
     }
     // the shoulder, and the sleeve when that arm is up
-    for (const [c, R] of [[_sh, 0.078], [_ar, 0.066]] as const) { const d = p.distanceTo(c), r = R + off; if (d < r && d > 1e-4) p.sub(c).multiplyScalar(r / d).add(c); }
+    for (const [c, R] of [[_sh, 0.070], [_ar, 0.060]] as const) { const d = p.distanceTo(c), r = R + off + 0.045 * this.armUp; if (d < r && d > 1e-4) p.sub(c).multiplyScalar(r / d).add(c); }
   }
 
   settle(): void { this.fresh = true; for (let i = 0; i < 50; i++) this.update(1 / 60); }
@@ -66,9 +71,10 @@ export class Springs {
     if (!this.list.length || dt <= 0) return;
     this.body.root.updateMatrixWorld(true);
     // a teleport is not a gust
-    _o.setFromMatrixPosition(this.body.root.matrixWorld); if (_o.distanceToSquared(this.last) > 9) this.fresh = true; this.last.copy(_o);
+    _o.setFromMatrixPosition(this.body.root.matrixWorld); this.gone.copy(_o).sub(this.last); if (this.gone.lengthSq() > 9) this.fresh = true; this.last.copy(_o);
     if (this.fresh) for (const s of this.list) { _pq.setFromRotationMatrix(s.parent.matrixWorld); s.b.quaternion.identity(); s.tip.setFromMatrixPosition(s.b.matrixWorld).addScaledVector(_a.copy(s.axis).applyQuaternion(_pq), s.len); s.vel.set(0, 0, 0); }
     this.fresh = false;
+    for (const s of this.list) if (s.cfg.carry) s.tip.addScaledVector(this.gone, s.cfg.carry);
     _ci.copy(this.body.bone.chest.matrixWorld).invert(); _sh.setFromMatrixPosition(this.body.bone.armL.matrixWorld); _ar.setFromMatrixPosition(this.body.bone.foreL.matrixWorld).lerp(_sh, 0.5);
     _p.copy(_ar).applyMatrix4(_ci).sub(_v.copy(_sh).applyMatrix4(_ci)); this.armUp = Math.max(0, Math.min(1, _p.y / 0.10 + 0.6));
     this.acc = Math.min(this.acc + dt, 0.1);
@@ -92,7 +98,7 @@ export class Springs {
         const ang = Math.acos(Math.max(-1, Math.min(1, _v.dot(_d))));
         if (ang > cfg.max) { _r.copy(_v).cross(_d); if (_r.lengthSq() > 1e-8) { _r.normalize(); _v.applyAxisAngle(_r, ang - cfg.max); s.vel.multiplyScalar(0.6); } }
         s.tip.copy(_o).addScaledVector(_v, s.len);
-        if (cfg.off) { this.outside(s.tip, cfg.off); _v.copy(s.tip).sub(_o).normalize(); s.tip.copy(_o).addScaledVector(_v, s.len); }
+        if (cfg.off) { this.outside(s.tip, cfg.off, _o); _v.copy(s.tip).sub(_o).normalize(); s.tip.copy(_o).addScaledVector(_v, s.len); }
       }
       _v.applyQuaternion(_q.copy(_pq).invert());
       s.b.quaternion.setFromUnitVectors(s.axis, _v);

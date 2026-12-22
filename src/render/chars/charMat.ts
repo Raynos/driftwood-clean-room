@@ -14,7 +14,7 @@ import type { FaceRig } from './faceRig';
 /** Where a face is drawn, on the head as sculpted (m): eye centre x, y; eye half width, half height; mouth height, scale; brow height over the eye; blush height */
 export interface FacePlace { eye: [number, number, number, number]; mouth: [number, number]; brow: number; plaster: [number, number] | null; iris: [THREE.ColorRepresentation, THREE.ColorRepresentation]; line: THREE.ColorRepresentation;
   /** the head as worn: its chin as drawn, its chin on the body, its size */ fit: [number, number, number] }
-export const HERO_FACE: FacePlace = { eye: [0.0395, 1.5325, 0.0262, 0.0248], mouth: [1.4665, 0.0335], brow: 0.0365, plaster: [-0.0600, 1.4960], iris: [0x3a1a0e, 0xd98a35], line: 0x34180f, fit: [1.424, 1.446, 1.055] };
+export const HERO_FACE: FacePlace = { eye: [0.0400, 1.5275, 0.0300, 0.0290], mouth: [1.4645, 0.0335], brow: 0.0405, plaster: [-0.0600, 1.4960], iris: [0x34160c, 0xb5662a], line: 0x34180f, fit: [1.424, 1.414, 1.12] };
 
 export interface SkinUniforms {
   /** eyes: upper lid (his right, his left), lower lid, the shut line's curve */
@@ -122,14 +122,14 @@ vec3 drawFace(vec3 col, vec2 p) {
   ic = mix(ic, uIris0 * 0.34, cIn(0.40 - length(ir / vec2(0.92, 1.0)), ia));             // pupil
   ic = mix(ic, uIris0 * 0.42, smoothstep(0.80, 0.93, r));                                  // its dark ring
   ic *= mix(1.0, 0.55, smoothstep(-0.42, 0.0, e.y - upY));                                 // the lid's shadow
-  ic = mix(ic, vec3(1.0), cIn(0.235 - length((ir - vec2(-0.34, 0.40)) / vec2(0.92, 1.0)), ia));
-  ic = mix(ic, vec3(1.0, 0.93, 0.82), cIn(0.115 - length(ir - vec2(0.34, -0.40)), ia) * 0.9);
+  ic = mix(ic, vec3(1.0), cIn(0.30 - length((ir - vec2(-0.32, 0.38)) / vec2(0.92, 1.0)), ia));
+  ic = mix(ic, vec3(1.0, 0.93, 0.82), cIn(0.15 - length(ir - vec2(0.36, -0.40)), ia) * 0.9);
   wc = mix(wc, ic, cIn(1.0 - r, ia));
   col = mix(col, wc, inE);
   // lashes: a heavy upper band with a flick at its outer end, a light lower line
-  float band = mix(0.085, 0.205, smoothstep(-1.0, 0.75, e.x)) * mix(0.62, 1.0, clamp(open * 1.6, 0.0, 1.0));
+  float band = mix(0.12, 0.30, smoothstep(-1.0, 0.75, e.x)) * mix(0.62, 1.0, clamp(open * 1.6, 0.0, 1.0));
   float ub = min(min(e.y - upY + 0.05, upY + band - e.y), 0.99 - abs(e.x)); float lash = cIn(ub, ea);
-  float ey = mix(shut + 0.02, 0.40, clamp(open, 0.0, 1.0)); lash = max(lash, cIn(cStroke(e, vec2(0.80, ey + 0.055), vec2(1.24, ey - 0.10 * clamp(open, 0.0, 1.0) + 0.03), 0.105, 0.012), ea));
+  float ey = mix(shut + 0.02, 0.40, clamp(open, 0.0, 1.0)); lash = max(lash, cIn(cStroke(e, vec2(0.80, ey + 0.055), vec2(1.26, ey - 0.06 * clamp(open, 0.0, 1.0) + 0.03), 0.150, 0.014), ea));
   lash = max(lash, cIn(cStroke(e, vec2(-0.98, mix(shut, -0.18, clamp(open, 0.0, 1.0))), vec2(-0.86, mix(shut, 0.10, clamp(open, 0.0, 1.0))), 0.018, 0.055), ea));
   col = mix(col, uLine * 0.75, lash);
   float ll = cIn(min(min(0.036 - abs(e.y - loY + 0.02), e.x + 0.35), 0.98 - e.x), ea) * smoothstep(0.1, 0.4, open); col = mix(col, uLine, ll * 0.8);
@@ -137,7 +137,7 @@ vec3 drawFace(vec3 col, vec2 p) {
   {
     float lift = uF2.x + (sd > 0.0 ? uF2.z : 0.0); vec2 b = (q - vec2(uPEye.x + 0.0005, uPEye.y + uPMouth.z + lift * 0.0115)) / uPEye.z;
     float a = uF2.y * 0.95; b = vec2(cos(a) * b.x - sin(a) * b.y, sin(a) * b.x + cos(a) * b.y);
-    float bt = clamp((b.x + 1.04) / 2.24, 0.0, 1.0), mid = 0.17 * sin(bt * 3.1416 * 0.82) - 0.10 * bt, hw = mix(0.195, 0.030, pow(bt, 1.35)) * smoothstep(-0.02, 0.10, bt + 0.05);
+    float bt = clamp((b.x + 1.04) / 2.24, 0.0, 1.0), mid = 0.17 * sin(bt * 3.1416 * 0.82) - 0.10 * bt, hw = mix(0.235, 0.045, pow(bt, 1.5)) * smoothstep(-0.02, 0.10, bt + 0.05);
     float d = min(hw - abs(b.y - mid), min(b.x + 1.04 + (b.y - mid) * 0.35, 1.20 - b.x)); col = mix(col, uLine * vec3(1.25, 1.1, 1.0), cIn(d, aa / uPEye.z));
   }
   // ---- the plaster on his cheek

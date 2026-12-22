@@ -5,11 +5,15 @@ light does not: folds, seams, stitches, trim, wear, and the bake of what lies in
 """
 import numpy as np
 
-from hero_sculpt import fit_y
+from hero_sculpt import CHIN, HEAD_K, fit_y
 from paint import curve, rgb, ss
 
-BASE = dict(head=0xF4B688, ear=0xF0A97A, neck=0xF4B688, arm=0xF4B688, hand=0xF4B688, leg=0xF4B688, hair=0x87451F, scalp=0x4E2413, shirt=0xE9D4AF, sleeve=0xECD9B7, collar=0xEFDDBC, scarf=0xC9262B, shorts=0x3B6A73, boot=0x7F4526, boottop=0x8C4F2C, sole=0x6E5C56,
+BASE = dict(head=0xEFA772, ear=0xE9996A, neck=0xEFA772, arm=0xEFA772, hand=0xEFA772, leg=0xEFA772, hair=0x87451F, scalp=0x4E2413, shirt=0xE4CCA3, sleeve=0xE7D0A9, collar=0xEAD5B0, scarf=0xC9262B, shorts=0x3B6A73, boot=0x7F4526, boottop=0x8C4F2C, sole=0x6E5C56,
             belt=0x7C4423, gold=0xE6B03A, rope=0xDCC293, pouch=0x773B20, pack=0x7D4124, roll=0xE6D4B0, strap=0x693620)
+# the paint's heights are written against these worn heights; `was` carries a texel there from wherever fit puts it now
+PAINT_Y = [(-1, -1), (0.30, 0.30), (0.468, 0.497), (0.845, 0.902), (0.97, 1.030), (1.12, 1.181), (1.165, 1.227), (1.33, 1.392), (1.424, 1.446), (3, 3.022)]
+fit_p = lambda y: np.interp(y, [a for a, _ in PAINT_Y], [b for _, b in PAINT_Y])
+was = lambda y: np.interp(y, fit_y(np.array([a for a, _ in PAINT_Y])), [b for _, b in PAINT_Y])
 GOLDEN, PALE = 0xD08F2A, 0xD9A25E
 wave = np.sin
 band = lambda d, w: 1 - ss(w * 0.75, w * 1.25, np.abs(d))
@@ -19,19 +23,19 @@ def wear(b, f, lo, hi, k=0, st=(1, 1, 1)): return ss(lo, hi, b.noise(f, k, st) *
 
 
 def skin(cv):
-    b = cv.on('head'); y, x = b.y, np.abs(b.x); b.lay(0xE9946A, 0.30 * ss(1.475, 1.455, y) * ss(0.02, 0.06, b.z)); b.lay(0xE0855C, 0.35 * ss(0.060, 0.095, x) * ss(1.58, 1.50, y)); b.done()
+    b = cv.on('head'); y, x = CHIN[0] + (b.y - CHIN[1]) / HEAD_K, np.abs(b.x) / HEAD_K; b.lay(0xE9946A, 0.30 * ss(1.4515, 1.4325, y) * ss(0.02, 0.06, b.z)); b.lay(0xE0855C, 0.35 * ss(0.057, 0.090, x) * ss(1.551, 1.475, y)); b.done()
     b = cv.on('ear'); b.lay(0xCC6F4B, 0.75 * b.stroke([(0.75, 0.25), (0.75, 0.75)], 0.13, aspect=1.0)); b.done()
-    b = cv.on('neck'); y, x, z = b.y, b.x, b.z; f = ss(0.0, 0.03, z)
+    b = cv.on('neck'); y, x, z = was(b.y), b.x, b.z; f = ss(0.0, 0.03, z)
     b.lay(0xD98A62, 0.85 * ss(1.418, 1.452, y + np.abs(x) * 0.35))
     for s in (1, -1):
-        b.lay(0xDB8D62, 0.7 * f * b.stroke(curve((s * 0.010, 1.3435), (s * 0.034, 1.351), (s * 0.066, 1.357)), [0.0030, 0.0036, 0.001], x, y)); b.lay(0xFBC9A0, 0.6 * f * b.stroke(curve((s * 0.014, 1.350), (s * 0.036, 1.358), (s * 0.062, 1.363)), [0.0015, 0.003, 0.001], x, y))
+        b.lay(0xDB8D62, 0.7 * f * b.stroke(curve((s * 0.010, 1.3435), (s * 0.034, 1.351), (s * 0.066, 1.357)), [0.0030, 0.0036, 0.001], x, y)); b.lay(0xF8BC8E, 0.6 * f * b.stroke(curve((s * 0.014, 1.350), (s * 0.036, 1.358), (s * 0.062, 1.363)), [0.0015, 0.003, 0.001], x, y))
         b.lay(0xDB8D62, 0.45 * f * b.stroke(curve((s * 0.036, 1.425), (s * 0.022, 1.38), (s * 0.008, 1.347)), [0.001, 0.004, 0.002], x, y))
     b.lay(0xD5865C, 0.55 * f * b.stroke([(0, 1.330), (0, 1.262)], [0.001, 0.0042], x, y)); b.done()
-    b = cv.on('arm'); v = b.v; b.lay(0xE58D62, 0.42 * np.exp(-((v - 0.40) / 0.09) ** 2) * ss(0.2, -0.8, b.n[:, 2])); b.lay(0xFAC79C, 0.45 * np.exp(-((v - 0.60) / 0.14) ** 2) * ss(0.35, 0.95, b.n[:, 2])); b.done()
-    b = cv.on('leg'); y, z = b.y, b.z; cx = 0.0945; a = (b.x - cx)
+    b = cv.on('arm'); v = b.v; b.lay(0xE58D62, 0.42 * np.exp(-((v - 0.40) / 0.09) ** 2) * ss(0.2, -0.8, b.n[:, 2])); b.lay(0xF7B988, 0.45 * np.exp(-((v - 0.60) / 0.14) ** 2) * ss(0.35, 0.95, b.n[:, 2])); b.done()
+    b = cv.on('leg'); y, z = was(b.y), b.z; cx = 0.0945; a = (b.x - cx)
     k = np.exp(-((y - 0.502) / 0.030) ** 2 - (a / 0.030) ** 2) * (b.n[:, 2] > 0.2); b.lay(0xE8925F + 0, 0.50 * k)
     for s in (1, -1): b.lay(0xD07D54, 0.45 * (b.n[:, 2] > 0) * b.stroke(curve((s * 0.020, 0.520), (s * 0.026, 0.497), (s * 0.014, 0.474)), [0.001, 0.0032, 0.001], a, y))
-    b.lay(0xFBC9A0, 0.40 * np.exp(-(a / 0.012) ** 2) * ss(0.30, 0.36, y) * ss(0.47, 0.43, y) * (b.n[:, 2] > 0)); b.lay(0xD98A60, 0.4 * (b.n[:, 2] < 0) * np.exp(-((y - 0.495) / 0.009) ** 2)); b.done()
+    b.lay(0xF8BC8E, 0.40 * np.exp(-(a / 0.012) ** 2) * ss(0.30, 0.36, y) * ss(0.47, 0.43, y) * (b.n[:, 2] > 0)); b.lay(0xD98A60, 0.4 * (b.n[:, 2] < 0) * np.exp(-((y - 0.495) / 0.009) ** 2)); b.done()
     b = cv.on('palm', 'index', 'fingers', 'thumb'); b.lay(0xE88F68, 0.40 * ss(0.80, 0.97, b.v)); b.lay(0xE88F68, 0.35 * np.exp(-((b.v - 0.44) / 0.05) ** 2)); b.done()
 
 
@@ -49,7 +53,7 @@ def folds(b, X, Y, strokes, dark, light, k=0.75):
 
 def shirt(cv):
     r = np.random.default_rng(3); D, L = 0xC2A078, 0xF8EBCF
-    b = cv.on('shirt'); a = np.arctan2(b.x, b.z + 0.006); X, Y = a * 0.13, b.y; torso = b.u < 0.625; k = torso.astype(float)
+    b = cv.on('shirt'); a = np.arctan2(b.x, b.z + 0.006); X, Y = a * 0.13, was(b.y); torso = b.u < 0.625; k = torso.astype(float)
     st = []
     for i in range(17):
         x0 = (i / 17 - 0.5) * 0.816 + r.uniform(-0.012, 0.012); h = r.uniform(0.045, 0.115); st.append(([(x0, 1.030), (x0 + r.uniform(-0.006, 0.006), 1.045 + h * 0.4), (x0 + r.uniform(-0.022, 0.022), 1.045 + h)], [0.0062, 0.0050, 0.0008]))
@@ -60,7 +64,7 @@ def shirt(cv):
     b.lay(0xB08C62, 0.85 * f * band(b.x + 0.0, 0.0011) * ss(1.262, 1.256, Y)); [b.lay(0xCBAE84, 0.9 * f * b.stitch(b.x - q, Y, 0.007) * ss(1.262, 1.254, Y)) for q in (0.012, -0.012)]
     for y0 in (1.205, 1.145, 1.085): d = np.hypot(b.x, Y - y0); b.lay(0x8A6038, f * (1 - ss(0.0050, 0.0062, d))); b.lay(0xC79A64, f * (1 - ss(0.0038, 0.0048, d)))
     # gold thread down both sides of the V
-    e = np.interp(Y, fit_y(np.array([1.165, 1.205, 1.246, 1.286])), [0.0, 0.15, 0.33, 0.55]); d = (np.abs(a) - e) * 0.115; g = f * ss(1.2215, 1.2265, Y) * ss(1.352, 1.345, Y); t = Y / 0.0165
+    e = np.interp(Y, fit_p(np.array([1.165, 1.205, 1.246, 1.286])), [0.0, 0.15, 0.33, 0.55]); d = (np.abs(a) - e) * 0.115; g = f * ss(1.2215, 1.2265, Y) * ss(1.352, 1.345, Y); t = Y / 0.0165
     b.lay(GOLDEN, g * band(d - 0.0065, 0.0014)); b.lay(GOLDEN, g * band(d - 0.0165 - 0.0045 * wave(t * 6.283), 0.0016)); b.lay(GOLDEN, g * (1 - ss(0.0022, 0.0030, np.hypot((t * 2 % 1 - 0.5) * 0.00825, d - 0.0165 + 0.0036 * np.sign(wave(t * 6.283)))))) ; b.lay(GOLDEN, f * (1 - ss(0.0040, 0.0050, np.abs(b.x) + np.abs(Y - 1.2155) * 0.8)))
     # sleeves: folds round the elbow end, a seam at the shoulder
     s = (b.u > 0.638).astype(float); w = ((b.u - 0.64) % 0.18) / 0.17
@@ -82,7 +86,7 @@ def scarf(cv):
 
 def shorts(cv):
     D, L, T = 0x25474F, 0x54868C, 0xA9BDB2; r = np.random.default_rng(5)
-    b = cv.on('shorts'); ax, x, y, z = np.abs(b.x), b.x, b.y, b.z; F, B = (b.n[:, 2] > 0.05).astype(float), (b.n[:, 2] < -0.05).astype(float); la = np.arctan2(ax - 0.092, z - 0.002); hem = 0.645
+    b = cv.on('shorts'); ax, x, y, z = np.abs(b.x), b.x, was(b.y), b.z; F, B = (b.n[:, 2] > 0.05).astype(float), (b.n[:, 2] < -0.05).astype(float); la = np.arctan2(ax - 0.092, z - 0.002); hem = 0.645
     lit = lambda st, side: [b.lay(c, k * side * b.stroke(curve(*[(p[0], p[1]) for p in q]), w, ax, y, 0.9)) for q, w in st for c, k in ((D, 0.75),)]
     lit([([(0.004, 0.868), (0.045, 0.858), (0.090, 0.872)], [0.008, 0.006, 0.001]), ([(0.006, 0.856), (0.045, 0.826), (0.085, 0.812)], [0.008, 0.006, 0.001]), ([(0.012, 0.835), (0.036, 0.780), (0.042, 0.715)], [0.006, 0.006, 0.001]), ([(0.100, 0.660), (0.108, 0.730), (0.098, 0.800)], [0.007, 0.006, 0.001]), ([(0.060, 0.655), (0.064, 0.700), (0.074, 0.750)], [0.006, 0.005, 0.001]), ([(0.146, 0.655), (0.142, 0.720), (0.134, 0.780)], [0.006, 0.005, 0.001]), ([(0.110, 1.015), (0.100, 0.985), (0.080, 0.955)], [0.004, 0.004, 0.001])], F)
     lit([([(0.004, 0.870), (0.045, 0.876), (0.095, 0.862)], [0.008, 0.006, 0.001]), ([(0.006, 0.856), (0.045, 0.830), (0.090, 0.826)], [0.008, 0.006, 0.001]), ([(0.085, 0.655), (0.092, 0.730), (0.084, 0.800)], [0.007, 0.006, 0.001]), ([(0.130, 0.655), (0.132, 0.710), (0.120, 0.770)], [0.006, 0.005, 0.001])], B)

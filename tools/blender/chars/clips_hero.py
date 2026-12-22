@@ -10,6 +10,9 @@ import math
 import numpy as np
 
 from pose import BASE, FOOT, Clip, merge, mirror, pose
+from rig import Skeleton
+
+LEG = Skeleton().leg        # strides are in metres, poses in legs
 
 C = []
 def clip(*a, **k): c = Clip(*a, **k); C.append(c); return c
@@ -19,8 +22,8 @@ def foot(x=0, y=0, z=0, pitch=0, yaw=0, roll=0, toe=0, knee=None): return dict(p
 # ---- standing ------------------------------------------------------------------------------------
 STAND = pose(hips=(-0.030, -0.018, 0), hipsR=(0, -4, -3), spine=(1, 5, 4), head=(-2, 4, 2),
              lf=foot(0.05, 0, 0.05, yaw=16), rf=foot(-0.02, 0, -0.03, yaw=-10),
-             lh=L(p=(0.20, -0.90, 0.10), pole=(0.6, -0.1, -1), wrist=(8, 0, 8), grip=0.32),
-             rh=L(p=(-0.20, -0.90, 0.08), pole=(-0.6, -0.1, -1), wrist=(8, 0, 8), grip=0.32))
+             lh=L(p=(0.13, -0.90, 0.15), pole=(0.5, -0.1, -1), wrist=(10, 0, 10), grip=0.38),
+             rh=L(p=(-0.15, -0.915, 0.07), pole=(-0.5, -0.1, -1), wrist=(8, 0, 10), grip=0.34))
 
 
 def breathe(p, k):
@@ -63,7 +66,7 @@ clip('carry_trident_run', [(0, pose(STAND, rh=L(p=(-0.24, -0.86, 0.02), pole=(-0
 # ---- getting about: a gait from its numbers, the poses keyed on them -------------------------------------
 def gait(name, speed, cyc, duty, lift, lean, bounce, sink, yaw, arms, back=0.10, kick=60, toeoff=46, reach=0.52, strike=-10, width=0.0, roll=4, over=0.10, head=0, fist=0.7, ground=0.0, tags=None):
     """speed m/s, cyc seconds a cycle, duty the share a foot is down, reach how much of the stance lies ahead of the hip"""
-    leg = 0.76; Dc = speed * cyc / leg; S = Dc * duty; zc = S * reach; zt = zc - S
+    leg = LEG; Dc = speed * cyc / leg; S = Dc * duty; zc = S * reach; zt = zc - S
     def ft(side, ph):
         k = []
         def add(u, x, y, z, pitch, toe): k.append((((u + ph) % 1.0) * cyc, foot(side * x, y + ground, z, pitch, yaw=side * 5, toe=toe)))
