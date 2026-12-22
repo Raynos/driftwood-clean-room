@@ -104,6 +104,8 @@ export class Director {
 
   // ---------------------------------------------------------------- scenes
   get playing(): SceneDef | null { return this.run?.def ?? null; }
+  /** nothing between a lens at `a` and `b`, and the lens in nothing */
+  sees(a: Vector3, b: Vector3): boolean { return !this.stage.solid(a) && this.stage.clear(a, b); }
   get scene(): string | null { return this.run?.def.id ?? null; }
   get time(): number { return this.run?.t ?? 0; }
   /** the scene has the hero: the player's thumbs say nothing */

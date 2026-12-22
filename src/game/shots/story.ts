@@ -118,6 +118,8 @@ const ENTRANCE: Record<string, { words: BlockId; from: number; at: readonly numb
   admiralMaw: { words: 'mq10.scene', from: 1, at: [0.5, 7.95, 16.1], length: 18, tall: 0.8 },
   pearlWarden: { words: 'mq12.scene', from: 1, at: [0.5, 2.9, 7.2], length: 13.4, turn: 7 },
 };
+/** where a boss's face is, as a share of its height */
+export const FACE_AT = 0.55;
 const COURT_SHOTS: readonly ShotDef[] = [
   { t: 0, name: 'court', frame: ['row+2.4'], from: 'aisle+2.6', to: 'aisle2+2.4', az: 0, el: 0, fov: 52, tall: { fov: 70 } },
   { t: 2.7, name: 'king', frame: ['king+2.5'], from: 'kneel+1.7', to: 'kneel2+2', az: 0, el: 0, fov: 40, tall: { fov: 50 } },
@@ -137,15 +139,18 @@ export function storyEntrance(defId: string, name: string, title: string, size: 
   const e = ENTRANCE[defId];
   if (!e) return null;
   const h = size * (e.tall ?? 1);
-  const top = `boss+${h.toFixed(2)}`, low = `boss+${(h * 0.12).toFixed(2)}`, room = Math.max(0.3, r * 0.4), last = e.length - 2.4;
+  const top = `boss+${h.toFixed(2)}`, low = `boss+${(h * 0.12).toFixed(2)}`, face = `boss+${(h * FACE_AT).toFixed(2)}`, room = Math.max(0.3, r * 0.4), last = e.length - 2.4;
   return {
     id: `boss_${defId}`, length: e.length, yields: true, out: 0.55,
     shots: [
+      // (Rustjaw lies among his ship's bare ribs, and from outside them one always barred his face: the lens is in there with him)
       // (the last guard is seen last: first the ones she guards, all along the wall, and then one of them)
       ...(defId === 'pearlWarden' ? COURT_SHOTS : []),
-      { t: e.turn ? e.turn - 0.2 : 0, name: 'loom', frame: [low, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: e.turn ? 0 : 0.3 },
+      { t: e.turn ? e.turn - 0.2 : 0, name: 'loom', frame: [low, face, top], room, az: -26, el: 0, fov: 40, push: 0.84, orbit: 10, ease: e.turn ? 0 : 0.3, ...(defId === 'rustjaw' ? { frame: [face], from: 'close+1.35', to: 'closer+1.25', fov: 52, tall: { fov: 66 } } : {}) },
       ...(defId !== 'pearlWarden' && e.at.length > 1 ? [{ t: e.at[1], name: 'face', frame: [`boss+${(h * 0.62).toFixed(2)}`, top], room: room * 1.4, az: 22, el: 3, fov: 34, push: 0.9, orbit: -6 }] : []),
-      { t: last, name: 'stand', frame: ['hero', 'hero+1.8', 'boss', top], room: 0.4, az: 14, el: e.turn ? 3 : 13, fov: 50, ease: 0.4, tall: { fov: 62 } },
+      { t: last, name: 'stand', frame: ['hero', 'hero+1.8', 'boss', top], room: 0.4, az: 14, el: e.turn ? 3 : 13, fov: 50, ease: 0.4, // (a phone held up: from over his shoulder. From the side the narrow frame backed off until both fitted across it, and he was a
+        // speck; and with a wall at his back it swung round behind her and he was a speck by the far wall)
+        tall: { frame: ['hero+1.3', 'hero+1.3', face], from: 'shoulder+2', fov: 60 } },
     ],
     subs: spoken(e.words, e.at, e.length - 0.1, e.from),
     card: { t: last, end: e.length, name, title },
