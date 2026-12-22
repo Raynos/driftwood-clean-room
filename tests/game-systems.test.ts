@@ -173,7 +173,7 @@ describe('places and layers', () => {
 describe('breath', () => {
   it('drains under water, warns at 25%, drowns at zero, refills at the surface', () => {
     const r = rig();
-    r.float(-30, 60, 7);
+    r.float(-14, 64, 7);
     expect(r.p.submerged).toBe(true);
     const max = r.sys.breathMax;
     const b0 = r.sys.breath;
@@ -188,7 +188,7 @@ describe('breath', () => {
     expect(drown.length).toBe(2);
     expect(r.progress.sheet.hp).toBeLessThan(hp0);
     expect(r.of('sfx').filter((s) => s.name === 'gasp').length).toBeGreaterThanOrEqual(2);
-    r.float(-30, 60);
+    r.float(-14, 64);
     expect(r.p.submerged).toBe(false);
     r.run(SYSTEMS_TUNING.breathRefill + 0.1);
     expect(r.sys.breath).toBeCloseTo(max, 3);
@@ -196,7 +196,7 @@ describe('breath', () => {
 
   it('bubbleweed refills, the breather removes the limit', () => {
     const r = rig();
-    r.float(-30, 60, 7);
+    r.float(-14, 64, 7);
     r.run(6);
     r.progress.give('bubbleweed', 1);
     expect(r.sys.potionId).toBe('coconut');

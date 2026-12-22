@@ -71,7 +71,7 @@ const EMBER_WAY: [number, number, number][] = [[150, 22, 14], [169, 24, 9], [180
 /** (spots and tests are written in chart coordinates; the map at the end stands them with their islands) */
 export const CLIFF_ISLES: IsleCliffs[] = ([
   // Driftwood Isle: warm sandstone under the camp's hill and the lookout
-  { id: 'driftwood', reach: 62, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6, plain: [[-74, 93, 15]] },
+  { id: 'driftwood', reach: 84, rock: [0xffc890, 0xf6bc86, 0xeeb07c, 0xfcc48c], scarps: 0.6, plain: [[-74, 93, 15]] },
   // Lighthouse Rock: pale limestone in tall columns
   { id: 'lighthouse', reach: 48, rock: [0xf6f0e2, 0xece4d4, 0xe2dac8, 0xf2ecdc], columns: true, scarps: 0.65 },
   // Port Barnacle: tan sandstone on the headland and under the town; the quay's own dressed wall is left alone,

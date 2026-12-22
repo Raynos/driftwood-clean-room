@@ -140,7 +140,7 @@ export function buildShoreGeometry(g: ShoreGround, seed = 0x51a7e): ShoreBuild {
     return Number.isFinite(hx) && Number.isFinite(hz) ? Math.hypot(hx - h, hz - h) / 0.7 : 9;
   };
   for (const isle of ISLE_LIST) {
-    const R = isle.r + 14;
+    const R = (isle.span ?? isle.r) + 14;
     // sand stands higher on the atoll and the Stepping Sands; elsewhere turf starts near 2.6 m
     const top = isle.id === ISLES.atoll.id || isle.id === ISLES.sands.id ? 5 : 2.45;
     const rich = isle.id === ISLES.atoll.id ? 2.2 : isle.id === ISLES.driftwood.id ? 1.5 : 1;

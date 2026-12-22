@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 /** open water between the Crown Stones and Driftwood Isle (the sunset-sea frame sails here) */
-const OPEN = { x: -40, z: 30 };
+const OPEN = { x: -40, z: 8 };
 /** every jetty's end and Port Barnacle's quay */
 const JETTIES: [string, number, number][] = [
   ["Castaway Camp's jetty", -49.3, 120.7], ["Stiltwick's dock", -200.5, -4], ['the east pier', 9, -170.5], ['the west pier', -8, -170.5],

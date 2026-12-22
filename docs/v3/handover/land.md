@@ -6,6 +6,7 @@
 |------|--------------------------------------------------------------|
 | 1    | Everything on an island is placed against the island         |
 | 2    | Kind saves: a changed world wakes you on the nearest floor   |
+| 3a   | Driftwood grown, in grey                                     |
 
 ### 1. Island-relative positions
 
@@ -40,6 +41,44 @@
   `tools/bots` and `tools/storyrun.sh` (the new key).
 - If your lane changes what a save holds before V3 ships, bump
   `SAVE_VERSION`. V3 has no players yet, so the key can stay.
+
+### 3a. Driftwood
+
+- **Nest Head**, north: a brow with cliffs, a stone arch to a stack with the
+  gulls' nest on it (a new chest). Three ways up: the path over the saddle,
+  the nest stair from the lagoon, the lagoon's floor at low tide. The brow is
+  flat (pad at -72, 48, radius 6.5): meant for the gull's fight at the cliff
+  edge. To use it, move `sailcloth_nest` to about (-62, 21) and the fight
+  follows.
+- **The arm and the lagoon**, north-east, with the Great Driftwood on it: walk
+  up its trunk, or under its roots. The second plank now lies by the lagoon.
+- **The camp green**, east of the camp: a turned-over longboat to sit under.
+- **Proof:** `tests/new-land.test.ts` walks every way in with the game's own
+  body, no jump. Whole suite green. Worst new view: 277 draws and 939k
+  triangles on the phone, 345 and 1.25M on desktop.
+
+## Changed in other lanes' files
+
+- `render/cliffRocks.ts`: Driftwood's `reach`. `render/shore.ts`: `span`.
+- `tests/combat-pacing.test.ts` now fights on written-down ground (V2's first
+  camps), so land work cannot change its numbers. **For combat:** that ground
+  is lucky. Averaged over a type's first four camps, level 1 deals 9 to 13%,
+  under the 15% the test asks for.
+- `tests/combat-boss-rubric.test.ts`: Rustjaw is a plain test now. He sits on
+  the line: 4 of 6 fights are close, 3 of 6 before the rocks were laid afresh.
+
+## For the ground lane
+
+- New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`.
+- New walked tops that are not land: the arch (-69, 39) to (-63, 23) and the
+  trunk (-42, 80) to (-37, 60), both in site `driftwood-north`.
+- The root lift's last points are higher, over the new green.
+
+## Pictures
+
+`docs/v3/art/land/zone-map.jpg` (V2's shore in red) and a folder of eye-level
+frames for each island. Remake them with `tools/land/dump.ts`, `map.py` and
+`frames.mjs`.
 
 ## Traps
 

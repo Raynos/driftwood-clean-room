@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Eye-level frames of the land, on phone and desktop, with the draws and triangles of each.
+//
+//   npx vite --port 5417 &
+//   tools/slot.sh node tools/land/frames.mjs --url http://localhost:5417/ --set driftwood --out docs/v3/art/land/driftwood
+//                                            [--tiers phone,desktop] [--only head,arch]
+//
+// A view: `eye` [x, z, metres over the ground or the sea (1.7)], `to` [x, y, z], the hero stands at `hero`.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
+const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = 'dw-land';
+
+const SETS = {
+  driftwood: {
+    'saddle-to-nest-head': { eye: [-81, 72.5], to: [-70, 11, 44], hero: [-79, 68.5] },
+    'nest-stair-from-lagoon': { eye: [-54, 71], to: [-64, 7, 52], hero: [-58, 68] },
+    'arch-and-nest': { eye: [-74, 43], to: [-62, 14, 20], hero: [-70.5, 39.5] },
+    'on-the-stack-looking-back': { eye: [-62, 18.5, 2.2], to: [-74, 11, 55], hero: [-63, 23] },
+    'great-driftwood': { eye: [-46.5, 77], to: [-37, 5, 62], hero: [-42.5, 74] },
+    'lagoon-low-tide': { eye: [-46, 70], to: [-60, 4, 50], hero: [-50, 66], low: true },
+    'camp-green': { eye: [-60.5, 92.5, 2], to: [-50, 3, 91], hero: [-56.5, 93.5] },
+    'from-the-sea': { eye: [-86, 9, 3], to: [-66, 8, 34], hero: [-72, 48], fov: 65 },
+  },
+};
+const only = opt('only'), views = Object.entries(SETS[opt('set', 'driftwood')]).filter(([n]) => !only || only.split(',').includes(n));
+
+const ab = (...a) => execFileSync('agent-browser', ['--session', session, ...a], { encoding: 'utf8', maxBuffer: 1 << 24 }).trim();
+const run = (js) => {
+  const o = execFileSync('agent-browser', ['--session', session, 'eval', '--stdin'], { input: js, encoding: 'utf8', maxBuffer: 1 << 24 }).trim();
+  let v = o;
+  try { v = JSON.parse(o); } catch { /* raw */ }
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* raw */ } }
+  return v;
+};
+const STAGE = (v) => `(async () => {
+  const dw = window.__dw, g = dw.game, v = ${JSON.stringify(v)}, pl = g.player, env = g.world.env;
+  const frames = (n) => new Promise((r) => { let i = 0; const t = () => (++i >= n ? r() : requestAnimationFrame(t)); requestAnimationFrame(t); });
+  window.__hold = { day: (((v.hour ?? 10) - 6) / 13) * 0.78, tide: v.low ? 0.5 : 0 };
+  if (!window.__held) { window.__held = true; g.onFrame.push(() => { env.dayPhase = window.__hold.day; env.tidePhase = window.__hold.tide; }); }
+  env.dayPhase = window.__hold.day; env.tidePhase = window.__hold.tide;
+  for (const e of g.combat.enemies) if (!e.removed) g.combat.despawn(e, 1e6);
+  if (pl.mounted) pl.dismount();
+  const deep = !!v.deep, G = (x, z) => g.world.groundAt(x, z, deep ? -84 : v.under ?? 400);
+  const [ex, ez, up = 1.7] = v.eye, ey = (deep ? G(ex, ez) : Math.max(G(ex, ez), env.tide)) + up;
+  const [hx, hz] = v.hero;
+  pl.teleport(hx, G(hx, hz) + 0.05, hz, Math.atan2(v.to[0] - hx, v.to[2] - hz)); g.cur.copy(pl.pos); g.prev.copy(pl.pos);
+  const V = pl.pos.constructor;
+  g.cam.shot = { pos: new V(ex, ey, ez), look: new V(...v.to), fov: v.fov ?? (innerHeight > innerWidth ? 72 : 60) }; g.cam.shotK = 1;
+  await frames(100);
+  let d = 0, t = 0;
+  for (let i = 0; i < 12; i++) { await frames(1); const s = dw.stats(); d = Math.max(d, s.main.calls + s.shadow.calls + s.post.calls); t = Math.max(t, s.main.tris + s.shadow.tris + s.post.tris); }
+  return JSON.stringify({ d, t, hero: pl.pos.toArray().map((n) => +n.toFixed(1)) });
+})()`;
+
+mkdirSync(out, { recursive: true });
+const SIZES = { phone: ['402', '874', '2'], desktop: ['1440', '900', '1'] };
+try {
+  for (const tier of opt('tiers', 'phone,desktop').split(',')) {
+    ab('open', 'about:blank'); ab('set', 'viewport', ...SIZES[tier]);
+    ab('open', `${base}?nt&new&res=1&${tier === 'phone' ? 'tier=phone&touch' : 'tier=desktop'}`);
+    ab('wait', '--fn', "window.__dw && window.__dwKit && __dw.stats().calls > 0 && window.__dwKit.far !== 'pending'");
+    ab('eval', "(()=>{const s=document.createElement('style');s.textContent='#ui{opacity:0!important}';document.head.append(s);return 1})()");
+    for (const [name, v] of views) {
+      const r = run(STAGE(v));
+      const file = `${out}/${name}-${tier}.jpg`;
+      ab('screenshot', file);
+      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1440', file], { stdio: 'ignore' }); // (the shot is a png whatever its name)
+      console.log(`${tier.padEnd(8)}${name.padEnd(30)}${String(r.d).padStart(4)} draws ${(r.t / 1000).toFixed(0).padStart(5)}k tris  hero ${r.hero}`);
+    }
+  }
+} finally { ab('close'); }

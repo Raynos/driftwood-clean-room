@@ -1,0 +1,90 @@
+// The land V3 added (docs/V3-MASTER-PLAN.md 5.9) is worth walking on: each new piece has a landmark that more than one
+// way leads to, and every way is walked here by the game's own body among the browser's solids, no jump, no dash.
+// Also: the roots under it keep off the Dry Deep's places, and a boat still has her way round it.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { initPhysics, type Physics } from '../src/game/physics';
+import { emptyIntent, PlayerController } from '../src/game/player';
+import { EventBus } from '../src/sim/bus';
+import type { SimContext } from '../src/sim/api';
+import { createProgress } from '../src/sim/progress';
+import { Env } from '../src/world/env';
+import { CEIL, isleIndex, onIsle, TIDE_LOW, type IsleId } from '../src/world/layout';
+import { getTerrain } from '../src/world/terrain';
+import { GameWorld } from '../src/world/world';
+import { browserSolids } from './world-solids';
+
+const DT = 1 / 60, T = getTerrain();
+let physics: Physics;
+beforeAll(async () => { await initPhysics(); physics = (await browserSolids(T)).physics; }, 120000);
+
+/** the islands V3 made bigger */
+const GROWN: IsleId[] = ['driftwood'];
+
+interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number }
+/** every new place, and the ways to it (chart coordinates) */
+const NEW: Record<string, Way[]> = {
+  'the nest on its stack (Driftwood)': [
+    { name: 'over the saddle and the arch', isle: 'driftwood', pts: [[-79.5, 75], [-76.5, 62], [-73.5, 53.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12 },
+    { name: 'up the stair from the lagoon', isle: 'driftwood', pts: [[-57, 74], [-58.5, 66], [-61, 54], [-68.5, 48.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12 },
+    { name: 'across the lagoon floor at low tide', isle: 'driftwood', low: true, pts: [[-40, 72], [-47, 66], [-55, 68], [-58.5, 66], [-61, 54], [-68.5, 48.5]], up: 12 },
+  ],
+  'the root plate of the Great Driftwood (Driftwood)': [
+    { name: 'along the arm and up the trunk', isle: 'driftwood', pts: [[-53, 81], [-46, 81.5], [-42.3, 80.4], [-39.8, 72.6], [-38.2, 67.6], [-37, 62.4]], up: 4 },
+    { name: 'under it, along the sand', isle: 'driftwood', pts: [[-45, 79.5], [-41.4, 74], [-40.6, 66], [-38.4, 59.4]] },
+  ],
+};
+
+function walk(w: Way): string | null {
+  const env = new Env(); env.tidePhase = w.low ? 0.5 : 0; env.dayPhase = 0.3;
+  const world = new GameWorld(env, T); world.solids = physics;
+  const bus = new EventBus(), ctx = { bus, world, combat: { inCombat: false, setPeace() {} }, rand: Math.random } as unknown as SimContext;
+  const progress = createProgress(ctx); ctx.progress = progress;
+  const p = new PlayerController({ world, physics, bus, progress });
+  const pts = w.pts.map(([x, z]) => onIsle(w.isle, { x, z }));
+  p.teleport(pts[0].x, world.groundAt(pts[0].x, pts[0].z, 300) + 0.05, pts[0].z, 0);
+  for (const q of pts.slice(1)) {
+    const from = Math.hypot(p.pos.x - q.x, p.pos.z - q.z);
+    let t = 0;
+    for (; t < 3 + from / 2; t += DT) {
+      const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.7) break;
+      physics.update(DT); p.step(DT, { ...emptyIntent(), moveX: dx / d, moveZ: dz / d });
+    }
+    if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) >= 0.7) return `stopped at ${p.pos.toArray().map((v) => v.toFixed(1))} on the way to ${q.x}, ${q.z}`;
+    if (p.mode !== 'ground') return `${p.mode} at ${p.pos.toArray().map((v) => v.toFixed(1))}`;
+  }
+  return w.up !== undefined && p.pos.y < w.up ? `ended at height ${p.pos.y.toFixed(1)}, under ${w.up}` : null;
+}
+
+describe('every new place has more than one way in, and each is walked', () => {
+  for (const [place, ways] of Object.entries(NEW)) {
+    it(`${place}: ${ways.length} ways`, () => { expect(ways.length).toBeGreaterThan(1); });
+    for (const w of ways) it(`${place}: ${w.name}`, () => { expect(walk(w)).toBeNull(); });
+  }
+});
+
+describe('the Dry Deep under the new land', () => {
+  it("keeps its air: the roots of a grown island hang well clear of the floor (V2: 25 m, over Lanternroot's hill)", () => {
+    const low: string[] = [];
+    let n = 0;
+    for (const id of GROWN) {
+      const k = isleIndex(id);
+      for (let i = 0; i < T.root.length; i++) {
+        if (T.isle[i] !== k || T.root[i] >= CEIL || T.lower[i] > -100) continue;
+        n++;
+        if (T.root[i] - T.lower[i] < 24) low.push(`${id} at cell ${i}: ${(T.root[i] - T.lower[i]).toFixed(0)} m`);
+      }
+    }
+    expect(n).toBeGreaterThan(1000);
+    expect(low).toEqual([]);
+  });
+});
+
+describe('the sea round the new land', () => {
+  it('a boat passes under the arch at any tide, and round the stack', () => {
+    const at = (x: number, z: number) => { const q = onIsle('driftwood', { x, z }); return T.upperAt(q.x, q.z); };
+    // the middle of the arch: water under the keel at the lowest tide, mast room at the highest
+    expect(TIDE_LOW - at(-65.9, 30)).toBeGreaterThan(1.2);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; expect(TIDE_LOW - at(-62 + Math.sin(a) * 15, 21 + Math.cos(a) * 15 * (Math.cos(a) > 0.5 ? 0.6 : 1)), `round the stack ${i}`).toBeGreaterThan(1.2); }
+  });
+});

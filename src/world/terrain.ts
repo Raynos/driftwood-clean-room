@@ -75,7 +75,12 @@ function spiral(hc: number, slope: number, th: number, h0: number, h1: number, p
 // ---- Islands ----------------------------------------------------------------
 // (each is written in chart coordinates: upperRaw hands it the point less the island's move, so a moved island is the same island)
 
-function driftwood(x: number, z: number): IsleSample {
+/** Land added to an island: the higher of the two, the join eased over `k` metres. The old land keeps its shape inside. */
+function join(a: IsleSample, h: number, mm: number, k: number): IsleSample {
+  return { h: smax(a.h, h, k), mm: Math.max(a.mm, mm), rootK: a.rootK };
+}
+
+function driftwoodHome(x: number, z: number): IsleSample {
   const I = CHART.driftwood;
   const w = warped(x, z, I.x, I.z, I.r, 0.16, 11);
   // the camp cove, bitten out of the south-east
@@ -91,6 +96,35 @@ function driftwood(x: number, z: number): IsleSample {
       h = beachLand(m) + inland * bump(x, z, -90, 82, 46, 12) * (0.1 + 0.9 * bluff) + mask * (bump(x, z, -68, 74, 18, 4) * inland + 1.2 * fbm(x / 9, z / 9, 3, 3) + 0.8);
   }
   return { h, mm: footM(m, 24, 16), rootK: 1.25 };
+}
+
+/**
+ * Driftwood: the island of the camp, and the land north of it. A saddle runs from the meadow up to Nest Head, a
+ * brow with cliffs on its sea side and a stack off its point; a sand arm curls out from the east shoulder round a
+ * lagoon that runs dry at low tide, so the head can be reached over the saddle, up the stair from the lagoon, or
+ * across the lagoon's floor from the arm. East of the camp a green gives it room.
+ */
+function driftwood(x: number, z: number): IsleSample {
+  let s = driftwoodHome(x, z);
+  const rag = 2.2 * vnoise(x / 9 + 5, z / 9, 15) + 0.9 * vnoise(x / 4, z / 4 + 3, 16);
+  // Nest Head
+  const head = 12.5 + rag - capsuleDist(x, z, -77, 66, -71, 46);
+  if (head > -26) {
+    const up = smoothstep(72, 47, z), top = lerp(3.5, 12.6, up) + 0.5 * vnoise(x / 6, z / 6, 17);
+    s = join(s, head <= 0 ? shore(-head, 6, 8, 16) : Math.min(beachLand(head) + top * smoothstep(0, lerp(9, 4.5, up), head), top), footM(head, 6, 8, 16), 2);
+  }
+  // the nest's stack, off the point
+  const stack = 4.6 + 0.35 * rag - Math.hypot(x + 62, z - 21);
+  if (stack > -22) s = join(s, stack <= 0 ? shore(-stack, 5, 8) : 12.4 * smoothstep(0, 1.8, stack), footM(stack, 5, 8), 0.8);
+  // the arm, and the lagoon it holds
+  const arm = 6.4 + 0.8 * rag - Math.min(capsuleDist(x, z, -52, 83, -38, 74), capsuleDist(x, z, -38, 74, -36, 58));
+  if (arm > -34) s = join(s, arm <= 0 ? shore(-arm, 11, 11) : Math.min(0.32 * arm, 2.1) + 0.5 * smoothstep(2, 6, arm) * (1 + vnoise(x / 5, z / 5, 18)), footM(arm, 11, 11), 1.5);
+  const pool = smoothstep(17, 11, Math.hypot((x + 51) * 1.05, z - 63));
+  if (pool > 0) s = { ...s, h: Math.max(s.h, lerp(-9, -2.7 + 0.35 * vnoise(x / 4, z / 4, 19), pool)) };
+  // the camp green
+  const green = 8.5 + 0.5 * rag - capsuleDist(x, z, -62, 93, -49, 91.5);
+  if (green > -24) s = join(s, green <= 0 ? shore(-green, 16, 12) : Math.min(0.42 * green, 2.0), footM(green, 16, 12), 1);
+  return s;
 }
 
 function sands(x: number, z: number): IsleSample {

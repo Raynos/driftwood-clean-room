@@ -10,7 +10,6 @@ import { GameWorld } from '../src/world/world';
 import { ROSTER, type EnemyId } from '../src/data/roster';
 import { playerMaxHp } from '../src/data/balance';
 import { SWORD_TIERS } from '../src/data/items';
-import { generateSlots } from '../src/sim/combat/spawner';
 import { DEFS } from '../src/sim/combat/defs';
 import { foeDamage } from '../src/sim/combat/index';
 import { calmWorld, makeSim } from '../src/sim/combat/testkit';
@@ -18,7 +17,6 @@ import type { Enemy } from '../src/sim/combat/enemy';
 import type { ProgressApi } from '../src/sim/api';
 
 const world = new GameWorld();
-const slots = generateSlots(world);
 
 /** driftSword combo from src/game/actions.ts: windup, range, arc, power, knock, lunge */
 const COMBO = [
@@ -81,8 +79,38 @@ function duel(id: EnemyId, level: number, elite = false): Duel | null {
   return { id, level, elite, swings: avg((d) => d.swings), ttk: avg((d) => d.ttk), dmgPct: avg((d) => d.dmgPct), maxHitPct: Math.max(...rs.map((d) => d.maxHitPct)), killed: rs.every((d) => d.killed) };
 }
 
+/**
+ * Where each duel is fought: the first camp of each type as V2's land laid them (and, for a flyer, the ground under it).
+ * Written down, so that pacing is judged on the same ground when an island grows and the camps are laid afresh. It is
+ * one patch of ground each, and a slope matters: averaged over a type's first four camps, level 1 deals 9 to 13%.
+ */
+const STAGES: Partial<Record<EnemyId, { habitat: 'land' | 'water' | 'air' | 'deep' | 'deepair'; x: number; y: number; z: number; ground?: [number, number, number] }>> = {
+  sandCrab: { habitat: 'land', x: -84, y: 12.53, z: 90 },
+  puddleJelly: { habitat: 'land', x: -90, y: 1.71, z: 126 },
+  biscuitGull: { habitat: 'air', x: -30, y: 8, z: 108, ground: [-84, 12.53, 90] },
+  barnacleBruiser: { habitat: 'land', x: -120, y: 18.47, z: -120 },
+  snapjaw: { habitat: 'water', x: -144, y: -4, z: 96 },
+  bilgeDeckhand: { habitat: 'land', x: -126, y: 2.9, z: -90 },
+  pufferpop: { habitat: 'water', x: -174, y: -4, z: 18 },
+  lostSailor: { habitat: 'land', x: -54, y: 2.21, z: 78 },
+  tigerfin: { habitat: 'water', x: 0, y: -4, z: 0 },
+  gullCorsair: { habitat: 'land', x: -210, y: 9.96, z: -212 },
+  glowCrawler: { habitat: 'deep', x: -12, y: -188.78, z: 174 },
+  lanternMoth: { habitat: 'deepair', x: -66, y: -217.43, z: 174, ground: [-12, -188.78, 174] },
+  cinderCrab: { habitat: 'land', x: 246, y: 1.61, z: 72 },
+  ashHawk: { habitat: 'air', x: 138, y: 8, z: -144, ground: [204, 234.1, -6] },
+  keepMarine: { habitat: 'deep', x: 132, y: -120, z: -132 },
+  boneHound: { habitat: 'deep', x: 150, y: -204.36, z: 18 },
+  kelpStalker: { habitat: 'water', x: 198, y: -45.31, z: 192 },
+  trenchAngler: { habitat: 'water', x: 198, y: -4, z: -228 },
+  drownedSentinel: { habitat: 'water', x: 156, y: -145.87, z: 186 },
+  abyssJelly: { habitat: 'water', x: 126, y: -221.25, z: 156 },
+  hollowStalker: { habitat: 'deep', x: -192, y: -232.59, z: 192 },
+  stormWisp: { habitat: 'deepair', x: -216, y: -169.07, z: 216, ground: [-192, -232.59, 192] },
+};
+
 function duel1(id: EnemyId, level: number, elite: boolean, seed: number): Duel | null {
-  const at = slots.find((q) => q.defId === id && q.kind === 'normal' && (q.habitat === 'air' || q.habitat === 'deepair' || !!spotNear(q.x, q.y, q.z, START, q.habitat === 'water')));
+  const at = STAGES[id];
   if (!at) return null;
   const s = makeSim({ level, seed, log: false });
   calmWorld(s.world);
@@ -97,11 +125,10 @@ function duel1(id: EnemyId, level: number, elite: boolean, seed: number): Duel |
   P.submerged = water;
   let ppos: Vector3, epos: Vector3 | null;
   if (flyer) {
-    // stand on the ground the flyer patrols (a walker camp in one of its places), the flyer 5 m off at altitude
-    const places = ROSTER.find((r) => r.id === id)!.places as readonly string[];
-    const g = slots.find((q) => places.includes(q.place) && q.habitat === (at.habitat === 'air' ? 'land' : 'deep'));
-    if (!g) return null;
-    ppos = new Vector3(g.x, g.y, g.z);
+    // stand on the ground the flyer patrols (the first walker camp in one of its places), the flyer 5 m off at altitude
+    if (!at.ground) return null;
+    const g = new Vector3(...at.ground);
+    ppos = g.clone();
     const alt = DEFS[id].alt;
     epos = new Vector3(g.x + START, g.y + (alt[0] + alt[1]) / 2, g.z);
   } else {

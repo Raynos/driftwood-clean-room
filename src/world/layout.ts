@@ -28,11 +28,13 @@ export interface IsleDef {
   r: number;
   /** how far past its shore the shelf, jetties and moorings are still its own (`isleOf`; ISLE_WATERS if not given) */
   waters?: number;
+  /** how far its land runs from (x, z), when that is much more than r: cliffs, shore dressing and scatter look this far */
+  span?: number;
 }
 
 /** The islands as the chart has them: every spot on an island is written against these (see `on`). */
 export const CHART = {
-  driftwood: { id: 'driftwood', name: 'Driftwood Isle', x: -80, z: 95, r: 38 },
+  driftwood: { id: 'driftwood', name: 'Driftwood Isle', x: -80, z: 95, r: 38, span: 78 },
   sands: { id: 'sands', name: 'The Stepping Sands', x: -131, z: 74, r: 26 },
   wreck: { id: 'wreck', name: "Wrecker's Teeth", x: -172, z: 52, r: 30 },
   stiltwick: { id: 'stiltwick', name: 'Stiltwick', x: -224, z: -4, r: 20 },
@@ -102,6 +104,7 @@ const CHART_PADS: Pad[] = [
   // upper world
   { x: -70, z: 103, r: 9, blend: 7, y: 2.4, layer: 'upper' },      // Castaway Camp
   { x: -93, z: 80, r: 5, blend: 8, y: 15, layer: 'upper' },        // Driftwood lookout
+  { x: -72, z: 48, r: 6.5, blend: 5, y: 12.6, layer: 'upper' },    // Nest Head: room for a fight at the cliff's edge
   { x: -172, z: 52, r: 15, blend: 6, y: -2.6, layer: 'upper' },    // the Marigold wreck floor
   { x: -125, z: -140, r: 7, blend: 5, y: 32, layer: 'upper' },     // lighthouse
   { x: -224, z: -4, r: 9, blend: 6, y: 4, layer: 'upper' },        // Stiltwick landing
@@ -164,6 +167,10 @@ const CHART_TRAILS: readonly TrailDef[] = [
   // flight slants west across the face (the bank stays on its uphill side) to the meadow's lip: from the
   // camp it reads as a thin line across the bank, not a cut through it (castaway-camp lens, lane KF2)
   { id: 'meadow_stair', isle: 'driftwood', verb: 'Climb', name: 'the meadow stair', w: 1.1, blend: 2.4, treads: true, pts: [[-63.5, 86], [-77.5, 81]] },
+  // Nest Head's first way up: over the saddle from the meadow
+  { id: 'head_path', isle: 'driftwood', verb: 'Climb', name: 'the path to Nest Head', w: 1.3, blend: 2.4, pts: [[-78, 69], [-76, 61], [-73.5, 53.5, 12.6]] },
+  // Nest Head's second way up: from the lagoon's beach, two flights across the head's lee face to the brow
+  { id: 'nest_stair', isle: 'driftwood', verb: 'Climb', name: 'the nest stair', w: 1.2, blend: 1.8, treads: true, pts: [[-58.5, 66], [-61, 54, 7.6], [-68.5, 48.5, 12.6]] },
   // Lighthouse Rock: the spine rises gently from the south beach; the lamp's plinth is a 7 m scarp.
   // Two legs zig-zag up it to Keeper Fitch's door
   // Port Barnacle's grand stair from the quay to the upper town: the terraces had buried it to the knee
@@ -175,9 +182,14 @@ const CHART_TRAILS: readonly TrailDef[] = [
 
 export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts: t.pts.map(([x, z, y]) => [...on(t.isle, x, z), y] as const) }));
 
-/** Circles along every trail that nothing is planted in (src/render/scatter.ts keeps clear of them). */
+/** Discs nothing is planted in, [island, x, z, r]: where a way or a view would be lost behind a bush. */
+const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
+  ['driftwood', -62, 21, 4.6], ['driftwood', -68.5, 38, 3.2], ['driftwood', -52.5, 91, 4.2], ['driftwood', -38.5, 67, 3],
+];
+
+/** Circles along every trail, and the clearings, that nothing is planted in (src/render/scatter.ts keeps clear of them). */
 export function trailClear(): { x: number; z: number; r: number; layer: 'upper' }[] {
-  const out: { x: number; z: number; r: number; layer: 'upper' }[] = [];
+  const out: { x: number; z: number; r: number; layer: 'upper' }[] = CLEARINGS.map(([isle, x, z, r]) => ({ ...onIsle(isle, { x, z }), r, layer: 'upper' }));
   for (const t of TRAILS) for (let i = 0; i < t.pts.length - 1; i++) {
     const [ax, az] = t.pts[i], [bx, bz] = t.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
     for (let k = 0; k <= n; k++) out.push({ x: ax + ((bx - ax) * k) / n, z: az + ((bz - az) * k) / n, r: t.w + 1.2, layer: 'upper' });
@@ -204,7 +216,7 @@ export interface PlaceDef {
 
 const CHART_PLACES = [
   // --- surface
-  { id: 'driftwood', name: 'Driftwood Isle', layer: 'surface', x: -80, z: 95, r: 52, band: [1, 3], blurb: 'Where the tide left you.', mark: [-80, 83] },
+  { id: 'driftwood', name: 'Driftwood Isle', layer: 'surface', x: -77, z: 80, r: 66, band: [1, 3], blurb: 'Where the tide left you.', mark: [-80, 83] },
   { id: 'camp', name: 'Castaway Camp', layer: 'surface', x: -70, z: 103, r: 13, band: null, safe: true, blurb: 'A fire, a kettle, a bounty board.' },
   { id: 'sands', name: 'The Stepping Sands', layer: 'surface', x: -131, z: 74, r: 26, band: [1, 3], blurb: 'Sandbars that come and go with the planet.' },
   { id: 'wreck', name: "Wrecker's Teeth", layer: 'surface', x: -172, z: 52, r: 38, band: [4, 6], blurb: 'The Marigold died here. She is still angry.' },

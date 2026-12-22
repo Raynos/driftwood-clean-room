@@ -61,7 +61,7 @@ const CHART_LIFTS: readonly LiftSpot[] = [
     id: 'driftwood', name: 'Driftwood Root Lift', bottomName: 'Lanternroot', topName: 'Castaway Camp', flag: 'lift_driftwood', unlock: 'arrival',
     path: [
       [-60, 0, 92], [-58.5, -152, 90.5], [-34, -128, 82], [-10, -104, 72], [-10, -4, 72],
-      [-13, 1.6, 74], [-38, 1.8, 89], [-49, 2.6, 95.5], [-60, 0, 101.5],
+      [-13, 1.6, 74], [-38, 3.0, 89], [-49, 3.9, 95.5], [-60, 0, 101.5],
     ],
   },
   {

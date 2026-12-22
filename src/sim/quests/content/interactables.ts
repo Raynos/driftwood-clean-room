@@ -12,7 +12,7 @@ const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
 const MAIN_OBJECTS: InteractDef[] = [
   // mq02: three planks on Driftwood's beaches and the sailcloth in the gull nest on the lookout
   { id: 'plank_1', kind: 'pickup', at: [-111, 100, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
-  { id: 'plank_2', kind: 'pickup', at: [-82, 66, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_2', kind: 'pickup', at: [-58.5, 72.5, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   { id: 'plank_3', kind: 'pickup', at: [-94, 122, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   {
     id: 'sailcloth_nest', kind: 'questItem', at: [-91, 82, 'land'], prompt: 'Take', give: [{ item: 'sailcloth' }],
@@ -126,6 +126,7 @@ const SIDE_OBJECTS: InteractDef[] = [
   { id: 'lever_skull_2', kind: 'lever', at: [86, -75, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_2'], toast: 'Clunk. Somewhere, gravel trickles.' },
   { id: 'lever_skull_3', kind: 'lever', at: [108, -59, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_3'], toast: 'Clunk. A deep grinding sound, from the cove.' },
   { id: 'door_skull', kind: 'door', at: [94, -72, 'land'], prompt: 'Open', enabledWhen: { flags: ['lever_skull_1', 'lever_skull_2', 'lever_skull_3'] }, deny: 'Locked tight. Three levers somewhere must open it.', flags: ['door_skull_open'], toast: 'The vault door grinds open.' },
+  { id: 'chest_nest', kind: 'chest', at: [-62.6, 20.4, 'land'], prompt: 'Open', radius: 2, dollars: 45, give: [{ item: 'pearl', count: 1 }], toast: 'The gulls have been collecting. Mostly spoons. One pearl.' },
   { id: 'chest_skull', kind: 'chest', at: [90, -73, 'land'], prompt: 'Open', visibleWhen: { flag: 'door_skull_open' }, dollars: 200, give: [{ item: 'pearl', count: 3 }], toast: 'Corsair gold! And pearls. And a very old sandwich.' },
   // Lightning in a Bottle: stormglass in the quarry
   ...([[195, -200], [210, -215], [187, -215], [204, -190], [215, -205]] as const).map(([x, z], i): InteractDef => ({

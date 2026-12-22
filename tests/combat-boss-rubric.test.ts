@@ -101,8 +101,9 @@ describe('boss rubric', () => {
 //   a third of health in most tries); a 0.6 player one level under: a death or two at most on average.
 describe('the bosses are beatable by a fair player', () => {
   for (const l of LAIRS) {
-    // (it.fails: with V2's numbers these three are too mild for the honest bot; the V3 tuning makes them plain tests)
-    (l.id === 'pearlWarden' ? it : it.fails)(`${l.id} at L${l.level}`, () => {
+    // (it.fails: with V2's numbers these are too mild for the honest bot; the V3 tuning makes them plain tests. Rustjaw is
+    // on the line: 3 of 6 fights at 0.4 were close, 4 of 6 since the grown Driftwood laid the rocks round him afresh)
+    (l.id === 'pearlWarden' || l.id === 'rustjaw' ? it : it.fails)(`${l.id} at L${l.level}`, () => {
       const y = l.y(makeSim());
       const lair = { x: l.x, y, z: l.z, swim: l.swim, lowTide: l.tide, opts: l.opts };
       const run = (level: number, skill: number) => [1, 2, 3, 4, 5, 6].map((seed) => {
