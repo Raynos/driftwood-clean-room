@@ -43,7 +43,7 @@ export default {
         ...KINDS.map(([k, name]) => ({ area: 'Screen', name, value: lists[k].length, target: '0', pass: whole && !lists[k].length })),
       ],
       notes: [...missing.map((m) => `${m.form} ${m.state} never opened, so it was not checked`), ...KINDS.flatMap(([k]) => lists[k].slice(0, 14).map((x) => `${k}: ${x}`))],
-      unmeasured: ['Marks drawn in the world and damage numbers over the HUD, and whether a screen looks good: the pictures in screen/ are for eyes.', 'iPhone safe areas (the notch): a headless window has none.', 'The title, the sail-in and the ending card.'],
+      unmeasured: ['Marks drawn in the world and damage numbers over the HUD, and whether a screen looks good: the pictures in screen/ are for eyes.', 'iPhone safe areas (the notch): a headless window has none.', 'The title and the sail-in.'],
       detail: all,
     };
   },

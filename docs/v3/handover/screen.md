@@ -27,8 +27,10 @@
   hand holds, `.slim`/`.wide` how much room there is.
 - Chat is folded. A new line shows for 7 s on a desk; phones get the badge.
 - Both maps: the hunt's ring, a mark for above or below, a line every 8 m.
-- Settings (`src/ui/settings.ts`): sound, look speed, shake, text size,
-  subtitles, detail, hand, and all of the aim lane's rows.
+- Settings (`src/ui/settings.ts`): sound, voices on their own slider, look
+  speed, shake, text size, subtitles (off, or three sizes), detail, hand, and
+  all of the aim lane's rows. The effects slider no longer mutes voices.
+- The desktop bar has no dead slots: at the tiller only what works is shown.
 - The bag's numbers open a page that says what each stat does.
 - The ending card has "Start a new game", which asks once more.
 - A speaker's head stays in the frame whatever the ground (`headroomLook`).
@@ -46,6 +48,8 @@
   Subtitle size is `--sub`; `.nosubs` hides them.
 - **land:** `shell_04`, `vista_teeth` and `vista_stormwatch` moved a few metres
   onto ground a hero can stand on. Three collectibles is all that moved.
+- **story:** `Speech.volume` is now a setter that also reaches the line being
+  said, and `engine.voiceBus` no longer follows the effects slider.
 - `tools/slot.sh` runs a nested call straight on (`DRIFTWOOD_SLOT`).
 
 ## Traps

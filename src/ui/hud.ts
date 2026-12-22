@@ -22,7 +22,7 @@ import { KIT, type KitEntry } from '../game/combat/kit';
 import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf, onContour } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
-import { DESK_BAR, SLOTS, barPick, formFor, headroomLook, HEAD_TOP, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
+import { DESK_BAR, SLOTS, barGone, barPick, formFor, headroomLook, HEAD_TOP, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -291,6 +291,7 @@ export class Hud {
         b.el.style.order = String(i);
         const lock = this.locked.has(id);
         (b.el.querySelector(".key") as HTMLElement).textContent = slot.key; b.el.title = (this.roleText(id) ?? slot.name) + (lock ? ' (not yet)' : '');
+        if (!lock && barGone(id, this.stance, avail)) b.el.classList.add('unseat');
         b.el.classList.toggle('off', !avail.has(id));
         b.el.classList.toggle('lock', lock);
         b.el.style.width = b.el.style.height = b.el.style.left = b.el.style.right = b.el.style.bottom = '';

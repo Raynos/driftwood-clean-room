@@ -127,9 +127,10 @@ export function seatsFor(form: TouchForm, stance: Stance, avail: ReadonlySet<Btn
 
 // ---------------------------------------------------------------- the desktop's action bar
 /**
- * A desktop shows its whole bar all the time, a key on every slot, in one order that never
- * changes: a slot that cannot be used now is dimmed, never taken away. A slot with two buttons
- * shows the one the stance wants (the gun's trigger when it is drawn, the sail at sea).
+ * A desktop shows its bar all the time, a key on every slot, in one order that never changes. A slot that
+ * cannot be used for a moment is dimmed; one the stance has no use for at all (a sword at the tiller) goes
+ * away until the stance changes, so no button on the bar is dead (`barGone`). A slot with two buttons shows
+ * the one the stance wants (the gun's trigger when it is drawn, the sail at sea).
  */
 export interface BarSlot { ids: BtnId[]; key: string; name: string }
 export const DESK_BAR: BarSlot[] = [
@@ -152,6 +153,12 @@ export function barPick(slot: BarSlot, stance: Stance, swimming = stance === 'sw
   // swimming, Z (held) swims down (STORYRUN finding 6: the desktop dived only by looking down)
   if (swimming && slot.ids.includes('down')) return 'down';
   return slot.ids[0];
+}
+
+/** Is a slot that cannot be used now gone, rather than dimmed? On foot only what a tool or a place brings goes. */
+export function barGone(id: BtnId, stance: Stance, avail: ReadonlySet<BtnId>): boolean {
+  if (avail.has(id)) return false;
+  return stance === 'sail' || stance === 'ride' || stance === 'swim' || stance === 'aim' || id === 'barrel' || id === 'dive';
 }
 
 // ---------------------------------------------------------------- slots: the frames

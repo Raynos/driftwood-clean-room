@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
+  DESK_BAR, MAX_THUMBS, MIN_TARGET, PRIMARY_SHARE, SEATS, SLOTS, STANCES, STANCE_SEATS, barGone, barPick, formFor, gap, hudScale, mirror, seatInMiddle, seatsFor, slotStyle, stanceFor, touchScale,
   type BtnId, type SeatId,
 } from '../src/ui/layout';
 
@@ -140,5 +140,15 @@ describe('the waypoint and the thumbs', () => {
     expect(offThumbs(820, 250, [jump, primary])).toEqual([820, 190]);
     expect(offThumbs(820, 330, [jump, primary])).toEqual([820, 190]);
     expect(offThumbs(400, 250, [jump, primary])).toEqual([400, 250]);
+  });
+});
+
+describe('the desktop bar has no dead buttons', () => {
+  it('a slot the stance has no use for goes; one that is only waiting stays', () => {
+    const atSea = new Set<BtnId>(['boost', 'ranged', 'potion']);
+    const left = DESK_BAR.map((s) => barPick(s, 'sail')).filter((id) => !barGone(id, 'sail', atSea));
+    expect(left).toEqual(['boost', 'ranged', 'potion']);
+    expect(barGone('potion', 'explore', new Set())).toBe(false);
+    expect(barGone('barrel', 'explore', new Set())).toBe(true);
   });
 });
