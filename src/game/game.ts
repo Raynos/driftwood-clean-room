@@ -198,7 +198,7 @@ export class Game {
     this.player.addUpdraft({ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0 - 1, y1: KEEP_RISER.y1, speed: KEEP_RISER.speed });
     this.worldFx.addRisers([{ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0, y1: KEEP_RISER.y1 }]);
     this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
-    this.currentFx = new CurrentFx(this.currents, this.vfx, world);
+    this.currentFx = new CurrentFx(this.currents, this.vfx, world, this.gfx.scene);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
     this.actors.place = (e, root) => this.bossFx.place(e, root);
     this.setpieceFx = new SetpieceFx(this);
