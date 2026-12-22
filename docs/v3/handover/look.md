@@ -27,6 +27,19 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   laid over the frame, premultiplied, not summed (`vfx.ts`); rings are thinner.
 - Cost: no draw, pass or texture read added.
 
+### 3. Leafy crowns and bushes, turf painted to match
+
+- Wrong before: crowns were smooth balls, palms flat paddles, turf a blur.
+- Now: `src/render/leafCards.ts` draws one 512 px atlas at boot (about 0.2 s)
+  and folds small cards to face the lens round a dark core. The sun's pass cuts
+  the same leaves, so shade under a tree is dapple. `veg.ts` builds crowns,
+  bushes and fronds from cards. Turf in `terrainMesh.ts` is stamped from the
+  same atlas (one read in place of two), and `tiles.ts` lays no tile on it near.
+- Cost, draws / triangles, phone: camp 212 / 578k to 213 / 577k, whole zone
+  189 / 668k to 189 / 676k. Desktop camp 288 / 895k to 287 / 895k. Overdraw is
+  up (cut-out leaves) and is not measured on an iPhone.
+- Pairs: `docs/v3/art/look/3-leaves/`.
+
 ## Traps
 
 - Scene alpha now has four meanings: 0 glow, 1 plain, 1.25 ground, 2 veiled.
@@ -39,6 +52,9 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
 
 ## For other lanes
 
+- `land`: `scatter.ts` materials for leaves are wrapped in `withLeafCards` and
+  each leafy type has its own depth material. New leafy geometry needs `aLeaf`
+  (built by `veg.ts`) or `tagNoLeaf`.
 - `combat`: `src/render/rig.ts` flash colour and `src/render/vfx.ts` blend, ring
   width and hit star changed here. Rings still face the lens; a slam's ring
   should lie on the ground.
