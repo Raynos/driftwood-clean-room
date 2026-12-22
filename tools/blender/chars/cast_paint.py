@@ -217,9 +217,9 @@ def pip(cv):
 
 
 # ---------------------------------------------------------------------------------------------------- Keeper Fitch
-def button(b, k, x, y, x0, y0, r=0.0092):
-    """a brass button, painted: a dark rim, a lit face, a glint"""
-    d = np.hypot(x - x0, y - y0); b.lay(0x17142A, k * (1 - ss(r * 1.16, r * 1.30, d))); b.lay(0xB9801F, k * (1 - ss(r * 0.96, r * 1.06, d))); b.lay(0xE9B23C, k * (1 - ss(r * 0.68, r * 0.78, d))); b.lay(0xFFE9A4, k * (1 - ss(r * 0.22, r * 0.34, np.hypot(x - x0 + r * 0.28, y - y0 - r * 0.30))))
+def button(b, k, x, y, x0, y0, r=0.0092, tones=(0xB9801F, 0xE9B23C, 0xFFE9A4)):
+    """a button, painted, brass unless told: a dark rim, a lit face, a glint"""
+    d = np.hypot(x - x0, y - y0); b.lay(0x17142A, k * (1 - ss(r * 1.16, r * 1.30, d))); b.lay(tones[0], k * (1 - ss(r * 0.96, r * 1.06, d))); b.lay(tones[1], k * (1 - ss(r * 0.68, r * 0.78, d))); b.lay(tones[2], k * (1 - ss(r * 0.22, r * 0.34, np.hypot(x - x0 + r * 0.28, y - y0 - r * 0.30))))
 
 
 def fitch(cv):

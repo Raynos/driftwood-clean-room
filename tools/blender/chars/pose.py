@@ -303,7 +303,9 @@ class Solver:
             # the forearm's skin takes half of the wrist's twist
             q = q_of(W['fore' + S].T @ W['hand' + S]); ax = unit(sk.at('hand' + S) - sk.at('fore' + S)); tw = np.append(ax * np.dot(q[:3], ax), q[3])
             tw = unit(tw) if np.linalg.norm(tw) > 1e-6 else np.array([0, 0, 0, 1.0])
-            L['twist' + S] = m_of(slerp([0, 0, 0, 1], tw, 0.55)); L.update(self.fingers(p, S, W))
+            an = 2 * math.atan2(float(np.dot(tw[:3], ax)), tw[3]); an = (an + math.pi) % (2 * math.pi) - math.pi
+            # past 120 degrees its share fades, to nothing at 180: there the wrist wraps, and a constant share would flip the arm
+            an = 0.55 * an if abs(an) < 2.094 else math.copysign(1.1 * (math.pi - abs(an)), an); L['twist' + S] = m_of(np.append(ax * math.sin(an / 2), math.cos(an / 2))); L.update(self.fingers(p, S, W))
         out = np.zeros((self.n, 4)); out[:, 3] = 1
         for i in range(self.n):
             nm = sk.names[i]

@@ -20,6 +20,7 @@ import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
 import { HeroView } from '../render/hero';
+import { gullSeats } from '../render/chars/beaten';
 import { heroKit, loadHeroV3 } from '../render/chars/load';
 import { HeroV3 } from '../render/chars/heroV3';
 import { Actors } from '../render/actors';
@@ -41,7 +42,7 @@ import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { SeaLife } from '../render/seaLife';
 import { Traversal } from './traversal';
-import { KEEP_RISER, SetPieces } from './setpieces';
+import { GULL, gullDeckW, KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SKIMMER_HELD } from './shots/story';
 import { SetpieceFx } from '../render/setpieceFx';
@@ -242,6 +243,11 @@ export class Game {
     this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
     this.currentFx = new CurrentFx(this.currents, this.vfx, world, this.gfx.scene);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
+    // Scuttle sits beaten on his own deck until Kit has left the ship or handed the quest in (render/chars/beaten.ts)
+    const G = this.setPieces.gull; this.actors.deck = {
+      pos: G.pos, quat: G.quat, seats: (p) => gullSeats({ deckW: gullDeckW, masts: GULL.masts, guns: GULL.cannons.map((c) => ({ z: c.pos[2] })), zQ: GULL.zQ, zF: GULL.zF }, p),
+      stay: () => (G.aboard || this.player.pos.distanceTo(G.pos) < 60) && this.quests.questState('mq09_gull')?.state !== 'done',
+    };
     this.actors.place = (e, root) => this.bossFx.place(e, root);
     // the ring of water round the Throne and who is in it (render/deep): the save picks its state, a cutscene may hold one
     this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx, () => this.player.pos);

@@ -83,6 +83,29 @@ until then, and stays if the download fails. `?folk=old` keeps V2's.
 Past 14 m a body draws its far model (`simplify.py`): a shorter index list over
 the same vertices, so it costs its indices and no second mesh.
 
+## The people Kit fights
+
+The same bodies with a fighter's mind (`foe.ts`). Sculpt in `pirates.py` and
+`captains.py`, paint beside them, clips in `clips_pirates.py` and
+`clips_captains.py`. A figure is named for its look in `looks.ts`: the lost
+sailor is `ghost`, Scuttle `captain`, Maw `admiral`. To add one: the figure,
+its paint, its clips, the look in `FOES` (`load.ts`), a line each in `ARMS` and
+`FACES` (`foe.ts`), and its wearer in `tests/chars-foe.test.ts`.
+
+- **An attack's clip has the attack's id** from `defs.ts` and is keyed at that
+  attack's own seconds. `marks=dict(wind=, hit=)` are the ends of the wind-up
+  and of the strike; the driver pins them to the fight's clock, so a retimed
+  attack still lands when its danger shape says. Later blows of a flurry sit
+  at even shares between the two marks.
+- Needed besides: idle, idle_look, ready, walk, run, hurt_a, hurt_b, stagger,
+  dead. A body is cleared 0.75 s after it falls: be down by 0.55 s.
+- `DRAWS` (`foe.ts`) swaps what the right hand holds during a clip.
+- `FACE['mark']`: gap, gold, grill (all gold), patch, blank, glow.
+- `APART` names pieces baked away from the body, or a scabbard prints its
+  shadow on the coat it swings against.
+- A bone in `EXTRA` that no name in `springs.ts` matches is not sprung: code
+  moves it (Scuttle's hat).
+
 ## For something that is not a person
 
 These know nothing of a human body, so import them:
@@ -109,6 +132,9 @@ game `clips.ts` (`sample`, `Pose`) and `charMat.ts` are free of that too, but
   pieces turn themselves.
 
 - Thin cloth under a raised arm folds: drop its ink weight or the hull shows.
+- A flat panel seen edge-on is all rim: the rim light is scaled by curvature.
+- In a scripted shot `combat.scene` is on and no enemy fights: the `foe` scene
+  in `scenes.mjs` holds it off.
 - A lock seen end-on is all edge: hair keeps a fifth of the rim light.
 - The clips are baked for one body. After any change to `rig.py` or `FIT_Y`,
   build with `--clips`.

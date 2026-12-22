@@ -7,6 +7,7 @@ import { Builder, T, mixc } from './geo';
 import { makeCreature, type Creature, type CreatureInput } from './models/creatures';
 import { glowc } from './models/flora';
 import type { ExprName } from './chars/faceRig';
+import { Beaten, type Deck } from './chars/beaten';
 import { Foe } from './chars/foe';
 import { Folk } from './chars/folk';
 import { FOES, folkKit, wantFolk } from './chars/load';
@@ -32,6 +33,7 @@ interface EnemyView {
   creature: Creature | null;
   human: Humanoid | null;
   /** a V3 body in place of `human`, once its files are in (chars/foe.ts) */ foe: Foe | null;
+  /** his body has been taken over by a scene (Scuttle, beaten): draw nothing here */ away?: boolean;
   input: CreatureInput;
   yOff: number;
   spawnT: number;
@@ -223,6 +225,8 @@ export class Actors {
   /** the V3 body of one of the folk, for a scene to pose; null when they have none yet */
   folk(id: string): Folk | null { return this.npcs.get(id)?.f ?? null; }
   speaking: { id: string; shape: import('./chars/faceRig').Viseme | null } | null = null;
+  /** Scuttle's ship (game.ts), and Scuttle once he is beaten: he sits there until Kit has gone (chars/beaten.ts) */
+  deck: Deck | null = null; private beaten: Beaten | null = null;
   private items = new Map<string, ItemView>();
   private projs = new Map<number, ProjView>();
   private bars = new Bars();
@@ -308,6 +312,8 @@ export class Actors {
       seen.add(e.id);
       let v = this.enemies.get(e.id);
       if (!v) { v = this.makeEnemy(e); this.enemies.set(e.id, v); }
+      if (v.away) continue;
+      if (!e.alive && v.foe && this.deck && e.tag === 'gull:captain') { this.beaten?.dispose(); this.beaten = new Beaten(v.foe, this.deck, v.root.position, e.yaw); v.away = true; continue; }
       const dx = e.pos.x - cam.x, dy = e.pos.y - cam.y, dz = e.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
       const hidden = e.ai === 'hidden';
       v.root.visible = d2 < 150 * 150 && !hidden;
@@ -373,7 +379,7 @@ export class Actors {
       if (e.rare && e.alive && Math.random() < dt * 5) this.vfx.p(PT.star, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * v.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.6, 0, 0.6, 0xffe07a, 0.16, 0);
     }
     this.bars.end();
-    for (const [id, v] of this.enemies) if (!seen.has(id)) { this.group.remove(v.root); (v.creature?.rig ?? v.foe ?? v.human!.rig).dispose(); this.enemies.delete(id); if (this.focus === v.e) this.focus = null; }
+    for (const [id, v] of this.enemies) if (!seen.has(id)) { if (!v.away) { this.group.remove(v.root); (v.creature?.rig ?? v.foe ?? v.human!.rig).dispose(); } this.enemies.delete(id); if (this.focus === v.e) this.focus = null; }
     if (this.focus && (!this.focus.alive || (this.focusT -= dt) < 0)) this.focus = null;
   }
 
@@ -576,6 +582,7 @@ export class Actors {
       if (!this.world.inWater(hero.x, hero.y + 0.6, hero.z)) this.discs.add(this.discs, hero.x, hero.y, hero.z, 0.34, discFar(hero.distanceToSquared(cam)));
     }
     this.syncEnemies(held ? 0 : dt, cam, hero);
+    if (this.beaten) { if (this.beaten.deck.stay()) this.beaten.update(held ? 0 : dt, hero, cam, this.speaking?.id === 'scuttle' ? this.speaking.shape : null, this.speaking?.id === 'scuttle'); else { this.beaten.dispose(); this.beaten = null; } }
     this.syncProjectiles(dt);
     this.syncHazards(dt);
     this.syncNpcs(dt, hero, cam);

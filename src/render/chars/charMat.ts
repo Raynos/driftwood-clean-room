@@ -12,10 +12,11 @@ import { inkOwnLine } from '../ink';
 import type { FaceRig } from './faceRig';
 
 /** Where a face is drawn, on the head as sculpted (m): eye centre x, y; eye half width, half height; mouth height, scale; brow height over the eye; blush height */
-export type FaceMark = 'gap' | 'gold' | 'patch' | 'blank';
-const MARKS: Record<FaceMark, number> = { gap: 1, gold: 2, patch: 3, blank: 4 };
+export type FaceMark = 'gap' | 'gold' | 'patch' | 'blank' | 'grill' | 'glow';
+const MARKS: Record<FaceMark, number> = { gap: 1, gold: 2, patch: 3, blank: 4, grill: 5, glow: 6 };
 export interface FacePlace { eye: [number, number, number, number]; mouth: [number, number]; brow: number; plaster: [number, number] | null; iris: [THREE.ColorRepresentation, THREE.ColorRepresentation]; line: THREE.ColorRepresentation;
-  /** what one person's face has: two front teeth and a gap; a gold tooth; a patch over the left eye; blank bright eyes (and a body that ends in mist) */ mark?: FaceMark;
+  /** what one person's face has: two front teeth and a gap; a gold tooth; a patch over the left eye; every tooth gold; eyes that are lamps; blank bright eyes (and a body that ends in mist) */ mark?: FaceMark;
+  /** how heavy the brows are drawn (1 = Kit's) */ browW?: number;
   /** the brows' own colour (the line's when left out): grey, white */ brows?: THREE.ColorRepresentation;
   /** the head as worn: its chin as drawn, its chin on the body, its size */ fit: [number, number, number] }
 export const HERO_FACE: FacePlace = { eye: [0.0400, 1.5275, 0.0300, 0.0290], mouth: [1.4645, 0.0335], brow: 0.0405, plaster: [-0.0600, 1.4960], iris: [0x34160c, 0xb5662a], line: 0x34180f, fit: [1.424, 1.414, 1.12] };
@@ -32,7 +33,7 @@ export interface SkinUniforms {
   /** teeth, clench, smirk, 0 */
   uF4: { value: THREE.Vector4 };
   uPEye: { value: THREE.Vector4 }; uPMouth: { value: THREE.Vector4 }; uPPlaster: { value: THREE.Vector3 }; uFit: { value: THREE.Vector3 };
-  uIris0: { value: THREE.Color }; uIris1: { value: THREE.Color }; uLine: { value: THREE.Color }; uBrow: { value: THREE.Color };
+  uIris0: { value: THREE.Color }; uIris1: { value: THREE.Color }; uLine: { value: THREE.Color }; uBrowW: { value: number }; uBrow: { value: THREE.Color };
   /** a rim of coloured light (rgb, strength) */
   uGlow: { value: THREE.Vector4 };
 }
@@ -56,7 +57,7 @@ varying vec3 vRest;
 varying vec3 vFaceN;
 uniform vec4 uF0; uniform vec4 uF1; uniform vec4 uF2; uniform vec4 uF3; uniform vec4 uF4;
 uniform vec4 uPEye; uniform vec4 uPMouth; uniform vec3 uPPlaster;
-uniform vec3 uIris0; uniform vec3 uIris1; uniform vec3 uLine; uniform vec3 uBrow;
+uniform vec3 uIris0; uniform vec3 uIris1; uniform vec3 uLine; uniform vec3 uBrow; uniform float uBrowW;
 uniform vec4 uGlow;
 uniform vec3 uFit;
 float cLit = 0.0; float cRimK = 1.0; float cFace = 0.0; float cFaceNdl = 0.0; float cSkin = 0.0;
@@ -102,8 +103,10 @@ vec3 drawFace(vec3 col, vec2 p) {
     float th = mix(min(0.26, uF3.y * 0.46), 9.0, uF4.y); float tooth = cIn(m.y - (top - th), ma) * uF4.x;
     if (uPMouth.w == 1.0) tooth = cIn(min(m.y - (top - mix(max(th, min(0.40, uF3.y * 0.55)), 9.0, uF4.y)), min(0.30 - abs(m.x), abs(m.x) - 0.036)), ma) * uF4.x;   // two front teeth and a gap
     mc = mix(mc, cHex(0.99, 0.97, 0.93) * mix(1.0, 0.86, smoothstep(top - 0.09, top, m.y)), tooth);
-    if (uPMouth.w == 2.0) mc = mix(mc, cHex(0.93, 0.68, 0.20) * mix(1.25, 0.8, smoothstep(top - 0.26, top, m.y)), tooth * cIn(0.085 - abs(m.x + 0.24), ma));   // one of gold
+    if (uPMouth.w == 2.0) mc = mix(mc, cHex(0.93, 0.68, 0.20) * mix(1.25, 0.8, smoothstep(top - 0.26, top, m.y)), tooth * cIn(0.105 - abs(m.x + 0.26), ma));   // one of gold
+    if (uPMouth.w == 5.0) mc = mix(mc, cHex(0.95, 0.70, 0.20) * mix(1.28, 0.72, smoothstep(top - 0.26, top, m.y)) * mix(1.0, 0.62, cIn(0.016 - abs(fract(m.x / 0.17) - 0.5) * 0.17, ma)), tooth);   // he smiles so you can count them
     float bite = cIn(0.012 - abs(m.y - mix(bot, top, 0.46)), ma) * uF4.y * smoothstep(1.0, 0.7, abs(t)); mc = mix(mc, cHex(0.66, 0.50, 0.46), bite * 0.8);
+    if (uPMouth.w == 4.0) mc = mix(cHex(0.07, 0.22, 0.25), cHex(0.80, 0.95, 0.88), tooth * 0.8);   // no red in a drowned mouth
     col = mix(col, mc, body);
     // its line: heavier above, ticks at the corners
     float lw = 0.048 * (1.0 - 0.45 * t2), up = lw - abs(m.y - top), lo = lw * 0.62 - abs(m.y - bot);
@@ -131,7 +134,9 @@ vec3 drawFace(vec3 col, vec2 p) {
   ic *= mix(1.0, 0.55, smoothstep(-0.42, 0.0, e.y - upY));                                 // the lid's shadow
   ic = mix(ic, vec3(1.0), cIn(0.30 - length((ir - vec2(-0.32, 0.38)) / vec2(0.92, 1.0)), ia));
   ic = mix(ic, vec3(1.0, 0.93, 0.82), cIn(0.15 - length(ir - vec2(0.36, -0.40)), ia) * 0.9);
-  if (uPMouth.w == 4.0) { wc = mix(vec3(0.62, 0.94, 0.84), vec3(0.93, 1.0, 0.96), smoothstep(1.0, 0.2, length(e))); cLit = inE; } else wc = mix(wc, ic, cIn(1.0 - r, ia));
+  if (uPMouth.w == 4.0) { wc = mix(vec3(0.62, 0.94, 0.84), vec3(0.93, 1.0, 0.96), smoothstep(1.0, 0.2, length(e))); cLit = inE; }
+  else if (uPMouth.w == 6.0) { wc = mix(uIris0, uIris1, smoothstep(0.95, 0.15, length(e))); cLit = inE; }
+  else wc = mix(wc, ic, cIn(1.0 - r, ia));
   col = mix(col, wc, inE);
   // lashes: a heavy upper band with a flick at its outer end, a light lower line
   float band = mix(0.12, 0.30, smoothstep(-1.0, 0.75, e.x)) * mix(0.62, 1.0, clamp(open * 1.6, 0.0, 1.0));
@@ -144,7 +149,7 @@ vec3 drawFace(vec3 col, vec2 p) {
   {
     float lift = uF2.x + (sd > 0.0 ? uF2.z : 0.0); vec2 b = (q - vec2(uPEye.x + 0.0005, uPEye.y + uPMouth.z + lift * 0.0115)) / uPEye.z;
     float a = uF2.y * 0.95; b = vec2(cos(a) * b.x - sin(a) * b.y, sin(a) * b.x + cos(a) * b.y);
-    float bt = clamp((b.x + 1.04) / 2.24, 0.0, 1.0), mid = 0.17 * sin(bt * 3.1416 * 0.82) - 0.10 * bt, hw = mix(0.235, 0.045, pow(bt, 1.5)) * smoothstep(-0.02, 0.10, bt + 0.05);
+    float bt = clamp((b.x + 1.04) / 2.24, 0.0, 1.0), mid = 0.17 * sin(bt * 3.1416 * 0.82) - 0.10 * bt, hw = mix(0.235, 0.045, pow(bt, 1.5)) * smoothstep(-0.02, 0.10, bt + 0.05) * uBrowW;
     float d = min(hw - abs(b.y - mid), min(b.x + 1.04 + (b.y - mid) * 0.35, 1.20 - b.x)); col = mix(col, uBrow * vec3(1.25, 1.1, 1.0), cIn(d, aa / uPEye.z));
   }
   // ---- a patch over his left eye, its strap up over the brow and back under the ear
@@ -168,7 +173,9 @@ const COLOR_F = /* glsl */ `
 {
   // a drowned man's legs go to mist
   if (uPMouth.w == 4.0) { float my = (vRest.y - uFit.x) * uFit.z + uFit.y; if (smoothstep(0.02, 0.46, my) * 0.86 + 0.14 * step(0.46, my) < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard; }
-  cRimK = 1.0 - 0.8 * vMark.y; cFace = vMark.x * smoothstep(0.030, 0.052, vRest.z); cSkin = vMark.z; cFaceNdl = dot(normalize(vFaceN), uSunDir);
+  // the rim is for what curves away from the eye: a flat panel of coat seen edge-on would be rim all over (1/m)
+  float cCurve = length(fwidth(vNormal)) / max(length(fwidth(vViewPosition)), 1e-6);
+  cRimK = (1.0 - 0.8 * vMark.y) * smoothstep(2.2, 6.0, cCurve); cFace = vMark.x * smoothstep(0.030, 0.052, vRest.z); cSkin = vMark.z; cFaceNdl = dot(normalize(vFaceN), uSunDir);
   if (cFace > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, drawFace(diffuseColor.rgb, vRest.xy), smoothstep(0.0, 0.4, cFace));
 }`;
 
@@ -199,11 +206,11 @@ export function charSkin(map: THREE.Texture | null, vertexColors: boolean, marke
   const uniforms: SkinUniforms = {
     uF0: { value: new THREE.Vector4(1, 1, 0, 0.6) }, uF1: { value: new THREE.Vector4(0, 0, 1, 0.5) }, uF2: v4(), uF3: { value: new THREE.Vector4(0.62, 0, 0.35, 0) }, uF4: v4(),
     uPEye: { value: new THREE.Vector4(...f.eye) }, uPMouth: { value: new THREE.Vector4(f.mouth[0], f.mouth[1], f.brow, f.mark ? MARKS[f.mark] : 0) }, uPPlaster: { value: new THREE.Vector3(f.plaster?.[0] ?? 0, f.plaster?.[1] ?? 0, f.plaster ? 1 : 0) }, uFit: { value: new THREE.Vector3(...f.fit) },
-    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uBrow: { value: new THREE.Color(f.brows ?? f.line) }, uGlow: v4(),
+    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uBrowW: { value: f.browW ?? 1 }, uBrow: { value: new THREE.Color(f.brows ?? f.line) }, uGlow: v4(),
   };
   if (!marked) return { material: m, uniforms };
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => key.call(m) + ':char4';
+  m.customProgramCacheKey = () => key.call(m) + ':char8';
   m.onBeforeCompile = (sh, r) => {
     compile.call(m, sh, r); Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${PARS_V}`)

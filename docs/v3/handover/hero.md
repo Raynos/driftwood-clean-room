@@ -32,6 +32,23 @@ game). A fresh reviewer has still to judge him.
 | Pip    | 8,162 | 18,240  | 2,200 / 3,599        | 312 KB       |
 | Fitch  | 9,233 | 20,029  | 2,199 / 3,600        | 333 KB       |
 
+- The people Kit fights have V3 bodies too (`FOES` in `load.ts`, drawn by
+  `foe.ts`): deckhand, cutthroat, lost sailor (`ghost`), Captain Scuttle
+  (`captain`), Admiral Maw (`admiral`). Every attack in `defs.ts` has its clip.
+
+| Enemy     | Phone  | Desktop | Far, phone / desktop | Files, phone |
+|-----------|--------|---------|----------------------|--------------|
+| Deckhand  | 7,008  | 16,024  | 2,199 / 3,600        | 291 KB       |
+| Cutthroat | 9,245  | 20,483  | 2,199 / 3,599        | 348 KB       |
+| Ghost     | 9,431  | 19,959  | 2,199 / 3,600        | 337 KB       |
+| Scuttle   | 9,955  | 22,481  | 2,200 / 3,599        | 426 KB       |
+| Maw       | 10,743 | 23,903  | 2,200 / 3,600        | 440 KB       |
+
+- Scuttle is beaten, not killed: when `gull:captain` dies his body is handed to
+  `chars/beaten.ts`. He skids to the nearest rail or mast, loses his hat, sits
+  there, looks at Kit and moves his mouth, until Kit is 60 m off the ship or
+  `mq09_gull` is done. The fight's own death is untouched.
+
 ## For other lanes
 
 - **anyone with a scene:** `game.actors.folk('nana')` is her V3 body once she
@@ -43,6 +60,11 @@ game). A fresh reviewer has still to judge him.
   Marin: throne, slump, bowed, rise, hold, hug_in, hug. Nana: work, cheer,
   offer (the plate held out). Pip: cheer. Fitch: work, cheer.
 
+- **combat:** `combat-balance`'s "no affixed elite" test takes 97 s alone and
+  has a 120 s limit, so it times out when the machine is busy.
+- **combat:** an enemy's clip is named by the attack's id. Retime freely; a new
+  attack id with no clip falls back to a cut. `game.actors.deck` (set in
+  `game.ts`) is Scuttle's ship as somewhere to sit.
 - **aim:** his colours are in `src/render/chars/palette.ts` (`HERO_PALETTE`):
   skin `efa772`, sleeve `e7d0a9` with `c2a078` folds and `d08f2a` thread, wrist
   band `e6b03a` with `8e5714` engraving. The build writes that file from the
@@ -62,12 +84,15 @@ game). A fresh reviewer has still to judge him.
   (`secs(id)`), `src/render/actors.ts` (`speaking`),
   `src/render/models/humanoid.ts` (`mouth`), `src/render/actors.ts` (a villager
   with a V3 body is drawn by `syncFolk`), `src/render/deep/throneRing.ts`
-  (`MarinSitter`).
+  (`MarinSitter`), `src/render/actors.ts` (`becomeFoe`, `beaten`, `deck`),
+  `src/game/game.ts` (`actors.deck`).
 
 ## Open
 
-- Pip's sculpt, paint and clips are written but have never been built or looked
-  at. Fitch, Lumen and Scuttle have sheets only. All four are V2 in the game.
+- Lumen has a sheet only. Gunner, corsair, golem, marine and sentinel are V2.
+- Maw holds the hero's own trident, whose yellow does not suit his silver.
+- Scuttle's moustache hides part of his mouth when he sits and talks.
+- The ghost's blink from place to place (`vars.fade`) is not drawn.
 - Marin's hug is posed for Kit by numbers; the two have not been seen together.
 - V3 folk ignore the quest data's `scale`: a body has its own height.
 

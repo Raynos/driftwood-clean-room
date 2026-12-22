@@ -7,20 +7,32 @@ import { markFigure } from '../toon';
 import { weaponModel } from '../models/weapons';
 import { CharBody } from './body';
 import { Pose, nlerp4, sample, type Clip, type ClipBank } from './clips';
-import type { ExprName } from './faceRig';
+import type { ExprName, Viseme } from './faceRig';
 import { Feet, type GroundAt } from './feet';
 import { FAR_FROM } from './folk';
 import { turnIn } from './heroV3';
 import type { CharKit } from './load';
 
 /** what each holds; a look with nothing here has it modelled into the body (the ghost's lantern) */
-const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, cutthroat: { right: 'cutlass', left: 'cutlass' } };
+const ARMS: Record<string, { right?: string; left?: string }> = { deckhand: { right: 'cutlass' }, cutthroat: { right: 'cutlass', left: 'cutlass' }, captain: { right: 'cutlass' }, admiral: { right: 'trident' } };
+/** clips that put something else in his right hand, and when (s): out of his coat, and back (null: an empty hand) */
+const DRAWS: Record<string, Record<string, { hold: string | null; from: number; to: number }>> = {
+  captain: { pistolShot: { hold: 'flintlock', from: 0.22, to: 1.46 }, grapeshot: { hold: 'blunderbuss', from: 0.24, to: 1.62 }, whistle: { hold: null, from: 0.18, to: 1.10 }, beaten: { hold: null, from: 0.12, to: 99 }, beaten_idle: { hold: null, from: 0, to: 99 }, beaten_talk: { hold: null, from: 0, to: 99 }, dead: { hold: null, from: 0.12, to: 99 } },
+};
 /** the face for each turn of the fight */
 const FACES: Record<string, { idle: ExprName; ready: ExprName; attack: ExprName; hurt: ExprName; dead: ExprName }> = {
-  deckhand: { idle: 'stern', ready: 'grin', attack: 'shout', hurt: 'hurt', dead: 'down' },
-  cutthroat: { idle: 'neutral', ready: 'stern', attack: 'grit', hurt: 'hurt', dead: 'down' },
-  ghost: { idle: 'sad', ready: 'worry', attack: 'shout', hurt: 'hurt', dead: 'neutral' },
+  deckhand: { idle: 'glare', ready: 'sneer', attack: 'shout', hurt: 'hurt', dead: 'down' },
+  cutthroat: { idle: 'glare', ready: 'sneer', attack: 'grit', hurt: 'hurt', dead: 'down' },
+  captain: { idle: 'glare', ready: 'sneer', attack: 'shout', hurt: 'hurt', dead: 'down' },
+  admiral: { idle: 'glare', ready: 'glare', attack: 'shout', hurt: 'grit', dead: 'down' },
+  ghost: { idle: 'sad', ready: 'worry', attack: 'surprise', hurt: 'hurt', dead: 'down' },
 };
+
+/** put his weapons in his hands; a ghost has a light of his own */
+export function arm(c: CharBody, who: string): void {
+  const a = ARMS[who]; if (a?.right) c.sock.handR.add(weaponModel(a.right).mesh); if (a?.left) c.sock.handL.add(weaponModel(a.left).mesh);
+  if (who === 'ghost') c.skin.uGlow.value.set(0.34, 0.78, 0.66, 0.26);
+}
 
 export interface FoeAttack { id: string; anim: string; windup: number; active: number; recover: number }
 export interface FoeIn {
@@ -82,12 +94,22 @@ export class FoeAnim {
     const c = this.get(this.clip);
     this.t += c.gait && c.speed > 0 ? (step * Math.max(0.35, s.speed)) / c.speed : step;
     sample(c, this.t, this.out); this.contact(c);
+    this.blend(dt);
+    return this.out;
+  }
+  private blend(dt: number): void {
     if (this.fade < 1) {
       this.fade = Math.min(1, this.fade + dt / this.fadeT); const e = this.fade * this.fade * (3 - 2 * this.fade), o = this.out, f = this.from;
       for (let b = 0; b < o.n; b++) nlerp4(o.q, b * 4, f.q, b * 4, o.q, b * 4, e);
       for (let i = 0; i < 3; i++) o.p[i] = f.p[i] + (o.p[i] - f.p[i]) * e;
     }
-    return this.out;
+  }
+  /** down for good but not dead: the fall onto his seat, then sitting there, then talking */
+  sit(dt: number, talking: boolean): Pose {
+    const down = this.clip.startsWith('beaten') && (this.clip !== 'beaten' || this.over);
+    if (!this.clip.startsWith('beaten')) this.go('beaten', 0.05);
+    else if (down) { const want = talking ? 'beaten_talk' : 'beaten_idle'; if (this.clip !== want) this.go(want, 0.45); }
+    const c = this.get(this.clip); this.t += dt; sample(c, this.t, this.out); this.contact(c); this.blend(dt); return this.out;
   }
   /** a walk that breaks into a run keeps its step */
   private stride(to: string): number { const c = this.get(this.clip); return c.gait ? (((this.t / c.dur) % 1) + 1) % 1 * this.get(to).dur : 0; }
@@ -106,6 +128,7 @@ export class Foe {
   readonly height: number;
   groundAt: GroundAt | null = null;
   private faces: (typeof FACES)[string]; private airy: boolean;
+  /** what his right hand holds, by name ('' his own weapon) */ private held = new Map<string, THREE.Object3D>();
   private last = new THREE.Vector3(NaN); private look = 0; private lookY = 0; private blinkT = 2; private blinkU = 1; private seed: number;
 
   constructor(kit: CharKit, readonly who: string, seed = 1) {
@@ -114,8 +137,8 @@ export class Foe {
     this.airy = kit.face.mark === 'blank';
     if (!c.mesh.geometry.boundingBox) c.mesh.geometry.computeBoundingBox();
     this.height = c.mesh.geometry.boundingBox!.max.y;
-    const a = ARMS[who]; if (a?.right) c.sock.handR.add(weaponModel(a.right).mesh); if (a?.left) c.sock.handL.add(weaponModel(a.left).mesh);
-    if (this.airy) c.skin.uGlow.value.set(0.30, 0.85, 0.72, 0.55);
+    arm(c, who);
+    if (DRAWS[who]) { this.held.set('', c.sock.handR.children[0]); for (const d of Object.values(DRAWS[who])) if (d.hold && !this.held.has(d.hold)) { const m = weaponModel(d.hold).mesh; m.visible = false; c.sock.handR.add(m); this.held.set(d.hold, m); } }
     markFigure(this.root);
   }
   flash(k: number): void { this.char.flash(k); }
@@ -133,16 +156,36 @@ export class Foe {
     const k = Math.max(0, 1 - s.hitT / 0.22); if (k > 0 && s.atk && s.deadT < 0) turnIn(c.bone.chest, qr.setFromEuler(e.set(-0.32 * k * k, 0.16 * k * k, 0)), 1, this.root);
     if (near) this.gaze(dt, s);
     if (dt > 0) { v.set(s.x, s.y, s.z); if (v.distanceToSquared(this.last) < 4) w.copy(this.last).sub(v).divideScalar(dt); else w.set(0, 0, 0); this.last.copy(v); c.springs.wind.lerp(w.add(v.set(0.8, 0, 0.5)), Math.min(1, dt * 8)); }
+    this.draw();
     const f = c.face, x = s.deadT >= 0 ? this.faces.dead : s.hitT < 0.3 || s.stagger ? this.faces.hurt : s.atk ? this.faces.attack : s.aggro ? this.faces.ready : this.faces.idle;
     if (f.expr !== x) f.ease(x);
-    this.blinkT -= dt; if (this.blinkT < 0) { this.seed = (this.seed * 16807) % 2147483647; this.blinkT = 2 + (this.seed / 2147483647) * 4; this.blinkU = 0; }
-    this.blinkU = Math.min(1, this.blinkU + dt / 0.18); f.blink = this.airy ? 0 : this.blinkU < 0.35 ? this.blinkU / 0.35 : 1 - (this.blinkU - 0.35) / 0.65;
+    this.blink(dt);
     c.update(dt);
   }
+  private blink(dt: number): void {
+    const f = this.char.face; this.blinkT -= dt; if (this.blinkT < 0) { this.seed = (this.seed * 16807) % 2147483647; this.blinkT = 2 + (this.seed / 2147483647) * 4; this.blinkU = 0; }
+    this.blinkU = Math.min(1, this.blinkU + dt / 0.18); f.blink = this.airy ? 0 : this.blinkU < 0.35 ? this.blinkU / 0.35 : 1 - (this.blinkU - 0.35) / 0.65;
+  }
+  /** the pistol comes out and the cutlass goes away */
+  private draw(): void {
+    if (!this.held.size) return; const d = DRAWS[this.who][this.anim.clip], on = d && this.anim.t >= d.from && this.anim.t < d.to ? d.hold : '';
+    for (const [n, m] of this.held) m.visible = n === on;
+  }
+
+  /** beaten, and staying (chars/beaten.ts places the root; `hat` moves what the clips do not know of) */
+  sit(dt: number, s: { hero: THREE.Vector3; mouth: Viseme | null; talking: boolean; yaw: number; far: number }, hat: () => void): void {
+    const c = this.char; c.lod(false); c.setPose(this.anim.sit(dt, s.talking)); hat();
+    const settled = this.anim.clip !== 'beaten', p = this.root.position;
+    if (settled) this.gaze(dt, { x: p.x, z: p.z, yaw: s.yaw, gaze: s.hero, deadT: -1, stagger: false, aggro: true });
+    c.springs.wind.lerp(v.set(0.8, 0, 0.5), Math.min(1, dt * 4)); this.draw();
+    const f = c.face, x: ExprName = !settled ? 'hurt' : s.talking ? 'sad' : 'down'; if (f.expr !== x) f.ease(x);
+    f.say(s.mouth); this.blink(dt); c.update(dt);
+  }
+
   /** his full size in the world: set once by whoever places him */
   size = 1;
 
-  private gaze(dt: number, s: FoeIn): void {
+  private gaze(dt: number, s: Pick<FoeIn, 'x' | 'z' | 'yaw' | 'gaze' | 'deadT' | 'stagger' | 'aggro'>): void {
     let ty = 0, on = 0;
     if (s.gaze && s.deadT < 0 && !s.stagger && s.aggro) { const a = Math.atan2(s.gaze.x - s.x, s.gaze.z - s.z) - s.yaw, y = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(y) < 1.6) { ty = Math.max(-0.8, Math.min(0.8, y)); on = 1; } }
     this.look += (on - this.look) * Math.min(1, dt * 6); this.lookY += (ty - this.lookY) * Math.min(1, dt * 8);

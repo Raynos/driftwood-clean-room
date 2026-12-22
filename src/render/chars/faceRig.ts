@@ -24,6 +24,9 @@ export const EXPR = {
   hurt: X({ lid: 0, arc: 0.2, low: 0.6, mw: 0.7, mo: 0.55, mc: -0.5, mt: 1, clench: 1, brow: -0.1, tilt: 0.3, cock: 0, smirk: 0 }),
   surprise: X({ lid: 1.25, brow: 0.5, tilt: 0.1, cock: 0, mw: 0.42, mo: 0.85, mc: 0, mr: 1, smirk: 0, iris: 0.78 }),
   stern: X({ lid: 0.84, brow: -0.14, tilt: -0.34, cock: 0, mw: 0.55, mc: -0.12, smirk: 0.15 }),
+  /** what a villain wears: a grin that means it, and a stare */
+  sneer: X({ mw: 0.95, mo: 0.36, mc: 0.55, mt: 1, clench: 1, low: 0.34, lid: 0.74, brow: -0.26, tilt: -0.46, cock: 0.30, smirk: 0.8, blush: 0 }),
+  glare: X({ lid: 0.70, low: 0.28, brow: -0.24, tilt: -0.46, cock: 0, mw: 0.62, mc: -0.22, smirk: 0.25, blush: 0 }),
   wink: X({ mw: 0.9, mo: 0.3, mc: 0.9, mt: 1, brow: 0.15, cock: 0.5, smirk: 0.7, blush: 0.8 }),
   down: X({ lid: 0, arc: 0.9, mw: 0.45, mo: 0.08, mc: -0.3, brow: 0.05, tilt: 0.25, cock: 0, smirk: 0 }),
   sad: X({ lid: 0.75, brow: 0.12, tilt: 0.5, cock: 0, mw: 0.5, mc: -0.6, smirk: 0 }),

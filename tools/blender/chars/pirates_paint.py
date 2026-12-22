@@ -47,7 +47,7 @@ def deckhand(cv):
     for nm, q in (('belt0', 0xC79C62), ('belt1', 0xC79C62), ('belt2', 0xDDA83A)): cv.on(nm).fill(q).done()
     # ---- the face: shaved a week ago, scarred, a nose that has met things
     b = cv.on('head'); x, ax, y, f = b.x, np.abs(b.x), b.y, (b.z > 0.02).astype(float); D_ = 0x8E5434
-    b.lay(0x8A6350, 0.42 * ss(0.030, 0.004, b.z) * ss(1.515, 1.545, y)); st = cv.noise(b.u * 420, b.v * 300, 2); jaw = np.maximum(ss(1.470, 1.452, y), ss(0.050, 0.070, ax) * ss(1.500, 1.480, y)) * ss(0.0, 0.03, b.z); b.lay(0x86604C, 0.26 * jaw); b.lay(0x5C4034, 0.55 * jaw * ss(0.60, 0.70, st))
+    b.lay(0x8A6350, 0.42 * ss(0.030, 0.004, b.z) * ss(1.515, 1.545, y)); st = cv.noise(b.u * 420, b.v * 300, 2); jaw = np.maximum(ss(1.470, 1.452, y), ss(0.050, 0.070, ax) * ss(1.500, 1.480, y)) * ss(0.0, 0.03, b.z); b.lay(0x86604C, 0.36 * jaw); b.lay(0x5C4034, 0.70 * jaw * ss(0.60, 0.70, st))
     def line(pts, w, k=0.7, col=D_, side=None): X = ax if side is None else x * side; b.lay(col, k * f * b.stroke(curve(*pts), w, X, y, 0.8))
     line([(0.020, 1.4930), (0.034, 1.4820), (0.0420, 1.4640)], [0.0007, 0.0021, 0.0006], 0.70); line([(0.0040, 1.5500), (0.0070, 1.5590), (0.0050, 1.5700)], [0.0008, 0.0015, 0.0004], 0.65); line([(0.022, 1.5100), (0.038, 1.5040), (0.056, 1.5100)], [0.0005, 0.0016, 0.0005], 0.60)
     line([(0.046, 1.5010), (0.058, 1.4960), (0.070, 1.4960)], [0.0006, 0.0019, 0.0004], 0.85, 0xB0503E, -1); line([(0.050, 1.4930), (0.060, 1.4895)], [0.0005, 0.0013], 0.7, 0xB0503E, -1); line([(0.052, 1.5500), (0.060, 1.5430), (0.066, 1.5330)], [0.0005, 0.0016, 0.0004], 0.7, 0xB0503E, 1); b.done()
@@ -167,7 +167,7 @@ def ghost(cv):
     b = cv.on('slv'); u, v = b.u, b.v
     for i in range(9): u0, v0 = i / 9 + r.uniform(-0.03, 0.03), r.uniform(0.35, 0.60); q = curve((u0, v0 - 0.05), (u0 + 0.08, v0), (u0 + 0.20, v0 + r.uniform(-0.03, 0.05))); b.lay(ND, 0.8 * b.stroke(q, [0.004, 0.018, 0.003], u, v, 0.9, 1.0)); b.lay(NL, 0.5 * b.stroke(q + np.array([0.0, -0.030]), [0.003, 0.013, 0.002], u, v, 0.9, 1.0))
     b.done()
-    def fade(b, v, lo=0.35): n = cv.noise(b.u * 26, v * 3, 1) * 0.35; b.lay(NL, 0.55 * ss(lo - 0.15, 0.75, v + n - 0.17)); b.lay(PALE, 0.85 * ss(lo + 0.2, 1.0, v + n - 0.17)); b.lay(0xD6F2DE, ss(0.90, 0.97, v))
+    def fade(b, v, lo=0.35): n = cv.noise(b.u * 26, v * 3, 1) * 0.35; b.lay(NL, 0.55 * ss(lo - 0.15, 0.75, v + n - 0.17)); b.lay(PALE, 0.85 * ss(lo + 0.2, 1.0, v + n - 0.17)); b.lay(0xB9DFCB, 0.8 * ss(0.92, 0.98, v))
     b = cv.on('cuff'); fade(b, b.v); b.done()
     b = cv.on('coat'); u, v, x, y = b.u, b.v, b.x, b.y; ax = np.abs(x); O = (u < 0.803).astype(float); X = (u / 0.80 - 0.5) * 0.92; pleats(b, X, y, 0.985, (0.08, 0.20), 13, 0.88, ND, NL, r, 0.75); ed = np.minimum(u, 0.80 - u) * 1.15; b.lay(T, O * band(ed - 0.0022, 0.0036)); b.lay(ND, 0.8 * O * band(ed - 0.0074, 0.0011)); xe = np.interp(y, [0.80, 0.87, 0.94, 0.995], [0.077, 0.075, 0.071, 0.066])
     for y0 in (0.935, 0.850): button(b, O * (b.z > 0), ax - xe, y, 0.020, y0, 0.0098)

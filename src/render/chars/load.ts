@@ -44,7 +44,7 @@ export async function loadHeroV3(): Promise<void> {
 /** who has a V3 body, by the look the quest data gives them (render/models/looks.ts) */
 export const FOLK: ReadonlySet<string> = new Set(['marin', 'nana', 'pip', 'fitch']);
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
-export const FOES: ReadonlySet<string> = new Set([]);
+export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral']);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';
 const folk = new Map<string, CharKit | 'coming' | 'failed'>();
 /** their files, once they are in */

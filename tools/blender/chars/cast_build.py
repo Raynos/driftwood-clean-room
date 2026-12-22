@@ -12,6 +12,7 @@ import cast_paint                                          # noqa: E402
 import glbchar                                             # noqa: E402
 from cast import CAST                                      # noqa: E402
 import pirates                                             # noqa: E402,F401  (adds the enemies to CAST and PAINT)
+import captains                                            # noqa: E402,F401  (and their captains)
 from charbuild import ao, atlas, attrs                     # noqa: E402
 from simplify import far                                   # noqa: E402
 from paint import Canvas                                   # noqa: E402
@@ -30,10 +31,10 @@ def main():
     who, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); t0 = time.time(); bodies = {}
     for lod, name in (('desktop', who), ('phone', who + '.phone')):
         h = CAST[who](lod); b = bodies[lod] = h.b; glbchar.write_body(f'{out}/{name}.glb', h.sk, [('body', attrs(b))], extras=dict(face=h.face()), far=(fr := far(b, FAR[lod]))); print(name, len(b.idx), 'triangles', len(fr), 'far', b.n, 'vertices', os.path.getsize(f'{out}/{name}.glb') // 1024, 'KB')
-    cv, right = canvas(bodies['desktop']); cast_paint.paint(cv, who, None if '--flat' in sys.argv else ao(bodies['desktop'], out, right)); atlas(cv, out, who)
+    cv, right = canvas(bodies['desktop']); cast_paint.paint(cv, who, None if '--flat' in sys.argv else ao(bodies['desktop'], out, right, getattr(CAST[who], 'APART', ()))); atlas(cv, out, who)
     if '--clips' in sys.argv:
         import clips_cast
-        import clips_pirates                                 # noqa: F401  (theirs)
+        import clips_captains                                # noqa: F401  (the pirates' and the captains' too)
         clips_cast.write(who, f'{out}/{who}.clips.glb')
     print(f'{time.time() - t0:.0f} s')
 

@@ -31,8 +31,8 @@ def struck(P, R, dual=False):
     feet = L(lf=foot(0.12, 0, 0.18, 0, 14), rf=foot(-0.14, 0, -0.16, 6, -24)); hang = L(lh=L(p=(0.24, -0.80, 0.26), pole=(0.6, 0, -1), aim=(0.2, -0.7, 0.6) if dual else None, grip=0.9 if dual else 0.3), rh=L(p=(-0.28, -0.82, 0.24), aim=(-0.2, -0.7, 0.6), grip=1))
     sway = lambda s, y, x, z: merge(merge(pose(hips=(0.07 * s, y, 0.02 * s), hipsR=(17, 8 * s, 6 * s), spine=(x, 10 * s, 9 * s), head=(z, 10 * s, 12 * s)), feet), hang)
     c('stagger', [(0, sway(1, -0.20, 30, 24)), (0.30, sway(0.1, -0.15, 22, 10)), (0.60, sway(-1, -0.19, 28, 20)), (0.90, sway(-0.1, -0.15, 20, 8))], 1.2, True, lag=dict(head=0.09, arm=0.1, fore=0.14, hand=0.18))
-    fling = L(lh=L(p=(0.62, 0.40, 0.42), pole=(0.6, -0.6, -0.6), aim=None, grip=0.1, splay=1), rh=L(p=(-0.66, 0.34, 0.40), pole=(-0.6, -0.6, -0.6), aim=(-0.6, 0.5, 0.4), grip=0.9))
-    flat = L(lh=L(p=(0.86, 0.22, -0.10), pole=(0.2, 0.2, -1), aim=None, grip=0.25), rh=L(p=(-0.80, 0.40, -0.10), pole=(-0.2, 0.2, -1), aim=(-0.7, 0.7, 0.05), grip=0.6))
+    fling = L(lh=L(p=(0.62, 0.40, 0.42), pole=(0.6, -0.6, -0.6), aim=None, grip=0.1, splay=1), rh=L(p=(-0.66, 0.34, 0.40), pole=(-0.6, -0.6, -0.6), aim=None, grip=0.9))
+    flat = L(lh=L(p=(0.86, 0.22, -0.10), pole=(0.2, 0.2, -1), aim=None, grip=0.25), rh=L(p=(-0.80, 0.40, -0.10), pole=(-0.2, 0.2, -1), aim=None, grip=0.6))
     fall = lambda b, y, z, *q: merge(merge(pose(body=(b, 6, 0), off=(0, y, z)), q[0]), q[1])
     k = c('dead', [(0, R), (0.05, w(merge(L(hips=(0, -0.08, -0.14), hipsR=(-14, 10, 0), spine=(-26, 10, 6), head=(-20, 0, 10), lf=foot(0.04, 0.04, 0.30, -14), rf=foot(-0.08, 0, -0.26, 8, -20)), fling))),
                    (0.22, fall(-42, 0.03, -0.34, fling, L(spine=(4, 0, 4), head=(-24, 0, 6), lf=foot(0.06, 0.16, 0.42, -16, 10), rf=foot(-0.06, 0.02, 0.26, -4, -10)))),
@@ -96,7 +96,7 @@ def cutthroat():
 # ---- the lost sailor: nothing under his feet. He hangs in the air, led by the lantern
 def ghost():
     P = Person('ghost'); c = P.clip; AIR = 0.09
-    f = lambda x, z, y=0.0, p=46, yaw=0: foot(x, AIR + y, z, p, yaw, toe=-10)
+    f = lambda x, z, y=0.0, p=46, yaw=0: foot(x, AIR + y - 0.115, z + 0.02, p, yaw, toe=-10)
     S = pose(off=(0, AIR, 0), hipsR=(2, 0, 2), spine=(8, 0, -3), head=(14, 0, 8), lf=f(-0.02, -0.05, 0.01, 50, 6), rf=f(0.02, -0.16, 0.05, 60, -6),
              lh=L(p=(0.22, -0.90, 0.06), pole=(0.7, 0, -1), wrist=(14, 0, 0), grip=0.2, splay=0.4), rh=L(p=(-0.14, -0.44, 0.60), pole=(-0.9, -0.7, -0.3), wrist=(0, 0, 0), grip=0.95))
     def hang(p, a, y=0.025, sw=3): return merge(p, L(off=(0.012 * math.sin(a), AIR + y * math.sin(a), 0), hipsR=(p['hipsR'][0], 0, p['hipsR'][2] + sw * 0.6 * math.cos(a)), spine=(p['spine'][0] + 2 * math.cos(a), p['spine'][1], p['spine'][2] - sw * math.cos(a)), lf=f(-0.02, -0.05 - 0.03 * math.cos(a - 0.8), 0.01, 50 + 5 * math.cos(a - 0.8), 6), rf=f(0.02, -0.16 - 0.04 * math.cos(a - 1.2), 0.05, 60 + 6 * math.cos(a - 1.2), -6)))

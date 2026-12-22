@@ -19,7 +19,9 @@ LIT = (0, 1, 0, 1)                       # hair and gold at once: light of its o
 
 def ragged(n, seed):
     """0..1 round a torn edge: long points and short ones"""
-    a = np.random.default_rng(seed).uniform(0.25, 1.0, n); a[::2] *= 0.30; return a
+    r = np.random.default_rng(seed); a = r.uniform(0.0, 0.22, n); i = 0
+    while i < n - 1: a[i] = r.uniform(0.45, 1.0); a[i + 1] = max(a[i + 1], a[i] * r.uniform(0.2, 0.75)); i += int(r.integers(2, 5))
+    return a
 
 
 class Crew(Figure):
@@ -38,6 +40,13 @@ class Crew(Figure):
             v = q - o; a = (v * d).sum(-1); r = v - d * a[..., None]; k = np.interp(a, [0.0, 0.05, 0.11, 0.165], [1.0, 0.92, 0.80, 0.70]); w = ss(0.45, 0.95, np.asarray(arm)); q = o + d * a[..., None] + r * (1 + (k - 1) * w)[..., None]
         return q
 
+    def skirt_w(self, P):
+        """a fighter's coat keeps closer to his thighs than a keeper's: he lunges in it"""
+        sk = self.sk; P = np.asarray(P, float).reshape(-1, 3); W = np.zeros((len(P), len(sk.names))); side = ss(-0.075, 0.075, P[:, 0]); k = ss(0.95, 0.76, P[:, 1]) * 0.94; sh = ss(0.54, 0.38, P[:, 1]) * 0.24
+        W[:, sk.index['hips']] = 1 - k
+        for S, s in (('L', side), ('R', 1 - side)): W[:, sk.index['leg' + S]] = k * s * (1 - sh); W[:, sk.index['shin' + S]] = k * s * sh
+        return W
+
     def rag(self, name, top, bot, depth, seed, chart, W, C, thick=0.004, group=None):
         """a torn strip of cloth round something: `top(t, in)` and `bot(t, in, down)` give places by angle; its points hang up to `depth` further"""
         th = np.arange(C) / C * TAU; j = ragged(C, seed); P = np.array([[top(t, 0.0) for t in th], [bot(t, 0.0, 0.0) for t in th], [bot(t, 0.0, depth * q) for t, q in zip(th, j)], [bot(t, thick, depth * q) for t, q in zip(th, j)], [top(t, thick) for t in th]])
@@ -46,7 +55,7 @@ class Crew(Figure):
     def leg_rag(self, y, r, depth, seed, chart='rag', rise=0.05):
         """the torn end of a trouser leg"""
         for s, S in ((1, 'L'), (-1, 'R')):
-            at = lambda y_, r_, s=s: lambda t, k, d=0.0: V(s * (0.0975 + (r_ - k) * math.sin(t)), y_ - d, -0.004 + (r_ - k) * 1.04 * math.cos(t)); self.rag('hem' + S, at(y + rise, r * 0.985), at(y, r * 1.03), depth, seed + (s > 0), chart, self.trouser_w, self.r(12, 22), group=46 if s > 0 else 47)
+            at = lambda y_, r_, s=s: lambda t, k, d=0.0: V(s * (0.0975 + (r_ - k) * math.sin(t)), y_ - d, -0.004 + (r_ - k) * 1.04 * math.cos(t)); self.rag('hem' + S, at(y + rise, r * 0.930), at(y, r * 1.03), depth, seed + (s > 0), chart, self.trouser_w, self.r(12, 22), group=46 if s > 0 else 47)
 
     def arm_rag(self, name, a0, a1, r0, r1, depth, seed, chart='sleeve', W=None):
         """a torn end round an arm: from `a0` to `a1` along it"""
@@ -65,12 +74,12 @@ class Deckhand(Crew):
     """wiry, long in the arm, a sneer with one gold tooth in it: there are many of him"""
     PARTS = 'head nose bandana neck shirt fray collar arms hands slacks shins boots waist sash earrings'
     FIT_Y = [(-1, -1), (0.09, 0.095), (0.30, 0.345), (0.468, 0.535), (0.845, 0.985), (0.971, 1.138), (1.12, 1.285), (1.322, 1.448), (1.36, 1.468), (1.424, 1.505), (3, 3.08)]
-    GIRTH = [(0.0, 1.04, 1.02), (0.80, 1.04, 1.02), (0.90, 0.98, 0.98), (0.971, 0.92, 0.95), (1.05, 0.95, 0.96), (1.12, 1.06, 1.03), (1.21, 1.14, 1.08), (1.32, 1.12, 1.04), (2, 1.1, 1.0)]
+    GIRTH = [(0.0, 1.04, 1.02), (0.80, 1.04, 1.02), (0.90, 0.98, 0.98), (0.971, 0.96, 0.99), (1.05, 0.99, 0.98), (1.12, 1.06, 0.92), (1.21, 1.14, 0.90), (1.32, 1.12, 1.0), (2, 1.1, 1.0)]
     HEAD, CHIN = (1.04, 0.96, 1.0), 1.500; ARM = (0.156, 1.432, 0.272, 0.248, 1.14, 1.12); LEG = (0.092, 0.112, 1.10, 1.08); COLLAR = 0.128; BARE_ARMS = SHOES = True; JAW = 0.13
     K = hp(172, -16, 1.17)
     EXTRA = [('ribbonA1', 'head', K + V(0.045, -0.020, -0.034), 'head'), ('ribbonA2', 'ribbonA1', K + V(0.120, -0.080, -0.056), 'head'), ('ribbonB1', 'head', K + V(0.012, -0.056, -0.030), 'head'), ('ribbonB2', 'ribbonB1', K + V(0.030, -0.136, -0.040), 'head'),
              ('ropeA1', 'hips', V(-0.094, 0.930, 0.092), 'trunk'), ('ropeA2', 'ropeA1', V(-0.104, 0.800, 0.112), 'trunk'), ('ropeB1', 'hips', V(-0.122, 0.930, 0.066), 'trunk'), ('ropeB2', 'ropeB1', V(-0.140, 0.840, 0.074), 'trunk')]
-    FACE = dict(eye=(0.0385, 1.5265, 0.0235, 0.0165), mouth=(1.4610, 0.0430), brow=0.0290, iris=(0x2c160c, 0x8a5a2c), line=0x2e140c, brows=0x24120c, mark='gold')
+    FACE = dict(eye=(0.0385, 1.5265, 0.0230, 0.0142), mouth=(1.4600, 0.0430), browW=1.65, brow=0.0250, iris=(0x2c160c, 0x8a5a2c), line=0x2e140c, brows=0x24120c, mark='gold')
 
     def nose(self):
         """broken once, and set by himself"""
@@ -86,7 +95,7 @@ class Deckhand(Crew):
     def shirt(self):
         self.only(super().shirt, 'cuff'); b = self.b; i = [k for k, (n, _) in enumerate(b.parts) if n == 'shirt'][0]; b.mark[i][b.uv[i][:, 0] > 0.638] = SKIN
 
-    def fray(self): self.arm_rag('cuff', 0.012, 0.030, 0.0450, 0.0515, 0.016, 5, 'sleeve', W=self.cloth_w)
+    def fray(self): self.arm_rag('cuff', -0.034, 0.028, 0.0006, 0.0470, 0.018, 5, 'sleeve', W=self.cloth_w)
     def arms(self):
         self.only(super().arms, 'band'); sk, b = self.sk, self.b; sh, d = sk.at('armR'), unit(sk.at('foreR') - sk.at('armR')); prof = [(0.352, 0.0280), (0.350, 0.0372), (0.357, 0.0392), (0.395, 0.0366), (0.436, 0.0338), (0.443, 0.0342), (0.442, 0.0255)]; g = self.ring(sh, d, prof if self.hi else [prof[k] for k in (0, 1, 3, 5, 6)], self.r(10, 18), 1.04); b.grid('bandR', g, solid(sk, g.P, 'twistR') * 0.6 + solid(sk, g.P, 'foreR') * 0.4, 'bracer', CLOTH, group=17)
 
@@ -115,13 +124,14 @@ class Deckhand(Crew):
 # ------------------------------------------------------------------------------------------------- the cutthroat
 class Cutthroat(Crew):
     """lean, well dressed and cruel; two blades"""
+    APART = ('scab',); JAW = 0.06
     PARTS = 'head hair tail beard neck shirt slv collar lapels skirts arms hands breeches boots waist scabbards tricorn plume'
     FIT_Y = [(-1, -1), (0.09, 0.095), (0.30, 0.392), (0.468, 0.560), (0.845, 1.030), (0.971, 1.192), (1.12, 1.345), (1.322, 1.508), (1.36, 1.530), (1.424, 1.576), (3, 3.15)]
-    GIRTH = [(0.0, 1.08, 1.04), (0.80, 1.06, 1.04), (0.971, 0.98, 1.00), (1.05, 1.02, 1.02), (1.12, 1.14, 1.10), (1.21, 1.22, 1.14), (1.32, 1.20, 1.08), (2, 1.2, 1.1)]
+    GIRTH = [(0.0, 1.08, 1.04), (0.80, 1.06, 1.04), (0.971, 0.98, 1.00), (1.05, 1.03, 1.00), (1.12, 1.12, 0.99), (1.21, 1.20, 1.03), (1.32, 1.20, 1.04), (2, 1.2, 1.1)]
     HEAD, CHIN = (1.04, 0.95, 1.0), 1.572; ARM = (0.168, 1.494, 0.284, 0.254, 1.10, 1.10); LEG = (0.092, 0.114, 1.08, 1.08); COLLAR = 0.176
     RAW = ('pony', 'tie'); P0 = V(0, 1.640, -0.150); PONY = [P0, P0 + V(0, -0.050, -0.052), P0 + V(0.006, -0.130, -0.074), P0 + V(0.002, -0.215, -0.070), P0 + V(-0.010, -0.290, -0.086)]
     EXTRA = [('hairF', 'head', hp(-8, 40, 1.10), 'head'), ('hairL', 'head', hp(88, 10, 1.05), 'head'), ('hairR', 'head', hp(-88, 10, 1.05), 'head'), ('pony1', 'head', PONY[1], 'raw'), ('pony2', 'pony1', PONY[2], 'raw'), ('pony3', 'pony2', PONY[3], 'raw'), ('plume', 'head', hp(66, 62, 1.70), 'head')]
-    FACE = dict(eye=(0.0385, 1.5270, 0.0250, 0.0165), mouth=(1.4620, 0.0380), brow=0.0290, iris=(0x3a1c0c, 0xb07434), line=0x241014, brows=0x1c1014, mark='patch')
+    FACE = dict(eye=(0.0385, 1.5270, 0.0245, 0.0142), mouth=(1.4610, 0.0380), browW=1.45, brow=0.0250, iris=(0x3a1c0c, 0xb07434), line=0x241014, brows=0x1c1014, mark='patch')
     collar, lapels, breeches, skirts = Fitch.collar, Fitch.lapels, Fitch.breeches, Fitch.skirts
 
     def hair(self):
@@ -138,7 +148,7 @@ class Cutthroat(Crew):
         g = self.ring(self.P0 + V(0, -0.010, -0.012), unit(V(0, -0.7, -0.7)), [(-0.012, 0.018), (-0.011, 0.025), (0, 0.028), (0.011, 0.025), (0.012, 0.018)], self.r(8, 12)); b.grid('tie', g, solid(sk, g.P, 'head'), 'ribbon', CLOTH, group=99)
 
     def beard(self):
-        for a, w in ((-9, 0.013), (0, 0.016), (9, 0.013)): self.lock([(a, -52, 1.00), (a, -58, 1.10), (a * 0.7, -62, 1.20), (a * 0.3, -65, 1.36)], w, 0.011, 'jaw', name='beard', rows=self.r(5, 7), wide=0.4, sharp=1.4, k0=0.6)
+        for a, w in ((-9, 0.013), (0, 0.016), (9, 0.013)): self.lock([(a, -46, 1.00), (a, -52, 1.08), (a * 0.7, -58, 1.16), (a * 0.3, -63, 1.32)], w, 0.011, 'jaw', name='beard', rows=self.r(5, 7), wide=0.4, sharp=1.4, k0=0.6)
 
     def shirt(self): self.only(super().shirt, 'cuff')
     def slv(self):
@@ -149,7 +159,7 @@ class Cutthroat(Crew):
             p = self.ring(sh, d, prof, self.r(10, 16)); b.grid('slv' + S, p, chain(sk, p.P, ['arm' + S, 'fore' + S], 0.045), 'slv', CLOTH, group=7 if s > 0 else 8)
             p = self.ring(sh, d, [(0.300, 0.0400), (0.302, 0.0465), (0.314, 0.0475), (0.321, 0.0440), (0.320, 0.0380)], self.r(8, 14)); b.grid('cuff' + S, p, solid(sk, p.P, 'fore' + S), 'slv', CLOTH, group=73 if s > 0 else 74, v=(0.9, 1.0)); o = sh + d * 0.312 + V(s * 0.040, 0.030, 0.004)
             for i, q in enumerate((V(s * 0.040, 0.004, 0.012), V(s * 0.034, -0.040, 0.010))): self.strip(f'bangle{i}{S}', [o - V(s * 0.012, 0.010, 0), o + q * 0.55, o + q * 1.5], [0.006, 0.015, 0.002], ['fore' + S], 'slv', 100 + i + 4 * (s > 0), up=(0, 0.4, 1), v=(0.9, 1.0))
-            p = self.ring(sh, d, [(-0.004, 0.0500), (0.020, 0.0580), (0.030, 0.0605), (0.035, 0.0590), (0.030, 0.0520)], self.r(10, 18)); b.grid('bangle8' + S, p, self.cloth_w(p.P), 'edge', CLOTH, group=108 + (s > 0))
+            p = self.ring(sh, d, [(-0.036, 0.0006), (-0.016, 0.0330), (0.010, 0.0460), (0.028, 0.0510), (0.034, 0.0500), (0.030, 0.0440)], self.r(10, 18)); b.grid('bangle8' + S, p, self.cloth_w(p.P), 'edge', CLOTH, group=108 + (s > 0))
 
     def arms(self):
         self.only(super().arms, 'band'); sk, b = self.sk, self.b
@@ -165,12 +175,12 @@ class Cutthroat(Crew):
             for i, (k0, k1, w) in enumerate(((0.0, 0.16, 0.0245), (0.86, 1.03, 0.0180))): p = tube([at(k0 + 0.001), at(k0 + 0.03), at((k0 + k1) / 2), at(k1)], [w * 0.8, w, w * 0.96, w * (0.94 if i == 0 else 0.2)], [0.009, 0.0135, 0.0125, 0.011 if i == 0 else 0.004], C=self.r(6, 8), up=(0.1, 0, 1), R=self.r(4, 5), n=2.8); b.grid(f'scab{i + 1}{S}', p, self.skirt_w(p.P), 'gold', GOLD, group=112 + i + 2 * (s > 0), v=(0.0, 0.3))
 
     # ---- the hat
-    def tricorn(self, peak=1.2, lift=1.55):
+    def tricorn(self, peak=1.2, lift=1.55, wide=1.0, mid=-0.030):
         """a round crown; a brim turned up on three sides, its corners out over the shoulders and behind"""
-        sk, b = self.sk, self.b; C = self.r(26, 48); az = np.arange(C) / C * 360 - 180; o = V(0, 1.612, H.HC[2] - 0.004); up = lambda P: solid(sk, P, 'head')
+        sk, b = self.sk, self.b; C = self.r(26, 48); az = np.arange(C) / C * 360 - 180; o = V(0, 1.612, H.HC[2] - 0.004); up = lambda P: solid(sk, P, 'hat' if 'hat' in sk.index else 'head')      # a hat that comes off has a bone
         R = [(0.108, -0.012), (0.110, 0.030), (0.104, 0.070), (0.088, 0.094), (0.050, 0.104), (0.001, 0.106)]; P = np.array([[o + V(r * 0.98 * math.sin(math.radians(a)), y * peak, r * 1.12 * math.cos(math.radians(a))) for a in az] for r, y in R]); b.grid('hat0', Piece(P), up(P), 'crown', CLOTH, group=120)
-        # corners at both sides (a little forward) and behind; between them the brim stands up, a dip in the middle of the front
-        c = np.array([78.0, -78.0, 180.0]); dist = np.min(np.abs((az[:, None] - c[None] + 180) % 360 - 180), 1); corner = np.exp(-(dist / 30.0) ** 2); front = np.exp(-(az / 26.0) ** 2); reach = 0.046 + 0.080 * corner + 0.012 * front; high = (0.082 * (1 - corner) ** 0.8 - 0.030 * front + 0.022 * corner) * lift; low = -0.012 * corner
+        # corners at both sides (a little forward) and behind; between them the brim stands up, the middle of the front lower or higher by `mid`
+        c = np.array([78.0, -78.0, 180.0]); dist = np.min(np.abs((az[:, None] - c[None] + 180) % 360 - 180), 1); corner = np.exp(-(dist / 30.0) ** 2); front = np.exp(-(az / 26.0) ** 2); reach = (0.046 + 0.080 * corner + 0.012 * front) * wide; high = (0.082 * (1 - corner) ** 0.8 + mid * front + 0.022 * corner) * lift; low = -0.012 * corner
         def brim(k, h, off): return [o + V((0.108 + reach[i] * k + off * 0.7) * 0.98 * math.sin(math.radians(a)), low[i] * k + high[i] * h - 0.010 - off * 0.7, (0.108 + reach[i] * k + off * 0.7) * 1.08 * math.cos(math.radians(a))) for i, a in enumerate(az)]
         rows = [brim(0.0, 0.0, 0), brim(0.55, 0.10, 0), brim(0.88, 0.45, 0), brim(1.0, 0.92, 0), brim(1.02, 1.0, 0.003), brim(1.04, 0.92, 0.009), brim(0.93, 0.42, 0.010), brim(0.58, 0.05, 0.009), brim(0.0, -0.05, 0.008)]; vs = [0, 0.20, 0.34, 0.46, 0.50, 0.54, 0.66, 0.82, 1.0]
         if not self.hi: rows, vs = [rows[k] for k in (0, 2, 3, 5, 6, 8)], [vs[k] for k in (0, 2, 3, 5, 6, 8)]
@@ -206,7 +216,7 @@ class Ghost(Crew):
             L([(s * 50, 70, 1.10), (s * 84, 50, 1.32), (s * 104, 22, 1.37), (s * 112, -8, 1.36), (s * 114, -34, 1.52), (s * 108, -50, 1.96)], 0.054, 0.024, S, name='lock', **big); L([(s * 96, 62, 1.10), (s * 124, 40, 1.32), (s * 136, 12, 1.36), (s * 140, -16, 1.34), (s * 140, -40, 1.50), (s * 134, -53, 1.90)], 0.054, 0.024, 'hairB', name='lock', **big)
             L([(s * 150, 60, 1.10), (s * 160, 36, 1.33), (s * 164, 8, 1.36), (s * 166, -20, 1.34), (s * 166, -44, 1.52), (s * 162, -56, 1.92)], 0.052, 0.024, 'hairB', name='lock', **big); L([(s * 72, 30, 1.10), (s * 90, 8, 1.44), (s * 94, -16, 1.66), (s * 90, -30, 1.98)], 0.018, 0.010, S, name='lock', **thin)
         for a, e, r2, s in ((34, -36, 1.9, 1), (-38, -34, 1.9, -1), (70, -40, 2.2, 1), (-72, -38, 2.2, -1), (104, -44, 2.3, 1), (-106, -42, 2.3, -1), (138, -48, 2.2, 1), (-140, -48, 2.2, -1)): L([(a, 56, 1.18), (a * 1.05, 26, 1.42), (a * 1.08, -4, 1.48), (a * 1.02, e + 14, 1.60), (a * 1.10, e, r2 * 0.92), (a * 1.16, e + 2, r2)], 0.020, 0.011, 'hairF' if abs(a) < 50 else ('hairL' if s > 0 else 'hairR') if abs(a) < 120 else 'hairB', name='lock', **thin)
-        L([(-10, 78, 1.12), (-14, 52, 1.30), (-20, 26, 1.24), (-26, 2, 1.20), (-22, -24, 1.22), (-14, -44, 1.42)], 0.022, 0.011, 'hairF', name='lock', **thin); L([(8, 78, 1.12), (22, 50, 1.29), (38, 24, 1.24), (44, -2, 1.22), (40, -28, 1.32)], 0.022, 0.011, 'hairF', name='lock', **thin); L([(180, 78, 1.10), (180, 40, 1.34), (180, 6, 1.37), (180, -24, 1.36), (180, -56, 1.80)], 0.056, 0.026, 'hairB', name='lock', **big)
+        L([(-10, 78, 1.12), (-16, 52, 1.30), (-30, 28, 1.26), (-44, 4, 1.24), (-46, -24, 1.28), (-36, -44, 1.46)], 0.016, 0.009, 'hairF', name='lock', **thin); L([(8, 78, 1.12), (22, 50, 1.29), (38, 24, 1.24), (44, -2, 1.22), (40, -28, 1.32)], 0.022, 0.011, 'hairF', name='lock', **thin); L([(180, 78, 1.10), (180, 40, 1.34), (180, 6, 1.37), (180, -24, 1.36), (180, -56, 1.80)], 0.056, 0.026, 'hairB', name='lock', **big)
 
     def shirt(self): self.only(super().shirt, 'cuff')
     def slv(self):

@@ -40,11 +40,53 @@ const folk = (id, high, say) => async (P) => {
   return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y };
 };
 
+// one of the people he fights: he comes on, strikes with everything he has, is hit, dazed, and felled by Kit's own sword
+const foe = (def, high, hour = null) => async (P) => {
+  const g = P.g, V = g.rpos.constructor, wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); window.__dw.story.speaker.hush();
+  // the fight stands down for a scripted lens, and in a settlement: this one is only being filmed, on open ground outside the camp
+  Object.defineProperty(g.combat, 'scene', { get: () => false, set() {}, configurable: true });
+  let at = null; for (const [cx, cz] of [[-110, 70], [-40, 60], [-100, 140], [0, 40], [-20, 110], [30, -190]]) { const f = P.find(0, 0.12, cx, cz, 40); if (f && Math.hypot(f[0] + 70, f[1] - 103) > 24) { at = f; break; } } if (!at) return 'no open ground';
+  if (hour !== null) g.world.env.dayPhase = hour;
+  g.player.teleport(at[0], g.world.groundAt(at[0], at[1], 400) + 0.05, at[1] - 2, 0); P.step(20); const h = g.player.pos, X = h.x, Z = h.z;
+  const e = g.combat.spawn(def, X + 0.5, g.world.groundAt(X + 0.5, Z + 5, 400) + 0.1, Z + 5, { level: 3, tag: 'lab', aggro: true }), view = () => g.actors.enemies.get(e.id), seen = {}; P.onStep = () => { g.combat.peace = 0; g.player.hp = g.player.maxHp ?? 999; e.maxHp = 9999; if (!P.kill && e.alive) e.hp = 9999; const v = view(); if (v && v.foe) seen[v.foe.anim.clip] = 1; };
+  for (let i = 0; i < 80 && !(view() && view().foe); i++) { P.step(1); await wait(100); } if (!view() || !view().foe) return 'he never came';
+  const mid = () => { P.at = new V((h.x + e.pos.x) / 2, Math.min(h.y, e.pos.y), (h.z + e.pos.z) / 2); }, face = (y, dist, up, fov) => { P.at = new V(e.pos.x, e.pos.y, e.pos.z); P.view = { yaw: e.yaw * 57.3 + y - P.yaw * 57.3, dist, up, fov, pitch: 4 }; };
+  const name = () => view().foe.anim.clip + ' ' + e.ai; for (let i = 0; i < 6; i++) { face(30, 4.2, high * 0.6, 32); P.step(8); P.cell(name()); } face(15, 3.4, high, 15); P.step(1); P.cell('close');
+  const done = {}; let cells = 0;
+  for (let i = 0; i < 1800 && cells < 40; i++) { mid(); P.view = { yaw: 80, dist: 6.6, up: 0.95, fov: 30, pitch: 5 }; P.step(1); const a = e.atk; if (a && e.ai === 'windup' && !done[a.id]) { done[a.id] = 1; const T = a.windup + a.active + a.recover * 0.5; for (let k = 0; k < 13; k++) { while (e.atk === a && e.atkT < T * k / 12) { mid(); P.step(1); } P.cell(a.id + ' ' + e.atkT.toFixed(2) + (e.ai === 'attack' ? ' HIT' : '')); cells++; } } if (e.ai !== 'windup' && Object.keys(done).length >= (e.def?.attacks?.length ?? 2)) break; }
+  // a boss chooses for himself: hand him one attack at a time, and see each through
+  if (e.script) { P.cells.length = Math.min(P.cells.length, 8); const own = e.script.lists; for (const a of e.def.attacks) { if (a.auto) continue; e.script.lists = [[a], [a], [a]]; for (const k of e.def.attacks.keys()) e.cds[k] = 0; let shot = 0;
+      for (let i = 0; i < 900 && !shot; i++) { P.view = { yaw: 80, dist: 9, up: 1.3, fov: 34, pitch: 6 }; P.at = new V(e.pos.x, e.pos.y, e.pos.z); const d = Math.hypot(e.pos.x - h.x, e.pos.z - h.z); if (i % 60 === 0 && (d < (a.minRange || 0) + 0.8 || d > 11)) { const r = Math.max(2.6, (a.minRange || 0) + 1.6); g.player.teleport(e.pos.x + (X - e.pos.x) / Math.max(1, Math.hypot(X - e.pos.x, Z - e.pos.z)) * r, h.y + 0.1, e.pos.z + (Z - e.pos.z) / Math.max(1, Math.hypot(X - e.pos.x, Z - e.pos.z)) * r, 0); } P.step(1); const q = e.atk;
+        if (q && q.id === a.id && e.ai === 'windup') { shot = done[a.id] = 1; const T = q.windup + q.active + q.recover * 0.5; for (let k = 0; k < 8; k++) { while (e.atk === q && e.atkT < T * k / 7.5) { P.at = new V(e.pos.x, e.pos.y, e.pos.z); P.step(1); } P.cell(a.id + ' ' + e.atkT.toFixed(2) + (e.ai === 'attack' ? ' HIT' : '')); } } } } e.script.lists = own; const f = view()?.foe; g.combat.clearTag('lab'); P.step(4); delete g.combat.scene; g.combat.scene = false; return { done: Object.keys(done), seen: Object.keys(seen), height: f?.height }; }
+  while (P.cells.length % 8) P.cell(' '); g.player.teleport(e.pos.x + Math.sin(e.yaw) * 1.7, g.world.groundAt(e.pos.x + Math.sin(e.yaw) * 1.7, e.pos.z + Math.cos(e.yaw) * 1.7, e.pos.y + 1) + 0.05, e.pos.z + Math.cos(e.yaw) * 1.7, e.yaw + Math.PI); g.player.yaw = e.yaw + Math.PI;
+  P.kill = true; e.hp = 1; for (let i = 0; i < 90 && e.alive; i++) { mid(); if (i % 20 === 0) P.tap('attack'); P.step(1); if (i % 20 === 1) P.up('attack'); } for (let i = 0; i < 8; i++) { face(70, 5.4, 0.7, 32); P.cell('felled ' + e.deadT.toFixed(2)); P.step(6); } P.kill = false; delete g.combat.scene; g.combat.scene = false;
+  const f = view()?.foe; return { at, done: Object.keys(done), seen: Object.keys(seen), alive: e.alive, height: f?.height };
+};
+
 // a scene is sent as its source: one made for somebody is [maker, ...what it is told]
 export const SCENES = {
   nana: [folk, 'nana', 1.25, 'Eat first. Then you may be brave, and not one minute before.'],
   pip: [folk, 'pip', 1.05, 'Permission to come aboard! I have a sword, and a map, and it is on my head!'],
   fitch: [folk, 'fitch', 1.5, 'Go away! All of you! I am not in!'],
+  deckhand: [foe, 'bilgeDeckhand', 1.62],
+  cutthroat: [foe, 'cutthroat', 1.7],
+  // Scuttle on his own deck, felled by Kit, then sitting there and saying his piece while she sails on
+  beaten: async (P) => {
+    const g = P.g, S = g.setPieces, V = g.rpos.constructor, wait = (ms) => new Promise((r) => setTimeout(r, ms)), sp = window.__dw.story.speaker, w = new V(); P.open(); sp.hush();
+    Object.defineProperty(g.combat, 'scene', { get: () => false, set() {}, configurable: true }); S.gullToWorld([0.6, 3.9, -8.0], w); g.player.teleport(w.x, w.y, w.z, S.gull.yaw + Math.PI); P.step(30);
+    S.gullToWorld([0, 3.8, -9.6], w); const e = g.combat.spawn('captainScuttle', w.x, w.y, w.z, { level: 12, tag: 'gull:captain' }), view = () => g.actors.enemies.get(e.id); e.yaw = S.gull.yaw; let aim = null; P.onStep = () => { g.player.hp = g.player.maxHp ?? 999; if (aim) on(...aim); };
+    for (let i = 0; i < 80 && !(view() && view().foe); i++) { P.step(1); await wait(100); } if (!view() || !view().foe) return 'he never came';
+    const B = () => g.actors.beaten, on = (yaw, dist, up, fov, pitch = 6) => { const r = B() ? B().foe.root : null; P.at = r ? r.position.clone() : new V(e.pos.x, e.pos.y, e.pos.z); const f = new V(0, 0, 1); if (r) f.applyQuaternion(r.quaternion); else f.set(Math.sin(e.yaw), 0, Math.cos(e.yaw)); P.view = { yaw: (Math.atan2(f.x, f.z) - P.yaw) * 57.3 + yaw, dist, up, fov, pitch }; };
+    on(30, 5.5, 1.3, 32); P.step(3); P.cell('before'); e.hp = 1; for (let i = 0; i < 160 && e.alive; i++) { on(60, 6, 1.0, 34); g.player.yaw = Math.atan2(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z); if (i % 20 === 0) P.tap('attack'); P.step(1); if (i % 20 === 1) P.up('attack'); } if (e.alive) return 'he would not fall';
+    aim = [40, 5, 0.9, 34, 16]; for (let i = 0; i < 15; i++) { P.step(1); P.cell('beaten ' + (B() ? B().t.toFixed(2) : 'NO')); P.step(6); }
+    for (let i = 0; i < 4; i++) { aim = [25, 3.4, 0.7, 32, 14]; P.step(24); P.cell('sits'); } if (!g.actors.speaking) sp.say([{ id: 'b1', who: 'scuttle', say: 'She came back, you know. Next day. Every coin I had paid her, and her boots, and her ring.' }]);
+    for (let i = 0; i < 12; i++) { aim = [14, 2.4, 0.95, 26, 8]; P.step(14); P.cell('says ' + (g.actors.speaking ? g.actors.speaking.id + ' ' + g.actors.speaking.shape : '')); }
+    aim = [12, 5.5, 1.0, 40, 26]; P.step(3); P.cell('from off'); const held = !!B(), t = B() && B().t; g.player.teleport(-70, 6, 103, 0); P.step(10); const left = !!B(); delete g.combat.scene; g.combat.scene = false;
+    return { held, t, stillThereOnceKitHasGone: left };
+  },
+  ghost: [foe, 'lostSailor', 1.66, 0.86],
+  captain: [foe, 'captainScuttle', 2.2],
+  admiral: [foe, 'admiralMaw', 3.0],
   // Marin on the Throne, state by state
   throne: async (P) => {
     const g = P.g, V = g.rpos.constructor, T = g.throne, wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); g.player.teleport(0, -211.9, 8, Math.PI); T.set('open', 0); P.step(5);
