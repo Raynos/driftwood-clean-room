@@ -302,9 +302,9 @@ export function emberpeak(g: G): Site {
   for (const [x, z] of path) { const gy = g(x, z); s.b.cyl(0.3, 0.4, 1.3, 5, 0x3a3440, T(x, gy - 0.1, z), { jitter: 0.07 }).box(0.6, 0.5, 0.6, glowc(0xff8a3a, 1.3), T(x, gy + 1.45, z)).cone(0.55, 0.45, 4, 0x3a3440, T(x, gy + 1.7, z, 0, Math.PI / 4, 0)); s.light(x, gy + 1.5, z, 0xff8a3a, 8); s.solidCyl(0.4, 1.9, T(x, gy, z), 5); }
   // the summit shrine around the Ember Heart
   const hx = 213, hz = 5, hy = g(hx, hz);
-  s.b.cyl(4.4, 5.0, 0.8, 8, 0x2a2430, T(hx, hy - 0.5, hz), { jitter: 0.07 }); s.solidCyl(4.4, 0.3, T(hx, hy, hz), 8);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, r = 3.7; s.b.cone(0.7, 4.5 + (i % 2) * 1.6, 5, (p) => mixc(0x2a2430, 0xff6a2a, Math.min(1, Math.max(0, p.y - hy - 1.4) * 0.26)), T(hx + Math.cos(a) * r, hy + 0.2, hz + Math.sin(a) * r, Math.cos(a) * -0.18, 0, Math.sin(a) * 0.18), { jitter: 0.08 }); s.solidCyl(0.6, 3, T(hx + Math.cos(a) * r, hy, hz + Math.sin(a) * r), 5); }
-  s.b.cyl(0.7, 0.9, 1.0, 6, 0x3a3440, T(hx, hy + 0.3, hz), { jitter: 0.06 });
+  // (Cindermaw's arena: the floor is kept clear, and the horns that stood round the Heart stand round him, at the wall)
+  s.b.cyl(2.2, 2.6, 0.5, 8, 0x2a2430, T(hx, hy - 0.42, hz), { jitter: 0.05 });
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 + 0.3, r = 14.1; s.b.cone(0.7, 4.5 + (i % 2) * 1.6, 5, (p) => mixc(0x2a2430, 0xff6a2a, Math.min(1, Math.max(0, p.y - hy - 1.4) * 0.26)), T(hx + Math.cos(a) * r, hy + 0.2, hz + Math.sin(a) * r, Math.cos(a) * -0.18, 0, Math.sin(a) * 0.18), { jitter: 0.08 }); s.solidCyl(0.6, 3, T(hx + Math.cos(a) * r, hy, hz + Math.sin(a) * r), 5); }
   s.light(hx, hy + 2, hz, 0xff7a2a, 16);
   // ---- the east road: an obsidian causeway off the edge of the world
   for (let x = 236; x < 280; x += 3.2) { const z = 5 + Math.sin(x * 0.13) * 3, gy = g(x, z); if (gy > 0.4) s.b.box(3.0, 0.2, 3.4, mixc(0x3a3440, 0x000000, (Math.floor(x) % 2) * 0.1), T(x, gy + 0.04, z, 0, (x % 7) * 0.05, 0), { jitter: 0.08 }); }

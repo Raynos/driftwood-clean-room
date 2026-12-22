@@ -269,8 +269,9 @@ describe('fair foes', () => {
     }
   });
 
+  // (Cindermaw leaves no trail since he became a boss: his fire is behind his ram and in the cracks at the wall)
   it('what a foe leaves behind is seen before it hurts: burning trails and moth dust', () => {
-    for (const [id, elite] of [['cinderCrab', false], ['emberTyrant', false], ['lanternMoth', false]] as const) for (const dist of [0.5, 1.5, 3]) {
+    for (const [id, elite] of [['cinderCrab', false], ['lanternMoth', false]] as const) for (const dist of [0.5, 1.5, 3]) {
       const s = makeSim({ level: 12 }); calmWorld(s.world); s.combat.naturalSpawns = false;
       const y = s.world.groundAt(AT.x, AT.z, 60); s.player.pos.set(AT.x, y, AT.z + dist);
       const e = s.combat.spawn(id, AT.x, y, AT.z, { aggro: true, level: 12, elite }) as Enemy;

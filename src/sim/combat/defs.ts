@@ -187,11 +187,6 @@ const list: EnemyDef[] = [
     A('seeds', 'ranged', 1.0, 0.2, 0.8, 18, circle(1.6), 'poison', 'proj', 1.1, 5, { minRange: 4, atTarget: true, count: 5, spread: 5, proj: { ...SPIT, lob: 1.1, blast: 1.6 } }),
     A('thorns', 'burst', 1.2, 1.0, 1.0, 9, ring(1.5, 11), 'pierce', 'ring', 1.3, 9, { inner: 2.5 }),
   ]),
-  D('emberTyrant', { hpMul: 1.2, dmgMul: 1.4, walk: 1.4, run: 3.6, turn: 2.4, aggro: 15, leash: 30, poise: Infinity, trail: { ...BURN, r: 1.8, every: 1.0 }, wander: 3 }, [
-    A('claw', 'heavy', 0.85, 0.25, 0.8, 3.2, cone(3.6, 1.6), 'fire', 'strike', 1.5, 2.6, { knock: 6, follow: true, track: 2 }),
-    A('volley', 'ranged', 1.0, 0.2, 0.8, 16, circle(2.0), 'fire', 'proj', 1.2, 5, { minRange: 4, atTarget: true, count: 3, spread: 4, proj: MAGMA }),
-    A('eruption', 'slam', 1.2, 1.2, 1.2, 8, ring(2, 13), 'fire', 'ring', 1.4, 9, { inner: 3, knock: 7 }),
-  ]),
   D('hollowMother', { hpMul: 1.2, dmgMul: 1.4, walk: 1.6, run: 4.8, turn: 3, aggro: 16, leash: 30, poise: Infinity, lure: true, wander: 3 }, [
     A('lure', 'cast', 0.9, 1.8, 0.1, 14, circle(13), 'pierce', 'pull', 0, 9, { pull: 7, next: 'bite', minRange: 4, weight: 2 }),
     A('bite', 'heavy', 0.65, 0.25, 1.0, 3.6, cone(4.0, 1.4), 'pierce', 'strike', 2.0, 3, { follow: true, track: 2 }),
@@ -213,6 +208,17 @@ const list: EnemyDef[] = [
     A('barnacles', 'ranged', 0.9, 0.2, 0.8, 18, circle(1.8), 'blunt', 'proj', 1.0, 6, { minRange: 4, atTarget: true, count: 3, spread: 3.5, proj: { ...SPIT, kind: 'glob', lob: 1.0, blast: 1.8 } }),
     // phase 2: the anchor chain: he hauls the hero in, then sweeps (roll out as the claw comes)
     A('haul', 'cast', 0.8, 1.2, 0.1, 13, circle(13), 'blunt', 'pull', 0, 9, { pull: 6, next: 'clawSweep', minRange: 5 }),
+  ]),
+  // the short one: a minute or so on the mountain's top. His ram is the fight: step out of its line and he runs into the
+  // caldera's wall and hangs there, dazed and soft (wallStun)
+  D('emberTyrant', { hpMul: 0.7, dmgMul: 1.15, walk: 1.6, run: 3.8, turn: 2.6, style: 'boss', poise: Infinity, aggro: 11, leash: 16 }, [
+    A('claw', 'heavy', 0.85, 0.25, 0.9, 3.8, cone(4.4, 1.7), 'fire', 'strike', 1.3, 2.4, { knock: 6, follow: true, track: 2 }),
+    A('volley', 'ranged', 1.0, 0.2, 0.8, 18, circle(2.0), 'fire', 'proj', 1.0, 5, { minRange: 4, atTarget: true, count: 3, spread: 4, proj: MAGMA }),
+    A('ram', 'charge', 1.1, 1.3, 1.1, 20, line(22, 3.8), 'blunt', 'dash', 1.4, 7, { minRange: 3, speed: 15, knock: 9, follow: true, track: 1.6, wallStun: 2.4, embers: 0.22 }),
+    // phase 1: he strikes the floor and the fire under it runs out in a ring
+    A('eruption', 'slam', 1.2, 1.2, 1.2, 9, ring(3, 14), 'fire', 'ring', 1.1, 8, { inner: 3.4, innerDmg: 1.4, knock: 7 }),
+    // phase 2: the mountain answers: five marked spots go up at once
+    A('mountain', 'special1', 1.2, 0.25, 1.0, 99, circle(2.2), 'fire', 'strike', 1.1, 7, { atTarget: true, count: 5, spread: 6.5 }),
   ]),
   D('captainScuttle', { hpMul: 1.25, dmgMul: 0.88, walk: 2, run: 4.6, turn: 5, style: 'boss', poise: Infinity, aggro: 12, leash: 16 }, [
     A('sabreFlurry', 'special1', 0.8, 0.9, 0.8, 2.6, cone(3.0, 1.8), 'slash', 'strike', 0.4, 2.6, { pulses: 3, follow: true, track: 2.5 }),

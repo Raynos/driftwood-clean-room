@@ -112,8 +112,8 @@ const CHART_ZIPS: readonly ZipSpot[] = [
     cable: [[-122.1, 57, -138.1], [-125, 5.2, -88]], speed: 6, maxSpeed: 22,
   },
   {
-    id: 'zip_ember', name: 'Emberpeak Slide', at: [207, 2],
-    climb: [[207, 0, 2], [207, 243, 2], [199.2, 241.1, 4]],
+    id: 'zip_ember', name: 'Emberpeak Slide', at: [201.8, 3],
+    climb: [[201.8, 0, 3], [201.8, 243, 3], [199.2, 241.1, 4]],
     cable: [[199.2, 243, 4], [146.5, 8, 27.5]], speed: 6, maxSpeed: 20,
   },
   {

@@ -84,7 +84,7 @@ export const BOSSES = [
   { id: 'rustjaw', name: 'Bosun Rustjaw', title: 'Keeper of the Marigold', level: 6, place: 'wreck', archetype: 'crab', look: 'rustjaw', habitat: 'land', radius: 2.2, height: 2.6, kind: 'boss' },
   { id: 'mossKing', name: 'Greatmaw', title: 'The Vine That Walks', level: 9, place: 'mossback', archetype: 'plant', look: 'greatmaw', habitat: 'land', radius: 1.6, height: 3.2, kind: 'elite' },
   { id: 'captainScuttle', name: 'Captain Scuttle', title: 'Scourge of the Grinning Gull', level: 12, place: 'crown', archetype: 'humanoid', look: 'captain', habitat: 'land', radius: 0.6, height: 2.1, kind: 'boss' },
-  { id: 'emberTyrant', name: 'Cindermaw', title: 'Tyrant of the Caldera', level: 15, place: 'ember', archetype: 'crab', look: 'cindermaw', habitat: 'land', radius: 1.8, height: 1.8, kind: 'elite' },
+  { id: 'emberTyrant', name: 'Cindermaw', title: 'Tyrant of the Caldera', level: 15, place: 'ember', archetype: 'crab', look: 'cindermaw', habitat: 'land', radius: 1.8, height: 1.8, kind: 'boss' },
   { id: 'admiralMaw', name: 'Dread Admiral Maw', title: 'Lord of the Maelstrom', level: 15, place: 'keep', archetype: 'humanoid', look: 'admiral', habitat: 'deep', radius: 0.9, height: 2.8, kind: 'boss' },
   { id: 'pearlWarden', name: 'The Pearl Warden', title: 'Last Guard of the Drowned Kings', level: 18, place: 'palace', archetype: 'fish', look: 'warden', habitat: 'water', radius: 2.4, height: 2.4, kind: 'boss' },
   { id: 'hollowMother', name: 'Mother of Lures', title: 'Queen of the Hollow', level: 18, place: 'hollow', archetype: 'crab', look: 'mother', habitat: 'deep', radius: 2.0, height: 2.4, kind: 'elite' },

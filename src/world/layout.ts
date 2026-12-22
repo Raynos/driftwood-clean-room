@@ -123,6 +123,7 @@ const CHART_PADS: Pad[] = [
   { x: 180, z: 19, r: 3.5, blend: 2.5, y: 72, layer: 'upper' },    // ledge 2
   { x: 188, z: 9, r: 3.5, blend: 2.5, y: 133, layer: 'upper' },    // ledge 3
   { x: 192.8, z: 1, r: 3.4, blend: 1.5, y: 190, layer: 'upper' },  // ledge 4
+  { x: 213, z: 5, r: 13, blend: 2.6, y: 219, layer: 'upper' },       // the caldera's floor: Cindermaw's arena, walled by the rim
   // lower world (the Dry Deep)
   { x: -80, z: 95, r: 24, blend: 4, y: -168, layer: 'lower' },     // Lanternroot village
   { x: 0, z: 0, r: 44, blend: 6, y: -212, layer: 'lower' },        // Throne of Tides arena

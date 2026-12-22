@@ -13,6 +13,7 @@
 // rustjaw:       vars.shell     1 while the tide is in: hidden under the bell, invulnerable
 //                vars.tuck      1 during the 4 s bell tuck at 50%, and while the hero perches out of reach (takes 80% less damage)
 // captainScuttle vars.whistle   1 once he has whistled up his corsairs
+// emberTyrant:   vars.daze      1 while he hangs dazed at the wall he rammed (takes half as much again)
 // admiralMaw:    vars.enrage    1 in phase 2 (faster windups, MAW_ENRAGE speed)
 //                vars.muster    1 once he has called his two marines (phase 1)
 // pearlWarden:   parts[0]       { id: 'pearl', weak: true } the pearl on its head; takes x2
@@ -59,6 +60,8 @@ export const DEFEAT_PEACE = 6;
 const BILGE: HazardDef = { hk: 'acid', kind: 'poison', r: 2.4, life: 120, dmg: 0.25, tick: 0.5 };
 /** (small: her deck is barely 6 m wide, and there must be a way past) */
 const POWDER_FIRE: HazardDef = { hk: 'burn', kind: 'fire', r: 1.2, life: 45, dmg: 0.3, tick: 0.5 };
+/** cracks in the caldera's floor, open to the fire below */
+const FISSURE: HazardDef = { hk: 'burn', kind: 'fire', r: 1.7, life: 120, dmg: 0.25, tick: 0.5 };
 const STORM_SPOUT: HazardDef = { hk: 'spout', kind: 'water', r: 2.2, life: 120, dmg: 0.3, tick: 0.5 };
 const CHAMBER_INK: HazardDef = { hk: 'ink', kind: 'poison', r: 3.5, life: 120, dmg: 0.25, tick: 0.5, sphere: true };
 
@@ -520,6 +523,39 @@ class Scuttle extends BossBase {
   onReset(): void { this.whistled = false; }
 }
 
+// ---------------------------------------------------------------- Cindermaw
+
+/** the caldera's floor (a pad in world/layout.ts): the ram ends at its wall */
+export const CALDERA_R = 13;
+
+class Cindermaw extends BossBase {
+  constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
+    super(c, x, y, z, CALDERA_R, 12);
+    const cl = A(e, 'claw'), vo = A(e, 'volley'), ram = A(e, 'ram'), er = A(e, 'eruption'), mo = A(e, 'mountain');
+    this.lists = [[cl, ram, vo], [cl, ram, vo, er], [hasten(cl, 0.9), hasten(ram, 0.9), hasten(er, 0.9), mo]];
+  }
+
+  /** run into the wall: he hangs there until his head clears */
+  special(e: Enemy, dt: number): boolean {
+    if (!e.vars.daze) return false;
+    if ((e.stagT -= dt) > 0) { e.ai = 'stagger'; e.dv.set(0, 0, 0); moveEnemy(this.c.ctx.world, e, dt); return true; }
+    e.vars.daze = 0; e.dmgIn = 1; e.ai = 'chase'; this.gap = 0.6;
+    return false;
+  }
+
+  onBreak(e: Enemy): void { super.onBreak(e); e.vars.daze = 0; }
+
+  /** the last third: two of the mountain's own crabs come out of the cracks */
+  onPhase(e: Enemy, phase: number): void {
+    if (phase !== 2) return;
+    const P = this.c.ctx.player, away = yawOf(this.ax - P.pos.x, this.az - P.pos.z);
+    for (const s of [-1, 1]) this.spawnAdd(e, 'cinderCrab', this.ax + Math.sin(away + s * 0.8) * 9, this.az + Math.cos(away + s * 0.8) * 9, 13);
+  }
+
+  /** the floor cracks: each phase opens fires at the caldera's edge */
+  arena(e: Enemy, phase: number): void { this.rimHazards(e, FISSURE, phase + 1, 0.72); }
+}
+
 // ---------------------------------------------------------------- Dread Admiral Maw
 
 class Admiral extends BossBase {
@@ -959,6 +995,7 @@ export function makeBossScript(c: Combat, e: Enemy, x: number, y: number, z: num
   switch (e.defId) {
     case 'rustjaw': s = new Rustjaw(c, e, x, y, z); break;
     case 'captainScuttle': s = new Scuttle(c, e, x, y, z); break;
+    case 'emberTyrant': s = new Cindermaw(c, e, x, y, z); break;
     case 'admiralMaw': s = new Admiral(c, e, x, y, z); break;
     case 'pearlWarden': s = new Warden(c, e, x, y, z); break;
     case 'oldHunger': s = new OldHunger(c, e); break;

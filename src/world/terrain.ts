@@ -291,6 +291,9 @@ function ember(x: number, z: number): IsleSample {
     hc += bump(x, z, I.x + 2, I.z - 14, 6, 9);
     hc = spiral(hc, slope, th, 14, 132, 59, Math.PI * 0.95, 3.2);
     h = Math.max(beachLand(w.m) * smoothstep(30, 4, hc), hc + beachLand(Math.min(w.m, 10)) * 0.5);
+    // the caldera's lip stands all the way round Cindermaw's floor (the pad in layout.ts): nobody is thrown off the mountain
+    const lip = Math.abs(Math.hypot(x - I.x - 1, z - I.z) - 15.6);
+    if (lip < 3) h = Math.max(h, 226 - lip * lip * 2.2);
   }
   return { h, mm: footM(w.m, 16, 16), rootK: 1.5 };
 }

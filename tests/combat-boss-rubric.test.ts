@@ -17,6 +17,7 @@ interface Lair { id: EnemyId; level: number; x: number; y: (s: Sim) => number; z
 const LAIRS: Lair[] = [
   { id: 'rustjaw', level: 6, x: -172, y: () => -2.6, z: 52, tide: true },
   { id: 'captainScuttle', level: 12, x: -70, y: () => 2.4, z: 103, opts: { tag: 'ship', aggro: true } },
+  { id: 'emberTyrant', level: 15, x: 212.5, y: () => 219, z: 5 },
   { id: 'admiralMaw', level: 15, x: 140, y: () => -120, z: -145 },
   { id: 'pearlWarden', level: 18, x: 165, y: (s) => s.world.terrain.lowerAt(165, 165) + 6, z: 165, swim: true },
 ];
@@ -44,7 +45,8 @@ function fightFor(s: Sim, e: Enemy, secs: number, l: Lair): void {
   });
 }
 
-beforeAll(async () => { const T = getTerrain(); useFairWorld(T, (await browserSolids(T)).physics); }, 60_000);
+let calmBody: () => (x: number, z: number) => number;
+beforeAll(async () => { const T = getTerrain(), { physics } = await browserSolids(T); useFairWorld(T, physics); physics.update(1 / 60); calmBody = () => (x, z) => physics.groundAt(x, z, 226) ?? NaN; }, 60_000);
 
 describe('boss rubric', () => {
   for (const l of LAIRS) {
@@ -111,12 +113,33 @@ describe('the bosses are beatable by a fair player', () => {
       const n6 = l.ship ? 4 : 8, n4 = l.ship ? 4 : 6, at6 = run(0.6, n6), at4 = run(0.4, n4), falls = (rs: { deaths: number }[]) => rs.map((r) => r.deaths).join(' ');
       expect(at6.filter((r) => r.won && r.deaths <= 2).length, `0.6, falls ${falls(at6)}`).toBeGreaterThanOrEqual(n6 - 1);
       const secs = at6.filter((r) => r.won).map((r) => (l.id === 'oldHunger' ? r.t : r.tryT)).sort((a, b) => a - b), mid = secs[secs.length >> 1];
-      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeGreaterThan(90);
-      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeLessThan(240);
+      // (Cindermaw is the short one, in the middle of a climb: 60 to 90 s; halfway review #5)
+      const [least, most] = l.id === 'emberTyrant' ? [60, 95] : [90, 240];
+      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeGreaterThan(least);
+      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeLessThan(most);
       expect(at4.filter((r) => r.won && r.deaths <= 2).length, `0.4, falls ${falls(at4)}`).toBeGreaterThanOrEqual(n4 / 2);
       expect(at4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length, `0.4 is a fight: lows ${at4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(l.ship ? 2 : 4);
     }, l.ship ? 300_000 : 120_000);
   }
+});
+
+describe("Cindermaw's caldera (halfway review #5)", () => {
+  it('is a clear floor with a wall all the way round it, and no rock for the lens to sit in', () => {
+    const T = getTerrain(), l = bossLairs(T).find((q) => q.id === 'emberTyrant')!, w = calmBody();
+    for (let a = 0; a < 6.28; a += 0.2) {
+      for (let d = 0; d <= 11; d += 1) expect(Math.abs(w(l.x + Math.sin(a) * d, l.z + Math.cos(a) * d) - 219), `floor ${a.toFixed(1)} ${d}`).toBeLessThan(0.5);
+      let top = 0; for (let d = 13; d < 18; d += 0.5) top = Math.max(top, T.upperAt(l.x + Math.sin(a) * d, l.z + Math.cos(a) * d));
+      expect(top, `wall ${a.toFixed(1)}`).toBeGreaterThan(222.5);
+    }
+  });
+  it('his ram ends at the wall, where he hangs dazed and soft', () => {
+    const { s, e } = start(LAIRS.find((q) => q.id === 'emberTyrant')!);
+    s.step(BOSS_INTRO + 0.2);
+    let dazed = 0;
+    s.step(40, 1 / 30, () => { s.player.pos.set(e.pos.x + Math.sin(e.yaw + 1.4) * 6, 219, e.pos.z + Math.cos(e.yaw + 1.4) * 6); if (e.vars.daze) { dazed += 1 / 30; expect(e.dmgIn).toBeGreaterThan(1.2); } });
+    expect(dazed).toBeGreaterThan(2);
+    expect(e.vars.daze ? 0 : e.dmgIn).toBeLessThanOrEqual(1);
+  });
 });
 
 describe('waterspouts', () => {

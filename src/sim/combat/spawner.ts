@@ -47,7 +47,7 @@ interface Lair { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper
 export const LAIRS: Lair[] = ([
   { defId: 'oldPincer', x: -104, z: 112, layer: 'upper', kind: 'elite' },      // tidepool on Driftwood's west beach
   { defId: 'mossKing', x: 4, z: 205, layer: 'upper', kind: 'elite' },          // Mossback ruins pad
-  { defId: 'emberTyrant', x: 212, z: 5, layer: 'upper', kind: 'elite' },       // Emberpeak crater
+  { defId: 'emberTyrant', x: 213, z: 5, layer: 'upper', kind: 'boss' },        // Emberpeak crater
   { defId: 'hollowMother', x: -195, z: 195, layer: 'lower', kind: 'elite' },   // Anglers' Hollow, the Dry Deep
   { defId: 'rustjaw', x: -172, z: 52, y: -2.6, layer: 'upper', kind: 'boss' },  // the Marigold's wreck floor
   { defId: 'admiralMaw', x: 140, z: -145, y: -120, layer: 'lower', kind: 'boss' }, // Maelstrom Keep mesa top
