@@ -53,6 +53,8 @@ export const RUSTJAW_DAZED_TAKEN = 1.5;
 export const MAW_ENRAGE = 1.15;
 /** seconds the arena's hazards take to die down after the boss falls */
 export const DEFEAT_FADE = 2.5;
+/** seconds nobody picks a fight after a boss falls */
+export const DEFEAT_PEACE = 6;
 // the arena hazards each phase leaves (long-lived; cleared on a wipe or the kill)
 const BILGE: HazardDef = { hk: 'acid', kind: 'poison', r: 2.4, life: 120, dmg: 0.25, tick: 0.5 };
 /** (small: her deck is barely 6 m wide, and there must be a way past) */
@@ -294,6 +296,8 @@ export abstract class BossBase implements BossScript {
     this.c.emit('sfx', { name: 'boss_down', pos: e.pos.clone() });
     // the defeat beat: the adds break and run, the arena's fires, pools and spouts die down over a few seconds
     this.routAdds();
+    // whoever else was near loses heart for a while: nobody hits Kit in the middle of the moment
+    this.c.setPeace(DEFEAT_PEACE);
     this.c.proj.fadeOwner(e.id, DEFEAT_FADE);
   }
 

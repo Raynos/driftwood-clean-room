@@ -82,7 +82,10 @@ describe('boss rubric', () => {
       const weak = e.parts.some((p) => p.weak);
       expect(adds.length > 0 || weak, `${l.id}: adds or a weak point`).toBe(true);
       // the defeat beat: its adds break and run, then fade; its arena dies down over DEFEAT_FADE s
-      s.combat.kill(e);
+      // (whoever else was fighting beside it stops as well: nobody hits him in the middle of the moment)
+      const guard = s.combat.spawn('coralGolem', s.player.pos.x + 3, s.player.pos.y, s.player.pos.z, { aggro: true }) as Enemy;
+      s.combat.kill(e); s.step(0.5);
+      expect(guard.aggro, `${l.id}: a guard near by loses heart`).toBe(false);
       expect(s.events('boss:end').at(-1)).toEqual({ defId: l.id, won: true });
       for (const a of adds) { expect(a.removed, 'the add is not popped').toBe(false); expect(a.vars.rout).toBe(1); expect(a.targetable).toBe(false); }
       const left = s.combat.hazards.filter((h) => h.owner === e.id && h.remaining > 0);
