@@ -534,6 +534,10 @@ What a 9 asks for in each row. Full detail is in `docs/v3/research/rubric.md`.
 
 Also confirmed by Jake:
 
+- **Finish line, 22 December, about 12:45 (Jake agreed):** the worst faults
+  fixed, the story playable to its end, the full tests passing. Rows still
+  under 8 are listed for V3.1. This replaces "no row below 8" for V3.
+- Jake plays it on his iPhone once V3 is finished, not before.
 - Wind Waker tests the reviewers' scale, and the zone map row's cap of 8 is
   lifted.
 - V2 saves start again from the beginning, because the story changes.
