@@ -215,7 +215,7 @@ export async function bootStage(id: LoadStage): Promise<void> {
  * draws the same logo in the same place). `instant` skips the fade (?nt, ?bake).
  */
 export function bootDone(instant = false): Promise<void> {
-  prog.finish();
+  prog.finish(); tried(0);
   if (!root || !alive) return Promise.resolve();
   paintStages();
   const end = () => { alive = false; root.remove(); };
@@ -234,9 +234,24 @@ export function bootDone(instant = false): Promise<void> {
   });
 }
 
+/** how often in a row this tab's start has failed (a browser keeps a script that did not come as failed until the page is loaded anew) */
+const TRIES = 'dw-boot-tries';
+const tried = (n?: number): number => { try { if (n === undefined) return Number(sessionStorage.getItem(TRIES)) || 0; sessionStorage.setItem(TRIES, String(n)); return n; } catch { return Infinity; } };
+
+/** The start failed, as a rule because a line dropped: the page begins again by itself, twice; after that at a tap. */
 export function bootFailed(err: unknown): void {
-  if (now) now.textContent = 'The tide would not turn: ' + (err instanceof Error ? err.message : String(err));
+  const n = tried();
   root?.classList.add('failed');
+  if (n < 2) {
+    tried(n + 1);
+    if (now) now.textContent = 'The line went slack. Casting off again\u2026';
+    setTimeout(() => location.reload(), 1500 * (n + 1));
+    return;
+  }
+  tried(0);
+  if (now) now.textContent = 'The tide would not turn. Tap to try again. (' + (err instanceof Error ? err.message : String(err)).slice(0, 120) + ')';
+  addEventListener('pointerdown', () => location.reload(), { once: true });
+  addEventListener('keydown', () => location.reload(), { once: true });
 }
 
 /** the screen is up (for main.ts: skip the fade when nothing is showing) */

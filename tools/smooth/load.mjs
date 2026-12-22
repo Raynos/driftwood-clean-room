@@ -2,6 +2,7 @@
 // Loading: what is fetched and when, on a slow line and on a warm cache; and with any one file missing.
 //   node tools/smooth/load.mjs                 cold at 4 Mbit/s and 150 ms, then warm, then what comes after
 //   node tools/smooth/load.mjs --fail          every file the load fetches, taken away one at a time: play is still reached
+//   node tools/smooth/load.mjs --fail --once   the scripts, the style and the physics, each lost the first time only (a dropped line)
 //   ... [--mbit 4] [--ms 150] [--tier desktop]
 // The bytes are what a host sends (code and text packed). Times are of this Mac, busy as it is, so the line's own share
 // is printed beside them: bytes over the line's speed.
@@ -14,14 +15,14 @@ await withGame(async ({ page, base, tree, say }) => {
   const short = (u) => u.replace(base, '').replace(/\?.*/, '').replace(/-[\w-]{8}(?=\.\w+$)/, '') || 'index.html';
   /** one load; `gone`: a file that does not come; `stay` seconds after the title */
   const load = async (what, { p: old, title = true, slow = false, gone = null, stay = 0, secs = 240 } = {}) => {
-    const files = new Map(); let p = old; const t0 = Date.now();
+    const files = new Map(); let p = old, lost = 0; const t0 = Date.now();
     const hear = (P) => P.onEvent(async (m) => {
       const q = m.params;
       if (m.method === 'Network.requestWillBeSent') files.set(q.requestId, { url: q.request.url, at: (Date.now() - t0) / 1000, bytes: 0 });
       if (m.method === 'Network.dataReceived') { const f = files.get(q.requestId); if (f) f.bytes += q.encodedDataLength || 0; }
       if (m.method === 'Network.loadingFinished') { const f = files.get(q.requestId); if (f) { f.bytes = Math.max(f.bytes, q.encodedDataLength); f.end = (Date.now() - t0) / 1000; } }
       if (m.method === 'Network.requestServedFromCache') { const f = files.get(q.requestId); if (f) f.cached = true; }
-      if (m.method === 'Fetch.requestPaused') P.send(gone && q.request.url.includes(gone) ? 'Fetch.failRequest' : 'Fetch.continueRequest', gone && q.request.url.includes(gone) ? { requestId: q.requestId, errorReason: 'ConnectionReset' } : { requestId: q.requestId }).catch(() => {});
+      if (m.method === 'Fetch.requestPaused') { const no = gone && q.request.url.includes(gone) && !(has('once') && lost++); P.send(no ? 'Fetch.failRequest' : 'Fetch.continueRequest', no ? { requestId: q.requestId, errorReason: 'ConnectionReset' } : { requestId: q.requestId }).catch(() => {}); }
     });
     const before = async (P) => { hear(P); await P.send('Network.enable'); if (gone) await P.send('Fetch.enable', { patterns: [{ urlPattern: '*' }] }); if (slow) await P.send('Network.emulateNetworkConditions', { offline: false, latency: MS, downloadThroughput: (MBIT * 1e6) / 8, uploadThroughput: 1e5 }); };
     if (!p) p = await page(F, { title, clock: false, kit: false, early: WATCH, before }); else { hear(p); await p.send('Page.reload'); }
@@ -47,7 +48,7 @@ await withGame(async ({ page, base, tree, say }) => {
     process.exitCode = cold.r.done && warm.r.done && play.r.done ? 0 : 1;
   } else {
     const first = await load('all there', { title: false, stay: 12 }); await first.p.close();
-    const names = [...new Set([...first.r.list, ...first.r.laterList].map((f) => f.f))].filter((f) => f !== 'index.html' && !f.startsWith('data:') && !f.startsWith('blob:')), bad = [], got = [];
+    const names = [...new Set([...first.r.list, ...first.r.laterList].map((f) => f.f))].filter((f) => f !== 'index.html' && !f.startsWith('data:') && !f.startsWith('blob:') && (!has('once') || /\.(js|css|wasm)$/.test(f))), bad = [], got = [];
     say(`${names.length} files`);
     for (const f of names) {
       const code = /^assets\/.*\.(js|css)$/.test(f), key = f.replace(/\.\w+$/, '');

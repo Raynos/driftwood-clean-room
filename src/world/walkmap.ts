@@ -211,16 +211,15 @@ export class WalkMap {
       if (!this.loose && fl & CREASE) continue;
       if (this.shutGate && fl & GATE) continue;
       // a stair's tread or a sill is a step; bare land is a slope
-      const built = ((fl | S.flag[c]) & BUILT) !== 0;
-      const go = (q: number): void => {
-        const up = Math.abs(S.y[q] - y), most = ((fl | S.flag[c]) & KINK ? KINK_MAX : MAX) * d;
-        if (!(up <= (built ? Math.max(STEP, most) : most))) return;
+      const both = fl | S.flag[c], built = (both & BUILT) !== 0, most = (both & KINK ? KINK_MAX : MAX) * d, more = fl & MORE ? S.more.get(n)! : null;
+      // (a plain loop, no closure: this is asked ten thousand times a frame while a way is worked out)
+      for (let m = -1, e = more ? more.length : 0; m < e; m++) {
+        const q = m < 0 ? n : more![m], up = Math.abs(S.y[q] - y);
+        if (!(up <= (built ? Math.max(STEP, most) : most))) continue;
         if (k < 4) side |= 1 << k;
         const steep = up > EASY * d && !built;
-        visit(q, Math.hypot(d, up) * (!built && (fl | S.flag[c]) & CREASE ? CREASE_COST : !built && (fl | S.flag[c]) & KINK && up > EASY * d ? KINK_COST : steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
-      };
-      go(n);
-      if (fl & MORE) for (const q of S.more.get(n)!) go(q);
+        visit(q, Math.sqrt(d * d + up * up) * (!built && both & CREASE ? CREASE_COST : !built && both & KINK && up > EASY * d ? KINK_COST : steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
+      }
     }
   }
 

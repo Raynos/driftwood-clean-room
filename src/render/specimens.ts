@@ -9,7 +9,8 @@ import { glowMaterial, markFigure, toonMaterial } from './toon';
 import { markMaterial } from './fx/groundMarks';
 import { currentMaterial } from './currentFx';
 import { columnMat } from './worldFx';
-import { Trail } from './vfx';
+import { Trail, type Vfx } from './vfx';
+import { Signal } from '../game/life/signal';
 import { addScreenDoor } from './screenDoor';
 import { charMaterial, faceUniforms, outlineMaterial } from './models/charMaterial';
 import { charHull, charSkin } from './chars/charMat';
@@ -58,7 +59,7 @@ export function specimens(): THREE.Group {
   const skin = { how: 'skin', figure: true } as const;
   // V2's bodies: people and creatures, folk (cut where they stand before the lens), and the ones of glass
   const v2 = sliver(true, { color: 3, aChar: 4, aTex: 3, aBake: 2 }), body = (glass = false): THREE.Material => { const m = charMaterial(faceUniforms(null)); m.transparent = glass; return m; };
-  add(body(), v2, skin); add(body(), v2, { ...skin, door: true }); add(body(true), v2, skin); add(outlineMaterial(), v2, skin);
+  add(body(), v2, skin); add(body(), v2, { how: 'skin' }); add(body(), v2, { ...skin, door: true }); add(body(true), v2, skin); add(outlineMaterial(), v2, skin);
   // V3's people and creatures
   const v3 = sliver(true, { uv: 2, _mark: 4, _hull: 4 }), painted = sliver(true, { uv: 2, _mark: 4, _hull: 4, color: 4 });
   for (const g of [v3, painted]) for (const door of [false, true]) add(charSkin(map, g === painted, true).material, g, { ...skin, door });
@@ -73,6 +74,7 @@ export function specimens(): THREE.Group {
   for (const g of [prop, thread]) for (const side of [THREE.FrontSide, THREE.DoubleSide] as const) for (const transparent of [false, true]) add(new THREE.MeshBasicMaterial({ side, transparent, depthWrite: !transparent }), g);
   add(columnMat(0, 0, 1, 1, 1, 1), thread); // (a vent's or a fall's column)
   const trail = new Trail().mesh; add(trail.material as THREE.Material, trail.geometry); // (the light a blade leaves)
+  const call = new Signal({} as Vfx).mesh; add(call.material as THREE.Material, call.geometry); // (the pillar over a happening)
   // the net on the floor under a blow that is coming, and the ribbons of a current
   const v4 = () => ({ value: new THREE.Vector4() }), one = () => ({ value: 0 });
   add(markMaterial({ uAt: v4(), uShape: v4(), uColor: { value: new THREE.Color() }, uOut: one(), uGhost: one() }), thread);
