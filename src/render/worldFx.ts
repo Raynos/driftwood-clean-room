@@ -265,6 +265,32 @@ export class WorldFx {
     }
   }
 
+  private spring: { spec: RiserSpec; mesh: THREE.Mesh<THREE.CylinderGeometry, THREE.ShaderMaterial>; k: number } | null = null;
+  private springOn = false;
+  /** The riser that breaks through the floor of a pit (game/wayOut.ts): it shoots up in a second, and sinks back when it goes. */
+  setSpring(r: RiserSpec | null, dt: number): void {
+    let s = this.spring;
+    if (r && s?.spec.x !== r.x) {
+      if (s) this.dropSpring();
+      const hh = r.y1 - r.y0, g = new THREE.CylinderGeometry(r.r * 0.62, r.r * 1.25, hh, 12, 1, true); g.translate(0, hh / 2, 0);
+      const mesh = new THREE.Mesh(g, columnMat(0x7ffff0, 0xffffff, hh / (r.r * 4), 1, 12, 0.6)); mesh.position.set(r.x, r.y0, r.z); mesh.renderOrder = 12;
+      this.group.add(mesh); this.mats.push(mesh.material); this.risers.push(r);
+      s = this.spring = { spec: r, mesh, k: 0 };
+      for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, d = Math.random() * r.r * 1.6; this.vfx.p(PT.puff, r.x + Math.cos(a) * d, r.y0 + 1.2, r.z + Math.sin(a) * d, Math.cos(a) * 3, 2 + Math.random() * 5, Math.sin(a) * 3, 0.9, 0xdffcff, 0.5, 0.9); }
+    }
+    this.springOn = !!r;
+    if (!s) return;
+    s.k = Math.min(1, Math.max(0, s.k + (this.springOn ? dt / 0.9 : -dt / 1.4)));
+    s.mesh.scale.set(0.4 + 0.6 * s.k, Math.max(0.01, 1 - (1 - s.k) ** 3), 0.4 + 0.6 * s.k);
+    if (!this.springOn && s.k <= 0) this.dropSpring();
+  }
+  private dropSpring(): void {
+    const s = this.spring!;
+    this.group.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose();
+    this.mats.splice(this.mats.indexOf(s.mesh.material), 1); this.risers.splice(this.risers.indexOf(s.spec), 1);
+    this.spring = null;
+  }
+
   /** `deepSeen`: the Deep's own land is drawn (gfx.ts), so what falls and glows in it may be */
   update(dt: number, cam: THREE.Vector3, night = 0, deepSeen = true): void {
     this.t += dt; this.acc += dt;

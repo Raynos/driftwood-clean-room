@@ -921,7 +921,7 @@ export class Hud {
 
   /** Keep the route to the tracked quest (built once, when the walk map is baked). */
   private route(q: QuestView | null, dt: number): void {
-    const g = this.g, m = questMarker(g, q);
+    const g = this.g, m = pitMarker(g) ?? questMarker(g, q);
     if (!this.ways) {
       if (!g.walk?.done) return;
       this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights), g.walk));
@@ -935,9 +935,9 @@ export class Hud {
   /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */
   private wayLine(q: QuestView | null): string {
     const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0], env = g.world.env;
-    const said = q && (q.state === 'active' || g.player.vent) ? wayWords({
-      quest: q.id, step: g.quests.questState(q.id).step, mode: g.player.mode, y: p.y, underwater: g.player.underwater, gliding: g.player.gliding, vent: g.player.vent,
-      low: env.lowness, ebbing: env.rush, near: m ? Math.hypot(m.x - p.x, m.z - p.z) : Infinity, leg: leg ? { kind: leg.kind, to: leg.to.id === 'there' && m?.label ? m.label : leg.to.name } : null,
+    const said = q && (q.state === 'active' || g.player.vent || g.traversal.wayOut?.spring) ? wayWords({
+      quest: q.id, step: g.quests.questState(q.id).step, mode: g.player.mode, y: p.y, deep: g.traversal.mantaCanCome(p.x, p.z), gliding: g.player.gliding, vent: g.player.vent,
+      pit: pitAt(g), low: env.lowness, ebbing: env.rush, near: m ? Math.hypot(m.x - p.x, m.z - p.z) : Infinity, leg: leg ? { kind: leg.kind, to: leg.to.id === 'there' && m?.label ? m.label : leg.to.name } : null,
     }) : null;
     if (said) return said;
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
@@ -948,7 +948,7 @@ export class Hud {
   }
 
   private marker(q: QuestView | null): void {
-    const g = this.g, qm = questMarker(g, q);
+    const g = this.g, qm = pitMarker(g) ?? questMarker(g, q);
     // the arrow heads for the end of the route's leg (a stair foot, a lift, the dock), the marker itself on the last stretch
     const m = qm && (this.ways?.label || this.ways?.legs?.[0]?.kind === 'sail') ? this.ways.aim : qm; // (a sea lane bends round the isles between)
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
@@ -990,6 +990,19 @@ export class Hud {
       n.el.style.opacity = String(k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
     }
   }
+}
+
+/** in a pit the sea has opened (game/wayOut.ts): by the riser, in it, or high enough to glide off */
+function pitAt(g: Game): 'by' | 'up' | 'top' | null {
+  const s = g.traversal.wayOut?.spring, p = g.player.pos;
+  if (!s) return null;
+  if (g.player.inUpdraft) return p.y + 0.9 < s.y1 - 3 ? 'up' : 'top';
+  return g.player.gliding || p.y > s.y0 + 6 ? 'top' : 'by';
+}
+/** and what the arrow points at there: the riser, then the firm ground it is for */
+function pitMarker(g: Game): QuestMarker | null {
+  const s = g.traversal.wayOut?.spring, at = s && pitAt(g);
+  return !s ? null : at === 'by' ? { x: s.x, y: s.y0 + 1, z: s.z, label: 'the bubbles' } : { x: s.out.x, y: s.out.y, z: s.out.z, label: 'firm ground' };
 }
 
 /** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */

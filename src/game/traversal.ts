@@ -5,6 +5,7 @@
 //   - Emberpeak's volcanic vents (updrafts you steer out of into a glide)
 //   - Skimmer the manta: a fast underwater mount, called with the whistle while in water
 //   - the Sandpiper's diving bell: straight down through the sea and the ceiling, and back up
+//   - the way out of a pit in the Deep's floor: a riser that breaks through beside the hero (wayOut.ts)
 //   - a modest hint line for players stuck in the Dry Deep
 // Headless (no DOM, no three.js scene). Fixed 60 Hz.
 //
@@ -28,6 +29,7 @@ import {
 import type { Physics } from './physics';
 import { PLAYER_TUNING, type Mount, type PlayerController, type PlayerIntent, type Updraft } from './player';
 import type { Systems, SystemsDeps } from './systems';
+import type { WayOut } from './wayOut';
 
 export { EMBER_LEDGES };
 
@@ -238,7 +240,11 @@ export class Traversal {
   private bellFrom = 0;
   private bellTo = 0;
   private bellParkY = 0;
+  private readonly combat: { readonly inCombat: boolean };
   private deepT = 0;
+  /** the riser that breaks through beside a hero no way leads out from (game.ts gives the walk map) */
+  wayOut: WayOut | null = null;
+  private outDraft: Updraft | null = null;
   private riserUses = 0;
   private hintText: string | null = null;
   private hintTick = 0;
@@ -255,6 +261,7 @@ export class Traversal {
     this.progress = deps.progress;
     this.quests = deps.quests;
     this.systems = deps.systems;
+    this.combat = deps.combat;
     const d = data(this.world.terrain);
     this.risers = d.risers; this.lifts = d.lifts; this.zips = d.zips; this.vents = d.vents;
     this.manta = { active: false, pos: this.mantaMount.pos, yaw: 0, pitch: 0, roll: 0, speed: 0, boosting: false, airborne: false };
@@ -268,6 +275,7 @@ export class Traversal {
   }
 
   dispose(): void {
+    if (this.outDraft) this.player.removeUpdraft(this.outDraft);
     for (const f of this.offs) f();
     this.offs.length = 0;
     for (const d of this.drafts) this.player.removeUpdraft(d);
@@ -492,16 +500,34 @@ export class Traversal {
   /** The last net goes and she is off, with the hero holding on. */
   breakFree(at: Vector3, yaw: number): boolean {
     const P = this.player;
+    // (a whistle in the same breath has her under the hero already)
+    if (P.mounted === this.mantaMount && this.manta.active) this.dismountManta();
     if (!P.alive || P.mounted) return false;
     P.teleport(at.x, at.y, at.z, yaw);
     return this.callManta();
+  }
+
+  /** After a scene that carried her off: she swims here, this way, with the hero on her back. */
+  settleManta(x: number, y: number, z: number, yaw: number): void {
+    const st = this.manta, m = this.mantaMount;
+    if (!st.active || this.player.mounted !== m) return;
+    m.pos.set(x, y, z); m.yaw = st.yaw = yaw; m.pitch = st.pitch = st.roll = 0;
+    st.airborne = false; st.speed = 6; this.mantaBeachT = this.mantaFloorT = 0;
+    this.mantaVel.set(Math.sin(yaw) * 6, 0, Math.cos(yaw) * 6);
+    m.seat(this.player.pos);
+  }
+
+  /** is the water here deep enough for her to come to a whistle? */
+  mantaCanCome(x: number, z: number): boolean {
+    const S = this.world.sea;
+    return S.surfaceAt(x, z) - S.floorAt(x, z) >= M.minDepth + 0.6;
   }
 
   private callManta(): boolean {
     const P = this.player, S = this.world.sea, m = this.mantaMount;
     const x = P.pos.x, z = P.pos.z;
     const surf = S.surfaceAt(x, z), floor = S.floorAt(x, z);
-    if (!(surf - floor >= M.minDepth + 0.6)) {
+    if (!this.mantaCanCome(x, z)) {
       this.bus.emit('sfx', { name: 'manta_call', pos: P.pos.clone() });
       this.bus.emit('toast', { text: 'Skimmer needs deeper water.', kind: 'warn' });
       return false;
@@ -730,6 +756,13 @@ export class Traversal {
   /** every quarter second: lifts found from below, risers seen, the hint line */
   private scan(deep: boolean): void {
     const P = this.player, p = P.pos, Q = this.quests;
+    const W = this.wayOut, was = this.outDraft;
+    if (W && (deep || was) && W.step(0.25, p, P.alive && P.mode === 'ground' && !this.combat.inCombat)) this.bus.emit('sfx', { name: 'geyser', pos: new Vector3(W.spring!.x, p.y, W.spring!.z) });
+    if (was !== (W?.spring?.updraft ?? null)) {
+      if (was) this.player.removeUpdraft(was);
+      this.outDraft = W?.spring?.updraft ?? null;
+      if (this.outDraft) W!.spring!.updraft = this.outDraft = this.player.addUpdraft(this.outDraft);
+    }
     if (deep) {
       for (const l of this.lifts) {
         if (l.unlock !== 'found' || Q.flag(l.flag)) continue;
@@ -751,6 +784,7 @@ export class Traversal {
   private computeHint(deep: boolean): string | null {
     const P = this.player, p = P.pos;
     if (!P.alive || this.lift.active || this.zip.active || this.manta.active || this.bell.active) return null;
+    if (this.wayOut?.spring) return null; // (the tracker says it)
     if (deep && this.deepT > 25 && P.mode !== 'scripted') {
       // the nearest dry-floor riser (or an awake lift bottom)
       let best = Infinity, bx = 0, bz = 0, what = 'bubble riser';

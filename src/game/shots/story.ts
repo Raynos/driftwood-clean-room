@@ -61,6 +61,8 @@ export const THE_BEAM: SceneDef = {
 
 /** where the nets hold her: over the saddle of the reef, with the drop on one side */
 export const SKIMMER_HELD = new Vector3(68.5, -8.5, 46.5);
+/** where the ride goes on from when the scene of her freedom is over: 40 m short of the way down (FIRST_SIGHT[0]) */
+export const SKIMMER_AFTER = { x: 66, y: -5, z: -44, yaw: 0 };
 /** The last line goes. She runs along the reef, then straight up through the roof of the sea. Origin: her net, facing open water. */
 export const FREED: SceneDef = {
   id: 'freed', length: 8, out: 0.9,
@@ -218,7 +220,9 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       return {
         origin: { x: O.x, y: O.y, z: O.z, yaw }, points: { ray: live(T.manta.pos), perch: live(perch) },
         frame: (t) => { T.auto = { yaw, pitch: t < up ? 0.02 : 1.1, boost: true }; },
-        done: () => { T.auto = null; g.cam.snapBehind(T.manta.yaw); },
+        // (eight seconds at full tilt is 150 m: she was handed over in mid-leap with Skull Cove's beach dead ahead, and threw
+        // the hero on it. She has come about by the time the hero has her: under water, and heading for the way down)
+        done: () => { T.auto = null; T.settleManta(SKIMMER_AFTER.x, SKIMMER_AFTER.y, SKIMMER_AFTER.z, SKIMMER_AFTER.yaw); g.cam.snapBehind(SKIMMER_AFTER.yaw); },
       };
     },
   },

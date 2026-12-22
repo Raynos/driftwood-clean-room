@@ -8,9 +8,13 @@ export interface WayFacts {
   mode: PlayerMode;
   /** the hero's feet */
   y: number;
-  underwater: boolean; gliding: boolean;
+  gliding: boolean;
+  /** the water here is deep enough for Skimmer to come to a whistle */
+  deep: boolean;
   /** in a hot vent: still being carried up, or high enough to steer out */
   vent: 'up' | 'top' | null;
+  /** in a pit of the Deep the sea has opened a riser in (game/wayOut.ts): by it, in it, or off the top of it */
+  pit?: 'by' | 'up' | 'top' | null;
   /** 0 the sea is in, 1 it is out; and it is on its way out */
   low: number; ebbing: boolean;
   /** metres to where the quest points, on the flat */
@@ -24,6 +28,7 @@ const SEA_FLOOR = -80;
 
 export function wayWords(f: WayFacts): string | null {
   const next = f.leg?.kind === 'vent' ? f.leg.to : null;
+  if (f.pit) return f.pit === 'by' ? 'Step into the bubbles, up and out' : f.pit === 'up' ? 'Let the bubbles carry you up' : 'Steer out and glide to firm ground';
   if (f.vent === 'up') return 'Let the vent carry you up';
   if (f.vent === 'top') return `Steer out and glide to ${next ?? 'the ledge'}`;
   if (f.gliding && next && f.y > 20) return `Glide to ${next}`;
@@ -31,9 +36,11 @@ export function wayWords(f: WayFacts): string | null {
     if (f.step >= 1 && f.step <= 3 && f.low < 0.6) return f.near > 60 ? null : f.step === 1 || f.ebbing ? 'The sea is going out. Wait for it' : 'Low tide opens his shell. Wait for it';
     if (f.step === 5) return 'Run for the Stepping Sands!';
   }
-  if (f.quest === 'mq07_below' && f.step === 0 && f.y > SEA_FLOOR) {
+  if (f.quest === 'mq07_below' && f.step === 0 && f.y <= SEA_FLOOR) return 'Glide down to the floor';
+  if (f.quest === 'mq07_below' && f.step === 0) {
     if (f.mode === 'ride') return 'Look down and ride, right through the floor';
-    if (f.mode === 'swim') return f.underwater ? 'Whistle for Skimmer' : 'Dive, then whistle for Skimmer';
+    // (one line for a head above water and a head below it: bobbing on the swell said each by turns, twice a second)
+    if (f.mode === 'swim') return f.deep ? 'Dive and whistle for Skimmer' : 'Swim out to deeper water';
     if (f.near < 45) return f.mode === 'sail' ? 'Step off the boat here and dive' : null;
     if (f.leg?.kind === 'sail') return 'Sail out over deep water';
   }

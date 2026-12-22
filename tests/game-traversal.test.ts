@@ -1,3 +1,4 @@
+import { SKIMMER_AFTER, SKIMMER_HELD } from '../src/game/shots/story';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { initPhysics, Physics } from '../src/game/physics';
@@ -431,6 +432,24 @@ describe('Skimmer the manta', () => {
     expect(r.tr.whistle()).toBe(true);
     expect(r.tr.manta.active).toBe(true);
     expect(r.p.mode).toBe('ride');
+  });
+
+  it('after the scene of her freedom the ride goes on in open water, not up the beach at Skull Cove', () => {
+    for (const side of [-1, 1]) {
+      const r = rig();
+      r.progress.give('mantaWhistle'); r.progress.give('breather');
+      expect(r.tr.breakFree(SKIMMER_HELD, Math.PI)).toBe(true);
+      // the scene's own hands on her for its eight seconds: north at full tilt, then up for the leap
+      let t = 0;
+      r.run(8, () => { t += 1 / 60; r.tr.auto = { yaw: Math.PI, pitch: t < 2.9 ? 0.02 : 1.1, boost: true }; });
+      r.tr.auto = null;
+      r.tr.settleManta(SKIMMER_AFTER.x, SKIMMER_AFTER.y, SKIMMER_AFTER.z, SKIMMER_AFTER.yaw);
+      // the player brings her about, to the left or to the right, for the way down
+      const to = (dx: number, dz: number) => { const d = Math.hypot(dx, dz); r.intent.moveX = dx / d; r.intent.moveZ = dz / d; r.intent.camYaw = Math.atan2(dx, dz); };
+      r.run(1.2, () => to(side, 0));
+      r.run(4, () => to(FIRST_SIGHT[0][0] - r.p.pos.x, FIRST_SIGHT[0][1] - r.p.pos.z));
+      expect(r.p.mode, `about by ${side < 0 ? 'west' : 'east'}`).toBe('ride');
+    }
   });
 
   it('flies about 3x swim speed, boosts, steers with the stick, and stays in the water', () => {

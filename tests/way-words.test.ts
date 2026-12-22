@@ -5,7 +5,7 @@ import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { harness } from '../src/sim/quests/testkit';
 import { GameWorld } from '../src/world/world';
 
-const at = (f: Partial<WayFacts>): string | null => wayWords({ quest: 'mq01_ashore', step: 0, mode: 'ground', y: 3, underwater: false, gliding: false, vent: null, low: 0, ebbing: false, near: 100, leg: null, ...f });
+const at = (f: Partial<WayFacts>): string | null => wayWords({ quest: 'mq01_ashore', step: 0, mode: 'ground', y: 3, deep: true, gliding: false, vent: null, low: 0, ebbing: false, near: 100, leg: null, ...f });
 
 describe('the way line', () => {
   it('on Emberpeak: up the vent, out of it, and on to the ledge, never "Walk to the landing"', () => {
@@ -18,9 +18,11 @@ describe('the way line', () => {
     const q = { quest: 'mq07_below', leg: { kind: 'sail', to: 'the water over The Throne of Tides' } };
     expect(at({ ...q, mode: 'sail' })).toBe('Sail out over deep water');
     expect(at({ ...q, mode: 'sail', near: 20 })).toBe('Step off the boat here and dive');
-    expect(at({ ...q, mode: 'swim' })).toBe('Dive, then whistle for Skimmer');
-    expect(at({ ...q, mode: 'swim', underwater: true, y: -12 })).toBe('Whistle for Skimmer');
+    for (const y of [-0.4, -1.2, -12]) expect(at({ ...q, mode: 'swim', y })).toBe('Dive and whistle for Skimmer');
+    // (in the shallows she cannot come, and the line went on asking for the whistle)
+    expect(at({ ...q, mode: 'swim', y: -0.8, deep: false })).toBe('Swim out to deeper water');
     expect(at({ ...q, mode: 'ride', y: -78 })).toBe('Look down and ride, right through the floor');
+    expect(at({ ...q, mode: 'air', gliding: true, y: -84 })).toBe('Glide down to the floor');
   });
   it('at the Marigold: the tide is spoken of while it is in, and nobody swims over dry sand', () => {
     const q = { quest: 'mq04_wreck', near: 10 };

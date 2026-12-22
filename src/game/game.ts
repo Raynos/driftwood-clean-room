@@ -40,10 +40,11 @@ import { ScenePage } from './shots/page';
 import { bindScenes, createDirector } from './shots/stage';
 import { Actions } from './actions';
 import { Systems } from './systems';
-import { ThroneWall } from './throneWall';
+import { THRONE_WALL, ThroneWall } from './throneWall';
 import { WreckTide } from './wreckTide';
 import { wayOut } from './folk';
 import { BoatView } from '../render/boatView';
+import { WayOut } from './wayOut';
 import { WorldFx } from '../render/worldFx';
 import { HomesFx } from '../render/homesFx';
 import { SeaLife } from '../render/seaLife';
@@ -266,6 +267,7 @@ export class Game {
     // the way out of Maelstrom Keep: a riser in the courtyard, up through the eye of the whirlpool
     this.player.addUpdraft({ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0 - 1, y1: KEEP_RISER.y1, speed: KEEP_RISER.speed });
     this.worldFx.addRisers([{ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0, y1: KEEP_RISER.y1 }]);
+    this.traversal.wayOut = new WayOut(world.terrain, this.walk);
     this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
     this.currentFx = new CurrentFx(this.currents, this.vfx, world, this.gfx.scene);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
@@ -279,7 +281,7 @@ export class Game {
     this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx);
     this.wreckTide = new WreckTide({ env: world.env, bus: this.bus, combat: this.combat, quests: this.quests, player: this.player });
     this.throneWall = new ThroneWall(this.physics, this.player);
-    this.onStep.push(() => this.throneWall.step(this.throne.solid));
+    this.onStep.push(() => { const up = this.throne.solid; this.throneWall.step(up); this.walk.gate(up, 0, 0, THRONE_WALL.shut[0], THRONE_WALL.shut[1]); });
     this.throne.wanted = () => throneStateFor({
       flag: (id) => this.quests.flag(id), quest: (id) => this.quests.questState(id), hunger: this.combat.enemies.find((e) => e.defId === 'oldHunger' && e.alive)?.phase ?? -1,
     });
@@ -520,6 +522,7 @@ export class Game {
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
     // the light looks for what Marin went down to: the ray in the net, then the Throne under the Crown Stones; found, it is a lighthouse again
     this.worldFx.beamAt = this.quests.flag('ending_seen') ? null : this.quests.questState('mq06_skimmer').state === 'done' ? BEAM_THRONE : BEAM_NET;
+    this.worldFx.setSpring(this.traversal.wayOut?.spring ?? null, raw);
     this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night, this.gfx.terrain.lower.visible);
     this.homesFx.update(raw, this.gfx.camera.position);
     {
