@@ -137,15 +137,16 @@ line can clear the near rim (from the Teeth it was all drawn, unseen).
 
 `game.ts` (marks' floor, dive, ribbons' sight, falls), `fx/bossMoves.ts`,
 `fx/moments.ts`, `actors.ts` (signs), `seaLife.ts`, `sitesDeep.ts`,
-`sitesSurface.ts`, `currentFx.ts` (aim). Where bodies can walk is as it was: the
-new solids are the hand at Gullwing, the crowns and the kings, and
-`tests/walkmap.test.ts` passes with them.
+`sitesSurface.ts`, `currentFx.ts` (aim). New
+solids: the hand at Gullwing, the crowns and the kings. The walk map's own test
+(`tests/walkmap.test.ts`) passes with them; no path was moved.
 
 ## Tools
 
 `tools/mend/go.sh <name> --set <set> --form desktop,portrait --tag <tag>` builds
 the tree as it is and queues for a slot; frames land in `tmp/mend/`. Sets are in
-`tools/mend/views.mjs`. A storm or a Deep view
-leaves its weather or its scene to the next: shoot such views on their own. `--set tour` turns right round at every named place and
-on the ways between. In a view's `js`, `PICK(u, v)` names what is drawn at a
-point of the frame and `DEAR(n)` lists the dearest meshes.
+`tools/mend/views.mjs`. A storm or a Deep view leaves its weather or its scene
+to the next: shoot such views on their own. `--set tour` turns right round at
+every named place and on the ways between. In a view's `js`, `PICK(u, v)` names
+what is drawn at a point of the frame and `DEAR(n)` lists what costs most, as
+the renderer draws it.
