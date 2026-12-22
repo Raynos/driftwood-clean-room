@@ -55,6 +55,8 @@ const RIDER_WAIT = 15;
 const CALLS = 150, CALLS_WALKER = 90;
 /** one nobody came to is given up once the hero is this far off (m), or after this long (s); the next comes sooner */
 const LEFT = 190, SNUBBED = 100, NEXT_SOON = 60;
+/** a fight has at least this long to run when the hero gets there (s) */
+const FIGHT_TIME = 80;
 const AT_SEA: ReadonlySet<string> = new Set(['sail', 'swim', 'ride']);
 const TAG = (id: string) => `hap:${id}`;
 
@@ -375,7 +377,11 @@ export class HappeningRunner {
     }
     run.t += dt;
     const p = ctx.player.pos, env = ctx.world.env;
-    if (!run.joined && (run.progress > 0 || run.killed > 0 || (run.def.type !== 'storm' && run.def.type !== 'whale' && Math.hypot(p.x - run.x, p.z - run.z) < run.r + 15))) run.joined = true;
+    if (!run.joined && (run.progress > 0 || run.killed > 0 || (run.def.type !== 'storm' && run.def.type !== 'whale' && Math.hypot(p.x - run.x, p.z - run.z) < run.r + 15))) {
+      run.joined = true;
+      // whoever comes gets the time to win it, however long the walk was
+      if (run.def.perWave) run.t = Math.min(run.t, run.def.duration - FIGHT_TIME);
+    }
     // nobody is coming: it ends without a word, and does not hold up the next
     if (!run.joined && (run.def.perWave || run.def.type === 'dig' || run.def.type === 'race')) {
       const d = Math.hypot(p.x - run.x, p.z - run.z);

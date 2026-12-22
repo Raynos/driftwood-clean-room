@@ -49,7 +49,7 @@ const ACTS = {
 const SITES = {
   ghosts: ['ghost_tide', 22, 0.05, { lighthouse_south: ['mq05_lamp', 6, -146, -106], shoals_islet: ['mq05_lamp', 6, -78, -44], stiltwick_beach: ['mq06_skimmer', 7, -222, -8], mossback_beach: ['mq07_below', 9, -14, 184], port_beach: ['mq07_below', 9, 16, -198], ember_beach: ['mq11_ember', 14, 156, 22], lastlight: ['mq12_palace', 17, 219, 215] }],
   raid: ['pirate_raid', 9, 0.05, { stiltwick: ['mq05_lamp', 6, -214, -10], port: ['mq07_below', 9, 12, -206], lanternroot: ['mq08_beacons', 13, -90, 85, -168] }],
-  frenzy: ['feeding_frenzy', 9, 0.05, { dune_moths: ['mq08_beacons', 11, -25, 165, -168], ember_hawks: ['mq11_ember', 14, 158, 24], quarry_wisps: ['mq12_palace', 17, 190, -200, -190] }],
+  frenzy: ['feeding_frenzy', 9, 0.05, { dune_moths: ['mq08_beacons', 11, -25, 165, -168], ember_hawks: ['mq11_ember', 14, 158, 24], quarry_wisps: ['mq12_palace', 17, 200, -160, -200] }],
 };
 for (const [act, [id, hour, tide, at]] of Object.entries(SITES)) for (const [site, [mq, lvl, x, z, y]] of Object.entries(at)) ACTS[`${act}@${site}`] = [mq, lvl, hour, tide, y ? [x, z, y] : [x, z], start(id, site), fight];
 ACTS['ghosts@high'] = ['mq05_lamp', 6, 22, 0.05, [-100, 104], start('ghost_tide', 'driftwood_west'), fight];

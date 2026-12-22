@@ -130,6 +130,15 @@ describe('happenings nobody came to', () => {
     expect(h.of('happening:end').at(-1)!.joined).toBe(true);
     expect(h.of('toast').some((t) => t.text.includes('spoons'))).toBe(true);
   });
+  it('leave time for the fight to whoever walks there', () => {
+    const h = at(17, 5), [x, z] = HAPPENINGS.find((d) => d.id === 'feeding_frenzy')!.sites.find((s) => s.id === 'quarry_wisps')!.at!;
+    h.player.pos.set(x + 60, -200, z);
+    h.q.startHappening('feeding_frenzy', 'quarry_wisps');
+    h.step(70); expect(h.q.happening!.remaining).toBeLessThan(31);
+    h.player.pos.set(x + 10, -200, z); h.step(0.5);
+    expect(h.q.happening!.remaining).toBeGreaterThan(78);
+    h.step(20); expect(h.q.happening!.remaining).toBeLessThan(61);
+  });
   it('do not call a walker from two isles off, and one sailed away from makes room for the next', () => {
     const h = at(4, 5), raid = HAPPENINGS.find((d) => d.id === 'pirate_raid')!, [x, z] = raid.sites[0].at!;
     const hap = (h.q as unknown as { hap: HappeningRunner }).hap;
