@@ -5,6 +5,7 @@ import { block, type BlockId, WHO } from '../../story';
 import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
 import type { SceneDef, SubDef } from './data';
+import { hungerComes } from './hunger';
 import type { PlayOpts } from './director';
 
 /** A block's lines, each on screen from its time to the next one's (the last to `end`). `from`: its first line, 1 up. */
@@ -41,7 +42,7 @@ export const BROADSIDE: SceneDef = {
   id: 'broadside', length: 13.4, out: 0.5, yields: true,
   shots: [
     { t: 0, name: 'side', frame: ['gull+2', 'gull+20'], room: 5, az: 208, el: -3, fov: 50, push: 0.82, orbit: 12, tall: { fov: 70 } },
-    { t: 8.5, name: 'bathtub', frame: ['boat+1', 'boat+6', 'gull+10'], room: 1.6, az: 172, el: 9, fov: 46, push: 0.92, tall: { fov: 64 } },
+    { t: 8.5, name: 'bathtub', frame: ['boat+0.5', 'boat+5'], room: 1.8, az: 186, el: 6, fov: 44, push: 0.86, tall: { fov: 58 } },
   ],
   subs: spoken('mq09.scene', [0.3, 8.6], 13.2),
 };
@@ -82,6 +83,33 @@ export const ANOTHER_SKY: SceneDef = {
   subs: spoken('mq07.scene', [0.3, 5.4], 11.4),
 };
 
+/** The third lantern: the water round the Throne takes the light, and there is somebody in it. Origin: the Throne, facing south as she does. */
+export const SOMEBODY: SceneDef = {
+  id: 'somebody', length: 14.2, out: 0.9,
+  shots: [
+    { t: 0, name: 'lantern', frame: ['hero', 'hero+1.8'], room: 0.5, az: 200, el: -3, fov: 42, push: 0.9, ease: 0.4 },
+    { t: 4.5, name: 'ring', frame: [[0, 1, 0], [0, 17, 0]], room: 9, az: 200, el: 2, fov: 46, push: 0.7, tall: { fov: 60 } },
+    { t: 8.4, name: 'her', frame: ['marin', 'marin+1.9'], room: 0.5, az: 186, el: 0, fov: 34, push: 0.82 },
+    { t: 11.2, name: 'run', frame: ['hero', 'hero+1.8', 'marin+3'], room: 0.6, az: 172, el: 7, fov: 50, push: 0.92, tall: { fov: 64 } },
+  ],
+  subs: spoken('mq08.scene', [0.2, 7, 11.3], 14),
+  events: [{ t: 4.6, do: 'lit' }, { t: 11.1, do: 'run' }],
+};
+
+/** He takes the crown off her, and the weight moves. Origin: the Throne, facing south. The longest, and the reason for the rest. */
+export const THE_CROWN: SceneDef = {
+  id: 'the_crown', length: 21.6, out: 0,
+  shots: [
+    { t: 0, name: 'late', frame: ['marin+0.5', 'marin+1.8'], room: 0.35, az: 206, el: -2, fov: 34, push: 0.92, ease: 0.6 },
+    { t: 2.1, name: 'supper', frame: ['hero', 'hero+1.8'], room: 0.4, az: 24, el: 4, fov: 38, push: 0.92 },
+    { t: 5.9, name: 'both', frame: ['marin', 'marin+2.8', 'hero', 'hero+1.8'], room: 0.7, az: 262, el: 4, fov: 40, push: 0.9, orbit: 10, tall: { fov: 54 } },
+    { t: 12, name: 'weight', frame: ['marin', 'marin+1.9'], room: 0.6, az: 168, el: 5, fov: 36, push: 1.25 },
+    { t: 17.6, name: 'floor', frame: ['hero', 'hero+1.8', 'marin+2'], room: 0.9, az: 214, el: 24, fov: 50, push: 1.5, tall: { fov: 66 } },
+  ],
+  subs: spoken('mq13.scene', [0.6, 2.2, 6, 9.6, 12.2, 18], 21.4),
+  events: [{ t: 0, do: 'face' }, { t: 11.9, do: 'lift' }, { t: 17.6, do: 'stir' }],
+};
+
 /** What a boss of the story says as it shows itself, and when. The rest keep the plain entrance (scenes.ts). */
 const ENTRANCE: Record<string, { words: BlockId; from: number; at: readonly number[]; length: number }> = {
   rustjaw: { words: 'mq04.scene', from: 3, at: [0.9], length: 6 },
@@ -105,6 +133,8 @@ export function storyEntrance(defId: string, name: string, title: string, h: num
   };
 }
 
+/** her figure's root is at her hips when she sits: this is the floor under her feet */
+const seated = (v: Vector3) => (_t: number, o: Vector3) => o.copy(v).setY(v.y - 0.6);
 const live = (v: Vector3) => (_t: number, o: Vector3) => o.copy(v);
 
 /** the scene a block of the script belongs to, and where it stands in the world just now (null: it cannot play here) */
@@ -162,6 +192,39 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       };
     },
   },
+  'mq08.scene': {
+    def: SOMEBODY,
+    at(g) {
+      const T = g.throne, wall = g.quests.npcs.find((n) => n.id === 'lumen_wall')?.pos ?? new Vector3(3, -212, 17);
+      // he ends up at the wall, a few steps to her side of Lumen
+      const run = new Vector3(wall.x * 0.7, wall.y + 0.1, wall.z), yaw = Math.atan2(-run.x, -run.z);
+      T.set('dark', 0);
+      return {
+        origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) },
+        do: (e) => {
+          if (e === 'lit') T.set('lit', 3.2);
+          else { g.player.teleport(run.x, g.world.groundAt(run.x, run.z, run.y + 3) + 0.05, run.z, yaw); g.cam.snapBehind(yaw); }
+        },
+        done: () => { T.release(); g.cam.snapBehind(yaw); },
+      };
+    },
+  },
+  'mq13.scene': {
+    def: THE_CROWN,
+    at(g) {
+      const T = g.throne;
+      return {
+        origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) },
+        frame: (t, dt) => { if (t > 17.6) g.cam.shake(dt * 0.8); },
+        do: (e) => {
+          if (e === 'face') { T.set('open', 0); g.player.teleport(0.5, g.world.groundAt(0.5, 1.6, -209) + 0.05, 1.6, Math.PI); }
+          else if (e === 'lift') T.set('broken', 1.6);
+          else { g.cam.shake(0.8); g.bus.emit('sfx', { name: 'boss_roar', vol: 0.7 }); }
+        },
+        done: () => { T.release(); hungerComes(g); },
+      };
+    },
+  },
   'mq07.scene': {
     def: ANOTHER_SKY,
     at(g) {
@@ -182,4 +245,4 @@ export function playStory(g: Game, id: BlockId): boolean {
 /** a boss's entrance says these words */
 export const entranceSays = (id: BlockId, from: number): boolean => Object.values(ENTRANCE).some((e) => e.words === id && e.from === from);
 /** every scene written here, for the tests */
-export const STORY_SCENES: readonly SceneDef[] = [LAUNCH, SEA_LEAVES, THE_BEAM, FREED, BROADSIDE, ANOTHER_SKY, ...Object.keys(ENTRANCE).map((id) => storyEntrance(id, id, '', 2.6, 1)!)];
+export const STORY_SCENES: readonly SceneDef[] = [LAUNCH, SEA_LEAVES, THE_BEAM, FREED, SOMEBODY, THE_CROWN, BROADSIDE, ANOTHER_SKY, ...Object.keys(ENTRANCE).map((id) => storyEntrance(id, id, '', 2.6, 1)!)];

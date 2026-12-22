@@ -103,6 +103,7 @@ export class Director {
   showing(id: string): boolean { return this.claims.some((c) => c.id === id); }
 
   // ---------------------------------------------------------------- scenes
+  get playing(): SceneDef | null { return this.run?.def ?? null; }
   get scene(): string | null { return this.run?.def.id ?? null; }
   get time(): number { return this.run?.t ?? 0; }
   /** the scene has the hero: the player's thumbs say nothing */

@@ -51,7 +51,10 @@ export function attachStory(g: Game, hud: Hud, note: () => string | null): Story
     speaker.say(c.lines ? all.slice(c.lines[0] - 1, c.lines[1]) : all, c.wait);
   };
 
+  let scene: string | null = null;
   g.onFrame.push((dt) => {
+    // a scene's words are fetched as it opens
+    if (g.director.scene !== scene) { scene = g.director.scene; speech.warm((g.director.playing?.subs ?? []).flatMap((s) => s.line ?? [])); }
     const view = g.quests.dialog, held = g.paused || hud.menuOpen || hud.cine || g.director.holds || g.systems.dead;
     // (a scene's line is read like a page of talk: it starts with its subtitle and stops with it, skipped or not)
     speaker.dialog(view ? view.voice ?? '' : g.director.sub?.line ?? note());

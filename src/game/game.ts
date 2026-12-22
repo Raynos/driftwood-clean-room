@@ -380,10 +380,12 @@ export class Game {
     this.turn += ((raw > 0 ? dyaw / raw : 0) * 0.12 - this.turn) * Math.min(1, raw * 8);
     const fp = cam.fp > 0.7;
     const atk = this.heroAttack;
+    // nothing in his hands in a scene, but for one that a blow can end
+    this.hero.away = !!this.director.playing && !this.director.playing.yields && !this.director.playing.free;
     const foot = this.hero.update(held, this.vfx.now, {
       x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
       move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
-      armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
+      armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
       ...this.motionIn(a.state), swim: player.swim.motion,
     });

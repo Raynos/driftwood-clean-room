@@ -48,6 +48,9 @@ export class Speaker {
     if (this.now) { const g = this.nowGroup; this.queue = this.queue.filter((w) => w.group !== g); this.now = null; }
     this.page = voice;
     this.left = voice ? this.sink.play(voice) ?? 0 : 0;
+    // the pages after it are likely next
+    const m = voice?.match(/^(.*\.)(\d+)$/);
+    if (m) this.sink.warm([1, 2, 3].map((n) => m[1] + (Number(m[2]) + n)));
   }
 
   /** Forget everything waiting (the hero died, a save was loaded, a cutscene took over). */

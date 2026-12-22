@@ -35,6 +35,8 @@ export class HeroView {
     scene.add(this.root, this.trail.mesh);
   }
 
+  /** (V2's hero keeps his in hand) */
+  away = false;
   setWeapons(meleeId: string, swordTier: number, rangedId: string | null, hand: 'melee' | 'ranged'): void {
     const mk = `${meleeId}:${swordTier}`;
     if (mk !== this.meleeKey) {

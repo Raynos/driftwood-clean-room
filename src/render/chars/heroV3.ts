@@ -69,8 +69,10 @@ export class HeroV3 {
   }
   /** what is in the hand now: the blade goes on his back when both hands are wanted */
   private get inHand(): 'melee' | 'ranged' | 'none' { return this.hand === 'ranged' && this.ranged ? 'ranged' : this.attacking || !STOWED.has(this.move) ? 'melee' : 'none'; }
+  /** both weapons on his back and belt, whatever he would have in hand (a scene) */
+  away = false;
   private hang(): void {
-    const h = this.inHand; if (!this.melee || h === this.laid) return; this.laid = h;
+    const h = this.away ? 'none' : this.inHand; if (!this.melee || h === this.laid) return; this.laid = h;
     const put = (m: THREE.Object3D, id: string, held: boolean): void => {
       if (held) { this.char.sock.handR.add(m); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); return; }
       const [s, p, r] = STOW[id] ?? STOW.driftSword; this.char.sock[s].add(m); m.position.fromArray(p); m.rotation.set(r[0], r[1], r[2]);

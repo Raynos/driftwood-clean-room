@@ -4,7 +4,8 @@ import type { Game } from '../game';
 import { LENS_R } from '../camera';
 import { lensIn } from '../lens';
 import { Director, type Stage } from './director';
-import { bossEntrance, HUNGER_COMES } from './scenes';
+import { hungerComes } from './hunger';
+import { bossEntrance } from './scenes';
 import { storyEntrance } from './story';
 
 /** after a scene nothing can hurt the hero for this long (s): a blow already on its way when the lens came back is not theirs to dodge */
@@ -46,12 +47,7 @@ export function bindScenes(g: Game): void {
   g.bus.on('boss:end', () => { if (d.scene?.startsWith('boss_')) d.stop(); });
   g.bus.on('boss:start', (b) => {
     if (b.defId !== 'oldHunger') return;
-    const p = g.player.pos.clone(), lens = new Vector3(p.x * 0.6 + 4, p.y + 2.2, p.z * 0.6 + 26);
-    d.play(HUNGER_COMES, {
-      origin: { x: 0, y: p.y, z: 0, yaw: Math.PI },
-      points: { lens: feet(lens), wall: (t, o) => o.set(0, -198 + t * 5, -50) },
-      frame: (_t, dt) => g.cam.shake(dt * 0.9),
-      done: () => g.cam.snapBehind(Math.PI),
-    });
+    // (the crown's own scene comes first, and ends in this one)
+    if (g.quests.flag('scene_the_crown') || !g.quests.flag('crown_set')) hungerComes(g);
   });
 }

@@ -8,6 +8,8 @@ import type { DriftwoodAudio } from './index';
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}voice/`;
 /** decoded lines kept in hand */
 const KEEP = 40;
+/** what a line that has yet to come is given on top of its own length (s) */
+const LATE = 0.6;
 
 export class Speech implements VoiceSink {
   private lengths: Record<string, number> = {};
@@ -22,6 +24,8 @@ export class Speech implements VoiceSink {
     if (this.playing && eng) this.playing.out.gain.setTargetAtTime(v, eng.ctx.currentTime, 0.03); // the line being said too
   }
   private vol = 1;
+  /** the line that should be heard now but has not come yet */
+  private late: string | null = null;
 
   constructor(private audio: () => DriftwoodAudio | null, private get: typeof fetch = (...a) => fetch(...a)) {
     this.get(`${BASE}voices.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { this.lengths = j as Record<string, number>; }).catch(() => { /* silent is fine */ });
@@ -40,7 +44,12 @@ export class Speech implements VoiceSink {
     const eng = this.audio()?.engine;
     const buf = this.ready.get(id);
     if (!eng || eng.ctx.state !== 'running') return null;
-    if (!buf) { void this.load(id); return null; }
+    // not here yet: it begins as it comes, if it is still the line being said
+    if (!buf) {
+      this.late = id;
+      void this.load(id).then(() => { if (this.late === id && this.ready.has(id)) this.play(id); });
+      return secs + LATE;
+    }
     const src = eng.ctx.createBufferSource(), out = eng.ctx.createGain();
     src.buffer = buf;
     out.gain.value = this.volume;
@@ -53,6 +62,7 @@ export class Speech implements VoiceSink {
   }
 
   stop(): void {
+    this.late = null;
     const p = this.playing, eng = this.audio()?.engine;
     this.playing = null;
     if (!p || !eng) return;
