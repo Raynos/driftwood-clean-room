@@ -370,7 +370,7 @@ export class Panels {
     if (done.length) { h('sub', 'Finished', list); done.forEach(row); }
     const q = all.find((x) => x.id === this.selQuest);
     if (q) {
-      const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + this.questWhere(q) + q.objectives.map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
+      const d = h('qd card scroll', `<h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p>` + (q.state !== 'done' ? `<div class="sub">Now</div><p>${esc(q.step)}</p>` + this.questWhere(q) + (q.objectives.length < 2 && !((q.objectives[0]?.need ?? 0) > 1) ? [] : q.objectives).map((o) => `<div class="ob${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') : ''), body); d.dataset.scroll = '';
       if (q.state !== 'done' && q.id !== tracked) { const b = h('sbtn', 'Track this quest', d); b.style.marginTop = '10px'; b.style.display = 'inline-block'; onTap(b, () => { g.quests.track(q.id); this.render(); }); }
     }
   }
@@ -383,7 +383,7 @@ export class Panels {
     let near: (typeof PLACES)[number] | null = null, nd = Infinity;
     for (const x of PLACES) { const d = Math.hypot(x.x - m.x, x.z - m.z); if (d < nd && (x.layer === 'deep') === (m.y < CEIL - 2)) { nd = d; near = x; } }
     const name = at ? at.name : near && nd < near.r * 1.6 ? `near ${near.name}` : null;
-    const way = tracked ? this.hud.ways?.label : null;
+    const way = tracked ? this.hud.wayNow : null;
     return `<div class="sub">Where</div><p class="where">${icon('ui-compass')}<span>${esc(whereLine(name, m.x - p.x, m.z - p.z))}${way ? `<br><b>${esc(way)}</b>` : ''}</span></p>`;
   }
 

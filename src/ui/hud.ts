@@ -77,6 +77,9 @@ export class Hud {
   private tr: HTMLElement; private trSig = '';
   /** "84 m" to where the marker stands ('' within reach of it, or with no marker), and where the tracker writes it */
   private far = ''; private farS = ''; private trFar: HTMLElement | null = null;
+  private chatHad = false;
+  /** the way line as the tracker has it now: the log says the same */
+  wayNow = '';
   private buffs: HTMLElement; private party: HTMLElement; private xpb: HTMLElement;
   // ---- the slot tables (src/ui/layout.ts)
   private slotEl: Partial<Record<SlotId, HTMLElement>>;
@@ -736,7 +739,10 @@ export class Hud {
     root.classList.toggle('cine', cine || sys.dead);
     const wasBlocked = g.input.blocked;
     g.input.blocked = talking || this.menuOpen || sys.dead || cine;
-    if (wasBlocked && !g.input.blocked) g.input.takePointer();
+    // the chat dock borrows the mouse too, while it has the keys: closing it gives the view back
+    const chatting = !!this.slotEl.chat?.classList.contains('focus');
+    if ((wasBlocked || (this.chatHad && !chatting)) && !g.input.blocked) g.input.takePointer();
+    this.chatHad = chatting;
     this.lane.tick(dt, { fight: g.combat.enemies.some((e) => e.aggro && e.alive) || !!g.combat.activeBoss, busy: talking || this.menuOpen || cine || sys.dead || this.cardT > 0 });
     this.cardT = Math.max(0, this.cardT - dt);
     while (g.setpieceFx.cards.length) { const c = g.setpieceFx.cards.shift()!; this.banner('', c[0], c[1], c[2], 3); }
@@ -786,6 +792,7 @@ export class Hud {
     this.route(q, dt);
     this.marker(q);
     const clock = clockWords(q?.clock, g.world.env), way = this.wayLine(q) || (q && this.far ? questMarker(g, q)?.label ?? '' : '');
+    this.wayNow = way;
     const sig = qsig + '|' + trMode + '|' + way + '|' + clock;
     if (sig !== this.trSig) {
       this.trSig = sig;
