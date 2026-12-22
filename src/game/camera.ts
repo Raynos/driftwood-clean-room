@@ -25,9 +25,9 @@ export const VIEW_NEAR = { depth: 2.5, idle: 0.2, steer: 0.35 } as const;
  * most `idle` of the frame: a cliff alongside the hero that does not touch the lens still turns the view.
  */
 export const VIEW_WALL = { depth: 8, idle: 0.3 } as const;
-/** the yaw swings a near wall tries, nearest first (rad); then the same, risen */
+/** the yaw swings a near wall tries, nearest first (rad); then the same risen, then sunk (under a rib or an arch the way out is low) */
 const YAW_TRIES = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, 3.1];
-const RISE_TRIES = [0, -0.3, -0.6];
+const RISE_TRIES = [0, -0.3, -0.6, 0.22, 0.4];
 /** the boom's lens keeps this clear of anything solid (m) */
 export const BOOM_R = 0.4;
 /** a talk shot wants no occluder this near the lens anywhere in its frame but the top (m) */
