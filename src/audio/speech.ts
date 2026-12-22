@@ -15,7 +15,13 @@ export class Speech implements VoiceSink {
   private ready = new Map<string, AudioBuffer>();
   private playing: { src: AudioBufferSourceNode; out: GainNode } | null = null;
   /** 0..1, from the settings */
-  volume = 1;
+  get volume(): number { return this.vol; }
+  set volume(v: number) {
+    this.vol = v;
+    const eng = this.audio()?.engine;
+    if (this.playing && eng) this.playing.out.gain.setTargetAtTime(v, eng.ctx.currentTime, 0.03); // the line being said too
+  }
+  private vol = 1;
 
   constructor(private audio: () => DriftwoodAudio | null, private get: typeof fetch = (...a) => fetch(...a)) {
     this.get(`${BASE}voices.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { this.lengths = j as Record<string, number>; }).catch(() => { /* silent is fine */ });

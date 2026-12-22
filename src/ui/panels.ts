@@ -81,9 +81,12 @@ export class Panels {
 
   get isOpen(): boolean { return this.kind !== null || this.note !== null; }
 
+  /** the recorded voices (src/audio/speech.ts), once the story is attached */
+  voices: { volume: number } | null = null;
   applySettings(): void {
     const s = this.settings, g = this.g;
     g.audio?.setVolume(s.master / 5, s.music / 5, s.sfx / 5);
+    if (this.voices) this.voices.volume = s.voice / 5;
     g.input.sens = 0.55 + s.sens * 0.15;
     this.hud.lefty = s.lefty === 1;
     g.cam.shakeK = s.shake / 5;

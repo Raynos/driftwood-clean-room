@@ -307,7 +307,7 @@ export class Engine {
     this.vol = { master: c(master), music: c(music), sfx: c(sfx), amb: c(amb) };
     const now = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(MASTER_LEVEL * this.vol.master, now, 0.05);
-    this.voiceBus.gain.setTargetAtTime(VOICE_LEVEL * this.vol.sfx, now, 0.05);
+    this.voiceBus.gain.setTargetAtTime(VOICE_LEVEL, now, 0.05); // (its own slider: Speech.volume)
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (this.ducked ? DUCK.music : 1), now, 0.05);
     this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.uiBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);

@@ -7,6 +7,8 @@ export const SETTINGS_KEY = 'driftwood-settings-v1';
 
 export interface Settings {
   master: number; music: number; sfx: number;
+  /** the recorded voices */
+  voice: number;
   /** look speed */
   sens: number;
   /** graphics detail */
@@ -21,8 +23,8 @@ export interface Settings {
   subs: number;
 }
 export type SettingKey = keyof Settings;
-export const DEFAULTS: Readonly<Settings> = { master: 4, music: 3, sfx: 4, sens: 3, quality: 3, lefty: 0, shake: 5, text: 1, subs: 2 };
-const MAX: Readonly<Settings> = { master: 5, music: 5, sfx: 5, sens: 5, quality: 3, lefty: 1, shake: 5, text: 2, subs: 3 };
+export const DEFAULTS: Readonly<Settings> = { master: 4, music: 3, sfx: 4, voice: 4, sens: 3, quality: 3, lefty: 0, shake: 5, text: 1, subs: 2 };
+const MAX: Readonly<Settings> = { master: 5, music: 5, sfx: 5, voice: 5, sens: 5, quality: 3, lefty: 1, shake: 5, text: 2, subs: 3 };
 
 /** What was kept, made safe: only known keys, each a whole number in its range (a stale value never reaches the camera as NaN). */
 export function readSettings(raw: string | null): Settings {
@@ -52,6 +54,7 @@ export const SECTIONS: readonly Section[] = [
     { kind: 'pips', label: 'Master volume', key: 'master', max: 5 },
     { kind: 'pips', label: 'Music', key: 'music', max: 5 },
     { kind: 'pips', label: 'Sound effects', key: 'sfx', max: 5 },
+    { kind: 'pips', label: 'Voices', key: 'voice', max: 5 },
   ] },
   { title: 'Looking round', rows: [
     { kind: 'pips', label: 'Look speed', key: 'sens', max: 5 },
