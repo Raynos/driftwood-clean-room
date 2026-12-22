@@ -203,7 +203,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     return build((x, z) => terrain.upperAt(x + dx, z + dz)).move(dx, dz);
   };
   const list: [Site, 'upper' | 'lower'][] = [
-    [onIsle('driftwood', camp), 'upper'], [onIsle('driftwood', GR.driftwoodNorth), 'upper'], [onIsle('lighthouse', GR.lighthouseLow), 'upper'], [onIsle('shoals', GR.shoalsHand), 'upper'], [onIsle('mossback', GR.oldFig), 'upper'], [onIsle('port', GR.portBack), 'upper'],
+    [onIsle('driftwood', camp), 'upper'], [onIsle('driftwood', GR.driftwoodNorth), 'upper'], [onIsle('lighthouse', GR.lighthouseLow), 'upper'], [onIsle('shoals', GR.shoalsHand), 'upper'], [onIsle('mossback', GR.oldFig), 'upper'], [onIsle('port', GR.portBack), 'upper'], [onIsle('stiltwick', GR.stiltwickRing), 'upper'],
     [onIsle('driftwood', SF.lookout), 'upper'], [onIsle('wreck', SF.wreck), 'upper'], [onIsle('lighthouse', SF.lighthouse), 'upper'], [onIsle('stiltwick', SF.stiltwick), 'upper'], [onIsle('port', SF.port), 'upper'], [onIsle('skull', SF.skullCove), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],

@@ -11,6 +11,7 @@
 | 3c   | The Shoals bared by the tide, with the Hand, in grey         |
 | 3d   | Mossback's sunken glade and the Old Fig, in grey             |
 | 3e   | Port's back street and small harbour, in grey                |
+| 3f   | Stiltwick's ring walk and net loft, in grey                  |
 | 4    | Sea currents: the Trench down and up, two rings              |
 
 ### 1. Island-relative positions
@@ -120,6 +121,21 @@
   draws and 661k triangles on the phone, 328 and 1.41M on desktop.
 - Nobody lives there yet. `game/life/` has room for a careener and a watchman.
 
+### 3f. Stiltwick (no new land)
+
+- **The ring walk:** five huts at the ends of their own bridges are now a ring
+  over the water, by way of five new platforms (site `stiltwick-ring`).
+- **The net loft**, north, is the biggest. A ramp winds round its mast to a
+  **crow's nest** with a chest and a view over the village.
+- **The fish market**, south: two stalls on a platform, nobody at them yet.
+- Ways: a gangway from the village, the ring from either side, a boat at the
+  low landing under the loft. `cache_stilt_reef` moved 4 m, out from under.
+- **Proof:** six ways walked in `tests/new-land.test.ts`, and the walk map joins
+  the village to all of it. Worst new view: 193
+  draws and 712k triangles on the phone, 270 and 1.14M on desktop.
+- **For `ground`:** the walk map cuts the old east dock at x -204 (nothing past
+  it joins the village), yet the body walks it from end to end.
+
 **Kept open for the story:** the reef's north saddle, about 14 m round
 (68.5, 46.5), and the water north of it. Skimmer's net (mq06) stands there: put
 no new coral, rock or current in it.
@@ -173,7 +189,7 @@ no new coral, rock or current in it.
   and floor inside the old light and its jetty, in site `lighthouse-low`;
   the Hand's arm, slab and palm and the Gull Table's steps, in `shoals-hand`;
   the Old Fig's root, stair, deck and rope bridge, in `old-fig`;
-  the jetties, the mole and the Keel's floor, in `port-back`.
+  the jetties, the mole and the Keel's floor, in `port-back`; all of `stiltwick-ring`.
 - The root lift's last points are higher, over the new green.
 - `tests/ways.test.ts`, "every route is quick to find", judges wall clock (5 ms)
   and fails on a busy machine: 2 runs of 3 on main and 2 of 3 on my branch, run
@@ -187,6 +203,9 @@ frames for each island. Remake them with `tools/land/dump.ts`, `map.py` and
 
 ## Traps
 
+- **For `look`:** from under water in the open sea, looking level, there is a flat
+  white band and a hard teal shape at the horizon. Seen while shooting the
+  currents; not caused by them.
 - `ways.ts` (ground lane) still finds the lookout's stair by a fixed point,
   (-93, 83). It only affects a label, and only if Driftwood moves.
 - Not moved with an island: race rings, risers, the Gull's route, cameras in

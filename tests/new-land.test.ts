@@ -29,6 +29,10 @@ const WIND = (from: number, to: number): [number, number][] => {
   for (let k = from; k <= to + 0.01; k += 0.125) out.push([-1 + Math.sin(k * Math.PI) * 3.5, 231 + Math.cos(k * Math.PI) * 3.5]);
   return [...out, [-4.7, 232.6], [-5.5, 233.2]];
 };
+/** from the net loft's south edge to the foot of the winding ramp, up it and into the nest */
+const LOFT: [number, number][] = [[-222.2, -26], [-222.6, -31.4], [-221, -31]];
+for (let a = -Math.PI / 2; a <= 5.95; a += Math.PI / 8) LOFT.push([-218.6 + Math.sin(a) * 2.4, -29.5 + Math.cos(a) * 2.4]);
+LOFT.push([-218.4, -27]);
 /** every new place, and the ways to it (chart coordinates) */
 const NEW: Record<string, Way[]> = {
   'the nest on its stack (Driftwood)': [
@@ -66,6 +70,16 @@ const NEW: Record<string, Way[]> = {
   'the mole light (Port)': [
     { name: 'out along the mole', isle: 'port', pts: [[-26, -194.8], [-22.4, -193], [-21.6, -188.6], [-21.4, -181], [-23.4, -175.4], [-28, -172.8]], up: 2.2 },
     { name: 'from the quay, by the beach', isle: 'port', pts: [[-8, -194], [-13, -193.2], [-14.8, -191.3], [-17.2, -192.6], [-21, -195], [-22.4, -193], [-21.6, -188.6], [-21.4, -181], [-23.4, -175.4]], up: 2.2 },
+  ],
+  "the crow's nest over the net loft (Stiltwick)": [
+    { name: 'up the ramp from the village', isle: 'stiltwick', pts: [[-223, -10], [-222, -15], [-222, -25], ...LOFT], up: 12.5, find: 'chest_loft' },
+    { name: 'from a boat, at the low landing', isle: 'stiltwick', pts: [[-227.4, -43], [-227.4, -37.6], [-227.4, -32.3], [-223, -32.3], ...LOFT.slice(1)], up: 12.5, find: 'chest_loft' },
+    { name: 'round the ring from the east huts', isle: 'stiltwick', pts: [[-209.2, -18.4], [-209.4, -25.4], [-212.4, -26.6], [-216, -26.6], ...LOFT], up: 12.5 },
+  ],
+  'the ring walk (Stiltwick)': [
+    { name: 'west about: loft, west huts, market', isle: 'stiltwick', pts: [[-222, -25.4], [-228.6, -26.6], [-235.6, -26.6], [-240.6, -25.8], [-243, -19.6], [-243.1, -14.4], [-242.4, -4.3], [-242.4, 2.3], [-239.5, 11.8], [-239.2, 17.8], [-228, 22.6], [-224, 21.6]], up: 5 },
+    { name: 'the market, off the south shore', isle: 'stiltwick', pts: [[-224, 4], [-224, 8], [-224, 19], [-224, 21.4]], up: 5 },
+    { name: 'the market to the south hut', isle: 'stiltwick', pts: [[-224, 21.4], [-220.4, 22], [-214.2, 18.6]], up: 5 },
   ],
   'the Gull Table (Shoals)': [
     { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },

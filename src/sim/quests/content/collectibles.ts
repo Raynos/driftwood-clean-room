@@ -59,7 +59,7 @@ const CACHE_AT: [At, number, Grant[], string][] = [
   [[-180, 60, 'tidal'], 45, [{ item: 'ghostRope' }], 'marigold_stern'],
   [[-74, -29, 'tidal'], 40, [{ item: 'pearl' }], 'shoals_flat'],
   [[72, 88, 'tidal'], 70, [{ item: 'coral', count: 2 }], 'halo_lagoon'],
-  [[-218, -27, 'tidal'], 40, [{ item: 'grilledFish', count: 2 }], 'stilt_reef'],
+  [[-214.4, -26, 'tidal'], 40, [{ item: 'grilledFish', count: 2 }], 'stilt_reef'],
   // the Dry Deep
   [[-195, 194, 'deep'], 160, [{ item: 'glowcap', count: 3 }], 'hollow'],
   [[200, -205, 'deep'], 170, [{ item: 'stormglass', count: 2 }], 'quarry'],

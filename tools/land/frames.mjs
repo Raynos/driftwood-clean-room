@@ -25,6 +25,16 @@ const SETS = {
     'west-ring': { abs: true, eye: [-126, -36, -7], to: [-150, -11, -50], hero: [-128, -47, -9], wait: 60 },
     'halo-ring': { abs: true, eye: [132, 112, -6], to: [148, -11, 134], hero: [137, 119, -9], wait: 40 },
   },
+  stiltwick: {
+    'loft-from-the-village': { eye: [-226.4, -9.4, 2.4], to: [-220, 12, -29], hero: [-222.4, -14.6], fov: 65 },
+    'on-the-loft': { abs: true, eye: [-228, -25, 7.2], to: [-218, 8.4, -29.6], hero: [-224.4, -26.2, 5.1], fov: 68 },
+    'crows-nest': { abs: true, eye: [-219.3, -29.6, 15.4], to: [-214, 10, 0], hero: [-218.2, -26.4, 13.3], fov: 70 },
+    'west-walk': { abs: true, eye: [-243.6, -21.5, 7.6], to: [-241, 6, 0], hero: [-243, -16.6, 5.5], fov: 65 },
+    'fish-market': { abs: true, eye: [-223.2, 11.6, 7], to: [-224, 6.4, 25], hero: [-224, 16.6, 4.7], fov: 65 },
+    'low-landing': { abs: true, eye: [-231.6, -48.6, 4], to: [-222, 9.5, -29], hero: [-227.4, -41.6, 1.9], fov: 65 },
+    'from-the-wreck': { abs: true, eye: [-196, 26, 6], to: [-224, 7, -8], hero: [-224, 21.6, 5.3], fov: 55 },
+    'ring-at-night': { abs: true, eye: [-212, -41, 7.6], to: [-224, 7, -20], hero: [-217, -31.6, 5.1], hour: 22, fov: 65 },
+  },
   port: {
     'lane-from-the-plaza': { eye: [-9.6, -222.8, 2], to: [-24, 11, -221], hero: [-12.6, -222.4], under: 11 },
     'tarpot-lane': { eye: [-19.6, -221.4, 2], to: [-31, 9.6, -217], hero: [-22.6, -220.8], fov: 65 },

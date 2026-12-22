@@ -306,3 +306,69 @@ export function portBack(g: G): Site {
   }
   return s;
 }
+
+// ---------------------------------------------------------------- Stiltwick: the ring walk and the net loft
+/** A platform on stilts, planked, its floor at y: posts at the corners (and the middle of a long one) down to the sea bed. */
+function platform(s: Site, g: G, x: number, y: number, z: number, w: number, d: number, color: number = WOOD.a): void {
+  s.deck(w, d, T(x, y, z), color, 0.24);
+  const foot = (px: number, pz: number) => { const b = Math.max(-9, g(px, pz)) - 0.6; s.post(y - b, 0.17, T(px, b, pz), WOOD.dark, true); };
+  for (const ex of w > 9 ? [-1, 0, 1] : [-1, 1]) for (const ez of [-1, 1]) foot(x + ex * (w / 2 - 0.35), z + ez * (d / 2 - 0.35));
+}
+
+/**
+ * Stiltwick used to be five huts, each at the end of its own bridge. More platforms close them into a ring, so you
+ * can walk right round the village over the water; the biggest, on the north side, is the net loft, with a crow's
+ * nest wound round a mast over it. A low landing below the loft lets a boat in on that side.
+ */
+export function stiltwickRing(g: G): Site {
+  const s = new Site('stiltwick-ring', 203);
+  // ---- the net loft
+  const lx = -222, lz = -28.6, ly = 5;
+  platform(s, g, lx, ly, lz, 14, 9);
+  s.hut(5, 3.6, 2.7, T(lx - 4, ly, lz - 0.9), { roof: 0xd8b04a, wall: WOOD.pale, thatch: true });
+  s.rack(T(lx - 1.2, ly, lz - 3.4, 0, 0.2, 0)).barrel(T(lx - 6.4, ly, lz + 3.7)).crate(0.8, T(lx + 6.2, ly, lz + 3.6, 0, 0.3, 0)).lanternPost(T(lx - 2.6, ly, lz + 3.9), 2.2);
+  { // the mast, the way up it, and the nest
+    const mx = lx + 3.4, mz = lz - 0.9, rise = 8.2, R = 2.4, turn = rise / (0.45 * R), a0 = -Math.PI / 2, a1 = a0 + turn, ty = ly + rise;
+    trunk(s, [V(mx, -7, mz), V(mx + 0.1, 8, mz), V(mx, ty + 7.4, mz)], 0.62, 0.3, WOOD.dark, 8);
+    windingRamp(s, mx, ly, mz, R, 1.5, a0, turn, rise, WOOD.b);
+    const nx = mx + Math.sin(a1) * R + Math.cos(a1) * 1.7, nz = mz + Math.cos(a1) * R - Math.sin(a1) * 1.7;
+    s.deck(3.8, 3.4, T(nx, ty, nz), WOOD.a, 0.24);
+    for (const e of [1, -1]) s.b.tube([V(mx, ty - 3.4, mz), V(nx + e * 1.3, ty - 0.2, nz + 0.8)], 0.17, 0.13, 5, WOOD.dark);
+    s.awning(3.6, 3.0, 2.3, T(nx, ty, nz), 0xfff0d0, 0xe8483a);
+    s.lanternPost(T(nx - 1.6, ty, nz + 1.4), 1.9);
+    // what you see from the wreck: a long pennant, and nets hung out to dry from the mast to the deck's corners
+    s.b.quad(V(mx, ty + 7.2, mz), V(mx, ty + 5.9, mz), V(mx + 4.6, ty + 6.2, mz - 0.7), V(mx + 4.6, ty + 6.7, mz - 0.7), 0xe8483a, true);
+    for (const [px, pz] of [[lx + 6.7, lz - 4.2], [lx + 0.6, lz - 4.2]] as const) for (let i = 0; i < 4; i++) s.rope(V(mx, ty - 0.5 - i * 0.5, mz), V(px + i * 0.35 * Math.sign(mx - px), ly + 1.2, pz), 0.5, 0.025);
+  }
+  // to the land, and down to the water on the far side
+  s.box(2.2, 0.24, 9.2, WOOD.a, T(lx, 4.42, -19.75, Math.atan2(0.94, 9), 0, 0), 0.04);
+  for (const e of [1, -1]) s.post(6, 0.13, T(lx + e, -1.2, -20.4), WOOD.dark);
+  s.stairs(2.2, ly - 1.8, 4.4, T(lx - 5.4, 1.8, lz - 8.85), WOOD.b);
+  s.dock(7, 2.4, T(lx - 5.4, 1.8, lz - 8.7, 0, Math.PI, 0), 8);
+  s.lanternPost(T(lx - 4.5, 1.8, lz - 15.2), 2.1).anchor('northLanding', lx - 5.4, 1.8, lz - 15.2);
+  // ---- three smaller ones: [x, z, floor, width, depth, roof, the way the door looks]
+  const small = [[-209.6, -28, 5.4, 6.4, 6.2, 0x3f9a9a, 0.6], [-238.4, -28.4, 5.4, 6.4, 6.2, 0xe8a84a, 0], [-244, -1, 5.2, 5.2, 6.6, 0x7a8ad0, Math.PI / 2]] as const;
+  for (const [x, z, y, w, d, roof, yaw] of small) {
+    platform(s, g, x, y, z, w, d);
+    s.hut(3.0, 2.8, 2.3, T(x + (yaw > 1 ? -0.8 : 0), y, z - (yaw > 1 ? 0 : 1.2), 0, yaw, 0), { roof, wall: WOOD.pale, thatch: roof !== 0x3f9a9a });
+  }
+  // ---- the fish market, over the south shallows
+  platform(s, g, -224, 5.2, 23, 8, 6);
+  s.awning(3.0, 2.2, 2.3, T(-225.8, 5.2, 24.4, 0, Math.PI, 0), 0xfff0d0, 0x3f9a9a).awning(3.0, 2.2, 2.3, T(-222.2, 5.2, 24.4, 0, Math.PI, 0), 0xfff0d0, 0xe8a84a);
+  s.lanternPost(T(-227.6, 5.2, 20.4), 2.1).barrel(T(-220.5, 5.2, 25.4));
+  s.box(2.0, 0.24, 13.2, WOOD.a, T(-224, 4.52, 13.7, -Math.atan2(1.2, 13), 0, 0), 0.04);
+  for (const z of [11, 16]) for (const e of [1, -1]) s.post(8, 0.13, T(-224 + e * 0.9, -3.4, z), WOOD.dark);
+  // ---- the bridges that make a ring of them all
+  const link = (a: [number, number, number], c: [number, number, number], sag = 0.5) => s.ropeBridge(V(...a), V(...c), 1.6, sag);
+  link([-209.2, 5.6, -18.4], [-209.4, 5.4, -24.9], 0.3);
+  link([-212.8, 5.4, -26.6], [-215.0, 5.0, -26.6], 0.05);
+  link([-229.0, 5.0, -26.6], [-235.2, 5.4, -26.6], 0.25);
+  platform(s, g, -243, 5.38, -17.1, 1.9, 6.2); // (a side deck: the west hut's own is too narrow to pass its walls)
+  link([-240.8, 5.4, -25.3], [-243, 5.38, -20.2], 0.25);
+  link([-243.1, 5.38, -14], [-242.4, 5.2, -4.3], 0.5);
+  platform(s, g, -239.3, 5.98, 15, 1.9, 6.4); // (and the south hut's)
+  link([-242.4, 5.2, 2.3], [-239.5, 5.98, 11.8], 0.5);
+  link([-239, 5.98, 18.2], [-228.0, 5.2, 22.6], 0.5);
+  link([-220.0, 5.2, 22.0], [-214.2, 5.2, 18.6], 0.3);
+  return s;
+}
