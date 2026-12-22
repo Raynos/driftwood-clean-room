@@ -410,7 +410,7 @@ export class Actors {
         dying.at(e.deadT, dt); v.root.quaternion.copy(dying.turn);
         ox = dying.off.x; oy = dying.off.y - (v.human ? 0.13 * e.scale * sat((e.deadT - 0.2) / 0.3) : 0); oz = dying.off.z; // (the V2 body lies a hand above its root)
         wide = dying.wide; tall = dying.tall; yaw += dying.yaw; sc *= dying.size;
-      } else if (!e.alive && !dying && e.deadT > 0.75) {
+      } else if (!e.alive && !dying && e.deadT > gone) {
         if (!v.poofed) { v.poofed = true; this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.4 * e.scale, e.pos.z), Math.min(3, e.scale * (e.boss ? 2 : 1))); }
         sc *= Math.max(0.001, 1 - (e.deadT - gone) * 5);
       }
@@ -420,7 +420,8 @@ export class Actors {
       if (this.discs && !v.water) this.discs.add(v, e.pos.x + ox, e.pos.y, e.pos.z + oz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.quaternion.multiply(this.qy.setFromAxisAngle(UP, yaw));
       // broken: out on its feet, it folds over and reels round until it is finished or finds itself (bosses have their own)
-      if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5), m = v.markT * 4.4; v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.36 + 0.09 * Math.sin(m * 2)) * k, 0, 0.24 * Math.cos(m) * k))); tall *= 1 - 0.06 * k; }
+      if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5) * (v.foe || v.v3 ? 0.4 : 1), m = v.markT * 4.4; // (the V3 bodies stagger in themselves)
+        v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.36 + 0.09 * Math.sin(m * 2)) * k, 0, 0.24 * Math.cos(m) * k))); tall *= 1 - 0.06 * k; }
       v.root.scale.set(sc * wide, sc * tall, sc * wide);
       if (e.boss && this.place) this.place(e, v.root);
       v.shudder?.undo();
