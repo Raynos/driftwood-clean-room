@@ -89,7 +89,22 @@ and haze differ, nothing one would see.
 
 ## Hitches
 
-HITCH
+`hitch.mjs` at all 25 places and nine scenes, after the first minute. A task's
+time is its own work on the thread, not the clock's.
+
+| After the first minute  | First run |   Now |
+|-------------------------|----------:|------:|
+| Shaders made in play    | about 115 |     0 |
+| Longest task            |    153 ms | 30 ms |
+| Tasks over 25 ms        |      many |     3 |
+
+**The three left** (of 64,089): 26 ms at the Throne, where 90% is one picture of
+768 by 768 going up to the graphics side, which this Mac does in software; 30 ms
+as the first scene starts and 26 ms at the supper, spread over many small things.
+So "none over 25 ms" is not quite reached.
+
+Garbage a frame: storm 3,210 KB to 509, port 2,999 to 488, Lanternroot 1,105 to
+585, the camp 874 (it was 860).
 
 - Shaders: `render/specimens.ts` draws one of everything that is seen later (a
   warning on the ground, a bolt, a current, a column) behind the title. **A new
@@ -131,12 +146,12 @@ equally so both times: trust the bytes more than the seconds.
 
 | Load                     |  Before |    Now |
 |--------------------------|--------:|-------:|
-| First visit, to title    |  24.9 s | 18.8 s |
-| First visit, bytes       |   10 MB | 7.7 MB |
-| First visit, to play     |  25.6 s | 18.7 s |
+| First visit, to title    |  24.9 s | 18.2 s |
+| First visit, bytes       |   10 MB | 7.8 MB |
+| First visit, to play     |  25.6 s | 19.1 s |
 | Second visit, to title   |  17.1 s | 12.9 s |
 
-A tip is up the whole of a second load. 7.7 MB alone take 15.4 s on that line.
+A tip is up the whole of a second load. 7.8 MB alone take 16.3 s on that line.
 The start's own work on the processor went from 11.8 s to 7.9 s.
 
 - Of the 64 files, any picture, model, voice or track can fail and the game is
@@ -146,6 +161,8 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
   was text inside the script. The page asks for both at once.
 - The build packs every model with gzip under its own name, and
   `render/fetchPacked.ts` opens it. A dropped line is tried three times.
+- The kits a phone loads have their normals in 8 bits (`tools/blender/build.sh`):
+  0.6 MB less, measured on the files after the table above was taken.
 - The cliffs' drawings are made on another thread (`cliffWorker.ts`).
 - The clouds' atlas is a lossless WebP: the same bytes once open.
 
@@ -173,7 +190,7 @@ Ten steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
   sound after a call are not proven. Nor are frame times on any machine: the Mac
   was never quiet enough to take them.
 - The Maelstrom has 40k triangles to spare. Look there before adding anything.
-- The first download is 7.7 MB. The next thing to take out of it is the kits of
+- The first download is 7.8 MB. The next thing to take out of it is the kits of
   the new land, the port and the Deep (2.9 MB), which are built before play
   though they are far away. It needs the sites to be built late, a part a frame.
 - An hour's play was not run in one go: three laps of the zone were, and half

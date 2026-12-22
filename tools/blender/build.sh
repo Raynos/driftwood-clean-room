@@ -59,7 +59,9 @@ for T in "${TARGETS[@]}"; do
   fi
   while IFS=$'\t' read -r from to; do
     mkdir -p "$(dirname "$to")"
-    npx -y @gltf-transform/cli meshopt "$BUILD/$from" "$to" --level medium >/dev/null
+    # (a phone's normals in 8 bits: a fifth off the download, and no difference to see)
+    BITS=10; case "$to" in *kit/*.phone.glb) BITS=8 ;; esac
+    npx -y @gltf-transform/cli meshopt "$BUILD/$from" "$to" --level medium --quantize-normal $BITS >/dev/null
     ls -la "$to"
   done < <(jq -r --arg t "$T" '.targets[$t].meshopt[] | "\(.[0])\t\(.[1])"' "$MANIFEST")
   while IFS=$'\t' read -r from to; do
