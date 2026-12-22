@@ -141,7 +141,7 @@ export interface PlayerAnim {
 export type PlayerEventType =
   | 'jump' | 'doubleJump' | 'land' | 'dodge' | 'airDash' | 'swimDash' | 'splash' | 'dive' | 'surface' | 'breach'
   | 'enterWater' | 'exitWater' | 'glideStart' | 'glideDive' | 'glideEnd' | 'updraftEnter' | 'updraftExit'
-  | 'step' | 'stroke' | 'zipEnd' | 'grappleEnd' | 'mount' | 'dismount' | 'fallReset';
+  | 'haul' | 'step' | 'stroke' | 'zipEnd' | 'grappleEnd' | 'mount' | 'dismount' | 'fallReset';
 export interface PlayerEvent { type: PlayerEventType; x: number; y: number; z: number; /** m/s or 0..1, per event */ strength: number }
 
 export interface PlayerDeps { world: GameWorld; physics: Physics; bus: Bus; progress: ProgressApi }
@@ -946,6 +946,7 @@ export class PlayerController implements PlayerApi, SwimHost {
       const g = this.physics.groundAt(x, z, this.pos.y + 0.2) ?? -Infinity;
       if (this.surfaceY - g > K.swimDepth) {
         this._mode = 'swim';
+        this.swim.reset();
         this.swim.underwater = this.waterDepth > K.floatDepth + 1.2;
         return;
       }
@@ -1184,6 +1185,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   private updateAnim(dt: number, I: PlayerIntent): void {
     const a = this.anim, v = this.vel;
     a.speed = Math.hypot(v.x, v.z);
+    if (this._mode !== 'swim') this.swim.motion.sinceOut += dt;
     a.vy = v.y;
     a.grounded = this.grounded;
     if (a.speed > 0.2) a.moveYaw = Math.atan2(v.x, v.z);
