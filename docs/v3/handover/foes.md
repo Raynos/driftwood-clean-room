@@ -145,6 +145,9 @@ up, then down) before it lies in `stagger`.
 - **deaths (`fx/deaths.ts`):** you throw the small ones; their own death clip
   runs on top at 1.6 times its pace, so keep the throw's arc low.
 - **Rustjaw at high tide** sits in his bell and can be seen (`vars.shell`).
+- **combat, a red test on main:** `combat-followups` (the five lairs' echoes)
+  fails since `e567890a`: the six seconds of peace after a boss falls also keep
+  the next lair from waking. It passes with the combat files from before it.
 - **A fallen boss** lies 2.3 s before it goes up (V2: 0.75 s).
 
 ## My edits in shared files
