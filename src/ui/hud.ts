@@ -930,7 +930,8 @@ export class Hud {
   private wayLine(q: QuestView | null): string {
     const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0];
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
-    if (W?.label) return W.label;
+    // (a foe on the wing or on a ledge is not climbed to)
+    if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : W.label;
     if (m?.under) return 'Sail to the red buoy'; // (src/game/life/buoy.ts stands over every dive)
     return leg?.kind === 'sail' && g.player.mode === 'sail' ? `Sail to ${leg.to.name}` : '';
   }

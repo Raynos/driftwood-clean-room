@@ -48,6 +48,8 @@ const WHALE_Y = -112;
 const WHALE_SWIM = 60;
 const WHALE_SING_AT = 0.45;
 export const WHALE_CACHE_ID = 'whale_cache';
+/** how long (s) the next storm holds off from somebody who hunts its rider */
+const RIDER_WAIT = 15;
 const AT_SEA: ReadonlySet<string> = new Set(['sail', 'swim', 'ride']);
 const TAG = (id: string) => `hap:${id}`;
 
@@ -328,6 +330,8 @@ export class HappeningRunner {
     }
     const run = this.run;
     if (!run) {
+      // a hunt for the Gale-Rider is not a wait for the weather
+      if (this.host.wantsRider()) this.cooldown = Math.min(this.cooldown, RIDER_WAIT);
       this.cooldown -= dt;
       if (this.cooldown <= 0) {
         this.cooldown = RETRY;

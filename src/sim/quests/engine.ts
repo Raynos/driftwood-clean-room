@@ -782,7 +782,7 @@ export class QuestSystem implements QuestApi {
     const step = def.steps[st!.step], o = step.objectives[now];
     const m = (o ? this.objMarker(o, def, step, `${def.id}#${st!.step}.${now}`) : null) ?? (step.marker ? this.resolve(step.marker) : null) ?? this.placeMarker(def.area) ?? this.npcPos(def.giver);
     // a fight is called by the foe, wherever its mark stands ("Sail to Bosun Rustjaw", not to the chest behind them)
-    if (m && o?.kind === 'kill' && !m.foe && !m.area) m.label = o.text ?? m.label;
+    if (m && o?.kind === 'kill' && !m.foe && !m.area) m.label = this.enemyName(o.enemies[0]);
     // a bare point in the world has no name
     if (m && !m.label && o) m.label = 'the marker'; // (never the objective's sentence: "Walk to Board the Sandpiper")
     return m;

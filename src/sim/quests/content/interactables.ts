@@ -36,7 +36,7 @@ const MAIN_OBJECTS: InteractDef[] = [
     id: 'lighthouse_lamp', kind: 'door', at: [-125.8, -136.4, 'land'], prompt: 'Climb up and set the lens', radius: 2,
     enabledWhen: { active: 'mq05_lamp', items: ['lens'] }, deny: 'The great lamp is dark. It needs a lens.',
     take: [{ item: 'lens' }], flags: ['lighthouse_lit'], emit: 'lighthouse:lit',
-    toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'none' },
+    toast: 'The lamp blazes! The beam swings round... and points straight down.', data: { model: 'none', name: 'Lighthouse lamp' },
   },
   // mq06: four ghost-net anchors round one great ray (SKIMMER_HELD), on the saddle of the reef north of Halo Atoll
   ...([[58, 49], [80, 54], [61, 44], [74, 50]] as const).map(([x, z], i): InteractDef => ({

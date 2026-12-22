@@ -203,6 +203,16 @@ describe('what a side quest asks for is there', () => {
     expect(generateSlots(world).filter((s) => s.place === 'lastlight' && s.defId === 'trenchAngler').length).toBeGreaterThanOrEqual(o.need!);
   });
 
+  it('a hunt for the Gale-Rider brings its storm soon, and the mark is called by its name', () => {
+    const h = at(MAIN_QUESTS.length, 20);
+    h.q.setFlag('ending_seen');
+    h.converse('odessa');
+    expect(view(h, 'sq_galerider').marker!.label).toBe('Gale-Rider');
+    h.player.pos.set(-180, 0, -180); h.player.mode = 'sail';
+    h.q.step(30);
+    expect(h.q.happening?.id).toBe('storm_front');
+  });
+
   it('each echo of Seconds, Anyone? is marked where it haunts (Scuttle: Skull Cove, not the middle of the sea)', () => {
     const h = at(MAIN_QUESTS.length, 20), q = SIDE_QUESTS.find((d) => d.id === 'sq_rematch')!;
     h.q.setFlag('ending_seen');
