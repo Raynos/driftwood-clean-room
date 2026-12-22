@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { T, mixc } from './geo';
+import { drownedCourt } from './deep/court';
 import { LOOK_NEW } from './look';
 import { CEIL } from '../world/layout';
 import { Site, WOOD, STONE } from './models/kit';
@@ -426,7 +427,7 @@ export function palace(g: G): Site {
   const cx = 165, cz = 165, y0 = g(cx, cz);
   const PA = STONE.palace, PB = STONE.palace2;
   // the court floor: pale tiles with a pearl inlay
-  s.b.cyl(17.5, 18.2, 0.4, 16, (p) => mixc(PA, PB, (Math.floor(p.x / 2.2) + Math.floor(p.z / 2.2)) & 1 ? 1 : 0), T(cx, y0 - 0.25, cz), { jitter: 0.04 });
+  s.b.cyl(17.5, 18.2, 0.4, 16, (p) => mixc(0x9488c8, 0x7a6cb4, (Math.floor(p.x / 2.2) + Math.floor(p.z / 2.2)) & 1 ? 1 : 0), T(cx, y0 - 0.25, cz), { jitter: 0.04 });
   for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283; s.b.box(1.3, 0.06, 0.2, glowc(0xffd8f0, 0.9), T(cx + Math.sin(a) * 11.5, y0 + 0.18, cz + Math.cos(a) * 11.5, 0, a, 0)); }
   // colonnade with a ring lintel, open to the north-west where you swim in
   const N = 14, R = 15.2;
@@ -436,7 +437,7 @@ export function palace(g: G): Site {
     if (!open) s.column(broken ? 5 : 9.5, 0.85, T(p.x, y0 - 0.1, p.z), PA, broken);
     const q = cp(i + 1);
     if (!open && !broken && i !== 7 && (i + 1) % 5 !== 2 && i + 1 !== 8) { const mid = p.clone().lerp(q, 0.5); s.b.box(1.4, 0.9, p.distanceTo(q) + 1.2, PB, T(mid.x, y0 + 10.1, mid.z, 0, Math.atan2(q.x - p.x, q.z - p.z), 0), { jitter: 0.05 }); }
-    if (!open && i % 2 === 0) { s.b.ico(0.5, 1, glowc(0xffe8f8, 1.3), T(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16)); s.light(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16, 0xffd8f0, 13, true); }
+    if (!open && i % 2 === 0) { s.b.ico(0.5, 1, glowc(0xffd8f0, 0.6), T(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16)); s.light(p.x - (p.x - cx) * 0.16, y0 + 3.2, p.z - (p.z - cz) * 0.16, 0xffd8f0, 9, true); }
   }
   // the throne apse (south-east): a half dome over the Warden's seat
   const ax = cx + 9.2, az = cz + 9.2, ay = face(ax, az, cx, cz), AM = T(ax, y0, az, 0, ay, 0);
@@ -446,15 +447,9 @@ export function palace(g: G): Site {
   s.b.ico(0.9, 1, glowc(0xffe8f8, 1.4), AM.clone().multiply(T(0, 13.6, -1.2)));
   s.solid(11, 9, 1.2, AM.clone().multiply(T(0, 4.5, -3.4)));
   s.box(2.6, 1.0, 2.0, PB, AM.clone().multiply(T(0, 1.55, -1.2)), 0.04); s.b.box(2.6, 4.4, 0.5, PA, AM.clone().multiply(T(0, 3.3, -2.2)), { jitter: 0.04 }); s.b.octa(0.5, glowc(0xffc83a, 1.2), AM.clone().multiply(T(0, 5.9, -2.0, 0, 0, 0, 1, 1.5, 0.5)));
-  const al = V(0, 5, 1).applyMatrix4(AM); s.light(al.x, al.y, al.z, 0xffd8f0, 20, false);
-  // the drowned kings, still holding court along both sides
-  for (let i = 0; i < 6; i++) {
-    const a = (i < 3 ? -0.5 - i * 0.62 : 2.1 + (i - 3) * 0.62) + 0.785, x = cx + Math.sin(a) * 11.6, z = cz + Math.cos(a) * 11.6, KM = T(x, y0 + 0.1, z, 0, face(x, z, cx, cz), 0);
-    s.box(1.8, 0.8, 1.6, PB, KM.clone().multiply(T(0, 0.4, 0)), 0.04); s.b.box(1.8, 3.2, 0.4, PA, KM.clone().multiply(T(0, 2.0, -0.7)), { jitter: 0.04 });
-    s.b.box(1.0, 1.2, 0.7, 0x8a82b8, KM.clone().multiply(T(0, 1.4, -0.1)), { jitter: 0.05 }).box(1.1, 0.4, 1.0, 0x8a82b8, KM.clone().multiply(T(0, 0.95, 0.4)), { jitter: 0.05 }).ico(0.42, 1, 0x9a92c8, KM.clone().multiply(T(0, 2.4, -0.05, 0.2, 0, i % 2 ? 0.2 : -0.1)), { jitter: 0.05 });
-    s.b.cyl(0.42, 0.36, 0.26, 6, glowc(0xffc83a, 0.8), KM.clone().multiply(T(0, 2.82, -0.05, 0.2, 0, i % 2 ? 0.2 : -0.1)));
-    s.solid(1.8, 3.4, 1.6, KM.clone().multiply(T(0, 1.7, -0.1)));
-  }
+  const al = V(0, 5, 1).applyMatrix4(AM); s.light(al.x, al.y, al.z, 0xffd8f0, 13, false);
+  // the ones who held the sea before her (deep/court.ts)
+  drownedCourt(s, cx, cz, y0, (x, z) => face(x, z, cx, cz));
   // giant pearls in open clams light the way in
   for (let i = 0; i < 5; i++) { const x = cx - 13 - i * 6.5, z = cz - 13 - i * 5.5 + (i % 2 ? 3 : -3), gy = g(x, z); s.b.ico(1, 1, 0xb9a7c9, T(x, gy + 0.2, z, 0, i, 0, 1.6, 0.45, 1.3), { jitter: 0.06 }).ico(1, 1, 0xd8c8e8, T(x, gy + 1.0, z - 0.9, -0.9, i, 0, 1.6, 0.4, 1.3), { jitter: 0.06 }).ico(0.5, 1, glowc(0xffe8f8, 1.3), T(x, gy + 0.75, z)); s.light(x, gy + 1, z, 0xffd8f0, 14, true); }
   return s;

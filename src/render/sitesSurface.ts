@@ -3,6 +3,7 @@
 // render/sites.ts sets it down where the island stands. `corners` and `crownStones` stand in the world itself.
 
 import * as THREE from 'three';
+import { marinsCabin } from './deep/cabin';
 import { T, mixc } from './geo';
 import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
@@ -87,6 +88,8 @@ export function wreck(g: G): Site {
   // the anchor she dragged
   s.b.cyl(0.14, 0.14, 2.6, 6, 0x4a4a58, T(x - 11, y + 0.2, z - 6, 0.5, 0.3, 0.9)).tube([V(x - 12.4, y + 0.4, z - 5.2), V(x - 11.4, y - 0.1, z - 4.6), V(x - 10.2, y + 0.5, z - 4.6)], 0.13, 0.13, 5, 0x4a4a58);
   for (let i = 0; i < 9; i++) s.b.lathe([[0.2, -0.06], [0.26, 0], [0.2, 0.06]], 6, 0x4a4a58, T(x - 10.4 + i * 0.5, y + 0.25 + Math.sin(i) * 0.1, z - 6.6 + i * 0.35, i % 2 ? 1.2 : 0.2, i, 0));
+  // what is left of Marin's cabin, against the broken stern (deep/cabin.ts)
+  marinsCabin(s);
   // a lantern that never went out, marking the hold
   s.lanternPost(T(x + 2.2, y, z + 3.4, 0.1, 1.0, -0.08), 2.4, 0x7ffff0);
   return s;

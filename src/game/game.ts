@@ -44,6 +44,9 @@ import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SKIMMER_HELD } from './shots/story';
 import { SetpieceFx } from '../render/setpieceFx';
+import { DeepCover } from '../render/deep/cover';
+import { makeRainbow } from '../render/deep/rainbow';
+import { StoryProps } from '../render/deep/storyProps';
 import { LanternSky } from '../render/deep/lanternSky';
 import { skyLife } from '../render/deep/skyLife';
 import { ThroneRing } from '../render/deep/throneRing';
@@ -83,7 +86,7 @@ export class Game {
   readonly bossFx: BossFx;
   readonly throne: ThroneRing;
   readonly lanternSky: LanternSky;
-  private skyLife: THREE.Mesh;
+  private skyLife: THREE.Mesh; private rainbow: THREE.Mesh; private deepCover: DeepCover; private storyProps: StoryProps;
   readonly player: PlayerController;
   readonly progress: Progress;
   /** where feet can go (world/walkmap.ts): baked a little each frame from the first; ask it nothing until `done` */
@@ -243,7 +246,10 @@ export class Game {
     });
     this.lanternSky = new LanternSky(this.gfx.scene, (x, z) => world.terrain.lowerAt(x, z));
     this.lanternSky.lit = (id) => this.quests.flag(id);
-    this.gfx.scene.add(this.skyLife = skyLife());
+    this.gfx.scene.add(this.skyLife = skyLife(), this.rainbow = makeRainbow((x, z) => world.terrain.lowerAt(x, z)));
+    this.deepCover = new DeepCover(this.gfx.scene, world.terrain, (x, y, z) => !this.physics.overlapSphere(x, y + 0.75, z, 0.3));
+    const quest = { wreck: 'mq04_wreck', storm: 'mq09_gull', pearl: 'mq12_palace' } as const, shard = { wreck: 'shardWreck', storm: 'shardStorm', pearl: 'shardPearl' } as const;
+    this.storyProps = new StoryProps(this.gfx.scene, world.terrain.lowerAt(165, 165), (p) => this.progress.has(shard[p]) || this.quests.questState(quest[p]).state === 'done');
     this.setpieceFx = new SetpieceFx(this);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
@@ -457,8 +463,10 @@ export class Game {
     this.traversalFx.captive = this.skimmerHeld();
     this.traversalFx.update(raw, this.gfx.camera.position);
     this.lanternSky.update(raw, this.gfx.camera.position);
-    this.skyLife.visible = this.gfx.camera.position.y < CEIL - 2;
+    this.skyLife.visible = this.rainbow.visible = this.gfx.camera.position.y < CEIL - 2;
+    this.deepCover.update(this.gfx.camera.position);
     this.throne.update(raw, this.gfx.camera.position);
+    this.storyProps.update(raw, this.gfx.camera);
     this.setpieceFx.update(raw);
     this.currentFx.update(raw, this.gfx.camera.position);
     // riding a root lift: a wide camera circling the pod, so the great root and the world sliding past both read
