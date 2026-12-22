@@ -46,7 +46,7 @@ export function tipText(id: TipId, f: Pick<TipFacts, 'touch' | 'ranged'>): Tip {
     case 'dodge': return { title: 'Roll', text: t ? 'Tap the arrow to roll out of a blow: nothing touches you mid-roll.' : '<b>C</b> rolls you out of a blow: nothing touches you mid-roll.' };
     case 'ranged': return { title: 'Draw', text: t ? `Tap the crosshair to draw your ${w} and look down its sights. Drag the fire button to aim.` : `<b>F</b> or the right button draws your ${w}: first person. Left button fires.` };
     case 'whistle': return { title: 'Whistle', text: t ? 'Tap the whistle and the Sandpiper sails to you.' : 'Press <b>X</b> and the Sandpiper sails to you.' };
-    case 'swim': return { title: 'Swim', text: t ? 'Jump swims you up; the down button dives.' : '<b>Space</b> swims up, <b>C</b> dives.' };
+    case 'swim': return { title: 'Swim', text: t ? 'Jump swims you up; the down button dives. The arrow is a quick dash.' : '<b>Space</b> swims up, <b>Z</b> dives, <b>C</b> is a quick dash.' };
   }
 }
 

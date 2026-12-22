@@ -144,6 +144,8 @@ export interface CamTarget {
   lift: number;
   /** off the ground: a jump, a fall, a glide, an updraft, a zip or a grapple */
   air?: boolean;
+  /** the look steers up and down too (swimming under water): the auto-follow leaves the pitch alone */
+  free?: boolean;
 }
 
 export class CameraRig {
@@ -185,6 +187,9 @@ export class CameraRig {
   readonly forward = new THREE.Vector3();
   /** world-space point the first-person crosshair looks from */
   get eyePos(): THREE.Vector3 { return this.eyes.eyePos; }
+  /** the lens's offset to the right this frame (m) */
+  shoulder = 0;
+  private readonly sightCast = (o: THREE.Vector3, d: THREE.Vector3, far: number): number => this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, far)?.dist ?? far;
   autoFollow = true;
   /**
    * Seconds a mouse-look heading is held (desktop, once the player has steered with the mouse; 0 elsewhere):
@@ -234,6 +239,7 @@ export class CameraRig {
   constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
 
   look(dx: number, dy: number): void {
+    this.eyes.pulled(dx, dy);
     this.yaw -= dx;
     this.pitch = Math.max(-1.35, Math.min(1.25, this.pitch - dy));
   }
@@ -260,6 +266,7 @@ export class CameraRig {
     this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN;
     // a new heading: no wall swing is held or under way (one kept across a teleport swung the view round)
     this.heldY = this.heldP = 0; this.going = false; this.from = null;
+    this.eyes.cut();
   }
   /** off the ground last frame (a swing under way at take-off is dropped) */
   private wasAir = false;
@@ -298,14 +305,15 @@ export class CameraRig {
     this.framed = foe;
     // let go faster when the hero turns from a foe still there (no slow drift after the walk away)
     this.fightK = damp(this.fightK, foe ? 1 : 0, foe ? 3 : near ? 3 : 1.2, dt);
-    // recoil settles back, the raise to the eyes
-    const f = this.eyes.settle(dt, this);
+    // recoil, and the raise to the eyes holding the point under the crosshair (cameraFp.ts)
+    this.shoulder = shoulder;
+    const f = this.eyes.settle(dt, this, cam, tg, this.sightCast);
 
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
     if (this.autoFollow && !this.wantFp && lookIdle > LOOK_GRACE && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
       const d = angDiff(this.yaw, tg.moveYaw);
       if (Math.abs(d) < (held ? 0.9 : 2.4)) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - LOOK_GRACE) * 1.2));
-      this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - LOOK_GRACE), dt);
+      if (!tg.free) this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - LOOK_GRACE), dt);
     }
     // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side;
     // never in the air, never inside the grace after a look, and never round onto a shorter boom
@@ -347,7 +355,7 @@ export class CameraRig {
       const next = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
       this.tilt += Math.max(-TILT_SWING * dt, Math.min(TILT_SWING * dt, next - this.tilt));
     }
-    const lookPitch = Math.max(-1.25, this.pitch - this.tilt * (1 - f));
+    const lookPitch = this.wantFp ? this.pitch : Math.max(-1.25, this.pitch - this.tilt * (1 - f));
     const cp = Math.cos(lookPitch), sp = Math.sin(lookPitch);
     this.forward.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
 
@@ -392,7 +400,7 @@ export class CameraRig {
     // first-person eye
     this.eyes.eye(tg, this.yaw);
 
-    this.eyes.blendPos(cam.position, this.tpP, f);
+    this.eyes.place(cam.position, this.tpP, tg, f);
     const fovTP = 54 + portrait * 22;
     // compose the third-person frame (§9.5b): the boom sits where the orbit puts it, the lens tilts so the
     // feet sit low on the screen and the way ahead fills it; in a fight, so hero, foe and warning all show
@@ -423,8 +431,9 @@ export class CameraRig {
       }
       if (this.aim !== this.aim) this.aim = want;
       this.aim += Math.max(-TILT_RATE * dt, Math.min(TILT_RATE * dt, want - this.aim));
-      const a = this.aim + (lookPitch - this.aim) * f, ca = Math.cos(a);
-      this.lookDir.set(yx * ca, Math.sin(a), yz * ca);
+      const ca = Math.cos(this.aim);
+      this.lookDir.set(yx * ca, Math.sin(this.aim), yz * ca);
+      this.eyes.aimLook(this.lookDir, cam.position, this, f);
     }
     // the screen-door cut keys on the hero's chest (none in first person); in a talk shot, on the speaker's
     const fc = this.shot?.focus;
@@ -434,7 +443,7 @@ export class CameraRig {
     cam.up.set(0, 1, 0);
     cam.lookAt(this.tmp);
 
-    let fov = this.eyes.blendFov(fovTP, portrait, f) + this.fovKick - 5 * push * (1 - f);
+    let fov = this.eyes.lensFov(fovTP, portrait, f) + this.fovKick - 5 * push * (1 - f);
     this.fovKick = damp(this.fovKick, 0, 7, dt);
 
     // scripted shot

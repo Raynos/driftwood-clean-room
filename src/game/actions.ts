@@ -164,6 +164,7 @@ export class Actions {
 
     // ---- mode switches
     if (can && I.pressed('ranged')) this.setAim(!this.aimMode);
+    if (this.aim.letGo(raw)) this.setAim(false);
     if (this.aimMode && (!pl.alive || !g.progress.ranged)) this.setAim(false);
     if (can && I.pressed('swap')) this.cycleWeapon();
     this.aim.modes(can);

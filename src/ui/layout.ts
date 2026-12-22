@@ -67,8 +67,8 @@ export const SEATS: Record<Exclude<Form, 'desktop'>, Record<SeatId, Seat>> = { p
 export const STANCE_SEATS: Record<Stance, Partial<Record<SeatId, BtnId[]>>> = {
   explore: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['skill'], ranged: ['ranged'], potion: ['potion'], ctx: ['dive', 'whistle', 'swap'] },
   fight: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['skill'], ranged: ['ranged'], potion: ['potion'], ctx: ['swap'] },
-  aim: { primary: ['fire'], dodge: ['dodge'], jump: ['jump'], skill: ['barrel'], ranged: ['ranged'], ctx: ['swap'], far: ['fire2'] },
-  swim: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['down'], potion: ['potion'], ctx: ['whistle'] },
+  aim: { primary: ['fire'], dodge: ['dodge'], jump: ['jump'], skill: ['down', 'barrel'], ranged: ['ranged'], ctx: ['swap'], far: ['fire2'] },
+  swim: { primary: ['attack'], dodge: ['dodge'], jump: ['jump'], skill: ['down'], ranged: ['ranged'], potion: ['potion'], ctx: ['whistle'] },
   sail: { primary: ['boost'], ranged: ['ranged'], potion: ['potion'], ctx: ['dive'] },
   ride: { primary: ['boost'], ranged: ['ranged'], potion: ['potion'] },
 };
@@ -134,12 +134,12 @@ export const DESK_BAR: BarSlot[] = [
   { ids: ['dive', 'down'], key: 'Z', name: 'Bell' },
 ];
 /** The button a bar slot shows in a stance (the first of its buttons the stance seats, else its first). */
-export function barPick(slot: BarSlot, stance: Stance): BtnId {
+export function barPick(slot: BarSlot, stance: Stance, swimming = stance === 'swim'): BtnId {
   if (slot.ids.length === 1) return slot.ids[0];
   if (stance === 'aim' && slot.ids.includes('fire')) return 'fire';
   if ((stance === 'sail' || stance === 'ride') && slot.ids.includes('boost')) return 'boost';
   // swimming, Z (held) swims down (STORYRUN finding 6: the desktop dived only by looking down)
-  if (stance === 'swim' && slot.ids.includes('down')) return 'down';
+  if (swimming && slot.ids.includes('down')) return 'down';
   return slot.ids[0];
 }
 

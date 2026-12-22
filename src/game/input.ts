@@ -1,6 +1,9 @@
 // Unified input: touch (floating stick, drag-look, DOM buttons), keyboard + mouse, gamepad.
 // The HUD declares buttons with data-btn="name"; add data-look to let a held button also aim.
 
+import { FEELS, DEFAULT_FEEL, type Feel } from './aimFeel';
+import { Gyro } from './gyro';
+
 export type Btn =
   | 'attack' | 'heavy' | 'jump' | 'dodge' | 'skill' | 'interact' | 'ranged' | 'fire' | 'swap' | 'potion' | 'whistle' | 'dive'
   | 'up' | 'down' | 'sprint' | 'map' | 'bag' | 'journal' | 'menu' | 'lock' | 'barrel';
@@ -20,6 +23,29 @@ export function mouseButton(button: number): Btn {
   return button === 2 ? 'ranged' : button === 1 ? 'lock' : 'attack';
 }
 
+/**
+ * A thumb's turn (radians) for a move of `d` px at `speed` px per 1/60 s. In third person the look is
+ * precise when slow and faster when flicked (a full-width swipe is about 200 degrees); aiming, the feel's own
+ * line (aimFeel.ts): straight, or with some flick.
+ */
+export function thumbTurn(d: number, speed: number, w: number, h: number, aim: Feel | null): number {
+  const base = Math.min(w, h * 1.2);
+  if (!aim) return (d * 3.5 / base) * (0.8 + Math.min(speed / 18, 1) * 0.5);
+  return ((d * aim.touch * 402) / base) * (1 + aim.flick * (Math.min(speed / 14, 1) - 0.35));
+}
+/** A stick's push past its dead zone, round (no axis sticks to the cross), on a curve: fine near the middle, full at the rim. */
+export function stickCurve(x: number, y: number, pow: number, dead = 0.14): { x: number; y: number } {
+  const m = Math.hypot(x, y);
+  if (m <= dead) return { x: 0, y: 0 };
+  const k = Math.pow(Math.min(1, (m - dead) / (0.97 - dead)), pow) / m;
+  return { x: x * k, y: y * k };
+}
+/** What the gamepad's buttons do. In the water the right shoulder dives (hold), as A rises. */
+export function padButton(i: number, swimming: boolean): Btn | undefined {
+  return i === 5 && swimming ? 'down' : PAD[i];
+}
+const PAD: Record<number, Btn> = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'skill', 4: 'swap', 5: 'heavy', 6: 'ranged', 7: 'fire', 8: 'map', 9: 'menu', 10: 'sprint', 11: 'lock', 12: 'potion', 13: 'whistle', 14: 'interact', 15: 'bag' };
+
 export class Input {
   /** x right, y forward; length 0..1 */
   readonly move = { x: 0, y: 0 };
@@ -31,6 +57,13 @@ export class Input {
   stickRight = false;
   /** set by the game: first-person aiming scales look speed and enables fine control */
   aiming = false;
+  /** set by aim.ts: how the look answers while aiming (aimFeel.ts), and up-looks-down in every view */
+  feel: Feel = FEELS[DEFAULT_FEEL]; invert = false;
+  /** set by the game: in the water some pad buttons change jobs (padButton) */
+  swimming = false;
+  readonly gyro = new Gyro();
+  /** the look handed to the camera this frame (rad: x right, y down) */
+  readonly turned = { x: 0, y: 0 };
   /** when true (a menu is open) gameplay input is swallowed */
   blocked = false;
   /** seconds since the look was last touched (camera auto-follow uses it) */
@@ -48,7 +81,8 @@ export class Input {
   private lookIds = new Map<number, { x: number; y: number; btn: Btn | null; moved: number; t: number }>();
   private stickEl: HTMLElement | null = null; private knobEl: HTMLElement | null = null;
   private locked = false;
-  private padPrev: boolean[] = [];
+  /** what each held pad button was pressed as (its job may change before it is let go) */
+  private padDown: (Btn | undefined)[] = [];
   onFirstGesture: (() => void) | null = null;
   private gestured = false;
 
@@ -74,7 +108,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
-      const k = 0.0023 * this.sens * (this.aiming ? 0.8 : 1);
+      const k = (this.aiming ? this.feel.mouse : 0.0023) * this.sens;
       this.lookX += e.movementX * k; this.lookY += e.movementY * k; this.lookIdle = 0; this.mouseLooked = true;
     });
     addEventListener('wheel', (e) => { this.wheel += e.deltaY; }, { passive: true });
@@ -107,7 +141,7 @@ export class Input {
     if (btnEl) {
       const b = btnEl.dataset.btn as Btn;
       this.press(b); btnEl.classList.add('on');
-      this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: b, moved: btnEl.dataset.look !== undefined ? 0 : -1, t: performance.now() });
+      this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: b, moved: btnEl.dataset.look !== undefined ? 0 : -1, t: e.timeStamp ?? 0 });
       (btnEl as any).__pid = e.pointerId;
       e.preventDefault();
       return;
@@ -119,7 +153,7 @@ export class Input {
     if (leftZone && this.stickId === null) {
       this.stickId = e.pointerId; this.stickOX = e.clientX; this.stickOY = e.clientY; this.stickX = this.stickY = 0;
       if (this.stickEl) { this.stickEl.style.left = e.clientX + 'px'; this.stickEl.style.top = e.clientY + 'px'; this.stickEl.classList.add('on'); }
-    } else this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: null, moved: 0, t: performance.now() });
+    } else this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: null, moved: 0, t: e.timeStamp ?? 0 });
     e.preventDefault();
   }
 
@@ -142,12 +176,12 @@ export class Input {
     if (L && L.moved >= 0) {
       const dx = e.clientX - L.x, dy = e.clientY - L.y;
       L.x = e.clientX; L.y = e.clientY; L.moved += Math.abs(dx) + Math.abs(dy);
-      // thumb-aim curve: precise when slow, fast when flicked. Tuned so a full-width swipe is ~200 degrees
-      // in third person and ~120 when aiming.
-      const base = (this.aiming ? 2.1 : 3.5) / Math.min(innerWidth, innerHeight * 1.2) * this.sens;
-      const speed = Math.hypot(dx, dy);
-      const accel = this.aiming ? 0.55 + Math.min(speed / 14, 1) * 0.75 : 0.8 + Math.min(speed / 18, 1) * 0.5;
-      this.lookX += dx * base * accel; this.lookY += dy * base * accel * 0.85; this.lookIdle = 0;
+      // (px per 1/60 s, so a 120 Hz screen's smaller, more frequent moves read the same)
+      const at = Number.isFinite(e.timeStamp) ? e.timeStamp : L.t + 1000 / 60, dt = Math.max(4, Math.min(50, at - L.t));
+      L.t = at;
+      const speed = (Math.hypot(dx, dy) * (1000 / 60)) / dt, aim = this.aiming ? this.feel : null;
+      this.lookX += thumbTurn(dx, speed, innerWidth, innerHeight, aim) * this.sens;
+      this.lookY += thumbTurn(dy, speed, innerWidth, innerHeight, aim) * this.sens * (aim ? 0.92 : 0.85); this.lookIdle = 0;
       if (e.pointerType === 'mouse') this.mouseLooked = true;
       e.preventDefault();
     }
@@ -173,7 +207,10 @@ export class Input {
   /** UI buttons (map/bag/menu) work even when gameplay is blocked. */
   pressedUi(b: Btn): boolean { return this.pressedSet.has(b); }
   /** Returns and clears accumulated look deltas (radians). */
-  takeLook(out: { x: number; y: number }): void { out.x = this.blocked ? 0 : this.lookX; out.y = this.blocked ? 0 : this.lookY; this.lookX = this.lookY = 0; }
+  takeLook(out: { x: number; y: number }): void {
+    out.x = this.blocked ? 0 : this.lookX; out.y = this.blocked ? 0 : this.invert ? -this.lookY : this.lookY;
+    this.turned.x = out.x; this.turned.y = out.y; this.lookX = this.lookY = 0;
+  }
   get pointerLocked(): boolean { return this.locked; }
   releasePointer(): void { if (this.locked) document.exitPointerLock?.(); }
   /** Synthesise a press (HUD taps on non-data-btn elements, tests). */
@@ -195,10 +232,13 @@ export class Input {
       const ax = gp.axes, dz = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
       const gx = dz(ax[0] ?? 0), gy = -dz(ax[1] ?? 0);
       if (gx || gy) { x = gx; y = gy; this.device = 'pad'; }
-      const lx = dz(ax[2] ?? 0), ly = dz(ax[3] ?? 0);
-      if (lx || ly) { this.lookX += lx * dt * 3.2 * this.sens * (this.aiming ? 0.6 : 1); this.lookY += ly * dt * 2.2 * this.sens * (this.aiming ? 0.6 : 1); this.lookIdle = 0; this.device = 'pad'; }
-      const map: [number, Btn][] = [[0, 'jump'], [1, 'dodge'], [2, 'attack'], [3, 'skill'], [4, 'swap'], [5, 'ranged'], [6, 'heavy'], [7, 'fire'], [8, 'map'], [9, 'menu'], [10, 'sprint'], [11, 'lock'], [12, 'potion'], [13, 'whistle'], [14, 'interact'], [15, 'bag']];
-      for (const [i, b] of map) { const on = !!gp.buttons[i]?.pressed; if (on && !this.padPrev[i]) { this.press(b); this.gesture(); } else if (!on && this.padPrev[i]) this.release(b); this.padPrev[i] = on; }
+      const aim = this.aiming ? this.feel : null, L = stickCurve(ax[2] ?? 0, ax[3] ?? 0, aim ? aim.padPow : 1.4);
+      if (L.x || L.y) { const k = dt * this.sens * (aim ? aim.pad : 3.2); this.lookX += L.x * k; this.lookY += L.y * k * 0.7; this.lookIdle = 0; this.device = 'pad'; }
+      for (let i = 0; i < 16; i++) {
+        const on = !!gp.buttons[i]?.pressed;
+        if (on && !this.padDown[i]) { const b = padButton(i, this.swimming); if (b) { this.device = 'pad'; this.padDown[i] = b; this.press(b); this.gesture(); } }
+        else if (!on && this.padDown[i]) { this.release(this.padDown[i]!); this.padDown[i] = undefined; }
+      }
     }
     this.move.x = this.blocked ? 0 : x; this.move.y = this.blocked ? 0 : y;
   }

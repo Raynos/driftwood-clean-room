@@ -6,18 +6,28 @@
 //   frame(raw, can)    while aiming: facing, aim help, the trigger
 //   view(raw)          the view model and the rope, last thing each frame
 //   onHit(kind, killed) the hit marker
-// The camera's half of first person is cameraFp.ts.
+// The camera's half of first person is cameraFp.ts; the numbers and settings are aimFeel.ts (`prefs` holds the
+// live ones), aim help aimAssist.ts, the gun's weight aimMotion.ts.
 
 import * as THREE from 'three';
 import type { DamageKind, EnemyState } from '../sim/api';
 import { RANGED_WEAPONS, type RangedId } from '../data/items';
-import { weaponModel, type WeaponModel } from '../render/models/weapons';
-import { Builder, T } from '../render/geo';
-import { toonMaterial } from '../render/toon';
+import { fpGun, type FpGun } from '../render/models/fpGuns';
 import { PT } from '../render/vfx';
 import type { Game } from './game';
+import { AimPrefs, GUN_FEEL, zoomScale } from './aimFeel';
+import { AimAssist } from './aimAssist';
+import { AimMotion } from './aimMotion';
+
+/** a shot pressed while the gun comes up waits for it; one pressed this soon (s) before the next can go waits too */
+export const SHOT_QUEUE = 0.25;
+/** a mouse or pad draw held this long (s) holsters when it is let go; a shorter press leaves the gun up */
+export const HOLD_TO_AIM = 0.28;
+/** with a mouse a shot still bends this far (deg) onto a foe: the crosshair is a point, a crab's leg is thin */
+const MOUSE_BEND = 0.6;
 
 const V = () => new THREE.Vector3();
+function storage(): Storage | null { try { return globalThis.localStorage ?? null; } catch { return null; } }
 
 export class Aim {
   // ---- state the HUD reads (through Actions)
@@ -33,28 +43,33 @@ export class Aim {
 
   private dir = V(); private tmp = V(); private tmp2 = V(); private end = V();
   private wasUnder = false;
+  /** the player's settings and the feel in use */
+  readonly prefs = new AimPrefs(storage(), typeof location === 'undefined' ? '' : location.search);
+  readonly assist = new AimAssist();
+  readonly motion = new AimMotion();
+  private readonly still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** shots pressed and not yet fired, and how long they still wait once the gun is up */
+  private pend = 0; private pendT = 0;
+  /** seconds since the draw, while its button is still down */
+  private drawT = -1;
+  private readonly spin = { yaw: 0, pitch: 0 };
   // first-person view model
   private vm = new THREE.Group();
-  private vmWeapon: WeaponModel | null = null; private vmKey = '';
-  private vmKick = 0; private vmSwayX = 0; private vmSwayY = 0; private vmBob = 0;
+  private vmGun: FpGun | null = null; private vmKey = '';
   private muzzle = V();
   // harpoon rope
   private rope: THREE.Mesh; private ropeT = 0; private ropeTo = V(); private ropeEnemy: EnemyState | null = null;
-  private lastYaw = 0; private lastPitch = 0;
 
   constructor(private g: Game) {
     const cam = g.gfx.camera;
     if (!cam.parent) g.gfx.scene.add(cam);
     cam.add(this.vm);
     this.vm.visible = false;
-    const arm = new Builder(77).box(0.085, 0.085, 0.36, 0xfff4e4, T(0, -0.02, -0.26), { jitter: 0.04 }).box(0.09, 0.1, 0.1, 0xf2b98a, T(0, -0.01, -0.05), { jitter: 0.04 }).box(0.095, 0.03, 0.37, 0xe8483a, T(0, 0.03, -0.26));
-    const armMesh = new THREE.Mesh(arm.build(), toonMaterial({ rim: 0.5, noWater: true }));
-    armMesh.name = 'arm';
-    this.vm.add(armMesh);
     const rg = new THREE.CylinderGeometry(0.018, 0.018, 1, 5); rg.rotateX(Math.PI / 2); rg.translate(0, 0, 0.5);
     this.rope = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xcbb994 }));
     this.rope.visible = false; this.rope.frustumCulled = false;
     g.gfx.scene.add(this.rope);
+    g.cam.eyes.foeAt = (o, d, far) => g.combat.rayEnemies(o, d, far)?.dist ?? null;
   }
 
   // ---- timers and stance --------------------------------------------------------------
@@ -70,6 +85,8 @@ export class Aim {
     if (on && !g.progress.ranged) { g.bus.emit('toast', { text: 'No ranged weapon yet', kind: 'info' }); return false; }
     if (on === this.aimMode) return false;
     this.aimMode = on;
+    this.pend = 0; this.drawT = on ? 0 : -1;
+    if (on) this.motion.reset();
     g.bus.emit('sfx', { name: on ? 'equip' : 'holster' });
     if (!on) g.player.lockYaw = false;
     return true;
@@ -79,9 +96,23 @@ export class Aim {
   modes(can: boolean): void {
     const g = this.g, I = g.input;
     if (can && I.pressed('barrel') && g.progress.ranged === 'flintlock') { this.barrel = this.barrel === 'air' ? 'water' : 'air'; g.bus.emit('sfx', { name: 'equip', pitch: 1.4, vol: 0.6 }); }
+    const F = this.prefs.feel, E = g.cam.eyes, w = g.progress.ranged as RangedId | null;
+    I.feel = E.feel = F; I.invert = this.prefs.v.invert;
+    E.zoom = w ? GUN_FEEL[w].zoom : 1; E.extraFov = this.prefs.v.fov;
     g.cam.wantFp = this.aimMode && g.player.alive;
     I.aiming = this.aimMode;
     g.heroHand = this.aimMode ? 'ranged' : 'melee';
+  }
+
+  /** Hold to aim (mouse, key or pad): true when a draw held a while has just been let go. Touch taps. */
+  letGo(raw: number): boolean {
+    if (this.drawT < 0) return false;
+    this.drawT += raw;
+    const I = this.g.input;
+    if (I.held('ranged') && !I.released('ranged')) return false;
+    const held = this.drawT;
+    this.drawT = -1;
+    return this.aimMode && held > HOLD_TO_AIM && I.device !== 'touch';
   }
 
   /** The next ranged weapon owned. */
@@ -107,36 +138,62 @@ export class Aim {
     // the flintlock picks the right barrel when you change medium
     const under = g.world.inWater(cam.eyePos.x, cam.eyePos.y, cam.eyePos.z);
     if (g.progress.ranged === 'flintlock' && under !== this.wasUnder) { this.barrel = under ? 'water' : 'air'; this.wasUnder = under; }
-    const tg = g.combat.bestTarget(cam.eyePos, cam.forward, 60, 0.9985);
-    this.onTarget = !!tg;
-    // aim friction + a soft pull on touch: the thumb only has to get close
-    const touch = I.device === 'touch' || I.device === 'pad';
-    const near = touch ? g.combat.bestTarget(cam.eyePos, cam.forward, 50, 0.985) : null;
-    this.lookScale = near ? (tg ? 0.5 : 0.75) : 1;
-    if (near && I.lookIdle < 0.4 || (near && Math.hypot(I.move.x, I.move.y) > 0.2)) {
-      const n = near!;
-      const dx = n.pos.x - cam.eyePos.x, dy = n.pos.y + n.height * 0.55 * n.scale - cam.eyePos.y, dz = n.pos.z - cam.eyePos.z;
-      const wy = Math.atan2(dx, dz), wp = Math.atan2(dy, Math.hypot(dx, dz));
-      let ey = wy - cam.yaw; ey = Math.atan2(Math.sin(ey), Math.cos(ey));
-      const k = Math.min(1, raw * 2.2);
-      cam.yaw += ey * k; cam.pitch += (wp - cam.pitch) * k;
-    }
-    if (can && (I.pressed('fire') || I.pressed('attack') || ((I.held('fire') || I.held('attack')) && g.progress.ranged === 'flintlock' && this.clip > 0 && this.rangedCd <= 0))) this.fire();
+    this.onTarget = !!g.combat.rayEnemies(cam.eyePos, cam.forward, this.sightRange(), 0.12);
+    // turning the phone turns the aim, at its own speed
+    const v = this.prefs.v, F = this.prefs.feel;
+    I.gyro.take(v.gyro, this.spin);
+    if (this.spin.yaw || this.spin.pitch) { cam.look(-this.spin.yaw * v.gyroSpeed, -this.spin.pitch * v.gyroSpeed); I.lookIdle = 0; }
+    // aim help for a thumb or a stick (aimAssist.ts)
+    const help = I.device === 'mouse' ? 0 : v.assist, A = this.assist;
+    A.update({
+      dt: raw, eye: cam.eyePos, yaw: cam.yaw, pitch: cam.pitch, foes: g.combat.enemies, sees: this.sees,
+      lookYaw: -I.turned.x * this.lookScale + this.spin.yaw, lookPitch: -I.turned.y * this.lookScale + this.spin.pitch,
+      busy: Math.hypot(I.move.x, I.move.y) > 0.2 || I.held('fire') || I.held('attack'), strength: help,
+    }, F);
+    cam.yaw += A.yaw; cam.pitch += A.pitch;
+    this.lookScale = A.slow * v.speed * zoomScale(cam.camera.fov, cam.eyes.third);
+    this.trigger(raw, can);
   }
 
+  /** The trigger: a press while the gun comes up, or just before it can fire again, waits and is not lost. */
+  private trigger(raw: number, can: boolean): void {
+    const g = this.g, I = g.input, flint = g.progress.ranged === 'flintlock';
+    if (!can) { this.pend = 0; return; }
+    if (I.pressed('fire') || I.pressed('attack')) { this.pend = Math.min(2, this.pend + 1); this.pendT = SHOT_QUEUE; }
+    if (g.cam.fp < this.prefs.feel.ready) return;
+    const auto = flint && this.clip > 0 && (I.held('fire') || I.held('attack'));
+    if (this.pend > 0 || auto) {
+      if (flint && this.clip <= 0) {
+        // empty: a press late in the reload waits for it, an early one clicks
+        if (this.reloadT > SHOT_QUEUE) { g.bus.emit('sfx', { name: 'gun_dry' }); this.pend = 0; }
+        else this.pendT = SHOT_QUEUE;
+      } else if (this.rangedCd <= 0) { this.fire(); this.pend = Math.max(0, this.pend - 1); this.pendT = SHOT_QUEUE + 0.1; }
+    }
+    if ((this.pendT -= raw) < 0) this.pend = 0;
+  }
+
+  private sightRange(): number { const w = this.g.progress.ranged; return w === 'harpoon' ? 46 : w === 'blunderbuss' ? 15 : this.barrel === 'water' ? 48 : 70; }
+  /** nothing solid between the eyes and a point */
+  private readonly sees = (x: number, y: number, z: number): boolean => {
+    const e = this.g.cam.eyePos, dx = x - e.x, dy = y - e.y, dz = z - e.z, d = Math.hypot(dx, dy, dz);
+    return d < 0.6 || !this.g.world.raycast(e.x, e.y, e.z, dx / d, dy / d, dz / d, d - 0.4);
+  };
+
   private aimDir(range: number, out: THREE.Vector3): EnemyState | null {
-    const g = this.g, eye = g.cam.eyePos;
+    const g = this.g, mouse = g.input.device === 'mouse';
     out.copy(g.cam.forward);
-    const assist = g.input.device === 'touch' ? 0.997 : g.input.device === 'pad' ? 0.9975 : 0.9996;
-    const tg = g.combat.bestTarget(eye, out, range, assist);
-    if (tg) { out.set(tg.pos.x - eye.x, tg.pos.y + tg.height * 0.55 * tg.scale - eye.y, tg.pos.z - eye.z).normalize(); }
-    return tg;
+    return this.assist.bend({ eye: g.cam.eyePos, foes: g.combat.enemies, sees: this.sees, strength: this.prefs.v.assist }, out, range, mouse ? MOUSE_BEND : this.prefs.feel.bend);
+  }
+  /** a shot's throw: the view climbs, the gun jumps in the hands */
+  private kick(w: RangedId): void {
+    const G = GUN_FEEL[w];
+    this.g.cam.recoil(G.up, (Math.random() * 2 - 1) * G.side);
+    this.motion.shot(G, this.prefs.feel);
   }
 
   private fire(): void {
     const g = this.g, w = g.progress.ranged as RangedId | null, pl = g.player;
     if (!w || this.rangedCd > 0) return;
-    if (g.cam.fp < 0.6) return; // still raising the gun
     const eye = g.cam.eyePos, dir = this.dir, mz = this.muzzle;
     const under = g.world.inWater(eye.x, eye.y, eye.z);
     if (w === 'harpoon') {
@@ -146,7 +203,7 @@ export class Aim {
       this.end.copy(r.end as THREE.Vector3);
       g.bus.emit('sfx', { name: 'harpoon_fire' });
       g.vfx.muzzle(mz, dir, 0xdff4ff, 0.6);
-      g.cam.recoil(0.035); this.vmKick = 1;
+      this.kick(w);
       const first = r.hits[0];
       this.ropeT = 0.5; this.ropeTo.copy(this.end); this.ropeEnemy = null;
       if (first) {
@@ -186,7 +243,7 @@ export class Aim {
         g.bus.emit('sfx', { name: 'gun_fire' });
         g.vfx.muzzle(mz, dir, 0xffd88a, 1);
       }
-      g.cam.recoil(0.05, (Math.random() - 0.5) * 0.02); g.cam.kick(-2.2); g.cam.shake(0.14); this.vmKick = 1;
+      this.kick(w); g.cam.kick(-1.6); g.cam.shake(0.12);
       return;
     }
     // blunderbuss: a fistful of shells
@@ -203,7 +260,7 @@ export class Aim {
     }
     g.bus.emit('sfx', { name: 'blunderbuss_fire' });
     g.vfx.muzzle(mz, dir, 0xffb85a, 2.2);
-    g.cam.recoil(0.13, (Math.random() - 0.5) * 0.05); g.cam.kick(-5); g.cam.shake(0.45); this.vmKick = 1.8;
+    this.kick('blunderbuss'); g.cam.kick(-4); g.cam.shake(0.4);
     pl.push(-dir.x * 5, pl.grounded ? 0 : -dir.y * 4, -dir.z * 5);
   }
 
@@ -232,32 +289,32 @@ export class Aim {
     } else this.rope.visible = false;
     if (!show || !w) return;
     if (w !== this.vmKey) {
-      this.vmWeapon?.mesh.removeFromParent();
-      this.vmWeapon = weaponModel(w); this.vmKey = w;
-      this.vm.add(this.vmWeapon.mesh);
-      this.vmWeapon.mesh.rotation.set(0, Math.PI, 0);
+      this.vmGun?.group.removeFromParent();
+      this.vmGun = fpGun(w as RangedId); this.vmKey = w;
+      this.vm.add(this.vmGun.group);
+      this.vmGun.group.rotation.set(0, Math.PI, 0);
     }
     const c = cam.camera, aspect = c.aspect;
     // on a portrait phone the right thumb's buttons own the bottom-right corner, so the gun rides higher and nearer the middle;
     // the wide portrait lens also needs it further out or the stock balloons
     const port = aspect < 0.8;
     const half = Math.tan((c.fov * Math.PI) / 360), z = port ? -1.08 : -0.78;
-    const x = Math.min(0.3, half * aspect * -z * (port ? 0.4 : 0.52)), y = -half * -z * (port ? 0.26 : aspect < 1 ? 0.42 : 0.6);
-    // sway lags behind the look, bob follows the feet
-    const dyaw = Math.atan2(Math.sin(cam.yaw - this.lastYaw), Math.cos(cam.yaw - this.lastYaw)), dp = cam.pitch - this.lastPitch;
-    this.lastYaw = cam.yaw; this.lastPitch = cam.pitch;
-    this.vmSwayX += (Math.max(-0.08, Math.min(0.08, dyaw * 0.9)) - this.vmSwayX) * Math.min(1, raw * 9);
-    this.vmSwayY += (Math.max(-0.06, Math.min(0.06, dp * 0.9)) - this.vmSwayY) * Math.min(1, raw * 9);
-    const sp = g.player.anim.speed;
-    this.vmBob += raw * (2 + sp * 1.5);
-    const bob = Math.min(1, sp / 6) * 0.012;
-    this.vmKick = Math.max(0, this.vmKick - raw * 7);
-    const k = this.vmKick * this.vmKick, raise = 1 - Math.min(1, (cam.fp - 0.35) / 0.65);
+    const x = Math.min(0.3, half * aspect * -z * (port ? 0.4 : 0.52)), y = -half * -z * (port ? (w === 'flintlock' ? 0.27 : 0.33) : aspect < 1 ? 0.42 : 0.6);
+    // the gun's weight (aimMotion.ts)
+    const M = this.motion, pl = g.player, v = pl.vel;
+    M.update(raw, {
+      yaw: cam.yaw, pitch: cam.pitch, vx: v.x, vy: pl.grounded ? 0 : v.y, vz: v.z,
+      stride: pl.grounded ? Math.min(1, pl.anim.speed / 7) : 0, landing: pl.anim.landImpact, underwater: pl.underwater,
+    }, GUN_FEEL[w as RangedId], this.prefs.feel, this.still);
+    const raise = 1 - Math.min(1, (cam.fp - 0.35) / 0.65), up = raise * raise;
     const rl = this.reloadT > 0 ? Math.sin(Math.min(1, this.reloadT / 1.05) * Math.PI) : 0;
-    this.vm.position.set(x + this.vmSwayX + Math.cos(this.vmBob) * bob, y - this.vmSwayY - raise * 0.5 + Math.abs(Math.sin(this.vmBob)) * bob - rl * 0.16, z + k * 0.09);
-    this.vm.rotation.set(k * 0.22 - this.vmSwayY * 1.5 - rl * 0.7, -0.05 + this.vmSwayX * 1.6, -this.vmSwayX * 1.2 + rl * 0.3);
+    this.vm.position.set(x + M.x, y + M.y - up * 0.42 - rl * 0.16, z + M.z);
+    this.vm.rotation.set(M.nose - up * 0.5 - rl * 0.7, -0.05 - M.turn, -M.roll + rl * 0.3);
+    // the harpoon is out on its rope, and slides back in as the gun comes ready
+    const bolt = this.vmGun!.bolt;
+    if (bolt) { const k = Math.max(0, Math.min(1, (this.rangedCd - 0.1) / 0.2)); bolt.visible = this.ropeT <= 0 && k < 1; bolt.position.z = -0.16 * k; }
     this.vm.updateWorldMatrix(true, true);
-    this.muzzle.copy(this.vmWeapon!.tip);
-    this.vmWeapon!.mesh.localToWorld(this.muzzle);
+    this.muzzle.copy(this.vmGun!.tip);
+    this.vmGun!.group.localToWorld(this.muzzle);
   }
 }

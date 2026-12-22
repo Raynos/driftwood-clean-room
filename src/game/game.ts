@@ -26,6 +26,10 @@ import { Physics, initPhysics } from './physics';
 import { PlayerController, emptyIntent, type PlayerEvent } from './player';
 import { CameraRig, angDiff, thumbRects } from './camera';
 import { Input } from './input';
+import { restPitch } from './swim';
+import { Currents } from './currents';
+import { CURRENT_LINES } from '../world/currentLines';
+import { CurrentFx } from '../render/currentFx';
 import { Actions } from './actions';
 import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
@@ -67,6 +71,9 @@ export class Game {
   readonly bossFx: BossFx;
   readonly player: PlayerController;
   readonly progress: Progress;
+  /** the sea's currents (currents.ts; laid out in world/currentLines.ts) */
+  readonly currents = new Currents(CURRENT_LINES);
+  private readonly currentFx: CurrentFx;
   readonly combat: Combat;
   readonly quests: Quests;
   readonly ctx: SimContext;
@@ -91,7 +98,7 @@ export class Game {
   private mv = { x: 0, z: 0 };
   private prev = new THREE.Vector3(); private cur = new THREE.Vector3(); private rpos = new THREE.Vector3();
   private prevYaw = 0; private turn = 0;
-  private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0, air: false };
+  private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0, air: false, free: false };
   private readonly camWarn = new THREE.Vector3();
   private camWarnT = -1;
   /** when the hero last struck a foe or was struck (vfx clock) */
@@ -147,6 +154,7 @@ export class Game {
     this.ctx = ctx;
     this.progress = createProgress(ctx); ctx.progress = this.progress;
     this.player = new PlayerController({ world, physics: this.physics, bus: this.bus, progress: this.progress }); ctx.player = this.player;
+    this.player.swim.currents = this.currents;
     this.combat = createCombat(ctx); ctx.combat = this.combat;
     this.quests = createQuests(ctx); ctx.quests = this.quests;
 
@@ -190,6 +198,7 @@ export class Game {
     this.player.addUpdraft({ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0 - 1, y1: KEEP_RISER.y1, speed: KEEP_RISER.speed });
     this.worldFx.addRisers([{ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0, y1: KEEP_RISER.y1 }]);
     this.traversalFx = new TraversalFx(this.gfx.scene, this.traversal, this.world, this.vfx, this.worldFx, () => this.systems.boat);
+    this.currentFx = new CurrentFx(this.currents, this.vfx, world);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
     this.actors.place = (e, root) => this.bossFx.place(e, root);
     this.setpieceFx = new SetpieceFx(this);
@@ -221,6 +230,7 @@ export class Game {
       case 'dive': v.bubbles(e.x, e.y + 1, e.z, 10, 0.9); this.bus.emit('sfx', { name: 'dive' }); break;
       case 'surface': case 'breach': v.splash(e.x, e.y, e.z, e.type === 'breach' ? 1.4 : 0.8); this.bus.emit('sfx', { name: 'surface' }); break;
       case 'stroke': if (this.player.underwater) v.bubbles(e.x, e.y + 1.2, e.z, 2, 0.5); else v.splash(e.x, e.y, e.z, 0.35); this.bus.emit('sfx', { name: 'swim_stroke', vol: 0.5 }); break;
+      case 'haul': v.splash(e.x, e.y + 1.2, e.z, 0.9); this.bus.emit('sfx', { name: 'surface' }); break;
       case 'glideStart': v.p(2, e.x, e.y + 1, e.z, 0, 0, 0, 0.5, 0xbffff8, 0.4, 2.2); this.bus.emit('sfx', { name: 'bubbles' }); break;
       case 'glideEnd': v.dust(e.x, e.y, e.z, 5, 0.3, 0xb8b8f0); break;
       case 'updraftEnter': this.bus.emit('sfx', { name: 'geyser' }); break;
@@ -265,6 +275,7 @@ export class Game {
     this.frames++; this.fpsAcc += raw;
     if (this.fpsAcc > 0.5) { this.fps = this.frames / this.fpsAcc; this.frames = 0; this.fpsAcc = 0; }
     const input = this.input, player = this.player, cam = this.cam;
+    input.swimming = player.mode === 'swim';
     input.poll(raw);
     input.takeLook(this.look);
     cam.look(this.look.x * this.actions.lookScale, this.look.y * this.actions.lookScale);
@@ -290,7 +301,7 @@ export class Game {
       it.sprint = input.held('sprint') || (input.device !== 'mouse' && mag > 0.92);
       it.jumpPressed = this.jumpQ; it.jumpHeld = input.held('jump'); it.dodgePressed = this.dodgeQ;
       it.vertical = (input.held('up') || (player.mode === 'swim' && input.held('jump')) ? 1 : 0) - (input.held('down') || (player.mode === 'swim' && input.held('dive')) ? 1 : 0);
-      it.camYaw = cam.yaw; it.camPitch = cam.pitch;
+      it.camYaw = cam.yaw; it.camPitch = player.mode === 'swim' || player.mode === 'ride' ? restPitch(cam.pitch, cam.wantFp) : cam.pitch;
       this.jumpQ = this.dodgeQ = false;
       this.prev.copy(this.cur);
       this.world.env.holdLow = this.combat.activeBoss?.defId === 'rustjaw';
@@ -334,6 +345,7 @@ export class Game {
     const ct = this.camTarget;
     ct.pos.copy(this.rpos); ct.eye = 1.6; ct.speed = a.speed; ct.moveYaw = a.moveYaw;
     ct.air = player.mode === 'air' || player.mode === 'zip' || player.mode === 'grapple';
+    ct.free = player.underwater || player.mode === 'ride';
     ct.lift = player.mode === 'swim' ? -0.5 : player.mode === 'sail' ? 1.3 : player.mode === 'ride' ? -0.6 : 0;
     cam.keepUnder = player.mode === 'ride' && !this.traversal.manta.airborne;
     cam.keepAbove = player.mode === 'sail' && this.traversal.bell.phase === 'idle' && this.setPieces.maelstrom.phase === 'idle' && this.rpos.y > -6;
@@ -390,6 +402,7 @@ export class Game {
     this.bossFx.update(raw, this.gfx.camera.position);
     this.traversalFx.update(raw, this.gfx.camera.position);
     this.setpieceFx.update(raw);
+    this.currentFx.update(raw, this.gfx.camera.position);
     // riding a root lift: a wide camera circling the pod, so the great root and the world sliding past both read
     {
       const L = this.traversal.lift;

@@ -282,7 +282,7 @@ export class Hud {
     for (const b of Object.values(this.btn)) { b.el.classList.add('unseat'); b.el.classList.remove('off', 'lock'); }
     if (this.form === 'desktop') {
       DESK_BAR.forEach((slot, i) => {
-        const id = barPick(slot, this.stance), b = this.btn[id];
+        const id = barPick(slot, this.stance, this.g.player.mode === 'swim'), b = this.btn[id];
         if (!b) return;
         b.el.classList.remove('unseat');
         b.el.style.order = String(i);
@@ -771,7 +771,7 @@ export class Hud {
     if (st === 'aim') av.add('fire').add('fire2');
     else if (st === 'sail' || st === 'ride') av.add('boost');
     else av.add('attack');
-    if (st !== 'sail' && st !== 'ride') av.add('dodge').add('jump').add(st === 'swim' ? 'down' : 'skill');
+    if (st !== 'sail' && st !== 'ride') av.add('dodge').add('jump').add(pl.mode === 'swim' ? 'down' : 'skill');
     if (onFoot) av.add('heavy');
     if (P.ranged) av.add('ranged');
     if (st === 'aim' && P.ranged === 'flintlock') av.add('barrel');
