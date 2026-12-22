@@ -2,7 +2,8 @@
 // and the layer table matches the order the array is baked in (tools/tex/prompts.py).
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { siteTileOf, stairNoses, tagSiteTiles, TILE, TILE_COUNT } from '../src/render/tiles';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { PLAIN, siteTileOf, stairNoses, tagSiteTiles, TILE, TILE_COUNT } from '../src/render/tiles';
 
 // (the project carries no node types: fs comes in through a typed dynamic import)
 const fsName = 'node:fs';
@@ -12,6 +13,10 @@ const lin = (hex: number): [number, number, number] => { const c = new THREE.Col
 const tile = (hex: number, ny: number, deep = false) => siteTileOf(...lin(hex), ny, deep) - 1;
 
 describe('painted tiles', () => {
+  it('asks for no packed format on a phone', () => {
+    const c = (new KTX2Loader().detectSupport(PLAIN) as unknown as { workerConfig: Record<string, boolean> }).workerConfig;
+    expect(Object.values(c).some(Boolean)).toBe(false);
+  });
   it('lays the layers in the order the array is baked', () => {
     const py = readFileSync('tools/tex/prompts.py', 'utf8');
     const names = [...py.slice(py.indexOf('TEX = {')).matchAll(/^ {4}"(\w+)":/gm)].map((m) => m[1]);

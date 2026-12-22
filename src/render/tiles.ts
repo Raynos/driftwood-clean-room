@@ -52,13 +52,16 @@ function placeholder(): THREE.DataArrayTexture {
   return t;
 }
 
+/** For KTX2Loader.detectSupport: a renderer whose chip reads no packed format, so the tiles come out of the unpacker as plain RGBA */
+export const PLAIN = { extensions: { has: () => false, get: () => null } } as unknown as THREE.WebGLRenderer;
+
 let started = false;
 /** Fetch the array for this tier (256 on a phone, 512 on a desktop) and bind it. Fire and forget. */
 export function loadTiles(renderer: THREE.WebGLRenderer): void {
   if (!TILES_ON || started) return;
   started = true;
   const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-  const loader = new KTX2Loader().setTranscoderPath(base + 'tex/basis/').detectSupport(renderer);
+  const loader = new KTX2Loader().setTranscoderPath(base + 'tex/basis/').detectSupport(PHONE ? PLAIN : renderer); // (6 MB on the chip and not 1: an iPhone's graphics process can die uploading a packed picture, WebKit's UploadTextureContents)
   loader.loadAsync(`${base}tex/tiles-${PHONE ? 256 : 512}.ktx2`).then((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.NoColorSpace;

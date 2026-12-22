@@ -9,6 +9,7 @@ import { HEIGHT_UV_GLSL } from './terrainMesh';
 import { TOON_PARS, U } from './toon';
 import { noiseTex } from './noiseTex';
 import { LOOK_NEW, lk } from './look';
+import { pageTier } from './tier';
 import { SEA_GRID_SNAP, makeSeaSurface, makeWaterWall } from './seaSurface';
 
 export const SEA_U = {
@@ -101,7 +102,7 @@ export class Water {
     this.group.add(this.sea);
 
     // ---- the water ceiling over the Dry Deep: a slow, faceted underside of the sea
-    const cg = new THREE.PlaneGeometry(640, 640, 64, 64);
+    const cg = new THREE.PlaneGeometry(640, 640, ...(pageTier().name === 'phone' ? [40, 40] : [64, 64]));
     cg.rotateX(-Math.PI / 2);
     const ceilMat = new THREE.ShaderMaterial({
       uniforms: { ...U, ...SEA_U },

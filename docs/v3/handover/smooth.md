@@ -89,6 +89,42 @@ and haze differ, nothing one would see.
 - **A new big mesh** in `terrain.upper`, `lower` or `roots` is covered when it
   is there before `Gfx` is built. One that moves must not be.
 
+### A phone's triangles, 22 December
+
+Safari was reloading the page on phones. In the Simulator the graphics side held
+some 1090 MB while drawing and 584 with the frames stopped. A test page showed
+about 490 bytes a triangle a frame, and 180 MB that is the Simulator's own.
+Pixels, bloom and the shadow pass made little difference. So these cut triangles,
+on a phone only:
+
+- `farLand.ts`: past 75 m a chunk of land is drawn from fewer of its own
+  corners, no more than 0.4 m out; a village past 130 m from its plain shapes.
+  Made behind the loading screen in a worker that is then ended (its unpacker
+  keeps 40 MB otherwise). It takes about a second.
+- `scatter.ts`: broad plants thin out sooner, and corals seen from above the sea
+  are a third as many. The sea's rings, wind streaks and the Deep's ceiling are
+  coarser.
+
+| Place or scene                       | Tris before |  now  |
+|--------------------------------------|------------:|------:|
+| Castaway Camp                        |        785k |  683k |
+| Nest Head, over the isle             |        754k |  630k |
+| Port Barnacle, the quay              |        691k |  484k |
+| Mossback, the jungle ruins           |        731k |  627k |
+| The Coral Gardens, under water       |        651k |  575k |
+| The lip of the Trench, looking down  |        674k |  586k |
+| Gullwing Shoals                      |        547k |  462k |
+| The Maelstrom, riding down           |        389k |  316k |
+| Lanternroot, the plaza               |        443k |  410k |
+
+What this saves in memory on a real iPhone has not been measured.
+
+**No packed pictures on a phone.** People's pictures as KTX2 (0.4 MB each, not
+3) crashed Safari's graphics process in the Simulator, in WebKit's
+`UploadTextureContents`. The painted tiles went the same way through it, so a
+phone now unpacks them to plain RGBA (6 MB, not 1). The tiles were never seen to
+crash.
+
 ## Hitches
 
 `hitch.mjs` at all 25 places and nine scenes, after the first minute. A task's

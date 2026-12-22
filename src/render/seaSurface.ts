@@ -25,6 +25,7 @@ import { SWELL_CALM, SWELL_DEPTH, SWELL_L0, SWELL_N, SWELL_RATIO, SWELL_RIDE, SW
 import { HEIGHT_UV_GLSL } from './terrainMesh';
 import { TOON_PARS, U } from './toon';
 import { LOOK_NEW, lk } from './look';
+import { pickTier } from './tier';
 
 const GRID_CELL = 2.5;
 const GRID_HALF = 80; // cells each side -> +-200 m of real waves
@@ -34,7 +35,9 @@ const FAR = 7000;
  *  waves fade where a ring cannot carry them, so it follows the lens almost freely */
 export const SEA_GRID_SNAP = LOOK_NEW ? 0.25 : GRID_CELL * 2;
 /** the cel sea's mesh: a cell is this share of its distance from the lens's foot (the middle RING_MIN m are even) */
-const RING_K = 0.045, RING_MIN = 5, RING_SPOKES = 144;
+// (a phone's glass is a quarter of a laptop's: a cell half as large again is as fine on it, and 41k triangles are 19k)
+const PHONE = pickTier(typeof location !== 'undefined' ? location.search : '', typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches).name === 'phone';
+const RING_K = PHONE ? 0.066 : 0.045, RING_MIN = 5, RING_SPOKES = PHONE ? 100 : 144;
 
 type Uniforms = Record<string, THREE.IUniform>;
 

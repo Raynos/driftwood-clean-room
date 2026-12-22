@@ -432,8 +432,12 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
   types.rock.span = 3; types.deadTree.span = 2;
   for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable', 'anemone', 'seagrass', 'kelp']) types[k].span = 2;
   // (coral past 35 m is a tint in the water: a phone at the lip of the Trench drew 150k triangles of the Atoll's)
-  for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable']) { types[k].thin = [35, 0.35]; if (phone) types[k].cull = 85; }
-  if (phone) types.hangVine.cull = 170;
+  for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable']) { types[k].thin = [35, 0.35]; if (phone) { types[k].cull = 70; } }
+  if (phone) {
+    types.hangVine.cull = 170;
+    // broad plants are thinned far off too: a frame's triangles are held on the graphics side three times over (docs/v3/handover/smooth.md)
+    types.lipGrass.thin = [32, 0.3]; types.leafy.thin = [45, 0.5]; types.fernBig.thin = [40, 0.5]; types.bush.thin = types.bushFlower.thin = [60, 0.5];
+  }
   return types;
 }
 
@@ -469,8 +473,11 @@ function kitStone(name: string, wide: number, tall: number, drop: number): THREE
 
 export interface ScatterCollider { x: number; y: number; z: number; r: number; h: number }
 
+const SUNK: ReadonlySet<string> = new Set(['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable', 'anemone', 'seagrass', 'kelp']);
 interface Batch {
   mesh: THREE.InstancedMesh | null; cx: number; cy: number; cz: number; cull: number; visible: boolean; n: number; thin?: [number, number];
+  /** the share drawn while the lens is above the sea (what grows under it: a tint in the water from there) */
+  dry: number;
   /** far (the far mass is drawn) when every instance is further than `lod` metres: the instances' own bounds */
   lod: number; far: boolean; bx: number; by: number; bz: number; br: number;
 }
@@ -962,7 +969,7 @@ export class Scatter {
       im.computeBoundingSphere();
       im.computeBoundingBox();
       const group = L.layer === 'upper' ? this.upper : L.layer === 'lower' ? this.lower : this.roots;
-      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 * L.span, visible: true, n: L.m.length, thin: thin && [thin[0], thin[1] * (phone ? 0.7 : 1)], lod: phone ? 45 : 60, far: false, bx: im.boundingSphere!.center.x, by: im.boundingSphere!.center.y, bz: im.boundingSphere!.center.z, br: im.boundingSphere!.radius };
+      const batch: Batch = { mesh: im, cx: L.cx, cy: (ymin + ymax) / 2, cz: L.cz, cull: td.cull + 50 * L.span, visible: true, n: L.m.length, dry: phone && SUNK.has(L.type) ? 0.3 : 1, thin: thin && [thin[0] * (phone ? 0.7 : 1), thin[1] * (phone ? 0.6 : 1)], lod: phone ? 18 : 60, far: false, bx: im.boundingSphere!.center.x, by: im.boundingSphere!.center.y, bz: im.boundingSphere!.center.z, br: im.boundingSphere!.radius };
       // two levels of detail in one geometry (veg.ts Soup): near, its fine mass and leaves; far off and in the sun's
       // shadow pass, its far mass
       const lod = LOOK_NEW && L.layer === 'upper' ? (im.geometry.userData.lod as [number, number] | undefined) : undefined;
@@ -1030,7 +1037,7 @@ export class Scatter {
       b.far = Math.hypot(b.bx - cam.x, b.by - cam.y, b.bz - cam.z) - b.br > b.lod;
       if (!b.mesh) continue;
       b.mesh.visible = b.visible;
-      if (b.thin && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * (1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)))));
+      if ((b.thin || b.dry < 1) && b.visible) b.mesh.count = Math.max(1, Math.ceil(b.n * (hidden ? 1 : b.dry) * (b.thin ? 1 - (1 - b.thin[1]) * smoothstep(b.thin[0], b.cull - 15, Math.sqrt(d2)) : 1)));
     }
   }
 }

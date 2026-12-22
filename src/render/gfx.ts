@@ -17,6 +17,7 @@ import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
 import { tighten } from './slim';
 import { worn } from './worn';
+import { farLand } from './farLand';
 import { forgetLost, type Held } from './lostContext';
 import { shadowSpecimens, specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
@@ -220,6 +221,7 @@ export class Gfx {
   async warm(): Promise<number> {
     const t0 = performance.now(), t = this.terrain;
     if (this.tier.name === 'phone') await tighten([t.upper, t.lower, t.roots]); // (the land and the sites were as they were made, Game.create: this is the shore and the cliffs)
+    if (this.tier.name === 'phone') await farLand([t.upper, t.lower, ...t.upper.children.filter((o) => o.name === 'cliffRocks'), ...this.scene.children.filter((o) => o.type === 'Group' && !o.name)]).catch((e) => console.warn('[dw] the far land was not made', e)); // (before anything is drawn: farLand.ts says why)
     const vis = [t.upper.visible, t.lower.visible, t.roots.visible];
     t.upper.visible = t.lower.visible = t.roots.visible = true;
     const prev = this.renderer.getRenderTarget();

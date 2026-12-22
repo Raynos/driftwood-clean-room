@@ -16,6 +16,8 @@ export function forgetLost(root: THREE.Object3D, more: readonly Held[] = []): nu
     const m = o as THREE.Mesh;
     if (!m.geometry) return;
     all.add(m.geometry);
+    const lod = m.userData.lod as { near?: THREE.BufferGeometry; far?: THREE.BufferGeometry } | undefined; // (the one of the two that is not on it now: farLand.ts, sites.ts)
+    if (lod?.near && lod.far) all.add(lod.near).add(lod.far);
     if ((o as THREE.InstancedMesh).isInstancedMesh) all.add(o);
     texture((o as THREE.SkinnedMesh).skeleton?.boneTexture);
     for (const mat of [m.material, m.customDepthMaterial].flat()) {

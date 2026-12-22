@@ -10,6 +10,7 @@ import { rng } from '../world/noise';
 import { U } from './toon';
 import { cloudField } from './cloudField';
 import { CLOUD_CELLS } from './cloudCells';
+import { pageTier } from './tier';
 
 export interface CloudUniforms { [k: string]: THREE.IUniform }
 
@@ -170,7 +171,7 @@ export function buildCumulus(uniforms: CloudUniforms, haze: string, _fine?: bool
 export function buildStreaks(uniforms: CloudUniforms): THREE.Mesh {
   const r = rng(909);
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const R = 5200, SEG = 28;
+  const R = 5200, SEG = pageTier().name === 'phone' ? 14 : 28; // (13k triangles in every frame, for hairs a point wide)
   const ribbon = (az0: number, el0: number, len: number, width: number, bend: number, curl: number, dir: number) => {
     // a path in the dome's own angles: u along the bearing, v up
     let u = 0, v = 0, head = (r() - 0.5) * 0.5;
