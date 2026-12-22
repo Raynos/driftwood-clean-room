@@ -1,8 +1,8 @@
 # Second outside review of V3
 
-**Commit reviewed: `3c095d85`** (2026-12-22, main at 10:44). Step one was done
-on `19af77cf`; its list is kept at the end with what became of each entry. The
-reviewer built nothing here.
+**Final scores: `4556e469`**, 2026-12-22. Step two was done on `3c095d85` and
+step one on `19af77cf`; both are kept below. The reviewer built nothing here.
+The next paragraph was written at step two.
 
 The game is now close to what it wants to be. From the storm to the lighthouse
 it hardly puts a foot wrong, and on a phone it is better still. The Deep is a
@@ -15,7 +15,128 @@ the biggest fights it shows you rock, sail or the back of a chair when you most
 need to see the boss. After that come small breaks in the best moments: a bowl
 of supper nobody picks up, a white screen as the cabin floods.
 
-## Scores
+## Final scores
+
+On the frozen `4556e469`, looked at 11:54 to 12:15 the same day. This part
+replaces the scores further down; the rest is kept as it was written. A row
+moved only for something seen to change.
+
+| Group     | Halfway | Step two | Final |
+|-----------|---------|----------|-------|
+| Graphics  | 6.5     | 8.0      | 8.1   |
+| Zone      | 6.5     | 8.0      | 8.1   |
+| Game      | 6.5     | 7.8      | 7.9   |
+| Animation | 7.0     | 7.9      | 8.1   |
+| UI        | 6.8     | 8.1      | 8.2   |
+| Polish    | 5.0     | 7.4      | 7.3   |
+
+U10 is counted for the first time, so the UI average has one more row in it.
+
+**Rows looked at again**
+
+| Row | Name | Was | Now | What was seen |
+|---|---|---|---|---|
+| G4 | Composition | 7 | 7.5 | Hunger, reunion, supper framed well; fights not |
+| W10 | Built well | 7 | 7 | Two spots clear now; the bot wedged in another |
+| W11 | Happenings | 7 | 8 | The raid chip came where I was, and went |
+| M5 | Loot and economy | 7.5 | 8 | A stocked shop, prices, a goal on the HUD |
+| M9 | Camera controls | 6.5 | 6.5 | Hunger, Rustjaw better; three bosses not |
+| A2 | Moves | 7.5 | 8 | Kit acts now: reaches, leans, hugs |
+| A7 | People at rest | 7.5 | 8 | Marin holds the bowl and smiles at it |
+| U3 | HUD | 7.5 | 8 | Speech low on the phone, chips gone |
+| U10 | Items and shop | ? | 8 | Bought with a click: old, new, price, purse |
+| U11 | Hints | 7.5 | 7.5 | Drowning: told to hit hard and to eat |
+| P2 | No half-done corner | 7.5 | 7.5 | Supper, end card whole; the flood is not |
+| P3 | Holds up all round | 7 | 7 | Keep ledge clear; Trench wall still blank |
+| P4 | Nothing clips | 7 | 7 | Boss bodies and rock still cross the lens |
+| P5 | No soft locks | 7.5 | 7 | Down: two of five whole-game bot runs stuck |
+| P7 | Fresh save to end | 7.5 | 7.5 | Three bot runs reached the end, two not |
+
+**Rows not looked at again, old score kept**
+
+- Graphics: G1 8, G2 7.5, G3 8.5, G5 9, G6 8.
+- Zone: W1 8.5, W2 8.5, W3 8, W4 7.5, W5 8.5, W6 7.5, W7 ?, W8 ?, W9 8, W12 9.
+- Game: M1 8, M2 7.5, M3 8, M4 8, M6 8, M7 8, M8 8, M10 ?, M11 8.5, M12 8.
+- Animation: A1 8, A3 8, A4 8, A5 8, A6 8.5, A8 8.
+- UI: U1 9, U2 ?, U4 8, U5 8, U6 8.5, U7 8, U8 8.5, U9 8.
+- Polish: P1 8, P6 ?.
+
+**Still under 8:** G2 7.5, G4 7.5, W4 7.5, W6 7.5, W10 7, M2 7.5, M9 6.5, U11
+7.5, P2 7.5, P3 7, P4 7, P5 7, P7 7.5. Of these G2, W4, W6 and M2 were not
+looked at again.
+
+**Still not judged:** W7, W8, M10, U2, P6.
+
+### Step two's list, on the frozen build
+
+| #  | Entry                      | Now                               |
+|----|----------------------------|-----------------------------------|
+| 1  | Hunger behind the throne   | Fixed: all of him, then the fight |
+| 2  | Camera in fights           | Still there, see below            |
+| 3  | Phone: white flood         | Half: water now, Kit still unseen |
+| 4  | Claw over the phone        | Fixed; Warden's bands not         |
+| 5  | Nobody touches supper      | Fixed: held, no marks, a hug      |
+| 6  | "Dive here"                | Fixed: "Swim over and climb..."   |
+| 7  | Stiff reunion              | Fixed: Kit takes Marin's hand     |
+| 8  | "Not going round"          | Fixed: the beam stands still      |
+| 9  | Noise over play            | Mostly; riser hint not checked    |
+| 10 | "Zone" on the end card     | Fixed                             |
+
+Frames: `42-hunger-first-look`, `41-supper-held`.
+
+### What is left, worst first
+
+**1. The camera still loses Kit in three boss fights.** Frames every 3 or 4 s,
+a script's hands: Scuttle 4 of 22, Cindermaw 2 of 9, the Pearl Warden 3 of 31
+showed no Kit, or a piece of him, because the boss, a plank or rock stood at
+the lens. Rustjaw on the phone was 1 of about 33 and is now good: the hull
+opens. The same is owed to the other three.
+*Frames:* `36-cindermaw-lost`, `37-scuttle-lost`, `38-warden-lost`.
+
+**2. Two places can hold a player for minutes.** Not my runs: read in the
+session's own ledgers.
+- `phonefinal6` (`3e558eb2`, phone, seed 6): 284 s in the water under Port
+  Barnacle's jetty at (-9, -183), until the tide went out. The bot gave up in
+  quest 9. `handover/road.md` lists this place under "Open".
+- `final1` (`4556e469`, desktop, seed 4): the bot gave up in quest 8 after
+  about two minutes in rock near Glasswater Falls, (-140, -222, 9), told only
+  "Walk to Kelpwood Lantern". Carried on from an earlier save, it finished.
+
+A person may get out sooner, and Settings has "Unstuck".
+
+**3. The Pearl Warden goes back to full health without a word.** Some 70 s in,
+at about three quarters, the fight drifted off and began again from the top.
+`BossBase.keep` wipes a boss at once when the hero is 10 m outside the arena
+(34 m from its middle, for her). In open water nothing shows that edge.
+
+**4. Phone, the flood:** the white is gone, but Kit swims under foam and water
+and can hardly be made out in most frames of the escape (staged).
+*Frame:* `40-flood-now`.
+
+**5. Under the camp dock again.** The bot drowned there on the phone, as in
+step two, with "Swim to Castaway Camp 46 m". The hints it got while its breath
+ran out were "Hold the big button on the last blow" and "Tap the food". None
+said to come up for air.
+
+**6. A post stands across Kit's face** in the first two talks with Nana on the
+phone. *Frame:* `39-post-in-talk`.
+
+**7. Small:** the first subtitle is still printed on the fading "Wash ashore"
+button. Beside the dock at (-55, 117) the way to the boat, a few metres off,
+points back to the beach, 34 m.
+
+### Would it stop me shipping?
+
+Nothing I played stops the story. But no row was to ship under 8, and by that
+rule it is not ready. The three whole-game runs that finished were on
+`4c6564e6`, `de717d92` and `c9a7cdb9`; **none was on the frozen commit**, and
+the newest finished phone run is older than it. The one fresh run on
+`4556e469` stuck (item 2). Code has also landed since the freeze: `c9a7cdb9`
+in the Gull's fight and `8accc634` in the phone's whistle. I did not review those.
+Before shipping: free the jetty, and see one phone run reach the end card on
+the very commit that ships.
+
+## Scores of step two, on `3c095d85`
 
 The scale is halfway's, set on The Wind Waker HD: 9 as good all through, 8 as
 good in its best places, 7 a good indie game, 6 works but you notice. `?` is
