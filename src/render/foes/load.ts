@@ -1,0 +1,39 @@
+// The V3 creatures' files (public/foes, made by tools/blender/foes): a body and an atlas a tier, one clip set for both.
+// Each is fetched when the hero first comes near one of its kind; until then, and if the download fails, V2's model
+// stands in. `?foes=old` keeps V2's.
+
+import * as THREE from 'three';
+import { pageTier } from '../tier';
+import { clipBank, type ClipBank } from '../chars/clips';
+
+const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+export const FOES_V3 = Q.get('foes') !== 'old' && Q.get('look') !== 'old';
+
+export interface FoeKit { nodes: { name: string; children?: number[]; translation?: number[] }[]; joints: number[]; geometry: THREE.BufferGeometry; map: THREE.Texture | null; bank: ClipBank }
+
+const kits = new Map<string, FoeKit | 'loading' | 'failed'>();
+
+export async function loadFoe(file: string, tier: 'phone' | 'desktop'): Promise<FoeKit> {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
+  const base = `${import.meta.env.BASE_URL ?? '/'}foes/${file}`, p = tier === 'phone' ? '.phone' : '';
+  const [body, cg, map] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}${p}.glb`),
+    fetch(`${base}.clips.glb`).then((r) => { if (!r.ok) throw new Error(`${file}.clips.glb: ${r.status}`); return r.arrayBuffer(); }),
+    new THREE.TextureLoader().loadAsync(`${base}${p}.webp`),
+  ]);
+  map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter;
+  let geometry: THREE.BufferGeometry | null = null;
+  body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) geometry = m.geometry; });
+  const j = body.parser.json as { nodes: FoeKit['nodes']; skins: { joints: number[] }[] };
+  return { nodes: j.nodes, joints: j.skins[0].joints, geometry: geometry!, map, bank: clipBank(cg) };
+}
+
+/** The kit if it is here; the first ask sends for it. */
+export function foeKit(file: string): FoeKit | null {
+  const k = kits.get(file);
+  if (k === undefined) {
+    kits.set(file, 'loading');
+    loadFoe(file, pageTier().name).then((v) => kits.set(file, v), (e) => { kits.set(file, 'failed'); console.warn(`[dw] the V3 ${file} did not load`, e); });
+  }
+  return typeof k === 'object' ? k : null;
+}

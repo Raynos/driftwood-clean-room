@@ -3,6 +3,7 @@
 // the roster radius/height; the view scales for rares/elites.
 
 import * as THREE from 'three';
+import type { EnemyState } from '../../sim/api';
 import { Builder, T, mixc } from '../geo';
 import { Rig, RigBuilder } from '../rig';
 import { glowc } from './flora';
@@ -15,6 +16,8 @@ import { BEASTS as SCULPTED_BEASTS, beast } from './beast';
 import { PLANTS as SCULPTED_PLANTS, plant } from './plant';
 
 export interface CreatureInput {
+  /** the foe itself (the V3 bodies read it: foes/view.ts) */
+  e?: EnemyState;
   /** horizontal speed m/s */
   speed: number;
   /** attack animation tag, or null */

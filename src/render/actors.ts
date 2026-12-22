@@ -21,6 +21,7 @@ import { addScreenDoor, doorCutAt } from './screenDoor';
 import { BodyMotion } from './motion';
 import { ContactDiscs } from './contact';
 import { LOOK_NEW } from './look';
+import { foeV3, type FoeView } from './foes';
 
 const HUMAN_ATK: Record<string, AttackName> = { quick: 'slash1', heavy: 'slam', lunge: 'thrust', ranged: 'shoot', slam: 'slam', spin: 'spin', cast: 'cast', charge: 'thrust', burst: 'cast', special1: 'slash3', special2: 'cast', special3: 'cast' };
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -31,6 +32,8 @@ interface EnemyView {
   e: EnemyState;
   root: THREE.Object3D;
   creature: Creature | null;
+  /** its V3 body (foes/), once its files are here */
+  v3?: FoeView;
   human: Humanoid | null;
   /** a V3 body in place of `human`, once its files are in (chars/foe.ts) */ foe: Foe | null;
   /** his body has been taken over by a scene (Scuttle, beaten): draw nothing here */ away?: boolean;
@@ -305,6 +308,14 @@ export class Actors {
     f.root.position.copy(old.position); f.root.scale.copy(old.scale); old.removeFromParent(); v.human!.rig.dispose(); v.human = null; v.root = f.root; v.height = f.height; this.group.add(f.root);
   }
 
+  /** The V3 body takes the V2 model's place. */
+  private wear(v: EnemyView, c: FoeView | null): void {
+    if (!c) return;
+    this.group.remove(v.root); v.creature!.rig.dispose();
+    v.creature = v.v3 = c; v.height = c.height; v.root = c.root; markFigure(c.root); this.group.add(c.root);
+    if (v.e.rare) c.rig.setTint(0xffc83a, 0.22); else if (v.e.elite && !v.e.boss) c.rig.setTint(0xff5a3a, 0.12);
+  }
+
   private syncEnemies(dt: number, cam: THREE.Vector3, hero: THREE.Vector3): void {
     const seen = new Set<number>();
     this.bars.begin();
@@ -315,7 +326,8 @@ export class Actors {
       if (v.away) continue;
       if (!e.alive && v.foe && this.deck && e.tag === 'gull:captain') { this.beaten?.dispose(); this.beaten = new Beaten(v.foe, this.deck, v.root.position, e.yaw); v.away = true; continue; }
       const dx = e.pos.x - cam.x, dy = e.pos.y - cam.y, dz = e.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
-      const hidden = e.ai === 'hidden';
+      const hidden = e.ai === 'hidden' && !(v.v3 && e.vars.shell); // (Rustjaw waits out the tide in his own bell)
+      if (v.creature && !v.v3) this.wear(v, foeV3(e, d2));
       v.root.visible = d2 < 150 * 150 && !hidden;
       if (!v.root.visible) { v.spawnT = hidden ? 0 : v.spawnT; continue; }
       // pop in
@@ -323,7 +335,7 @@ export class Actors {
       if (v.human && d2 < 60 * 60) this.becomeFoe(v);
       const pop = v.spawnT < 1 ? 1 + Math.sin(v.spawnT * Math.PI) * 0.25 - (1 - v.spawnT) : 1;
       const s = v.input;
-      s.time += dt;
+      s.e = e; s.time += dt;
       s.speed = v.water || v.yOff ? Math.hypot(e.vel.x, e.vel.y, e.vel.z) : Math.hypot(e.vel.x, e.vel.z);
       const atkOn = e.atk && (e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover');
       if (atkOn) {
@@ -349,9 +361,10 @@ export class Actors {
       if (this.discs && !v.water) this.discs.add(v, e.pos.x + kx, e.pos.y, e.pos.z + kz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.rotation.y = e.yaw;
       let sc = e.scale * pop;
-      if (!e.alive && e.deadT > 0.75) {
+      const gone = v.v3?.deathT ?? 0.75;
+      if (!e.alive && e.deadT > gone) {
         if (!v.poofed) { v.poofed = true; this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.4 * e.scale, e.pos.z), Math.min(3, e.scale * (e.boss ? 2 : 1))); }
-        sc *= Math.max(0.001, 1 - (e.deadT - 0.75) * 5);
+        sc *= Math.max(0.001, 1 - (e.deadT - gone) * 5);
       }
       v.root.scale.setScalar(sc);
       if (e.boss && this.place) this.place(e, v.root);

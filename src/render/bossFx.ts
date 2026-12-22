@@ -9,6 +9,9 @@ import { glowc } from './models/flora';
 import { U, toonMaterial } from './toon';
 import { PT, type Vfx } from './vfx';
 import { BossMoves } from './fx/bossMoves';
+import { foeWorn, foesAhead } from './foes';
+import { HungerArms } from './foes/hunger';
+import { FOES_V3 } from './foes/load';
 
 import { CEIL } from '../world/layout';
 
@@ -28,6 +31,8 @@ export class BossFx {
   private tents: THREE.InstancedMesh;
   private sacs: THREE.Mesh[] = [];
   private tent: Tent[] = RIM.map(([x, z]) => ({ up: 0, slam: 0, yaw: Math.atan2(-x, -z), sweep: 0, grow: 0, dead: 0, hurt: 0, lastHp: -1, tip: new THREE.Vector3() }));
+  /** V3's arms, once their file is here */
+  private arms: HungerArms | null = null; private landed = false;
   private eye: THREE.Group;
   private lid: THREE.Mesh;
   private hungerId = -1;
@@ -95,7 +100,7 @@ export class BossFx {
   place(e: EnemyState, root: THREE.Object3D): void {
     this.moves.place(e, root);
     if (e.defId !== 'oldHunger') return;
-    const die = e.alive ? 1 : Math.max(0.001, 1 - Math.max(0, e.deadT - 0.75) * 5);
+    const die = e.alive ? 1 : Math.max(0.001, 1 - Math.max(0, e.deadT - (foeWorn.has('oldHunger') ? 2.3 : 0.75)) * 5);
     if (!this.hungerOpen && e.alive) {
       // asleep: a shadow the size of a ship, circling in the sea above the Throne
       const a = this.t * 0.11;
@@ -119,6 +124,7 @@ export class BossFx {
   update(dt: number, cam: THREE.Vector3): void {
     this.t += dt;
     this.moves.update(dt);
+    foesAhead(cam);
     let hunger: EnemyState | null = null, rust: EnemyState | null = null, warden: EnemyState | null = null;
     for (const e of this.combat.enemies) {
       if (e.defId === 'oldHunger') hunger = e;
@@ -143,8 +149,9 @@ export class BossFx {
     this.rustjaw(dt, rust, cam);
     // the pearl: the one soft spot on the Warden
     const pp = warden?.parts[0];
-    this.pearl.visible = !!(warden && warden.alive && pp && pp.alive);
-    if (this.pearl.visible && pp) {
+    const bright = !!(warden && warden.alive && pp && pp.alive);
+    this.pearl.visible = bright && !foeWorn.has('pearlWarden');
+    if (bright && pp) {
       this.pearl.position.copy(pp.pos as THREE.Vector3);
       this.pearl.scale.setScalar(pp.radius * (0.85 + Math.sin(this.t * 5) * 0.08) + sat(1 - warden!.hitT / 0.2) * 0.3);
       this.pearl.rotation.y += dt * 1.4;
@@ -156,8 +163,8 @@ export class BossFx {
     const want = e && e.alive && (e.vars.shell || e.vars.tuck) ? 1 : 0;
     const was = this.bellK;
     this.bellK += (want - this.bellK) * Math.min(1, dt * (want ? 9 : 5));
-    this.bell.visible = !!e && this.bellK > 0.02;
-    if (!e || !this.bell.visible) return;
+    this.bell.visible = !!e && this.bellK > 0.02 && !foeWorn.has('rustjaw'); // (his V3 body wears it)
+    if (!e || this.bellK <= 0.02) return;
     const up = 1 - this.bellK;
     this.bell.position.set(e.pos.x - Math.sin(e.yaw) * up * 3, e.pos.y + up * up * 5, e.pos.z - Math.cos(e.yaw) * up * 3);
     this.bell.rotation.set(-up * 1.3, e.yaw, Math.sin(this.t * 24) * 0.02 * sat(1 - e.hitT / 0.3), 'YXZ');
@@ -170,7 +177,14 @@ export class BossFx {
     const fight = !!e && e.alive && (e.vars.sea ?? 0) > 0 && this.hungerOpen;
     const show = fight && e!.phase === 0;
     let any = false;
-    for (let i = 0; i < 4; i++) {
+    if (FOES_V3 && show && !this.arms) { this.arms = HungerArms.make(RIM); if (this.arms) this.group.add(this.arms.group); }
+    if (this.arms) {
+      this.arms.update(dt, e, show, (i) => this.tent[i].yaw);
+      // the arm lands: spray all down its length
+      const a = show ? e!.atk : null, down = !!a && a.id === 'tentacleSlam' && e!.ai === 'attack' && e!.atkT > a.windup + 0.16, k = down ? [0, 1, 2, 3].findIndex((i) => (e!.vars['t' + i] ?? 0) > 0.24) : -1;
+      if (down && !this.landed && k >= 0) for (let d = 8; d < 46; d += 5) { const x = RIM[k][0] + Math.sin(this.tent[k].yaw) * d, z = RIM[k][1] + Math.cos(this.tent[k].yaw) * d; this.vfx.dust(x, FLOOR + 0.3, z, 4, 0.9, 0xb8c8e8); this.vfx.p(PT.ring, x, FLOOR + 0.3, z, 0, 0, 0, 0.4, 0xbfe8ff, 1, 5); }
+      this.landed = down;
+    } else for (let i = 0; i < 4; i++) {
       const tn = this.tent[i], part = e?.parts[i];
       const alive = show && !!part && part.alive;
       tn.grow += ((alive ? 1 : 0) - tn.grow) * Math.min(1, dt * (alive ? 1.6 : 2.2));
@@ -203,8 +217,8 @@ export class BossFx {
 
     // the eye
     const eye = e?.parts[4], open = e && e.alive && e.phase === 2 ? e.vars.eye ?? 0 : 0;
-    this.eye.visible = !!eye && open > 0.01;
-    if (eye && this.eye.visible) {
+    const seen = !!eye && open > 0.01; this.eye.visible = seen && !foeWorn.has('oldHunger');
+    if (eye && seen) {
       this.eye.position.copy(eye.pos as THREE.Vector3);
       this.eye.rotation.y = e!.yaw;
       this.eye.scale.setScalar(1.5 + sat(1 - e!.hitT / 0.2) * 0.3);
