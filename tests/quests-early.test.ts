@@ -39,7 +39,7 @@ describe('ahead of the story', () => {
     expect(h.progress.count('lens')).toBe(1);
   });
 
-  it('the forge fed early does not ask for a second Ember Heart, and a save stuck there goes on', () => {
+  it('the forge fed early does not ask for a second Ember Heart', () => {
     const h = harness(world);
     begin(h, 'mq11_ember');
     h.kill('emberTyrant');
@@ -48,6 +48,16 @@ describe('ahead of the story', () => {
     expect(h.progress.count('emberHeart')).toBe(0);
     reload(h);
     h.bus.emit('trigger', { id: 'summit:reached' }); h.step(0.5);
+    expect(h.q.questState('mq11_ember').state).toBe('ready');
+  });
+
+  it('a save already stuck asking for a spent Ember Heart goes on', () => {
+    const h = harness(world);
+    begin(h, 'mq11_ember');
+    const s = h.q.serialize() as { quests: Record<string, unknown> };
+    s.quests.mq11_ember = { s: 'active', step: 2, c: [0] };
+    h.q.deserialize({ ...s, flags: ['intro_done', 'forge_lit'], used: ['ember_heart', 'forge_emberroot'], kills: ['emberTyrant'] });
+    h.step(0.5);
     expect(h.q.questState('mq11_ember').state).toBe('ready');
   });
 
