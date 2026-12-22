@@ -1,6 +1,7 @@
 // Where a villager's feet can go: the walk from one point to another, half a metre at a time, over the real
 // ground and solids. Used by life.ts for the folk's rounds, their shelters and their steps back from a fight.
 import type { GameWorld } from '../../world/world';
+import type { WalkMap } from '../../world/walkmap';
 import type { V2 } from './rounds';
 
 /** the ground under a walker: looked for from the knee of someone standing at y, so an awning is not a step up */
@@ -23,4 +24,12 @@ export function wayBlocked(W: GameWorld, a: V2, b: V2, near: number): boolean {
     y = gy;
   }
   return false;
+}
+
+/** The walk from a (on ground at about `y`) to b by the walk map, round what stands in the way: its turns, and b. Null: no such walk. */
+export function wayRound(M: WalkMap, a: V2, b: V2, y: number): V2[] | null {
+  const to = M.ground({ x: b[0], y, z: b[1] });
+  const r = to && M.path({ x: a[0], y, z: a[1] }, { x: b[0], y: to.y, z: b[1] }, 120);
+  // (to the very spot, though the map stops a stride short of a post beside a stall)
+  return r && [...r.pts.slice(1, -1).map((p): V2 => [p.x, p.z]), b];
 }

@@ -15,7 +15,7 @@ import type { QuickId } from './lines';
 import { SAILORS } from './people';
 import { Sailors } from './sailors';
 import { SailorView } from './sailorView';
-import { groundBy, wayBlocked } from './footing';
+import { groundBy, wayBlocked, wayRound } from './footing';
 import { Folk, ROUNDS, type FolkState, type V2 } from './rounds';
 import { DAY_FRACTION } from '../../world/env';
 import { Signal } from './signal';
@@ -170,19 +170,21 @@ export class Life {
   }
 
   private ground(x: number, z: number, y: number): number { return groundBy(this.g.world, x, z, y); }
-  /** a way a villager cannot walk: a drop, a wall, or water */
-  private blocked(a: V2, b: V2): boolean {
-    // start from the level of the nearest villager (the deep folk live under the island)
+  /** the level of the villager nearest a point (the deep folk live under the island) */
+  private levelAt(a: V2): number {
     let ny = 0, nd = Infinity;
     for (const n of this.g.quests.npcs) { const d = Math.hypot(n.pos.x - a[0], n.pos.z - a[1]); if (d < nd) { nd = d; ny = n.pos.y; } }
-    return wayBlocked(this.g.world, a, b, ny);
+    return ny;
   }
+  /** a way a villager cannot walk: a drop, a wall, or water */
+  private blocked(a: V2, b: V2): boolean { return wayBlocked(this.g.world, a, b, this.levelAt(a)); }
 
   /** the folk go round their work; their bodies follow (src/render/actors.ts reads anim and speed) */
   private stepFolk(dt: number): void {
     const g = this.g, p = g.player.pos, env = g.world.env, S = g.setPieces.storm;
     const dp = env.dayPhase, dusk = dp > DAY_FRACTION - 0.05 && dp < DAY_FRACTION + 0.05;
     const enemies = g.combat.enemies;
+    if (!this.folk.path && this.g.walk.done) this.folk.path = (a, b) => wayRound(this.g.walk, a, b, this.levelAt(a));
     this.folk.step(dt, {
       hx: p.x, hz: p.z,
       talking: g.quests.dialog?.npcId ?? null,

@@ -705,6 +705,8 @@ export class WayTracker {
   label: string | null = null;
   /** where the arrow points now */
   readonly aim = new Vector3();
+  /** metres still to go on the leg in hand, by its turns (to the waypoint, on a plain walk) */
+  left = 0;
   /** routes taken (a test counts the reroute after a fall) */
   routes = 0;
   private readonly target = new Vector3(NaN, 0, NaN);
@@ -749,7 +751,9 @@ export class WayTracker {
     }
     leg = this.legs?.[0];
     this.label = leg ? (goal && leg.to.id === 'there' ? this.ways.label(leg).replace(/ to .*/, ` to ${goal}`) : this.ways.label(leg)) : null;
-    if (!leg) { this.aim.copy(target); return; }
+    if (!leg) { this.aim.copy(target); this.left = hero.distanceTo(target); return; }
+    const { i } = segment(leg.path, hero);
+    this.left = hero.distanceTo(leg.path[i + 1]) + pathLength(leg.path.slice(i + 1));
     if (leg.from.id !== 'here' && !this.ways.onLeg(leg, hero) && hero.distanceTo(leg.from.pos) >= 3) this.aim.copy(leg.from.pos);
     else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
     else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));

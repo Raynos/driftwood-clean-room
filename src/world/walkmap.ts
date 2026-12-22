@@ -44,7 +44,7 @@ const JUMP = 2.4, HOP_COST = 25, SCRAP = 8;
 /** the deepest water (at high tide) feet wade */
 const WADE = 1.1;
 const TILE = 16, TILES = Math.ceil(N / TILE);
-const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64;
+const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64, UNDER = 128;
 /** a metre beside something in the way counts this many, and one a step further off: a walk keeps a stride off walls and banks where there is room (feet cut corners) */
 const EDGE_COST = 2, BY_COST = 1.35;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -90,7 +90,9 @@ export class WalkMap {
         const j0 = Math.max(0, Math.floor((z0 - 0.5 + HALF) / CELL)), j1 = Math.min(N - 1, Math.ceil((z1 + 0.5 + HALF) / CELL));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const c = j * N + i;
-          S.flag[c] |= BUILT;
+          // (beside it, a body may touch it; under it, there may be a floor on it)
+          const x = -HALF + i * CELL, z = -HALF + j * CELL;
+          S.flag[c] |= x > x0 - 0.02 && x < x1 + 0.02 && z > z0 - 0.02 && z < z1 + 0.02 ? BUILT | UNDER : BUILT;
           if (y1 > S.hi[c]) S.hi[c] = y1;
           if (y0 < S.lo[c]) S.lo[c] = y0;
         }
@@ -119,13 +121,32 @@ export class WalkMap {
     const deep = S === this.sheets[1], i0 = (t % TILES) * TILE, j0 = Math.floor(t / TILES) * TILE;
     for (let j = j0; j < Math.min(N, j0 + TILE); j++) for (let i = i0; i < Math.min(N, i0 + TILE); i++) this.bakeCell(S, deep, i, j);
   }
+  /** the height map's own 2 m squares a face of which is near MAX or over it (the rest need no closer look) */
+  private readonly steep: (Uint8Array | null)[] = [null, null];
+  private steepBy(deep: boolean, x: number, z: number): boolean {
+    const T = this.T, n = T.n, h = deep ? T.lower : T.upper;
+    let g = this.steep[deep ? 1 : 0];
+    if (!g) {
+      g = this.steep[deep ? 1 : 0] = new Uint8Array(n * n).fill(1);
+      const m = MAX * 0.98 * T.cell, m2 = m * m;
+      for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
+        const k = j * n + i, a = h[k], b = h[k + 1], c = h[k + n], d = h[k + n + 1];
+        // (each of the faces either way the square may be cut)
+        const u = (b - a) ** 2, v = (d - c) ** 2, p = (c - a) ** 2, q = (d - b) ** 2;
+        g[k] = Math.max(u, v) + Math.max(p, q) > m2 ? 1 : 0;
+      }
+    }
+    const e = 0.13, i0 = Math.floor((x - e - T.origin) / T.cell), i1 = Math.floor((x + e - T.origin) / T.cell), j0 = Math.floor((z - e - T.origin) / T.cell), j1 = Math.floor((z + e - T.origin) / T.cell);
+    return !!(g[j0 * n + i0] | g[j0 * n + i1] | g[j1 * n + i0] | g[j1 * n + i1]);
+  }
   private bakeCell(S: Sheet, deep: boolean, i: number, j: number): void {
     const c = j * N + i, x = -HALF + i * CELL, z = -HALF + j * CELL;
     const at = deep ? (X: number, Z: number) => this.T.lowerAt(X, Z) : (X: number, Z: number) => this.T.upperAt(X, Z);
     const land = at(x, z);
+    if (!(S.flag[c] & BUILT) && !(deep ? land < CEIL - 3 : land >= TIDE_HIGH - WADE)) return;
     let dry = land > -Infinity && (deep ? land < CEIL - 3 : land >= TIDE_HIGH - WADE);
     // the facet underfoot: on one steeper than MAX the feet slide, whichever way they face
-    if (dry) {
+    if (dry && this.steepBy(deep, x, z)) {
       const e = 0.12, gx = (at(x + e, z) - at(x - e, z)) / (2 * e), gz = (at(x, z + e) - at(x, z - e)) / (2 * e), g = Math.hypot(gx, gz);
       if (!(g <= MAX)) {
         dry = false;
@@ -146,7 +167,7 @@ export class WalkMap {
     let first = true;
     const put = (y: number) => { if (first) { S.y[c] = y; first = false; } else S.add(c, y); };
     if (dry && (hi < land + 0.5 || lo > land + 1.8 || this.probe.stands(x, land, z))) put(land);
-    if (land > -Infinity && hi < land + 0.05) return;
+    if (!(S.flag[c] & UNDER) || (land > -Infinity && hi < land + 0.05)) return;
     const f = this.probe.floors(x, z, Math.max(lo - 0.1, land > -Infinity ? land + 0.02 : -Infinity), hi + 0.1, this.tmp);
     for (const y of f) if ((deep ? y < CEIL - 1 : y >= TIDE_HIGH - WADE) && !(dry && y - land < 0.05) && this.probe.stands(x, y, z)) put(y);
   }

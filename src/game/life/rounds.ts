@@ -215,6 +215,8 @@ export class Folk {
   readonly events: FolkEvent[] = [];
   private posts = new Map<string, RoundStop>();
   private readonly blocked: (a: V2, b: V2) => boolean;
+  /** the walk between two points, round what stands in the way (the walk map, once it is baked); null: straight */
+  path: ((a: V2, b: V2) => V2[] | null) | null = null;
 
   /** `blocked(a, b)`: the way between two points is not walkable (the wiring asks the physics); such stops are dropped */
   constructor(private rounds: Record<string, RoundDef>, ids: readonly string[], blocked: (a: V2, b: V2) => boolean = () => false) {
@@ -237,7 +239,10 @@ export class Folk {
   get(id: string): FolkState | undefined { return this.list.find((f) => f.id === id); }
 
   private go(f: FolkState, to: V2, via: readonly V2[] = [], kind: FolkState['wayTo']): void {
-    f.way = [...via, to]; f.wayTo = kind; f.prop = '';
+    f.way = [];
+    let at: V2 = [f.x, f.z];
+    for (const p of [...via, to]) { f.way.push(...(this.path?.(at, p) ?? [p])); at = p; }
+    f.wayTo = kind; f.prop = '';
   }
 
   step(dt: number, facts: FolkFacts): void {

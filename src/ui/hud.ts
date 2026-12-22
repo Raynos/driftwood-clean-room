@@ -913,7 +913,8 @@ export class Hud {
     const m = qm && (this.ways?.label || this.ways?.legs?.[0]?.kind === 'sail') ? this.ways.aim : qm; // (a sea lane bends round the isles between)
     if (!m || g.quests.dialog || this.menuOpen || g.combat.activeBoss) { this.wm.classList.add('hide'); return; } // a boss in your face is the objective
     const cam = g.gfx.camera, v = this.v.set(m.x, m.y + 2.4, m.z);
-    const p = g.player.pos, dist = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z);
+    // (by the turns of the way, not to the next of them)
+    const p = g.player.pos, dist = m === qm ? Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) : this.ways!.left;
     if (dist < 4) { this.wm.classList.add('hide'); return; }
     v.applyMatrix4(cam.matrixWorldInverse);
     const behind = v.z > -0.1;
