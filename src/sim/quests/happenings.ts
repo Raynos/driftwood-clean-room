@@ -411,6 +411,9 @@ export class HappeningRunner {
     v.text = run.def.text.replace('{site}', run.site.name);
     v.x = run.x; v.z = run.z; v.r = run.r;
     v.remaining = Math.max(0, run.def.duration - run.t);
+    const t = run.def.type;
+    v.tally = t === 'race' ? `${run.ring} of ${run.rings.length} rings` : t === 'dig' ? `${run.dug} of ${run.dug + run.dig.size} dug`
+      : run.total > 0 ? `${Math.min(run.killed, run.total)} of ${run.total} beaten` : t === 'storm' ? (run.inside > 0 ? 'riding it out' : 'sail into it') : run.whale ? (run.whale.singing ? 'she sings: look below' : 'follow her') : '';
     v.progress = run.total > 0 && run.def.type !== 'storm' ? run.killed / run.total : run.progress;
   }
 
@@ -429,19 +432,18 @@ export class HappeningRunner {
       if (run.def.type === 'storm') { ctx.world.env.storm.active = false; ctx.world.env.storm.intensity = 0; this.stormFade = 0; }
       return;
     }
-    ctx.bus.emit('happening:end', { id: run.def.id, success, joined: success || run.joined });
+    const lvl = this.level(), dollars = 25 + 10 * lvl, items: { item: ItemId; count?: number }[] = [];
+    if (success) switch (run.def.type) {
+      case 'storm': items.push({ item: 'stormglass' }); break;
+      case 'ghosts': items.push({ item: 'ghostRope' }); break;
+      case 'raid': items.push({ item: 'gingerFizz' }); break;
+      case 'swarm': items.push({ item: 'coconut', count: 2 }); break;
+      case 'race': items.push({ item: 'pearl', count: 2 }); break;
+      default: break;
+    }
+    ctx.bus.emit('happening:end', { id: run.def.id, success, joined: success || run.joined, ...(success ? { dollars, items } : {}) });
     if (success) {
-      const lvl = this.level();
-      const items: { item: ItemId; count?: number }[] = [];
-      switch (run.def.type) {
-        case 'storm': items.push({ item: 'stormglass' }); break;
-        case 'ghosts': items.push({ item: 'ghostRope' }); break;
-        case 'raid': items.push({ item: 'gingerFizz' }); break;
-        case 'swarm': items.push({ item: 'coconut', count: 2 }); break;
-        case 'race': items.push({ item: 'pearl', count: 2 }); break;
-        default: break;
-      }
-      this.host.grant(Math.round(questXp(lvl) * 0.25), 25 + 10 * lvl, items);
+      this.host.grant(Math.round(questXp(lvl) * 0.25), dollars, items);
       ctx.bus.emit('sfx', { name: 'quest_done' });
       this.host.toast(run.def.successText, 'good');
     } else if (run.joined) {

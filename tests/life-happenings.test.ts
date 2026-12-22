@@ -44,7 +44,7 @@ describe('happenings that call', () => {
     expect(second.length).toBe(def.perWave);
     expect(h.q.happening).not.toBeNull();
     for (const s of second) h.kill(s.defId, { id: s.id });
-    expect(h.of('happening:end')).toEqual([{ id: 'ghost_tide', success: true, joined: true }]);
+    expect(h.of('happening:end')).toMatchObject([{ id: 'ghost_tide', success: true, joined: true }]);
     // and the fail branch: two minutes run out
     const f = setup(3, -110, 3, 97);
     f.q.startHappening('ghost_tide', 'driftwood_west');

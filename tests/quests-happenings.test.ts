@@ -66,6 +66,8 @@ describe('happenings', () => {
       h.q.step(0.25);
     }
     expect(ended(h)).toEqual([{ id: 'storm_front', success: true }]);
+    // the banner says what a win paid
+    expect(h.of('happening:end')[0]).toMatchObject({ dollars: 125, items: [{ item: 'stormglass' }] });
     h.step(10);
     expect(h.ctx.world.env.storm.active).toBe(false);
 

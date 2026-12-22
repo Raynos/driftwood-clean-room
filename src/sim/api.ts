@@ -95,7 +95,7 @@ export interface SimEvents {
   'bounty:claim': { enemyId: EnemyId; title: string };
   'happening:start': { id: string };
   /** `joined`: the hero was there for it (a raid two islands off is nobody's loss) */
-  'happening:end': { id: string; success: boolean; joined?: boolean };
+  'happening:end': { id: string; success: boolean; joined?: boolean; /** what a win paid */ dollars?: number; items?: readonly { item: ItemId; count?: number }[] };
   'collect': { kind: CollectKind; id: string; found: number; total: number };
   'dialog:open': { npcId: string };
   'dialog:close': {};
@@ -541,7 +541,7 @@ export interface Interactable {
 
 export interface BountyView { enemyId: EnemyId; enemyName: string; title: string; done: boolean; claimed: boolean; reward: number }
 
-export interface HappeningView { id: string; name: string; text: string; x: number; z: number; r: number; remaining: number; progress: number }
+export interface HappeningView { id: string; name: string; text: string; x: number; z: number; r: number; remaining: number; progress: number; /** how it stands, in a few words ("3 of 8 rings") */ tally?: string }
 
 export interface QuestApi {
   step(dt: number): void;

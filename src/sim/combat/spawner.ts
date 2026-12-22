@@ -26,7 +26,7 @@ export const SLOT_BUDGET = 200;
  *  camp of each of its types. */
 export const PLACE_SLOTS: Readonly<Record<string, number>> = {
   driftwood: 9, sands: 9, wreck: 11, stiltreef: 5, lighthouse: 6, shoals: 7, cutthroat: 4, turtle: 4, crown: 4,
-  skull: 4, maelstrom: 2, ember: 16, twinpalms: 4, mossback: 6, stormwatch: 4, teeth: 2, lastlight: 6, hermit: 2,
+  skull: 4, maelstrom: 2, ember: 16, twinpalms: 4, mossback: 6, stormwatch: 4, teeth: 2, lastlight: 2, hermit: 2,
   coral: 12, kelpshelf: 10, trench: 4, dunes: 6, falls: 6, kelpwood: 14, fleet: 6, keep: 3, forge: 5,
   bonefields: 5, hollow: 10, quarry: 4, palace: 6,
 };
@@ -39,8 +39,8 @@ export const RESPAWN_CLEAR = 30;
  *  affix.ts), so the affixes are met in the world and not only in a quest's script. */
 export const ELITE_BAND = 7;
 export const ELITE_CHANCE = 0.08;
-/** [place, enemy, minimum slots]: quest targets that must be on hand (mq01, mq03, sq_lastlight: none come back while the hero stands by) */
-const QUEST_MIN: readonly [string, string, number][] = [['driftwood', 'sandCrab', 6], ['lighthouse', 'bilgeDeckhand', 4], ['lighthouse', 'barnacleBruiser', 3], ['lastlight', 'trenchAngler', 5]];
+/** [place, enemy, minimum slots]: quest targets that must be on hand (mq01, mq03) */
+const QUEST_MIN: readonly [string, string, number][] = [['driftwood', 'sandCrab', 6], ['lighthouse', 'bilgeDeckhand', 4], ['lighthouse', 'barnacleBruiser', 3]];
 
 interface Lair { defId: EnemyId; x: number; z: number; y?: number; layer: 'upper' | 'lower' | 'water'; kind: 'elite' | 'boss'; echoOnly?: boolean; place?: string }
 /** Fixed lairs; those on land stand with their islands. Gale-Rider has none: a storm happening spawns it. */
@@ -63,6 +63,9 @@ interface HandCamp { defId: EnemyId; place: string; at: readonly (readonly [numb
 /** (every hand-set camp is on an island) */
 const onLand = (c: HandCamp): HandCamp => ({ ...c, at: c.at.map((p) => pin(p)) });
 export const PINNED_CAMPS: HandCamp[] = ([
+  // The Last Bell asks for five anglers: the place's own share is two, and none come back while the hero stands by
+  { defId: 'trenchAngler', place: 'lastlight', at: [[216, 246], [218, 244]], why: 'sq_lastlight: the south shore' },
+  { defId: 'trenchAngler', place: 'lastlight', at: [[240, 236]], why: 'sq_lastlight: the south-east shore' },
   // Snapvines flank the head of the jungle steps on the Mossback terrace and spit at climbers: the only
   // other vines grow on the summit, where few go
   { defId: 'snapvine', place: 'mossback', at: [[12, 192], [14.5, 195]], why: 'the jungle steps' },

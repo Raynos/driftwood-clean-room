@@ -6,6 +6,7 @@ import type { Game } from '../game';
 import type { Hud } from '../../ui/hud';
 import { DiveBuoy } from './buoy';
 import { questMarker } from '../../ui/hud';
+import { paidWords } from '../../ui/quiet';
 import { ChatDock, HapClock } from '../../ui/chat';
 import { itemById } from '../../data/items';
 import { bossById, rosterById } from '../../data/roster';
@@ -120,7 +121,7 @@ export class Life {
     // the boat is ready: Nana has two first fittings, one of them is worth buying before the first sail
     bus.on('quest:complete', (e) => { if (e.id === 'mq02_boat') this.hud.toast('Nana sells two fittings for the Sandpiper. Pick one before you sail.', 'info'); });
     bus.on('item:gain', (e) => { if (fittingById(e.id)) d.heard({ topic: 'fitted', vars: { item: itemById(e.id)?.name ?? 'a fitting' } }, this.now); });
-    bus.on('happening:end', (e) => this.hapEnd(e.id, e.success, e.joined !== false));
+    bus.on('happening:end', (e) => this.hapEnd(e.id, e.success, e.joined !== false, paidWords(e)));
     // the ledger: loot and sand dollars
     bus.on('item:gain', (e) => { const it = itemById(e.id); if (it) d.note(`${it.name}${e.count > 1 ? ` ×${e.count}` : ''}`, 'loot', this.now); });
     bus.on('dollars', (e) => { if (e.amount > 0) d.note(`+${e.amount} sand dollars`, 'gold', this.now); else if (e.amount < 0) d.note(`${e.amount} sand dollars`, 'spend', this.now); });
@@ -227,11 +228,11 @@ export class Life {
   }
 
   /** won or lost: said in the zone and on screen, and left behind as flags quests can count */
-  private hapEnd(id: string, success: boolean, joined: boolean): void {
+  private hapEnd(id: string, success: boolean, joined: boolean, paid: string): void {
     const g = this.g, d = this.director, h = this.hap, name = h?.site.name ?? siteOf(id, 0, 0)?.name ?? 'The happening';
     for (const f of flagsFor(id, success, (x) => g.quests.flag(x))) g.quests.setFlag(f);
     const b = endBanner(name, success);
-    if (joined) this.hud.banner(success ? 'lvl' : '', b.k, b.t, '', 2.8);
+    if (joined) this.hud.banner(success ? 'lvl' : '', b.k, b.t, paid, 2.8);
     d.heard({ topic: success ? 'hapWon' : 'hapLost', vars: { hap: name } }, this.now);
     if (h?.captive && success) d.heard({ topic: 'freed', who: h.captive }, this.now);
     this.sailors.release(success);
@@ -249,7 +250,7 @@ export class Life {
       const y = deep ? W.groundAt(v.x, v.z, CEIL - 1) : Math.max(W.terrain.upperAt(v.x, v.z), W.sea.surfaceAt(v.x, v.z));
       this.signal.update(dt, true, v.x, Number.isFinite(y) ? y : 0, v.z, kind, deep ? CEIL : Infinity);
     } else this.signal.update(dt, false, 0, 0, 0, kind);
-    this.clock.update(v ? { name: v.name, remaining: v.remaining, progress: v.progress, kind } : null);
+    this.clock.update(v ? { name: v.name, remaining: v.remaining, progress: v.progress, tally: v.tally ?? '', kind } : null);
   }
 
   /** the sailors' clock runs with the world's (it stops when the world is paused) */

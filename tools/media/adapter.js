@@ -388,7 +388,7 @@ window.MEDIA_ADAPTER = {
 
   hideClutter() {
     const ui = this.g.ui;
-    for (const sel of ['.toasts', '.loot']) { const e = ui.querySelector(sel); if (e) e.innerHTML = ''; }
+    for (const sel of ['.toasts', '.loot']) { const e = ui.querySelector(sel); if (e) for (const c of [...e.children]) if (!c.classList.contains('hapclk')) c.remove(); /* (a happening's countdown lives there for good) */ }
     for (const b of ui.querySelectorAll('.banner')) b.remove();
     const hud = this.dw.hud;
     hud.bannerQ.length = 0; hud.bannerT = 0; hud.hintT = 1e9;

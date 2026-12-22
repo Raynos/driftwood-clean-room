@@ -111,7 +111,8 @@ export class NoticeQueue {
     if (this.cur && this.cur.kind !== 'head' && names(this.cur.text, text) && this.shown < 0.6) this.t = 0;
     this.heads = this.heads.filter((h) => this.clock - h.at < ECHO);
     this.heads.push({ title: text, at: this.clock });
-    this.push(this.make({ key: 'h:' + keyOf(small + '|' + text), text, small, em, kind: 'head', gold: !!o.gold, pri: o.fight ? 5 : PRI.head, secs: o.secs ?? HEAD_SECS, fight: !!o.fight, hold: o.fight ? 4 : 90 }));
+    this.push(this.make({ key: 'h:' + keyOf(small + '|' + text), text, small, em, kind: 'head', gold: !!o.gold, pri: o.fight ? 5 : o.gold ? PRI.head + 0.5 : PRI.head, // (a win is told before a place's name)
+      secs: o.secs ?? HEAD_SECS, fight: !!o.fight, hold: o.fight ? 4 : 90 }));
   }
 
   /** A first-time tip: only into a quiet lane. False if it cannot have the lane now; ask again later. */

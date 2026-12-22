@@ -74,6 +74,8 @@
 }
 .hapclk.on { opacity: 1; transform: translate(-50%, 0); }
 .hapclk b { color: var(--hk, #ffe08a); font-weight: 800; }
+.hapclk .n { font-weight: 650; opacity: 0.92; }
+.hapclk .n:empty { display: none; }
 .hapclk .t { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; text-align: right; }
 .hapclk.late .t { color: #ff8a6a; }
 .hapclk i { display: block; width: calc(var(--s, 1) * 56px); height: calc(var(--s, 1) * 5px); border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
