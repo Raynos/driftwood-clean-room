@@ -55,7 +55,7 @@ export function wayWords(f: WayFacts): string | null {
     if (f.mode === 'sail' && f.near < 60) return 'Sail alongside her and board';
     // (over the side in the fight: she has hove to. The route named whatever isle she was passing)
     if (f.mode === 'swim' && f.near < 130) return 'Swim to her side and climb the net';
-    if (f.leg?.kind === 'sail') return 'Sail after the Grinning Gull';
+    if (f.leg?.kind === 'sail') return f.mode === 'ride' ? 'Ride after the Grinning Gull' : 'Sail after the Grinning Gull';
   }
   if (f.quest === 'mq10_maelstrom' && f.step === 0 && f.mode === 'sail' && f.near < 110) return 'Sail right into the hole';
   // the sea has left the reef: nobody swims there
@@ -68,7 +68,7 @@ export function wayWords(f: WayFacts): string | null {
  * "Walk to Forge Riser" did not say what a riser is for. `here`: the place the hero is in; `next`: the leg after this one.
  */
 export function plainWay(label: string, o: { to: string; here: string | null; next: string | null; goal: string | null; mode?: string }): string {
-  if (o.mode !== 'sail' && /^Sail to /.test(label)) return label.replace('Sail to', 'Take the boat to'); // (ashore, "Sail to" read as if the hero stood on deck)
+  if (o.mode !== 'sail' && /^Sail to /.test(label)) return label.replace('Sail to', o.mode === 'ride' ? 'Ride to' : 'Take the boat to'); // (ashore, "Sail to" read as if the hero stood on deck)
   if (!/^(Walk|Climb|Swim) /.test(label)) return label;
   if (/ Riser$/.test(o.to) && o.next === 'riser') return `To the ${o.to}: its bubbles lift you up`;
   if (o.next === 'sail' && (o.to === o.here || /^Walk/.test(label))) return 'Walk down to your boat'; // (the metres beside it are to the shore; the line above says where to sail)
