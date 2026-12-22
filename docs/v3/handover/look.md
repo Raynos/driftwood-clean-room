@@ -108,12 +108,12 @@ The Deep's rows: key light, fill from above, fill from below, far air, rim.
 | keep        | #c4ffe0 | #5a94c0 | #4a4a9c | #1a8c84 | #b8ffe0 |
 | palace      | #ffe09a | #9a7ad0 | #9a3a78 | #3a6a9c | #ffe0a0 |
 
-Ground: rose sand and violet rock between places, pearl on the Shell Dunes, ivory
-on the Bonefields, plum ash at the Forge, bottle green in the Standing Kelp.
-Match dressing to `light` on its lit side and `above` in shade; `air` is what it
-fades to. Let what glows be the one accent a place has: gold in Lanternroot,
-orange at the Forge, magenta in the Hollow. The painted Shell Dunes in
-`docs/v3/art/places/` is the measure.
+Ground: rose sand and violet rock between places, pearl on the Shell Dunes,
+ivory on the Bonefields, plum ash at the Forge, bottle green in the Standing
+Kelp. Match dressing to `light` on its lit side and `above` in shade; `air` is
+what it fades to. Let what glows be the one accent a place has: gold in
+Lanternroot, orange at the Forge, magenta in the Hollow. The painted Shell Dunes
+in `docs/v3/art/places/` is the measure.
 
 ## Cost now
 
@@ -146,7 +146,7 @@ leaves close to the lens, have not been looked at in motion.
 - Lighthouse, Emberpeak, Mossback and Wrecker's Teeth still wear leaning slabs.
 - Port's town-side bluff and Driftwood's camp bluff are soft paint, not beds.
 - The Deep's pillars and props are dark; the Forge is still close to one hue.
-- The void under Anglers' Hollow is flat navy; the fleet's hulls are bright cyan.
+- The void under Anglers' Hollow is flat navy; the fleet's hulls are too cyan.
 - The boat's wake is a tiled lace with straight seams, and its spray is dots.
 - A leaf fills the lens at `zone/mossback-ruins` on desktop.
 
@@ -157,6 +157,9 @@ leaves close to the lens, have not been looked at in motion.
 - A colour that looked right under the old grade is now lighter in shade: the
   old one crushed it. Do not darken a palette to get "contrast" back; use tone.
 - `?look=old` still draws the old look. Keep new code behind `LOOK_NEW`/`lk()`.
+- Check a push script's typecheck by its exit code. With `pipefail` on, piping
+  it to `grep` in an `if` reads a failure as a pass; it cost this lane one push
+  whose suite was run only afterwards (`cd4e45e`).
 - Shoot from a frozen copy of the tree: an edit while the kit shoots from a live
   dev server lands in the frames.
 
