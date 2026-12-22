@@ -222,7 +222,13 @@ const CHUNK = 40; // cells per chunk side
 /** `drawn`: the upper land's heights as they are to be seen, where that is not what a body stands on (cliffRocks.ts drawnLand: let down under the cliffs' rock) */
 export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): TerrainMeshes {
   const n = T.n;
-  const mat = toonMaterial(LOOK_NEW ? { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U, ...LEAF_U, ...CLIFF_U } } : { rim: 0.35 });
+  const paint = { rim: 0.35, vertexPars: GROUND_VERT_PARS, vertexExtra: GROUND_VERT, fragPars: GROUND_FRAG_PARS, fragColor: GROUND_PAINT, tiles: 'terrain', uniforms: { ...SHADE_U, ...GROUND_H_U, ...LEAF_U, ...CLIFF_U } } as const;
+  const mat = toonMaterial(LOOK_NEW ? paint : { rim: 0.35 });
+  // The Deep's shelves stand up to 1.8 m out of its walls and no solid knows of them, so the boom swept through one and left it
+  // between the lens and the hero (the second review: "rock fills the frame", "the hero is behind a slab and stays there").
+  // They are a mesh of their own, which opens before the lens as a trunk does; the wall behind, which the boom does stop at, stays.
+  const shelfMat = LOOK_NEW ? toonMaterial({ ...paint, screenDoor: true }) : mat;
+  let shelf: number[] = [], shelfC: number[] = [];
   const upper = new THREE.Group(), roots = new THREE.Group(), lower = new THREE.Group();
   upper.name = 'terrain-upper'; roots.name = 'terrain-roots'; lower.name = 'terrain-lower';
   const col = new THREE.Color();
@@ -231,7 +237,7 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
   // the cel look's own attributes, filled by tri() beside each pos array and taken by its flush
   const extra = new WeakMap<number[], { nrm: number[]; rock: number[] }>();
   const extraOf = (pos: number[]) => { let e = extra.get(pos); if (!e) extra.set(pos, (e = { nrm: [], rock: [] })); return e; };
-  const flush = (pos: number[], cols: number[], group: THREE.Group, cast: boolean) => {
+  const flush = (pos: number[], cols: number[], group: THREE.Group, cast: boolean, skin: THREE.Material = mat) => {
     if (!pos.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -243,7 +249,8 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
     }
     g.computeBoundingSphere();
     g.computeBoundingBox();
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(g, skin);
+    if (skin !== mat) m.name = 'shelves';
     m.receiveShadow = true;
     m.castShadow = cast;
     m.matrixAutoUpdate = false;
@@ -476,7 +483,7 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
       const stoneAt = (i: number): boolean => rk![i * 4] + rk![i * 4 + 1] + rk![i * 4 + 2] > 24;
       if (rk && stoneAt(ia) && stoneAt(ib) && stoneAt(ic) && Math.abs(fy) < (port ? STEEP_PORT + 0.06 : 0.7) && !(kind === 0 && K3_ISLE(isle) && Math.abs(fy) < 0.64) && (kind === 2 ? Math.hypot(ax - THRONE.x, az - THRONE.z) > 66 && Math.hypot((ax - TRENCH.x) / TRENCH.rx, (az - TRENCH.z) / TRENCH.rz) > 1.3 && Math.min(ay, by, cy) < CEIL - 4 : Math.max(ay, by, cy) > 1.2)) { // (not the Throne's cut terraces, nor the trench's drowned walls)
         const sg = fy < 0 ? -1 : 1;
-        ledges(pos, cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
+        ledges(kind === 2 ? shelf : pos, kind === 2 ? shelfC : cols, [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], fx * sg, fy * sg, fz * sg, [rk[ia * 4], rk[ia * 4 + 1], rk[ia * 4 + 2], 255], kind === 2 ? -1e9 : 0.9);
       }
       return;
     }
@@ -528,6 +535,7 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
       flush(up, upC, upper, true);
       flush(rt, rtC, roots, false);
       flush(lo, loC, lower, true);
+      flush(shelf, shelfC, lower, true, shelfMat); shelf = []; shelfC = [];
     }
   }
 

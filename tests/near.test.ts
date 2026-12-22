@@ -72,6 +72,34 @@ describe('the lens beside rock', () => {
   });
 });
 
+describe('a hero gone from the picture', () => {
+  // (walked into the spots where the second review lost him behind rock, a foe before him, from sixteen sides: 10 to 37% of
+  // the time the boom was crushed, for up to 4.8 s, and in 21 walks of 96 it stayed so)
+  it('the view finds him again by itself, soon', async () => {
+    const w = await buildSnagWorld(), spots = [[-144.4, -10.5, -208.1], [-145, -11, -208], [109, -98.2, -199.9], [109.8, -93.9, -206.1], [-147, -148.4, -207.5], [-157, -146.8, -207.5]];
+    let lost = 0, all = 0, stay = 0, long = 0;
+    for (const [x, z, y] of spots) for (let k = 0; k < 16; k++) {
+      const yaw = (k * Math.PI) / 8, r = new CameraRig(new THREE.PerspectiveCamera(54, 1.6, 0.1, 1000), w.world as never), to = new THREE.Vector3(x, y, z);
+      const from = new THREE.Vector3(x + Math.sin(yaw) * 3, y, z + Math.cos(yaw) * 3); from.y = Math.max(y, w.world.groundAt(from.x, from.z, y + 2));
+      const tg: CamTarget = { pos: from.clone(), eye: 1.6, speed: 3, moveYaw: yaw + Math.PI, lift: 0 };
+      r.fight.foe = new THREE.Vector3(x + Math.sin(yaw + 0.4) * 3, y, z + Math.cos(yaw + 0.4) * 3); r.fight.since = 0;
+      r.snapBehind(yaw);
+      let run = 0, worst = 0;
+      for (let i = 0; i < 300; i++) {
+        const u = Math.min(1, i / 60);
+        tg.pos.lerpVectors(from, to, u); tg.speed = u < 1 ? 3 : 0;
+        r.update(1 / 60, tg, 10 + i / 60, false);
+        all++; if (r.dist < 1.2) { lost++; worst = Math.max(worst, ++run); } else run = 0;
+      }
+      if (r.dist < 1.2) stay++;
+      if (worst > 60) long++;
+    }
+    expect(lost / all).toBeLessThan(0.1);
+    expect(stay).toBeLessThanOrEqual(2);
+    expect(long).toBeLessThanOrEqual(3);
+  }, 120_000);
+});
+
 describe('Rustjaw shows himself among the ribs', () => {
   it('his face is seen past them, from the front, on a desktop and on a phone', () => {
     // (the ship as the wreck site lays her: sitesSurface.ts)

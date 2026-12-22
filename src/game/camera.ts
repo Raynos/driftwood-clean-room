@@ -246,6 +246,8 @@ export class CameraRig {
   readonly solid = new LensCount();
   /** the lens is in the hero's hair (his back is to a wall it cannot pass): the game leaves him out of the frame */
   tooClose = false;
+  /** he is out of the frame, or his back fills it, until the view has swung clear: the swing hurries */
+  private lost = false; private lostT = 0; private rest = 0;
 
   constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
 
@@ -304,7 +306,7 @@ export class CameraRig {
   update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
     const cam = this.camera;
     // a held mouse-look reads as the hand still on the look until it has rested holdLook seconds
-    const held = this.holdLook > 0;
+    const held = this.holdLook > 0; this.rest = lookIdle;
     if (held) lookIdle = lookIdle < this.holdLook ? 0 : lookIdle - this.holdLook + LOOK_GRACE + 0.1;
     const air = !!tg.air;
     this.t += dt;
@@ -332,7 +334,8 @@ export class CameraRig {
     }
     // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side;
     // never in the air, never inside the grace after a look, and never round onto a shorter boom
-    if (foe && !this.wantFp && (beat > 0.01 || (lookIdle > LOOK_GRACE && !air))) {
+    // (nor while the view is finding its way out from against a rock: the two pulled against each other, and neither got there)
+    if (foe && !this.wantFp && (beat > 0.01 || (lookIdle > LOOK_GRACE && !air && !this.going && !this.hunt))) {
       const w = beat > 0.01 ? null : this.fight.warn;
       const fx = w ? (foe.x + w.x) / 2 : foe.x, fz = w ? (foe.z + w.z) / 2 : foe.z;
       const d = angDiff(this.yaw, Math.atan2(fx - tg.pos.x, fz - tg.pos.z));
@@ -388,6 +391,7 @@ export class CameraRig {
     this.dir.copy(this.forward).multiplyScalar(-1);
     this.updateBoom(dt, want, shoulder, tg);
     this.tooClose = f < 0.5 && !this.scripted && this.curDist < (this.tooClose ? 1.05 : 0.85);
+    if (this.curDist < 1.2 && f < 0.5) { this.lost = true; this.lostT += dt; } else { this.lostT = 0; if (!this.going && !this.hunt) this.lost = false; }
     this.dist = this.curDist;
     this.tpP.copy(this.root).addScaledVector(this.dir, this.curDist);
 
@@ -654,6 +658,21 @@ export class CameraRig {
     // (held as a swing is: once the wall is behind him the view eases back to the one asked for)
     this.yaw = best.yaw; this.pitch = best.pitch; this.heldY = angDiff(Y, best.yaw); this.heldP = best.pitch - P;
   }
+  /**
+   * The hero has been out of the picture for a moment, whatever put him there: a fight, a walk along a wall, a step down
+   * beside a boulder. Round, or up and over, by the shortest way to where the boom is long again; no weighing of what else
+   * the frame would hold, for there is none now. Every bearing is looked at at once (the boom alone: a few sweeps each).
+   */
+  private findHim(tg: CamTarget, k: PoseK): void {
+    let best: { yaw: number; pitch: number; bad: number } | null = null;
+    for (const dp of [0, -0.3, -0.6, 0.22, -0.9]) for (const dy of [0, ...YAW_TRIES, 2.7, -2.7]) {
+      const pitch = Math.max(-1.2, this.pitch + dp), b = this.shareFor(this.yaw + dy, pitch, tg, k, 0, 0).boom;
+      const bad = Math.max(0, 0.75 - b) * 8 + Math.abs(dy) * 0.4 + Math.abs(dp);
+      if (!best || bad < best.bad) best = { yaw: this.yaw + dy, pitch, bad };
+    }
+    this.lostT = -0.35; // (time to get there, before it is asked again)
+    this.goY = best!.yaw; this.goP = best!.pitch; this.going = true; this.hunt = this.from = null;
+  }
   /** a better view being looked for, a few tries a frame */
   private hunt: { yaw: number; pitch: number; at: number; idle: boolean; limit: number; share: number; open: (yaw: number) => number; best: { dy: number; dp: number; cost: number; share: number } | null } | null = null;
 
@@ -672,6 +691,7 @@ export class CameraRig {
     // head for). A look at a lens still easing out after a swing or a teleport read a frame that depended on
     // how many frames had passed, and the swing it chose (or not) with it: at the camp fire the view came to
     // rest at -2.41 or -2.22 for one asked at -2.51, by frame rate (lane G, the budget tool).
+    if (this.lostT > 0.25 && this.rest > 0.4) this.findHim(tg, k);
     const settled = tg.speed > 0.5 || (Math.abs(this.curDist - this.distGoal) < 0.04 * Math.max(1, this.distGoal) && Math.abs(this.tilt - this.tiltGoal) < 0.02);
     const overOf = (idle: boolean, lim: number) => (sh: { near: number; wall: number; boom: number }, m: number) => sh.near > lim * m || (idle && sh.wall > VIEW_WALL.idle * m) || sh.boom < (idle ? CRUSHED.idle : CRUSHED.steer);
     // a short boom fills the frame with the hero's back: it counts as near as a wall would
@@ -682,7 +702,7 @@ export class CameraRig {
       if (this.going || Math.abs(angDiff(this.yaw, H.yaw)) > 0.06 || Math.abs(this.pitch - H.pitch) > 0.06 || (H.idle && lookIdle <= LOOK_GRACE)) this.hunt = null;
       else {
         const over = overOf(H.idle, H.limit), score = scoreOf(H.idle), Y = YAW_TRIES.length;
-        for (let n = 0; n < TRIES_FRAME && this.hunt; n++) {
+        for (let n = 0; n < TRIES_FRAME * (this.lost ? 3 : 1) && this.hunt; n++) {
           const dy = YAW_TRIES[H.at % Y], p = Math.max(-1.2, H.pitch + RISE_TRIES[Math.floor(H.at / Y)]), sh = this.shareFor(H.yaw + dy, p, tg, k);
           const ok = !over(sh, 0.75) && sh.boom >= 0.75;
           // hysteresis: swung one way already, the other side costs more (no flip from side to side)
@@ -695,7 +715,7 @@ export class CameraRig {
           if (H.best.share < H.share - 0.05) {
             this.from = { y: H.yaw, p: H.pitch, share: H.share };
             this.goY = H.yaw + H.best.dy; this.goP = H.pitch + H.best.dp; this.going = true;
-          } else this.lockT = 1;
+          } else this.lockT = this.lost ? 0.3 : 1;
         }
       }
     }
@@ -712,7 +732,7 @@ export class CameraRig {
       this.from = null;
       if (from && score(nowS0) > from.share + 0.02) {
         // the prediction was wrong: the frame it found is nearer than the one it left; go back, wait a while
-        this.goY = from.y; this.goP = from.p; this.going = true; this.lockT = 2;
+        this.goY = from.y; this.goP = from.p; this.going = true; this.lockT = this.lost ? 0.3 : 2;
       } else if (over(nowS0, 1) && this.lockT <= 0) {
         // the open bearings round the hero: sky and sea count, a wall within 25 m does not
         this.hunt = { yaw: this.yaw, pitch: this.pitch, at: 0, idle, limit, share: score(nowS0), open: this.openRing(), best: null };
@@ -728,7 +748,9 @@ export class CameraRig {
     }
     if (this.going) {
       const dy = angDiff(this.yaw, this.goY), dp = this.goP - this.pitch;
-      const sy = Math.sign(dy) * Math.min(Math.abs(dy), 1.6 * dt * (0.35 + Math.min(1, Math.abs(dy) * 2))), sp = Math.sign(dp) * Math.min(Math.abs(dp), 1.0 * dt);
+      // (with the hero lost to sight there is no picture to be gentle with: round in a quarter of a second)
+      const fast = this.lost ? 5 : 1;
+      const sy = Math.sign(dy) * Math.min(Math.abs(dy), 1.6 * fast * dt * (0.35 + Math.min(1, Math.abs(dy) * 2))), sp = Math.sign(dp) * Math.min(Math.abs(dp), 1.0 * fast * dt);
       this.yaw += sy; this.pitch += sp; this.heldY = angDiff(0, this.heldY + sy); this.heldP += sp;
       // arrived: exactly where it was headed, whatever the frame's length
       if (Math.abs(dy - sy) < 0.01 && Math.abs(dp - sp) < 0.01) { this.yaw += dy - sy; this.pitch += dp - sp; this.heldY = angDiff(0, this.heldY + dy - sy); this.heldP += dp - sp; this.going = false; }
@@ -802,6 +824,7 @@ export class CameraRig {
     const up = new THREE.Vector3().crossVectors(right, fwd);
     const tv = Math.tan((fov * Math.PI) / 360), th = tv * aspect, r = new THREE.Vector3();
     let near = 0, wall = 0;
+    if (!cols) return { near, wall };
     const far = Math.max(depth, wallDepth);
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const x = ((i + 0.5) / cols) * 2 - 1, y = ((j + 0.5) / rows) * 2 - 1;
