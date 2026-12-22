@@ -121,6 +121,13 @@ describe('folk in the way', () => {
     setScreenDoor(0, 1.2, 7, 0);
     expect(doorCutAt(new THREE.Vector3(0, 2.2, 3.5), lens)).toBe(0);
   });
+  it('whoever a talk has the lens on never stands in dots, however close it is', () => {
+    const lens = new THREE.Vector3(0, 1.55, 0);
+    for (const d of [2.05, 2.3, 2.6, 3.3, 4.7]) {
+      setScreenDoor(0, 1, d, 1);
+      for (const [y, z] of [[1.5, d], [1.6, d - 0.16], [1.0, d - 0.18], [0.2, d]]) expect(doorCutAt(new THREE.Vector3(0, y, z), lens), `${d} m, ${y} up`).toBeLessThan(0.02);
+    }
+  });
   it('in a fight the cut opens toward the foe too: a tuft before a crab goes, the ground past it stays', () => {
     const lens = new THREE.Vector3(0, 3, 0);
     setScreenDoor(0, 1.2, 7, 1);

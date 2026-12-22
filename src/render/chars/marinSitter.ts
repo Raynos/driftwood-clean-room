@@ -22,6 +22,12 @@ export class MarinSitter implements Sitter {
   private readonly gone = new THREE.Vector3(); private readonly at = new THREE.Vector3(NaN); private moveK = 1; private moveT = 3.3;
   /** the mouth shape she speaks with now (lips.ts), or null */
   mouth: Viseme | null = null;
+  /** what a scene has her look at, and the face it has her wear (null: the Throne's own) */
+  gaze: THREE.Vector3 | null = null; mood: ExprName | null = null;
+  /** a clip of hers for a scene; `then` follows a one-shot. The Throne's next change of state takes her back. */
+  act(clip: string, secs = 0.4, then: string | null = null): void { this.her?.play(clip, secs, then); }
+  /** back to what the Throne has her do */
+  rest(secs = 0.4): void { this.gaze = null; this.mood = null; if (this.pose !== 'none') this.her?.play(LOOP[this.pose], secs); }
   private readonly a = new THREE.Vector3(); private readonly shade = new THREE.Color(0x0e1440); private readonly full = new THREE.Color(0xffffff); private plain = 1;
 
   constructor(private standIn: Sitter) { this.root.add(standIn.root); this.seatY = standIn.seatY; }
@@ -62,7 +68,7 @@ export class MarinSitter implements Sitter {
     if (this.moveK >= 1) this.gone.set(0, 0, 0);
     // the seat is under the root by the stand-in's measure; her own thighs are elsewhere
     const lift = own !== undefined ? this.seatY - own : 0;
-    if (her.asked !== FACE[this.pose as 'crown']) her.asked = FACE[this.pose as 'crown'] ?? null;
-    her.update(dt, { x: this.gone.x * e, y: this.gone.y * e + lift, z: this.gone.z * e, yaw: 0, speed: 0, move: 'idle', gaze: null, mouth: this.mouth, far: 5 });
+    her.asked = this.mood ?? FACE[this.pose as 'crown'] ?? null;
+    her.update(dt, { x: this.gone.x * e, y: this.gone.y * e + lift, z: this.gone.z * e, yaw: 0, speed: 0, move: 'idle', gaze: this.gaze, mouth: this.mouth, far: 5 });
   }
 }

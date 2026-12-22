@@ -4,6 +4,8 @@ import { Vector3 } from 'three';
 import type { BlockId } from '../../story';
 import { DAY_FRACTION } from '../../world/env';
 import type { Game } from '../game';
+import { crownActs, skyActs, somebodyActs } from './acting';
+import { RING_R } from '../../render/deep/throneState';
 import { courtSeat } from '../../render/deep/court';
 import type { SceneDef, ShotDef } from './data';
 import { firstSight } from './firstSight';
@@ -45,7 +47,7 @@ export const BROADSIDE: SceneDef = {
 
 /** when the great lamp catches */
 const LIT = 2.9;
-/** The lamp is lit. It comes round once, then points down into the sea. Origin: the lamp, looking the way it will point. */
+/** The lamp is lit. It does not come round: it stands, and then it points down into the sea. Origin: the lamp, looking the way it will point. */
 export const THE_BEAM: SceneDef = {
   id: 'the_beam', length: 13, out: 0.8,
   shots: [
@@ -91,21 +93,21 @@ export const SOMEBODY: SceneDef = {
     { t: 0, name: 'lantern', frame: ['hero', 'hero+1.8'], room: 0.5, az: 200, el: -3, fov: 42, push: 0.9, ease: 0.4 },
     { t: 4.5, name: 'ring', frame: [[0, 1, 0], [0, 17, 0]], room: 9, az: 200, el: 2, fov: 46, push: 0.7, tall: { fov: 60 } },
     { t: 8.4, name: 'her', frame: ['marin', 'marin+1.9'], room: 0.5, az: 186, el: 0, fov: 34, push: 0.82 },
-    { t: 11.2, name: 'run', frame: ['hero', 'hero+1.8', 'marin+3'], room: 0.6, az: 172, el: 7, fov: 50, push: 0.92, tall: { fov: 64 } },
+    { t: 11.2, name: 'run', frame: ['hero', 'hero+1.8', 'marin+3'], room: 0.6, az: 172, el: 7, fov: 50, push: 0.92, tall: { frame: ['hero', 'hero+1.9'], fov: 52 } },
   ],
   subs: spoken('mq08.scene', [0.2, 7, 11.3], 14),
-  events: [{ t: 4.6, do: 'lit' }, { t: 11.1, do: 'run' }],
+  events: [{ t: 4.6, do: 'lit' }],
 };
 
 /** He takes the crown off her, and the weight moves. Origin: the Throne, facing south. The longest, and the reason for the rest. */
 export const THE_CROWN: SceneDef = {
   id: 'the_crown', length: 21.6, out: 0,
   shots: [
-    { t: 0, name: 'late', frame: ['marin+0.5', 'marin+1.8'], room: 0.35, az: 206, el: -2, fov: 34, push: 0.92, ease: 0.6 },
+    { t: 0, name: 'late', frame: ['marin+0.5', 'marin+1.8'], room: 0.35, az: 150, el: -2, fov: 34, push: 0.92, ease: 0.6 },
     { t: 2.1, name: 'supper', frame: ['hero', 'hero+1.8'], room: 0.4, az: 24, el: 4, fov: 38, push: 0.92 },
-    { t: 5.9, name: 'both', frame: ['marin', 'marin+2.8', 'hero', 'hero+1.8'], room: 0.7, az: 262, el: 4, fov: 40, push: 0.9, orbit: 10, tall: { fov: 54 } },
-    { t: 12, name: 'weight', frame: ['marin', 'marin+1.9'], room: 0.6, az: 168, el: 5, fov: 36, push: 1.25 },
-    { t: 17.6, name: 'floor', frame: ['hero', 'hero+1.8', 'marin+2'], room: 0.9, az: 214, el: 24, fov: 50, push: 1.5, tall: { fov: 66 } },
+    { t: 5.9, name: 'both', frame: ['marin+0.2', 'marin+2.3', 'hero+0.5', 'hero+1.8'], room: 0.4, az: 132, el: 3, fov: 38, push: 0.9, orbit: 8, tall: { fov: 50 } },
+    { t: 12, name: 'weight', frame: ['marin+0.4', 'marin+1.6', 'hero+0.9', 'hero+1.7'], room: 0.3, az: 160, el: 3, fov: 36, push: 1.12 },
+    { t: 17.6, name: 'floor', frame: ['hero', 'hero+1.8', 'marin+2'], room: 0.9, az: 146, el: 24, fov: 50, push: 1.5, tall: { fov: 66 } },
   ],
   subs: spoken('mq13.scene', [0.6, 2.2, 6, 9.6, 12.2, 18], 21.4),
   events: [{ t: 0, do: 'face' }, { t: 11.9, do: 'lift' }, { t: 17.6, do: 'stir' }],
@@ -207,13 +209,13 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       g.player.teleport(up.x, up.y, up.z, yaw + Math.PI);
       g.worldFx.beamHeld = true;
       return { origin: { x: lamp.x, y: lamp.y, z: lamp.z, yaw }, points: { hero: live(g.player.pos), lamp: live(lamp), pool: live(pool) },
-        frame: (t) => { g.worldFx.beamK = 2.4; g.scenePose = t < LIT ? 'work' : null; },
+        frame: (t) => { g.worldFx.beamK = 2.4; g.worldFx.beamStuck = t < 8.6; g.scenePose = t < LIT ? 'work' : null; },
         do: (e) => {
           if (e === 'lit') { g.worldFx.beamHeld = false; g.player.teleport(up.x, up.y, up.z, yaw); return; }
           if (e === 'down') { g.player.teleport(brow.x, brow.y, brow.z, yaw); return; }
           if (g.world.env.night < 0.6) g.world.env.dayPhase = DAY_FRACTION + 0.015;
         },
-        done: () => { g.worldFx.beamK = 1; g.worldFx.beamHeld = false; g.scenePose = null; g.cam.snapBehind(yaw); } };
+        done: () => { g.worldFx.beamK = 1; g.worldFx.beamHeld = g.worldFx.beamStuck = false; g.scenePose = null; g.cam.snapBehind(yaw); } };
     },
   },
   'mq06.scene': {
@@ -238,29 +240,29 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       // he ends up at the wall, a few steps to her side of Lumen
       const run = new Vector3(wall.x * 0.7, wall.y + 0.1, wall.z), yaw = Math.atan2(-run.x, -run.z);
       T.set('dark', 0);
+      const k = (RING_R + 0.62) / Math.hypot(run.x, run.z), acts = somebodyActs(g, new Vector3(run.x * k, run.y, run.z * k)); // (up against the water: he beat on the air)
       return {
-        origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) },
+        origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) }, frame: (t) => acts.at(t),
         do: (e) => {
           if (e === 'lit') T.set('lit', 3.2);
-          else { g.player.teleport(run.x, g.world.groundAt(run.x, run.z, run.y + 3) + 0.05, run.z, yaw); g.cam.snapBehind(yaw); }
         },
-        done: () => { T.release(); g.cam.snapBehind(yaw); },
+        done: () => { acts.off(); g.player.teleport(run.x, g.world.groundAt(run.x, run.z, run.y + 3) + 0.05, run.z, yaw); T.release(); g.cam.snapBehind(yaw); },
       };
     },
   },
   'mq13.scene': {
     def: THE_CROWN,
     at(g) {
-      const T = g.throne;
+      const T = g.throne, acts = crownActs(g);
       return {
         origin: { x: 0, y: -212, z: 0, yaw: 0 }, points: { hero: live(g.player.pos), marin: seated(T.marinAt) },
-        frame: (t, dt) => { if (t > 17.6) g.cam.shake(dt * 0.8); },
+        frame: (t, dt) => { acts.at(t); if (t > 17.6) g.cam.shake(dt * 0.8); },
         do: (e) => {
           if (e === 'face') { g.musicOverride = 'victory'; T.set('open', 0); g.player.teleport(0.5, g.world.groundAt(0.5, 1.6, -209) + 0.05, 1.6, Math.PI); }
           else if (e === 'lift') T.set('broken', 1.6);
           else { g.musicOverride = 'silence'; g.cam.shake(0.8); g.bus.emit('sfx', { name: 'boss_roar', vol: 0.7 }); }
         },
-        done: () => { g.musicOverride = null; T.release(); hungerComes(g); },
+        done: () => { acts.off(); g.musicOverride = null; T.release(); hungerComes(g); },
       };
     },
   },
@@ -270,7 +272,8 @@ const SCENES: Partial<Record<BlockId, { def: SceneDef; at(g: Game): PlayOpts | n
       const p = g.player.pos, lumen = g.quests.npcs.find((n) => n.id === 'lumen')?.pos ?? { x: -78, z: 92 };
       const s = firstSight(g.world, p, lumen);
       if (s.moved) g.player.teleport(s.x, s.y, s.z, s.yaw);
-      return { origin: s, points: { hero: live(p) }, done: () => g.cam.snapBehind(s.yaw) };
+      const acts = skyActs(g);
+      return { origin: s, points: { hero: live(p) }, frame: (t) => acts.at(t), done: () => { acts.off(); g.cam.snapBehind(s.yaw); } };
     },
   },
 };

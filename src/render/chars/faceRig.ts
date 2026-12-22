@@ -27,6 +27,8 @@ export const EXPR = {
   /** what a villain wears: a grin that means it, and a stare */
   sneer: X({ mw: 0.95, mo: 0.36, mc: 0.55, mt: 1, clench: 1, low: 0.34, lid: 0.74, brow: -0.26, tilt: -0.46, cock: 0.30, smirk: 0.8, blush: 0 }),
   glare: X({ lid: 0.70, low: 0.28, brow: -0.24, tilt: -0.46, cock: 0, mw: 0.62, mc: -0.22, smirk: 0.25, blush: 0 }),
+  /** eyes shut, and everything all right */
+  content: X({ lid: 0, arc: -0.7, low: 0.2, mw: 0.8, mc: 0.8, brow: 0.12, tilt: 0.12, cock: 0, smirk: 0, blush: 0.9 }),
   wink: X({ mw: 0.9, mo: 0.3, mc: 0.9, mt: 1, brow: 0.15, cock: 0.5, smirk: 0.7, blush: 0.8 }),
   down: X({ lid: 0, arc: 0.9, mw: 0.45, mo: 0.08, mc: -0.3, brow: 0.05, tilt: 0.25, cock: 0, smirk: 0 }),
   sad: X({ lid: 0.75, brow: 0.12, tilt: 0.5, cock: 0, mw: 0.5, mc: -0.6, smirk: 0 }),

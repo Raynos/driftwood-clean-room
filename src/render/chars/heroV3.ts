@@ -71,6 +71,13 @@ export class HeroV3 {
   private get inHand(): 'melee' | 'ranged' | 'none' { return this.hand === 'ranged' && this.ranged ? 'ranged' : this.attacking || !STOWED.has(this.move) ? 'melee' : 'none'; }
   /** both weapons on his back and belt, whatever he would have in hand (a scene) */
   away = false;
+  /** the face he says a line with */
+  mood: ExprName | null = null;
+  private acts: string | null = null; private eyes: THREE.Vector3 | null | undefined = undefined;
+  /** A scene's or a talk's hand on him: a clip by name, and the face he wears with it; null gives him back. */
+  act(clip: string | null, expr: ExprName | null = null): void { this.acts = clip; this.asked = expr; }
+  /** what his eyes are on: a place, nothing at all (null), or whatever the game says (undefined) */
+  lookAt(p: THREE.Vector3 | null | undefined): void { this.eyes = p; }
   /** none on him at all (supper) */
   bare = false;
   private hang(): void {
@@ -87,9 +94,9 @@ export class HeroV3 {
     const c = this.char, r = this.root;
     r.position.set(s.x, s.y, s.z); r.rotation.y = s.yaw; r.visible = s.visible;
     this.move = s.move; this.attacking = !!s.attack && s.attack !== 'throw'; this.hang();
-    const held = this.inHand, id = held === 'melee' ? this.meleeId : held === 'ranged' ? this.rangedId : null;
+    const held = this.away ? 'none' : this.inHand, id = held === 'melee' ? this.meleeId : held === 'ranged' ? this.rangedId : null;
     const inp: AnimIn = {
-      move: s.move, speed: s.speed, vy: s.vy, pitch: s.pitch, turn: s.turn, yaw: s.yaw, attack: s.attack, atkPhase: s.atkPhase, atkU: s.atkU, atkFull: s.atkFull, atkId: s.atkId, swim: s.swim, climb: s.climb,
+      move: s.move, speed: s.speed, vy: s.vy, pitch: s.pitch, turn: s.turn, yaw: s.yaw, attack: s.attack, atkPhase: s.atkPhase, atkU: s.atkU, atkFull: s.atkFull, atkId: s.atkId, swim: s.swim, climb: s.climb, act: this.acts,
       hold: id === null ? null : held === 'ranged' ? (LONG.has(id) ? 'long' : 'pistol') : id === 'anchor' || id === 'trident' ? id : 'driftSword',
     };
     const phase0 = this.anim.phase, pose = this.anim.update(dt, inp);
@@ -97,7 +104,7 @@ export class HeroV3 {
     this.ride(dt, s);
     if (s.visible) {
       this.feet.update(dt, this.anim, this.groundAt, this.anim.grounded && s.move !== 'dead');
-      this.gaze(dt, s);
+      this.gaze(dt, this.eyes === undefined ? s : { ...s, gaze: this.eyes });
       // the wind of his own going, for hair and scarf
       if (dt > 0) { v.set(s.x, s.y, s.z); if (v.distanceToSquared(this.last) < 9) { w.copy(v).sub(this.last).divideScalar(dt); this.vel.lerp(w, Math.min(1, dt * 12)); } else this.vel.set(0, 0, 0); this.last.copy(v); }
       c.springs.wind.copy(this.vel).multiplyScalar(-1); c.springs.wind.x += 1.1 * Math.sin(now * 0.7); c.springs.wind.z += 0.9;
@@ -131,7 +138,8 @@ export class HeroV3 {
     this.rideR += (rr - this.rideR) * k; this.rideP += (rp - this.rideP) * k;
     if (Math.abs(this.rideR) + Math.abs(this.rideP) > 0.002) {
       const up = s.move === 'sail' ? 1 : 0;
-      b.hips.quaternion.premultiply(q.setFromEuler(e.set(-this.rideP, 0, this.rideR)));
+      q.setFromEuler(e.set(-this.rideP, 0, this.rideR)); b.hips.quaternion.premultiply(q);
+      if (s.move === 'ride') b.hips.position.applyQuaternion(q); // (on her back it is his feet that go with her)
       b.spine.quaternion.premultiply(q.setFromEuler(e.set(this.rideP * 0.6 * up, 0, -this.rideR * 0.75 * up)));
     }
     // hanging from a line he swings as it changes speed
@@ -157,7 +165,7 @@ export class HeroV3 {
   private faceNow(dt: number, s: In): void {
     const f = this.char.face;
     this.hurtT = s.move === 'hurt' ? 0.35 : Math.max(0, this.hurtT - dt);
-    const x: ExprName = this.asked ?? (s.move === 'dead' ? 'down' : this.hurtT > 0 ? 'hurt' : s.attack && s.attack !== 'throw' ? (s.atkPhase === 1 ? 'shout' : 'grit') : s.move === 'cheer' ? 'laugh' : s.move === 'fall' && s.vy < -13 ? 'surprise' : s.move === 'glide' || s.move === 'updraft' || s.move === 'zip' || s.move === 'doubleJump' ? 'grin' : s.move === 'aim' || s.move === 'sprint' ? 'stern' : 'neutral');
+    const x: ExprName = this.asked ?? (this.mood && !s.attack && s.move !== 'dead' && this.hurtT <= 0 ? this.mood : null) ?? (s.move === 'dead' ? 'down' : this.hurtT > 0 ? 'hurt' : s.attack && s.attack !== 'throw' ? (s.atkPhase === 1 ? 'shout' : 'grit') : s.move === 'cheer' ? 'laugh' : s.move === 'fall' && s.vy < -13 ? 'surprise' : s.move === 'glide' || s.move === 'updraft' || s.move === 'zip' || s.move === 'doubleJump' ? 'grin' : s.move === 'aim' || s.move === 'sprint' ? 'stern' : 'neutral');
     if (f.expr !== x) f.ease(x);
     this.blinkT -= dt;
     if (this.blinkT < 0) { this.seed = (this.seed * 16807) % 2147483647; const r = this.seed / 2147483647; this.blinkT = r < 0.16 ? 0.22 : 1.8 + r * 3.4; this.blinkU = 0; }

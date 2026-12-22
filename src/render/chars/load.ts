@@ -41,7 +41,9 @@ export async function loadChar(name: string, tier: 'phone' | 'desktop', clips = 
 export async function loadHeroV3(): Promise<void> {
   if (!HERO_V3 || kit) return;
   const who = Q.get('body') ?? 'hero';
-  try { kit = await loadChar(who, who === 'plain' ? 'desktop' : pageTier().name, 'hero', who !== 'plain'); } catch (e) { console.warn('[dw] the V3 hero did not load', e); }
+  // (he is in every picture, and what is drawn here is drawn for the whole session: one slow moment of a busy machine or
+  // a bad line is not worth V2's boy)
+  for (let i = 0; !kit && i < 3; i++) try { kit = await loadChar(who, who === 'plain' ? 'desktop' : pageTier().name, 'hero', who !== 'plain'); } catch (e) { console.warn('[dw] the V3 hero did not load', e); }
 }
 
 // ---- the folk: fetched one by one as somebody first comes near, so none of them costs the first load anything

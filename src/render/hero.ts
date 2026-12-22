@@ -16,6 +16,11 @@ export class HeroView {
   handR(out: THREE.Vector3): THREE.Vector3 { const h = this.body.rig.bones.handR; h.updateWorldMatrix(true, false); return out.setFromMatrixPosition(h.matrixWorld); }
   /** a mouth shape while he speaks (the V3 hero has them: chars/heroV3.ts) */
   say?(shape: import('./chars/faceRig').Viseme | null): void;
+  /** the face he says a line with */
+  mood?: import('./chars/faceRig').ExprName | null;
+  /** a scene's hand on him, and his eyes (chars/heroV3.ts) */
+  act?(clip: string | null, face?: import('./chars/faceRig').ExprName | null): void;
+  lookAt?(p: THREE.Vector3 | null | undefined): void;
   readonly root: THREE.Group;
   /** what the body does on top of its pose (motion.ts) */
   readonly motion: BodyMotion;

@@ -23,6 +23,8 @@ export interface AnimIn {
   swim?: SwimMotion;
   /** going up something, hand over hand (game/traversal.ts, the climb to a zipline) */
   climb?: boolean;
+  /** a clip a scene or a talk has him play over all of this; a loop goes on, a one-shot holds its last frame */
+  act?: string | null;
 }
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
@@ -67,6 +69,7 @@ export class Animator {
   private hurtN = 0; private lean = 0; private pitchS = 0; private accel = 0; private dip = 0; private dipV = 0; private airVy = 0; private bank = 0; private roll = 0;
   private inT = 9; private upT = 9; private wasHaul = false;
   private carryW = 0; private gripW = 0; private one: string | null = null; private oneT = 0; private time = 0;
+  private acting: string | null = null; private actT = 0;
   private readonly rArm: Float32Array; private readonly upper: Float32Array; private readonly gripMask: Float32Array;
   readonly I: Record<string, number>;
 
@@ -140,9 +143,12 @@ export class Animator {
       const brk = (this.one === 'stop' || this.one === 'land') && moving;
       if (this.oneT >= cutAt || brk) { const n = this.one; this.one = null; this.cut(n === 'stop' || n === 'land' ? 0.16 : 0.10); if (n === 'start') this.phase = 0.27; if (n === 'turn') this.phase = 0.79; if (n === 'turn_r') this.phase = 0.29; }
     }
+    const act = s.act && bank_.clips.has(s.act) ? s.act : null;
+    if (act !== this.acting) { this.cut(this.acting && act ? 0.22 : 0.3); this.acting = act; this.actT = 0; this.one = null; this.fidget = null; this.idleT = 0; } else this.actT += dt;
     const stance = this.sinceAtk < 4.5 && !!s.hold;
     // (the game lifts him over the edge; the clip's last third, standing up, plays on as he comes to rest)
-    if (M && M.haul >= 0) { cl = 'climb_out'; ct = M.haul * 0.66; }
+    if (act) { cl = act; ct = this.actT; }
+    else if (M && M.haul >= 0) { cl = 'climb_out'; ct = M.haul * 0.66; }
     else if (s.climb) { cl = 'climb'; ct = this.time * 1.8; }
     else if (this.one) { cl = this.one; ct = this.oneT; }
     else if (M && M.dash >= 0 && m === 'dive') { cl = 'swim_dash'; ct = M.dash * this.c(cl).dur; }

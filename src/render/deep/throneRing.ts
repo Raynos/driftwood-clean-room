@@ -144,6 +144,8 @@ export class ThroneRing {
   readonly marin = new MarinSitter(makeMarin());
   /** the crown in sight: the old ring on her head, or the mended one */
   readonly crowns = { old: makeCrown('old'), mended: makeCrown('mended') };
+  /** a scene has the old crown in somebody's hands: where, and how much of the way there it is */
+  carried: THREE.Vector3 | null = null; carriedK = 0;
   /** what the save asks for (game.ts sets it) */
   wanted: () => ThroneState = () => 'dark';
   private held: ThroneState | null = null;
@@ -180,7 +182,7 @@ export class ThroneRing {
   /** true while a cutscene holds the state */
   get isHeld(): boolean { return this.held !== null; }
   /** the seat, where she sits (feet of the view: look about 0.6 m over it) */
-  get marinAt(): THREE.Vector3 { return this.at.copy(this.marin.root.position); }
+  get marinAt(): THREE.Vector3 { return this.marin.root.position.clone(); }
 
   /** Hold a state over whatever the save says, until release(). `secs` to reach it; 0 is a cut. */
   set(state: ThroneState, secs = 1.5): void { this.held = state; this.go(state, secs); }
@@ -238,7 +240,7 @@ export class ThroneRing {
     const c = this.now === 'quiet' ? this.crowns.mended : L.crown === 'old' ? this.crowns.old : this.crowns.mended;
     c.visible = seen && L.crown !== 'none';
     if (this.now === 'quiet') { c.position.set(0, SEAT.y + 0.62 + Math.sin(this.t * 0.9) * 0.05, SEAT.z - 0.75); c.rotation.set(0.12, this.t * 0.25, 0); c.scale.setScalar(1.25); }
-    else if (c.visible) { this.marin.root.updateMatrixWorld(true); this.marin.crownAt(this.at, this.q); c.position.copy(this.at); c.quaternion.copy(this.q); c.scale.setScalar(1.12); }
+    else if (c.visible) { this.marin.root.updateMatrixWorld(true); this.marin.crownAt(this.at, this.q); if (this.carried) this.at.lerp(this.carried, this.carriedK); c.position.copy(this.at); c.quaternion.copy(this.q); c.scale.setScalar(1.12); }
     this.halo.visible = this.pool.visible = seen;
     this.halo.material.uniforms.uK.value = n.glow * (1 - 0.65 * n.plain); this.pool.material.uniforms.uK.value = n.glow * 0.16;
     // the mended crown throws its light to the ceiling: all of it while she holds it, a thread of it ever after

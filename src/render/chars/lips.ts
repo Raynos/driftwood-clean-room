@@ -6,6 +6,7 @@
 import type { Game } from '../../game/game';
 import type { Story } from '../../game/story/story';
 import { WHO } from '../../story';
+import { faceOf } from '../../game/shots/talk';
 import type { Viseme } from './faceRig';
 
 const SHAPE: Record<string, Viseme> = { a: 'AA', e: 'EH', i: 'IY', y: 'IY', o: 'OH', u: 'UW', w: 'UW', m: 'MBP', b: 'MBP', p: 'MBP', f: 'FV', v: 'FV', l: 'L', r: 'L', s: 'S', z: 'S', c: 'S', t: 'S', d: 'L', n: 'S', k: 'EH', g: 'EH', q: 'UW', x: 'S', j: 'S' };
@@ -44,7 +45,7 @@ export class LineMouth {
 }
 
 export function attachLips(g: Game, story: Story): void {
-  let key = '', line: LineMouth | null = null, voiced = false, who = '', tap: AnalyserNode | null = null, buf: Float32Array<ArrayBuffer> | null = null;
+  let key = '', face: ReturnType<typeof faceOf> = null, line: LineMouth | null = null, voiced = false, who = '', tap: AnalyserNode | null = null, buf: Float32Array<ArrayBuffer> | null = null;
   const loud = (): number | null => {
     const e = g.audio?.engine; if (!e || e.ctx.state !== 'running') return null;
     if (!tap || tap.context !== e.ctx) { tap = e.ctx.createAnalyser(); tap.fftSize = 512; tap.smoothingTimeConstant = 0; e.voiceBus.connect(tap); buf = new Float32Array(512); }
@@ -55,13 +56,13 @@ export function attachLips(g: Game, story: Story): void {
     // a page of a conversation, else a line in the middle of play
     const d = g.quests.dialog, now = d ? null : story.speaker.now, id = d ? d.voice ?? '' : now?.id ?? '', text = d ? d.text : now?.say ?? '', k = d || now ? id + '|' + text : '';
     if (k !== key) {
-      key = k; voiced = !!id && story.speech.has(id); who = d ? d.who ?? d.npcId ?? '' : now?.who ?? '';
+      key = k; face = faceOf(id); voiced = !!id && story.speech.has(id); who = d ? d.who ?? d.npcId ?? '' : now?.who ?? '';
       line = k ? new LineMouth(text, voiced ? story.speech.secs(id) : text.length / READ_PACE) : null;
-      g.hero.say?.(null); g.actors.speaking = null; g.throne.marin.mouth = null;
+      g.hero.say?.(null); g.hero.mood = null; g.actors.speaking = null; g.throne.marin.mouth = null;
     }
     if (!line) return;
     const v = line.step(dt, voiced && story.speech.volume > 0.02 ? loud() : null), kit = who === 'kit';
-    g.hero.say?.(kit ? v : null); g.actors.speaking = { id: kit ? '' : WHO[who]?.npc ?? who, shape: v }; g.throne.marin.mouth = who === 'marin' ? v : null;
-    if (v === null) line = null;
+    g.hero.say?.(kit ? v : null); g.hero.mood = kit ? face : null; g.actors.speaking = { id: kit ? '' : WHO[who]?.npc ?? who, shape: v, face }; g.throne.marin.mouth = who === 'marin' ? v : null;
+    if (v === null) { line = null; g.hero.mood = null; }
   });
 }

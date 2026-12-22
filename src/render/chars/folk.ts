@@ -77,6 +77,8 @@ export interface FolkIn {
   /** what their eyes are on (world), or null */
   gaze: THREE.Vector3 | null;
   mouth: Viseme | null; talking?: boolean;
+  /** the face a line is said with; left out, the one they speak with */
+  face?: ExprName | null;
   /** how far the lens is (m) */
   far: number;
 }
@@ -161,7 +163,7 @@ export class Folk {
   }
 
   private mind(dt: number, s: FolkIn): void {
-    const f = this.char.face, x = this.asked ?? (s.talking || s.mouth ? this.speaks : this.mood);
+    const f = this.char.face, x = this.asked ?? (s.face ? s.face : s.talking || s.mouth ? this.speaks : this.mood);
     if (f.expr !== x) f.ease(x);
     f.say(s.mouth);
     this.blinkT -= dt;

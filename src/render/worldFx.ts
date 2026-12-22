@@ -212,6 +212,8 @@ export class WorldFx {
   beamK = 1;
   /** the lens is in, and the lamp has not caught yet (a scene) */
   beamHeld = false;
+  /** it stands level where it caught, short of where it will point (a scene); let go, it swings the rest of the way and dips */
+  beamStuck = false;
   private glow: THREE.Sprite | null = null;
   /** What the beam points at once it has swung round: a place under the sea (the story's clue). Null: it turns, like any lighthouse. */
   beamAt: THREE.Vector3 | null = new THREE.Vector3(0, -30, 0);
@@ -300,7 +302,7 @@ export class WorldFx {
       if (this.lighthouseLit && !this.beamHeld) {
         const p = this.beam.position, to = this.beamAt;
         this.beam.children[1].visible = !to; // pointing at something it is one beam; turning, two
-        this.beamA = Math.min(this.beamA + dt, 1e6);
+        this.beamA = this.beamStuck ? 3.6 : Math.min(this.beamA + dt, 1e6);
         // level for one full turn, slowing; then it dips, and lies still with only a breath of sway
         const sweep = Math.max(0, 1 - this.beamA / 5), dip = Math.min(1, Math.max(0, (this.beamA - 3.6) / 2.4)), k = dip * dip * (3 - 2 * dip);
         let yaw: number, down = 0.05;

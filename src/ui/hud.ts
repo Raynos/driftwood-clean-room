@@ -27,7 +27,8 @@ import { KIT, type KitEntry } from '../game/combat/kit';
 import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
-import { DESK_BAR, SLOTS, barGone, barPick, formFor, headroomLook, HEAD_TOP, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
+import { talkShot } from '../game/shots/talk';
+import { DESK_BAR, SLOTS, barGone, barPick, formFor, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -599,14 +600,7 @@ export class Hud {
         onTap(b, () => this.choose(i));
       });
       // frame the speaker
-      if (npc) {
-        // a lens that sees the speaker: round a tent or stall in the way (camera.ts speakerShot)
-        const shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
-        // on a wide screen the panel (and an offer's card) fills the lower half: aim lower so the face sits a fifth down, clear of it
-        if (innerHeight <= innerWidth) shot.look.y = headroomLook(shot.pos, shot.look, npc.pos.y + Math.min(HEAD_TOP, g.actors.headOf(npc.id) ?? HEAD_TOP), shot.fov);
-        g.director.show('talk', shot, { rank: 'talk', hold: true, focus: shot.focus });
-        g.heroHidden = true;
-      }
+      talkShot(g, v); // (shots/talk.ts)
     }
     if (v && this.dlgTx) {
       const before = Math.floor(this.dlgChars);

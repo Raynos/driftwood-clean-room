@@ -306,7 +306,9 @@ export class Actors {
   groundAt: import('./chars/feet').GroundAt | null = null;
   /** the V3 body of one of the folk, for a scene to pose; null when they have none yet */
   folk(id: string): Folk | null { return this.npcs.get(id)?.f ?? null; }
-  speaking: { id: string; shape: import('./chars/faceRig').Viseme | null } | null = null;
+  /** who a scene has somebody look at (a place), or undefined for whoever is speaking; null when no scene minds */
+  eyes: ((id: string) => THREE.Vector3 | undefined) | null = null;
+  speaking: { id: string; shape: import('./chars/faceRig').Viseme | null; face?: import('./chars/faceRig').ExprName | null } | null = null;
   /** Scuttle's ship (game.ts), and Scuttle once he is beaten: he sits there until Kit has gone (chars/beaten.ts) */
   deck: Deck | null = null; private beaten: Beaten | null = null;
   private items = new Map<string, ItemView>();
@@ -591,10 +593,17 @@ export class Actors {
     const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.floorAt = (x, z, y) => this.world.groundAt(x, z, y); f.mood = MOOD[who] ?? 'neutral';
     addScreenDoor(f.char.material); v.h.root.removeFromParent(); this.group.add(f.root);
   }
+  /** the face of whoever is speaking within 8 m of somebody, when it is one of the folk and not they themselves */
+  private speakerNear(n: NpcState, p: THREE.Vector3): THREE.Vector3 | null {
+    const s = this.speaking; if (!s || !s.id || s.id === n.id) return null;
+    const o = this.npcs.get(s.id); if (!o?.f || !o.n.visible || o.n.pos.distanceTo(p) > 8) return null;
+    return this.v.copy(o.n.pos).setY(o.n.pos.y + o.f.height * 0.86);
+  }
   private syncFolk(dt: number, v: NpcView, hero: THREE.Vector3, hd: number, far: number, life: { anim?: string; speed?: number }): void {
     const f = v.f!, n = v.n, p = n.pos, own = this.quests.dialog?.npcId === n.id, said = this.speaking?.id === n.id;
-    this.look.copy(hero); this.look.y += 1.5;
-    f.update(dt, { x: p.x, y: p.y, z: p.z, yaw: v.yaw, speed: life.speed ?? 0, move: own || said ? 'talk' : life.anim ?? 'idle', gaze: hd < 7 && Math.abs(hero.y - p.y) < 3 ? this.look : null, mouth: said ? this.speaking!.shape ?? 'rest' : null, talking: own, far });
+    const at = this.eyes?.(n.id) ?? this.speakerNear(n, p);
+    if (at) this.look.copy(at); else { this.look.copy(hero); this.look.y += 1.5; }
+    f.update(dt, { x: p.x, y: p.y, z: p.z, yaw: v.yaw, speed: life.speed ?? 0, move: own || said ? 'talk' : life.anim ?? 'idle', gaze: at || (hd < 7 && Math.abs(hero.y - p.y) < 3) ? this.look : null, mouth: said ? this.speaking!.shape ?? 'rest' : null, talking: own, face: said ? this.speaking!.face ?? null : null, far });
     const hull = f.char.hull?.parent; if (hull) hull.visible = !f.char.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1, p.z), this.eye) < 0.5;
   }
 

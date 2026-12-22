@@ -313,7 +313,7 @@ export class Engine {
     this.uiBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (this.ducked ? DUCK.amb : 1), now, 0.05);
     this.sfxVerb.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
-    this.musicVerb.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music, now, 0.05);
+    this.musicVerb.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (this.ducked ? DUCK.music : 1), now, 0.05);
     this.ambVerb.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
   }
 
@@ -323,6 +323,7 @@ export class Engine {
     this.ducked = on;
     const now = this.ctx.currentTime, tc = on ? DUCK.in : DUCK.out;
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (on ? DUCK.music : 1), now, tc);
+    this.musicVerb.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (on ? DUCK.music : 1), now, tc); // (its echo as well: it filled the gap)
     this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (on ? DUCK.amb : 1), now, tc);
     this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx * (on ? DUCK.sfx : 1), now, tc); // (a fight goes on under a line, and the line is heard)
   }

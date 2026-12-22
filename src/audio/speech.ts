@@ -16,15 +16,17 @@ const LATE = 0.6;
 
 export class Speech implements VoiceSink {
   private lengths: Record<string, number> = {};
+  /** what sits each line with its neighbours (tools/acting/levels.mjs measures them); left out: as it is */
+  private levels: Record<string, number> = {};
   private files = new Map<string, Promise<ArrayBuffer | null>>();
   private ready = new Map<string, AudioBuffer>();
-  private playing: { src: AudioBufferSourceNode; out: GainNode } | null = null;
+  private playing: { src: AudioBufferSourceNode; out: GainNode; level: number } | null = null;
   /** 0..1, from the settings */
   get volume(): number { return this.vol; }
   set volume(v: number) {
     this.vol = v;
     const eng = this.audio()?.engine;
-    if (this.playing && eng) this.playing.out.gain.setTargetAtTime(v, eng.ctx.currentTime, 0.03); // the line being said too
+    if (this.playing && eng) this.playing.out.gain.setTargetAtTime(v * this.playing.level, eng.ctx.currentTime, 0.03); // the line being said too
   }
   private vol = 1;
   /** the line that should be heard now but has not come yet */
@@ -32,6 +34,7 @@ export class Speech implements VoiceSink {
 
   constructor(private audio: () => DriftwoodAudio | null, private get: typeof fetch = (...a) => fetch(...a)) {
     void fetchList<typeof this.lengths>((u) => this.get(u), `${BASE}voices.json`).then((j) => { this.lengths = j; });
+    void fetchList<typeof this.levels>((u) => this.get(u), `${BASE}levels.json`).then((j) => { this.levels = j; });
   }
 
   has(id: string): boolean { return id in this.lengths; }
@@ -63,10 +66,11 @@ export class Speech implements VoiceSink {
     }
     const src = eng.ctx.createBufferSource(), out = eng.ctx.createGain();
     src.buffer = buf;
-    out.gain.value = this.volume;
+    const level = this.levels[id] ?? 1;
+    out.gain.value = this.volume * level;
     src.connect(out); out.connect(eng.voiceBus);
     src.start();
-    const me = { src, out };
+    const me = { src, out, level };
     this.playing = me;
     src.onended = () => { out.disconnect(); if (this.playing === me) this.playing = null; };
     return secs;

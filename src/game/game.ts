@@ -162,6 +162,8 @@ export class Game {
   heroMoveOverride: MoveAnim | null = null;
   /** what he is doing in a scene, over everything play would have him do */
   scenePose: MoveAnim | null = null;
+  /** and how fast it covers the ground (m/s) */
+  scenePace = 0;
   heroArmed = true;
   heroHidden = false;
   heroHand: 'melee' | 'ranged' = 'melee';
@@ -469,13 +471,13 @@ export class Game {
     const fp = cam.fp > 0.7;
     const atk = this.heroAttack;
     // nothing in his hands in a scene, but for one that a blow can end
-    this.hero.away = !!this.director.playing && !this.director.playing.yields && !this.director.playing.free;
+    this.hero.away = !!this.quests.dialog || (!!this.director.playing && !this.director.playing.yields && !this.director.playing.free);
     this.recoil.update(held, raw);
     this.hero.root.rotation.set(0, player.yaw, 0); // (the last frame's tip comes off before this one's goes on)
     const rc = this.recoil.off;
     const foot = this.hero.update(held, this.vfx.now, {
       x: this.rpos.x + rc.x, y: this.rpos.y + rc.y, z: this.rpos.z + rc.z, yaw: player.yaw,
-      move: (this.scenePose ?? this.heroMoveOverride ?? (this.traversal.zip.climbing ? 'zip' : a.state)) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
+      move: (this.scenePose ?? this.heroMoveOverride ?? (this.traversal.zip.climbing ? 'zip' : a.state)) as MoveAnim, speed: this.scenePace || a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, atkId: this.actions.fighter.move?.id ?? null, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
       ...this.motionIn(a.state), swim: player.swim.motion, climb: this.traversal.zip.climbing,

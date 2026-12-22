@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from pose import BASE, FOOT, Clip, merge, mirror, pose
+from pose import BASE, FOOT, Clip, Solver, merge, mirror, pose
 from rig import Skeleton
 
 LEG = Skeleton().leg        # strides are in metres, poses in legs
@@ -232,8 +232,6 @@ clip('sit', [(0, SIT), (1.6, breathe(SIT, 1))], 3.2, True, lag=dict(head=0.1, ha
 # at the tiller: right hand back on it, left on the sheet, watching the luff
 SAIL = merge(SIT, L(spine=(4, -20, 0), hipsR=(-4, -6, 0), head=(-6, 10, 0), rh=L(p=(-0.52, -0.62, -0.30), pole=(-0.8, 0.4, -0.6), wrist=(0, 0, 30), grip=0.9), lh=L(p=(0.10, -0.20, 0.70), pole=(1, -0.8, 0), grip=0.95)))
 clip('sail', [(0, SAIL), (1.2, merge(SAIL, L(spine=(6, -16, 2), head=(-8, 16, 2), lh=L(p=(0.10, -0.26, 0.62))))), (2.4, merge(SAIL, L(spine=(2, -22, -2), head=(-4, 2, -2))))], 3.6, True, lag=dict(head=0.12, arm=0.1))
-RIDE = pose(body=(62, 0, 0), off=(0, -0.72, 0), hipsR=(6, 0, 0), spine=(-16, 0, 0), head=(-30, 0, 0), lh=L(p=(0.24, 0.74, 0.40), pole=(1, -0.8, 0.1), grip=0.95), rh=L(p=(-0.24, 0.74, 0.40), pole=(-1, -0.8, 0.1), grip=0.95), lf=foot(0.14, 0.14, -0.10, 56, knee=(0.7, 0, 1)), rf=foot(-0.14, 0.14, -0.10, 56, knee=(-0.7, 0, 1)))
-clip('ride', [(0, RIDE), (0.8, merge(RIDE, L(off=(0, -0.70, 0), spine=(-12, 0, 0), head=(-34, 0, 0))))], 1.6, True, lag=dict(head=0.1))
 ZIP = pose(hips=(0, 0, 0), hipsR=(-10, 0, 0), spine=(-6, 0, 0), head=(-8, 0, 0), lh=L(p=(0.03, 0.80, 0.42), pole=(1, -0.5, -0.1), grip=1), rh=L(p=(-0.03, 0.80, 0.42), pole=(-1, -0.5, -0.1), grip=1), lf=foot(0.0, 0.30, 0.34, 20), rf=foot(0.0, 0.16, 0.14, 34))
 clip('zip', [(0, ZIP), (0.6, merge(ZIP, L(hipsR=(-14, 4, 0), lf=foot(0, 0.36, 0.40, 18), rf=foot(0, 0.20, 0.20, 30))))], 1.2, True)
 GR = pose(body=(46, 0, 0), hipsR=(4, -14, 0), spine=(-12, 20, 0), head=(-34, 0, 0), rh=L(p=(-0.02, 0.98, 0.18), pole=(-1, -0.2, -0.2), grip=1), lh=L(p=(0.34, -0.70, -0.30), pole=(0.8, 0.2, -1), grip=0.7), lf=foot(0, 0.30, 0.10, 44), rf=foot(0, 0.06, -0.26, 60))
@@ -391,6 +389,61 @@ TSH = pose(hips=(0.02, -0.10, 0.26), hipsR=(40, 16, 0), spine=(12, 34, 0), head=
 TSO = merge(TRI0, L(hips=(0, -0.14, 0.04), spine=(4, 0, 0)))
 clip('trident_swap', [(0, READY), (0.11, merge(DRW, L(two=0, twoAt=0.6, rh=L(p=(-0.40, 0.44, -0.40), aim=(0.06, 0.10, 0.99))))), (0.17, merge(TSH, L(hips=(0, -0.12, 0.12), hipsR=(24, 0, 0), rf=foot(-0.06, 0.20, -0.56, 70), rh=L(p=(0.0, 0.10, 0.55))))), (0.23, TSH), (0.36, merge(TSH, L(hips=(0.02, -0.12, 0.28)))),
                       (0.46, twirl(TSO, 60)), (0.52, twirl(TSO, 170)), (0.58, twirl(TSO, 280)), (0.66, twirl(TSO, 360)), (0.80, TRI0)], lock=True, marks=dict(wind=0.11, hit=0.23, hold=0.38), lag=dict(torso=0.006, arm=0.010, fore=0.012, hand=0.014))
+
+# ---- in the story's scenes and in talk (src/render/chars/heroV3.ts `act`) --------------------------------
+SK = Skeleton(); SV = Solver(SK)
+def hands(p, **at):
+    """the same pose with a hand on a place in his own space (m, root at the feet): lh=(x, y, z), rh=..."""
+    p = merge(p, {})
+    for h, q in at.items():
+        S = 'L' if h == 'lh' else 'R'
+        for _ in range(8):              # the shoulder rises with the hand, so it is walked in
+            W, X, B = SV.torso(p); SV.arm(p, S, W, X, B); v = B.T @ (np.asarray(q, float) - X['arm' + S]) / SK.arm; p[h] = dict(p[h], p=tuple(v), follow=0.0)
+    return p
+def sob(a, f=5.2):
+    """shoulders that shake, laughing or crying: `a` how much at t"""
+    def post(t, p, arms):
+        k = a(t) * (0.5 + 0.5 * math.sin(t * f * 2 * math.pi)); p['spine'] = np.asarray(p['spine'], float) + np.array([2.4 * k, 0, 0]); p['head'] = np.asarray(p['head'], float) + np.array([-1.6 * k, 0, 0]); p['hips'] = np.asarray(p['hips'], float) + np.array([0, -0.006 * k, 0])
+    return post
+def open_(s, x, y, z, g=0.05): return L(p=(s * x, y, z), pole=(s * 0.9, -0.7, -0.5), wrist=(-24, 0, 70), grip=g, splay=0.7)
+# "You said supper!": it all comes out of both arms at once, and then he has to see to his eyes
+PL = pose(STAND, hips=(0, -0.03, 0.05), hipsR=(6, 0, 0), spine=(8, 0, 0), head=(-10, 0, 0), lf=foot(0.05, 0, 0.16, yaw=10), rf=foot(-0.03, 0, -0.08, 6, -14, toe=6), lh=open_(1, 0.52, -0.30, 0.56), rh=open_(-1, 0.52, -0.28, 0.56))
+WIPE = hands(merge(PL, L(hips=(0, -0.05, 0.01), spine=(14, -4, 0), head=(16, -6, -4), rh=L(pole=(-1, -0.5, 0.1), wrist=(30, 0, 0), grip=0.8), lh=L(p=(0.16, -0.80, 0.24), pole=(0.6, -0.2, -1), wrist=(0, 0, 0), grip=0.6))), rh=(-0.03, 1.47, 0.20))
+clip('plead', [(0, STAND), (0.16, merge(STAND, L(hips=(0, -0.05, 0), spine=(-6, 0, 0), lh=open_(1, 0.24, -0.62, 0.34, 0.3), rh=open_(-1, 0.24, -0.62, 0.34, 0.3)))), (0.42, PL), (0.85, merge(PL, L(head=(-6, 5, 4), lh=open_(1, 0.56, -0.40, 0.50), rh=open_(-1, 0.56, -0.38, 0.50)))), (1.35, merge(PL, L(head=(-8, -4, -3)))),
+                (1.95, WIPE), (2.45, hands(merge(WIPE, L(head=(12, 6, 2))), rh=(0.04, 1.47, 0.19))), (2.95, merge(PL, L(spine=(6, 0, 0), head=(-6, 2, 2), lh=open_(1, 0.30, -0.62, 0.40, 0.25), rh=open_(-1, 0.30, -0.60, 0.40, 0.25)))), (3.8, merge(PL, L(spine=(3, 0, 0), head=(-7, 0, 0), lh=open_(1, 0.22, -0.74, 0.30, 0.3), rh=open_(-1, 0.22, -0.74, 0.30, 0.3))))],
+     lag=dict(head=0.05, fore=0.03, hand=0.07), post=sob(lambda t: min(1, max(0, (t - 0.9) / 0.5))))
+# the crown: both hands up to the rim of it on his toes, his weight under it, and up and off
+def rim(y, z, x=0.27, **k): return hands(pose(STAND, **{**dict(hips=(0, -0.01, 0.05), hipsR=(0, 0, 0), spine=(-3, 0, 0), head=(-20, 0, 0), lf=foot(0.03, 0, 0.12, 16, 6, toe=16), rf=foot(-0.03, 0, -0.10, 26, -8, toe=26), lh=L(pole=(1, -0.4, -0.2), wrist=(0, 0, 0), grip=0.6), rh=L(pole=(-1, -0.4, -0.2), wrist=(0, 0, 0), grip=0.6)), **k}), lh=(x, y, z), rh=(-x, y, z))
+low = rim(1.72, 0.42, hips=(0, -0.10, 0.03), spine=(6, 0, 0), lf=foot(0.03, 0, 0.14, 0, 6), rf=foot(-0.03, 0, -0.12, 10, -10, toe=10))
+clip('take_crown', [(0, merge(STAND, L(lh=open_(1, 0.22, -0.74, 0.30, 0.3), rh=open_(-1, 0.22, -0.74, 0.30, 0.3)))), (0.5, rim(1.50, 0.34, 0.32)), (0.95, rim(1.76, 0.42)), (1.5, low), (2.0, merge(low, L(head=(-24, 4, 3)))), (2.35, low), (2.75, rim(1.90, 0.30, hips=(0, 0.03, 0.02), spine=(-10, 0, 0), head=(-26, 0, 0)))], lag=dict(head=0.05), post=sob(lambda t: 0.8 if 1.0 < t < 2.5 else 0, 7))
+# and nothing in his hands: he comes down off his toes and goes to her
+clip('to_her', [(0, rim(1.90, 0.30, hips=(0, 0.03, 0.02), spine=(-10, 0, 0), head=(-26, 0, 0))), (0.35, rim(1.45, 0.45, 0.30, hips=(0, -0.04, 0.02), spine=(6, 0, 0), head=(-4, 0, 0))), (0.8, hands(pose(STAND, hips=(0, -0.10, 0.06), hipsR=(8, 0, 0), spine=(14, 0, 0), head=(-6, 0, 0), lf=foot(0.04, 0, 0.18, yaw=8), rf=foot(-0.04, 0, -0.12, 10, -12, toe=10), lh=L(pole=(1, -0.7, -0.2), wrist=(-10, 0, 40), grip=0.15), rh=L(pole=(-1, -0.7, -0.2), wrist=(-10, 0, 40), grip=0.15)), lh=(0.19, 1.24, 0.46), rh=(-0.19, 1.24, 0.46)))], lag=dict(head=0.05))
+NEAR = hands(pose(STAND, hips=(0, -0.10, 0.06), hipsR=(8, 0, 0), spine=(14, 0, 0), head=(-6, 0, 0), lf=foot(0.04, 0, 0.18, yaw=8), rf=foot(-0.04, 0, -0.12, 10, -12, toe=10), lh=L(pole=(1, -0.7, -0.2), wrist=(-10, 0, 40), grip=0.15), rh=L(pole=(-1, -0.7, -0.2), wrist=(-10, 0, 40), grip=0.15)), lh=(0.19, 1.24, 0.46), rh=(-0.19, 1.24, 0.46))
+clip('by_her', [(0, NEAR), (1.2, breathe(merge(NEAR, L(head=(-3, 3, 4))), 1)), (2.4, breathe(NEAR, 0))], 3.4, True, lag=dict(head=0.1))
+# something moves under the floor: he is round and low before he knows it
+clip('floor_moves', [(0, STAND), (0.18, pose(READY, rh=L(p=(-0.40, -0.40, 0.30), aim=None, pole=(-0.9, -0.6, -0.6), wrist=(-20, 0, 40), grip=0.1, splay=0.7), lh=L(p=(0.42, -0.36, 0.34), wrist=(-20, 0, 40), grip=0.1, splay=0.7), head=(14, 0, 0))), (1.0, pose(READY, hips=(0.02, -0.13, 0), rh=L(p=(-0.44, -0.40, 0.26), aim=None, pole=(-0.9, -0.6, -0.6), wrist=(-20, 0, 40), grip=0.1, splay=0.7), lh=L(p=(0.46, -0.38, 0.28), wrist=(-20, 0, 40), grip=0.1, splay=0.7), head=(18, -20, 0))), (2.2, pose(READY, hips=(-0.02, -0.12, 0), rh=L(p=(-0.42, -0.42, 0.28), aim=None, pole=(-0.9, -0.6, -0.6), wrist=(-20, 0, 40), grip=0.15, splay=0.6), lh=L(p=(0.44, -0.40, 0.30), wrist=(-20, 0, 40), grip=0.15, splay=0.6), head=(10, 24, 0)))], lag=dict(head=0.0, hand=0.06))
+# fists on a wall of water
+WL = lambda y, sp, hd, dz=0.0: hands(pose(STAND, hips=(0, -0.05, 0.10), hipsR=(8, 0, 0), spine=(sp, 0, 0), head=(hd, 0, 0), lf=foot(0.04, 0, 0.22, yaw=6), rf=foot(-0.04, 0, -0.26, 26, -10, toe=26), lh=L(pole=(1, -0.8, 0), wrist=(-50, 0, 0), grip=0.05, splay=0.6), rh=L(pole=(-1, -0.8, 0), wrist=(0, 0, 0), grip=0.95)), lh=(0.20, y, 0.50), rh=(-0.20, y + 0.05, 0.50 - dz))
+clip('wall', [(0, WL(1.38, 8, -8)), (0.22, WL(1.40, 4, -10, 0.20)), (0.34, WL(1.36, 12, -6)), (0.60, WL(1.40, 5, -10, 0.18)), (0.72, WL(1.36, 12, -6)), (1.5, WL(1.33, 14, 2)), (2.4, WL(1.36, 10, -6))], 3.2, True, lag=dict(head=0.04))
+# the floor of the sea: down on a knee with no breath, then with it, and then he sees what is over him
+KN = pose(hips=(0, -0.46, 0.02), hipsR=(20, 0, 0), spine=(30, 0, 0), head=(38, 0, 0), lf=foot(0.05, 0, 0.36, 0, 8), rf=foot(-0.05, 0, -0.34, 66, -6, toe=60), lh=L(p=(0.14, -0.62, 0.55), pole=(1, 0, -0.5), wrist=(0, 0, 20), grip=0.3), rh=L(p=(0.10, -0.34, 0.40), pole=(-1, -0.6, 0), wrist=(20, 0, 0), grip=0.15))
+UPW = pose(STAND, hips=(0, -0.02, -0.02), hipsR=(-4, 0, 0), spine=(-8, 0, 0), head=(-34, 6, 0), lh=L(p=(0.30, -0.80, 0.18), wrist=(-10, 0, 50), grip=0.1, splay=0.6), rh=L(p=(-0.30, -0.80, 0.16), wrist=(-10, 0, 50), grip=0.1, splay=0.6))
+clip('gasp', [(0, KN), (0.5, merge(KN, L(spine=(22, 0, 0), head=(24, 0, 0)))), (0.95, KN), (1.35, merge(KN, L(spine=(14, 0, 0), head=(0, 0, 0)))), (1.9, merge(KN, L(spine=(16, 0, 0), head=(4, -18, 0)))), (2.4, merge(KN, L(spine=(12, 0, 0), head=(-6, 14, 0)))), (3.0, pose(STAND, hips=(0, -0.22, 0.04), hipsR=(18, 0, 0), spine=(18, 0, 0), head=(4, 0, 0), lf=foot(0.05, 0, 0.28, 0, 10), rf=foot(-0.04, 0, -0.16, 30, -8, toe=30))), (3.6, merge(STAND, L(rh=hands(merge(STAND, L(rh=L(pole=(-1, -0.7, 0), grip=0.1))), rh=(0.0, 1.20, 0.17))['rh']))), (4.4, UPW), (5.0, merge(UPW, L(head=(-36, -6, 0))))], lag=dict(head=0.03, hand=0.06), post=sob(lambda t: 1.4 if t < 3 else 0.4, 1.3))
+# his sister, at last: arms round her, his cheek on her
+HG = hands(pose(STAND, hips=(0, -0.01, 0.03), hipsR=(5, 0, 0), spine=(5, 0, 0), head=(6, -34, -12), lf=foot(0.05, 0, 0.02, 0, 12), rf=foot(-0.05, 0, -0.12, 14, -10, toe=14), lh=L(pole=(1, -0.5, 0), wrist=(40, 0, 0), grip=0.2), rh=L(pole=(-1, -0.5, 0), wrist=(40, 0, 0), grip=0.2)), lh=(-0.03, 1.10, 0.43), rh=(0.05, 1.22, 0.43))
+def hg(p, d): return hands(p, lh=(-0.03, 1.10 + d, 0.43), rh=(0.05, 1.22 + d, 0.43))
+clip('hug', [(0, HG), (1.2, hg(merge(HG, L(spine=(4, 0, 1), head=(4, -36, -14))), 0.006)), (2.5, hg(merge(HG, L(hips=(-0.010, -0.014, 0.03), spine=(7, 0, -1), head=(8, -32, -11))), -0.004)), (3.7, hg(merge(HG, L(spine=(4, 0, 0))), 0.006))], 5.0, True, lag=dict(head=0.1), post=sob(lambda t: 0.25, 1.0))
+# on the log beside somebody (+X, his left, is where she sits): he turns to her and says it, and laughs
+SN = merge(SIT, L(spine=(6, 24, 4), hipsR=(-4, 8, 0), head=(-4, 44, 4), lh=L(p=(0.30, -0.44, 0.50), pole=(1, -0.4, -0.5), wrist=(-14, 0, 50), grip=0.12, splay=0.5)))
+clip('sit_say', [(0, SN), (0.5, merge(SN, L(spine=(10, 26, 6), head=(0, 46, 8), lh=L(p=(0.42, -0.28, 0.52))))), (1.1, merge(SN, L(spine=(4, 22, 2), head=(-6, 42, 0)))), (1.8, merge(SN, L(spine=(8, 25, 5), head=(-2, 45, 7), lh=L(p=(0.36, -0.34, 0.54)))))], 2.8, True, lag=dict(head=0.05, hand=0.1))
+# on the ray's back: down on his haunches, one foot well ahead, both fists on her harness, looking where they go
+RD = pose(hips=(0, -0.43, -0.06), hipsR=(30, 0, 0), spine=(18, 0, 0), head=(-38, 0, 0), lf=foot(0.13, 0, 0.26, 0, 14, knee=(0.5, 0.3, 1)), rf=foot(-0.13, 0, -0.30, 42, -12, toe=38, knee=(-0.4, 0, 1)), lh=L(pole=(1, -0.3, -0.5), wrist=(0, 0, 0), grip=0.95), rh=L(pole=(-1, -0.3, -0.5), wrist=(0, 0, 0), grip=0.95))
+def rd(p): return hands(p, lh=(0.17, 0.34, 0.62), rh=(-0.17, 0.34, 0.62))
+clip('ride', [(0, rd(RD)), (0.9, rd(merge(RD, L(hips=(0, -0.40, -0.04), spine=(14, 0, 0), head=(-36, 0, 0)))))], 1.8, True, lag=dict(head=0.08))
+# in talk: yes; and who knows
+clip('nod', [(0, STAND), (0.18, merge(STAND, L(head=(-7, 4, 2)))), (0.42, merge(STAND, L(head=(14, 4, 2), spine=(4, 5, 4)))), (0.64, merge(STAND, L(head=(-1, 4, 2)))), (0.86, merge(STAND, L(head=(9, 4, 2), spine=(3, 5, 4)))), (1.2, STAND)], lag=dict(hand=0.1))
+SHR = merge(STAND, L(head=(2, -4, 12), spine=(-2, 0, 0), lh=L(p=(0.42, -0.52, 0.44), pole=(0.9, -0.5, -0.7), wrist=(-24, 0, 80), grip=0.05, splay=0.7, shrug=16), rh=L(p=(-0.42, -0.52, 0.44), pole=(-0.9, -0.5, -0.7), wrist=(-24, 0, 80), grip=0.05, splay=0.7, shrug=16)))
+clip('shrug', [(0, STAND), (0.30, SHR), (0.85, merge(SHR, L(head=(-2, 4, 9)))), (1.4, STAND)], lag=dict(head=0.04, hand=0.08))
 
 # ---- bare hands and throwing (tricks, tools) ------------------------------------------------------------
 clip('punch', [(0, READY), (0.10, pose(READY, hipsR=(4, -40, 0), spine=(4, -30, 0), rh=L(p=(-0.28, -0.24, 0.10), aim=None, grip=1))), (0.17, pose(READY, hips=(0, -0.16, 0.10), hipsR=(10, 10, 0), spine=(12, 36, 0), **lunge(), rh=L(p=(0.24, 0.05, 0.95), pole=(-1, -0.8, 0), aim=None, wrist=(0, 0, 60), grip=1), lh=L(p=(0.16, -0.2, 0.36), pole=(1, -0.8, -0.2), grip=1))), (0.40, READY)], marks=dict(wind=0.10, hit=0.17, hold=0.24))

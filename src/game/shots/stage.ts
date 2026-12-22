@@ -3,10 +3,13 @@ import { Vector3 } from 'three';
 import type { Game } from '../game';
 import { LENS_R } from '../camera';
 import { lensIn } from '../lens';
+import { DOOR } from '../../render/screenDoor';
+import { wantFolk } from '../../render/chars/load';
 import { Director, type Stage } from './director';
 import { hungerComes } from './hunger';
 import { bossEntrance } from './scenes';
 import { courtPoints, FACE_AT, storyEntrance, turnsAt } from './story';
+import { attachTalk } from './talk';
 
 /** after a scene nothing can hurt the hero for this long (s): a blow already on its way when the lens came back is not theirs to dodge */
 const GRACE = 0.5;
@@ -98,10 +101,35 @@ export function createDirector(g: Game): Director {
   return new Director(stage);
 }
 
+const face = new Vector3();
+/** whose body is wanted while which quest is on */
+const AHEAD: readonly (readonly [string, readonly string[]])[] = [
+  ['mq08_beacons', ['marin', 'lumen', 'captain']], ['mq09_gull', ['captain', 'admiral']], ['mq10_maelstrom', ['admiral']], ['mq12_palace', ['marin']], ['mq13_crown', ['marin', 'nana', 'pip', 'fitch', 'juno', 'lumen', 'mote']],
+];
+
 /** the drowned court's floor */
 const w0 = (g: Game): number => g.world.terrain.lowerAt(165, 165);
 /** The scenes that the game's own events start: a boss showing itself, and the wall of the Throne. */
 export function bindScenes(g: Game): void {
+  attachTalk(g);
+  // nothing breaks into dots in a scene, but for what stands between the lens and the hero's face in a shot of him
+  let shot = '';
+  g.onFrame.push(() => {
+    const s = g.director.playing;
+    if (!s || s.free) { DOOR.open = true; shot = ''; return; }
+    const now = s.shots.filter((q) => q.t <= g.director.time).pop()!, id = s.id + now.name, p = g.director.pose;
+    if (id === shot || !p) return;
+    shot = id;
+    const his = now.frame.some((f) => typeof f === 'string' && f.startsWith('hero'));
+    DOOR.open = his && !g.director.open(p.pos, face.copy(g.player.pos).setY(g.player.pos.y + 1.5));
+  });
+  // the great ones' bodies are sent for a quest ahead, so none is met in a stand-in
+  let sent = 0;
+  g.onFrame.push((dt) => {
+    if ((sent -= dt) > 0) return;
+    sent = 3;
+    for (const [q, who] of AHEAD) { const st = g.quests.questState(q).state; if (st === 'active' || st === 'ready') for (const w of who) wantFolk(w); }
+  });
   const d = g.director, feet = (v: Vector3) => (_t: number, o: Vector3) => o.copy(v);
   g.bus.on('boss:intro', (b) => {
     const e = g.combat.get(b.id);
