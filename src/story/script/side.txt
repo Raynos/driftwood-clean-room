@@ -1,0 +1,307 @@
+# Side quests: fourteen people, each with one joke and one thing that is not a joke.
+# Same format as main.txt. Two to four lines a beat.
+
+# ---------------------------------------------------------------- Terror of the Tidepool (Pip)
+
+== sq_pincer.offer
+pip [an urgent whisper]: Psst. There's a giant crab in the tidepools. Old Pincer. He's got my bucket.
+kit [whispering back, playing along]: How giant?
+pip [deadly serious]: Nana says he's made up. Made-up crabs don't take buckets.
+kit [solemn, sealing a deal]: Right. One bucket, coming up.
+
+== sq_pincer.accept
+pip [thrilled]: I'll put you on the board! In GOLD pen!
+
+== sq_pincer.remind
+pip [hushed]: Tidepools. He looks like a rock. Then he doesn't.
+
+== sq_pincer.bark
+kit [stunned]: That's not a crab. That's a table with opinions.
+kit [panting, pleased]: One bucket. Slightly chewed.
+
+== sq_pincer.turnin
+pip [gasping with joy, then shifty]: My bucket! A lady gave me that bucket. I'm not supposed to say about her.
+kit [very still, keeping it light]: What was she like?
+pip [considering]: Tall. She did all the voices.
+kit [quiet, smiling]: Yeah. She does.
+
+# ---------------------------------------------------------------- Wish You Were Here (Juno)
+
+== sq_vistas.offer
+juno [dreamy, squinting]: Stand still. No. That neckerchief. I've painted that red before.
+kit [sharp]: When?
+juno [remembering, warm]: A year ago. A tall girl. I did her three times, in three places, and lost the lot in the wind.
+juno [coaxing]: Go and stand where she stood. The lookout, the lighthouse brow, the north gate at Port. Then come back and let me see your face.
+
+== sq_vistas.accept
+juno [vague, kind]: Look for where the wind makes you say ooh. That's where she stopped.
+
+== sq_vistas.remind
+juno [dreamy]: The lookout. The lighthouse. The Port gate. Say ooh at all three.
+
+== sq_vistas.bark
+kit [soft, looking out]: You can nearly see home from here. If you squint. Bet you squinted.
+kit [grudging, impressed]: ...All right, Juno. Ooh.
+kit [quiet]: All those boats going home. And you didn't get on one.
+
+== sq_vistas.turnin
+juno [quick, painting]: Hold that face. That's the one she had.
+kit [thrown]: What face?
+juno [gentle, still painting]: Missing somebody, and making a joke of it. There. That's her. And that's you, next to her.
+kit [rough, then dry]: ...I look short.
+
+# ---------------------------------------------------------------- Gerald Is Missing (Gus)
+
+== sq_gerald.offer
+gus [anguished]: Have you seen Gerald? Crab. So big. Wise eyes. One claw's larger, and he knows it.
+kit [kind, straight-faced]: When did you last see him?
+gus [haunted]: Three days ago. He went for a walk. Gerald doesn't walk. Gerald THINKS.
+
+== sq_gerald.accept
+gus [grateful]: Start on the beach. He leaves very small footprints. Very dignified.
+
+== sq_gerald.remind
+gus [low, troubled]: I've been talking to a coconut. It isn't the same. It agrees with me.
+
+== sq_gerald.talk
+pip [much too innocent]: A crab with a judging face? He's in the spare kettle.
+kit [patient]: Pip. Is he in there because he wants to be?
+pip [guilty]: ...He hasn't said no.
+
+== sq_gerald.turnin
+gus [overjoyed]: GERALD! You absolute adventurer!
+gus [listening closely to a crab]: He says he went to see if anybody would come looking.
+kit [caught, a beat late]: ...And?
+gus [tender]: And you came. Here. His lucky shell. He wants you to have it.
+
+# ---------------------------------------------------------------- Race the Tide (Granny Wren)
+
+== sq_tide_race.offer
+wren [fond, bossy]: You look hungry, dear. So am I. Stilt-oysters! They only show their faces when the sea's out.
+wren [sly]: Ring the bell, pick three off the reef, and be back before the water is.
+kit [wary]: What happens if I'm not?
+wren [cheerful]: Then you'll be wet, and I'll be hungry.
+
+== sq_tide_race.accept
+wren [brisk]: Run, dear. The sea waits for nobody. I've asked it.
+
+== sq_tide_race.remind
+wren [amused]: Bell. Reef. Three oysters. Quick as you like. Quicker.
+
+== sq_tide_race.bark
+kit [sprinting, cocky]: Three oysters. One sea. No problem!
+
+== sq_tide_race.turnin
+wren [pleased]: Three! And you've still got both legs.
+wren [quieter]: I had a boy who was quick. The sea was quicker. Some nights I ring that bell for him.
+kit [gentle]: What was his name?
+wren [warm, then brisk]: Teo. We gave it to the little one, to keep it in use. Now eat.
+
+# ---------------------------------------------------------------- Ghost Light (Keeper Fitch)
+
+== sq_ghost.offer
+fitch [staring out to sea]: There's a light on my south beach, most nights. A cold one. That's Amos. My brother.
+kit [gentle]: I thought ghosts were just... cross.
+fitch [gruff, cracking a little]: He's not cross. He's looking for the door. This lamp was dark a year, lad. He can't find his way in.
+fitch [asking, which he hates]: Put his crew to rest. And bring me his lantern.
+
+== sq_ghost.accept
+fitch [gruff]: After dark, mind. Take a coat. They're draughty.
+
+== sq_ghost.remind
+fitch [quiet]: South beach, after dark. Amos's lantern. And four lost lads.
+
+== sq_ghost.bark
+kit [whispering, teeth chattering]: It's freezing. ...All right, Amos. This way. Nearly there.
+
+== sq_ghost.turnin
+fitch [taking it]: Still cold. He never could keep a lamp in.
+fitch [striking a match, low]: There. Two lights in the window. He'll not miss two.
+kit [hushed]: It's stopped. The light on the beach.
+fitch [very quiet]: Aye. He's in.
+
+# ---------------------------------------------------------------- Emerald Fever (Barnaby)
+
+== sq_emerald.offer
+barnaby [grand]: See that empty hook over the bar? Twenty years I've told folk what hung there. An Emerald Skink!
+kit [amused]: And what did hang there?
+barnaby [hushed, ashamed]: A towel. Get me a real one, before somebody asks to see it. Mossback's full of skinks. One in sixteen is green.
+
+== sq_emerald.accept
+barnaby [conspiring]: Green, mind. A brown one's just a lizard.
+
+== sq_emerald.remind
+barnaby [behind his hand]: Green. Shiny. Mossback. And keep your voice down.
+
+== sq_emerald.turnin
+barnaby [awed]: Oh, she's a beauty. It was true. All this time, it was only waiting to be true.
+kit [grinning]: Is the one about your leg true?
+barnaby [dignified]: Ask me in twenty years.
+
+# ---------------------------------------------------------------- The Vine That Walks (Quill)
+
+== sq_greatmaw.offer
+quill [precise, affronted]: I was mapping Mossback when a plant ate my easel. It then walked off.
+kit [checking]: Walked.
+quill [icy]: Briskly. Four hundred maps, and I have never once had to write "here be vegetables".
+
+== sq_greatmaw.accept
+quill [dry]: If you see my easel, it is the one inside the plant.
+
+== sq_greatmaw.remind
+quill [clipped]: Mossback. Teeth. Easel. In that order.
+
+== sq_greatmaw.bark
+kit [backing away]: Why has it got a tongue? Plants don't have tongues!
+kit [out of breath]: One easel. Bit digested.
+
+== sq_greatmaw.turnin
+quill [inspecting it]: Half an easel. I shall draw half a map.
+quill [awkward, sincere]: I put a name on that bay, where you beat it. Kit's Landing. It is small. But it is in ink.
+kit [touched, covering it]: ...I've never been a place before.
+
+# ---------------------------------------------------------------- X Marks the Spot (Rook)
+
+== sq_skull.offer
+rook [low, shifty]: Found half a map inside a fish. Skull Cove. Three levers and a vault.
+kit [interested]: Where's the other half?
+rook [shrugging]: Another fish, I'd think. Sixty-forty. Me sixty.
+kit [flat]: I'm the one who gets stabbed.
+
+== sq_skull.accept
+rook [folding at once]: Fifty-fifty! Fifty-fifty. Don't tell my mum I haggled.
+
+== sq_skull.remind
+rook [nervous]: Read the sign, pull the levers, open the vault. Then come back. Please do come back.
+
+== sq_skull.bark
+kit [a low whistle]: Oh, that is a LOT of other people's money.
+
+== sq_skull.turnin
+rook [stunned]: That's... I could stop lifting crates. I could never lift a crate again.
+kit [curious]: Will you?
+rook [a long think, then smiling]: ...Who'd lift them? Here. You take the big half.
+
+# ---------------------------------------------------------------- Afraid of the Dark (Dim)
+
+== sq_dim.offer
+dim [tiny, being brave]: My light went out. It's not supposed to do that. Everyone's being very nice about it.
+kit [crouching, gentle]: Where did you last have it?
+dim [small]: The Standing Kelp. I was playing at being lost. And then I was.
+
+== sq_dim.accept
+dim [earnest]: It's little, and it hums. If it's scared, hum back.
+
+== sq_dim.remind
+dim [trying not to fuss]: The Standing Kelp. Please hurry. It's dark in here. In me, I mean.
+
+== sq_dim.bark
+kit [humming under his breath, then stopping]: Hm hm, sandpiper, sandpiper... Hang on. That's humming BACK.
+kit [firm, to something huge]: Put the little light down, big fella. It isn't yours.
+
+== sq_dim.turnin
+dim [gasping, delighted]: It's warm! I'm warm! Look at me, look, I'm ON!
+kit [laughing]: You're very on.
+dim [earnest]: When it was dark, I pretended somebody had left a light on for me. And then you came.
+kit [caught out, soft]: ...Good trick, that. I use it too.
+
+# ---------------------------------------------------------------- Lightning in a Bottle (Wick)
+
+== sq_quarry.offer
+wick [reverent]: Stormglass! Lightning that hit the sand and decided to stay. I have a great many pieces.
+kit [polite]: So why do you need more?
+wick [simple]: There is one for every ship that did not come home. I am five behind.
+
+== sq_quarry.accept
+wick [warning]: Never two in one pocket. They argue.
+
+== sq_quarry.remind
+wick [hopeful]: The quarry, far to the north-east. Five pieces. The crackly ones.
+
+== sq_quarry.turnin
+wick [setting each one down]: One. Two. Three. Four. And five. There. Everybody is in.
+kit [quiet]: Is one of those the Marigold?
+wick [kind]: That one. Listen, it hums. Most of them only crackle.
+wick [pressing something into his hand]: Take this bead. Lightning will like you now. Do not stand under trees.
+
+# ---------------------------------------------------------------- The Last Bell (Margo)
+
+== sq_lastlight.offer
+margo [salty, wistful]: Forty years I rang the bell at Last Light. One night I had a cold, so I stayed in bed.
+kit [careful]: ...What happened?
+margo [plain]: The anglers moved in, and nobody's rung it since. Ring it for me. My arms still swing for it at sundown.
+
+== sq_lastlight.accept
+margo [gruff]: After dark, mind. Ring it by day and you only annoy the gulls.
+
+== sq_lastlight.remind
+margo [dry]: Last Light. Far south-east. Ring it, and then mind your ankles.
+
+== sq_lastlight.bark
+kit [as the bell tolls, proud, then less so]: That's for you, Margo. ...And that's everyone else waking up.
+
+== sq_lastlight.turnin
+margo [hoarse]: I heard it. I was out of bed and halfway down the stairs before I knew I was crying.
+kit [warm]: It's a good bell.
+margo [dry, paying up]: It's a terrible bell. Here. Every coin I didn't drink.
+
+# ---------------------------------------------------------------- Mother of Lures (Elder Lumen)
+
+== sq_mother.offer
+lumen [grave]: There are pretty lights in Anglers' Hollow. Three of my lamplighters followed them.
+kit [slowly]: Somebody's leaving the wrong light on.
+lumen [soft]: Yes. That is exactly what she does. Put her out, child.
+
+== sq_mother.accept
+lumen [warning]: Do not look at the lights. Look at the teeth beneath them.
+
+== sq_mother.remind
+lumen [grave]: Anglers' Hollow, to the south-west. The lights are lovely. Do not believe them.
+
+== sq_mother.bark
+kit [low, angry]: That's a rotten trick. People FOLLOW lights.
+
+== sq_mother.turnin
+lumen [long breath]: The Hollow is dark. Honestly dark.
+mote [small, not quick for once]: One of the lamplighters was my sister.
+kit [no joke at all]: What was she called?
+mote [soft]: Glint. She was louder than me.
+
+# ---------------------------------------------------------------- The Storm That Hunts (Odessa, after the ending)
+
+== sq_galerider.offer
+odessa [crisp]: Three ships in from Stormwatch. Three captains talking nonsense. A rider in the clouds, with lightning for a lance.
+kit [bright]: And you believe them?
+odessa [dry]: I believe the holes in their sails. It only comes out in a storm. So find a storm, and sail in.
+
+== sq_galerider.accept
+odessa [patient]: Towards the storm. Not away from it. I know. I know.
+
+== sq_galerider.remind
+odessa [brisk]: Stormwatch. Wait for weather. Look up.
+
+== sq_galerider.bark
+kit [yelling over the wind, delighted]: Marin's going to be SO cross she missed this!
+
+== sq_galerider.turnin
+odessa [amused]: Blue sky over Stormwatch. The fishermen are weeping. It's very undignified.
+odessa [unbending, just a little]: The harbour's whole reward fund. And no mooring fees this month. Captain.
+kit [stunned]: ...Captain?
+
+# ---------------------------------------------------------------- Seconds, Anyone? (Elder Lumen, after the ending)
+
+== sq_rematch.offer
+lumen [wry]: The sea remembers everybody who ever shook it. Rustjaw, Scuttle, Maw, the Warden, the Mother. They have come back as echoes.
+kit [puzzled]: Scuttle's not even dead. He came to supper.
+lumen [serene]: Yes. He is very upset about it. Lay them to rest.
+
+== sq_rematch.accept
+lumen [twinkling]: Think of it as practice. Very dangerous practice.
+
+== sq_rematch.remind
+lumen [calm]: Five echoes. Five lullabies. You know the tunes.
+
+== sq_rematch.turnin
+lumen [listening]: Every echo is quiet. Do you hear that hum? That is the sea, holding itself up.
+kit [listening too]: It's a bit flat.
+lumen [laughing]: It is new at it.

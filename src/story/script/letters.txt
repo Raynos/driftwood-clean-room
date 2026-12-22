@@ -1,0 +1,29 @@
+# Marin's letters: 24 bottles, one line each, in the order of BOTTLE_AT (collectibles.ts).
+# They can be found in any order. None says more than the quests have by the time it can be reached:
+# 1-16 lie on the islands, 17-20 under water, 21-24 in the Dry Deep.
+
+== letters
+marin [writing it down, dry]: Kit. Day one. The cook asked if I get seasick. I said no. I'd like to correct the record.
+marin [knowing him]: If you're eating this standing up, sit down. I can't see you, but I know.
+marin [amused, fond]: The bosun's called Rustjaw. He's scared of moths. I'd trust him with my life.
+marin [teasing]: I've learned a new knot. It's lovely. Yours is still the worst bow in the family.
+marin [soft]: I like lighthouses. "Careful." That's all they say. All night long. To strangers.
+marin [indignant]: A gull took my sandwich. I've named him Kit. He didn't say thank you either.
+marin [pleased with herself]: Went ashore and bought you a hat. It's a terrible hat. You're going to love it.
+marin [secretive]: I saw an island blink today. I didn't tell the captain. Some things you keep for your brother.
+marin [worldly wise]: If anyone ever offers you a map out of a fish, say no. Then ask how much.
+marin [wondering]: The water's so clear here I could see my own shadow on the bottom. It waved first.
+marin [half singing]: Sandpiper, sandpiper, home before the tide. I've lost the second verse. You'd know. You made it up.
+marin [brave, not quite steady]: Bad weather. Everyone's singing so nobody has to talk. I did the harmony. You'd have been so embarrassed.
+marin [light, then not]: Do you still put the lamp in the window? You can stop, you know. ...Don't stop.
+marin [guilty, funny]: I said supper. I know I said supper. Keep me a plate. If it's fish, give it to next door.
+marin [deadpan]: Passed a rock with a man on it, arguing with a crab. The crab was winning.
+marin [fond]: There's a mountain here that smokes like Uncle Bram. It's got the same cough, too.
+marin [boasting]: Held my breath for two minutes today. That's a record. You still owe me for the bath, the summer you were six.
+marin [hushed, excited]: There's a light under the water, Kit. Not on it. Under it. Nobody else wants to talk about it.
+marin [plain, frightened]: I did something stupid. I'm going to fix it before I tell you. That's how you know it's bad.
+marin [steady, for a stranger]: If this finds Kit, I'm fine. If it finds anyone else: he's fourteen, he's stubborn, and he forgets to eat.
+marin [out of breath with wonder]: There's a sky down here, and it's the sea. I turned round to tell you. Habit.
+marin [quiet]: All the ships that never came home are down here. I read their names out loud. Somebody should.
+marin [wry, tired]: They gave me soup. It glows. I've eaten your cooking, so I wasn't frightened.
+marin [very gentle]: I'm just going to go and sit down for a bit. Only for a bit. Leave a light on, Kit.

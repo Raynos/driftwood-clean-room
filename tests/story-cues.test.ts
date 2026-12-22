@@ -4,6 +4,11 @@ import { block, blockIds, WHO } from '../src/story';
 import { CUES, type CueFacts, cueId, dueCues } from '../src/story/cues';
 import { Speaker, type VoiceSink } from '../src/story/speaker';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
+import { SIDE_QUESTS } from '../src/sim/quests/content/side';
+import { NPCS } from '../src/sim/quests/content/npcs';
+import { BOTTLES, COLLECTIBLES } from '../src/sim/quests/content/collectibles';
+
+const QUESTS = [...MAIN_QUESTS, ...SIDE_QUESTS];
 import { INTERACTABLES } from '../src/sim/quests/content/interactables';
 import { emit, merge } from '../tools/story/format';
 import compiled from '../src/story/lines.gen.ts?raw';
@@ -22,7 +27,9 @@ describe('the script', () => {
   });
   it('says every line: each block is a quest conversation, a cue, or the ending', () => {
     const spoken = new Set<string>();
-    for (const q of MAIN_QUESTS) {
+    for (const n of NPCS) for (const p of [...n.idle, ...(n.night ?? []), ...(n.after ?? []).map((a) => a.lines)]) for (const l of p) if (typeof l !== 'string') spoken.add(l.id);
+    for (const b of BOTTLES) spoken.add(b.data!.voice as string);
+    for (const q of QUESTS) {
       for (const p of Object.values(q.text)) for (const l of p ?? []) if (typeof l !== 'string') spoken.add(l.id);
       for (const s of q.steps) for (const o of s.objectives) if (o.kind === 'talk') for (const l of o.lines) if (typeof l !== 'string') spoken.add(l.id);
     }
@@ -34,9 +41,9 @@ describe('the script', () => {
   });
   it('cues name real quests, steps and things, and no two share a name', () => {
     for (const c of CUES) {
-      if (c.at) { const q = MAIN_QUESTS.find((x) => x.id === c.at![0])!; expect(q, c.at[0]).toBeDefined(); if (typeof c.at[1] === 'number') expect(c.at[1], cueId(c)).toBeLessThan(q.steps.length); }
+      if (c.at) { const q = QUESTS.find((x) => x.id === c.at![0])!; expect(q, c.at[0]).toBeDefined(); if (typeof c.at[1] === 'number') expect(c.at[1], cueId(c)).toBeLessThan(q.steps.length); }
       const use = c.on?.startsWith('use:') ? c.on.slice(4) : null;
-      if (use) expect(INTERACTABLES.some((i) => i.id === use), use).toBe(true);
+      if (use) expect([...INTERACTABLES, ...COLLECTIBLES].some((i) => i.id === use), use).toBe(true);
       expect(c.on || c.at || c.if, cueId(c)).toBeTruthy();
     }
     expect(new Set(CUES.map(cueId)).size).toBe(CUES.length);

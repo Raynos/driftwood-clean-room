@@ -527,6 +527,9 @@ What a 9 asks for in each row. Full detail is in `docs/v3/research/rubric.md`.
 | Difficulty        | Easy, normal and hard                               |
 | Models            | Opus 5.6 builds; Codex paints targets and reviews   |
 | Git               | Straight to `main`, pushed                          |
+| The story         | 1, The Light Left On; full story approved 22 Dec 2026|
+| Voice cast        | Kit: soft Australian. Nana: Pacific. All approved   |
+| Main theme        | Tidecaller                                          |
 | Voices            | Fish Audio Drama 3                                  |
 
 Also confirmed by Jake:

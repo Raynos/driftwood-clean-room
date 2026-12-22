@@ -11,21 +11,21 @@ import type { Game } from '../game';
 
 export interface Story { readonly speaker: Speaker; readonly speech: Speech; readonly said: readonly string[] }
 
-export function attachStory(g: Game, hud: Hud): Story {
+export function attachStory(g: Game, hud: Hud, note: () => string | null): Story {
   const speech = new Speech(() => g.audio), speaker = new Speaker(speech), sub = new Subtitle(g.ui);
   const said: string[] = [];
   let happened = new Set<Happened>(), pollT = 0;
   const bus = g.bus, foe = (id: number) => g.combat.get(id)?.defId;
-  const note = (s: Happened) => happened.add(s);
-  bus.on('trigger', (e) => note(`trigger:${e.id}`));
-  bus.on('interact', (e) => note(`use:${e.id}`));
-  bus.on('boss:start', (e) => note(`boss:${e.defId}`));
-  bus.on('boss:phase', (e) => note(`phase:${e.defId}:${e.phase}`));
-  bus.on('enemy:death', (e) => note(`dead:${e.defId}`));
-  bus.on('enemy:aggro', (e) => { const d = foe(e.id); if (d) note(`aggro:${d}`); });
-  bus.on('player:damaged', () => note('hurt'));
-  bus.on('place:enter', (e) => note(`place:${e.id}`));
-  bus.on('quest:complete', (e) => note(`done:${e.id}`));
+  const saw = (s: Happened) => happened.add(s);
+  bus.on('trigger', (e) => saw(`trigger:${e.id}`));
+  bus.on('interact', (e) => saw(`use:${e.id}`));
+  bus.on('boss:start', (e) => saw(`boss:${e.defId}`));
+  bus.on('boss:phase', (e) => saw(`phase:${e.defId}:${e.phase}`));
+  bus.on('enemy:death', (e) => saw(`dead:${e.defId}`));
+  bus.on('enemy:aggro', (e) => { const d = foe(e.id); if (d) saw(`aggro:${d}`); });
+  bus.on('player:damaged', () => saw('hurt'));
+  bus.on('place:enter', (e) => saw(`place:${e.id}`));
+  bus.on('quest:complete', (e) => saw(`done:${e.id}`));
   bus.on('player:death', () => speaker.hush());
   hud.voiced = (id) => !!id && speech.has(id);
 
@@ -47,7 +47,7 @@ export function attachStory(g: Game, hud: Hud): Story {
 
   g.onFrame.push((dt) => {
     const view = g.quests.dialog, held = g.paused || hud.menuOpen || hud.cine || g.systems.dead;
-    speaker.dialog(view ? view.voice ?? '' : null);
+    speaker.dialog(view ? view.voice ?? '' : note());
     speaker.step(dt, held);
     sub.show(held || view ? null : speaker.now);
     g.audio?.engine?.duck(speaker.talking);

@@ -1,40 +1,20 @@
 // Collectibles in every corner and on every layer: message bottles, golden shells,
 // vistas and caches. Rewards are modest; finishing a set pays out.
 
+import { block } from '../../../story';
 import type { CollectKind } from '../../api';
 import { pin } from '../../../world/layout';
 import type { At, Grant, InteractDef } from '../types';
 
-// ---- 24 message bottles (data.text: two lines) ----------------------------------------------
+// ---- 24 letters from Marin, in bottles -------------------------------------------------------
 
-const BOTTLE_TEXT: [At, string][] = [
-  // surface
-  [[-111, 94, 'land'], 'Day 40. Still on this island. Made friends with a coconut.\nThe coconut has stopped talking to me.'],
-  [[-7, 127, 'land'], 'To whoever finds this: the hammock at Twin Palms is MINE.\nI will know if you have used it.'],
-  [[-192, 48, 'land'], 'The Marigold went down with her lamp lens and her cook.\nThe lens we could replace. The cook made pies.'],
-  [[-215, -10, 'land'], 'Stiltwick rule one: never ask Granny Wren her age.\nRule two: never let her see you not eating.'],
-  [[-124, -87, 'land'], 'The lamp on Lighthouse Rock always pointed at the sea.\nOne night it pointed at the Crown Stones instead.'],
-  [[-68, -48, 'land'], 'The gulls on the Shoals steal anything shiny.\nSo far: two rings, a spoon, and my dignity.'],
-  [[28, -188, 'land'], 'Port Barnacle is a free port.\nThe mooring fees are not.'],
-  [[31, -130, 'land'], 'Turtle Rock blinked at me.\nI have stopped drinking. Turtle Rock has not stopped blinking.'],
-  [[86, -63, 'land'], 'Skull Cove: X marks the spot.\nAlso the other spot, the wrong spot, and the trap.'],
-  [[46, 114, 'land'], 'The lagoon at Halo Atoll is so clear you can see the sky in it.\nAnd something under the sky, looking up.'],
-  [[-25, 174, 'land'], "Mossback's jungle is lovely. Mossback's plants are hungry.\nDo not smell the big red flowers."],
-  [[-212, -215, 'land'], 'Stormwatch: where the storms are born.\nI was there for one birth. It cried thunder.'],
-  [[210, -211, 'land'], "Nobody sails to Kraken's Teeth twice.\nI've sailed here three times. I am very lost."],
-  [[220, 219, 'land'], 'The bell at Last Light rang every night for a hundred years.\nThen the anglers came, and it stopped.'],
-  [[-215, 198, 'land'], 'Gerald, if you find this, come home.\nThe coconut misses you. -- G.'],
-  [[146, 30, 'land'], 'Emberpeak smokes when it is thinking.\nIt has been thinking a lot lately.'],
-  // the sea
-  [[-59, 141, 'shelf'], "If you're reading this under water, you've got a breather.\nOr very good lungs. Either way: hello!"],
-  [[-85, -76, 'shelf'], "The floor of the sea isn't the floor. There's sky under it.\nNobody believes me. I'm writing it down anyway."],
-  [[58, 181, 'shelf'], 'Lost: one pearl, size of a gull egg, smells of clam.\nReward: eternal gratitude, and a fish.'],
-  [[140, 200, 'massif'], 'The kelp out here grows down, toward the dark.\nIt knows something.'],
-  // the Dry Deep
-  [[-180, -40, 'deep'], 'A note for the folk up top: your sea is leaking.\nSincerely, the folk down here.'],
-  [[60, -90, 'deep'], 'Every ship the Maelstrom swallowed ends up here.\nMine has a duck figurehead. Please return it.'],
-  [[83, 94, 'deep'], 'The bones here are older than the sea.\nSomething ate the something that was this big.'],
-  [[-197, 212, 'deep'], "If you see pretty lights in Anglers' Hollow, don't follow them.\nIf you're reading this, you followed them."],
+const LETTERS = block('letters');
+/** where they lie, in the order of script/letters.txt: 16 on the islands, 4 under water, 4 in the Dry Deep */
+const BOTTLE_AT: At[] = [
+  [-111, 94, 'land'], [-7, 127, 'land'], [-192, 48, 'land'], [-215, -10, 'land'], [-124, -87, 'land'], [-68, -48, 'land'],
+  [28, -188, 'land'], [31, -130, 'land'], [86, -63, 'land'], [46, 114, 'land'], [-25, 174, 'land'], [-212, -215, 'land'],
+  [210, -211, 'land'], [220, 219, 'land'], [-215, 198, 'land'], [146, 30, 'land'], [-59, 141, 'shelf'], [-85, -76, 'shelf'],
+  [58, 181, 'shelf'], [140, 200, 'massif'], [-180, -40, 'deep'], [60, -90, 'deep'], [83, 94, 'deep'], [-197, 212, 'deep'],
 ];
 
 // ---- 40 golden shells ------------------------------------------------------------------------
@@ -92,8 +72,8 @@ const CACHE_AT: [At, number, Grant[], string][] = [
   [[243, 0, 'land'], 120, [{ item: 'obsidian', count: 2 }], 'ember_ledge'],
 ];
 
-export const BOTTLES: InteractDef[] = BOTTLE_TEXT.map(([at, text], i) => ({
-  id: `bottle_${String(i + 1).padStart(2, '0')}`, kind: 'bottle', at: pin(at), prompt: 'Read', collect: 'bottle', xp: 15, data: { text },
+export const BOTTLES: InteractDef[] = BOTTLE_AT.map((at, i) => ({
+  id: `bottle_${String(i + 1).padStart(2, '0')}`, kind: 'bottle', at: pin(at), prompt: 'Read', collect: 'bottle', xp: 15, data: { text: LETTERS[i].say, voice: LETTERS[i].id },
 }));
 
 export const SHELLS: InteractDef[] = SHELL_AT.map((at, i) => ({
@@ -112,7 +92,7 @@ export const COLLECTIBLES: InteractDef[] = [...BOTTLES, ...SHELLS, ...VISTAS, ..
 
 /** Paid once when the last one of a kind is found. */
 export const SET_REWARDS: Record<CollectKind, { dollars: number; items: Grant[]; toast: string }> = {
-  bottle: { dollars: 200, items: [{ item: 'charmMoon' }], toast: 'Every message read. Someone, somewhere, feels heard.' },
+  bottle: { dollars: 200, items: [{ item: 'charmMoon' }], toast: 'All twenty-four letters. The last one smells of lamp oil.' },
   shell: { dollars: 300, items: [{ item: 'charmPearl' }], toast: 'All forty golden shells! They chime together into a Pearl of Plenty.' },
   vista: { dollars: 250, items: [{ item: 'charmGull' }], toast: 'Every view in the archipelago. A gull feather drifts down to you.' },
   cache: { dollars: 600, items: [{ item: 'pearl', count: 5 }], toast: 'Every cache found. Pirates everywhere are checking their maps.' },

@@ -36,7 +36,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   game.onFrame.push((dt) => { panels.update(); hud.update(dt); });
   attachEnding(game, hud);
   attachThreats(game); // the edge arcs (lane F)
-  const story = attachStory(game, hud); // the script, spoken: conversations, lines in play, subtitles
+  const story = attachStory(game, hud, () => panels.noteVoice); // the script, spoken: conversations, lines in play, subtitles
   const life = attachLife(game, hud); // chat, sailors, folk rounds, happenings that call (lane L)
   // the crew frame: sailors a happening called, and sailors fighting near you
   hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);

@@ -71,7 +71,8 @@ export interface KillObj extends ObjBase {
 }
 export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /** interactables the marker can point at */ hint?: readonly string[] }
 export interface TalkObj extends ObjBase { kind: 'talk'; npc: string; lines: Pages }
-export interface UseObj extends ObjBase { kind: 'use'; ids: readonly string[]; night?: boolean }
+/** past: one used before the quest was offered still counts (a view already taken in cannot be taken in again) */
+export interface UseObj extends ObjBase { kind: 'use'; ids: readonly string[]; night?: boolean; past?: boolean }
 export interface ReachObj extends ObjBase { kind: 'reach'; place?: PlaceId; point?: { at: At; r: number } }
 export interface TriggerObj extends ObjBase {
   kind: 'trigger';
@@ -149,6 +150,8 @@ export interface NpcDef {
   idle: readonly Pages[];
   /** idle chatter beats (night); falls back to idle */
   night?: readonly Pages[];
+  /** news: said once each, before the chatter, when that quest is done (the latest one only) */
+  after?: readonly { quest: string; lines: Pages }[];
   visibleWhen?: Cond;
   /** not on a build pad (a hermit on his own rock) */
   wild?: boolean;

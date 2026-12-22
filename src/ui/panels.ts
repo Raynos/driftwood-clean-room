@@ -61,7 +61,7 @@ export class Panels {
       const it = g.quests.interactables.find((i) => i.id === e.id);
       if (!it) return;
       if (it.kind === 'bountyBoard') this.open('board');
-      else if ((it.kind === 'sign' || it.kind === 'bottle') && typeof it.data?.text === 'string') this.showNote(it.kind === 'sign' ? 'It reads' : 'A message in a bottle', it.data.text as string);
+      else if ((it.kind === 'sign' || it.kind === 'bottle') && typeof it.data?.text === 'string') this.showNote(it.kind === 'sign' ? 'It reads' : 'A letter in a bottle', it.data.text as string, (it.data.voice as string | undefined) ?? null);
     });
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.note) { this.closeNote(); e.stopImmediatePropagation(); } }, true);
     // Esc does one thing: what is on top as the key goes down, before the talk box or the chat dock take it
@@ -118,14 +118,18 @@ export class Panels {
     if (!silent) this.g.bus.emit('sfx', { name: 'ui_close' });
   }
 
-  showNote(kicker: string, text: string): void {
+  /** the voice of the letter being read (src/game/story/story.ts reads it aloud) */
+  noteVoice: string | null = null;
+
+  showNote(kicker: string, text: string, voice: string | null = null): void {
     this.closeNote();
+    this.noteVoice = voice;
     this.note = h('h pn-back', `<div class="note"><div class="k">${esc(kicker)}</div><div class="t">${esc(text)}</div><div class="c">tap to close</div></div>`, this.g.ui); this.note.dataset.ui = '';
     this.hud.menuOpen = true;
     this.g.input.releasePointer();
     onTap(this.note, () => this.closeNote());
   }
-  private closeNote(): void { this.note?.remove(); this.note = null; if (!this.kind) this.hud.menuOpen = false; }
+  private closeNote(): void { this.note?.remove(); this.note = null; this.noteVoice = null; if (!this.kind) this.hud.menuOpen = false; }
 
   /** Called every frame: handles hotkeys and live refresh. */
   update(): void {

@@ -100,19 +100,15 @@ const SIDE_OBJECTS: InteractDef[] = [
   })),
   // Ghost Light: Amos's lantern, only there at night
   { id: 'amos_lantern', kind: 'questItem', at: [-121, -90, 'land'], prompt: 'Take', visibleWhen: { active: 'sq_ghost', night: true }, toast: 'The lantern is ice cold. Somewhere behind you, someone sighs.' },
-  // The Long Breath: pearl buoys at three depths on the Halo shelf
-  ...([[26, 132], [27, 145], [72, 169]] as const).map(([x, z], i): InteractDef => ({
-    id: `buoy_${i + 1}`, kind: 'questItem', at: [x, z, 'shelf'], prompt: 'Touch', radius: 2.5, visibleWhen: { active: 'sq_dive' }, data: { model: 'buoy' },
-  })),
-  // Clam Jam: giant clams on the Coral Gardens shelf
+  // giant clams on the Coral Gardens shelf: a pearl each, for whoever dives
   ...([[30, 71], [42, 148], [113, 135], [112, 74], [96, 150]] as const).map(([x, z], i): InteractDef => ({
     id: `clam_${i + 1}`, kind: 'pickup', at: [x, z, 'shelf'], prompt: 'Pry open', give: [{ item: 'pearl' }],
-    visibleWhen: { active: 'sq_pearls' }, toast: 'The clam yawns. You take the pearl before it changes its mind.', data: { model: 'giantClam' },
+    toast: 'The clam yawns. You take the pearl before it changes its mind.', data: { model: 'giantClam' },
   })),
-  // Glow Up: wild glowcaps in the Dry Deep
+  // wild glowcaps in the Dry Deep
   ...([[-110, -30], [-170, -10], [-43, 149], [6, 185], [-133, 131], [-49, 60]] as const).map(([x, z], i): InteractDef => ({
     id: `glowcap_${i + 1}`, kind: 'pickup', at: [x, z, 'deep'], prompt: 'Pick', give: [{ item: 'glowcap' }],
-    visibleWhen: { active: 'sq_glowcaps' }, data: { model: 'glowcap' },
+    data: { model: 'glowcap' },
   })),
   // Afraid of the Dark
   { id: 'clue_dim_1', kind: 'questItem', at: [-167, -134, 'deep'], prompt: 'Search', visibleWhen: { active: 'sq_dim' }, toast: 'Scorched kelp. Something small and warm rolled east, toward the Drowned Fleet.' },

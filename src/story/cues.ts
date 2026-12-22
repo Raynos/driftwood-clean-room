@@ -34,6 +34,7 @@ export interface Cue {
   scene?: boolean;
 }
 
+const vistas = (f: CueFacts) => f.quest('sq_vistas') === 0 || f.quest('sq_vistas') === 'ready';
 const LANTERNS = ['beacon_falls', 'beacon_kelp', 'beacon_dunes'];
 const NETS = ['net_1', 'net_2', 'net_3', 'net_4'];
 
@@ -102,6 +103,22 @@ export const CUES: readonly Cue[] = [
   { block: 'mq13.bark.wall', on: 'phase:oldHunger:1' },
   { block: 'mq13.bark.minute', on: 'phase:oldHunger:2' },
   { block: 'mq13.done', on: 'dead:oldHunger', wait: 1 },
+  // the side quests
+  { block: 'sq_pincer.bark', lines: [1, 1], on: 'aggro:oldPincer', at: ['sq_pincer', 0] },
+  { block: 'sq_pincer.bark', lines: [2, 2], on: 'dead:oldPincer', at: ['sq_pincer', 'ready'], wait: 1 },
+  { block: 'sq_vistas.bark', lines: [1, 1], on: 'use:vista_lookout', if: vistas, wait: 1 },
+  { block: 'sq_vistas.bark', lines: [2, 2], on: 'use:vista_lighthouse', if: vistas, wait: 1 },
+  { block: 'sq_vistas.bark', lines: [3, 3], on: 'use:vista_portgate', if: vistas, wait: 1 },
+  { block: 'sq_tide_race.bark', at: ['sq_tide_race', 1] },
+  { block: 'sq_ghost.bark', on: 'use:amos_lantern', wait: 1 },
+  { block: 'sq_greatmaw.bark', lines: [1, 1], on: 'aggro:mossKing' },
+  { block: 'sq_greatmaw.bark', lines: [2, 2], on: 'dead:mossKing', at: ['sq_greatmaw', 'ready'], wait: 1 },
+  { block: 'sq_skull.bark', on: 'use:door_skull', wait: 0.5 },
+  { block: 'sq_dim.bark', lines: [1, 1], on: 'use:clue_dim_2', wait: 1 },
+  { block: 'sq_dim.bark', lines: [2, 2], on: 'aggro:coralGolem', at: ['sq_dim', 2] },
+  { block: 'sq_lastlight.bark', at: ['sq_lastlight', 1], wait: 1.5 },
+  { block: 'sq_mother.bark', on: 'aggro:hollowMother', if: (f) => f.quest('sq_mother') === 0 },
+  { block: 'sq_galerider.bark', on: 'aggro:galeRider' },
 ];
 
 /** a cue's own name, kept in the save once it has been said */

@@ -219,6 +219,7 @@ export class QuestSystem implements QuestApi {
     if (o.kind === 'flag') return this.flagSet.has(o.flag) ? 1 : 0;
     // a one-of-a-kind foe beaten before the quest was offered still counts (no asking for a second kill)
     if (o.kind === 'kill' && o.past && o.enemies.some((id) => this.kills.has(id))) return this.need(o);
+    if (o.kind === 'use' && o.past) return Math.min(this.need(o), o.ids.filter((id) => this.iaMap.get(id)?.view.used).length);
     return Math.min(this.need(o), st.c[i] ?? 0);
   }
   private stepDone(def: QuestDef, st: QState): boolean {
@@ -885,7 +886,13 @@ export class QuestSystem implements QuestApi {
       const own = def.giver === npcId || !def.giver;
       return this.show(npcId, (own ? def.text.remind : def.text.remindTurnIn) ?? [def.steps[st.step].text + '.'], [...so, { text: 'Okay', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
     }
-    // 6. idle chatter
+    // 6. what has happened since: the latest news, once
+    const news = npc.after?.filter((a) => this.st.get(a.quest)?.s === 'done').pop();
+    if (news && !this.flagSet.has(`news:${npcId}:${news.quest}`)) {
+      this.setFlag(`news:${npcId}:${news.quest}`);
+      return this.show(npcId, news.lines, [...so, { text: 'See you', kind: 'bye' }], [...sa, () => null], undefined, npc.shop);
+    }
+    // 7. idle chatter
     const pool = this.night && npc.night?.length ? npc.night : npc.idle;
     const pages = pool[r.idle % pool.length];
     r.idle++;

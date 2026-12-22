@@ -1,0 +1,58 @@
+{
+ "kit": {
+  "says": "Right. Boat, storm, beach, crab. Best day I've had in weeks. So, who do I have to thank for the coconut?",
+  "voice": "A brave teenage boy, sixteen, warm slightly husky voice, relaxed and confident, soft Australian accent, dry humour, sunny"
+ },
+ "nana": {
+  "says": "Oh good, you're alive! I was about to name you. Sit down, love, the kettle's on. It's always on.",
+  "voice": "A woman in her late sixties, warm raspy low voice, Hawaiian Pacific island accent, teasing, unhurried, kind, a chuckle always close"
+ },
+ "marin": {
+  "says": "You kept the lamp lit. Of course you did. I told you not to wait up, and you never listen. Good.",
+  "voice": "A young woman of twenty two, warm slightly husky voice, soft Australian accent, wry and funny, tired but kind, an older sister"
+ },
+ "fitch": {
+  "says": "Hundred and twelve steps up that tower. I counted. Then I counted again. Hundred and thirteen. It's growing.",
+  "voice": "A grumpy old lighthouse keeper in his seventies, gravelly dry voice, Scottish accent, gruff, slow, secretly tender"
+ },
+ "pip": {
+  "says": "When I grow up I'm going to be a pirate. A nice one. I'll give back half.",
+  "voice": "A lively nine year old boy, high bright voice, light New Zealand accent, very serious about silly things, excited"
+ },
+ "lumen": {
+  "says": "Look up. That is the sea, held up like a ceiling. We have lived under it so long, we call the fish birds.",
+  "voice": "A very old gentle being, soft airy bell-like voice, slow, serene, wise, faint musical lilt, neither clearly male nor female"
+ },
+ "mote": {
+  "says": "Take a spark! Hold it soft. It tickles. No refunds.",
+  "voice": "A tiny quick creature, very high chirpy voice, playful, darting, bright as a small bell"
+ },
+ "odessa": {
+  "says": "Mooring fees apply. Mooring fees always apply. You may be drowning, but you are drowning in my harbour.",
+  "voice": "A sharp confident harbourmaster in her forties, crisp rich alto voice, Jamaican accent, brisk, dry, amused"
+ },
+ "tully": {
+  "says": "She'll float. She'll probably float. Look, she floated yesterday, and that's basically today.",
+  "voice": "An enthusiastic young boatbuilder, twenties, cheerful breathless tenor, Irish accent, optimistic, nervous laugh"
+ },
+ "brakka": {
+  "says": "Fire does not care who your mother was. Hold it properly, or it will hold you.",
+  "voice": "A huge blacksmith, very deep booming voice, blunt and steady, Nordic accent, slow, solid, warm underneath"
+ },
+ "scuttle": {
+  "says": "Ha ha! You rowed out here in that? Oh, I like you. I'm going to sink you, but I like you.",
+  "voice": "A flamboyant pirate captain in his fifties, rough theatrical baritone, West Country English accent, huge laugh, cheeky and dangerous"
+ },
+ "maw": {
+  "says": "Patience is all it takes. The sea falls, the crowns lie there in the mud, and I pick them up.",
+  "voice": "A vast calm villain, extremely deep cultured voice, precise English accent, cold, unhurried, quietly amused"
+ },
+ "warden": {
+  "says": "I held the door. I held it for a thousand years. I could not lift them.",
+  "voice": "A drowned giant guardian, immensely deep hollow resonant voice, very slow, grieving, ancient, solemn"
+ },
+ "rustjaw": {
+  "says": "She told me to guard the door. So I guard the door. Nobody told me to stop.",
+  "voice": "A half drowned bosun, rusty croaking bass voice, wet gravel, slow, stubborn, sad"
+ }
+}

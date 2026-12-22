@@ -8,6 +8,7 @@ import { INTERACTABLES } from '../src/sim/quests/content/interactables';
 import { BOTTLES, CACHES, COLLECTIBLES, SHELLS, VISTAS } from '../src/sim/quests/content/collectibles';
 import { HAPPENINGS } from '../src/sim/quests/content/happenings';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
+import { block } from '../src/story';
 import { SIDE_QUESTS } from '../src/sim/quests/content/side';
 import { HappeningRunner, WHALE_CACHE_ID } from '../src/sim/quests/happenings';
 import { padNear, snap, spotProblem, waterProblem } from '../src/sim/quests/positions';
@@ -133,7 +134,7 @@ const said = (p: Page) => (typeof p === 'string' ? p : p.say);
 describe('dialog text', () => {
   const pages: [string, string][] = [];
   for (const n of NPCS) {
-    for (const p of [...n.idle, ...(n.night ?? [])]) for (const t of p) pages.push([n.id, said(t)]);
+    for (const p of [...n.idle, ...(n.night ?? []), ...(n.after ?? []).map((a) => a.lines)]) for (const t of p) pages.push([n.id, said(t)]);
     if (n.shopLine) pages.push([n.id, n.shopLine]);
   }
   for (const q of [...MAIN_QUESTS, ...SIDE_QUESTS]) {
@@ -149,14 +150,11 @@ describe('dialog text', () => {
     for (const q of [...MAIN_QUESTS, ...SIDE_QUESTS]) {
       for (const p of Object.values(q.text)) if (p) expect(p.length >= 1 && p.length <= (q.kind === 'main' ? 6 : 4), q.id).toBe(true);
     }
-    for (const n of NPCS) for (const p of [...n.idle, ...(n.night ?? [])]) expect(p.length >= 1 && p.length <= 4, n.id).toBe(true);
+    for (const n of NPCS) for (const p of [...n.idle, ...(n.night ?? []), ...(n.after ?? []).map((a) => a.lines)]) expect(p.length >= 1 && p.length <= 4, n.id).toBe(true);
   });
-  it('bottles have two lines, vistas have names, signs have text', () => {
-    for (const b of BOTTLES) {
-      const t = b.data!.text as string;
-      expect(t.split('\n').length, b.id).toBe(2);
-      expect(t.length, b.id).toBeLessThanOrEqual(140);
-    }
+  it('there is a letter for every bottle, vistas have names, signs have text', () => {
+    expect(block('letters').length).toBe(BOTTLES.length);
+    for (const b of BOTTLES) expect((b.data!.text as string).length, b.id).toBeLessThanOrEqual(140);
     for (const v of VISTAS) expect((v.data!.name as string).length).toBeGreaterThan(3);
     for (const s of INTERACTABLES.filter((d) => d.kind === 'sign')) expect((s.data!.text as string).length, s.id).toBeLessThanOrEqual(140);
   });
@@ -236,15 +234,15 @@ function satisfy(h: Harness, q: QuestDef, o: ObjDef) {
 }
 
 describe('side quests', () => {
-  it('there are at least 14, over every band and all three layers', () => {
+  it('there are at least 14, over every band, above and below', () => {
     expect(SIDE_QUESTS.length).toBeGreaterThanOrEqual(14);
     const bands = new Set(SIDE_QUESTS.map((q) => Math.min(6, Math.ceil(q.level / 3))));
     for (const b of [1, 2, 3, 4, 5, 6]) expect(bands.has(b), `band ${b}`).toBe(true);
     const deep = new Set(['lanternroot', 'dunes', 'falls', 'kelpwood', 'fleet', 'keep', 'forge', 'bonefields', 'throne', 'hollow', 'quarry', 'palace']);
-    const sea = new Set(['coral', 'kelpshelf', 'trench']);
     expect(SIDE_QUESTS.some((q) => deep.has(q.area))).toBe(true);
-    expect(SIDE_QUESTS.some((q) => sea.has(q.area))).toBe(true);
-    expect(SIDE_QUESTS.some((q) => !deep.has(q.area) && !sea.has(q.area))).toBe(true);
+    expect(SIDE_QUESTS.some((q) => !deep.has(q.area))).toBe(true);
+    // the sea keeps its toys: pearls to dive for, quest or no quest
+    expect(INTERACTABLES.filter((i) => i.id.startsWith('clam_') && !i.visibleWhen).length).toBe(5);
     expect(new Set(SIDE_QUESTS.map((q) => q.id)).size).toBe(SIDE_QUESTS.length);
   });
 
@@ -277,18 +275,23 @@ describe('side quests', () => {
     });
   }
 
-  it('the dive challenge resets when the minute runs out', () => {
+  it('people have news once, after the quest it is about, then go back to their chatter', () => {
+    const h = harness(world, { level: 20 });
+    const say = () => { h.q.talk('odessa'); const v = h.q.dialog!.voice; h.q.choose(h.q.dialog!.options.length - 1); return v; };
+    h.q.deserialize({ v: 1, quests: Object.fromEntries(MAIN_QUESTS.slice(0, 9).map((q) => [q.id, { s: 'done' }])) });
+    expect(say()).toBe('folk.odessa.mq09_gull.1');
+    expect(say()).toMatch(/^folk\.odessa\.day/);
+  });
+
+  it('views already taken in still count when Juno asks for them', () => {
     const h = harness(world, { level: 8 });
-    h.q.deserialize({ v: 1, quests: { mq01_ashore: { s: 'done' }, mq02_boat: { s: 'done' }, mq03_lighthouse: { s: 'done' }, mq04_wreck: { s: 'done' } } });
-    h.converse('teo', ['accept']);
-    h.q.use('buoy_1');
-    h.q.use('buoy_2');
-    h.step(61);
-    const v = h.q.quests().find((x) => x.id === 'sq_dive')!;
-    expect(v.objectives[0].have).toBe(0);
-    expect(h.q.interactables.find((i) => i.id === 'buoy_1')!.used).toBe(false);
-    for (const id of ['buoy_1', 'buoy_2', 'buoy_3']) h.q.use(id);
-    expect(h.q.questState('sq_dive').state).toBe('ready');
+    h.q.deserialize({ v: 1, quests: Object.fromEntries(MAIN_QUESTS.slice(0, 5).map((q) => [q.id, { s: 'done' }])) });
+    h.q.step(0.6);
+    const views = ['vista_lookout', 'vista_lighthouse', 'vista_portgate'];
+    for (const id of views) h.q.use(id);
+    h.converse('juno', ['accept']);
+    h.q.step(0.6);
+    expect(h.q.questState('sq_vistas').state).toBe('done');
   });
 
   it('race the tide fails when the sea comes back', () => {

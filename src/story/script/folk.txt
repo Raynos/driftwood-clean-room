@@ -1,0 +1,180 @@
+# What people say when there is no quest to talk about.
+#
+# folk.<npc>.day1, day2...     in turn, by day
+# folk.<npc>.night1...         in turn, by night
+# folk.<npc>.<quest id>        once that quest is done: said first, before the ordinary chatter
+
+== folk.nana.day1
+nana [cheerful]: Kettle's on. Kettle's always on. I don't know how to turn it off, honestly.
+== folk.nana.day2
+nana [rueful]: The sea goes out when the planet dips. My knees go out when it rains. Both very reliable.
+== folk.nana.day3
+nana [confiding]: If Pip sells you a pirate map, it's a napkin. I watched him draw it.
+== folk.nana.day4
+nana [warm]: Sit a while. Nothing heals like a fire and somebody nagging you to eat.
+== folk.nana.night1
+nana [low]: Lights on the beach? Don't follow them, love. They're lanterns, all right. Nobody's holding them.
+== folk.nana.mq05_lamp
+nana [ashamed]: I should have told you the day you washed up. I looked at that neckerchief, and I was a coward.
+kit [kind]: You gave me a coconut.
+nana [a wet laugh]: I was a coward with a coconut.
+== folk.nana.mq08_beacons
+nana [fierce]: Alive! Alive, and nobody's fed her properly for a year? Go and get her. I'll need a bigger pot.
+== folk.nana.mq13_crown
+nana [brimming]: Look at her. Third helping. I've never been so happy to run out of anything.
+
+== folk.pip.day1
+pip [very serious]: When I grow up I'm going to be a pirate. A nice one. I'll give back half.
+== folk.pip.day2
+pip [aggrieved]: Nana says I can't fight crabs till I'm ten. I'm nine and three quarters. That's basically ten.
+== folk.pip.day3
+pip [proud]: First time you beat a monster, it goes on my board. I do the titles. I'm very good at titles.
+== folk.pip.night1
+pip [not scared at all]: I'm not scared of ghosts. I'm just sitting very close to the fire on purpose.
+== folk.pip.mq05_lamp
+pip [miserable]: I saw her go. Your sister. She waved, so I waved. I should've shouted.
+kit [gentle]: She'd have gone anyway. She'd just have waved bigger.
+== folk.pip.mq13_crown
+pip [bursting]: Marin says I can be in the next one. She PROMISED. She said it with her hand up.
+
+== folk.juno.day1
+juno [dreamy]: Do you see that blue? There's no paint for that blue. I tried mixing it. I got green. Then brown.
+== folk.juno.day2
+juno [fond]: I came here for one painting. That was four years ago. The light keeps changing its mind.
+== folk.juno.night1
+juno [wistful]: The rings are out. I'd paint them, but I can't see my brushes. I'll do it tomorrow, from memory.
+
+== folk.fitch.day1
+fitch [grumpy]: Hundred and twelve steps up that tower. I counted. Then I counted again. Hundred and thirteen. It's growing.
+== folk.fitch.day2
+fitch [gruff]: The sea likes a lighthouse. Gives it something to look at besides itself.
+== folk.fitch.night1
+fitch [low]: Hear that? Lanterns, on the south beach. Leave them be.
+== folk.fitch.mq05_lamp
+fitch [almost happy]: Lamp's lit. I keep going up to look at it. I don't mind the steps now. Don't tell anyone.
+== folk.fitch.mq13_crown
+fitch [gruff, delighted]: Your sister's been. Asked to borrow my light. I said take it. Take the whole tower.
+
+== folk.nana_rock.day1
+nana [quiet]: That lamp hasn't shone in a year. I'd forgotten how far it goes.
+
+== folk.odessa.day1
+odessa [crisp]: Port Barnacle is a free port. Free to enter. Free to leave. Mooring fees are a different word entirely.
+== folk.odessa.day2
+odessa [appraising]: I can tell a captain by the walk. You walk like somebody who's been hit by a lot of crabs.
+== folk.odessa.day3
+odessa [dry]: Pirates are welcome here, as long as they pay. Most don't. That's what makes them pirates.
+== folk.odessa.mq09_gull
+odessa [deeply satisfied]: Scuttle paid his fees. All eleven years. In tears. I've had the receipt framed.
+
+== folk.tully.day1
+tully [admiring]: Is that the Sandpiper? Nana built her? Good bones! Bad paint. I can fix one of those.
+== folk.tully.day2
+tully [philosophical]: A boat's like a cat. It goes where it wants, and you pretend you're steering.
+== folk.tully.mq10_maelstrom
+tully [amazed]: You came back! She held! I owe myself a fortune. I'd bet against me.
+
+== folk.marisol.day1
+marisol [bawling her wares]: Fresh fish! Fresh-ish fish! Fish that were fresh yesterday and are still very optimistic!
+== folk.marisol.day2
+marisol [knowing]: I can smell a storm coming. I can also smell the fish. Mostly the fish.
+== folk.marisol.day3
+marisol [helpful]: Giant clams, off Halo Atoll. Pearls like gull eggs. Pry gently. Clams remember faces.
+
+== folk.rook.day1
+rook [weary]: Lift the crate. Put down the crate. I dream about crates. They're heavier in the dream.
+== folk.rook.day2
+rook [uneasy]: That ship comes by sometimes. The Grinning Gull. Doesn't stop. Just grins.
+
+== folk.ines.day1
+ines [content, dry]: Thirty years at sea. Retired now. I sit on the quay and judge everybody's knots.
+== folk.ines.day2
+ines [quiet warning]: Never trust calm water. It's only resting. Like me.
+== folk.ines.mq10_maelstrom
+ines [slow respect]: Into the Maelstrom and out again. In thirty years I never dared. Your knots are still a disgrace.
+
+== folk.barnaby.day1
+barnaby [booming welcome]: Welcome to the Soggy Biscuit! Finest tavern in Port Barnacle. Only tavern in Port Barnacle. Same thing.
+== folk.barnaby.day2
+barnaby [settling into it]: I was a pirate once. Lost a leg. Found it again. Long story. Different leg, actually.
+== folk.barnaby.night1
+barnaby [cheerful]: Good crowd tonight! Two fishermen, one gull, and a man who says he's a ghost. He pays, so who's to say?
+
+== folk.quill.day1
+quill [long-suffering]: Every map I draw is wrong by morning. The sandbars move. The tide moves. I suspect the islands.
+== folk.quill.day2
+quill [precise]: "Here be dragons", I wrote once. There weren't. It was a large crab. I have left it in, for drama.
+
+== folk.margo.day1
+margo [rueful]: Forty years on that bell. My arms still swing at sunset. Can't stop them. Mind your drink.
+== folk.margo.day2
+margo [low]: The sea's older than the islands. Don't be scared of it. Just don't turn your back.
+
+== folk.wren.day1
+wren [comfortable]: We built on stilts because the sea comes up. Then we built more stilts. It's very persistent, the sea.
+== folk.wren.day2
+wren [certain]: Have you eaten? You haven't. I can tell. Your face is hungry.
+== folk.wren.day3
+wren [reminiscing]: My first husband was a fisherman. My second was a fish, briefly. It was a strange year.
+
+== folk.teo.day1
+teo [showing off]: I can hold my breath for a whole minute! Watch! ...You weren't watching. I'll do it again later.
+== folk.teo.day2
+teo [earnest]: Granny says the sea has a floor, and there's sky under the floor. I'm going to touch it. From on top.
+== folk.teo.mq07_below
+teo [shrieking with joy]: You went THROUGH? There's really a sky? I KNEW it! Granny! GRANNY!
+
+== folk.hollis.day1
+hollis [mournful]: Ghost nets. Cut loose, drifting about, catching things for nobody. Makes me sad. And busy.
+== folk.hollis.day2
+hollis [mild]: A good net is mostly holes. Like a good story. Or my roof.
+
+== folk.gus.day1
+gus [proud]: Gerald says hello. Gerald is a crab. He says a lot, if you know how to listen.
+== folk.gus.day2
+gus [weary]: I came here for peace and quiet. The peace is good. The quiet keeps talking.
+== folk.gus.night1
+gus [soothing a crab]: Too many stars for Gerald. He thinks they're watching. They are, Gerald.
+
+== folk.lumen_wall.day1
+lumen [quiet]: We bring her a bowl every evening. It is something to do.
+
+== folk.lumen.day1
+lumen [serene]: Look up. That is the sea, held up like a ceiling. We have lived under it so long, we call the fish birds.
+== folk.lumen.day2
+lumen [drowsy]: Our light shows how we feel. Mine is a steady glow. Old. Content. A little sleepy.
+== folk.lumen.mq08_beacons
+lumen [hopeful]: She looked up, after you had gone. Only for a moment. She has not looked up in a long time.
+== folk.lumen.mq13_crown
+lumen [satisfied]: The seat is empty. We have put flowers on it. Nobody is to sit there. It is a rule now.
+
+== folk.mote.day1
+mote [quick]: Things fall through the ceiling all the time. Boots. Barrels. You. I sell the boots!
+== folk.mote.day2
+mote [sly]: My light goes pink when I'm haggling. Don't look at it! You'll do better if you don't look.
+== folk.mote.day3
+mote [tempting]: Glowcaps! Wild ones! By the Falls, by the Dunes. They light their own way. They giggle if you grab the top.
+
+== folk.flicker.day1
+flicker [exact, a little obsessed]: Every lantern in Lanternroot, I lit. Every one. One of them nine times. It knows what it did.
+== folk.flicker.day2
+flicker [hushed]: When a whale swims over, the whole sky goes dark. We all stop, and wave.
+== folk.flicker.mq08_beacons
+flicker [awestruck]: You lit the great ones. All three. My grandfather swept those steps his whole life and never saw them lit.
+
+== folk.wick.day1
+wick [fond]: Stormglass is lightning that hit the sand and decided to stay. I find that very relatable.
+== folk.wick.day2
+wick [listening]: Shh. ...No. It has stopped. The big piece was about to say something.
+
+== folk.dim.day1
+dim [dreamy]: I'm going to be a lamplighter when I'm big. Or a whale. Whichever happens first.
+== folk.dim.day2
+dim [all at once]: Did you really fall through the sea? Was it wet? Was it cold? Can I try?
+
+== folk.brakka.day1
+brakka [booming]: The mountain bleeds fire down here. I catch it in a bucket. Then I hit things with it.
+== folk.brakka.day2
+brakka [blunt]: Mind the anvil. It's hot. It's always hot. I've stopped telling it to calm down.
+== folk.brakka.mq11_ember
+brakka [quiet, for them]: I don't sleep now. I sit and listen to that crown. It hums. It wants to be whole.
