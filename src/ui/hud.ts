@@ -1,7 +1,7 @@
 // In-play HUD: one DOM tree, three layouts (touch portrait, touch landscape, desktop).
 // Pure presentation: reads the game every frame, listens to the bus for one-shot feedback.
 
-import { wayWords } from './wayWords';
+import { deathWords, wayWords } from './wayWords';
 import './theme.css';
 import './hud.css';
 import * as THREE from 'three';
@@ -864,9 +864,9 @@ export class Hud {
 
     // ---- death
     if (sys.dead && !this.dead && sys.deathT > 0.9) {
-      const fin = g.quests.questState('mq13_crown'), rematch = fin.state === 'active' && fin.step === 3;
+      const fin = g.quests.questState('mq13_crown'), rematch = fin.state === 'active' && fin.step === 3, sp = g.quests.respawnPoint();
       const lh = this.lastHit, why = lh ? `<div class="why sh">${esc(killLine(lh.foe, lh.move, lh.kind))}</div>` : '';
-      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div>${why}<div class="d sh">${rematch ? 'The tide sets you down at the edge of the Throne.' : 'The tide carries you back to camp.'}</div><div class="btn">${rematch ? 'Face it again' : 'Get back up'}</div></div>`, this.root); this.dead.dataset.ui = '';
+      this.dead = h('h dead', `<div><div class="t sh">Washed Up</div>${why}<div class="d sh">${esc(deathWords(g.world.placeAt(sp.x, sp.y + 0.5, sp.z), rematch))}</div><div class="btn">${rematch ? 'Face it again' : 'Get back up'}</div></div>`, this.root); this.dead.dataset.ui = '';
       onTap(this.dead.querySelector('.btn') as HTMLElement, () => this.sys.respawn());
       g.input.releasePointer();
     } else if (!sys.dead && this.dead) { this.dead.remove(); this.dead = null; }

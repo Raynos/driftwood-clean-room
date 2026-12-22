@@ -44,3 +44,10 @@ export function wayWords(f: WayFacts): string | null {
   if (f.leg?.kind === 'swim' && f.mode === 'ground' && f.low > 0.6) return `Walk to ${f.leg.to}`;
   return null;
 }
+
+/** The death card's promise: the place the tide really sets you down (it said "camp" and woke you at Stiltwick). */
+export function deathWords(place: { id: string; name: string } | null, rematch: boolean): string {
+  if (rematch) return 'The tide sets you down at the edge of the Throne.';
+  if (!place) return 'The tide carries you to safety.';
+  return place.id === 'camp' ? 'The tide carries you back to camp.' : `The tide carries you to ${place.name}.`;
+}

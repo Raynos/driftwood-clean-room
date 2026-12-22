@@ -1,6 +1,6 @@
 // Each tracker line is true where the player stands (halfway review U9, U11, #14).
 import { describe, expect, it } from 'vitest';
-import { wayWords, type WayFacts } from '../src/ui/wayWords';
+import { deathWords, wayWords, type WayFacts } from '../src/ui/wayWords';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { harness } from '../src/sim/quests/testkit';
 import { GameWorld } from '../src/world/world';
@@ -29,6 +29,15 @@ describe('the way line', () => {
     expect(at({ ...q, step: 3, low: 1 })).toBeNull();
     expect(at({ ...q, step: 2, low: 1, near: 50, leg: { kind: 'swim', to: 'the chest' } })).toBe('Walk to the chest');
     expect(at({ ...q, step: 5, low: 1 })).toMatch(/Run/);
+  });
+  it('the death card names the place you wake at', () => {
+    const world = new GameWorld();
+    for (const [id, words] of [['camp', 'back to camp'], ['stiltwick', 'to Stiltwick'], ['port', 'to Port Barnacle'], ['lanternroot', 'to Lanternroot']] as const) {
+      const h = harness(world, { level: 5 });
+      h.bus.emit('place:enter', { id });
+      const sp = h.q.respawnPoint();
+      expect(deathWords(world.placeAt(sp.x, sp.y + 0.5, sp.z), false)).toBe(`The tide carries you ${words}.`);
+    }
   });
   it('no step of the main story is marked with a nameless marker', () => {
     const world = new GameWorld();
