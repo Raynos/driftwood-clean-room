@@ -97,17 +97,18 @@ SPR = [(['n0'], 60, 5), (['n1'], 60, 5)]
 def flinch(n, **k): return Clip('flinch' + n, 0.45, [(0, {q: 0 for q in k}), (0.07, k), (0.20, {q: v * -0.35 for q, v in k.items()}), (0.45, {q: 0 for q in k})], add=True, loose=0.7)
 
 
-def common(calm, guard, T=1.0, k=1.0):
-    down = dict(lean=108, bow=10, head=22, jaw=30, lid=40, lidR=-30, cross=-20, headR=24, leaf=-14, small=-50, side=16)
+def common(calm, guard, T=1.0, k=1.0, up=0, limp={}):
+    # up: how much less far a big head lies down (it would go into the ground); limp: its arms when they fall
+    down = dict(lean=108 - up, bow=10, head=22, jaw=30, lid=40, lidR=-30, cross=-20, headR=24, leaf=-14, small=-50, side=16, **limp)
     return [
         Clip('idle', 4.0 * T, [(0, calm), (1.6 * T, dict(headY=20)), (3.0 * T, dict(headY=-14))], loop=True, base=calm, wave=lambda t: dict(ph=t / (4.0 * T), sway=5, jaw=5 * sin(t, 2.0 * T), lid=70 * max(0, 1 - abs(t - 2.4 * T) / 0.09))),
         Clip('guard', 1.4 * T, [(0, guard)], loop=True, base=guard, wave=lambda t: dict(ph=t / (1.4 * T), sway=8, gape=8 * sin(t, 0.7 * T), lean=5 * sin(t, 0.7 * T, 0.2), headR=6 * sin(t, 1.4 * T, 0.3))),
         Clip('move', 1.4 * T, [(0, guard)], loop=True, base=guard, wave=lambda t: dict(ph=t / (1.4 * T), sway=10)),        # (it is rooted: never shown, but every foe has one)
         # laid out along the ground, tongue in the dust
         Clip('stagger', 1.8 * T, [(0, down)], loop=True, base=down, wave=lambda t: dict(ph=t / (1.8 * T), sway=4, headR=12 * sin(t, 1.8 * T), head=6 * sin(t, 0.9 * T), jaw=8 * sin(t, 0.9 * T))),
-        Clip('fall', 0.8 * T, [(0, guard), (0.09 * T, dict(lean=-70, head=-50, gape=60, lid=-30, leaf=40)), (0.28 * T, dict(lean=-50, side=30)), (0.52 * T, dict(lean=120, gape=20, bow=12)), (0.62 * T, dict(lean=98)), (0.8 * T, K_(down, gape=0))], base=guard),
+        Clip('fall', 0.8 * T, [(0, guard), (0.09 * T, dict(lean=-70, head=-50, gape=60, lid=-30, leaf=40)), (0.28 * T, dict(lean=-50, side=30)), (0.52 * T, dict(lean=120 - up, gape=20, bow=12)), (0.62 * T, dict(lean=98 - up)), (0.8 * T, K_(down, gape=0))], base=guard),
         # down among its own leaves, and the leaves shut over it: only the eyes
         Clip('sp_duck', 1.2, [(0, K_(guard, coil=1, leaf=54, lid=34, jaw=0, cross=30, gape=0, lean=0, small=60, head=0))], loop=True, base=K_(guard, coil=1, leaf=54, lid=34, jaw=0, cross=30, gape=0, lean=0, small=60, head=0), wave=lambda t: dict(ph=t / 1.2, sway=1.5, headY=14 * sin(t, 1.2), rust=2)),
-        Clip('death', 1.4 * T, [(0, guard), (0.08 * T, dict(lean=-60, head=-60, gape=70, lid=-30, leaf=30)), (0.30 * T, dict(lean=-20, side=50, turn=60)), (0.65 * T, dict(lean=118, side=20, gape=20, leaf=-20)), (0.80 * T, dict(lean=102, lid=70)), (1.4 * T, dict(lean=114, bow=14, lid=92, gape=0, jaw=14, leaf=-24, small=-60, head=34))], base=guard),
+        Clip('death', 1.4 * T, [(0, guard), (0.08 * T, dict(lean=-60, head=-60, gape=70, lid=-30, leaf=30)), (0.30 * T, dict(lean=-20, side=50, turn=60)), (0.65 * T, dict(lean=118 - up, side=20, gape=20, leaf=-20, **limp)), (0.80 * T, dict(lean=102 - up, lid=70)), (1.4 * T, dict(lean=114 - up, bow=14, lid=92, gape=0, jaw=14, leaf=-24, small=-60, head=34))], base=guard),
         flinch('F', lean=-40 * k, head=-26 * k, lid=60, gape=20, leaf=14), flinch('B', lean=40 * k, head=16, lid=50, leaf=14), flinch('L', side=44 * k, headR=20, lid=60, leaf=14), flinch('R', side=-44 * k, headR=-20, lid=60, leaf=14),
     ]

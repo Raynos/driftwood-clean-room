@@ -11,13 +11,13 @@ below, same place and lens), `*-phone.jpg`, `*-strips.jpg` (every clip).
 | Creature         | Desktop | Phone | Files, phone | Clips |
 |------------------|---------|-------|--------------|-------|
 | Pearl Warden     | 12,156  | 5,856 | 470 KB       | 22    |
-| Old Hunger       | 13,908  | 6,422 | 462 KB       | 26    |
+| Old Hunger       | 13,908  | 6,422 | 466 KB       | 26    |
 | one arm (of 4)   | 2,467   | 1,102 | 85 KB        | 8     |
 | Rustjaw          | 9,416   | 5,092 | 363 KB       | 23    |
 | Old Pincer       | 4,846   | 2,748 | 222 KB       | 20    |
 | Cindermaw        | 6,450   | 3,424 | 354 KB       | 20    |
 | Hollow Mother    | 6,018   | 3,126 | 348 KB       | 22    |
-| Greatmaw         | 6,590   | 3,506 | 261 KB       | 18    |
+| Greatmaw         | 6,590   | 3,504 | 263 KB       | 18    |
 | Gale-Rider       | 4,688   | 2,666 | 253 KB       | 19    |
 | Sand Scuttler    | 3,010   | 1,682 | 130 KB       | 16    |
 | Barnacle Bruiser | 3,160   | 2,172 | 222 KB       | 16    |
@@ -50,7 +50,19 @@ Phone views at rest cost the same with these as with `?foes=old`: camp-chase
 251 draws and 720k triangles (253 and 720k), shell-dunes 149 and 823k (the
 same).
 
-Close boss fights on the phone tier: being measured now.
+Close boss fights on the phone tier, the boss alone at 7 to 9 m in its guard
+(Old Hunger at the wall with his four arms), beside `?foes=old`:
+
+| Boss, close by | Draws V2 | Draws V3 | Triangles V2 | Triangles V3 |
+|----------------|----------|----------|--------------|--------------|
+| Pearl Warden   | 32       | 32       | 211,706      | 218,700      |
+| Rustjaw        | 109      | 111      | 277,654      | 281,980      |
+| Old Pincer     | 150      | 153      | 544,409      | 547,621      |
+| Cindermaw      | 147      | 147      | 534,231      | 536,427      |
+| Hollow Mother  | 147      | 146      | 534,843      | 535,739      |
+| Greatmaw       | 146      | 147      | 535,355      | 536,591      |
+| Gale-Rider     | 150      | 151      | 544,301      | 544,535      |
+| Old Hunger     | 153      | 161      | 674,106      | 678,826      |
 
 - **Pearl Warden:** a sea dragon in court dress, her pearl over the eyes.
 - **Old Hunger:** an angler with a wreck on its back, a ship's lamp for a
@@ -145,8 +157,8 @@ up, then down) before it lies in `stagger`.
 
 ## Not done
 
-- **The Drowned Sentinel and the Coral Golem** keep V2's bodies: left to the
-  hero lane; I had not begun them.
+- **The Drowned Sentinel and the Coral Golem** are the hero lane's (its cast
+  files); I never began them.
 - **Cindermaw's new fight** (mend-play) was not on main yet: he has clips for
   claw, volley and eruption, and an opening lies in `stagger`. New attacks
   need clips in `tyrant_clips.py`.
