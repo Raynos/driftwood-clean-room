@@ -256,7 +256,7 @@ export class Aim {
         else { pl.grappleTo(this.tmp.set(first.pos.x, first.pos.y, first.pos.z), 30); this.ropeEnemy = first.enemy; this.ropeT = 2; g.bus.emit('sfx', { name: 'harpoon_reel' }); }
       } else if (r.hitWorld && eye.distanceTo(this.end) > 4) {
         // the Gull is moving: haul to where her mast will be
-        if (g.setPieces.onGull(this.end)) pl.grappleTo(g.setPieces.gullGrapplePoint(pl.pos, 30, this.tmp), 30); else pl.grappleTo(this.end, 30);
+        if (g.setPieces.onGull(this.end)) pl.grappleTo(g.setPieces.gullGrapplePoint(pl.pos, 30, this.tmp), 30); else pl.grappleTo(this.end, 30, true);
         this.ropeT = 2.5;
         g.bus.emit('sfx', { name: 'harpoon_reel' });
         g.vfx.spark(this.end, 0xfff0c0, 6, 5);

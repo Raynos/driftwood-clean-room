@@ -158,6 +158,9 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const wrapPi = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 const approach = (v: number, t: number, d: number) => (v < t ? Math.min(v + d, t) : Math.max(v - d, t));
 
+/** how far over the end of a haul its lip may be and still be climbed (m) */
+const LIP = 3.8;
+
 export class PlayerController implements PlayerApi, SwimHost {
   readonly pos = new Vector3();
   readonly vel = new Vector3();
@@ -260,7 +263,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   private lastDraft: Required<Updraft> | null = null;
   private mountRef: Mount | null = null;
   private zip = { from: new Vector3(), to: new Vector3(), dir: new Vector3(), len: 0, s: 0, speed: 0, maxSpeed: Infinity };
-  private grapple = { target: new Vector3(), speed: 0, t: 0, maxT: 0, stuck: 0 };
+  private grapple = { target: new Vector3(), from: new Vector3(), speed: 0, t: 0, maxT: 0, stuck: 0, over: false, /** climbing over the lip at the end of a haul */ lip: null as { a: Vector3; b: Vector3; t: number } | null };
   private readonly carry = new Vector3();
   /** the speed of the deck the hero left, kept until they land: in the air over a sailing ship `vel` is their own, as on deck */
   private readonly ride = new Vector3();
@@ -488,11 +491,11 @@ export class PlayerController implements PlayerApi, SwimHost {
     if (Math.abs(z.dir.x) + Math.abs(z.dir.z) > 1e-3) this.yaw = Math.atan2(z.dir.x, z.dir.z);
   }
 
-  /** Harpoon pull: fly to a point (the chest arrives there), then pop up. Jump cancels. */
-  grappleTo(point: Vector3, speed: number): void {
+  /** Harpoon pull: fly to a point (the chest arrives there), then pop up; `over`: or on over the lip, if that is close above. Jump cancels. */
+  grappleTo(point: Vector3, speed: number, over = false): void {
     if (!this._alive) return;
     const g = this.grapple;
-    g.target.copy(point);
+    g.target.copy(point); g.from.copy(this.pos); g.over = over; g.lip = null;
     g.speed = speed;
     g.t = 0; g.stuck = 0;
     g.maxT = point.distanceTo(this.pos) / Math.max(speed, 1) + 0.6;
@@ -955,8 +958,20 @@ export class PlayerController implements PlayerApi, SwimHost {
       this.event('grappleEnd', dist);
       this.sampleWater();
     };
+    if (g.lip) {
+      // up the last of the wall, then in over the edge
+      const L = g.lip, k = Math.min(1, (L.t += dt / (0.18 + 0.07 * (L.b.y - L.a.y)))), up = Math.min(1, k * 1.5), fwd = Math.max(0, (k - 0.35) / 0.65);
+      this.pos.set(L.a.x + (L.b.x - L.a.x) * fwd, L.a.y + (L.b.y + 0.25 - L.a.y) * up, L.a.z + (L.b.z - L.a.z) * fwd);
+      this.mover.setFeet(this.pos);
+      if (k >= 1) { g.lip = null; v.set(0, 0, 0); finish(false); v.y = 0; }
+      return;
+    }
     if (this.jumpBufT > 0) { this.jumpBufT = 0; finish(false); return; }
-    if (dist < 0.8 || g.t > g.maxT || g.stuck > 3) { finish(true); return; }
+    if (dist < 0.8 || g.t > g.maxT || g.stuck > 3) {
+      const b = g.over ? this.lipOver() : null;
+      if (b) g.lip = { a: this.pos.clone(), b, t: 0 }; else finish(true);
+      return;
+    }
     const sp = Math.min(g.speed, g.speed * (0.4 + g.t * 4));
     v.set(dx / dist * sp, dy / dist * sp, dz / dist * sp);
     if (Math.abs(dx) + Math.abs(dz) > 0.05) this.turnToward(Math.atan2(dx, dz), dt);
@@ -966,6 +981,24 @@ export class PlayerController implements PlayerApi, SwimHost {
     const got = Math.hypot(r.dx, r.dy, r.dz);
     g.stuck = got < step * 0.3 ? g.stuck + 1 : 0;
     this.sampleWater();
+  }
+
+  /** Open ground just over the wall a haul has ended on, or null. */
+  private lipOver(): Vector3 | null {
+    const p = this.pos, g = this.grapple, ox = g.target.x - g.from.x, oz = g.target.z - g.from.z, l = Math.hypot(ox, oz);
+    if (l < 0.5) return null;
+    for (const f of [0.8, 1.2, 1.7, 2.3, 3]) {
+      const x = p.x + (ox / l) * f, z = p.z + (oz / l) * f, y = this.physics.groundAt(x, z, p.y + LIP - 1.5);
+      if (y === null || y - p.y < 0.1 || y - p.y > LIP) continue;
+      // room to stand, out in the open, and not on a face he would slide off
+      if ([0.55, 1, 1.5].some((h) => this.physics.overlapSphere(x, y + h, z, 0.42)) || this.physics.insideMesh(x, y + 1, z) !== null) continue;
+      // (nor up through something overhanging him)
+      if (this.physics.overlapSphere(p.x, y + 1.3, p.z, 0.25)) continue;
+      const on = this.physics.groundAt(x + (ox / l) * 0.6, z + (oz / l) * 0.6, y + 0.5);
+      if (on === null || Math.abs(on - y) > 0.6) continue;
+      return new Vector3(x, y + 0.05, z);
+    }
+    return null;
   }
 
   // ---- helpers ---------------------------------------------------------------------------------

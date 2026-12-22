@@ -1,7 +1,10 @@
 // The toys and the happenings in the world as it is built, solids and all: nothing stands in a riser's column, and
 // what a happening brings stands apart on open ground, never on a roof or in a wall (at Last Light the ghosts stood on
 // the beacon, 13 m up, and nobody could win).
+import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Physics } from '../src/game/physics';
+import { emptyIntent, PlayerController } from '../src/game/player';
 import { RISERS } from '../src/game/traversal';
 import { HAPPENINGS } from '../src/sim/quests/content/happenings';
 import { harness } from '../src/sim/quests/testkit';
@@ -42,4 +45,18 @@ describe('what a happening brings', () => {
       }
     });
   }
+});
+
+// the walls people aim at: a haul to a spot just under a lip used to end hanging there, and he fell the whole way back
+it.each([
+  ['the lighthouse rock', -117, -115, 4], ['Skull Rock', 95, -66.53, 3], ['a Port roof', -6, -224, 4], ['the Shoals', -66, -46, 1], ['the camp cliff', -80, 66, 0],
+])('a harpoon haul up %s ends standing on top', (_name, x, z, k) => {
+  const ph = world.solids as unknown as Physics, yaw = k * Math.PI / 4, y = ph.groundAt(x, z, T.upperAt(x, z) + 1)!;
+  let aim: Vector3 | null = null;
+  for (let e = 0.2; e < 1.3; e += 0.03) { const h = ph.raycast(x, y + 1.6, z, Math.sin(yaw) * Math.cos(e), Math.sin(e), Math.cos(yaw) * Math.cos(e), 46); if (h && h.dist > 6) aim = new Vector3(h.x, h.y, h.z); }
+  const h0 = harness(world), p = new PlayerController({ world, physics: ph, bus: h0.ctx.bus, progress: h0.ctx.progress }), run = (n: number) => { for (let i = 0; i < n * 60; i++) { ph.update(1 / 60); p.step(1 / 60, emptyIntent()); }; };
+  p.teleport(x, y + 0.05, z, yaw); run(0.2);
+  p.grappleTo(aim!, 30, true); run(5);
+  expect(p.mode).toBe('ground');
+  expect(p.pos.y).toBeGreaterThan(aim!.y - 0.5);
 });
