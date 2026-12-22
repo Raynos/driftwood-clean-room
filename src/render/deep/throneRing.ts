@@ -17,8 +17,9 @@ import { glowc } from '../models/flora';
 import { toonMaterial, U } from '../toon';
 import { SEA_U } from '../water';
 import { PT, type Vfx } from '../vfx';
+import { MarinSitter } from '../chars/marinSitter';
 import { glowDisc, lightShaft } from './light';
-import { makeMarin, type Sitter } from './marin';
+import { makeMarin } from './marin';
 import { makeCrown } from './tideCrown';
 import { RING_FLOOR as Y0, RING_R as R, THRONE_LOOK, type SitterPose, type ThroneState } from './throneState';
 
@@ -139,7 +140,8 @@ const smooth = (k: number): number => k * k * (3 - 2 * k);
 
 export class ThroneRing {
   readonly group = new THREE.Group();
-  readonly marin: Sitter = makeMarin();
+  /** herself (render/chars); the figure of marin.ts sits in until her files are here */
+  readonly marin = new MarinSitter(makeMarin());
   /** the crown in sight: the old ring on her head, or the mended one */
   readonly crowns = { old: makeCrown('old'), mended: makeCrown('mended') };
   /** what the save asks for (game.ts sets it) */

@@ -30,6 +30,7 @@ export class CharBody {
   readonly sock = {} as Record<Sock, THREE.Group>;
   /** how many bones the clips drive */
   readonly animN: number;
+  private readonly near: THREE.BufferGeometry; private readonly farG: THREE.BufferGeometry | null = null;
   private flashT = 0; private tint = new THREE.Color(0, 0, 0);
 
   constructor(kit: CharKit) {
@@ -42,13 +43,15 @@ export class CharBody {
     this.animN = kit.bank.bones.length;
     let bodyG: THREE.BufferGeometry | null = null;
     kit.body.scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) bodyG = m.geometry; });
-    const { material, uniforms } = charSkin(kit.map, !!bodyG!.getAttribute('color'), !!bodyG!.getAttribute('_mark'));
+    const { material, uniforms } = charSkin(kit.map, !!bodyG!.getAttribute('color'), !!bodyG!.getAttribute('_mark'), kit.face);
     this.material = material; this.skin = uniforms;
     const skeleton = new THREE.Skeleton(this.bones);
     // one sphere round every pose (bible 7.10, the variant with no per-frame cost)
     const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.1);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material): THREE.SkinnedMesh => { const s = new THREE.SkinnedMesh(g, m); s.boundingSphere = bounds; s.frustumCulled = true; s.bind(skeleton); return s; };
     this.mesh = mk(bodyG!, material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.root.add(this.mesh);
+    this.near = bodyG!;
+    if (kit.far) { const g = this.farG = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(this.near.attributes)) g.setAttribute(n, a); g.setIndex(kit.far); }
     if (bodyG!.getAttribute('_hull')) {
       const h = this.hull = mk(bodyG!, charHull(kit.map)), lod = new THREE.LOD(); lod.addLevel(h, 0); lod.addLevel(new THREE.Object3D(), HULL_TO); this.root.add(lod);
     }
@@ -66,6 +69,9 @@ export class CharBody {
     faceBind(this.skin, this.face);
     this.springs = new Springs(this);
   }
+
+  /** the far model on or off (a character without one stays as it is) */
+  lod(far: boolean): void { const g = far && this.farG ? this.farG : this.near; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
 
   setPose(p: Pose): void {
     for (let i = 0; i < this.animN; i++) this.bones[i].quaternion.fromArray(p.q, i * 4);

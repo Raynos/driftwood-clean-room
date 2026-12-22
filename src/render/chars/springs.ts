@@ -19,6 +19,7 @@ const CFG: [string, SpringCfg][] = [
   ['scarf', { k: 95, c: 9, g: 2.4, wind: 0.8, max: 0.62, off: 0.026, carry: 0.85 }],
   ['hairF', { k: 260, c: 17, g: 0, wind: 0.10, max: 0.35 }],
   ['hair', { k: 210, c: 14, g: 0, wind: 0.14, max: 0.45 }],
+  ['pony', { k: 120, c: 11, g: 3, wind: 0.25, max: 0.45, off: 0.02, carry: 0.85 }],
   ['rope', { k: 60, c: 6, g: 8, wind: 0.2, max: 0.9 }],
   ['pouch', { k: 220, c: 15, g: 0, wind: 0, max: 0.3 }],
   ['pack', { k: 300, c: 20, g: 0, wind: 0, max: 0.10 }],

@@ -12,6 +12,7 @@ import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
 import { attachSound } from './game/sound';
 import { attachStory } from './game/story/story';
+import { attachLips } from './render/chars/lips';
 import { crewOf } from './ui/frames';
 import { attachLife } from './game/life/life';
 
@@ -37,6 +38,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   attachThreats(game); // the edge arcs (lane F)
   const story = attachStory(game, hud, () => panels.noteVoice); // the script, spoken: conversations, lines in play, subtitles
   panels.voices = story.speech; panels.applySettings();
+  attachLips(game, story); // whoever speaks moves their mouth
   const life = attachLife(game, hud); // chat, sailors, folk rounds, happenings that call (lane L)
   // the crew frame: sailors a happening called, and sailors fighting near you
   hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);

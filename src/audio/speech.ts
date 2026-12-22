@@ -32,6 +32,8 @@ export class Speech implements VoiceSink {
   }
 
   has(id: string): boolean { return id in this.lengths; }
+  /** how long its recording is (s), 0 when there is none */
+  secs(id: string): number { return this.lengths[id] ?? 0; }
 
   warm(ids: readonly string[]): void {
     for (const id of ids) void this.load(id);

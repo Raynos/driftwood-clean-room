@@ -101,12 +101,21 @@ def torso_w(sk, P):
 
 
 class Hero:
+    """Kit; the rest of the cast (cast.py) are the same drawing worn by another body, some garments swapped"""
+    PARTS = 'head hair neck shirt collar scarf arms hands shorts legs boots belt pack'
+    # how far down the arm the sleeve's first ring slides under the armpit (0: it tucks up into a fold, which Kit's strap hides)
+    ARMPIT = 0.0
+
     def __init__(self, lod='desktop', size=1024):
-        self.hi = lod == 'desktop'; self.sk = skeleton(True); self.b = Body(self.sk, size)
-        for f in (self.head, self.hair, self.neck, self.shirt, self.collar, self.scarf, self.arms, self.hands, self.shorts, self.legs, self.boots, self.belt, self.pack): f()
-        b = self.b; ia = [self.sk.index['armL'], self.sk.index['armR']]
-        for i, (n, _) in enumerate(b.parts): b.pos[i] = fit(b.pos[i], n, b.w[i][:, ia].sum(1) if n == 'shirt' else None)
-        self.sk = b.sk = skeleton(); b.pack(CHARTS); b.finish()
+        self.hi = lod == 'desktop'; self.sk = self.skeleton(True); self.b = Body(self.sk, size)
+        for f in self.PARTS.split(): getattr(self, f)()
+        b = self.b; ia = [self.sk.index['armL'], self.sk.index['armR']]; b.draft = np.concatenate(b.pos)
+        for i, (n, _) in enumerate(b.parts): b.pos[i] = self.fit(b.pos[i], n, b.w[i][:, ia].sum(1) if n == 'shirt' else None)
+        self.sk = b.sk = self.skeleton(); b.pack(self.charts()); b.finish()
+
+    def skeleton(self, draft=False): return skeleton(draft)
+    def fit(self, P, name, arm=None): return fit(P, name, arm)
+    def charts(self): return CHARTS
 
     def r(self, lo, hi): return hi if self.hi else lo
 
@@ -221,7 +230,7 @@ class Hero:
             for r, (t, ra, rb) in enumerate(rows):
                 cur = []
                 for k in range(10):
-                    a = a0 + o * k * TAU / 10; cur.append(len(V2)); V2.append(sh + d * t + V(0, 0.004, 0) * (1 - r / 3) + up * math.cos(a) * ra + V(0, 0, 1) * math.sin(a) * rb)
+                    a = a0 + o * k * TAU / 10; cur.append(len(V2)); V2.append(sh + d * (t + self.ARMPIT * max(0.0, -math.cos(a)) ** 2 * (r == 0)) + V(0, 0.004, 0) * (1 - r / 3) + up * math.cos(a) * ra + V(0, 0, 1) * math.sin(a) * rb)
                 for k in range(10):
                     k2 = (k + 1) % 10; q = [prev[k], prev[k2], cur[k2], cur[k]]; ub = 0.64 if S == 'L' else 0.82; uvq = [(ub + 0.17 * k / 10, r / 4), (ub + 0.17 * (k + 1) / 10, r / 4), (ub + 0.17 * (k + 1) / 10, (r + 1) / 4), (ub + 0.17 * k / 10, (r + 1) / 4)]
                     # wound the same way as the torso, whichever side

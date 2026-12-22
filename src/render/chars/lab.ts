@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { U, toonMaterial } from '../toon';
 import { sample, Pose, footDown } from './clips';
-import { loadChar, type CharKit } from './load';
+import { FOLK, loadChar, type CharKit } from './load';
 import { CharBody } from './body';
 import { weaponModel } from '../models/weapons';
 import { EXPR, VISEMES, type ExprName, type Viseme } from './faceRig';
@@ -25,7 +25,7 @@ export async function runLab(canvas: HTMLCanvasElement): Promise<void> {
   const grid = new THREE.GridHelper(20, 40, 0x6a7a8a, 0x8797a5); grid.position.y = 0.002; scene.add(floor, grid);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4fb8d8, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); water.position.y = 1.35; water.visible = false; scene.add(water);
   const name = q.get('charlab') || 'plain', tier = q.get('tier') === 'phone' ? 'phone' : 'desktop';
-  const kit: CharKit = await loadChar(name, tier, 'hero', name !== 'plain');
+  const kit: CharKit = await loadChar(name, tier, FOLK.has(name) ? name : 'hero', name !== 'plain');
   const body = new CharBody(kit); scene.add(body.root);
   const pose = new Pose(kit.bank.bones.length);
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100);

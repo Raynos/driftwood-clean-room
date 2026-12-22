@@ -148,7 +148,7 @@ export class HeroV3 {
     c.face.gx += (Math.max(-1, Math.min(1, (ty - this.lookY) * 1.6 + (on ? ty * 0.25 : 0))) - c.face.gx) * Math.min(1, dt * 20); c.face.gy += (-tp * 0.6 * on - c.face.gy) * Math.min(1, dt * 14);
     if (this.look < 0.01) return;
     // the head is turned in the body's axes toward the mark, by half with what the clip does
-    r3(b.head, qr.setFromEuler(e.set(this.lookP * 0.7, this.lookY * 0.68, 0, 'YXZ')), this.look, this.root); r3(b.chest, qr.setFromEuler(e.set(0, this.lookY * 0.2, 0)), this.look, this.root);
+    turnIn(b.head, qr.setFromEuler(e.set(this.lookP * 0.7, this.lookY * 0.68, 0, 'YXZ')), this.look, this.root); turnIn(b.chest, qr.setFromEuler(e.set(0, this.lookY * 0.2, 0)), this.look, this.root);
   }
 
   private faceNow(dt: number, s: In): void {
@@ -163,7 +163,7 @@ export class HeroV3 {
 }
 
 /** turn `b` by r (in the root's axes), k of the way */
-function r3(b: THREE.Object3D, r: THREE.Quaternion, k: number, root: THREE.Object3D): void {
+export function turnIn(b: THREE.Object3D, r: THREE.Quaternion, k: number, root: THREE.Object3D): void {
   const p = new THREE.Quaternion(), ro = new THREE.Quaternion(); b.parent!.getWorldQuaternion(p); root.getWorldQuaternion(ro); p.premultiply(ro.invert());
   const t = new THREE.Quaternion().slerp(r, k); b.quaternion.premultiply(p.clone().invert().multiply(t).multiply(p)); b.updateMatrixWorld(true);
 }

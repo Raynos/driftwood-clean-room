@@ -441,6 +441,8 @@ export class Humanoid {
 
   /** Hold an expression (idle, talk, smile, surprise, blink), or null to hand the face back to the body. */
   setExpression(e: Expression | null): void { this.expression = e; }
+  /** the shape of a speaking mouth (chars/lips.ts), over whatever the face is doing; null leaves it be */
+  mouth: import('../chars/faceRig').Viseme | null = null;
 
   update(dt: number): void {
     const a = this.params, B = this.rig.bones;
@@ -621,6 +623,7 @@ export class Humanoid {
       else if (m === 'fall') { lid = CELL.wide; wh = CELL.wWide; mo = CELL.mO; bl = 0.22; bt = 0.12; }
       else if (m === 'sprint') { bl = -0.04; bt = -0.14; }
     }
+    if (this.mouth && m !== 'dead') { const v = this.mouth; mo = v === 'AA' || v === 'EH' ? CELL.mTalkB : v === 'OH' || v === 'UW' ? CELL.mO : v === 'rest' || v === 'MBP' ? (warm ? CELL.mSmile : CELL.mIdle) : CELL.mTalkA; if (v === 'AA' || v === 'OH') bl += 0.05; }
     if (this.nextBlink < 0 && (lid === OPEN_LID || lid === STERN_LID || lid === CELL.wide)) {
       const t = -this.nextBlink, shut = t > 0.04 && t < 0.11;
       lid = shut ? CELL.closed : CELL.half; wh = shut ? CELL.blank : CELL.wHalf;

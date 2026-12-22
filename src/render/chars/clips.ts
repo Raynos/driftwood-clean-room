@@ -13,6 +13,8 @@ export interface ClipFacts {
   speed: number;
   /** a stride: it is played by ground covered, in step with the other gaits */
   gait?: boolean;
+  /** seated: how high (m) the underside of the thighs is over the feet's own floor */
+  seat?: number;
   water?: boolean; climb?: boolean; corkscrew?: boolean;
   /** attack marks, seconds: end of the wind-up, end of the strike, end of the held follow-through */
   marks?: { wind: number; hit: number; hold?: number };

@@ -14,6 +14,8 @@ export class HeroView {
   readonly body = new Humanoid(HERO_LOOK);
   /** the right hand's grip, in the world (the tiller reaches for it) */
   handR(out: THREE.Vector3): THREE.Vector3 { const h = this.body.rig.bones.handR; h.updateWorldMatrix(true, false); return out.setFromMatrixPosition(h.matrixWorld); }
+  /** a mouth shape while he speaks (the V3 hero has them: chars/heroV3.ts) */
+  say?(shape: import('./chars/faceRig').Viseme | null): void;
   readonly root: THREE.Group;
   /** what the body does on top of its pose (motion.ts) */
   readonly motion: BodyMotion;

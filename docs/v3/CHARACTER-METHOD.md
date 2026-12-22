@@ -55,9 +55,33 @@ reusable), a paint file (about 130 lines), a `FacePlace`, spring bones. The
 hero took about nine builds to look at and correct. Expect fewer for one who
 shares his garments, and the same for a new shape such as a skirt or a beard.
 
-`heroV3.ts` and `loadHeroV3` are written for the hero. A villager needs a small
-driver of their own over `CharBody` and `Animator`, and a crowd needs a lighter
-level than 9,000 triangles; neither exists yet.
+## The cast
+
+One of the folk is Kit's drawing worn by another body (`cast.py`): a table of
+heights, widths and limb lengths, the garments that differ, a paint function
+(`cast_paint.py`), poses (`clips_cast.py`) and a drawn face whose place goes in
+the GLB. To add a person: a `Figure` class, a `PAINT` entry, a `PEOPLE` entry,
+the sheet in `docs/v3/art/cast/`, then their look in `FOLK` (`load.ts`).
+
+```
+python3 tools/blender/chars/cast_build.py nana <outdir> --clips  # 1 to 2 min
+cp <outdir>/nana.* public/chars/          # not the .png nor ao-in.npz
+tools/slot.sh node tools/blender/chars/strip.mjs --char nana sit_down:8@90,25
+tools/slot.sh node tools/blender/chars/ingame.mjs nana throne
+```
+
+`--flat` skips Blender. `peek.py` draws a body beside its sheet in numpy, with
+no browser: settle the shape and the paint there, the face in the lab.
+
+`folk.ts` drives them: clips by the game's word for the pose, or by name for a
+scene (`game.actors.folk('nana')?.play('offer')`, then `.release()`); planted
+feet, springs, blinks, eyes on whoever is near, the mouth of whoever speaks.
+Everybody has idle, idle_look, talk, walk, sit, sit_down and stand_up. Files
+are fetched when a person first comes within 130 m; V2's figure stands in
+until then, and stays if the download fails. `?folk=old` keeps V2's.
+
+Past 14 m a body draws its far model (`simplify.py`): a shorter index list over
+the same vertices, so it costs its indices and no second mesh.
 
 ## Traps
 

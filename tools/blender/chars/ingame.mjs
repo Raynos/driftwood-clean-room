@@ -10,7 +10,7 @@ import { SCENES, PRELUDE } from './scenes.mjs';
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const url = opt('url', 'http://localhost:5491/'), out = resolve(opt('out', 'tmp/ingame')), q = opt('q', 'hero=v3'), tier = opt('tier', 'desktop'), size = opt('size', tier === 'phone' ? '844x390' : '1280x720').split('x').map(Number);
 const session = process.env.LAB_SESSION || 'herolab';
-const env = { ...process.env, AGENT_BROWSER_ARGS: '--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --use-mock-keychain --password-store=basic --mute-audio --use-angle=metal --enable-unsafe-swiftshader' };
+const env = { ...process.env, AGENT_BROWSER_ARGS: '--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --use-mock-keychain --password-store=basic --mute-audio --autoplay-policy=no-user-gesture-required --use-angle=metal --enable-unsafe-swiftshader' };
 delete env.AGENT_BROWSER_HEADED;
 const ab = (...a) => { for (let i = 0; ; i++) { try { return execFileSync('agent-browser', ['--session', session, ...a], { encoding: 'utf8', maxBuffer: 1 << 26, env, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch (e) { if (i >= 3) throw e; execFileSync('sleep', ['2']); } } };
 const run = (js) => { const o = execFileSync('agent-browser', ['--session', session, 'eval', '--stdin'], { input: js, encoding: 'utf8', maxBuffer: 1 << 28, env }).trim(); let v = o; try { v = JSON.parse(o); } catch { /* raw */ } if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* raw */ } } return v; };
@@ -22,8 +22,12 @@ try {
   run(PRELUDE);
   for (const name of args) {
     const s = SCENES[name]; if (!s) { console.error('no scene ' + name); continue; }
-    const r = run(`(${s.toString()})(window.__play).then((x) => JSON.stringify(x ?? null))`);
-    if (r) console.log(name, JSON.stringify(r));
+    // started here and asked for after: on a busy Mac a scene outlives the browser tool's own patience
+    run(`window.__r = null; setTimeout(() => (${s.toString()})(window.__play).then((x) => { window.__r = { x: x ?? null }; }, (e) => { window.__r = { x: 'failed: ' + ((e && e.stack) || e) }; }), 20); 1`);
+    let r = null;
+    for (let t = 0; t < 200 && !r; t++) { execFileSync('sleep', ['1.5']); try { r = run('JSON.stringify(window.__r)'); } catch { /* still at it */ } }
+    if (!r) { console.error(name + ' never ended'); continue; }
+    if (r.x) console.log(name, JSON.stringify(r.x));
     const n = run('String(window.__play.finish())');
     void n; ab('set', 'viewport', String(run('window.__play.sheet.width')), String(run('window.__play.sheet.height')), '1');
     const png = `${out}/${name}.png`; ab('screenshot', png);

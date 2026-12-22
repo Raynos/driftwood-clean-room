@@ -10,7 +10,7 @@ export const PRELUDE = `(() => {
   P.g = g; P.cells = []; P.yaw = 0; P.view = { yaw: 90, dist: 5.2, up: 1.0, fov: 24, pitch: 6 }; P.log = [];
   P.wait = () => new Promise((r) => { const t = () => (cb ? r() : setTimeout(t, 5)); t(); });
   const D = Math.PI / 180;
-  P.lens = () => { const v = P.view, p = g.rpos, a = P.yaw + v.yaw * D, d = v.dist, c = Math.cos(v.pitch * D); const V = p.constructor;
+  P.lens = () => { const v = P.view, p = P.at || g.rpos, a = P.yaw + v.yaw * D, d = v.dist, c = Math.cos(v.pitch * D); const V = p.constructor;
     g.cam.shot = { pos: new V(p.x + Math.sin(a) * d * c, p.y + v.up + Math.sin(v.pitch * D) * d, p.z + Math.cos(a) * d * c), look: new V(p.x, p.y + v.up, p.z), fov: v.fov }; g.cam.shotK = 1; };
   P.step = (n = 1) => { for (let i = 0; i < n; i++) { g.cam.yaw = P.yaw; P.lens(); now += 1000 / 60; const f = cb; cb = null; f(now); if (P.onStep) P.onStep(); } };
   P.key = (k, on = true) => { const s = g.input.keys; if (on) s.add(k); else s.delete(k); };
@@ -22,12 +22,49 @@ export const PRELUDE = `(() => {
   P.cols = 8;
   P.tp = (x, z, y) => { g.player.teleport(x, y ?? g.world.groundAt(x, z, 400) + 0.05, z, P.yaw); g.player.yaw = P.yaw; P.step(40); };
   P.finish = () => { const W = P.cells[0].width, H = P.cells[0].height, C = Math.min(P.cols, P.cells.length), R = Math.ceil(P.cells.length / C), s = document.createElement('canvas'); s.width = W * C; s.height = H * R; const x = s.getContext('2d'); P.cells.forEach((c, i) => x.drawImage(c, (i % C) * W, Math.floor(i / C) * H)); s.style.cssText = 'position:fixed;left:0;top:0;z-index:99999'; document.body.append(s); P.sheet = s; return 1; };
-  P.reset = () => { P.sheet.remove(); P.cells = []; P.cols = 8; P.onStep = null; P.view = { yaw: 90, dist: 5.2, up: 1.0, fov: 24, pitch: 6 }; for (const k of ['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space']) P.key(k, false); return 1; };
+  P.reset = () => { P.sheet.remove(); P.cells = []; P.cols = 8; P.onStep = null; P.at = null; P.view = { yaw: 90, dist: 5.2, up: 1.0, fov: 24, pitch: 6 }; for (const k of ['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space']) P.key(k, false); return 1; };
   P.find = (...a) => (${find})(P, ...a); P.open = () => { P.spot = P.spot || P.find(0, 0.09, g.player.pos.x, g.player.pos.z, 200); P.tp(P.spot[0], P.spot[1]); };
   return P.wait().then(() => 1);
 })()`;
 
 export const SCENES = {
+  // Nana at the camp: standing, turning to him, talking, and seen from far
+  nana: async (P) => {
+    const g = P.g, V = g.rpos.constructor, n = g.quests.npcs.find((x) => x.id === 'nana'), wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); window.__dw.story.speaker.hush();
+    g.player.teleport(n.pos.x + 1.2, g.world.groundAt(n.pos.x + 1.2, n.pos.z + 3, 400) + 0.05, n.pos.z + 3, 0); P.at = new V(n.pos.x, n.pos.y, n.pos.z);
+    for (let i = 0; i < 80 && !g.actors.folk('nana'); i++) { P.step(2); await wait(100); }
+    const f = g.actors.folk('nana'); if (!f) return 'she never came'; P.step(60); const yaw = () => (g.actors.npcs.get('nana').yaw * 180) / Math.PI;
+    P.view = { yaw: yaw() - 20, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; for (let i = 0; i < 4; i++) { P.step(30); P.cell('idle'); }
+    P.view = { yaw: yaw() + 20, dist: 1.7, up: 1.25, fov: 28, pitch: 3 }; window.__dw.story.speaker.say([{ id: 'n1', who: 'nana', say: 'Eat first. Then you may be brave, and not one minute before.' }]); for (let i = 0; i < 8; i++) { P.step(16); P.cell('talk'); }
+    P.view = { yaw: yaw() + 30, dist: 13, up: 0.9, fov: 11, pitch: 6 }; P.step(3); P.cell('13 m, near model'); P.view = { ...P.view, dist: 15.5, fov: 9.3 }; P.step(3); P.cell('15.5 m, far model');
+    P.view = { yaw: yaw() + 140, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; P.step(3); P.cell('behind'); P.view = { yaw: yaw() + 90, dist: 3.4, up: 0.85, fov: 34, pitch: 6 }; P.cell('side');
+    return { tris: [f.char.near.index.count / 3, f.char.farG.index.count / 3], height: f.height, ground: g.world.groundAt(n.pos.x, n.pos.z, n.pos.y + 1) - n.pos.y };
+  },
+  // Marin on the Throne, state by state
+  throne: async (P) => {
+    const g = P.g, V = g.rpos.constructor, T = g.throne, wait = (ms) => new Promise((r) => setTimeout(r, ms)); P.open(); g.player.teleport(0, -211.9, 8, Math.PI); T.set('open', 0); P.step(5);
+    for (let i = 0; i < 80 && !T.marin.folk; i++) { P.step(2); await wait(100); }
+    if (!T.marin.folk) return 'she never came'; P.step(40); const look = (yaw, dist, up, fov) => { P.at = new V(0, -211.1, -2.0); P.view = { yaw, dist, up, fov, pitch: 2 }; };
+    look(12, 6, 1.4, 30); for (let i = 0; i < 3; i++) { P.step(40); P.cell('open'); } look(20, 2.6, 2.0, 30); P.step(2); P.cell('open, close');
+    look(12, 6, 1.4, 30); T.set('broken', 1); for (let i = 0; i < 6; i++) { P.step(20); P.cell('broken'); } T.set('held', 1); for (let i = 0; i < 10; i++) { P.step(24); P.cell('held ' + (i * 0.4).toFixed(1)); }
+    look(20, 3.2, 1.6, 34); P.step(3); P.cell('held, close'); const own = T.marin.folk.height; T.release(); return { own };
+  },
+  // who speaks moves their mouth: Kit and Nana with no recording, then Kit with a made-up one (quiet, silent, loud) heard through the real analyser
+  speech: async (P) => {
+    const g = P.g, st = window.__dw.story, V = g.rpos.constructor; P.open(); g.quests.setFlag('x'); st.speaker.hush();
+    P.view = { yaw: 24, dist: 2.0, up: 1.42, fov: 22, pitch: 2 }; st.speaker.say([{ id: 'no1', who: 'kit', say: 'You left a lamp on. I kept it lit, a whole year.' }]); P.step(4);
+    for (let i = 0; i < 16; i++) { P.step(7); P.cell('kit ' + (g.actors.speaking ? g.actors.speaking.shape : 'done')); }
+    const n = g.quests.npcs.find((x) => x.id === 'nana'); st.speaker.hush();
+    if (n) { g.player.teleport(n.pos.x + 1.6, g.world.groundAt(n.pos.x + 1.6, n.pos.z + 1.6, 400) + 0.05, n.pos.z + 1.6, 0); P.step(90); P.at = new V(n.pos.x, n.pos.y, n.pos.z); P.view = { yaw: g.actors.npcs.get('nana').yaw * 57.3 + 12, dist: 1.9, up: 1.35, fov: 28, pitch: 4 }; P.step(5);
+      st.speaker.say([{ id: 'no2', who: 'nana', say: 'Eat first. Then you may be brave.' }]); P.step(4); for (let i = 0; i < 8; i++) { P.step(7); P.cell('nana ' + (g.actors.speaking ? g.actors.speaking.shape : 'done')); } P.at = null; }
+    const rate = 44100, N = 40, ctx = new OfflineAudioContext(1, rate * 2.1, rate), bus = ctx.createGain(); bus.connect(ctx.destination); Object.defineProperty(ctx, 'state', { value: 'running' });
+    const b = ctx.createBuffer(1, rate * 2, rate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) { const t = i / rate; a[i] = (t < 0.6 ? 0.16 : t < 1.2 ? 0 : 0.5) * Math.sin(i * 0.03) * (0.6 + 0.4 * Math.sin(t * 30)); }
+    const src = ctx.createBufferSource(); src.buffer = b; src.connect(bus); src.start(0);
+    const real = g.audio, eng = { ctx, voiceBus: bus, duck() {} }; g.audio = new Proxy(real, { get: (o, k) => { if (k === 'engine') return eng; const v = o[k]; return typeof v === 'function' ? v.bind(o) : v; } });
+    st.speech.has = (id) => id === 't1'; st.speech.secs = () => 2; st.speech.play = () => {}; P.open(); P.view = { yaw: 24, dist: 2.0, up: 1.42, fov: 22, pitch: 2 }; st.speaker.hush(); P.step(2); st.speaker.say([{ id: 't1', who: 'kit', say: 'Never have I ever wanted a warm plate so badly in all my life.' }]); P.step(1);
+    const seen = []; for (let i = 1; i < N; i++) ctx.suspend(i * 0.05).then(() => { P.step(3); const v = g.actors.speaking && g.actors.speaking.shape; seen.push([+(i * 0.05).toFixed(2), v]); if (i % 5 === 0) P.cell((i * 0.05).toFixed(2) + ' ' + v); ctx.resume(); });
+    await ctx.startRendering(); g.audio = real; for (const k of ['has', 'secs', 'play']) delete st.speech[k]; return { seen };
+  },
   run: async (P) => { P.open(); P.cell('stand'); P.key('KeyW'); P.strip(11, 3); P.key('ShiftLeft'); P.step(20); P.strip(8, 3); P.key('ShiftLeft', false); P.key('KeyW', false); P.strip(12, 4); },
   about: async (P) => { P.open(); P.key('KeyW'); P.step(30); P.yaw += Math.PI; P.view.yaw -= 180; P.strip(16, 2); P.key('KeyW', false); },
   jump: async (P) => { P.open(); P.key('KeyW'); P.step(20); P.tap('jump'); P.step(1); P.strip(7, 4); P.up('jump'); P.tap('jump'); P.step(1); P.up('jump'); P.strip(17, 4); P.key('KeyW', false); },

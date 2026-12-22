@@ -1,0 +1,41 @@
+// The V3 folk (lane hero): each one's files hold what the driver needs, their feet do not skate, and a change of clip
+// never tears a limb. Runs on the shipped files, no scene.
+import { describe, expect, it } from 'vitest';
+import { clipBank, type ClipBank } from '../src/render/chars/clips';
+import { FolkAnim } from '../src/render/chars/folk';
+import { FOLK } from '../src/render/chars/load';
+
+const fsName = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ fsName)) as { readFileSync(p: string): Uint8Array };
+const buf = (f: string): ArrayBuffer => { const b = readFileSync('public/chars/' + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+const bankOf = (who: string): ClipBank => clipBank(buf(who + '.clips.glb'));
+/** the JSON half of a GLB */
+const head = (f: string): { accessors: { count: number }[]; extras: { face: { eye: number[]; fit: number[] }; far: number }; meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[]; nodes: { name: string }[] } => { const b = buf(f); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, new DataView(b).getUint32(12, true)))); };
+
+describe.each([...FOLK])('%s', (who) => {
+  it('has the clips everybody has, and they loop or end as they should', () => {
+    const b = bankOf(who);
+    for (const n of ['idle', 'talk', 'walk', 'sit']) expect(b.clips.get(n)?.loop, n).toBe(true);
+    expect(b.clips.get('idle_look')?.loop).toBe(false); expect(b.clips.get('sit')!.seat).toBeGreaterThan(0.2); expect(b.clips.get('walk')!.speed).toBeGreaterThan(0.5);
+  });
+  it('is within the budget near and far, in both sizes', () => {
+    for (const [f, near, far] of [['.phone', 12000, 2600], ['', 24000, 4200]] as const) {
+      const j = head(who + f + '.glb'), p = j.meshes[0].primitives[0];
+      expect(j.accessors[p.indices].count / 3).toBeLessThan(near); expect(j.accessors[j.extras.far].count / 3).toBeLessThan(far); expect(j.extras.face.fit.length).toBe(3);
+    }
+  });
+  it('goes from clip to clip without a jump', () => {
+    const an = new FolkAnim(bankOf(who)), n = an.out.n, last = new Float32Array(n * 4); let worst = 0, where = '', first = true;
+    const go = (want: string, secs: number, speed = 0): void => { for (let t = 0; t < secs; t += 1 / 60) {
+      const q = an.update(1 / 60, want, speed).q;
+      if (!first) for (let b = 0; b < n; b++) { const i = b * 4, d = Math.abs(q[i] * last[i] + q[i + 1] * last[i + 1] + q[i + 2] * last[i + 2] + q[i + 3] * last[i + 3]), a = 2 * Math.acos(Math.min(1, d)); if (a > worst) { worst = a; where = `${an.clip} ${an.bank.bones[b].name}`; } }
+      last.set(q); first = false;
+    } };
+    go('idle', 16); go('talk', 3); go('walk', 2.2, 1.1); go('idle', 1); go('sit', 2); go('idle', 1); for (const c of an.bank.clips.keys()) go(c, 0.9); go('idle', 1);
+    expect(worst, where).toBeLessThan(0.42);
+  });
+});
+
+it('Marin has her own scenes: the Throne, the fall, the rise, the crown held up, the hug, the log', () => {
+  const b = bankOf('marin'); for (const n of ['throne', 'slump', 'bowed', 'rise', 'hold', 'hug_in', 'hug', 'sit']) expect(b.clips.has(n), n).toBe(true);
+});

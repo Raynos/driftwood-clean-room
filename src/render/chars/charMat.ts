@@ -13,6 +13,7 @@ import type { FaceRig } from './faceRig';
 
 /** Where a face is drawn, on the head as sculpted (m): eye centre x, y; eye half width, half height; mouth height, scale; brow height over the eye; blush height */
 export interface FacePlace { eye: [number, number, number, number]; mouth: [number, number]; brow: number; plaster: [number, number] | null; iris: [THREE.ColorRepresentation, THREE.ColorRepresentation]; line: THREE.ColorRepresentation;
+  /** the brows' own colour (the line's when left out): grey, white */ brows?: THREE.ColorRepresentation;
   /** the head as worn: its chin as drawn, its chin on the body, its size */ fit: [number, number, number] }
 export const HERO_FACE: FacePlace = { eye: [0.0400, 1.5275, 0.0300, 0.0290], mouth: [1.4645, 0.0335], brow: 0.0405, plaster: [-0.0600, 1.4960], iris: [0x34160c, 0xb5662a], line: 0x34180f, fit: [1.424, 1.414, 1.12] };
 
@@ -28,7 +29,7 @@ export interface SkinUniforms {
   /** teeth, clench, smirk, 0 */
   uF4: { value: THREE.Vector4 };
   uPEye: { value: THREE.Vector4 }; uPMouth: { value: THREE.Vector4 }; uPPlaster: { value: THREE.Vector3 }; uFit: { value: THREE.Vector3 };
-  uIris0: { value: THREE.Color }; uIris1: { value: THREE.Color }; uLine: { value: THREE.Color };
+  uIris0: { value: THREE.Color }; uIris1: { value: THREE.Color }; uLine: { value: THREE.Color }; uBrow: { value: THREE.Color };
   /** a rim of coloured light (rgb, strength) */
   uGlow: { value: THREE.Vector4 };
 }
@@ -52,7 +53,7 @@ varying vec3 vRest;
 varying vec3 vFaceN;
 uniform vec4 uF0; uniform vec4 uF1; uniform vec4 uF2; uniform vec4 uF3; uniform vec4 uF4;
 uniform vec4 uPEye; uniform vec4 uPMouth; uniform vec3 uPPlaster;
-uniform vec3 uIris0; uniform vec3 uIris1; uniform vec3 uLine;
+uniform vec3 uIris0; uniform vec3 uIris1; uniform vec3 uLine; uniform vec3 uBrow;
 uniform vec4 uGlow;
 float cRimK = 1.0; float cFace = 0.0; float cFaceNdl = 0.0; float cSkin = 0.0;
 float charFaceNdl(float raw, float wrap) { float d = raw + 0.34 - wrap; return wrap + d * mix(0.09, 1.0, smoothstep(0.1, 0.5, abs(d))); }
@@ -138,7 +139,7 @@ vec3 drawFace(vec3 col, vec2 p) {
     float lift = uF2.x + (sd > 0.0 ? uF2.z : 0.0); vec2 b = (q - vec2(uPEye.x + 0.0005, uPEye.y + uPMouth.z + lift * 0.0115)) / uPEye.z;
     float a = uF2.y * 0.95; b = vec2(cos(a) * b.x - sin(a) * b.y, sin(a) * b.x + cos(a) * b.y);
     float bt = clamp((b.x + 1.04) / 2.24, 0.0, 1.0), mid = 0.17 * sin(bt * 3.1416 * 0.82) - 0.10 * bt, hw = mix(0.235, 0.045, pow(bt, 1.5)) * smoothstep(-0.02, 0.10, bt + 0.05);
-    float d = min(hw - abs(b.y - mid), min(b.x + 1.04 + (b.y - mid) * 0.35, 1.20 - b.x)); col = mix(col, uLine * vec3(1.25, 1.1, 1.0), cIn(d, aa / uPEye.z));
+    float d = min(hw - abs(b.y - mid), min(b.x + 1.04 + (b.y - mid) * 0.35, 1.20 - b.x)); col = mix(col, uBrow * vec3(1.25, 1.1, 1.0), cIn(d, aa / uPEye.z));
   }
   // ---- the plaster on his cheek
   if (uPPlaster.z > 0.5) {
@@ -183,7 +184,7 @@ export function charSkin(map: THREE.Texture | null, vertexColors: boolean, marke
   const uniforms: SkinUniforms = {
     uF0: { value: new THREE.Vector4(1, 1, 0, 0.6) }, uF1: { value: new THREE.Vector4(0, 0, 1, 0.5) }, uF2: v4(), uF3: { value: new THREE.Vector4(0.62, 0, 0.35, 0) }, uF4: v4(),
     uPEye: { value: new THREE.Vector4(...f.eye) }, uPMouth: { value: new THREE.Vector4(f.mouth[0], f.mouth[1], f.brow, 0) }, uPPlaster: { value: new THREE.Vector3(f.plaster?.[0] ?? 0, f.plaster?.[1] ?? 0, f.plaster ? 1 : 0) }, uFit: { value: new THREE.Vector3(...f.fit) },
-    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uGlow: v4(),
+    uIris0: { value: new THREE.Color(f.iris[0]) }, uIris1: { value: new THREE.Color(f.iris[1]) }, uLine: { value: new THREE.Color(f.line) }, uBrow: { value: new THREE.Color(f.brows ?? f.line) }, uGlow: v4(),
   };
   if (!marked) return { material: m, uniforms };
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;

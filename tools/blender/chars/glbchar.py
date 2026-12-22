@@ -58,7 +58,7 @@ def nodes_of(sk, count):
     return nodes
 
 
-def write_body(path, sk, meshes, extras=None):
+def write_body(path, sk, meshes, extras=None, far=None):
     """meshes: [(name, dict(POSITION, NORMAL, JOINTS_0, WEIGHTS_0, indices, any other float attribute))]"""
     d = Doc(); n = len(sk.names); nodes = nodes_of(sk, n)
     ibm = np.zeros((n, 16), np.float32)
@@ -82,6 +82,7 @@ def write_body(path, sk, meshes, extras=None):
         nodes.append({'name': 'mesh:' + name, 'mesh': len(out) - 1, 'skin': 0})
     doc = {'scene': 0, 'scenes': [{'nodes': [0] + list(range(n, len(nodes)))}], 'nodes': nodes, 'meshes': out, 'skins': [skin]}
     if small: doc['extensionsUsed'] = doc['extensionsRequired'] = ['KHR_mesh_quantization']
+    if far is not None: idx = np.asarray(far).reshape(-1); big = idx.max() > 65534; extras = dict(extras or {}, far=d.push(idx.astype(np.uint32 if big else np.uint16), U32 if big else U16, 34963))      # the far model (simplify.py)
     if extras: doc['extras'] = extras
     d.write(path, doc)
 

@@ -32,11 +32,15 @@ game). A fresh reviewer has still to judge him.
   sinceDive and inBy. `skim`, `current` and `carried` have no clip of their own.
 - **combat:** a clip's `wind` and `hit` marks are stretched to your phases, so
   timings can change freely. Names map in `ATTACKS` in `animator.ts`.
-- **story:** `game.hero.say('AA')` shows a mouth shape on `HeroV3`; nothing
-  calls it yet.
-- **My edits in shared files:** `src/main.ts` (`?charlab`), `src/game/game.ts`
-  (loads the kit, builds `HeroV3`, passes `swim`), `src/render/hero.ts` (one
-  optional field).
+- **story:** speech drives the mouth (`src/render/chars/lips.ts`). It reads
+  loudness from `engine.voiceBus` with one analyser and picks shapes from the
+  words; a line with no recording is mouthed at reading pace. It sets
+  `game.hero.say` and `game.actors.speaking`; you need call nothing.
+- **My edits in shared files:** `src/main.ts` (`?charlab`, `attachLips`),
+  `src/game/game.ts` (loads the kit, builds `HeroV3`, passes `swim`),
+  `src/render/hero.ts` (two optional members), `src/audio/speech.ts`
+  (`secs(id)`), `src/render/actors.ts` (`speaking`),
+  `src/render/models/humanoid.ts` (`mouth`).
 
 ## Open
 
@@ -44,12 +48,10 @@ game). A fresh reviewer has still to judge him.
 - The hands do not meet the exact ledge height in a haul (`haulHeight` unread).
 - The `climb` clip is made but the game has no climbing state to play it.
 - The atlas is WebP, not KTX2: over the 1 MB aim in GPU memory.
-- Speech does not drive the mouth yet. A fresh reviewer has still to judge him.
+- A fresh reviewer has still to judge him.
 
 ## Traps
 
-- **land:** `camera-walls.test.ts` fails on main at Mossback -20,207 (near walls
-  in the frame) since the glade went in (`c3bc4c3`). It loads no hero code.
 - `game-player` "per-step cost" is a wall-clock test: it fails on a busy Mac.
 - The haul scene starts the game's own ledge move directly; swimming at that
   dock by key did not start it from where the scene stands.

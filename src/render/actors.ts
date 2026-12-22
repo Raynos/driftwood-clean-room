@@ -6,6 +6,9 @@ import type { Bus, CombatApi, EnemyState, Interactable, NpcState, ProjectileStat
 import { Builder, T, mixc } from './geo';
 import { makeCreature, type Creature, type CreatureInput } from './models/creatures';
 import { glowc } from './models/flora';
+import type { ExprName } from './chars/faceRig';
+import { Folk } from './chars/folk';
+import { folkKit, wantFolk } from './chars/load';
 import { Humanoid, type AttackName } from './models/humanoid';
 import { HUMAN_LOOKS } from './models/looks';
 import { Site, WOOD } from './models/kit';
@@ -38,7 +41,9 @@ interface EnemyView {
   height: number;
   water: boolean;
 }
-interface NpcView { n: NpcState; h: Humanoid; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
+/** the face a V3 villager wears when nothing is happening */
+const MOOD: Partial<Record<string, ExprName>> = { nana: 'smile', pip: 'grin' };
+interface NpcView { n: NpcState; h: Humanoid; /** their V3 body, once its files are in (chars/folk.ts); `h` is then out of the scene */ f: Folk | null; marker: THREE.Mesh; yaw: number; baseScale: number; markerKind: string; motion: BodyMotion; turn: number }
 interface ItemView { it: Interactable; obj: THREE.Object3D; t: number; spark: number; glint: boolean; fire: boolean; baseY: number; bob: boolean }
 interface ProjView { p: ProjectileState; mesh: THREE.Mesh; t: number }
 
@@ -207,6 +212,13 @@ export class Actors {
   /** lets a bespoke boss view move the rig away from where the sim keeps the body */
   place: ((e: EnemyState, root: THREE.Object3D) => void) | null = null;
   private npcs = new Map<string, NpcView>();
+  /** who is speaking now and the shape of their mouth (chars/lips.ts); null when nobody is */
+  private readonly look = new THREE.Vector3(); private readonly eye = new THREE.Vector3();
+  /** the ground under a foot (game.ts gives it), for the V3 folk's planted feet */
+  groundAt: import('./chars/feet').GroundAt | null = null;
+  /** the V3 body of one of the folk, for a scene to pose; null when they have none yet */
+  folk(id: string): Folk | null { return this.npcs.get(id)?.f ?? null; }
+  speaking: { id: string; shape: import('./chars/faceRig').Viseme | null } | null = null;
   private items = new Map<string, ItemView>();
   private projs = new Map<number, ProjView>();
   private bars = new Bars();
@@ -406,10 +418,25 @@ export class Actors {
   /** how tall one of the folk stands, hat and all (m): the talk shot keeps it in the frame */
   headOf(id: string): number | null {
     const v = this.npcs.get(id);
+    if (v?.f) return v.f.height;
     return v ? new THREE.Box3().setFromObject(v.h.root).max.y - v.h.root.position.y : null;
   }
 
+  /** somebody with a V3 body gets it as soon as its files are here */
+  private becomeFolk(v: NpcView): void {
+    const kit = folkKit(v.n.look); if (!kit) { wantFolk(v.n.look); return; }
+    const f = v.f = new Folk(kit, 1 + v.n.pos.x * 0.37 + v.n.pos.z * 0.11); f.groundAt = this.groundAt; f.mood = MOOD[v.n.look] ?? 'neutral';
+    addScreenDoor(f.char.material); v.h.root.removeFromParent(); this.group.add(f.root);
+  }
+  private syncFolk(dt: number, v: NpcView, hero: THREE.Vector3, hd: number, far: number, life: { anim?: string; speed?: number }): void {
+    const f = v.f!, n = v.n, p = n.pos, own = this.quests.dialog?.npcId === n.id, said = this.speaking?.id === n.id;
+    this.look.copy(hero); this.look.y += 1.5;
+    f.update(dt, { x: p.x, y: p.y, z: p.z, yaw: v.yaw, speed: life.speed ?? 0, move: own || said ? 'talk' : life.anim ?? 'idle', gaze: hd < 7 && Math.abs(hero.y - p.y) < 3 ? this.look : null, mouth: said ? this.speaking!.shape ?? 'rest' : null, talking: own, far });
+    const hull = f.char.hull?.parent; if (hull) hull.visible = !f.char.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1, p.z), this.eye) < 0.5;
+  }
+
   private syncNpcs(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
+    this.eye.copy(cam);
     for (const n of this.quests.npcs) {
       let v = this.npcs.get(n.id);
       if (!v) {
@@ -424,12 +451,13 @@ export class Actors {
         h.params.time = Math.random() * 10;
         const marker = markerMesh('talk');
         this.group.add(h.root, marker);
-        v = { n, h, marker, yaw: n.yaw, baseScale: d.scale ?? 1, markerKind: 'talk', motion: new BodyMotion(h), turn: 0 };
+        v = { n, h, f: null, marker, yaw: n.yaw, baseScale: d.scale ?? 1, markerKind: 'talk', motion: new BodyMotion(h), turn: 0 };
         this.npcs.set(n.id, v);
       }
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
-      v.h.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
+      if (vis && !v.f) this.becomeFolk(v);
+      v.h.root.visible = vis && !v.f; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed
@@ -439,18 +467,22 @@ export class Actors {
       const dy = Math.atan2(Math.sin(want - v.yaw), Math.cos(want - v.yaw)) * Math.min(1, dt * 5);
       v.yaw += dy;
       v.turn += ((dt > 0 ? dy / dt : 0) * 0.12 - v.turn) * Math.min(1, dt * 8);
-      v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw;
+      if (v.f) this.syncFolk(dt, v, hero, hd, Math.sqrt(d2), life);
+      else { v.h.root.position.set(p.x, p.y, p.z); v.h.root.rotation.y = v.yaw; }
       this.discs?.add(v, p.x, p.y, p.z, 0.34 * v.baseScale, discFar(d2));
-      v.h.params.speed = life.speed ?? 0;
-      v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : life.anim ?? 'idle', 0.25);
-      v.h.update(dt);
-      // weight over one leg and back, a lean into the turn (motion.ts)
-      v.motion.apply(dt, { move: v.h.move, speed: life.speed ?? 0, vy: 0, turn: Math.max(-1, Math.min(1, v.turn)) });
-      // the ink hull is not cut: it goes while most of the body is
-      const hull = v.h.rig.hull?.parent;
-      if (hull) hull.visible = !v.h.rig.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1 * v.baseScale, p.z), cam) < 0.5;
+      if (!v.f) {
+        v.h.params.speed = life.speed ?? 0;
+        v.h.setMove(this.quests.dialog?.npcId === n.id ? 'talk' : life.anim ?? 'idle', 0.25);
+        v.h.mouth = !this.speaking ? null : this.speaking.id === n.id ? this.speaking.shape ?? 'rest' : this.quests.dialog?.npcId === n.id ? 'rest' : null;
+        v.h.update(dt);
+        // weight over one leg and back, a lean into the turn (motion.ts)
+        v.motion.apply(dt, { move: v.h.move, speed: life.speed ?? 0, vy: 0, turn: Math.max(-1, Math.min(1, v.turn)) });
+        // the ink hull is not cut: it goes while most of the body is
+        const hull = v.h.rig.hull?.parent;
+        if (hull) hull.visible = !v.h.rig.material.userData.screenDoor || doorCutAt(this.v.set(p.x, p.y + 1.1 * v.baseScale, p.z), cam) < 0.5;
+      }
       if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
-      v.marker.position.set(p.x, p.y + 2.25 * v.baseScale + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
+      v.marker.position.set(p.x, p.y + (v.f ? v.f.height + 0.32 : 2.25 * v.baseScale) + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
       v.marker.rotation.y = this.time * 1.6;
       v.marker.scale.setScalar(n.marker === 'main' || n.marker === 'main_turnin' ? 1.25 : 1);
     }

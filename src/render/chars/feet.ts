@@ -26,7 +26,7 @@ export class Feet {
   constructor(private body: CharBody) {}
 
   /** `dt` 0: at once */
-  update(dt: number, an: Animator, ground: GroundAt | null, on: boolean): void {
+  update(dt: number, an: Pick<Animator, 'footL' | 'footR'>, ground: GroundAt | null, on: boolean): void {
     const { body } = this, B = body.bone, root = body.root;
     this.on += ((on ? 1 : 0) - this.on) * (dt > 0 ? Math.min(1, dt * 14) : 1); this.slide = 0;
     if (this.on < 0.01) { this.drop = 0; for (const f of this.f) { f.held = false; f.step = 1; f.w = 0; f.dy = 0; f.tilt.identity(); } return; }

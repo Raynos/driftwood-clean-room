@@ -64,9 +64,9 @@ clip('carry_trident_run', [(0, pose(STAND, rh=L(p=(-0.24, -0.86, 0.02), pole=(-0
 
 
 # ---- getting about: a gait from its numbers, the poses keyed on them -------------------------------------
-def gait(name, speed, cyc, duty, lift, lean, bounce, sink, yaw, arms, back=0.10, kick=60, toeoff=46, reach=0.52, strike=-10, width=0.0, roll=4, over=0.10, head=0, fist=0.7, ground=0.0, tags=None):
+def gait(name, speed, cyc, duty, lift, lean, bounce, sink, yaw, arms, back=0.10, kick=60, toeoff=46, reach=0.52, strike=-10, width=0.0, roll=4, over=0.10, head=0, fist=0.7, ground=0.0, tags=None, leg=None, make=None):
     """speed m/s, cyc seconds a cycle, duty the share a foot is down, reach how much of the stance lies ahead of the hip"""
-    leg = LEG; Dc = speed * cyc / leg; S = Dc * duty; zc = S * reach; zt = zc - S
+    leg = leg or LEG; Dc = speed * cyc / leg; S = Dc * duty; zc = S * reach; zt = zc - S
     def ft(side, ph):
         k = []
         def add(u, x, y, z, pitch, toe): k.append((((u + ph) % 1.0) * cyc, foot(side * x, y + ground, z, pitch, yaw=side * 5, toe=toe)))
@@ -89,7 +89,7 @@ def gait(name, speed, cyc, duty, lift, lean, bounce, sink, yaw, arms, back=0.10,
         return pose(hips=(side * 0.022, -sink - bounce * st, 0), hipsR=(lean * 0.45 + 2 * st, -yaw * a, roll * side), spine=(lean * 0.55 + 2.5 * st, yaw * 2.1 * a, -roll * 1.2 * side), head=(head + 1.5 * st, yaw * 0.25 * a, 0),
                     rh=L(p=(-rh[0], rh[1], rh[2]), pole=(-0.75, -0.25 - 0.35 * t, -1), grip=fist, wrist=(6, 0, 10), follow=0.75), lh=L(p=(lh[0], lh[1], lh[2]), pole=(0.75, -0.25 - 0.35 * (1 - t), -1), grip=fist, wrist=(6, 0, 10), follow=0.75))
     keys = [(i / 8 * cyc, key(i / 8)) for i in range(8)]
-    return clip(name, keys, cyc, True, speed, lag=dict(torso=0.03 * cyc, head=0.05 * cyc, fore=0.05 * cyc, hand=0.09 * cyc), feet=dict(lf=ft(1, 0.0), rf=ft(-1, 0.5)), tags=dict(gait=True, **(tags or {})))
+    return (make or clip)(name, keys, cyc, True, speed, lag=dict(torso=0.03 * cyc, head=0.05 * cyc, fore=0.05 * cyc, hand=0.09 * cyc), feet=dict(lf=ft(1, 0.0), rf=ft(-1, 0.5)), tags=dict(gait=True, **(tags or {})))
 
 
 #            speed cyc   duty  lift  lean bounce sink  yaw  arms forward / back (x out, y, z)

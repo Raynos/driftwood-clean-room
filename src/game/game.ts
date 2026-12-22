@@ -214,6 +214,7 @@ export class Game {
     } else this.hero = new HeroView(this.gfx.scene, this.vfx);
 
     this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
+    this.actors.groundAt = this.vfx.groundAt; // the V3 folk plant their feet (render/chars/folk.ts)
     this.gfx.scene.add(this.actors.group);
     this.player.emitSfx = false;
     this.actions = new Actions(this);
