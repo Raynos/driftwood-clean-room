@@ -122,7 +122,7 @@ export class CombatMoments {
         g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.32, 0xffd84a, 0.4, big ? 2.6 : 1.2);
         g.vfx.burst({ x: p.x, y, z: p.z }, { type: PT.diamond, n: big ? 34 : 18, color: 0xffd84a, color2: 0xffffff, speed: [5, big ? 14 : 9], up: 4, life: [0.4, 0.9], size: [0.12, big ? 0.34 : 0.2], sizeEnd: 0, gravity: 14 });
         g.hitStop = Math.max(g.hitStop, big ? 0.2 : 0.12);
-        g.cam.shake(big ? 0.6 : 0.35); g.cam.kick(-3);
+        g.cam.shake(big ? 0.6 : 0.35); g.cam.kick(-3 * g.cam.shakeK);
         g.bus.emit('sfx', { name: 'break', pos: p.clone(), pitch: big ? 0.8 : 1 });
         this.tip('finisher', 'Broken! It hangs open: step in and attack for the finisher', big);
       } else if (t.what === 'finish') {
@@ -132,7 +132,7 @@ export class CombatMoments {
         g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.3, 0xfff0b0, 0.4, e?.boss ? 2.4 : 1.3);
         g.hitStop = Math.max(g.hitStop, 0.18);
         this.slowT = Math.max(this.slowT, 0.35);
-        g.cam.shake(0.7); g.cam.kick(-4);
+        g.cam.shake(0.7); g.cam.kick(-4 * g.cam.shakeK);
         g.bus.emit('sfx', { name: 'finisher', pos: p.clone(), pitch: e?.boss ? 0.85 : 1 });
       } else if (t.what === 'open') {
         // a boss has thrown everything into a blow and cannot take it back
@@ -163,7 +163,7 @@ export class CombatMoments {
         g.cam.shake(0.45);
       } else if (t.what === 'split') {
         g.vfx.splash(p.x, p.y + 0.3, p.z, 1.3);
-        g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.35, 0xa8f0ff, 0.3, 2.4);
+        g.vfx.p(PT.ring, p.x, p.y + 0.15, p.z, 0, 0, 0, 0.35, 0xa8f0ff, 0.3, 1.4);
         g.bus.emit('sfx', { name: 'splash_small', pos: p.clone() });
       } else if (t.what === 'merge') {
         // two droplets slap back together: bigger splash, a ring pulled inward
@@ -233,7 +233,7 @@ export class CombatMoments {
     const g = this.g, P = g.player.pos, y = g.player.yaw, sx = Math.sin(y), sz = Math.cos(y), k = m.id.split('.')[1];
     if (k === 'counter') {
       // cold light streams back past him as he flies in
-      g.bus.emit('sfx', { name: 'counter' }); g.cam.kick(3);
+      g.bus.emit('sfx', { name: 'counter' }); g.cam.kick(3 * g.cam.shakeK);
       for (let i = 0; i < 12; i++) { const a = (Math.random() - 0.5) * 1.3, h = 0.3 + Math.random() * 1.3; g.vfx.p(PT.streak, P.x + sz * a, P.y + h, P.z - sx * a, -sx * (7 + Math.random() * 5), 0, -sz * (7 + Math.random() * 5), 0.24 + Math.random() * 0.12, i % 3 ? 0x9ff6ff : 0xffffff, 0.15, 0.02); }
       g.vfx.p(PT.ring, P.x, P.y + 0.15, P.z, 0, 0, 0, 0.3, 0x9ff6ff, 0.3, 1.1);
     } else if (k === 'swap') {
@@ -242,7 +242,7 @@ export class CombatMoments {
       g.bus.emit('sfx', { name: 'swap_strike' });
       for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; g.vfx.p(PT.streak, P.x + Math.sin(a) * 0.5, P.y + 1.1, P.z + Math.cos(a) * 0.5, Math.cos(a) * 4 + Math.sin(a) * 2, 0.6, -Math.sin(a) * 4 + Math.cos(a) * 2, 0.26, c, 0.14, 0.02); }
       g.vfx.p(PT.star, P.x - sx * 0.2, P.y + 1.5, P.z - sz * 0.2, 0, 0, 0, 0.18, c, 0.6, 0.1);
-    } else if (k === 'finisher') g.cam.push(0.16, FINISH_PUSH);
+    } else if (k === 'finisher') g.cam.push(0.16 * g.cam.shakeK, FINISH_PUSH);
   }
 
   /** what the finishing weapon leaves in the foe: a crescent, a crater, a bolt; a hawser, one hole, a cloud of shot */

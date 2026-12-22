@@ -408,13 +408,14 @@ export class Actors {
       v.root.quaternion.copy(R.turn);
       if (!e.alive && dying && e.deadT > 0) {
         dying.at(e.deadT, dt); v.root.quaternion.copy(dying.turn);
-        ox = dying.off.x; oy = dying.off.y; oz = dying.off.z; wide = dying.wide; tall = dying.tall; yaw += dying.yaw; sc *= dying.size;
-      } else if (!e.alive && !dying && e.deadT > gone) {
+        ox = dying.off.x; oy = dying.off.y - (v.human ? 0.13 * e.scale * sat((e.deadT - 0.2) / 0.3) : 0); oz = dying.off.z; // (the V2 body lies a hand above its root)
+        wide = dying.wide; tall = dying.tall; yaw += dying.yaw; sc *= dying.size;
+      } else if (!e.alive && !dying && e.deadT > 0.75) {
         if (!v.poofed) { v.poofed = true; this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.4 * e.scale, e.pos.z), Math.min(3, e.scale * (e.boss ? 2 : 1))); }
         sc *= Math.max(0.001, 1 - (e.deadT - gone) * 5);
       }
       // (moved over a slope, it stands on the slope)
-      if (!v.water && !v.yOff && ox * ox + oz * oz > 0.0025) { const g0 = this.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5), g1 = this.world.groundAt(e.pos.x + ox, e.pos.z + oz, e.pos.y + 0.9); if (Math.abs(g1 - g0) < 1.2) oy += g1 - g0; }
+      if (!v.water && !v.yOff && ox * ox + oz * oz > 0.0025) { const g0 = this.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5), g1 = this.world.groundAt(e.pos.x + ox, e.pos.z + oz, e.pos.y + 0.9); if (g1 - g0 < 1.2 && g1 - g0 > -6) oy += g1 - g0; } // (roomIn has walked the way: however far down it leads, there is no edge in it)
       v.root.position.set(e.pos.x + ox, e.pos.y + v.yOff * e.scale + oy, e.pos.z + oz);
       if (this.discs && !v.water) this.discs.add(v, e.pos.x + ox, e.pos.y, e.pos.z + oz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.quaternion.multiply(this.qy.setFromAxisAngle(UP, yaw));

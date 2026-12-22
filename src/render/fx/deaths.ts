@@ -135,7 +135,7 @@ export class Death {
   /** the burst it leaves in: a ring and a soft puff in its own colour, and what it was made of */
   private end(p: { x: number; y: number; z: number }, s: number): void {
     const v = this.vfx, L = this.look, k = Math.min(2, 0.6 + s * 0.7);
-    if (L.stuff === 'jelly') { v.splash(p.x, p.y, p.z, 1.1 * k); v.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.3, L.c[0], 0.3, 1.9 * k); }
+    if (L.stuff === 'jelly') { v.splash(p.x, p.y, p.z, 1.1 * k); v.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.3, L.c[0], 0.3, 1.3 * k); }
     else if (L.stuff === 'bubble') v.bubbles(p.x, p.y, p.z, Math.round(12 * k), 0.9 * k);
     else if (L.way !== 'rise') v.burst(p, { type: PT.puff, n: Math.round(6 * k), color: mix(L.c[0], 0xfff4e0, 0.55), color2: 0xfff4e0, speed: [0.8, 2.6 * k], up: 1, life: [0.35, 0.6], size: [0.18 * k, 0.36 * k], sizeEnd: 0.04, drag: 2.5, radius: 0.3 * k, additive: false });
     else v.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.5, L.c[0], 1.1, 0.1);

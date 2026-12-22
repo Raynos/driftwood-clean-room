@@ -28,6 +28,8 @@ const FIGHTS = {
     [`counter-${w}`, { weapon: w, foes: [['bilgeDeckhand', 3.2, 0]], hp: 9999, counter: 4, keys: K([8, 'attack']) }],
     [`swap-${w}`, { weapon: w === 'driftSword' ? 'anchor' : 'driftSword', swapTo: w, foes: [['bilgeDeckhand', 2, 0]], hp: 9999, keys: K([4, 'swap']) }],
   ])),
+  // a boss struck, broken and finished (out of its arena: for its body and its marks only)
+  boss: { weapon: 'anchor', foes: [['rustjaw', 4.2, 0]], hp: 99999, brk: 1, keys: K([2, 'attack'], [80, 'attack']) },
   // guns: the foe five metres off, seen down the barrel
   ...Object.fromEntries(['harpoon', 'flintlock', 'blunderbuss'].map((w) => [`gun-${w}`, { ranged: w, foes: [['bilgeDeckhand', 5, 0]], hp: 9999, aim: true, keys: K([30, 'attack']) }])),
 };
