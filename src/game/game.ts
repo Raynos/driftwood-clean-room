@@ -320,7 +320,7 @@ export class Game {
       x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
       move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
-      visible: !fp && !this.heroHidden, ground: this.groundKind(),
+      visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
       ...this.motionIn(a.state),
     });
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }

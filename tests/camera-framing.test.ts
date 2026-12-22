@@ -253,11 +253,13 @@ describe('walls beside the lens', () => {
     const { r, tg, share } = setup();
     r.clearView = false;
     for (let i = 0; i < 120; i++) r.update(1 / 60, tg, 5, false);
-    const before = share();
-    expect(before).toBeGreaterThan(0.3);
+    // held in this corner the lens is squeezed up against the hero's back (it used to stand in the cliff's face,
+    // which filled a third of the frame)
+    expect(r.dist).toBeLessThan(3);
     r.clearView = true;
     for (let i = 0; i < 180; i++) r.update(1 / 60, tg, 5, false);
     expect(share()).toBeLessThanOrEqual(0.2);
+    expect(r.dist).toBeGreaterThan(5);
   });
 
   it('while the thumb steers, a third of the frame may be near; on release it eases to a fifth', () => {

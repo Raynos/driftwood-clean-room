@@ -116,6 +116,8 @@ export interface RayHit {
   dist: number; x: number; y: number; z: number; nx: number; ny: number; nz: number;
   /** a sphere cast hit a solid primitive (a trunk, a post, a box), not a mesh (the ground, a site's walls) */
   prim?: boolean;
+  /** a sphere cast hit the land itself, not something standing on it */
+  land?: boolean;
 }
 
 export interface World {

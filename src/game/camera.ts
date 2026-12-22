@@ -3,10 +3,11 @@
 // Yaw convention everywhere: forward = (sin yaw, 0, cos yaw). Pitch > 0 looks up.
 
 import * as THREE from 'three';
-import type { World } from '../sim/api';
+import type { RayHit, World } from '../sim/api';
 import type { SolidQuery } from '../world/world';
 import { FirstPerson } from './cameraFp';
 import { setScreenDoor } from '../render/screenDoor';
+import { LensCount, lensIn } from './lens';
 import { SEATS, STANCE_SEATS, type SeatId } from '../ui/layout';
 
 /** talk shots tried in turn: [swing off the hero's line (rad), share of the boom]; the last is close in */
@@ -31,8 +32,12 @@ export const BOOM_R = 0.4;
 /** a talk shot wants no occluder this near the lens anywhere in its frame but the top (m) */
 export const NEAR_CLEAR = 1.6;
 const UP = new THREE.Vector3(0, 1, 0);
+/** the lens rises over ground coming up under it at most this fast (m/s); the sweep keeps it out of it meanwhile */
+const LIFT_RATE = 9;
 /** the composed tilt eases at most this fast (rad/s, §9.5b) */
 const TILT_RATE = 2.5;
+/** the boom swings up over a wall behind, and back, at most this fast (rad/s) */
+const TILT_SWING = 1.5;
 /** After the player turns the view, nothing turns it for them for this long (s): the auto-follow behind the
  *  run, the swing round to a foe and the swing off a wall all wait (Jake: the camera fights my control). */
 export const LOOK_GRACE = 2.5;
@@ -44,15 +49,20 @@ export const LOOK_GRACE = 2.5;
  */
 export const FIGHT_HOLD = { level: 4, away: (100 * Math.PI) / 180, hot: 0.6 } as const;
 /**
- * In the air the boom passes a thin round solid (a palm trunk, a post: physics THIN_R) as if it were not
- * there, and a boom swept into any other solid primitive (a boulder) comes in at most this fast (m/s), so
- * long as the lens itself stays out of it (LENS_R). A zip through the palms at the Lookout Zipline's foot
- * yanked it in 6-8 m in a frame and let it out over a second (docs/look/camera/). The ground and a site's
- * walls (meshes) still pull it in at once: their inside never shows.
+ * The boom and what stands in its way (updateBoom). It passes a thin round solid (a palm trunk, a post:
+ * physics THIN_R) as if it were not there, since those dissolve before the lens (render/screenDoor.ts), and it
+ * looks ahead: `ahead` seconds on, at the hero's speed and the view's turn, it sweeps where the lens will
+ * stand, and comes in at up to `inn` m/s so as to be there in time. A boulder, a hut or a wall that crosses
+ * the line unforeseen is let stand there while the lens comes in at that same rate, so long as the lens itself
+ * is in the open (they dissolve on the line too); the land never is, for its inside shows.
  */
-const AIR_IN = 6;
-/** the lens's own clearance for that test (m) */
-const LENS_R = 0.25;
+const BOOM = { ahead: [0.12, 0.25, 0.4, 0.55], inn: 11, out: 4 } as const;
+/** a boom under this share of its length (the hero's back fills the frame) turns the view as a near wall does */
+const CRUSHED = { idle: 0.45, steer: 0.2 } as const;
+/** the lens's own clearance (m): a little over the near plane's ball (lens.ts LENS_NEAR), which stays out of every solid */
+const LENS_R = 0.34;
+/** the hero's chest over the feet (m): the middle of the body's capsule, so always clear of solids, and where every sweep starts */
+const CHEST = 1.2;
 /** a mode's boom (gliding, a zip) eases in on a critically damped spring of this rate (1/s): about 0.5 s */
 const BOOM_W = 8;
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -216,6 +226,10 @@ export class CameraRig {
   /** a slow push in (a perfect dodge): its share of the boom and the time left of it */
   private pushAmt = 0; private pushT = 0; private pushLen = 0;
   private readonly ray = new THREE.Raycaster();
+  /** frames drawn with the lens in something solid (lens.ts): the polish run reads it, and it should stay 0 */
+  readonly solid = new LensCount();
+  /** the lens is in the hero's hair (his back is to a wall it cannot pass): the game leaves him out of the frame */
+  tooClose = false;
 
   constructor(readonly camera: THREE.PerspectiveCamera, private world: World) {}
 
@@ -317,6 +331,7 @@ export class CameraRig {
     const ty = tg.pos.y + pivotH;
     this.pivot.y = damp(this.pivot.y, ty, this.riding ? 3 : 16, dt);
     if (Math.abs(this.pivot.y - ty) > (this.riding ? 4.5 : air ? 25 : 3)) this.pivot.y = ty;
+    this.freePivot(tg);
 
     // a near wall filling the frame: swing away toward the open side, and rise if that is not enough;
     // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
@@ -329,7 +344,8 @@ export class CameraRig {
     {
       const wantTilt = f < 0.5 ? this.tiltAt(this.yaw, this.pitch, boom0 * this.zoom * this.boomK) : 0;
       this.tiltGoal = wantTilt;
-      this.tilt = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
+      const next = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
+      this.tilt += Math.max(-TILT_SWING * dt, Math.min(TILT_SWING * dt, next - this.tilt));
     }
     const lookPitch = Math.max(-1.25, this.pitch - this.tilt * (1 - f));
     const cp = Math.cos(lookPitch), sp = Math.sin(lookPitch);
@@ -345,23 +361,16 @@ export class CameraRig {
     const fightBoom = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
     const want = boom0 * this.zoom * this.boomK * fightBoom * (1 + Math.max(0, -this.pitch) * 0.25) * (1 + 0.25 * beat) * (1 - this.pushAmt * push);
     this.dir.copy(this.forward).multiplyScalar(-1);
-    const d = Math.max(0.6, Math.min(want, this.boomReach(want, this.dir, air)));
-    this.distGoal = d;
-    if (d < this.curDist) {
-      // in the air, past a trunk or a post, the boom comes in at a capped rate while the lens is clear
-      const step = Math.max(d, this.curDist - AIR_IN * dt);
-      this.curDist = air && this.reachPrim && !this.lensIn(step) ? step : damp(this.curDist, d, 30, dt);
-    } else this.curDist = damp(this.curDist, d, 4, dt); // and eases back out over about 0.8 s
+    this.updateBoom(dt, want, shoulder, tg);
+    this.tooClose = f < 0.5 && !this.shot && this.curDist < (this.tooClose ? 1.05 : 0.85);
     this.dist = this.curDist;
-    const side = shoulder;
-    this.tpP.copy(this.pivot).addScaledVector(this.dir, this.curDist);
-    this.tpP.x += -Math.cos(this.yaw) * side; this.tpP.z += Math.sin(this.yaw) * side;
+    this.tpP.copy(this.root).addScaledVector(this.dir, this.curDist);
 
     // keep the lens clear of the ground so slopes never slice through the frame
     {
       const gy = this.world.terrain.groundAt(this.tpP.x, this.tpP.z, this.tpP.y + 1.5);
       const lift = gy + 0.85 - this.tpP.y;
-      this.groundLift = lift > this.groundLift ? damp(this.groundLift, lift, 18, dt) : damp(this.groundLift, Math.max(0, lift), 5, dt);
+      this.groundLift = lift > this.groundLift ? Math.min(damp(this.groundLift, lift, 18, dt), this.groundLift + LIFT_RATE * dt) : damp(this.groundLift, Math.max(0, lift), 5, dt);
       if (this.groundLift > 0.001 && f < 0.5) this.tpP.y += this.groundLift;
     }
 
@@ -377,9 +386,8 @@ export class CameraRig {
     // riding something that swims: the lens stays down in the water with it
     if (this.keepUnder && surf > -1e5 && this.tpP.y > surf - 0.5) this.tpP.y = surf - 0.5;
 
-    // the shoulder and the lifts moved the lens off the swept line: sweep pivot to lens once more, so a cliff
-    // face or a trunk beside or above that line holds it off too
-    if (f < 0.5) this.settleLens(air);
+    // the lifts moved the lens off the swept line: sweep to it once more, so nothing is between it and the hero
+    if (f < 0.5) this.holdOut(dt);
 
     // first-person eye
     this.eyes.eye(tg, this.yaw);
@@ -448,27 +456,121 @@ export class CameraRig {
       cam.rotateZ(Math.sin(t * 2.1) * 0.03 * s);
       cam.rotateX(Math.sin(t * 1.9 + 2) * 0.02 * s);
       this.trauma = Math.max(0, this.trauma - dt * 1.9);
+      // a shake never knocks the lens into the wall beside it
+      if (f < 0.5 && !this.shot && lensIn(this.world as never, cam.position.x, cam.position.y, cam.position.z)) cam.position.copy(this.tpP);
     }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    { const c = cam.position; this.solid.step(dt, lensIn(this.world as never, c.x, c.y, c.z), c.x, c.y, c.z, this.shot ? 'shot' : null, !!this.solids?.overlapSphere?.(c.x, c.y, c.z, 0.03)); }
   }
 
-  /**
-   * How far the boom reaches back along `dir` before the lens would touch something solid. With physics up
-   * it sweeps a BOOM_R ball, so a tree trunk or a cliff face beside the line (not only on it) holds the lens
-   * off and nothing fills the near plane (combat strip p1, Mossback); headless, a ray kept 0.45 m short.
-   */
-  /** the last boom sweep hit a solid primitive (RayHit.prim) */
-  private reachPrim = false;
-  private boomReach(want: number, D: THREE.Vector3 = this.dir, thin = false): number {
-    const P = this.pivot;
-    const solids = (this.world as { solids?: SolidQuery | null }).solids;
-    if (solids?.sphereCast) {
-      const h = solids.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, BOOM_R, want + 0.5, false, thin);
-      this.reachPrim = !!h?.prim;
-      return h ? h.dist - 0.05 : want;
+  /** where the boom starts this frame: the pivot, moved out to the shoulder as far as there is room */
+  private root = new THREE.Vector3();
+  private sideK = NaN; private lastYaw = NaN; private yawRate = 0; private lastPos = new THREE.Vector3(); private vel = new THREE.Vector3();
+  private get solids(): SolidQuery | null { return (this.world as { solids?: SolidQuery | null }).solids ?? null; }
+
+  /** Free travel (m, at most `max`) of a ball from `P` along `D`; the hit's own word on what stopped it in `this.met`. */
+  private sweep(P: THREE.Vector3, D: THREE.Vector3, max: number, r: number): number {
+    const S = this.solids;
+    this.met = null;
+    if (max <= 0) return 0;
+    if (S?.sphereCast) {
+      const h = S.sphereCast(P.x, P.y, P.z, D.x, D.y, D.z, r, max, true, true);
+      this.met = h;
+      // begun already touching something (a zip carries the hero closer by a boulder than his body could walk):
+      // its middle line decides
+      if (h && !h.land && h.dist <= 1e-3) {
+        const m = this.met = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, max);
+        return m ? Math.max(0, m.dist - r) : max;
+      }
+      return h ? Math.max(0, h.dist - 0.02) : max;
     }
-    const hit = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, want + 0.5);
-    return hit ? hit.dist - 0.45 : want;
+    const h = this.world.raycast(P.x, P.y, P.z, D.x, D.y, D.z, max + r + 0.05);
+    this.met = h;
+    return h ? Math.max(0, Math.min(max, h.dist - r - 0.05)) : max;
+  }
+  private met: RayHit | null = null;
+
+  /**
+   * The pivot stands over the hero's head, where a low roof may be, and lags a jump, where the ground may be:
+   * slide it from the chest, which is always clear, to where it wants to stand, and stop at what it meets.
+   */
+  private freePivot(tg: CamTarget): void {
+    const y0 = tg.pos.y + CHEST, d = this.pivot.y - y0;
+    if (Math.abs(d) < 1e-3) return;
+    this.tmp.set(this.pivot.x, y0, this.pivot.z); this.tmp2.set(0, Math.sign(d), 0);
+    const free = this.sweep(this.tmp, this.tmp2, Math.abs(d), LENS_R + 0.02);
+    if (free < Math.abs(d)) this.pivot.y = y0 + Math.sign(d) * free;
+  }
+
+  /** The boom's length this frame (curDist) and its root at the shoulder: see BOOM. */
+  private updateBoom(dt: number, want: number, shoulder: number, tg: CamTarget): void {
+    // the view's turn and the hero's speed, eased a little (a frame's jitter is no turn)
+    const k = 1 - Math.exp(-18 * dt), inv = dt > 1e-5 ? 1 / dt : 0;
+    const jump = this.lastYaw !== this.lastYaw || this.lastPos.distanceToSquared(this.pivot) > 9;
+    if (jump) { this.yawRate = 0; this.vel.set(0, 0, 0); }
+    else {
+      this.yawRate += (angDiff(this.lastYaw, this.yaw) * inv - this.yawRate) * k;
+      this.vel.x += ((this.pivot.x - this.lastPos.x) * inv - this.vel.x) * k; this.vel.y += ((this.pivot.y - this.lastPos.y) * inv - this.vel.y) * k; this.vel.z += ((this.pivot.z - this.lastPos.z) * inv - this.vel.z) * k;
+    }
+    this.lastYaw = this.yaw; this.lastPos.copy(this.pivot);
+
+    // out to the shoulder, as far as there is room beside the hero
+    const right = this.tmp2.set(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+    const room = this.sweep(this.pivot, right, shoulder, LENS_R + 0.01);
+    if (jump || this.sideK !== this.sideK) this.sideK = room;
+    this.sideK = Math.min(room, damp(this.sideK, room, 6, dt));
+    this.root.copy(this.pivot).addScaledVector(right, this.sideK);
+
+    // how far back the lens can stand now, and how far it may stand now to be in time for what is coming
+    let d = Math.min(want, this.boomReach(want, this.dir));
+    this.distGoal = d;
+    if (!jump && (Math.abs(this.yawRate) > 0.05 || this.vel.lengthSq() > 0.25)) {
+      const speed = this.vel.length(), far = BOOM.ahead[BOOM.ahead.length - 1];
+      const path = speed > 0.5 ? this.sweep(this.root, this.tmp2.copy(this.vel).divideScalar(speed), speed * far, LENS_R) / speed : far;
+      const cp = Math.hypot(this.dir.x, this.dir.z);
+      for (const t of BOOM.ahead) {
+        if (t > path + 0.02) break;
+        const a = this.yaw + Math.max(-2.5, Math.min(2.5, this.yawRate)) * t;
+        this.tmp3.copy(this.root).addScaledVector(this.vel, t);
+        this.tmp2.set(-Math.sin(a) * cp, this.dir.y, -Math.cos(a) * cp);
+        d = Math.min(d, this.sweep(this.tmp3, this.tmp2, want, BOOM_R) + BOOM.inn * t);
+      }
+    }
+    if (jump) this.curDist = Math.min(this.curDist, d);
+    this.curDist = d < this.curDist ? Math.max(d, this.curDist - BOOM.inn * dt) : damp(this.curDist, d, BOOM.out, dt);
+    void tg;
+  }
+  private tmp3 = new THREE.Vector3();
+
+  /** The last word on the lens: nothing solid between it and the hero, nor round it (but what BOOM lets cross). */
+  private holdOut(dt: number): void {
+    const S = this.solids, d = this.tmp3.copy(this.tpP).sub(this.root), L = d.length();
+    if (!S?.sphereCast || L < 1e-3) return;
+    d.divideScalar(L);
+    const free = this.sweep(this.root, d, L, LENS_R);
+    if (free >= L - 0.021) { this.easeThin(dt, S); return; }
+    if (!this.met?.land && !lensIn(this.world as never, this.tpP.x, this.tpP.y, this.tpP.z)) return;
+    this.tpP.copy(this.root).addScaledVector(d, free);
+    this.curDist = Math.min(this.curDist, free);
+  }
+
+  /** A trunk or a post the lens comes to rest in: slide out of it, never a step. */
+  private thinX = 0; private thinZ = 0;
+  private easeThin(dt: number, S: SolidQuery): void {
+    let x = 0, z = 0;
+    const out = S.outOfThin?.(this.tpP.x + this.thinX, this.tpP.y, this.tpP.z + this.thinZ, LENS_R);
+    if (out) { x = this.thinX + out.x; z = this.thinZ + out.z; }
+    const k = 1 - Math.exp(-(out ? 7 : 2) * dt);
+    this.thinX += (x - this.thinX) * k; this.thinZ += (z - this.thinZ) * k;
+    const l = Math.hypot(this.thinX, this.thinZ);
+    if (l < 1e-3) return;
+    const free = this.sweep(this.tpP, this.tmp2.set(this.thinX / l, 0, this.thinZ / l), l, LENS_R);
+    this.tpP.x += this.tmp2.x * free; this.tpP.z += this.tmp2.z * free;
+  }
+
+  /** How far back along `dir` a BOOM_R ball goes from the pivot (or the shoulder, `root`) before it meets something solid. */
+  private boomReach(want: number, D: THREE.Vector3 = this.dir, P: THREE.Vector3 = D === this.dir ? this.root : this.pivot): number {
+    return this.sweep(P, D, want, BOOM_R);
   }
 
   /** How far the boom reaches back at this yaw (the current pitch and tilt). */
@@ -477,12 +579,6 @@ export class CameraRig {
     return this.boomReach(30, D);
   }
   private tmp2 = new THREE.Vector3();
-
-  /** Whether a lens `L` m back along `D` from the pivot would sit inside something solid. */
-  private lensIn(L: number, D: THREE.Vector3 = this.dir): boolean {
-    const solids = (this.world as { solids?: SolidQuery | null }).solids, P = this.pivot;
-    return !!solids?.overlapSphere?.(P.x + D.x * L, P.y + D.y * L, P.z + D.z * L, LENS_R);
-  }
 
   private steerClear(dt: number, lookIdle: number, air: boolean, tg: CamTarget, k: PoseK): void {
     // in the air only what is truly in the way moves the lens: the near share at the steering limit, no wall
@@ -508,7 +604,7 @@ export class CameraRig {
       const nowS = this.frameShares(this.camera.position, this.lookDir, k.fov, k.aspect, 8, 16);
       const now = this.viewNear = nowS.near;
       const nowS0 = { ...nowS, boom: this.camera.position.distanceTo(this.pivot) / Math.max(0.1, k.boom * (1 + Math.max(0, -this.pitch) * 0.25)) };
-      const over = (sh: { near: number; wall: number }, m: number) => sh.near > limit * m || (idle && sh.wall > VIEW_WALL.idle * m);
+      const over = (sh: { near: number; wall: number; boom: number }, m: number) => sh.near > limit * m || (idle && sh.wall > VIEW_WALL.idle * m) || sh.boom < (idle ? CRUSHED.idle : CRUSHED.steer);
       // a short boom fills the frame with the hero's back: it counts as near as a wall would
       const score = (sh: { near: number; wall: number; boom: number }) => sh.near + (idle ? sh.wall : 0) + Math.max(0, 0.75 - sh.boom) * 2;
       const from = this.from;
@@ -516,7 +612,7 @@ export class CameraRig {
       if (from && score(nowS0) > from.share + 0.02) {
         // the prediction was wrong: the frame it found is nearer than the one it left; go back, wait a while
         this.goY = from.y; this.goP = from.p; this.going = true; this.lockT = 2;
-      } else if (over(nowS, 1) && this.lockT <= 0) {
+      } else if (over(nowS0, 1) && this.lockT <= 0) {
         // the open bearings round the hero: sky and sea count, a wall within 25 m does not
         const open = this.openRing();
         let best: { dy: number; dp: number; cost: number; share: number } | null = null;
@@ -591,12 +687,13 @@ export class CameraRig {
     const c = Math.cos(lp), P = this.pivot;
     const dir = new THREE.Vector3(-Math.sin(yaw) * c, -Math.sin(lp), -Math.cos(yaw) * c);
     const want = k.boom * (1 + Math.max(0, -pitch) * 0.25);
-    const d = Math.max(0.6, Math.min(want, this.boomReach(want, dir)));
-    const pos = P.clone().addScaledVector(dir, d);
-    pos.x += -Math.cos(yaw) * k.shoulder; pos.z += Math.sin(yaw) * k.shoulder;
+    // (in the rig's own order, updateBoom: out to the shoulder, then back along the boom)
+    const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+    const root = P.clone().addScaledVector(right, this.sweep(P, right, k.shoulder, LENS_R + 0.01));
+    const pos = root.clone().addScaledVector(dir, this.boomReach(want, dir, root));
     const gy = this.world.terrain.groundAt(pos.x, pos.z, pos.y + 1.5);
     if (pos.y < gy + 0.85) pos.y = gy + 0.85;
-    this.settle(pos);
+    this.settle(pos, root);
     const depth = (tg.pos.x - pos.x) * Math.sin(yaw) + (tg.pos.z - pos.z) * Math.cos(yaw);
     const a = travelTilt(pos.y - tg.pos.y, depth, k.feet, k.fov), ca = Math.cos(a);
     const look = new THREE.Vector3(Math.sin(yaw) * ca, Math.sin(a), Math.cos(yaw) * ca);
@@ -635,17 +732,12 @@ export class CameraRig {
     return { near: near / (cols * rows), wall: wall / (cols * rows) };
   }
 
-  /** Pull the lens in along its line from the pivot to where a BOOM_R ball first touches something solid. */
-  private settleLens(thin = false): void { this.settle(this.tpP, thin); }
-  private settle(lens: THREE.Vector3, thin = false): void {
-    const solids = (this.world as { solids?: SolidQuery | null }).solids;
-    if (!solids?.sphereCast) return;
-    const P = this.pivot, d = this.tmp.copy(lens).sub(P), L = d.length();
-    if (L < 0.7) return;
+  /** Pull the lens in along its line from the boom's root to where a ball first touches something solid. */
+  private settle(lens: THREE.Vector3, root: THREE.Vector3): void {
+    const d = this.tmp.copy(lens).sub(root), L = d.length();
+    if (L < 1e-3 || !this.solids?.sphereCast) return;
     d.divideScalar(L);
-    const h = solids.sphereCast(P.x, P.y, P.z, d.x, d.y, d.z, BOOM_R, L, false, thin);
-    if (h && thin && h.prim && !solids.overlapSphere?.(lens.x, lens.y, lens.z, LENS_R)) return;
-    if (h && h.dist - 0.05 < L) lens.copy(P).addScaledVector(d, Math.max(0.6, h.dist - 0.05));
+    lens.copy(root).addScaledVector(d, this.sweep(root, d, L, LENS_R));
   }
 
   /** Nothing solid and no occluder between two points (ends excluded by `pad` m). */

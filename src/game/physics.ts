@@ -669,21 +669,34 @@ export class Physics implements SolidQuery {
     if (!h) return null;
     const st = h.collider.shapeType();
     // (a site's walls are hulls now: still a mesh to the camera, not a primitive)
-    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z, prim: st !== RAPIER.ShapeType.TriMesh && st !== RAPIER.ShapeType.HeightField && st !== RAPIER.ShapeType.ConvexPolyhedron };
+    return { dist: h.time_of_impact, x: h.witness1.x, y: h.witness1.y, z: h.witness1.z, nx: h.normal1.x, ny: h.normal1.y, nz: h.normal1.z, land: this.terrainHandles.includes(h.collider.handle), prim: st !== RAPIER.ShapeType.TriMesh && st !== RAPIER.ShapeType.HeightField && st !== RAPIER.ShapeType.ConvexPolyhedron };
   }
 
+  private readonly isThin = (c: RAPIER.Collider): boolean => !this.notThin(c);
   /** false for a thin round solid (a trunk, a post, a pebble: THIN_R round at most) */
   private readonly notThin = (c: RAPIER.Collider): boolean => {
     const st = c.shapeType();
     return !((st === RAPIER.ShapeType.Cylinder || st === RAPIER.ShapeType.RoundCylinder || st === RAPIER.ShapeType.Capsule || st === RAPIER.ShapeType.Ball) && c.radius() <= THIN_R);
   };
 
-  /** True if a sphere overlaps any solid. */
-  overlapSphere(x: number, y: number, z: number, r: number): boolean {
+  /** True if a sphere overlaps any solid (with skipThin, any but the thin round ones the camera passes). */
+  overlapSphere(x: number, y: number, z: number, r: number, skipThin = false): boolean {
     this.sync();
     this.ball.radius = r;
     const p = this.tmpV; p.x = x; p.y = y; p.z = z;
-    return this.world.intersectionWithShape(p, this.ident, this.ball, undefined, Q_SOLID) !== null;
+    return this.world.intersectionWithShape(p, this.ident, this.ball, undefined, Q_SOLID, undefined, undefined, skipThin ? this.notThin : undefined) !== null;
+  }
+
+  /** The shortest level way out of an upright trunk or post (THIN_R) a ball overlaps, or null when it is in none. */
+  outOfThin(x: number, y: number, z: number, r: number): { x: number; z: number } | null {
+    this.sync();
+    this.ball.radius = r;
+    const p = this.tmpV; p.x = x; p.y = y; p.z = z;
+    const c = this.world.intersectionWithShape(p, this.ident, this.ball, undefined, Q_SOLID, undefined, undefined, this.isThin);
+    if (!c) return null;
+    const t = c.translation(), dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz), need = c.radius() + r + 0.03 - d;
+    if (need <= 0) return null;
+    return d > 1e-3 ? { x: (dx / d) * need, z: (dz / d) * need } : { x: need, z: 0 };
   }
 
   /**

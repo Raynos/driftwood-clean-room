@@ -13,8 +13,12 @@ export interface SolidQuery {
   raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number): RayHit | null;
   /** sweep a ball (the camera's boom: a lens that never grazes a trunk or a cliff) */
   sphereCast?(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, stopAtPenetration?: boolean, skipThin?: boolean): RayHit | null;
-  /** whether a ball overlaps anything solid */
-  overlapSphere?(x: number, y: number, z: number, r: number): boolean;
+  /** whether a ball overlaps anything solid (skipThin: but the trunks and posts the camera passes) */
+  overlapSphere?(x: number, y: number, z: number, r: number, skipThin?: boolean): boolean;
+  /** the shortest level way out of a thin round solid (a trunk, a post) a ball overlaps, or null */
+  outOfThin?(x: number, y: number, z: number, r: number): { x: number; z: number } | null;
+  /** the closed structure mesh a point is inside, or null (overlap tests see only its surface) */
+  insideMesh?(x: number, y: number, z: number): number | null;
 }
 
 export class GameWorld implements World {
