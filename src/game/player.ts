@@ -259,6 +259,8 @@ export class PlayerController implements PlayerApi, SwimHost {
   private zip = { from: new Vector3(), to: new Vector3(), dir: new Vector3(), len: 0, s: 0, speed: 0, maxSpeed: Infinity };
   private grapple = { target: new Vector3(), speed: 0, t: 0, maxT: 0, stuck: 0 };
   private readonly carry = new Vector3();
+  /** the speed of the deck the hero left, kept until they land: in the air over a sailing ship `vel` is their own, as on deck */
+  private readonly ride = new Vector3();
   /* (swim) */ waterDepth = -1;
   /* (swim) */ surfaceY = -Infinity;
   private prevState: AnimState = 'idle';
@@ -526,8 +528,8 @@ export class PlayerController implements PlayerApi, SwimHost {
       case 'scripted': return;
       case 'dead': this.tickDead(dt); return;
       case 'sail': case 'ride': this.tickMounted(dt); return;
-      case 'zip': this.tickZip(dt); return;
-      case 'grapple': this.tickGrapple(dt); return;
+      case 'zip': this.ride.set(0, 0, 0); this.tickZip(dt); return;
+      case 'grapple': this.ride.set(0, 0, 0); this.tickGrapple(dt); return;
     }
     const dodgeReq = this.dodgeBufT > 0 && this.rootT <= 0;
     this.sampleWater();
@@ -702,7 +704,8 @@ export class PlayerController implements PlayerApi, SwimHost {
 
     // move (the controller sweeps only the player's own motion)
     const prevVy = v.y;
-    const dx = v.x * dt, dy = v.y * dt, dz = v.z * dt;
+    if (this.grounded) this.ride.set(0, 0, 0);
+    const ride = this.ride, dx = (v.x + ride.x) * dt, dy = v.y * dt, dz = (v.z + ride.z) * dt;
     this.mover.setSnap(this.grounded && v.y <= 0);
     const r = this.mover.move(this.pos, dx, dy, dz, this.mres);
     // velocity loss against walls and ceilings
@@ -710,7 +713,7 @@ export class PlayerController implements PlayerApi, SwimHost {
       const ax = r.dx, az = r.dz;
       const want = Math.hypot(dx, dz), got = Math.hypot(ax, az);
       if (got < want - 1e-4 && dt > 0) {
-        const nx = ax / dt, nz = az / dt;
+        const nx = ax / dt - ride.x, nz = az / dt - ride.z;
         // never speed up through the projection
         const k = Math.hypot(nx, nz) > Math.hypot(v.x, v.z) ? Math.hypot(v.x, v.z) / Math.max(Math.hypot(nx, nz), 1e-6) : 1;
         v.x = nx * k; v.z = nz * k;
@@ -740,7 +743,8 @@ export class PlayerController implements PlayerApi, SwimHost {
       if (wasGrounded) {
         // walked off (or knocked off): coyote time, inherit platform motion
         if (v.y <= 0) { this.coyoteT = K.coyote; this.airKind = 'fall'; this.airT = 0; v.y = 0; }
-        if (this.platform) { this.platform.velocityAt(this.pos, _v); v.x += _v.x; v.z += _v.z; v.y += Math.max(0, _v.y); }
+        if (this.grounded) this.rideOn(); // (a jump this very tick has already taken it)
+        if (this.platform) { this.platform.velocityAt(this.pos, _v); v.y += Math.max(0, _v.y); }
       }
       this.grounded = false;
       this.platform = null;
@@ -766,6 +770,7 @@ export class PlayerController implements PlayerApi, SwimHost {
       const column = this.surfaceY - ground;
       const fromBelow = this.pos.y < CEIL + 1 && this.world.inWater(this.pos.x, this.pos.y + 0.9, this.pos.z);
       if (fromBelow || (column > K.swimDepth && (this.grounded ? this.waterDepth > K.swimDepth : this.waterDepth > 0.4 && v.y <= 0.5))) {
+        this.ride.set(0, 0, 0);
         this.swim.enter(prevVy, fromBelow);
       }
     } else if (!this.grounded && !this.gliding && !this.glideDiving && v.y < 0 && S.inHole(this.pos.x, this.pos.z) && this.pos.y < S.level - 2) {
@@ -794,7 +799,7 @@ export class PlayerController implements PlayerApi, SwimHost {
     this.plantT = 0;
     if (this.platform && this.grounded) {
       this.platform.velocityAt(this.pos, _v);
-      v.x += _v.x; v.z += _v.z; vy += Math.max(0, _v.y);
+      vy += Math.max(0, _v.y);
     }
     v.y = vy;
     this.jumpedNow = true;
@@ -810,8 +815,11 @@ export class PlayerController implements PlayerApi, SwimHost {
     this.sfx('jump', kind === 'double' ? 1.2 : 1);
   }
 
+  /** what is underfoot goes on moving the hero through the air */
+  private rideOn(): void { if (this.platform) this.platform.velocityAt(this.pos, this.ride).setY(0); else this.ride.set(0, 0, 0); }
+
   private leaveGround(): void {
-    if (this.grounded && this.platform) { this.platform.velocityAt(this.pos, _v); this.vel.x += _v.x; this.vel.z += _v.z; }
+    if (this.grounded) this.rideOn();
     this.grounded = false;
     this.platform = null;
     if (this._mode === 'ground') this._mode = 'air';
@@ -850,6 +858,7 @@ export class PlayerController implements PlayerApi, SwimHost {
 
   // ---- the Dry Deep glide ---------------------------------------------------------------------
   /* (swim) */ startGlide(): void {
+    this.vel.x += this.ride.x; this.vel.z += this.ride.z; this.ride.set(0, 0, 0);
     this.gliding = true;
     this.glideDiving = false;
     this.grounded = false;
@@ -953,6 +962,7 @@ export class PlayerController implements PlayerApi, SwimHost {
     this.sampleWater();
     this.grounded = false;
     this.platform = null;
+    this.ride.set(0, 0, 0);
     this.swim.underwater = false;
     const x = this.pos.x, z = this.pos.z;
     if (this.world.inWater(x, this.pos.y + 0.9, z)) {

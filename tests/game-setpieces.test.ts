@@ -5,7 +5,7 @@ import { initPhysics, Physics } from '../src/game/physics';
 import { emptyIntent, PlayerController } from '../src/game/player';
 import { Systems, type SaveStorage } from '../src/game/systems';
 import {
-  BOAT_RESCUE, FLOOD_SWEEP_TO, GULL, GULL_ROUTE_LENGTH, gullBoxes, gullDeckW, gullHalfBeam, gullRouteAt, KEEP_DOCK, KEEP_LANDING,
+  BOAT_RESCUE, FLOOD_SWEEP_TO, GULL, GULL_ROUTE_LENGTH, gullBoxes, gullDeckW, gullHalfBeam, gullRouteAt, gullSpeedAt, KEEP_DOCK, KEEP_LANDING,
   KEEP_RISER, SETPIECE_TUNING, SetPieces, WRECK, type MaelstromEvent,
 } from '../src/game/setpieces';
 import { EventBus } from '../src/sim/bus';
@@ -159,7 +159,7 @@ describe('the Grinning Gull', () => {
     expect(mael).toBeGreaterThan(25);
   });
 
-  it('sails a full lap at ~6 m/s at low tide with deep water under her the whole way', () => {
+  it('sails a full lap (6 m/s on the straights, slower round the corners) at low tide with deep water under her the whole way', () => {
     const r = rig({ tidePhase: 0.5, frozen: true });
     r.stand(-70, 103); // camp, far from the route
     const G = r.sp.gull;
@@ -183,7 +183,7 @@ describe('the Grinning Gull', () => {
     console.log(`[gull] lap ${lap.toFixed(1)} s from s=${s0.toFixed(0)}; min depth ${minDepth.toFixed(1)} m; heave ${maxHeave.toFixed(2)} m; roll ${maxRoll.toFixed(3)} pitch ${maxPitch.toFixed(3)}`);
     expect(travelled).toBeGreaterThanOrEqual(GULL_ROUTE_LENGTH);
     expect(lap).toBeGreaterThan(GULL_ROUTE_LENGTH / 6.5);
-    expect(lap).toBeLessThan(GULL_ROUTE_LENGTH / 5.5);
+    expect(lap).toBeLessThan(100);
     expect(worstOff).toBeLessThan(0.3);
     expect(minDepth).toBeGreaterThan(6);
     expect(maxHeave).toBeLessThan(2.5);
@@ -277,7 +277,7 @@ describe('the Grinning Gull', () => {
     expect(off).toBe(0);
     expect(laps).toBeGreaterThanOrEqual(15);
     expect(miss).toBeLessThan(0.6);
-    expect(G.speed).toBeGreaterThan(5);
+    expect(G.speed).toBeGreaterThan(1.5); // under way (she slows for corners)
   });
 
   it('stairs: up and down the quarterdeck and fo\'c\'sle flights, port and starboard, still and sailing', () => {
@@ -335,7 +335,7 @@ describe('the Grinning Gull', () => {
           if (!downOk) fails.push(`${tag}: down ended at y ${down.at.y.toFixed(2)} z ${down.at.z.toFixed(2)}`);
           hops = Math.max(hops, up.air, down.air);
         }
-        if (sailing) expect(G.speed).toBeGreaterThan(5);
+        if (sailing) expect(G.speed).toBeGreaterThan(1.5);
         else expect(G.speed).toBe(0);
       } finally {
         tune.speed = speed0;
@@ -406,6 +406,88 @@ describe('the Grinning Gull', () => {
     expect(r.combat.enemies.filter((e) => e.alive && e.defId === 'gullCorsair').length).toBe(0);
     expect(G.crew.length).toBe(0);
     expect(r.quests.questState('mq09_gull').state).not.toBe('active');
+  });
+
+  it('she slows for her corners: the deck never comes round faster than 0.3 rad/s, a lap is still under 100 s', () => {
+    const a = { x: 0, z: 0, yaw: 0 }, b = { x: 0, z: 0, yaw: 0 };
+    let worst = 0, lap = 0;
+    for (let s = 0; s < GULL_ROUTE_LENGTH; s += 0.25) {
+      gullRouteAt(s, a); gullRouteAt(s + 0.25, b);
+      const v = gullSpeedAt(s), d = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw));
+      worst = Math.max(worst, Math.abs(d / 0.25) * v); lap += 0.25 / v;
+    }
+    expect(worst).toBeLessThan(0.3);
+    expect(lap).toBeLessThan(100);
+  });
+
+  /** the hero on the sailing deck at ship-space (x, z); undefined when they are not standing there */
+  const onDeck = (r: Rig, x: number, z: number, y: number) => {
+    const w = r.sp.gullToWorld([x, y + 0.12, z], new Vector3());
+    r.p.teleport(w.x, w.y, w.z, r.sp.gull.yaw);
+    r.run(0.3);
+    expect(r.p.grounded && r.p.platform === r.sp.platform, `stands at ${x}, ${z}`).toBe(true);
+    return r.sp.gullToLocal(r.p.pos, new Vector3());
+  };
+
+  it('a jump on the sailing deck comes down where it went up; steered, it goes as far as on land', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    for (const [mx, name] of [[0, 'still'], [1, 'steered to port']] as const) {
+      const at = onDeck(r, -1.5, 2.6, GULL.deckY), l = new Vector3();
+      let air = 0;
+      r.run(1.4, () => {
+        const y = r.sp.gull.yaw; // ship +x (port) in the world
+        r.intent.moveX = mx * Math.cos(y) * 0.35; r.intent.moveZ = -mx * Math.sin(y) * 0.35;
+        r.intent.jumpPressed = air === 0 && r.p.grounded; r.intent.jumpHeld = true;
+        if (!r.p.grounded) air += DT;
+        return air > 0.3 && r.p.grounded;
+      });
+      Object.assign(r.intent, emptyIntent());
+      r.sp.gullToLocal(r.p.pos, l);
+      expect(air, name).toBeGreaterThan(0.4);
+      expect(r.p.platform, name).toBe(r.sp.platform);
+      expect(Math.abs(l.z - at.z), `${name}: slid along the ship`).toBeLessThan(0.35);
+      if (!mx) expect(Math.abs(l.x - at.x), name).toBeLessThan(0.35); else expect(l.x - at.x, name).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('no blow throws the hero over the side: every edge of the quarterdeck, standing and in mid-jump, the stick held or not', () => {
+    const r = rig({ frozen: true });
+    r.run(DT);
+    r.progress.sheet.hp = 1e6;
+    const over: string[] = [];
+    for (const [x, z] of [[-1.8, -9.7], [1.8, -9.7], [0, -10.8], [-2.2, -7], [2.2, -7], [-2.4, 2.6], [2.4, 2.6]] as const) for (const jump of [false, true]) for (const push of [false, true]) {
+      onDeck(r, x, z, z < GULL.zQ ? GULL.quarterY : GULL.deckY);
+      if (jump) { r.intent.jumpPressed = true; r.intent.jumpHeld = true; r.run(DT); r.intent.jumpPressed = false; r.run(0.2); }
+      // struck from the ship's middle line, outward, as hard as anything aboard strikes (sabreFlurry x 3, the lunge)
+      for (let i = 0; i < 3; i++) {
+        const from = r.sp.gullToWorld([x * 0.4, GULL.quarterY, z + (z < -10 ? 1.5 : 0)], new Vector3());
+        r.progress.sheet.hp = 1e6;
+        r.p.takeDamage(1, 'slash', { id: -1, pos: from, knockback: 8 });
+        const y = r.sp.gull.yaw, out = Math.sign(x) || 1;
+        if (push) { r.intent.moveX = out * Math.cos(y); r.intent.moveZ = -out * Math.sin(y); }
+        r.run(0.3);
+      }
+      Object.assign(r.intent, emptyIntent());
+      r.run(1.2);
+      if (!(r.p.grounded && r.p.platform === r.sp.platform)) over.push(`${x},${z}${jump ? ' jumping' : ''}${push ? ' pushing out' : ''}: ${r.p.mode}`);
+    }
+    expect(over.join('; ')).toBe('');
+  });
+
+  it('the crew and the captain keep off the rail and the transom', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
+    r.p.teleport(r.sp.gull.pos.x, r.sp.gull.pos.y + 40, r.sp.gull.pos.z, 0);
+    r.run(DT * 2);
+    const cap = r.combat.enemies.find((e) => e.defId === 'captainScuttle')!;
+    for (const [x, z] of [[-2.4, -8.4], [2.6, -8.4], [0, -11.9], [-3.4, 1], [3.4, 1], [0, 11.5]] as const) {
+      r.sp.gullToWorld([x, 4.6, z], cap.pos as Vector3);
+      r.run(DT);
+      const l = r.sp.gullToLocal(cap.pos, new Vector3());
+      expect(Math.abs(l.x), `${x},${z}`).toBeLessThan(gullDeckW(l.z) / 2 - 0.4);
+      expect(l.y, `${x},${z}`).toBeLessThan(GULL.quarterY + 0.4);
+    }
   });
 
   it('broadsides at the Sandpiper abeam: telegraph, fire, splash, hits shove; none once friendly', () => {

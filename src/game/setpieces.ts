@@ -58,6 +58,9 @@ function mulberry32(seed: number): () => number {
 export const SETPIECE_TUNING = {
   gull: {
     speed: 6,
+    /** the fastest she comes round (rad/s), and how hard she slows for a corner (m/s2) */
+    turn: 0.25,
+    brake: 0.8,
     /** crew appear when the player comes this close to the ship, and go when farther than despawnR (if calm) */
     spawnR: 150,
     despawnR: 240,
@@ -158,6 +161,11 @@ export function gullDeckW(z: number): number {
   const i = Math.min(N - 1, Math.max(0, Math.floor(t * N))), f = t * N - i;
   return (STATIONS[i][1] + (STATIONS[i + 1][1] - STATIONS[i][1]) * f) * 2 - 0.3;
 }
+
+/** The Gull's rail: how far inside it a foe's middle is kept, and how long (s) a knocked hero is held in by it. */
+const RAIL = { foe: 0.55, hero: 0.5, stern: -SH2 + 0.9, bow: SH2 - 3, knock: 1.2, back: 1.5 } as const;
+/** the deck's height at ship z (stairs left out) */
+export const gullDeckTop = (z: number): number => (z < ZQ ? QUARTER_Y : z > ZF ? FORE_Y : DECK_Y);
 
 /** outer hull half-beam at ship z (0 beyond the bow / stern) */
 export function gullHalfBeam(z: number): number {
@@ -285,7 +293,7 @@ export function gullBoxes(): PlatformBox[] {
 // =============================================================================================
 
 /**
- * Closed Catmull-Rom loop (428 m, ~72 s a lap) through the deep water around the Crown Stones: north-west
+ * Closed Catmull-Rom loop (428 m, ~89 s a lap, slowing for the corners) through the deep water around the Crown Stones: north-west
  * out to (-42,-100), east across the north to (37,-78), south down the east side to (80,5), back west
  * and in through the ring between the 40 and 80 degree stones, out again through the north gap.
  * Checked (tests/setpieces.test.ts): >= 25 m from terrain that is dry at LOW tide, >= 18 m of water under
@@ -331,6 +339,28 @@ export function gullRouteAt(s: number, out: { x: number; z: number; yaw: number 
   // heading interpolated between the analytic tangents (a stepped heading would jerk riders sideways)
   out.yaw = wrapPi(R.yaw[lo] + wrapPi(R.yaw[hi] - R.yaw[lo]) * f);
   return out;
+}
+
+/**
+ * How fast she may sail at each metre of the route: full speed, but never swinging her deck round faster than
+ * GT.turn, and slowing for a corner in good time (GT.brake). At full speed three corners spun her at 1.3 rad/s,
+ * and the quarterdeck went sideways at 10 m/s under whoever fought there.
+ */
+const ROUTE_SPEED: Float64Array = (() => {
+  const n = Math.ceil(ROUTE.len), v = new Float64Array(n), a = { x: 0, z: 0, yaw: 0 }, b = { x: 0, z: 0, yaw: 0 };
+  for (let i = 0; i < n; i++) {
+    gullRouteAt(i - 0.5, a); gullRouteAt(i + 0.5, b);
+    v[i] = Math.min(GT.speed, GT.turn / Math.max(1e-6, Math.abs(wrapPi(b.yaw - a.yaw))));
+  }
+  // twice round, so the end of the lap knows about its start; then the same the other way for picking up speed
+  for (let k = 2 * n - 1; k >= 0; k--) v[k % n] = Math.min(v[k % n], Math.sqrt(v[(k + 1) % n] ** 2 + 2 * GT.brake));
+  for (let k = 1; k < 2 * n; k++) v[k % n] = Math.min(v[k % n], Math.sqrt(v[(k - 1) % n] ** 2 + 2 * GT.brake));
+  return v;
+})();
+/** m/s on the route at arc length s */
+export function gullSpeedAt(s: number): number {
+  const n = ROUTE_SPEED.length, i = ((Math.floor(s) % n) + n) % n, f = s - Math.floor(s);
+  return ROUTE_SPEED[i] + (ROUTE_SPEED[(i + 1) % n] - ROUTE_SPEED[i]) * f;
 }
 
 // =============================================================================================
@@ -597,6 +627,7 @@ export class SetPieces {
       bus.on('enemy:death', (e) => {
         if (e.defId === 'captainScuttle') this.captainBeaten = true;
       }),
+      bus.on('player:damaged', () => { if (this.gull.aboard) this.knockT = RAIL.knock; }),
       bus.on('interact', (e) => { if (e.id === 'chest_marigold') this.startFlood(); }),
       bus.on('boss:start', (e) => { if (e.defId === 'oldHunger') this.finaleStart(e.id); }),
       bus.on('boss:phase', (e) => { if (e.defId === 'oldHunger' && this.finale.active) { this.finale.phase = e.phase; this.finale.t = 0; } }),
@@ -622,6 +653,7 @@ export class SetPieces {
     // player itself, as a direct translation with the deck)
     this.applyPending();
     this.carryCrew();
+    this.holdHero(dt);
     // 2. the Maelstrom (may drive the boat directly)
     this.stepMaelstrom(dt);
     // 3. waterspouts pull the boat and the player
@@ -642,6 +674,7 @@ export class SetPieces {
   step(dt: number): void {
     if (!(dt > 0)) return;
     this.stepGullLogic(dt);
+    this.keepCrew();
     this.stepStorm(dt);
     this.stepFlood(dt);
     this.stepFinale(dt);
@@ -770,7 +803,7 @@ export class SetPieces {
       const p = this.pend.pos;
       if (Math.hypot(p.x - THRONE.x, p.z - THRONE.z) < THRONE.rArena + 18) { G.s = ROUTE.parkS; this.bobInit = false; this.prevYaw = gullRouteAt(G.s, _rt).yaw; }
     } else if (!finale && G.parked) G.parked = false;
-    G.speed = G.parked ? 0 : GT.speed;
+    G.speed = G.parked ? 0 : Math.min(GT.speed, gullSpeedAt(G.s));
     G.s = (G.s + G.speed * dt) % ROUTE.len;
     this.computeGullPose(G.s, dt);
     this.platform.setPose(this.pend.pos, this.pend.quat);
@@ -800,6 +833,36 @@ export class SetPieces {
       first.yaw = wrapPi(first.yaw + pl.dYaw);
       if (fix) for (const [e, rx, ry, rz] of fix) { e.pos.x += rx; e.pos.y += ry; e.pos.z += rz; e.yaw = wrapPi(e.yaw + pl.dYaw); }
       done = tag;
+    }
+  }
+
+  private knockT = 0;
+  /** A blow never throws the hero over the side: while a knock lasts, the rail stops them at any height. (Their own jump still may.) */
+  private holdHero(dt: number): void {
+    const P = this.player, G = this.gull;
+    if (this.knockT <= 0) return;
+    this.knockT -= dt;
+    // (standing up on the rail counts: that is where a knock in mid-jump sets them down)
+    if (!P.alive || (P.mode !== 'air' && P.mode !== 'ground') || !G.aboard) return;
+    const l = this.gullToLocal(P.pos, _v), hw = gullDeckW(clamp(l.z, RAIL.stern, RAIL.bow)) / 2 - RAIL.hero;
+    _q.copy(G.quat).invert();
+    const v = _v2.copy(P.vel).applyQuaternion(_q);
+    let hit = false;
+    // (and nudged back in, or a stick held outward would creep over it)
+    if (Math.abs(l.x) > hw && v.x * l.x > -RAIL.back) { v.x = -RAIL.back * Math.sign(l.x); hit = true; }
+    if (l.z < RAIL.stern && v.z < RAIL.back) { v.z = RAIL.back; hit = true; }
+    if (l.z > RAIL.bow && v.z > -RAIL.back) { v.z = -RAIL.back; hit = true; }
+    if (hit) { const y = P.vel.y; v.applyQuaternion(G.quat); P.vel.set(v.x, y, v.z); }
+  }
+
+  /** Her crew and her captain stand on the deck, never on the rail or the transom, whatever a dash or a shove did. */
+  private keepCrew(): void {
+    for (const e of this.combat.enemies) {
+      if (!e.alive || !tagOf(e)?.startsWith('gull')) continue;
+      const l = this.gullToLocal(e.pos, _v), z = clamp(l.z, RAIL.stern, RAIL.bow), hw = gullDeckW(z) / 2 - RAIL.foe, x = clamp(l.x, -hw, hw);
+      if (x === l.x && z === l.z) continue;
+      this.gullToWorld(_v.set(x, gullDeckTop(z), z), _v);
+      e.pos.set(_v.x, _v.y, _v.z);
     }
   }
 

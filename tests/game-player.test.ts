@@ -672,9 +672,12 @@ describe('vehicles, lines and scripted moves', () => {
     expect(Math.abs(r.p.pos.x - ex)).toBeLessThan(0.1);
     expect(Math.abs(r.p.pos.z - ez)).toBeLessThan(0.1);
     expect(r.p.pos.x - start.x).toBeGreaterThan(5.5);
-    // jumping off inherits deck velocity
+    // a jump goes on moving with the deck (it was carried twice over before: once by the jump, once by leaving the ground)
+    const x0 = r.p.pos.x, d0 = pp.x;
     r.run(DT, () => { pp.x += 3 * DT; plat.setPose(pp, q); return { jumpPressed: true, jumpHeld: true }; });
-    expect(r.p.vel.x).toBeGreaterThan(2.5);
+    r.run(0.4, () => { pp.x += 3 * DT; plat.setPose(pp, q); return { jumpHeld: true }; });
+    expect(r.p.grounded).toBe(false);
+    expect(Math.abs((r.p.pos.x - x0) - (pp.x - d0))).toBeLessThan(0.15);
     physics.removePlatform(plat);
   });
 
