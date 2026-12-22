@@ -212,6 +212,8 @@ export class SetpieceFx {
   private spouts: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; top: THREE.Mesh }[] = [];
   private bolts: { mesh: THREE.Mesh; t: number }[] = [];
   private stormK = 0; private rainAcc = 0;
+  /** a scene that opens in the thick of a storm: this dark from its first frame, not four seconds in (0: the weather's own) */
+  stormHeld = 0;
   private t = 0;
   private shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 78 };
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camInit = false;
@@ -393,7 +395,8 @@ export class SetpieceFx {
 
     // ---- weather
     const W = S.storm;
-    this.stormK += ((cam.y > -40 ? W.local : 0) - this.stormK) * Math.min(1, dt * 0.8);
+    if (this.stormHeld > 0) this.stormK = this.stormHeld;
+    else this.stormK += ((cam.y > -40 ? W.local : 0) - this.stormK) * Math.min(1, dt * 0.8);
     g.storm = this.stormK;
     g.gfx.sky.storm = this.stormK;
     const cell = W.active ? W.intensity : 0;

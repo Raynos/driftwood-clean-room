@@ -102,8 +102,9 @@
 /* arrival intro */
 .intro { position: absolute; inset: 0; pointer-events: none; z-index: 29; transition: opacity 0.9s ease-out; }
 .intro.out { opacity: 0; pointer-events: none; }
-.intro .flash { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity 0.22s ease-in; }
-.intro .flash.on { opacity: 1; }
-.intro.out .flash { opacity: 1; }
+/* the crash knocks him out: dark, not white (a white screen between a night storm and noon was far too bright) */
+.intro .out-cold { position: absolute; inset: 0; background: #060a1c; opacity: 0; transition: opacity 0.22s ease-in; }
+.intro .out-cold.on { opacity: 1; }
+.intro.out .out-cold { opacity: 1; }
 .title:not(.has-save) .t-btns { align-items: center; }
 .title:not(.has-save) .play { min-width: min(100%, 290px); }

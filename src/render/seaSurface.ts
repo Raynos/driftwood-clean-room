@@ -577,7 +577,8 @@ const SEA_FRAG_OLD = /* glsl */ `${SEA_FRAG_HEAD}
     float arms = sin(th * 3.0 - log(max(mr, 1.0)) * 9.0 + uSeaTime * 1.4);
     float mael = maelK * smoothstep(0.35, 0.8, arms + (n1 - 0.5) * 1.2) * (0.5 + 0.5 * maelK);
     float foam = clamp(max(max(shore, lap * 0.85), max(crest, mael)), 0.0, 1.0);
-    vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.75));
+    // (by night under a storm the white water has no light to be white by)
+    vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.75)) * (1.0 - 0.4 * stormK * uNight);
     col = mix(col, foamCol, foam);
 
     float alpha = mix(0.32, 0.93, smoothstep(0.0, 6.5, depth));
@@ -1051,7 +1052,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // (the Maelstrom's white water is full of holes behind its front, like the shore's)
     mael *= mix(1.0, smoothstep(0.22, 0.3, laceV), maelLace);
     float foam = clamp(max(max(shore, crest), max(mael, contact)), 0.0, 1.0);
-    vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.3));
+    vec3 foamCol = mix(vec3(0.93, 0.98, 1.0), uSunColor, 0.25) * (0.45 + 0.6 * (1.0 - uNight * 0.3)) * (1.0 - 0.4 * stormK * uNight);
     col = mix(col, foamCol, foam);
 
     // clear over the shoals, the bed showing through; closing with depth

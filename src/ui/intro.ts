@@ -51,22 +51,23 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     pos, quat, yaw, speed: SPEED, sailAmount: 1, wake: 1, bigSail: false, grounded: false, airborne: false,
     local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); },
   };
-  const el = h('h intro', '<div class="flash"></div>', g.ui);
+  const el = h('h intro', '<div class="out-cold"></div>', g.ui);
   el.dataset.ui = '';
-  const flash = el.querySelector('.flash') as HTMLElement;
+  const cold = el.querySelector('.out-cold') as HTMLElement;
   hud.cine = true;
   g.musicOverride = 'title';
-  // it is the end of a long day, and the storm has had all of it
+  // night has just fallen, and the storm is over them from the first frame
   const env = w.env, morning = env.dayPhase, S = g.setPieces;
-  env.dayPhase = DAY_FRACTION - 0.03;
+  env.dayPhase = DAY_FRACTION + 0.02;
+  g.setpieceFx.stormHeld = 1;
   S.startFront(p.x + dx * 55, p.z + dz * 55, 0, 0, 1, 120, 30);
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), seat = new THREE.Vector3(), tmp = new THREE.Vector3();
   const finish = (skipped: boolean) => {
-    if (skipped) flash.style.transition = 'none'; // (white at once: the beach is never seen to jump)
-    flash.classList.add('on');
+    if (skipped) cold.style.transition = 'none'; // (dark at once: the beach is never seen to jump)
+    cold.classList.add('on');
     g.scenePose = null; hud.cine = false; g.musicOverride = null;
     // the storm has blown over (a front of no length is spent at once), and it is morning
-    env.dayPhase = morning; S.startFront(0, 0, 0, 0, 0, 0);
+    env.dayPhase = morning; g.setpieceFx.stormHeld = 0; S.startFront(0, 0, 0, 0, 0, 0);
     // you come to on the first dry sand past where she struck (not on a jetty), looking up the beach at the camp
     {
       let d = land; while (d > 1 && w.terrain.groundAt(p.x + dx * d, p.z + dz * d, 400) < 1.1) d -= 0.5;
@@ -85,7 +86,7 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     g.bus.emit('sfx', { name: 'splash_big', vol: 1 });
     g.vfx.splash(x - dx * 2, y, z - dz * 2, 2.6);
     g.vfx.dust(x - dx * 3, y + 0.2, z - dz * 3, 10, 0.5);
-    setTimeout(() => flash.classList.add('on'), 260);
+    setTimeout(() => cold.classList.add('on'), 260);
   };
 
   /** the sky answers him, close; the second shows the island */
