@@ -1,10 +1,10 @@
 # Handover: the hero lane
 
 Kit, the V3 hero, is the default (Jake's pick; the coordinator's go on
-12-22). `?hero=old` brings V2's back, and so does a failed download. Method and costs: `docs/v3/CHARACTER-METHOD.md`. Frames and strips:
+12-22). `?hero=old` brings V2's back, and so does a failed download.
+Method and costs: `docs/v3/CHARACTER-METHOD.md`. Frames and strips:
 `docs/v3/art/hero/v3/` (`lab-` from `?charlab=hero`, `game-` from the real
-game; swim and weapons on the phone tier too). A fresh
-reviewer has still to judge him.
+game). A fresh reviewer has still to judge him.
 
 ## Done
 
@@ -24,7 +24,7 @@ reviewer has still to judge him.
 ## For other lanes
 
 - **aim:** his colours are in `src/render/chars/palette.ts` (`HERO_PALETTE`):
-  skin `f4b688`, sleeve `ecd9b7` with `c2a078` folds and `d08f2a` thread, wrist
+  skin `efa772`, sleeve `e7d0a9` with `c2a078` folds and `d08f2a` thread, wrist
   band `e6b03a` with `8e5714` engraving. The build writes that file from the
   paint, so import it, do not copy it. The sleeve is a short rolled one: a
   first-person forearm is bare skin with the gold band at the wrist.
@@ -48,6 +48,8 @@ reviewer has still to judge him.
 
 ## Traps
 
+- **land:** `camera-walls.test.ts` fails on main at Mossback -20,207 (near walls
+  in the frame) since the glade went in (`c3bc4c3`). It loads no hero code.
 - `game-player` "per-step cost" is a wall-clock test: it fails on a busy Mac.
 - The haul scene starts the game's own ledge move directly; swimming at that
   dock by key did not start it from where the scene stands.
