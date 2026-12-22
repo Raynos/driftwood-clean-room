@@ -354,6 +354,25 @@ describe('ziplines', () => {
 
 // =================================================================================================
 describe('the Emberpeak ascent', () => {
+  it('a vent run into from any side carries the hero up its middle, and lets go only where a glide reaches the ledge', () => {
+    // halfway review #14: at a run the column threw you out of its far side, back down on the landing
+    for (const [vi, v] of VENTS.entries()) for (let k = 0; k < 6; k++) {
+      const r = rig(), a = (k / 6) * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a);
+      r.p.teleport(v.x + sx * 1.2, v.y0 + 1.5, v.z + cz * 1.2, 0);
+      r.p.vel.set(-sx * 8.5, 0, -cz * 8.5);
+      // the stick is held on, straight through, all the way
+      r.intent.moveX = -sx; r.intent.moveZ = -cz; r.intent.sprint = true;
+      let left = Infinity, wide = 0;
+      r.run(14, () => {
+        if (r.p.vent === 'up') wide = Math.max(wide, dist2(r.p.pos.x, r.p.pos.z, v.x, v.z));
+        if (!r.p.inUpdraft && r.p.pos.y > v.y0 + 3) { left = r.p.pos.y; return true; }
+        return false;
+      });
+      expect(left, `vent ${vi} side ${k}: left at ${left.toFixed(0)} of ${v.y1}`).toBeGreaterThan(v.y1 - 11);
+      expect(wide).toBeLessThan(3.2);
+    }
+  });
+
   it('rides the vents from the landing to the caldera (no jumps: walk in, steer out, glide) and reaches the summit', () => {
     const r = rig();
     const L = EMBER_LEDGES;

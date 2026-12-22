@@ -115,6 +115,8 @@ export interface Updraft {
   x: number; z: number; r: number; y0: number; y1: number; speed?: number;
   /** leaving the column sideways in the air starts a glide (volcanic vents) */
   glide?: boolean;
+  /** below this height the column keeps whoever is in it to its middle; over it they may steer out */
+  hold?: number;
 }
 
 export type AnimState =
@@ -423,7 +425,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   }
 
   addUpdraft(u: Updraft): Required<Updraft> {
-    const d = { speed: K.updraftSpeed, glide: false, ...u };
+    const d = { speed: K.updraftSpeed, glide: false, hold: -Infinity, ...u };
     this.updrafts.push(d);
     return d;
   }
@@ -575,12 +577,17 @@ export class PlayerController implements PlayerApi, SwimHost {
     this._submerged = this.world.inWater(this.pos.x, head, this.pos.z);
   }
 
+  /** in a hot vent: carried up its middle, or high enough to steer out (the tracker's words) */
+  get vent(): 'up' | 'top' | null { const u = this.inUpdraft ? this.lastDraft : null; return !u?.glide ? null : this.pos.y + 0.9 < u.hold ? 'up' : 'top'; }
+
   /* (swim) */ updraftAt(): Required<Updraft> | null {
     const cy = this.pos.y + 0.9;
     for (const u of this.updrafts) {
       if (cy < u.y0 || cy > u.y1) continue;
       const dx = this.pos.x - u.x, dz = this.pos.z - u.z;
-      if (dx * dx + dz * dz < u.r * u.r) return u;
+      // (run into at speed, it takes hold a stride past its edge: nobody is thrown out of the side)
+      const r = this.inUpdraft && u === this.lastDraft && cy < u.hold ? u.r + 1.6 : u.r;
+      if (dx * dx + dz * dz < r * r) return u;
     }
     return null;
   }
@@ -678,6 +685,7 @@ export class PlayerController implements PlayerApi, SwimHost {
       if (this.grounded) this.leaveGround();
       if (this.gliding || this.glideDiving) { this.gliding = this.glideDiving = false; this.event('glideEnd', 0); }
       v.y += (draft.speed - v.y) * Math.min(1, 5 * dt);
+      if (this.pos.y + 0.9 < draft.hold) { const k = Math.min(1, 12 * dt); v.x += ((draft.x - this.pos.x) * 4 - v.x) * k; v.z += ((draft.z - this.pos.z) * 4 - v.z) * k; }
       this.airKind = 'fall';
     } else if (this.gliding) {
       if (v.y > -K.glideFall) v.y = Math.max(-K.glideFall, v.y - K.gravityDown * 0.5 * dt);

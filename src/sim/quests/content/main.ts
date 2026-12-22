@@ -54,7 +54,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       {
         // the marker stands on the hull at the end of the camp dock, not the camp's middle (playtest p1)
         text: 'Board the Sandpiper at the end of the camp dock',
-        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [...on('driftwood', -49, 121), 'land'] }, alt: { mode: 'sail' } }],
+        objectives: [{ kind: 'trigger', id: 'boat:launched', text: 'Board the Sandpiper at the camp dock', at: { at: [...on('driftwood', -49, 121), 'land'], label: 'the Sandpiper' }, alt: { mode: 'sail' } }],
       },
       { text: 'Sail north to Lighthouse Rock', objectives: [{ kind: 'reach', place: 'lighthouse', text: 'Reach Lighthouse Rock' }] },
       {
@@ -114,7 +114,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
       {
         text: 'The light has woken the drowned. Hold the beach under the lighthouse',
-        objectives: [{ kind: 'trigger', id: 'ghosts:beaten', text: 'Hold the Strand against the ghost tide', at: { at: pin([-155, -100, 'land'] as const) } }],
+        objectives: [{ kind: 'trigger', id: 'ghosts:beaten', text: 'Hold the Strand against the ghost tide', at: { at: pin([-155, -100, 'land'] as const), label: 'the Strand' } }],
       },
     ],
     rewards: { dollars: 60, flags: ['crown_story'] },
@@ -126,7 +126,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq05_lamp'] },
     summary: "The beam has found a great manta off Halo Atoll, tangled in pirate nets. Dive down and cut her loose.",
     steps: [
-      { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Reach the Coral Gardens' }] },
+      { text: 'Dive into the Coral Gardens around Halo Atoll', objectives: [{ kind: 'reach', place: 'coral', text: 'Reach the Coral Gardens', mark: { ia: 'net_1' } }] },
       {
         text: 'Cut the 4 ghost-net anchors in the Coral Gardens',
         objectives: [{ kind: 'use', ids: ['net_1', 'net_2', 'net_3', 'net_4'], need: 4, text: 'Net anchors cut' }],
@@ -145,7 +145,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: 'Ride Skimmer down through the floor of the sea',
-        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Reach the Dry Deep', at: { at: [...FIRST_SIGHT[0], 'deep'] }, alt: { layer: 'deep' } }],
+        objectives: [{ kind: 'trigger', id: 'deep:arrived', text: 'Reach the Dry Deep', at: { at: [...FIRST_SIGHT[0], 'deep'], label: 'the Dry Deep' }, alt: { layer: 'deep' } }],
       },
       {
         text: 'Find Elder Lumen in Lanternroot',
@@ -168,7 +168,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       objectives: [{ kind: 'use', ids: ['beacon_falls', 'beacon_kelp', 'beacon_dunes'], need: 3, text: 'Great lanterns lit' }],
     }, {
       text: 'There is somebody in the light. Run to the wall of water',
-      objectives: [{ kind: 'reach', point: { at: [20, 20, 'deep'], r: 14 }, text: 'Reach the wall of water' }],
+      objectives: [{ kind: 'reach', point: { at: [20, 20, 'deep'], r: 14 }, mark: { at: [20, 20, 'deep'], label: 'the wall of water' }, text: 'Reach the wall of water' }],
     }, {
       text: 'Talk to Elder Lumen at the wall',
       objectives: [{ kind: 'talk', npc: 'lumen_wall', text: 'Talk to Elder Lumen', lines: block('mq08.talk') }],
@@ -219,7 +219,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     steps: [
       {
         text: "Climb to Emberpeak's caldera",
-        objectives: [{ kind: 'trigger', id: 'summit:reached', text: 'Reach the caldera', at: { at: [...on('ember', 213, 5), 'land'] }, alt: { near: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }) } }],
+        objectives: [{ kind: 'trigger', id: 'summit:reached', text: 'Reach the caldera', at: { at: [...on('ember', 213, 5), 'land'], label: 'the caldera' }, alt: { near: onIsle('ember', { x: 212, z: 5, r: 34, minY: 195 }) } }],
       },
       { text: 'Beat Cindermaw, Tyrant of the Caldera', objectives: [{ kind: 'kill', enemies: ['emberTyrant'], text: 'Cindermaw' }], marker: { at: [213, 5, 'land'] } },
       { text: 'Take the Ember Heart', objectives: [{ kind: 'collect', item: 'emberHeart', text: 'Ember Heart', hint: ['ember_heart'] }] },

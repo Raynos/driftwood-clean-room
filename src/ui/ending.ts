@@ -14,7 +14,7 @@ const CARD_KEYS = 0.8;
 export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
   let live = false;
   // let the kill land first: the beast sinks, the sea closes, then the camera lifts away
-  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = true; setTimeout(run, 3600); } });
+  g.bus.on('trigger', (e) => { if (e.id === 'ending' && !live) { live = hud.theEnd = true; setTimeout(run, 3600); } });
   function run(): void {
     live = true;
     hud.cine = true;
@@ -66,7 +66,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
     function play(): void {
       if (!live) return;
       removeEventListener('keydown', key); g.paused = false;
-      live = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
+      live = hud.theEnd = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 700);
       // he is where the story left him: at the fire
       const x = -71, z = 107.6, yaw = Math.atan2(-70 - x, 105 - z);

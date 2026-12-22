@@ -158,8 +158,10 @@ export function buildZiplines(T: Terrain): Zipline[] {
   });
 }
 
+/** the last metres of a vent, where a glide out of it reaches the next ledge (VENT_SPOTS leaves 10 m to spare) */
+const VENT_OUT = 9;
 export function buildVents(): Vent[] {
-  return VENT_SPOTS.map((s) => ({ ...s, updraft: { x: s.x, z: s.z, r: s.r, y0: s.y0, y1: s.y1, speed: s.speed, glide: true } }));
+  return VENT_SPOTS.map((s) => ({ ...s, updraft: { x: s.x, z: s.z, r: s.r, y0: s.y0, y1: s.y1, speed: s.speed, glide: true, hold: s.y1 - VENT_OUT } }));
 }
 
 // lazily built against the shared baked terrain (deterministic), for the renderer

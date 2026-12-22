@@ -1,6 +1,7 @@
 // In-play HUD: one DOM tree, three layouts (touch portrait, touch landscape, desktop).
 // Pure presentation: reads the game every frame, listens to the bus for one-shot feedback.
 
+import { wayWords } from './wayWords';
 import './theme.css';
 import './hud.css';
 import * as THREE from 'three';
@@ -658,6 +659,9 @@ export class Hud {
     x.fillStyle = '#fff4d6'; x.font = 'bold 20px ui-rounded, system-ui'; x.textAlign = 'center'; x.fillText('N', W / 2, 22);
   }
 
+  /** from the last blow to the end card's "Keep exploring" (ending.ts): no side quest steps in over the last words */
+  theEnd = false;
+
   // ---- per frame -----------------------------------------------------------------------------
   update(dt: number): void {
     const g = this.g, P = g.progress, S = P.sheet, A = g.actions, pl = g.player, sys = this.sys, root = this.root;
@@ -698,7 +702,7 @@ export class Hud {
     this.vg.style.opacity = String(Math.min(1, this.vgK + low));
 
     // ---- tracker
-    const q = g.quests.tracked();
+    const q = this.theEnd ? null : g.quests.tracked();
     const qsig = q ? q.id + q.step + q.objectives.map((o) => o.have + (o.done ? 'd' : '')).join() : '';
     if (qsig !== this.trSig.split('|')[0] && this.trSig) this.tQuest = 0;
     // ---- what rests (src/ui/quiet.ts)
@@ -930,7 +934,12 @@ export class Hud {
 
   /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */
   private wayLine(q: QuestView | null): string {
-    const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0];
+    const g = this.g, m = questMarker(g, q), p = g.player.pos, W = this.ways, leg = W?.legs?.[0], env = g.world.env;
+    const said = q && (q.state === 'active' || g.player.vent) ? wayWords({
+      quest: q.id, step: g.quests.questState(q.id).step, mode: g.player.mode, y: p.y, underwater: g.player.underwater, gliding: g.player.gliding, vent: g.player.vent,
+      low: env.lowness, ebbing: env.rush, near: m ? Math.hypot(m.x - p.x, m.z - p.z) : Infinity, leg: leg ? { kind: leg.kind, to: leg.to.id === 'there' && m?.label ? m.label : leg.to.name } : null,
+    }) : null;
+    if (said) return said;
     if (m?.under && Math.hypot(m.x - p.x, m.z - p.z) < DIVE_NEAR) return g.player.mode === 'sail' ? 'Step off the boat here and dive' : 'Dive here';
     // (a foe on the wing or on a ledge is not climbed to)
     if (W?.label) return m?.foe !== undefined && /^Climb (up|down) to /.test(W.label) ? '' : W.label;

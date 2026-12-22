@@ -25,6 +25,8 @@ import { foeV3, type FoeView } from './foes';
 import { Recoil, Shudder, strengthOf, weightOf, type Room, type Struck } from './fx/recoil';
 import { Death, Dropped, deathFor } from './fx/deaths';
 
+/** a quest mark this near the lens (m) would fill it with yellow (measured from the mark, 2.2 m over the feet) */
+const MARK_NEAR = 2.6;
 const HUMAN_ATK: Record<string, AttackName> = { quick: 'slash1', heavy: 'slam', lunge: 'thrust', ranged: 'shoot', slam: 'slam', spin: 'spin', cast: 'cast', charge: 'thrust', burst: 'cast', special1: 'slash3', special2: 'cast', special3: 'cast' };
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 /** a contact disc thins from 55 m and is gone by 90 m (d2: squared distance to the lens) */
@@ -587,7 +589,7 @@ export class Actors {
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
       if (vis && !v.f) this.becomeFolk(v);
-      const due = !v.f && folkDue(bodyOf(n.look, n.id)); v.h.root.visible = vis && !v.f && !due; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
+      const due = !v.f && folkDue(bodyOf(n.look, n.id)); v.h.root.visible = vis && !v.f && !due; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && d2 + 4.8 - 4.4 * (cam.y - p.y) > MARK_NEAR * MARK_NEAR && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed

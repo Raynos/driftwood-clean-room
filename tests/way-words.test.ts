@@ -1,0 +1,42 @@
+// Each tracker line is true where the player stands (halfway review U9, U11, #14).
+import { describe, expect, it } from 'vitest';
+import { wayWords, type WayFacts } from '../src/ui/wayWords';
+import { MAIN_QUESTS } from '../src/sim/quests/content/main';
+import { harness } from '../src/sim/quests/testkit';
+import { GameWorld } from '../src/world/world';
+
+const at = (f: Partial<WayFacts>): string | null => wayWords({ quest: 'mq01_ashore', step: 0, mode: 'ground', y: 3, underwater: false, gliding: false, vent: null, low: 0, ebbing: false, near: 100, leg: null, ...f });
+
+describe('the way line', () => {
+  it('on Emberpeak: up the vent, out of it, and on to the ledge, never "Walk to the landing"', () => {
+    const climb = { quest: 'mq11_ember', leg: { kind: 'vent', to: "Emberpeak's ledge 1" } };
+    expect(at({ ...climb, vent: 'up', mode: 'air', y: 20 })).toBe('Let the vent carry you up');
+    expect(at({ ...climb, vent: 'top', mode: 'air', y: 50 })).toBe("Steer out and glide to Emberpeak's ledge 1");
+    expect(at({ ...climb, gliding: true, mode: 'air', y: 48 })).toBe("Glide to Emberpeak's ledge 1");
+  });
+  it('to the Dry Deep: the boat, the dive, the whistle, the ride', () => {
+    const q = { quest: 'mq07_below', leg: { kind: 'sail', to: 'the water over The Throne of Tides' } };
+    expect(at({ ...q, mode: 'sail' })).toBe('Sail out over deep water');
+    expect(at({ ...q, mode: 'sail', near: 20 })).toBe('Step off the boat here and dive');
+    expect(at({ ...q, mode: 'swim' })).toBe('Dive, then whistle for Skimmer');
+    expect(at({ ...q, mode: 'swim', underwater: true, y: -12 })).toBe('Whistle for Skimmer');
+    expect(at({ ...q, mode: 'ride', y: -78 })).toBe('Look down and ride, right through the floor');
+  });
+  it('at the Marigold: the tide is spoken of while it is in, and nobody swims over dry sand', () => {
+    const q = { quest: 'mq04_wreck', near: 10 };
+    expect(at({ ...q, step: 1 })).toMatch(/sea is going out/);
+    expect(at({ ...q, step: 3 })).toMatch(/Low tide opens his shell/);
+    expect(at({ ...q, step: 3, low: 1 })).toBeNull();
+    expect(at({ ...q, step: 2, low: 1, near: 50, leg: { kind: 'swim', to: 'the chest' } })).toBe('Walk to the chest');
+    expect(at({ ...q, step: 5, low: 1 })).toMatch(/Run/);
+  });
+  it('no step of the main story is marked with a nameless marker', () => {
+    const world = new GameWorld();
+    MAIN_QUESTS.forEach((def, i) => def.steps.forEach((_s, step) => {
+      const h = harness(world, { level: def.level });
+      h.q.deserialize({ quests: { ...Object.fromEntries(MAIN_QUESTS.slice(0, i).map((q) => [q.id, { s: 'done', step: 0, c: [] }])), [def.id]: { s: 'active', step, c: [] } }, flags: ['intro_done', 'boat_ready'] });
+      expect(h.q.tracked()?.marker?.label, `${def.id} step ${step}`).toBeTruthy();
+      expect(h.q.tracked()?.marker?.label, `${def.id} step ${step}`).not.toBe('the marker');
+    }));
+  });
+});

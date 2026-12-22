@@ -720,7 +720,7 @@ export class QuestSystem implements QuestApi {
     if ('place' in m) return this.placeMarker(m.place);
     if ('ia' in m) return this.iaMarker(m.ia);
     const v = snap(this.ctx.world, m.at, this.tmp);
-    return { x: v.x, y: v.y, z: v.z };
+    return { x: v.x, y: v.y, z: v.z, label: m.label };
   }
 
   /** the last thing each marker pointed at: it keeps to it until something else is clearly nearer */
@@ -781,7 +781,7 @@ export class QuestSystem implements QuestApi {
         if (foe) return { x: foe.pos.x, y: foe.pos.y, z: foe.pos.z, label: foe.name, foe: foe.id, ...area };
         return at && { ...at, ...area };
       }
-      case 'reach': return o.place ? this.placeMarker(o.place) : o.point ? this.resolve({ at: o.point.at }) : null;
+      case 'reach': return o.mark ? this.resolve(o.mark) : o.place ? this.placeMarker(o.place) : o.point ? this.resolve({ at: o.point.at }) : null;
       case 'trigger': return o.at ? this.resolve(o.at) : o.alt?.place ? this.placeMarker(o.alt.place) : null;
       default: return null;
     }

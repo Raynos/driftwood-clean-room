@@ -60,7 +60,7 @@ export type MarkerRef =
   | { npc: string }
   | { place: PlaceId }
   | { ia: string }
-  | { at: At };
+  | { at: At; label?: string };
 
 interface ObjBase { text: string; need?: number }
 
@@ -77,7 +77,7 @@ export interface CollectObj extends ObjBase { kind: 'collect'; item: ItemId; /**
 export interface TalkObj extends ObjBase { kind: 'talk'; npc: string; lines: Pages }
 /** past: one used before the quest was offered still counts (a view already taken in cannot be taken in again) */
 export interface UseObj extends ObjBase { kind: 'use'; ids: readonly string[]; night?: boolean; past?: boolean }
-export interface ReachObj extends ObjBase { kind: 'reach'; place?: PlaceId; point?: { at: At; r: number } }
+export interface ReachObj extends ObjBase { kind: 'reach'; place?: PlaceId; point?: { at: At; r: number }; /** where the marker goes, when not to the middle of it */ mark?: MarkerRef }
 export interface TriggerObj extends ObjBase {
   kind: 'trigger';
   id: string;

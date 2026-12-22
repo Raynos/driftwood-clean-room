@@ -61,6 +61,7 @@ export class CombatMoments {
     bus.on('hit', (h) => {
       if (!h.blocked) return;
       const e = g.combat.get(h.targetId);
+      if (e?.vars.shell) { this.tip('shell', 'Shut tight! Only low tide opens his shell', true); return; }
       if (e && (e.elite || e.affix || e.roster.archetype === 'crab')) this.tip('heavy', 'Blocked! ' + KIT.heavy.tip);
     });
     bus.on('enemy:aggro', (a) => {
