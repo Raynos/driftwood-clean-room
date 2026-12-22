@@ -746,6 +746,7 @@ export class WayTracker {
     if (leg.from.id !== 'here' && !this.ways.onLeg(leg, hero) && hero.distanceTo(leg.from.pos) >= 3) this.aim.copy(leg.from.pos);
     else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
     else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));
+    else if ((leg.kind === 'trail' || leg.kind === 'stair') && this.ways.onLeg(leg, hero)) this.aim.copy(along(leg.path, hero, CLIMB_AHEAD));
     else this.aim.copy(leg.to.pos);
   }
 
@@ -759,6 +760,27 @@ export class WayTracker {
 
 /** how near (m) a turn of a sea lane, or of a walk round the Deep's rocks, the hero comes before heading for the next */
 const SAIL_TURN = 12, WALK_TURN = 2;
+
+/** how far up a trail or a stair (m) the arrow stands: near enough that heading for it keeps to a path two strides wide */
+const CLIMB_AHEAD = 5;
+
+/** The point `ahead` m further along a path than the spot of it nearest `p` (a path that doubles back is told apart by its height). */
+function along(path: readonly Vector3[], p: Vector3, ahead: number): Vector3 {
+  let best = Infinity, seg = 0, at = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i], b = path[i + 1], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
+    const d = Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y, a.z + dz * t - p.z);
+    if (d < best) { best = d; seg = i; at = t; }
+  }
+  let left = ahead;
+  for (; seg + 1 < path.length; seg++, at = 0) {
+    const a = path[seg], b = path[seg + 1], l = flat(a, b), rest = l * (1 - at);
+    if (rest >= left && l > 0) return a.clone().lerp(b, at + left / l);
+    left -= rest;
+  }
+  return path[path.length - 1];
+}
 
 /** On a sea lane or a walk with turns, the turn to make for next: the end of the stretch the hero is on (the one after, once within `ahead` m of it). */
 function nextTurn(path: readonly Vector3[], p: Vector3, ahead = SAIL_TURN): Vector3 {

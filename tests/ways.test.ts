@@ -171,6 +171,28 @@ describe('the tracker', () => {
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
   });
 
+  it('up any trail or stair, once on it, never sends the hero back to its foot (V3: the tracker flipped every 3 s)', () => {
+    const bad: string[] = [];
+    for (const w of W.ways.filter((x) => (x.kind === 'trail' || x.kind === 'stair') && x.from.layer === 'surface')) for (const back of w.oneWay ? [false] : [false, true]) {
+      const path = back ? [...w.path].reverse() : w.path, end = back ? w.from : w.to, start = back ? w.to : w.from, tr = new WayTracker(W), said = new Set<string>();
+      settle(tr, start.pos, end.pos, { boat: true }, 0.1);
+      const leg = tr.legs?.[0];
+      if (!leg || leg.way.id !== w.id) continue; // (another way is quicker)
+      for (let i = 0; i + 1 < path.length; i++) for (let k = 0.1; k < 1; k += 0.1) {
+        const p = path[i].clone().lerp(path[i + 1], k);
+        if (p.distanceTo(start.pos) < 4 || p.distanceTo(end.pos) < 4) continue;
+        for (let n = 0; n < 5; n++) tr.update(p, end.pos, { boat: true }, 0.7); // slow enough that it looks at the route again
+        said.add(tr.label ?? 'straight');
+        // the arrow keeps to the path: a bend is walked round, not cut across the bank
+        const a = path[i], b = path[i + 1], hx = b.x - a.x, hz = b.z - a.z, ax = tr.aim.x - p.x, az = tr.aim.z - p.z;
+        const cos = (hx * ax + hz * az) / (Math.hypot(hx, hz) * Math.hypot(ax, az) || 1), left = Math.hypot(b.x - p.x, b.z - p.z);
+        if (left > 5.5 && Math.hypot(hx, hz) > 1 && cos < 0.98) bad.push(`${w.id}${back ? ' back' : ''} stretch ${i}: the arrow is ${Math.round((Math.acos(cos) * 180) / Math.PI)} degrees off the path, ${left.toFixed(1)} m from its end; it says ${tr.label} (${tr.legs?.map((l) => l.way.id).join()}) at ${p.toArray().map((v) => v.toFixed(1))} aim ${tr.aim.toArray().map((v) => v.toFixed(1))}`);
+      }
+      if (said.size > 1) bad.push(`${w.id}${back ? ' back' : ''}: ${[...said].join(' / ')}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('names who waits at the end of the last walk, and points at them (playtest 2, #4)', () => {
     const tr = new WayTracker(W), nana = at(-71, 101), from = at(-82, 100);
     settle(tr, from, nana, { boat: true }, 0.1);

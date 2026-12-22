@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, SECTIONS, SUB_SCALE, TEXT_SCALE, rangeText, readSettings, stepRange } from '../src/ui/settings';
+import { difficultyPort } from '../src/ui/ports';
+import { DIFFICULTY, type DifficultyId } from '../src/data/difficulty';
 import { STATS, statSheet } from '../src/ui/compare';
 import { newSheet } from '../src/sim/progress/sheet';
 
@@ -34,5 +36,19 @@ describe('the hero\'s numbers', () => {
     const rows = statSheet(newSheet(), 1);
     expect(rows.length).toBe(STATS.length);
     for (const r of rows) { expect(r.what.length, r.name).toBeGreaterThan(20); expect(r.value, r.name).not.toMatch(/NaN|undefined/); }
+  });
+});
+
+describe('the difficulty choice', () => {
+  it('reaches the fights at once, is kept, and comes back when the game opens again', () => {
+    const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
+    const fights = () => ({ difficulty: DIFFICULTY.normal, setDifficulty(id: DifficultyId) { this.difficulty = DIFFICULTY[id]; } });
+    const a = fights(), port = difficultyPort(a, store);
+    expect(port.choices.map((c) => c.id)).toEqual(['easy', 'normal', 'hard']);
+    expect(port.get()).toBe('normal');
+    port.set('easy'); port.set('nonsense');
+    expect(a.difficulty.id).toBe('easy');
+    const b = fights(); difficultyPort(b, store);
+    expect(b.difficulty.id).toBe('easy');
   });
 });

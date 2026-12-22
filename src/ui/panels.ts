@@ -19,7 +19,7 @@ import { HAPPENINGS } from '../sim/quests/content/happenings';
 import { livePortrait } from './portrait';
 import type { Box } from './layout';
 import { Fog, FOG_KEY, FOG_N, HALF, SIGHT, clampView, drawArea, drawHeight, heightOf, fitScale, fitView, declutter, drawBoat, heard, legendFor, whereLine, type MapLabel, pan, placeLabel, realmAt, toScreen, zoomAt, type Realm, type View } from './mapLogic';
-import { aimPort } from './ports';
+import { aimPort, difficultyPort, storage } from './ports';
 import { DEFAULTS, SECTIONS, SETTINGS_KEY, SUB_SCALE, TEXT_SCALE, rangeText, readSettings, stepRange, type AimPort, type DifficultyPort, type Settings } from './settings';
 import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear, statSheet } from './compare';
@@ -49,7 +49,7 @@ export class Panels {
 
   constructor(private g: Game, private hud: Hud) {
     try { this.settings = readSettings(localStorage.getItem(SETTINGS_KEY)); } catch { /* storage blocked */ }
-    this.aim = aimPort(g);
+    this.aim = aimPort(g); this.difficulty = difficultyPort(g.combat, storage());
     this.applySettings();
     hud.onMenu = (k) => this.toggle(k);
     hud.onShop = (id) => { this.shopId = id; this.open('shop'); };

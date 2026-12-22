@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import { ab, browserUrlAsync, closeSession } from '../../media/cdp.mjs';
 import { REPO } from './tree.mjs';
 
+/** an older tree's story() finished a step twice when the item it handed over had finished it already (V2: "The Mountain's Heart") */
+const storyOnce = (s) => s.includes('was = st.step') ? s : s.replace('const sd = def.steps[st.step];', 'const sd = def.steps[st.step], was = st.step;')
+  .replace('      q.finishStep(def, st);\n    }\n    q.trackedId', "      if (st.step !== was || st.s !== 'active') continue;\n      q.finishStep(def, st);\n    }\n    q.trackedId");
 const read = (p, dir = REPO) => readFileSync(join(dir, p), 'utf8');
 const INIT = read('tools/media/init.js'), KIT = ['kit', 'walk', 'screen', 'bodies'].map((f) => read(`tools/polish/page/${f}.js`)).join('\n;');
 /** a tree's own story bot, with the source module it imports taken from the build instead */
@@ -24,7 +27,7 @@ export const FORMS = {
 
 export async function openBrowser(session, baseUrl, dir) {
   // the bot and the story stager know the story's steps, so they come from the tree under test
-  const BOT = botOf(dir), ADAPTER = read('tools/media/adapter.js', dir);
+  const BOT = botOf(dir), ADAPTER = storyOnce(read('tools/media/adapter.js', dir));
   const ws = new WebSocket(await browserUrlAsync(session));
   await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = () => bad(new Error('no browser socket')); });
   let id = 0, dead = false;

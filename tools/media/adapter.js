@@ -434,13 +434,14 @@ window.MEDIA_ADAPTER = {
       if (!st) { q.start(def); st = q.st.get(def.id); }
       if (def.id === id && st.s === 'active' && st.step >= step) break;
       if (st.s === 'ready') { q.complete(def); continue; }
-      const sd = def.steps[st.step];
+      const sd = def.steps[st.step], was = st.step;
       for (const o of sd.objectives) if (o.kind === 'use') for (const ia of o.ids) {
         if (GIVES[ia]) { for (const it of GIVES[ia]) if (!this.g.progress.has(it)) this.g.progress.give(it, 1, true); q.used.add(ia); const r = q.iaMap.get(ia); if (r) r.view.used = true; }
         else if (ia === 'lighthouse_lamp') { q.flagSet.add('lighthouse_lit'); this.g.progress.take('lens'); q.used.add(ia); }
         else if (!q.used.has(ia)) { q.used.add(ia); const r = q.iaMap.get(ia); if (r) { r.view.used = true; for (const f of r.def.flags ?? []) q.flagSet.add(f); for (const gv of r.def.give ?? []) this.g.progress.give(gv.item, gv.count ?? 1, true); } }
       }
       if (sd.objectives.some((o) => o.kind === 'collect')) for (const o of sd.objectives) if (o.kind === 'collect' && !this.g.progress.has(o.item)) this.g.progress.give(o.item, o.need ?? 1, true);
+      if (st.step !== was || st.s !== 'active') continue; // (the item handed over had finished it)
       q.finishStep(def, st);
     }
     q.trackedId = id;

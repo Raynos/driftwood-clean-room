@@ -111,7 +111,8 @@
         const legs = W.legs ?? [], leg = W.label ? legs[0] : null, aim = W.label ? W.aim : m, pr = PK.prompt(), t = secs(), sailing = !!g.systems.sailing;
         const name = W.label ?? 'straight at the marker';
         if (R.legs.at(-1) !== name && R.legs.length < 30) R.legs.push(name);
-        const left = legs.length * 1000 + PK.d2(aim, P.pos) + Math.abs(aim.y - P.pos.y) * 0.3;
+        // how far is left: along the leg's own line, since a path that winds up a hill leads away from its end for a while
+        const left = legs.length * 1000 + (leg?.path?.length > 1 ? PK.along(leg.path) : PK.d2(aim, P.pos) + Math.abs(aim.y - P.pos.y) * 0.3);
         if (left < best - 1 || ['zip', 'ride', 'scripted'].includes(P.mode)) { best = left; bestT = t; }
         const use = () => { if (t - useAt > 1.5) { useAt = t; tap('interact'); } };
         const far = PK.d2(aim, P.pos), b = g.systems.boat, wet = P.mode === 'swim';
@@ -158,6 +159,13 @@
       R.secs = r1(secs()); R.reached = done() || (gull0 && !!g.setPieces.gull.aboard) || (!!m && took >= 0 && close(m)); R.end = at(P.pos); R.mode = P.mode;
       R.left = m ? Math.round(PK.d2(m, P.pos)) : 0; R.dy = m ? Math.round(m.y - P.pos.y) : 0;
       return R;
+    },
+    /** metres of a line still to go from the point of it nearest the hero, and to get to it */
+    along(path) {
+      let bi = 0, bd = 1e9, rest = 0;
+      for (let i = 0; i < path.length; i++) { const d = Math.hypot(path[i].x - P.pos.x, path[i].y - P.pos.y, path[i].z - P.pos.z); if (d < bd) { bd = d; bi = i; } }
+      for (let i = bi; i + 1 < path.length; i++) rest += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z);
+      return rest + bd;
     },
     /** is there open sea on the straight line to a point? */
     shore(m) { for (let i = 1; i < 12; i++) if (PK.afloat(P.pos.x + ((m.x - P.pos.x) * i) / 12, P.pos.z + ((m.z - P.pos.z) * i) / 12)) return true; return false; },
