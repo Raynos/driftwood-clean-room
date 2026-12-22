@@ -106,6 +106,8 @@ export interface EAtk extends AttackDef {
   groundedOnMiss?: number;
   /** grounded dash (a beast's charge): running into a wall or a drop stuns it this long */
   wallStun?: number;
+  /** a boss's over-commit: its long recovery leaves it open and soft (breaks.ts) */
+  open?: boolean;
   /** leap: a fish leaving the water at a hero ashore; it flops where it lands, then hops back */
   breach?: boolean;
   /** unflinching: once committed, only knock >= poise * this interrupts it (default COMMIT_POISE). A foe's

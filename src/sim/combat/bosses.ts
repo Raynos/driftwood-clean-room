@@ -36,6 +36,7 @@ import type { Combat } from './index';
 import type { BossScript, Enemy } from './enemy';
 import type { EAtk, HazardDef } from './types';
 import { WARD_BREAK } from './affix';
+import { OVERCOMMIT_AFTER, OVERCOMMIT_T, OVERCOMMIT_WINDUP } from './breaks';
 import { atkById, hasten } from './defs';
 import { beginAttack, cancelAttack, pickAttack, stepAttack } from './attacks';
 import { moveEnemy, orient } from './move';
@@ -82,6 +83,9 @@ export abstract class BossBase implements BossScript {
   /** seconds the boss holds still on engage to show itself (roar, name card); 0 = no entrance */
   intro = BOSS_INTRO;
   introLeft = 0;
+  /** seconds into the phase, and whether this phase's over-commit has come (breaks.ts) */
+  phaseT = 0;
+  committed = false;
 
   constructor(protected c: Combat, public ax: number, public ay: number, public az: number, readonly ar: number, readonly engageR: number) {}
 
@@ -92,6 +96,7 @@ export abstract class BossBase implements BossScript {
     if (!this.engaged) { this.dormant(e, dt); return; }
     if (!this.keep(e)) return;
     if (this.introLeft > 0) this.entrance(e, dt);
+    else if (e.breakT > 0) this.down(e, dt);
     else {
       this.phaseCheck(e);
       if (!this.special(e, dt)) this.fight(e, dt);
@@ -99,6 +104,16 @@ export abstract class BossBase implements BossScript {
     crowd(this.c, e, dt);
     this.confine(e);
   }
+
+  /** Broken: it hangs where it is until the break runs out (a phase it was beaten into waits for that). */
+  down(e: Enemy, dt: number): void {
+    e.ai = 'stagger';
+    e.dv.set(0, 0, 0);
+    if (e.grounded) moveEnemy(this.c.ctx.world, e, dt); else e.vel.set(0, 0, 0);
+    this.gap = 0.5;
+  }
+
+  onBreak(e: Enemy): void { e.sp = ''; e.dmgIn = 1; e.vars.tuck = 0; }
 
   /** half-height of the band swimmers/flyers keep around the anchor height */
   band = 7;
@@ -210,7 +225,8 @@ export abstract class BossBase implements BossScript {
     for (const k of Object.keys(e.vars)) e.vars[k] = 0;
     if (e.echo) e.vars.echo = 1;
     for (const p of e.parts) { p.hp = p.maxHp; p.alive = true; }
-    this.introLeft = 0;
+    this.introLeft = 0; this.phaseT = 0; this.committed = false;
+    this.c.endBreak(e);
     this.c.douse(e);
     this.clearAdds();
     this.c.proj.clearOwner(e.id);
@@ -232,7 +248,7 @@ export abstract class BossBase implements BossScript {
 
   phaseCheck(e: Enemy): void {
     while (e.phase < this.thresholds.length && e.hp <= e.maxHp * this.thresholds[e.phase]) {
-      e.phase++;
+      e.phase++; this.phaseT = 0; this.committed = false;
       this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase: e.phase });
       this.c.emit('sfx', { name: 'boss_phase', pos: e.pos.clone() });
       this.onPhase(e, e.phase);
@@ -261,7 +277,8 @@ export abstract class BossBase implements BossScript {
   onDamage(e: Enemy, amount: number, _part: EnemyPart | null): number {
     if (!this.engaged) this.engage(e);
     if (e.phase < this.thresholds.length) {
-      const floor = e.maxHp * this.thresholds[e.phase] - 1;
+      // (a broken boss may be cut a little past the line, so a finisher is never wasted on it)
+      const floor = e.maxHp * (this.thresholds[e.phase] - (e.breakT > 0 ? 0.08 : 0)) - 1;
       if (e.hp > floor) amount = Math.min(amount, e.hp - floor);
     }
     return amount;
@@ -302,8 +319,15 @@ export abstract class BossBase implements BossScript {
 
   fight(e: Enemy, dt: number): void {
     const c = this.c;
+    this.phaseT += dt;
+    if (e.ai === 'stagger') e.ai = 'chase'; // (up again after a break)
     if (e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover') {
       const moved = stepAttack(c, e, dt);
+      // the over-commit: it cannot turn, move or guard until it has pulled itself together
+      const open = (e.ai as string) === 'recover' && !!e.cur?.open;
+      if (open && !e.vars.open) c.emit('enemy:trick', { id: e.id, what: 'open', pos: e.pos.clone() });
+      e.vars.open = open ? 1 : 0;
+      if (open) { e.vel.set(0, 0, 0); return; }
       if ((e.ai as string) === 'chase') this.gap = 0.35;
       if (!moved && e.ai !== 'windup') { e.dv.set(0, 0, 0); this.body(e, dt, false); }
       return;
@@ -317,9 +341,16 @@ export abstract class BossBase implements BossScript {
     this.gap -= dt;
     if (this.gap <= 0) {
       const a = pickAttack(c, e, this.rangeTo(e), this.list(e));
-      if (a) { this.begin(e, a); return; }
+      if (a) { this.begin(e, this.commit(a)); return; }
     }
     this.body(e, dt, true);
+  }
+
+  /** Once a phase, a big blow it cannot take back: a longer wind-up, then OVERCOMMIT_T s wide open. */
+  commit(a: EAtk): EAtk {
+    if (this.committed || this.phaseT < OVERCOMMIT_AFTER || a.atTarget || a.next || (a.fx !== 'strike' && a.fx !== 'dash' && a.fx !== 'ring')) return a;
+    this.committed = true;
+    return { ...a, windup: a.windup * OVERCOMMIT_WINDUP, recover: OVERCOMMIT_T, open: true };
   }
 
   begin(e: Enemy, a: EAtk): void { beginAttack(this.c, e, a); }
@@ -523,6 +554,9 @@ class Admiral extends BossBase {
  */
 export const WARDEN_BROW = { up: 0.7, fwd: 0.94 };
 
+/** metres above or below its band that the Warden's blows still carry */
+export const WARDEN_REACH = 4;
+
 class Warden extends BossBase {
   ang = 0;
   constructor(c: Combat, e: Enemy, x: number, y: number, z: number) {
@@ -541,7 +575,21 @@ class Warden extends BossBase {
   canEngage(e: Enemy): boolean {
     if (!this.c.playerValid() || this.c.peace > 0) return false;
     const P = this.c.ctx.player;
-    return Math.hypot(P.pos.x - this.ax, P.pos.z - this.az) < this.engageR && Math.abs(P.pos.y - this.ay) < this.vert;
+    return Math.hypot(P.pos.x - this.ax, P.pos.z - this.az) < this.engageR && this.inReach();
+  }
+
+  /** The hero is where the Warden can follow (its body keeps to `band` round the chamber's middle). */
+  inReach(): boolean { return Math.abs(this.c.ctx.player.pos.y - this.ay) < this.band + WARDEN_REACH; }
+
+  /** Out of its reach it neither shoots nor suffers: it curls round its pearl until the hero comes back down. */
+  special(e: Enemy, _dt: number): boolean {
+    const away = !this.inReach();
+    e.vars.tuck = away ? 1 : 0; e.dmgIn = away ? 0.2 : 1;
+    if (away) {
+      if (e.ai === 'windup') { cancelAttack(this.c, e); e.ai = 'chase'; }
+      this.gap = Math.max(this.gap, 0.8);
+    }
+    return false;
   }
 
   syncPearl(e: Enemy): void {
@@ -608,6 +656,8 @@ const TK = ['t0', 't1', 't2', 't3'];
 
 const RIM: [number, number][] = [[-30, -30], [30, -30], [40, 10], [-40, 10]];
 const FLOOR = -212;
+/** seconds the camera looks up at the beast as the fight opens (render/setpieceFx.ts): it holds its blows that long */
+export const FINALE_LOOK = 3.8;
 const WALL = { x: 0, y: -92, z: -50 };
 const BEACH = { x: 0, y: FLOOR, z: -24 };
 
@@ -680,7 +730,7 @@ class OldHunger extends BossBase {
   }
 
   onEngage(e: Enemy): void {
-    e.phase = 0; this.seaT = 0;
+    e.phase = 0; this.seaT = 0; this.gap = FINALE_LOOK;
     this.sea.throneMode = 'hole';
     this.sea.throneR = 0;
     this.pose(e, 0);
@@ -749,10 +799,12 @@ class OldHunger extends BossBase {
     for (let i = 0; i < 4; i++) {
       const k = TK[i];
       const lifting = this.tent === i && (e.ai === 'windup' || e.ai === 'attack');
-      const target = !e.parts[i].alive || e.phase !== 0 ? 0 : lifting ? (e.ai === 'attack' ? 1 : e.vars.wind ?? 0) : 0.2;
+      const target = !e.parts[i].alive || e.phase !== 0 || e.breakT > 0 ? 0 : lifting ? (e.ai === 'attack' ? 1 : e.vars.wind ?? 0) : 0.2;
       const v = (e.vars[k] ?? 0) + (target - (e.vars[k] ?? 0)) * Math.min(1, dt * 6);
       e.vars[k] = Math.abs(v - target) < 1e-3 ? target : v;
     }
+
+    if (e.breakT > 0 && e.sp !== 'phase') { this.down(e, dt); this.updateHead(e); this.layoutParts(e); return; }
 
     // phase transitions
     if (e.sp === 'phase') {
@@ -779,6 +831,7 @@ class OldHunger extends BossBase {
 
   enter(e: Enemy, phase: number): void {
     cancelAttack(this.c, e);
+    this.c.endBreak(e); this.phaseT = 0; this.committed = false; e.vars.open = 0;
     e.phase = phase; this.reached = Math.max(this.reached, phase);
     e.sp = 'phase'; e.spT = 0; e.ai = 'special';
     this.c.emit('boss:phase', { id: e.id, defId: e.defId, phase });

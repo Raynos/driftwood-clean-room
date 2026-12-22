@@ -1,6 +1,6 @@
 // W9 set piece in the first minutes that is not the raid: the meadow rises up. On the way back from the crab
-// meadow with Nana's four scuttlers beaten, the sand at the top of the meadow stair heaves in three places
-// (a beat to read it), three Sand Scuttlers burst out around the hero, and when they are nearly done the
+// meadow with Nana's four scuttlers beaten, the sand at the top of the meadow stair heaves in two places
+// (a beat to read it), two Sand Scuttlers burst out in front of the hero, and when one is down the
 // Golden Scuttler comes up behind them. Short (about 30 s), scripted, once per save (quest flag).
 
 import * as THREE from 'three';
@@ -28,9 +28,9 @@ export function ambushDue(f: AmbushFacts): boolean {
   return Math.hypot(f.x - AMBUSH_AT.x, f.z - AMBUSH_AT.z) < AMBUSH_R;
 }
 
-/** Where the three come up: a fan on the meadow side of the hero, never on the stair. */
+/** Where the two come up: a fan on the meadow side of the hero, never on the stair. */
 export function ambushSpots(x: number, z: number): { x: number; z: number }[] {
-  return [-0.95, 0, 0.95].map((a) => {
+  return [-0.6, 0.6].map((a) => {
     const c = Math.cos(a), s = Math.sin(a);
     const dx = AWAY.x * c - AWAY.z * s, dz = AWAY.x * s + AWAY.z * c;
     return { x: x + dx * 5.5, z: z + dz * 5.5 };

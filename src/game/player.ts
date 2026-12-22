@@ -245,7 +245,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   private graceT = 0;
   private landT = 1;
   private stepDist = 0;
-  /* (swim) */ lng = { t: 0, dx: 0, dz: 0, speed: 0 };
+  /* (swim) */ lng = { t: 0, dx: 0, dz: 0, dy: 0, speed: 0 };
   private readonly updrafts: Required<Updraft>[] = [];
   private lastDraft: Required<Updraft> | null = null;
   private mountRef: Mount | null = null;
@@ -320,6 +320,11 @@ export class PlayerController implements PlayerApi, SwimHost {
   root(seconds: number): void { this.rootT = Math.max(this.rootT, seconds); }
   /** Plant the feet for a swing. Unlike a root (webs, a slam's landing), a dodge or a jump cancels it. */
   plant(seconds: number): void { this.plantT = Math.max(this.plantT, seconds); }
+
+  /** A counter cuts the roll short (combat/fighter.ts). */
+  endDodge(): void { this.dodgeT = -1; }
+  /** Nothing can hurt the hero for this long (a counter, a finisher). */
+  grant(seconds: number): void { this.graceT = Math.max(this.graceT, seconds); }
 
   teleport(x: number, y: number, z: number, yaw?: number): void {
     this.pos.set(x, y, z);
@@ -478,7 +483,7 @@ export class PlayerController implements PlayerApi, SwimHost {
   }
 
   /** Attack root motion: slide `dist` metres over `time` seconds. Respects walls; never walks off a ledge > 1.2 m unless airborne. */
-  lunge(dirX: number, dirZ: number, dist: number, time: number): void { this.lungeMove(dirX, dirZ, dist, time); }
+  lunge(dirX: number, dirZ: number, dist: number, time: number, dy = 0): void { this.lng.dy = dy; this.lungeMove(dirX, dirZ, dist, time); }
   private lungeMove(dirX: number, dirZ: number, dist: number, time: number): void {
     const l = Math.hypot(dirX, dirZ);
     if (l < 1e-6 || time <= 0 || !this.freeMode()) return;

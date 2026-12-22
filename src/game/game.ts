@@ -289,6 +289,9 @@ export class Game {
 
     // ---- fixed-step simulation
     if (this.hitStop > 0) this.hitStop -= raw;
+    // (the freeze of a blow is seen: hero and foes hold the contact pose, then recoil; sparks and camera go on)
+    const held = this.hitStop > 0 ? 0 : raw;
+    this.combat.scene = !!cam.shot;
     this.timeScale += (1 - this.timeScale) * Math.min(1, raw * 3);
     if (!this.paused && this.hitStop <= 0) this.acc += raw * this.timeScale;
     let steps = 0;
@@ -332,7 +335,7 @@ export class Game {
     this.turn += ((raw > 0 ? dyaw / raw : 0) * 0.12 - this.turn) * Math.min(1, raw * 8);
     const fp = cam.fp > 0.7;
     const atk = this.heroAttack;
-    const foot = this.hero.update(raw, this.vfx.now, {
+    const foot = this.hero.update(held, this.vfx.now, {
       x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
       move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
@@ -385,7 +388,7 @@ export class Game {
     }
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing, this.systems.sailing && player.mode === 'sail' ? this.hero.handR(this.handAt) : null);
-    this.actors.update(raw, this.rpos, this.gfx.camera.position);
+    this.actors.update(raw, this.rpos, this.gfx.camera.position, held === 0);
     // a save made mid-finale has no beast in it: wake Old Hunger again when the hero walks back into the arena
     if ((this.finaleCheck -= raw) < 0) {
       this.finaleCheck = 1;

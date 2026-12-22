@@ -144,14 +144,20 @@ export class EncounterRunner {
     });
   }
 
-  /** somewhere on the ring it can stand (or swim); closer in when the ring hangs over a cliff */
+  /** somewhere on the ring it can stand (or swim), on the hero's own floor; closer in when the ring hangs over a cliff */
   private spot(def: EncounterDef, at: Vector3, a: number): Vector3 {
-    const W = this.host.ctx.world;
-    for (const k of [1, 0.7, 0.45]) {
-      const x = at.x + Math.sin(a) * def.ring * k, z = at.z + Math.cos(a) * def.ring * k;
+    const W = this.host.ctx.world, P = this.host.ctx.player.pos;
+    // (the anchor may be the top of a lantern: foes on another level could never be reached)
+    const y = Math.hypot(P.x - at.x, P.z - at.z) < 12 && Math.abs(P.y - at.y) < 6 ? P.y : at.y;
+    let best: Vector3 | null = null, off = Infinity;
+    for (const k of [1, 0.7, 0.45, 0.3]) for (const turn of [0, 0.5, -0.5, 1, -1]) {
+      const x = at.x + Math.sin(a + turn) * def.ring * k, z = at.z + Math.cos(a + turn) * def.ring * k;
       const g = W.groundAt(x, z, at.y + 2);
-      if (def.where === 'around') { if (g < at.y + 1.2) return new Vector3(x, at.y + 1.8, z); } else if (Math.abs(g - at.y) < 3) return new Vector3(x, g + 0.2, z);
+      if (def.where === 'around') { if (g < at.y + 1.2) return new Vector3(x, at.y + 1.8, z); continue; }
+      const f = W.groundAt(x, z, y + 1.5), d = Math.abs(f - y);
+      if (d < 1.6) return new Vector3(x, f + 0.2, z);
+      if (d < off) { off = d; best = new Vector3(x, f + 0.2, z); }
     }
-    return new Vector3(at.x, at.y + 0.5, at.z);
+    return best && off < 4 ? best : new Vector3(at.x, at.y + 0.5, at.z);
   }
 }

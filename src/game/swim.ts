@@ -70,7 +70,8 @@ export interface SwimHost {
   rootT: number; jumpBufT: number; jumpedNow: boolean;
   airKind: AirKind; airT: number; cutEnabled: boolean; doubleUsed: boolean; airDashUsed: boolean;
   dodgeT: number; dodgeCd: number; dodgeKind: 'roll' | 'air' | 'swim'; readonly dodgeDir: Vector3;
-  readonly lng: { t: number };
+  /** a swing's step (PlayerController.lunge); `dy` climbs or dives with it */
+  readonly lng: { t: number; dx: number; dz: number; dy: number; speed: number };
   /** the dash's speed now, for a dash `dist` m long */
   dodgeSpeed(dist: number): number;
   startDodge(kind: 'roll' | 'air' | 'swim', mx: number, mz: number, mag: number, my?: number): void;
@@ -257,6 +258,15 @@ export class Swimmer {
       h.dodgeT += dt;
       if (h.dodgeT >= h.body.dodgeTime) h.dodgeT = -1;
     }
+    // a swing carries the hero into its target, as it does on land
+    const stroke = h.dodgeT < 0 && h.lng.t > 0;
+    if (stroke) {
+      const L = h.lng;
+      v.x = L.dx * L.speed; v.z = L.dz * L.speed;
+      if (this.underwater) v.y = L.dy * L.speed;
+      L.t -= dt;
+      if (L.t <= 0) v.multiplyScalar(0.3);
+    }
 
     // (the swell's faces rise and fall at up to 2 m/s: a floating swimmer rides them, not lags them, so a crest
     // never closes over her head, and one skimming under them stays under)
@@ -265,7 +275,7 @@ export class Swimmer {
     let skim = false;
     if (!this.underwater) {
       // ---- float on the animated surface
-      if (h.dodgeT < 0) {
+      if (h.dodgeT < 0 && !stroke) {
         const top = (I.sprint ? K.swimSurfSprint : K.swimSurf) * swimMult;
         this.drive(mx * top, 0, mz * top, mag > 0.05, top, dt, false);
       }
@@ -275,7 +285,7 @@ export class Swimmer {
       // ---- 3D swim along the camera
       const dl = d.length();
       if (dl > 0.05) this.autoSurface = false;
-      if (h.dodgeT < 0) {
+      if (h.dodgeT < 0 && !stroke) {
         const top = (I.sprint ? K.swimUnderSprint : K.swimUnder) * swimMult;
         if (this.autoSurface) this.drive(0, 3, 0, true, 2.1, dt, true); // (a plunge carries down before it turns)
         else this.drive(d.x * top, d.y * top, d.z * top, dl > 0.05, top, dt, true);

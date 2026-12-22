@@ -66,7 +66,7 @@ export interface SimEvents {
   /** a roll timed into a blow: the world slows and the next swing is a sure crit (a riposte) */
   'player:perfect': { fromId: number; pos: Vector3 };
   /** a foe did its trick, for the views to sell: an elite's ward broke or its frenzy began, a crab flipped, a jelly split */
-  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back' | 'swat' | 'wall' | 'merge' | 'breach' | 'read'; pos: Vector3 };
+  'enemy:trick': { id: number; what: 'ward_break' | 'frenzy' | 'flip' | 'split' | 'bat_back' | 'swat' | 'wall' | 'merge' | 'breach' | 'read' | 'break' | 'finish' | 'open'; pos: Vector3 };
   'player:damaged': { amount: number; kind: DamageKind; fromId: number | null; dir: Vector3 | null; hp: number };
   'player:death': { kind: DamageKind };
   'player:respawn': { pos: Vector3 };
@@ -347,6 +347,12 @@ export interface MeleeSpec {
    * (READ_STAGGER) at their ordinary poise. A swing that only happens to land on a wind-up gets nothing.
    */
   read?: ReadonlySet<number>;
+  /** what it adds to the foe's break meter (sim/combat/breaks.ts; default: its power) */
+  brk?: number;
+  /** a blow landing at least `from` m off is worth this much more (the trident's reach) */
+  tip?: { from: number; mult: number };
+  /** the finisher on a broken foe: it ends the break */
+  finisher?: boolean;
 }
 
 export interface ShotSpec {

@@ -377,8 +377,8 @@ export class ProjectileSystem {
       if (inside) {
         h.tickT = h.tick;
         c.hurtPlayer(h.dmg, h.dkind, h.owner, h.pos, h.kind === 'spout' ? 4 : 0, false);
-        // one foe's spouts don't stack: caught in two, the hero is hurt as by one
-        if (h.kind === 'spout') for (const o of this.hazards) if (o.kind === 'spout' && o.owner === h.owner) o.tickT = Math.max(o.tickT, h.tick);
+        // one foe's hazards of a kind don't stack: caught in two spouts or two ink clouds, the hero is hurt as by one
+        for (const o of this.hazards) if (o !== h && o.kind === h.kind && o.owner === h.owner) o.tickT = Math.max(o.tickT, h.tick);
       }
     }
     let n = 0;

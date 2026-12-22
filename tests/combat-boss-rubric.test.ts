@@ -9,6 +9,7 @@ import type { Enemy } from '../src/sim/combat/enemy';
 import { BOSS_INTRO, DEFEAT_FADE, type BossBase } from '../src/sim/combat/bosses';
 import { ROUT_T } from '../src/sim/combat/ai';
 import { fight, useFairWorld } from '../src/sim/combat/fairbot';
+import { bossLairs } from '../src/sim/combat/lairs';
 import { getTerrain } from '../src/world/terrain';
 import { browserSolids } from './world-solids';
 
@@ -94,34 +95,23 @@ describe('boss rubric', () => {
   }
 });
 
-// Beatable on a phone, by the fair-fight bot (rolls on a tell with probability `skill`, walks out of fire it reads,
-// eats a coconut under 35%), in the boss's own lair, seeds 1-6. A fall wipes the fight as in the game: the boss is
-// whole again and the hero starts over with three coconuts. Deaths before the win:
-//   a 0.6 player at the boss's level: at most one; a 0.4 player: at most three, and it is a fight (brought under
-//   a third of health in most tries); a 0.6 player one level under: a death or two at most on average.
+// The V3 pass mark (docs/V3-MASTER-PLAN.md 4): a fair player wins within three tries, in two to four minutes. The
+// fair-fight bot, in the boss's own lair, with three coconuts a try; a fall wipes the fight as in the game (Old Hunger
+// keeps the phase reached). tools/bots/duel.ts gives the same over 40 seeds; here 8 at skill 0.6 and 6 at 0.4.
+//   0.6 at the boss's level: at most one seed in eight needs a fourth try, and a won fight lasts 90-240 s;
+//   0.4: half of them within three tries, and it is a fight (a fall, or under a third of health, in 4 of 6).
 describe('the bosses are beatable by a fair player', () => {
-  for (const l of LAIRS) {
-    // (it.fails: with V2's numbers these are too mild for the honest bot; the V3 tuning makes them plain tests. Rustjaw is
-    // on the line: 3 of 6 fights at 0.4 were close, 4 of 6 since the grown Driftwood laid the rocks round him afresh)
-    (l.id === 'pearlWarden' || l.id === 'rustjaw' ? it : it.fails)(`${l.id} at L${l.level}`, () => {
-      const y = l.y(makeSim());
-      const lair = { x: l.x, y, z: l.z, swim: l.swim, lowTide: l.tide, opts: l.opts };
-      const run = (level: number, skill: number) => [1, 2, 3, 4, 5, 6].map((seed) => {
-        const r = fight({ defId: l.id, level, skill, seed, lair: lair as never, heals: 3, maxT: 900 });
-        expect(r?.won, `${l.id} L${level} skill ${skill} seed ${seed} wins`).toBe(true);
-        return r!;
-      });
-      const deaths = (rs: { deaths: number }[]) => rs.map((r) => r.deaths);
-      const at6 = deaths(run(l.level, 0.6)), r4 = run(l.level, 0.4), at4 = deaths(r4), under = deaths(run(l.level - 1, 0.6));
-      expect(Math.max(...at6), `0.6 at level: ${at6}`).toBeLessThanOrEqual(1);
-      expect(Math.max(...at4), `0.4 at level: ${at4}`).toBeLessThanOrEqual(3);
-      const close = r4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length;
-// TODO(combat): V3 swimming (turns in 0.3 s, was 0.6) made the Pearl Warden milder: over 24 more seeds, 16
-      // close fights (19 before), no deaths (3), 48 s (63). Tune her up, then put her back to 4 with the others.
-            expect(close, `0.4 at level is a fight: lows ${r4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(l.id === 'pearlWarden' ? 3 : 4);
-      expect(under.reduce((a, b) => a + b) / under.length, `0.6 one under: ${under}`).toBeLessThanOrEqual(2);
-      expect(Math.max(...under), `0.6 one under: ${under}`).toBeLessThanOrEqual(3);
-    }, 90_000);
+  for (const l of bossLairs(getTerrain())) {
+    it(`${l.id} at L${l.level}`, () => {
+      const run = (skill: number, n: number) => Array.from({ length: n }, (_, k) => fight({ defId: l.id, level: l.level, skill, seed: k + 1, lair: l, heals: 3, maxT: 1500, maxDeaths: 7 })!);
+      const at6 = run(0.6, 8), at4 = run(0.4, 6), falls = (rs: { deaths: number }[]) => rs.map((r) => r.deaths).join(' ');
+      expect(at6.filter((r) => r.won && r.deaths <= 2).length, `0.6, falls ${falls(at6)}`).toBeGreaterThanOrEqual(7);
+      const secs = at6.filter((r) => r.won).map((r) => (l.id === 'oldHunger' ? r.t : r.tryT)).sort((a, b) => a - b), mid = secs[secs.length >> 1];
+      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeGreaterThan(90);
+      expect(mid, `0.6, seconds ${secs.map((t) => t.toFixed(0))}`).toBeLessThan(240);
+      expect(at4.filter((r) => r.won && r.deaths <= 2).length, `0.4, falls ${falls(at4)}`).toBeGreaterThanOrEqual(3);
+      expect(at4.filter((r) => r.deaths > 0 || r.low < 1 / 3).length, `0.4 is a fight: lows ${at4.map((r) => r.low.toFixed(2))}`).toBeGreaterThanOrEqual(4);
+    }, 120_000);
   }
 });
 

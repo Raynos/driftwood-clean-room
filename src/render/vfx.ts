@@ -249,8 +249,8 @@ export class Vfx {
   /** Melee impact: flash, sparks, shards. dir = swing direction. */
   hit(pos: THREE.Vector3, dir: THREE.Vector3, color = 0xffe8a0, big = false): void {
     const k = big ? 1.5 : 1;
-    this.p(PT.star, pos.x, pos.y, pos.z, 0, 0, 0, 0.12, mixWhite(color, 0.5), 0.95 * k, 0.3 * k);
-    this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.22, color, 0.2, 1.3 * k);
+    this.p(PT.star, pos.x, pos.y, pos.z, 0, 0, 0, 0.12, mixWhite(color, 0.5), 0.5 * k, 0.16 * k);
+    this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.2, color, 0.15, 0.7 * k);
     this.burst(pos, { type: PT.streak, n: big ? 14 : 8, color, color2: 0xffffff, speed: [6, 15 * k], dir, spread: 1.0, life: [0.14, 0.3], size: [0.1, 0.2], gravity: 14, drag: 2 });
     this.burst(pos, { type: PT.diamond, n: big ? 8 : 4, color, speed: [2, 6 * k], up: 2.5, life: [0.3, 0.55], size: [0.08, 0.17], sizeEnd: 0, gravity: 16 });
   }

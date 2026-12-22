@@ -13,7 +13,7 @@ interface BotOpts { power?: number; maxT?: number; mode?: (s: Sim, e: Enemy) => 
 /** Swing at the boss every 0.35 s until it dies (or maxT). Returns sim seconds taken. */
 function bot(s: Sim, boss: EnemyState, o: BotOpts = {}): number {
   const e = boss as Enemy;
-  const power = o.power ?? 1;
+  const power = o.power ?? 3.6; // (a bot that only swings: the counters, breaks and finishers are worth about this)
   const t0 = s.t;
   let cd = 0;
   const tgt = new Vector3();
@@ -152,7 +152,7 @@ describe('bosses', () => {
     const e = s.combat.spawn('captainScuttle', -70, 2.4, 103, { tag: 'ship', aggro: true }) as Enemy;
     let adds = 0;
     let crewTokens = 0;
-    const took = bot(s, e, { every: () => {
+    const took = bot(s, e, { power: 1.8, maxT: 400, every: () => {
       adds = Math.max(adds, s.combat.enemies.filter((q) => q.defId === 'gullCorsair' && (q as Enemy).tag === 'ship').length);
       if (s.combat.activeBoss) crewTokens = Math.max(crewTokens, s.combat.enemies.filter((q) => !(q as Enemy).boss && (q as Enemy).token).length);
     } });

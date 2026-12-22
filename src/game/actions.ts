@@ -46,7 +46,7 @@ export class Actions {
   /** perfect dodges, crits, tricks and boss beats */
   readonly moments: CombatMoments;
 
-  private readonly press: FighterInput = { light: false, heavy: false, skill: false, held: false, moveX: 0, moveZ: 0, camYaw: 0, can: false, aiming: false };
+  private readonly press: FighterInput = { light: false, heavy: false, skill: false, swap: false, held: false, moveX: 0, moveZ: 0, camYaw: 0, can: false, aiming: false };
   private tmp = V(); private readonly stick = { x: 0, z: 0 };
 
   constructor(private g: Game) {
@@ -54,6 +54,8 @@ export class Actions {
     this.fighter = new Fighter(g.player, g.combat, g.progress, g.world, this.view());
 
     g.bus.on('hit', (h) => this.onHit(h));
+    // a blow met by a roll: a perfect dodge slows the world, and the next press is the counter
+    g.bus.on('player:evade', (e) => { if (this.fighter.evaded(e.fromId)) this.moments.perfect(e.fromId, e.pos as THREE.Vector3); });
     this.moments = new CombatMoments(g);
     g.bus.on('player:damaged', (d) => {
       g.cam.shake(Math.min(0.7, 0.25 + (d.amount / g.progress.sheet.maxHp) * 1.6));
@@ -85,7 +87,7 @@ export class Actions {
     g.hitStop = Math.max(g.hitStop, hitStop(blow));
     g.cam.shake(blowShake(blow, m ? m.shake : 0.12));
     this.aim.onHit(h.kind, h.killed);
-    if (h.killed) g.vfx.p(PT.ring, h.pos.x, h.pos.y, h.pos.z, 0, 0, 0, 0.35, 0xffffff, 0.3, 2.4);
+    if (h.killed) g.vfx.p(PT.ring, h.pos.x, h.pos.y, h.pos.z, 0, 0, 0, 0.35, 0xffffff, 0.3, 1.3);
     if (melee && this.fighter.landed()) {
       const t = g.hero.tipWorld; g.vfx.p(PT.star, t.x, t.y, t.z, 0, 0, 0, 0.25, 0xbfe8ff, 0.7, 0.1);
     }
@@ -141,16 +143,14 @@ export class Actions {
     if (this.aim.setAim(on) && on) this.fighter.drop();
   }
 
+  /** the next weapon of the kind in hand (the panels' button; in a fight the swap key swings: fighter.ts) */
   cycleWeapon(): void {
-    const g = this.g, P = g.progress;
-    if (this.aimMode) this.aim.cycle();
-    else {
-      const own = P.ownedWeapons('melee') as MeleeId[];
-      if (own.length < 2 || this.busy) return;
-      const order = MELEE_WEAPONS.filter((w) => own.includes(w));
-      P.equip('melee', order[(order.indexOf(P.melee) + 1) % order.length]);
-      this.fighter.comboIndex = 0;
-    }
+    if (this.aimMode) { this.aim.cycle(); return; }
+    const P = this.g.progress, own = P.ownedWeapons('melee') as MeleeId[];
+    if (own.length < 2 || this.busy) return;
+    const order = MELEE_WEAPONS.filter((w) => own.includes(w));
+    P.equip('melee', order[(order.indexOf(P.melee) + 1) % order.length]);
+    this.fighter.comboIndex = 0;
   }
 
   // ---- per frame --------------------------------------------------------------------
@@ -166,7 +166,7 @@ export class Actions {
     if (can && I.pressed('ranged')) this.setAim(!this.aimMode);
     if (this.aim.letGo(raw)) this.setAim(false);
     if (this.aimMode && (!pl.alive || !g.progress.ranged)) this.setAim(false);
-    if (can && I.pressed('swap')) this.cycleWeapon();
+    if (can && this.aimMode && I.pressed('swap')) this.aim.cycle();
     this.aim.modes(can);
 
     if (this.aimMode) this.aim.frame(raw, can); else this.aim.idle();
@@ -175,7 +175,7 @@ export class Actions {
     const F = this.press, f = this.fighter;
     F.aiming = this.aimMode; F.can = can; F.camYaw = g.cam.yaw;
     F.held = I.held('attack');
-    F.light = !F.aiming && I.pressed('attack'); F.heavy = !F.aiming && I.pressed('heavy'); F.skill = !F.aiming && I.pressed('skill');
+    F.light = !F.aiming && I.pressed('attack'); F.heavy = !F.aiming && I.pressed('heavy'); F.skill = !F.aiming && I.pressed('skill'); F.swap = !F.aiming && I.pressed('swap');
     g.cam.moveDir(I.move.x, I.move.y, this.stick);
     F.moveX = this.stick.x; F.moveZ = this.stick.z;
     f.update(dt, raw, F);

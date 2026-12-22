@@ -7,7 +7,7 @@ import type { Affix } from '../../sim/api';
 import { SIGNATURE } from '../../sim/combat/affix';
 import { PT } from '../../render/vfx';
 import type { Game } from '../game';
-import { PERFECT_SLOW, isPerfect } from './feel';
+import { PERFECT_SLOW } from './feel';
 import { CombatMarks, type MarkFoe } from '../../render/fx/combatMarks';
 import { KIT, WEAPON_FEEL } from './kit';
 import { MeadowAmbush } from './ambush';
@@ -37,14 +37,8 @@ const SIG_TIP: Record<Affix, string> = {
 };
 
 export class CombatMoments {
-  /** seconds since the hero's current roll began (-1 when not rolling) */
-  rollAge = -1;
   /** real seconds of slow world still owed to a perfect dodge */
   slowT = 0;
-  /** sim seconds since the last roll ended (a light press inside a moment of it is the roll strike) */
-  sinceRoll = 99;
-  /** real seconds since the last perfect dodge */
-  sincePerfect = 99;
   /** for tests and bots: perfect dodges so far */
   perfects = 0;
   private wasRolling = false;
@@ -72,7 +66,7 @@ export class CombatMoments {
       // the skill and the opener, the first fights they are the answer in
       else this.fightTipT = 1.2;
     });
-    bus.on('player:perfect', () => this.tip('riposte', 'Perfect dodge! Strike now: your next blow is a sure critical'));
+    bus.on('player:perfect', () => this.tip('riposte', 'Perfect dodge! Attack now to counter: you fly at the foe and strike a sure critical'));
     bus.on('item:equip', (q) => {
       if (q.slot === 'melee' && q.id && q.id !== 'driftSword' && q.id in WEAPON_FEEL) this.tip('weapon_' + q.id, WEAPON_FEEL[q.id as MeleeId], true);
     });
@@ -100,18 +94,12 @@ export class CombatMoments {
       else if (t.attackId === 'breach') this.tip('breach', 'Something is leaping out of the surf at you: hit it while it flops on the sand');
       else if (e.roster.archetype === 'flyer' && t.attackId === 'dive') this.tip('dive', 'A gull is diving: roll aside, or meet it with a heavy to knock it down');
     });
-    bus.on('player:evade', (e) => {
-      const pl = g.player;
-      // a roll begun in this very frame has not been aged yet: that is the most perfect dodge of all
-      if (!pl.dodging || !isPerfect(Math.max(0, this.rollAge), this.sincePerfect)) return;
-      this.perfect(e.fromId, e.pos as THREE.Vector3);
-    });
     bus.on('hit', (h) => {
       if (!h.crit || h.blocked) return;
       // a crit is gold and loud: a star that blooms, a gold ring, sparks thrown wide
       const p = h.pos as THREE.Vector3;
-      g.vfx.p(PT.star, p.x, p.y, p.z, 0, 0, 0, 0.2, 0xffd84a, 2.6, 0.6);
-      g.vfx.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.3, 0xffc23a, 0.3, 2.4);
+      g.vfx.p(PT.star, p.x, p.y, p.z, 0, 0, 0, 0.16, 0xffd84a, 0.9, 0.25);
+      g.vfx.p(PT.ring, p.x, p.y, p.z, 0, 0, 0, 0.28, 0xffc23a, 0.25, 1.2);
       g.vfx.burst(p, { type: PT.diamond, n: 10, color: 0xffd84a, color2: 0xffffff, speed: [5, 11], up: 3, life: [0.35, 0.6], size: [0.1, 0.2], sizeEnd: 0, gravity: 14 });
       g.cam.kick(-1.6);
     });
@@ -119,10 +107,33 @@ export class CombatMoments {
       const p = this.v.set(t.pos.x, t.pos.y, t.pos.z);
       if (t.what === 'read') {
         // a heavy that answered the tell: a gold crack of light where the blow broke, a hard kick, and the lesson once
-        g.vfx.p(PT.ring, p.x, p.y + 0.9, p.z, 0, 0, 0, 0.35, 0xffd24a, 0.35, 2.6);
+        g.vfx.p(PT.ring, p.x, p.y + 0.9, p.z, 0, 0, 0, 0.35, 0xffd24a, 0.35, 1.7);
         g.vfx.burst({ x: p.x, y: p.y + 1, z: p.z }, { type: PT.streak, n: 18, color: 0xffd24a, color2: 0xffffff, speed: [5, 11], up: 2, life: [0.25, 0.45], size: [0.1, 0.2], sizeEnd: 0.01, drag: 3 });
         g.cam.kick(2);
         this.tip('read', 'Read! A heavy swung into a tell breaks the blow and leaves the foe reeling');
+      } else if (t.what === 'break') {
+        // the meter is full: the foe's guard bursts, everything holds, and it hangs open for the finisher
+        const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.6 : 1), big = !!e?.boss;
+        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.5, 0xffd84a, 0.4, big ? 5 : 2);
+        g.vfx.burst({ x: p.x, y, z: p.z }, { type: PT.diamond, n: big ? 34 : 18, color: 0xffd84a, color2: 0xffffff, speed: [5, big ? 14 : 9], up: 4, life: [0.4, 0.9], size: [0.12, big ? 0.34 : 0.2], sizeEnd: 0, gravity: 14 });
+        g.hitStop = Math.max(g.hitStop, big ? 0.2 : 0.12);
+        g.cam.shake(big ? 0.6 : 0.35); g.cam.kick(-3);
+        g.bus.emit('sfx', { name: 'ward_break', pos: p.clone(), pitch: big ? 0.75 : 0.95 });
+        this.tip('finisher', 'Broken! It hangs open: step in and attack for the finisher', big);
+      } else if (t.what === 'finish') {
+        const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.5 : 1);
+        g.vfx.p(PT.star, p.x, y, p.z, 0, 0, 0, 0.24, 0xfff0c0, 1.5, 0.4);
+        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.4, 0xfff0b0, 0.4, e?.boss ? 4 : 2.4);
+        g.hitStop = Math.max(g.hitStop, 0.18);
+        this.slowT = Math.max(this.slowT, 0.35);
+        g.cam.shake(0.7); g.cam.kick(-4);
+        g.bus.emit('sfx', { name: 'enemy_slam', pos: p.clone(), vol: 1.1 });
+      } else if (t.what === 'open') {
+        // a boss has thrown everything into a blow and cannot take it back
+        const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.9 : 2);
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; g.vfx.p(PT.star, p.x + Math.cos(a) * 1.2, y, p.z + Math.sin(a) * 1.2, Math.cos(a), 1.2, Math.sin(a), 0.7, 0xfff0a0, 0.4, 0.05); }
+        g.bus.emit('sfx', { name: 'enemy_screech', pos: p.clone(), pitch: 0.7, vol: 0.7 });
+        this.tip('open', 'It has thrown too much into that blow: hit it while it is open', true);
       } else if (t.what === 'ward_break') {
         // the ward's shell flies apart in pale blue shards
         g.vfx.p(PT.ring, p.x, p.y + 0.8, p.z, 0, 0, 0, 0.4, 0x9fe8ff, 0.4, 3.2);
@@ -223,12 +234,11 @@ export class CombatMoments {
   /** counts down after a fight starts: then the skill / opener tip, if it is ready */
   private fightTipT = 0;
 
-  private perfect(fromId: number, src: THREE.Vector3): void {
+  /** A perfect dodge (combat/fighter.ts evaded decides it; the riposte is armed there). */
+  perfect(fromId: number, src: THREE.Vector3): void {
     const g = this.g, P = g.player.pos;
     this.perfects++;
-    this.sincePerfect = 0;
     this.slowT = PERFECT_SLOW.secs;
-    g.combat.armRiposte();
     g.bus.emit('player:perfect', { fromId, pos: src.clone() });
     g.bus.emit('sfx', { name: 'perfect_dodge' });
     // a cold ring where the blow fell, an afterimage of light where the hero was
@@ -242,13 +252,13 @@ export class CombatMoments {
   private auras(raw: number): void {
     const g = this.g, P = g.player.pos;
     for (const e of g.combat.enemies) {
-      if (!e.alive || (!e.affix && !e.vars.flip && !e.vars.daze)) continue;
+      if (!e.alive || (!e.affix && !e.vars.flip && !e.vars.daze && !e.vars.open)) continue;
       const dx = e.pos.x - P.x, dz = e.pos.z - P.z;
       if (dx * dx + dz * dz > 35 * 35) continue;
       const h = e.height, cy = e.pos.y + h * 0.55, r = e.radius * 1.15;
       const roll = (rate: number) => Math.random() < raw * rate;
       const a = Math.random() * 6.283;
-      if (e.vars.daze && roll(14)) g.vfx.p(PT.star, e.pos.x + Math.cos(a) * r * 0.6, e.pos.y + h + 0.3, e.pos.z + Math.sin(a) * r * 0.6, -Math.sin(a) * 2, 0.3, Math.cos(a) * 2, 0.45, 0xfff0a0, 0.26, 0.05);
+      if ((e.vars.daze || e.vars.open) && roll(e.vars.broken ? 26 : 14)) g.vfx.p(PT.star, e.pos.x + Math.cos(a) * r * 0.6, e.pos.y + h + 0.3, e.pos.z + Math.sin(a) * r * 0.6, -Math.sin(a) * 2, 0.3, Math.cos(a) * 2, 0.45, 0xfff0a0, 0.26, 0.05);
       if (e.vars.flip && roll(8)) g.vfx.dust(e.pos.x, e.pos.y, e.pos.z, 1, 0.3);
       if (e.affix === 'warded' && e.vars.ward && roll(22)) {
         g.vfx.p(PT.diamond, e.pos.x + Math.cos(a) * r, cy + (Math.random() - 0.4) * h * 0.8, e.pos.z + Math.sin(a) * r, -Math.sin(a) * 1.2, 0.2, Math.cos(a) * 1.2, 0.5, 0x9fe8ff, 0.12, 0.02);
@@ -266,14 +276,8 @@ export class CombatMoments {
   update(dt: number, raw: number): void {
     const g = this.g, pl = g.player;
     const rolling = pl.dodging;
-    if (rolling && !this.wasRolling) this.rollAge = 0;
-    else if (rolling) this.rollAge += dt;
-    else this.rollAge = -1;
-    if (this.wasRolling && !rolling) this.sinceRoll = 0;
-    else if (!rolling) this.sinceRoll += dt;
     if (this.wasRolling && !rolling && g.combat.inCombat) this.tip('rollStrike', KIT.rollStrike.tip);
     this.wasRolling = rolling;
-    this.sincePerfect += raw;
     this.sinceTip += raw;
     this.ambush.update(raw);
     if (this.fightTipT > 0 && (this.fightTipT -= raw) <= 0 && g.combat.inCombat) {

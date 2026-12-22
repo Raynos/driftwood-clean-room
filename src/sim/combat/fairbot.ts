@@ -22,6 +22,7 @@ import { Vector3 } from 'three';
 import type { EnemyId } from '../../data/roster';
 import type { Affix, SimContext, SpawnOpts } from '../api';
 import type { MeleeId } from '../../data/items';
+import type { DifficultyId } from '../../data/difficulty';
 import { xpToNext } from '../../data/balance';
 import { emptyIntent, PLAYER_TUNING, PlayerController } from '../../game/player';
 import { SYSTEMS_TUNING } from '../../game/systems';
@@ -39,6 +40,9 @@ import { calmWorld, lowTide, mockQuests } from './testkit';
 import { resetEnemyIds, type Enemy } from './enemy';
 import { MOLTEN_TRAIL, applyAffix } from './affix';
 import { campFor } from './fairspot';
+import { ENCOUNTERS, EncounterRunner, encounterTag } from '../quests/encounters';
+import { INTERACTABLES } from '../quests/content/interactables';
+import { snap } from '../quests/positions';
 import type { SlotDef } from './types';
 
 /** the player's hands and eyes, in seconds (a decent player on a phone, not a speedrunner) */
@@ -76,9 +80,14 @@ export interface FightOpts {
   maxDeaths?: number;
   /** a boss in its lair instead of a camp (adds it calls are fought too; a fall wipes the fight) */
   lair?: Lair;
+  /** one of the story's own fights (quests/encounters.ts) at this interactable, wave by wave, as the game runs it */
+  story?: { id: string; at: string };
   /** coconuts in the pack at the start of each try */
   heals?: number;
   weapon?: MeleeId;
+  difficulty?: DifficultyId;
+  /** a second weapon it swaps to and back, for the swap strike, when the wait is over */
+  second?: MeleeId;
   /** print a log of the fight */
   trace?: boolean;
 }
@@ -98,8 +107,10 @@ export interface FightResult {
   rolls: number;
   /** coconuts drunk */
   drunk: number;
-  /** blows met by a roll */
-  evades: number;
+  /** blows met by a roll, perfect ones, foes broken, finishers landed (all tries) */
+  evades: number; perfects: number; breaks: number; finishers: number;
+  /** what each press became, by move id */
+  used: Record<string, number>;
   /** wind-ups seen, by attack id */
   tells: Record<string, number>;
   /** damage taken by the attack that dealt it (share of max hp) */
@@ -130,9 +141,14 @@ export function fight(o: FightOpts): FightResult | null {
   progress.take('coconut', progress.count('coconut'));
   if (o.level >= 6) progress.give('breather', 1, true);
   if (o.weapon && o.weapon !== 'driftSword') { progress.give(o.weapon, 1, true); progress.equip('melee', o.weapon); }
+  if (o.second) progress.give(o.second, 1, true);
+  if (o.difficulty) combat.setDifficulty(o.difficulty);
   const sheet = progress.sheet;
 
-  const L = o.lair;
+  const S = o.story && ENCOUNTERS.find((e) => e.id === o.story!.id), spot = S && INTERACTABLES.find((i) => i.id === o.story!.at);
+  if (o.story && (!S || !spot)) throw new Error(`no story fight ${o.story.id} at ${o.story.at}`);
+  const sp = spot && snap(world, spot.at);
+  const L = o.lair ?? (sp && { x: sp.x, y: sp.y, z: sp.z, swim: world.inWater(sp.x, sp.y + 1.5, sp.z), from: [sp.x, sp.y, sp.z + 3.5] as const });
   const found = L ? { camp: [] as SlotDef[], at: new Vector3(...(L.from ?? [L.x, L.y, L.z + 8])) } : campFor({ world }, o.defId, !!o.ashore);
   if (!found) return null;
   const { camp, at } = found;
@@ -147,7 +163,7 @@ export function fight(o: FightOpts): FightResult | null {
   const gauss = () => (rand() + rand() + rand() + rand() - 2) * 1.73; // about N(0, 1)
 
   // ---- what happened
-  let clock = 0, tryT = 0, frozen = 0, taken = 0, maxHit = 0, low = 1, deaths = 0, rolls = 0, drunk = 0, evades = 0;
+  let clock = 0, tryT = 0, frozen = 0, taken = 0, maxHit = 0, low = 1, deaths = 0, rolls = 0, drunk = 0, evades = 0, breaks = 0, finishers = 0;
   const tells: Record<string, number> = {}, by: Record<string, number> = {}, left: number[] = [];
   const atkOf = new Map<number, string>(), tellAt = new Map<number, number>();
   const pct = (x: number) => (x * 100).toFixed(0) + '%';
@@ -159,13 +175,12 @@ export function fight(o: FightOpts): FightResult | null {
     log(`tell ${ev.attackId} ${ev.duration.toFixed(2)}s, ${ev.pos.distanceTo(P.pos).toFixed(1)} m off`);
   });
   bus.on('boss:phase', (ev) => log(`phase ${ev.phase}`));
-  bus.on('player:evade', () => { evades++; log('evade'); });
   const hurt = combat.hurtPlayer.bind(combat);
   combat.hurtPlayer = (amount, kind, srcId, srcPos, knock, evadable = true) => {
     const dealt = hurt(amount, kind, srcId, srcPos, knock, evadable);
     if (dealt > 0) {
       const f = combat.get(srcId) as Enemy | undefined, share = dealt / sheet.maxHp;
-      const k = (!evadable ? `hazard:${kind}` : f && srcPos !== f.pos ? `shot:${atkOf.get(srcId) ?? kind}` : f?.cur?.id ?? kind) + (f && f !== foes[0] && L ? '(add)' : '');
+      const k = (!evadable ? `hazard:${kind}` : f && srcPos !== f.pos ? `shot:${atkOf.get(srcId) ?? kind}` : f?.cur?.id ?? kind) + (f && f !== foes[0] && L && !S ? '(add)' : '');
       by[k] = (by[k] ?? 0) + share;
       taken += share; maxHit = Math.max(maxHit, share);
       log(`HIT ${k} ${pct(share)}, ${pct(sheet.hp / sheet.maxHp)} left`);
@@ -174,7 +189,14 @@ export function fight(o: FightOpts): FightResult | null {
   };
 
   // ---- the foes
-  if (L) foes.push(combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
+  let story: EncounterRunner | null = null, storyEnd: 'won' | 'lost' | null = null;
+  const callStory = (): void => { if (S?.on) bus.emit('interact', { id: o.story!.at } as never); };
+  if (S) {
+    story = new EncounterRunner({ ctx, wants: (e) => e === S && storyEnd === null, questOn: () => true, at: () => sp! });
+    bus.on('trigger', (ev) => { if (ev.id === `${S.id}:beaten`) storyEnd = 'won'; });
+    bus.on('enemy:spawn', (ev) => { const e = combat.get(ev.id) as Enemy | undefined; if (e?.tag === encounterTag(S.id)) foes.push(e); });
+    callStory();
+  } else if (L) foes.push(combat.spawn(o.defId, L.x, L.y, L.z, L.opts) as Enemy);
   else for (const q of o.elite ? camp.slice(0, 1) : camp) {
     const e = combat.spawn(o.defId, q.x, q.y, q.z, { level: o.level, elite: !!o.elite }) as Enemy;
     if (o.elite && e.affix !== o.elite) {
@@ -186,7 +208,10 @@ export function fight(o: FightOpts): FightResult | null {
     }
     foes.push(e);
   }
-  const boss = foes[0], tag = boss.tag ?? `boss:${boss.id}`;
+  const boss = foes[0] as Enemy | undefined, tag = S ? encounterTag(S.id) : boss!.tag ?? `boss:${boss!.id}`;
+  /** how much of the fight is left: the boss's health, or the wave's */
+  const share = (): number => (S ? foes.reduce((a, e) => a + (e.alive ? e.hp / e.maxHp : 0), 0) / Math.max(1, foes.length) : boss!.hp / boss!.maxHp);
+  const over = (): boolean => (S ? storyEnd !== null : !foes.some((e) => e.alive));
   /** the boss's adds join the fight: target them too */
   const hostile = (): Enemy[] => (L ? combat.enemies.filter((q) => q.alive && (q === boss || q.tag === tag)) : foes);
   progress.give('coconut', o.heals ?? 0, true);
@@ -194,14 +219,17 @@ export function fight(o: FightOpts): FightResult | null {
 
   // ---- the hands
   const I = emptyIntent();
-  const F: FighterInput = { light: false, heavy: false, skill: false, held: false, moveX: 0, moveZ: 0, camYaw: 0, can: true, aiming: false };
+  const F: FighterInput = { light: false, heavy: false, skill: false, swap: false, held: false, moveX: 0, moveZ: 0, camYaw: 0, can: true, aiming: false };
   const fighter = new Fighter(P, combat, progress, world);
   // the bodies' freeze on a blow holds the whole sim: it is time the player lives through
   bus.on('hit', (h) => {
     if (h.kind === 'fire' || h.kind === 'poison' || h.blocked) return;
     const e = combat.get(h.targetId);
     frozen = Math.max(frozen, hitStop({ amount: h.amount, maxHp: e?.maxHp ?? 1, crit: h.crit, killed: h.killed, boss: !!e?.boss, melee: h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce', heavy: !!fighter.move?.heavy }));
+    if (h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce') fighter.landed();
   });
+  bus.on('player:evade', (ev) => { evades++; if (fighter.evaded(ev.fromId)) log('PERFECT'); });
+  bus.on('enemy:trick', (ev) => { if (ev.what === 'break') breaks++; else if (ev.what === 'finish') finishers++; if (ev.what === 'break' || ev.what === 'finish' || ev.what === 'open') log(ev.what.toUpperCase()); });
   const decided = new Map<string, boolean>();
   const read = (key: string): boolean => { let go = decided.get(key); if (go === undefined) { go = rand() < o.skill; decided.set(key, go); } return go; };
   const want = { x: 0, z: 0, v: 0, sprint: false };
@@ -216,12 +244,20 @@ export function fight(o: FightOpts): FightResult | null {
   };
   const dt = 1 / 60, maxT = o.maxT ?? 150;
 
-  while (foes.some((e) => e.alive) && clock < maxT) {
+  while (!over() && clock < maxT) {
     clock += dt; tryT += dt;
+    if (story) {
+      const was = story.active;
+      story.step(dt);
+      // an ambush nobody waits for is over when it has nobody left (or the hero fell in it)
+      if (S!.on && was && !story.active) storyEnd = P.alive ? 'won' : 'lost';
+    }
     if (!P.alive) {
       // a fall: the boss is whole again (bosses.ts keep), and the hero comes back with a full pack
-      deaths++; left.push(boss.hp / boss.maxHp);
-      log(`DOWN, the boss at ${pct(boss.hp / boss.maxHp)}`);
+      deaths++; left.push(share());
+      log(`DOWN, the boss at ${pct(share())}`);
+      if (S?.on) { storyEnd = 'lost'; break; }
+      if (S) foes.length = 0;
       if (deaths >= (o.maxDeaths ?? 12)) break;
       combat.step(dt);
       progress.give('coconut', Math.max(0, (o.heals ?? 0) - progress.count('coconut')), true);
@@ -231,7 +267,7 @@ export function fight(o: FightOpts): FightResult | null {
     }
     low = Math.min(low, sheet.hp / sheet.maxHp);
     I.jumpPressed = I.dodgePressed = I.jumpHeld = false;
-    F.light = F.heavy = F.skill = false;
+    F.light = F.heavy = F.skill = F.swap = false;
     const inSwim = P.mode === 'swim';
     const e = nearest(hostile(), P.pos, c);
     const dx = e ? c.x - P.pos.x : 0, dz = e ? c.z - P.pos.z : 1, dh = Math.hypot(dx, dz) || 1e-3, dy = e ? c.y - (P.pos.y + 1) : 0;
@@ -277,7 +313,9 @@ export function fight(o: FightOpts): FightResult | null {
         const hold = e.id === holdFrom && (e.ai === 'windup' || e.ai === 'attack') && e.cur?.fx !== 'dash' && e.cur?.fx !== 'leap';
         if (!hold) holdFrom = -1;
         const ux = dx / dh, uz = dz / dh;
-        if (!hold && dh > reach) {
+        // standing on something with the foe at its foot: step down to it
+        const above = !inSwim && dy < -2.2;
+        if (!hold && (dh > reach || above)) {
           if (waitT < 1.5 && avoided(P.pos.x + ux * 1.5, P.pos.y, P.pos.z + uz * 1.5)) waitT += HAND.think;
           else { want.x = ux; want.z = uz; want.sprint = dh > 12; }
           // going nowhere: hop, and go round the thing in the way
@@ -304,9 +342,9 @@ export function fight(o: FightOpts): FightResult | null {
     if (drinkAt < 0 && sheet.hp < sheet.maxHp * HAND.drinkAt && progress.has('coconut') && !(progress.cooldownOf('coconut') > 0)) drinkAt = clock + HAND.drink;
     if (drinkAt >= 0 && clock >= drinkAt) { drinkAt = -1; if (progress.consume('coconut')) { drunk++; log('drinks'); } }
     if (swatAt >= 0) { F.heavy = true; swatAt = -1; tapT = 0.5; }
-    else if ((tapT -= dt) <= 0 && e && !fleeing && !roll && dh < reach + 1.4 && Math.abs(dy) < 3.2) {
+    else if ((tapT -= dt) <= 0 && e && !fleeing && !roll && dh < reach + 1.4 && Math.abs(dy) < 2.3 + (e ? partRadius(e, c) : 0)) {
       tapT = HAND.tap; waitT = 0;
-      if (fighter.skillCd <= 0 && rand() < 0.15) F.skill = true; else F.light = true;
+      if (fighter.skillCd <= 0 && rand() < 0.15) F.skill = true; else if (o.second && fighter.swapCd <= 0 && rand() < 0.2) F.swap = true; else F.light = true;
     }
 
     // ---- the game, one step, in game.ts order
@@ -327,7 +365,7 @@ export function fight(o: FightOpts): FightResult | null {
     if (o.trace && Math.floor(clock / 5) !== Math.floor((clock - dt) / 5)) log(`hero (${P.pos.x.toFixed(1)}, ${P.pos.y.toFixed(1)}, ${P.pos.z.toFixed(1)}) ${P.mode} ${pct(sheet.hp / sheet.maxHp)}; ` + hostile().map((f) => `${f.defId} ${f.ai} ${pct(f.hp / f.maxHp)} (${f.pos.x.toFixed(1)}, ${f.pos.y.toFixed(1)}, ${f.pos.z.toFixed(1)})`).join('; '));
   }
   (P as unknown as { mover: { dispose(): void } }).mover.dispose();
-  return { won: !foes.some((e) => e.alive), t: clock, tryT, deaths, low, taken, maxHit, foes: foes.length, rolls, drunk, evades, tells, by, left };
+  return { won: S ? storyEnd === 'won' : !foes.some((e) => e.alive), t: clock, tryT, deaths, low, taken, maxHit, foes: foes.length, rolls, drunk, evades, perfects: fighter.perfects, breaks, finishers, used: fighter.used, tells, by, left };
 }
 
 /** Sideways to the blow, the way with level ground under it (a player doesn't roll off a ledge). */

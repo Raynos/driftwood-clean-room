@@ -306,6 +306,7 @@ function stagger(c: Combat, e: Enemy, dt: number): void {
   }
   e.stagT -= dt;
   if (e.stagT <= 0) {
+    if (e.vars.broken) c.endBreak(e);
     e.stagImmune = STAGGER_IMMUNE;
     if (e.sp === 'grounded') { e.sp = ''; e.vars.grounded = 0; e.dmgIn = 1; }
     if (e.vars.daze) { e.vars.daze = 0; e.dmgIn = 1; }
@@ -360,6 +361,9 @@ function special(c: Combat, e: Enemy, dt: number): number {
       if (!c.playerValid()) { e.targetable = true; e.vars.burrow = 0; toReturn(c, e); return 0; }
       const dh = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
       if (dh < 0.8 || e.spT > 3.6) {
+        // it comes up on the hero's own floor, never on the roof of what stands on it
+        const g = w.groundAt(e.pos.x, e.pos.z, P.pos.y + 1.2);
+        if (P.mode === 'ground' && Math.abs(g - P.pos.y) < 2.5) e.pos.y = g;
         const er = atkById(d, 'erupt')!;
         beginAttack(c, e, er, e.pos);
         return 0;

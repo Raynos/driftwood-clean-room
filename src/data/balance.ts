@@ -16,8 +16,8 @@ export const playerAttack = (level: number) => 10 + 3 * (level - 1);
  * Bosses use bossHp.
  */
 export const enemyHp = (level: number) => Math.round(playerAttack(level) * 3.6);
-/** Boss health in the same units: roughly a two-minute fight at that level. */
-export const bossHp = (level: number) => Math.round(playerAttack(level) * 130);
+/** Boss health in the same units: two to four minutes for a fair player who counters, breaks and finishes (tools/bots/duel.ts). */
+export const bossHp = (level: number) => Math.round(playerAttack(level) * 540);
 /** Damage of a normal enemy hit before the type's dmgMul. About 12 hits kill a same-level player. */
 export const enemyDamage = (level: number) => 6 + 2.2 * (level - 1);
 

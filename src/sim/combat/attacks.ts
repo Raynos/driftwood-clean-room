@@ -7,6 +7,7 @@ import type { SfxName } from '../api';
 import type { Combat } from './index';
 import type { Enemy } from './enemy';
 import type { EAtk } from './types';
+import { WINDUP_MIN } from '../../data/difficulty';
 import { atkById } from './defs';
 import { airBase, moveEnemy, walkHeight } from './move';
 import { capsuleDist, clamp, shapeHits, turnTo, TAU, wrap, yawOf } from './geom';
@@ -88,7 +89,8 @@ function floorUnder(c: Combat, e: Enemy, x: number, z: number): number {
  * If `origin` is given the shape is centred there (tentacles, erupting burrowers).
  */
 export function beginAttack(c: Combat, e: Enemy, a: EAtk, origin?: Vector3 | null): void {
-  const P = c.ctx.player, w = c.ctx.world;
+  const P = c.ctx.player, w = c.ctx.world, slow = c.difficulty.windup;
+  if (slow !== 1) a = { ...a, windup: Math.max(WINDUP_MIN, a.windup * slow) };
   e.cur = a; e.atk = a;
   e.atkT = 0; e.ai = 'windup'; e.aiT = 0; e.pulse = 0; e.atkHit = false; e.npts = 0;
   // a quick blow from off the screen waits out a lead first, so its edge arc shows for EDGE_LEAD
@@ -193,6 +195,7 @@ function strikeAt(c: Combat, e: Enemy, a: EAtk, x: number, y: number, z: number,
     if (P.invulnerable && shapeHits(shape, x, y, z, yaw, pitch, threeD, ylo, yhi, P.pos.x, P.pos.y, P.pos.z, P.radius + NEAR_MISS, P.height)) c.nearMiss(e.id, e.pos);
     return false;
   }
+  if (!e.script && !a.atTarget && !c.seesHero(e)) return false; // (a wall stops a claw)
   c.hurtPlayer(c.baseDamage(e) * mult, a.kind, e.id, e.pos, a.knock ?? 0);
   if (a.root) P.root(a.root);
   return true;

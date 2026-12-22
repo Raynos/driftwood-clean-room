@@ -25,6 +25,8 @@
 // Telegraph `pos` is the shape origin: feet for walkers, the ground under flyers, the body centre
 // for swimmers (draw those as volumes), the target point for `atTarget` circles.
 
+import { BREAK_T, BROKEN_TAKEN, FINISHED_T, OVERCOMMIT_TAKEN, breakKind, breakMax, drain } from './breaks';
+import { DIFFICULTY, type Difficulty, type DifficultyId } from '../../data/difficulty';
 import { checkFrenzy, throughWard, WARD_STAGGER } from './affix';
 import { BAT_BACK_KNOCK, BAT_BACK_POWER, FLIP_T, FLIP_TAKEN, GROUNDED_TAKEN, MERGE_HP, MERGE_R, MERGE_T, RIPOSTE_MULT, RIPOSTE_T, SWAT_T, flips, splits, swats } from './tricks';
 import { Vector3 } from 'three';
@@ -113,6 +115,24 @@ export interface CombatExtras {
   /** seconds a riposte stays armed: the hero's next blow is a sure, harder crit (perfect dodge) */
   readonly riposteT: number;
   armRiposte(seconds?: number): void;
+  /** how hard the fights are (data/difficulty.ts); may change at any moment */
+  readonly difficulty: Difficulty;
+  setDifficulty(id: DifficultyId): void;
+  /** the camera is away on a shot: nothing attacks and nothing can hurt the hero */
+  scene: boolean;
+  /** what a swing turns to: the best live body or part inside a cone, never one behind a wall */
+  lockOn(origin: Vector3, dir: Vector3, range: number, coneCos: number, pick?: (e: EnemyState) => boolean): LockOn | null;
+}
+
+/** how far to each side a swing sees past a thin thing in its way (m) */
+const SIDESTEP = 0.6;
+/** A target for a swing (Combat.lockOn): the foe, and the point on it (its body's middle, or a part). */
+export interface LockOn {
+  enemy: EnemyState;
+  x: number; y: number; z: number;
+  radius: number;
+  /** half the target's height */
+  half: number;
 }
 
 /** A blow on its way to the hero (Combat.threats): where it comes from and when it lands. */
@@ -148,6 +168,7 @@ const v1 = new Vector3();
 const vChest = new Vector3();
 const v2 = new Vector3();
 const UP = new Vector3(0, 1, 0);
+const vFrom = new Vector3(), vTo = new Vector3(), vEye = new Vector3(), vSpot = new Vector3();
 const sq = new Float64Array(1);
 type RayCand = { e: Enemy; t: number; part: EnemyPart | null };
 
@@ -171,6 +192,13 @@ export class Combat implements CombatApi, CombatExtras {
   riposteT = 0;
   /** the hero stands in a safe settlement (refreshed every step): wild foes leave them be */
   playerInTown = false;
+  difficulty: Difficulty = DIFFICULTY.normal;
+  scene = false;
+  setDifficulty(id: DifficultyId): void {
+    this.difficulty = DIFFICULTY[id] ?? DIFFICULTY.normal;
+    const p = this.ctx.progress as { healMul?: number; healWaitMul?: number };
+    p.healMul = this.difficulty.heal; p.healWaitMul = this.difficulty.healWait;
+  }
   /**
    * Set by the view: is a point off the screen? A quick blow from off the screen then waits out a lead
    * so its edge arc shows for EDGE_LEAD (threat-logic.ts). Null (headless) = everything in view.
@@ -201,7 +229,7 @@ export class Combat implements CombatApi, CombatExtras {
 
   playerValid(): boolean {
     const P = this.ctx.player;
-    return P.alive && P.mode !== 'dead' && P.mode !== 'scripted';
+    return P.alive && P.mode !== 'dead' && P.mode !== 'scripted' && !this.scene;
   }
 
   playerChest(out: Vector3): Vector3 { return this.ctx.player.aimPoint(out); }
@@ -213,7 +241,7 @@ export class Combat implements CombatApi, CombatExtras {
    * How many foes may hold an attack slot at once (slots-logic.ts): two, one while the hero is level 1-3.
    * A boss in the fight takes one of them for itself, so its crew and any trash dragged in take turns.
    */
-  get maxTokens(): number { return slotCap(this.ctx.progress.sheet.level); }
+  get maxTokens(): number { return Math.min(this.difficulty.attackers, slotCap(this.ctx.progress.sheet.level)); }
 
   /** May this foe begin an attack now? Slot holders may, one start every ATTACK_GAP; bosses always. */
   tryToken(e: Enemy, a?: { windup: number }): boolean {
@@ -306,10 +334,10 @@ export class Combat implements CombatApi, CombatExtras {
     }
   }
 
-  /** wild foes of bands 1-6 in the fight now (the rouse cap counts these) */
+  /** foes of bands 1-6 in the fight now, an ambush's and a quest's among them (the rouse cap counts these) */
   rousedWild(): number {
     let n = 0;
-    for (const o of this.enemies) if (o.alive && o.aggro && o.level <= ROUSE_MAX_LEVEL && townBound(o)) n++;
+    for (const o of this.enemies) if (o.alive && o.aggro && o.level <= ROUSE_MAX_LEVEL && !o.boss && !o.script) n++;
     return n;
   }
 
@@ -331,7 +359,7 @@ export class Combat implements CombatApi, CombatExtras {
     if (!this.playerValid() || amount <= 0) return 0;
     const P = this.ctx.player;
     if (evadable && P.invulnerable && P.alive) this.emit('player:evade', { fromId: srcId, pos: srcPos.clone(), near: false });
-    return P.takeDamage(amount, kind, { id: srcId, pos: srcPos.clone(), knockback: knock });
+    return P.takeDamage(amount * this.difficulty.hurt, kind, { id: srcId, pos: srcPos.clone(), knockback: knock });
   }
 
   /** A blow that missed the hero by a hair while the roll's i-frames ran: still a perfect dodge. */
@@ -429,6 +457,7 @@ export class Combat implements CombatApi, CombatExtras {
       if (e.alive) {
         if (e.burnT > 0) this.tickBurn(e, dt);
         if (!e.alive || e.removed) continue;
+        if (e.brk > 0 || e.breakT > 0) this.tickBreak(e, dt);
         e.lod = this.calmFar(e);
         if (e.lod) {
           e.lodT += dt;
@@ -584,18 +613,73 @@ export class Combat implements CombatApi, CombatExtras {
    * Every player hit goes through here. `procs` = on-hit charm effects (burn) apply: true for melee,
    * hitscan shots and player projectiles; false for strike() / chain() and the burn itself.
    */
-  playerHit(e: Enemy, weapon: WeaponId, power: number, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null, procs = true): HitResult | null {
+  playerHit(e: Enemy, weapon: WeaponId, power: number, kind: DamageKind, pos: Vector3, dir: Vector3, knock: number, part: EnemyPart | null, procs = true, brk = power, finisher = false): HitResult | null {
     const prog = this.ctx.progress, s = prog.sheet, m = this.mods();
-    let amt = s.attack * prog.weaponPower(weapon) * power * dealtMod(e.level - s.level);
+    let amt = s.attack * prog.weaponPower(weapon) * power * dealtMod(e.level - s.level) * this.difficulty.deal;
     if (kind === 'shock' && m.shockPower) amt *= m.shockPower;
     // a riposte (perfect dodge) makes the next blow a sure crit, and a harder one
     const riposte = this.riposteT > 0 && kind !== 'fire' && kind !== 'poison';
     const crit = riposte || this.rand() < s.critChance;
     if (crit) amt *= s.critMult * (riposte ? RIPOSTE_MULT : 1);
     if (riposte) this.riposteT = 0;
+    this.brkIn = kind === 'fire' || kind === 'poison' ? 0 : brk * (riposte ? 1.5 : 1); this.finisherIn = finisher;
     const res = this.damageEnemy(e, amt, crit, kind, pos, dir, knock, part);
+    this.brkIn = 0; this.finisherIn = false;
     if (res && procs && !res.killed && m.burnOnHit && m.burnOnHit > 0) this.ignite(e, res.amount * m.burnOnHit, m.burnSeconds ?? 3);
     return res;
+  }
+
+  /** what the blow being dealt adds to the break meter, and whether it is the finisher */
+  private brkIn = 0;
+  private finisherIn = false;
+
+  /** A blow landed: fill the meter. True when that broke the foe (it goes down here). */
+  private fillBreak(e: Enemy, blocked: boolean): boolean {
+    if (e.breakT > 0) {
+      if (this.finisherIn && !e.vars.finished) {
+        e.vars.finished = 1; e.breakT = Math.min(e.breakT, FINISHED_T);
+        if (!e.script) e.stagT = e.breakT;
+        this.emit('enemy:trick', { id: e.id, what: 'finish', pos: e.pos.clone() });
+      }
+      return false;
+    }
+    if (!(this.brkIn > 0) || e.ai === 'hidden' || e.sp === 'phase' || e.sp === 'flop') return false;
+    const max = breakMax(e);
+    e.brk = Math.min(max, e.brk + this.brkIn * (blocked || e.dmgIn < 1 ? 0.4 : 1));
+    e.brkAgo = 0;
+    e.vars.brk = e.brk / max;
+    if (e.brk < max) return false;
+    this.breakFoe(e);
+    return true;
+  }
+
+  /** Down it goes: whatever it was doing stops, and it hangs open for the finisher. */
+  breakFoe(e: Enemy): void {
+    cancelAttack(this, e);
+    e.breakT = e.breakDur = BREAK_T[breakKind(e)];
+    e.brk = 0; e.vars.brk = 0; e.vars.finished = 0; e.vars.broken = 1; e.vars.daze = 1; e.vars.open = 0;
+    e.vel.set(0, 0, 0);
+    e.ai = 'stagger'; e.aiT = 0;
+    if (e.script) e.script.onBreak?.(e);
+    else {
+      e.stagT = e.breakT; e.stagImmune = 0; e.invuln = false; e.sp = '';
+      if (e.flyer) { e.pos.y = airBase(this.ctx.world, e, e.pos.x, e.pos.z) + e.radius * 0.6; e.sp = 'grounded'; e.vars.grounded = 1; }
+    }
+    this.emit('enemy:trick', { id: e.id, what: 'break', pos: e.pos.clone() });
+  }
+
+  endBreak(e: Enemy): void { e.breakT = 0; e.brk = 0; e.vars.brk = e.vars.broken = e.vars.finished = e.vars.daze = 0; }
+
+  private tickBreak(e: Enemy, dt: number): void {
+    if (e.breakT > 0) {
+      e.breakT -= dt;
+      if (e.breakT <= 0) this.endBreak(e); else e.vars.broken = Math.max(0.01, e.breakT / e.breakDur);
+      return;
+    }
+    e.brkAgo += dt;
+    const max = breakMax(e);
+    e.brk = drain(e.brk / max, e.brkAgo, dt) * max;
+    e.vars.brk = e.brk / max;
   }
 
   /** Set an enemy burning: `dmg` more fire damage spread over `seconds` (stacks; refreshes the timer). */
@@ -645,6 +729,7 @@ export class Combat implements CombatApi, CombatExtras {
     }
     if (part?.weak) { amt *= 2; weak = true; }
     else if (e.vars.flip) { amt *= FLIP_TAKEN; weak = true; }
+    if (e.breakT > 0) amt *= BROKEN_TAKEN; else if (e.vars.open) amt *= OVERCOMMIT_TAKEN;
     if (e.script?.onDamage) amt = e.script.onDamage(e, amt, part, dot ? 0 : knock);
     if (!(amt > 0)) { blockedHit(); return null; }
     amt = Math.max(1, Math.round(amt));
@@ -665,7 +750,7 @@ export class Combat implements CombatApi, CombatExtras {
       e.vel.set(dir.x * 3, 0, dir.z * 3);
     }
     else if (dot) { if (!e.script && !e.aggro && e.ai !== 'return' && e.ai !== 'hidden') this.aggroOn(e, false); }
-    else this.onHurt(e, knock, dir);
+    else if (!this.fillBreak(e, blocked) && !(e.breakT > 0)) this.onHurt(e, knock, dir);
     if (!killed && checkFrenzy(e, e.hp, e.maxHp)) this.emit('enemy:trick', { id: e.id, what: 'frenzy', pos: at.clone() });
     return { enemy: e, amount: amt, crit, killed, pos: at };
   }
@@ -752,12 +837,13 @@ export class Combat implements CombatApi, CombatExtras {
         hx = e.pos.x; hz = e.pos.z;
         hy = e.grounded ? Math.min(Math.max(o.y, e.pos.y), e.pos.y + e.height) : e.pos.y;
       }
+      if (!this.clear(o, hx, hy, hz, part ? part.radius : e.height * 0.5)) continue; // (a wall stops a blade)
       const dx = hx - o.x, dz = hz - o.z, dh = Math.hypot(dx, dz);
       if (dh > 1e-3) v1.set(dx / dh, 0, dz / dh); else v1.set(fx, 0, fz);
       const rr = part ? part.radius : e.radius;
       v2.set(hx - v1.x * rr * 0.8, hy, hz - v1.z * rr * 0.8);
       s.already?.add(e.id);
-      const res = this.playerHit(e, s.weapon, s.power, s.kind, v2, v1, s.knock ?? 0, part);
+      const res = this.playerHit(e, s.weapon, s.power * (s.tip && dh - rr * 0.5 >= s.tip.from ? s.tip.mult : 1), s.kind, v2, v1, s.knock ?? 0, part, true, s.brk ?? s.power, s.finisher);
       if (res) hits.push(res);
     }
     this.reading = null;
@@ -897,6 +983,51 @@ export class Combat implements CombatApi, CombatExtras {
     for (const e of this.enemies) if (e.hittable && e.volumeDist(x, y, z) <= radius) out.push(e);
     return out;
   }
+
+  /** Nothing solid between a point and a foe's middle, its top (a low wall or a rail never hides a body), or either side. */
+  private clear(o: Vector3, x: number, y: number, z: number, half: number): boolean {
+    const w = this.ctx.world;
+    if (w.lineOfSight(o, vTo.set(x, y, z))) return true;
+    if (w.lineOfSight(vFrom.set(o.x, o.y + 0.7, o.z), vTo.set(x, y + half * 0.8 + 0.3, z))) return true;
+    // round either side of a post, a lamp or a trunk: only something as wide as a body stops a blade
+    const d = Math.hypot(x - o.x, z - o.z) || 1, sx = ((z - o.z) / d) * SIDESTEP, sz = (-(x - o.x) / d) * SIDESTEP;
+    for (const k of [1, -1]) if (w.lineOfSight(o, vFrom.set(o.x + sx * k, o.y, o.z + sz * k)) && w.lineOfSight(vFrom, vTo.set(x + sx * k, y, z + sz * k))) return true;
+    return false;
+  }
+
+  /** Can this foe's blow reach the hero, or does a wall stand between? */
+  seesHero(e: Enemy): boolean {
+    const P = this.ctx.player.pos;
+    e.centre(v2);
+    return this.clear(vEye.set(P.x, P.y + 1.1, P.z), v2.x, v2.y, v2.z, e.height * 0.5);
+  }
+
+  lockOn(origin: Vector3, dir: Vector3, range: number, coneCos: number, pick?: (e: EnemyState) => boolean): LockOn | null {
+    const best = this.lock; let bs = Infinity;
+    const c = vSpot;
+    for (const e of this.enemies) {
+      if (!e.hittable || (pick && !pick(e))) continue;
+      // (Old Hunger is hurt by its parts: aim at those, never at the middle of the beast)
+      const partsOnly = e.defId === 'oldHunger' && e.phase !== 1;
+      for (let i = partsOnly ? 0 : -1; i < (partsOnly ? e.parts.length : 0); i++) {
+        const p = i >= 0 ? e.parts[i] : null;
+        if (p && !p.alive) continue;
+        if (p) c.copy(p.pos); else e.centre(c);
+        const r = p ? p.radius : e.radius, half = p ? p.radius : e.height * 0.5;
+        const dx = c.x - origin.x, dz = c.z - origin.z, dh = Math.hypot(dx, dz), dy = Math.max(0, Math.abs(c.y - origin.y) - half);
+        const d = Math.hypot(dh, dy);
+        if (d > range + r) continue;
+        const cos = dh > 1e-3 ? (dx * dir.x + dz * dir.z) / dh : 1;
+        if (cos < coneCos && dh > r + 0.5) continue;
+        const score = d * (1.6 - cos) + (e.boss ? -2 : 0);
+        if (score >= bs || !this.clear(origin, c.x, c.y, c.z, half)) continue;
+        bs = score;
+        best.enemy = e; best.x = c.x; best.y = c.y; best.z = c.z; best.radius = r; best.half = half;
+      }
+    }
+    return bs < Infinity ? { ...best } : null;
+  }
+  private readonly lock: LockOn = { enemy: null as unknown as EnemyState, x: 0, y: 0, z: 0, radius: 0, half: 0 };
 
   bestTarget(origin: Vector3, dir: Vector3, range: number, coneCos: number): EnemyState | null {
     let best: Enemy | null = null, bs = Infinity;

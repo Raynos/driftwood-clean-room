@@ -74,6 +74,8 @@ class ProgressImpl implements Progress {
   private cooldown = 0;
   /** healing has its own, longer wait: a fight is won by dodging, not by out-drinking the boss */
   private healCd = 0;
+  /** the difficulty's hand on healing (sim/combat setDifficulty): what a heal gives back, and the wait after it */
+  healMul = 1; healWaitMul = 1;
   private _totalXp = 0;
   private subscribed = false;
   private readonly _mods = { burnOnHit: 0, burnSeconds: BURN_SECONDS, chainBonus: 0, shockPower: 1, rareBonus: 0, dollarMult: 1 };
@@ -129,11 +131,11 @@ class ProgressImpl implements Progress {
 
   get mods(): ProgressMods { return this._mods; }
   get consumeCooldown() { return Math.max(this.cooldown, this.healCd); }
-  get consumeCooldownMax() { return this.healCd > this.cooldown ? HEAL_COOLDOWN : CONSUME_COOLDOWN; }
+  get consumeCooldownMax() { return this.healCd > this.cooldown ? HEAL_COOLDOWN * this.healWaitMul : CONSUME_COOLDOWN; }
   cooldownOf(id: ItemId): number {
     const def = CONSUMABLES[id as ConsumableId];
     const heals = !!def && (!!def.heal || !!def.buff?.fx.regen);
-    return heals && this.healCd > this.cooldown ? this.healCd / HEAL_COOLDOWN : this.cooldown / CONSUME_COOLDOWN;
+    return heals && this.healCd > this.cooldown ? this.healCd / (HEAL_COOLDOWN * this.healWaitMul) : this.cooldown / CONSUME_COOLDOWN;
   }
   get totalXp() { return this._totalXp; }
   effectText(id: ItemId): string {
@@ -377,9 +379,9 @@ class ProgressImpl implements Progress {
 
     this.take(id, 1);
     this.cooldown = CONSUME_COOLDOWN;
-    if (heals) this.healCd = HEAL_COOLDOWN;
+    if (heals) this.healCd = HEAL_COOLDOWN * this.healWaitMul;
     if (def.heal) {
-      this.heal(def.heal * s.maxHp);
+      this.heal(def.heal * s.maxHp * this.healMul);
       this.emit('sfx', { name: 'heal' });
     }
     if (def.buff) {

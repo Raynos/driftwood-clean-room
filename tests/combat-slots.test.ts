@@ -53,8 +53,8 @@ describe('attack slots (pure)', () => {
   it('waiting foes circle 6-10 m off', () => {
     expect(holdRadius(0)).toBe(HOLD_NEAR);
     expect(holdRadius(1)).toBe(HOLD_FAR);
-    expect(HOLD_NEAR).toBe(6);
-    expect(HOLD_FAR).toBe(10);
+    expect(HOLD_NEAR).toBe(8);
+    expect(HOLD_FAR).toBe(12);
   });
   it('a pull in bands 1-6 rouses at most three; higher bands are not capped', () => {
     expect(ROUSE_CAP).toBe(3);

@@ -10,10 +10,11 @@ const SHARDS = ['shardWreck', 'shardStorm', 'shardPearl'] as const;
 // ---- main quest set pieces ---------------------------------------------------------------
 
 const MAIN_OBJECTS: InteractDef[] = [
+  // (the planks keep 40 m and more from Old Pincer's tidepool: tests/combat-rules.test.ts)
   // mq02: three planks on Driftwood's beaches and the sailcloth in the gull nest on the lookout
-  { id: 'plank_1', kind: 'pickup', at: [-111, 100, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_1', kind: 'pickup', at: [-90, 66, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   { id: 'plank_2', kind: 'pickup', at: [-58.5, 72.5, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
-  { id: 'plank_3', kind: 'pickup', at: [-94, 122, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
+  { id: 'plank_3', kind: 'pickup', at: [-48, 91, 'land'], prompt: 'Take', give: [{ item: 'driftwood' }], visibleWhen: { active: 'mq02_boat' } },
   {
     id: 'sailcloth_nest', kind: 'questItem', at: [-91, 82, 'land'], prompt: 'Take', give: [{ item: 'sailcloth' }],
     visibleWhen: { active: 'mq02_boat' }, toast: 'You pry the sailcloth out of the nest. The gull is furious.', data: { model: 'gullNest' },

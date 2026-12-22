@@ -30,6 +30,8 @@ export interface BossScript {
   moveFree?(e: Enemy, dt: number): void;
   onSummon?(e: Enemy, a: EAtk): void;
   onDeath?(e: Enemy): void;
+  /** the break meter filled: drop whatever it was doing */
+  onBreak?(e: Enemy): void;
   /** full reset after a wipe or leash; called by the shared boss loop */
   reset(e: Enemy): void;
 }
@@ -160,6 +162,11 @@ export class Enemy implements EnemyState {
   burnLeft = 0;
   burnT = 0;
   burnTick = 0;
+  /** the break meter: how full, seconds since a blow filled it, and seconds (of how many) the foe still hangs broken */
+  brk = 0;
+  brkAgo = 0;
+  breakT = 0;
+  breakDur = 1;
   /** length of the current 'alert' (notice) beat in seconds */
   noticeT = 0.45;
   /** seconds during which hits cannot stagger again (after a stagger ends) */

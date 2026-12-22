@@ -30,7 +30,7 @@ interface EnemyView {
   input: CreatureInput;
   yOff: number;
   spawnT: number;
-  knock: THREE.Vector3;
+  knock: THREE.Vector3; knockT: number;
   barLag: number;
   prevYaw: number;
   poofed: boolean;
@@ -229,7 +229,7 @@ export class Actors {
       const v = this.enemies.get(h.targetId);
       if (!v) return;
       (v.creature?.rig ?? v.human!.rig).flash(h.crit ? 1.3 : 1);
-      v.knock.addScaledVector(h.dir, h.killed ? 0.9 : 0.4);
+      v.knock.set(h.dir.x, 0, h.dir.z).multiplyScalar(h.blocked ? 0.15 : h.killed ? 0.9 : h.crit ? 0.65 : 0.45); v.knockT = 0;
       this.focus = v.e; this.focusT = 6;
     });
     bus.on('enemy:telegraph', (t) => {
@@ -269,7 +269,7 @@ export class Actors {
     this.group.add(root);
     const hab = r.habitat ?? 'land';
     return {
-      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
+      e, root, creature, human, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), knockT: 9, barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
       water: hab === 'water',
       input: { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: Math.random() * 10 },
     };
@@ -308,9 +308,12 @@ export class Actors {
       s.small = !!e.vars.small; s.merged = !!e.vars.merged;
       const dyaw = Math.atan2(Math.sin(e.yaw - v.prevYaw), Math.cos(e.yaw - v.prevYaw)); v.prevYaw = e.yaw;
       s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * Math.min(1, dt * 6);
-      v.knock.multiplyScalar(Math.max(0, 1 - dt * 9));
-      v.root.position.set(e.pos.x + v.knock.x, e.pos.y + v.yOff * e.scale, e.pos.z + v.knock.z);
-      if (this.discs && !v.water) this.discs.add(v, e.pos.x + v.knock.x, e.pos.y, e.pos.z + v.knock.z, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
+      // struck: it shivers on the spot while the blow's freeze holds, then is thrown back and settles
+      v.knockT += dt;
+      const kick = this.held && v.knockT === 0 ? 0.09 * (Math.floor(this.time * 40) % 2 ? 1 : -1) : v.knockT < 0.05 ? v.knockT / 0.05 : Math.max(0, 1 - (v.knockT - 0.05) * 4.5) ** 2;
+      const kx = v.knock.x * kick, kz = v.knock.z * kick;
+      v.root.position.set(e.pos.x + kx, e.pos.y + v.yOff * e.scale, e.pos.z + kz);
+      if (this.discs && !v.water) this.discs.add(v, e.pos.x + kx, e.pos.y, e.pos.z + kz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.rotation.y = e.yaw;
       let sc = e.scale * pop;
       if (!e.alive && e.deadT > 0.75) {
@@ -510,14 +513,16 @@ export class Actors {
     for (; n < t.length; n++) t[n].set(1e6, 1e6, 0.001, 0);
   }
 
-  update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
-    this.time += dt;
+  /** `held`: the freeze of a blow is on, and every foe holds its pose */
+  private held = false;
+  update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3, held = false): void {
+    this.time += dt; this.held = held;
     if (LOOK_NEW) this.tread(hero);
     if (this.discs) {
       this.discs.begin();
       if (!this.world.inWater(hero.x, hero.y + 0.6, hero.z)) this.discs.add(this.discs, hero.x, hero.y, hero.z, 0.34, discFar(hero.distanceToSquared(cam)));
     }
-    this.syncEnemies(dt, cam);
+    this.syncEnemies(held ? 0 : dt, cam);
     this.syncProjectiles(dt);
     this.syncHazards(dt);
     this.syncNpcs(dt, hero, cam);

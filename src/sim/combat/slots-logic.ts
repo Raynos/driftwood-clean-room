@@ -1,6 +1,6 @@
 // Fair fights (review M7): who may swing at the hero right now. Ported from brasscap's
 // src/game/mobs/slots-logic.ts. However many are roused, at most two hold an attack slot at a time
-// (one while the hero is level 1-3); adds and elites count like anyone. The rest circle 6-10 m off,
+// (one while the hero is level 1-3); adds and elites count like anyone. The rest circle 8-12 m off,
 // facing the hero, and step in when a slot frees (a holder falls, gives up the chase, drifts too far
 // off, or stops swinging while someone waits).
 //
@@ -16,8 +16,8 @@ export const ATTACKERS = 2;
 export const ATTACKERS_NEW = 1;
 export const NEW_LEVEL = 3;
 /** Where those without a slot circle, metres from the hero. */
-export const HOLD_NEAR = 6;
-export const HOLD_FAR = 10;
+export const HOLD_NEAR = 8;
+export const HOLD_FAR = 12;
 /** A boss this near takes one of the slots. */
 export const BOSS_ENGAGE = 30;
 /** A holder this far off gives its slot up to someone nearer. */
