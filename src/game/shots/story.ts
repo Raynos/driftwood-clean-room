@@ -107,8 +107,8 @@ export const THE_CROWN: SceneDef = {
 /** What a boss of the story says as it shows itself, and when. The rest keep the plain entrance (scenes.ts). */
 const ENTRANCE: Record<string, { words: BlockId; from: number; at: readonly number[]; length: number }> = {
   rustjaw: { words: 'mq04.scene', from: 3, at: [0.9], length: 6 },
-  admiralMaw: { words: 'mq10.scene', from: 1, at: [0.6, 6.4, 14.6], length: 17 },
-  pearlWarden: { words: 'mq12.scene', from: 1, at: [0.4, 2.9, 7.6], length: 12 },
+  admiralMaw: { words: 'mq10.scene', from: 1, at: [0.5, 7.95, 16.1], length: 18 },
+  pearlWarden: { words: 'mq12.scene', from: 1, at: [0.4, 2.7, 6.8], length: 12.6 },
 };
 /** A story boss's entrance: it is looked at while it speaks, then the hero answers, then the fight. Null: it has none. */
 export function storyEntrance(defId: string, name: string, title: string, h: number, r: number): SceneDef | null {
