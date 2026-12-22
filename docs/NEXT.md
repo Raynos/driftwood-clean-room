@@ -1,5 +1,22 @@
 # Driftwood Isle: where it stands and what is next
 
+## V3: closed on 22 December 2026
+
+- **Play it:** build with `npx vite build`, or see `docs/v3/IPHONE-TEST.md` for
+  the phone.
+- **What is left:** `docs/V3.1.md`, worst first. Start there.
+- **Scores:** `docs/v3/REVIEW-SECOND.md` (final part) and
+  `docs/v3/REVIEW-CODEX.md`.
+- **The plan and Jake's decisions:** `docs/V3-MASTER-PLAN.md`.
+- **Each lane's notes:** `docs/v3/handover/`, one file a lane.
+- **The whole game played by a test player, fresh save to end card:**
+  `node tools/bots/road.mjs --name run1 --seed 1` (`--form portrait` plays it
+  by touch). Run it after any change to a quest, a boss or the ground.
+  Two runs at once need two worktrees: they share a build folder.
+- **Heavy jobs** go through `tools/slot.sh`, so lanes don't starve each other.
+
+Everything below this line is V2's, kept for its history.
+
 ## V2 remaster: where it stands (9 December 2026, b124215 and later)
 
 - Gap lists round 4 (`docs/look/gaps/r4/`) score the 20 golden frames
