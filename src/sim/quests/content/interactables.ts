@@ -124,8 +124,8 @@ const SIDE_OBJECTS: InteractDef[] = [
   { id: 'lever_skull_3', kind: 'lever', at: [108, -59, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_3'], toast: 'Clunk. A deep grinding sound, from the cove.' },
   { id: 'door_skull', kind: 'door', at: [94, -72, 'land'], prompt: 'Open', enabledWhen: { flags: ['lever_skull_1', 'lever_skull_2', 'lever_skull_3'] }, deny: 'Locked tight. Three levers somewhere must open it.', flags: ['door_skull_open'], toast: 'The vault door grinds open.' },
   { id: 'chest_nest', kind: 'chest', at: [-62.6, 20.4, 'land'], prompt: 'Open', radius: 2, dollars: 45, give: [{ item: 'pearl', count: 1 }], toast: 'The gulls have been collecting. Mostly spoons. One pearl.' },
-  { id: 'chest_oldlight', kind: 'chest', at: [-131.6, -172.6, 'land'], prompt: 'Open', radius: 2, dollars: 80, give: [{ item: 'pearl', count: 1 }], toast: 'Oil money, from when this was the light.' },
-  { id: 'chest_hand', kind: 'chest', at: [-69.4, -52.6, 'land'], prompt: 'Open', radius: 2, dollars: 70, give: [{ item: 'pearl', count: 1 }], toast: 'Someone put this in its palm. It never closed.' },
+  { id: 'chest_oldlight', kind: 'chest', at: [-133.3, -168.9, 'land'], raised: true, prompt: 'Open', radius: 2, dollars: 80, give: [{ item: 'pearl', count: 1 }], toast: 'Oil money, from when this was the light.' },
+  { id: 'chest_hand', kind: 'chest', at: [-69.4, -52.6, 'land'], raised: true, prompt: 'Open', radius: 2, dollars: 70, give: [{ item: 'pearl', count: 1 }], toast: 'Someone put this in its palm. It never closed.' },
   { id: 'chest_skull', kind: 'chest', at: [90, -73, 'land'], prompt: 'Open', visibleWhen: { flag: 'door_skull_open' }, dollars: 200, give: [{ item: 'pearl', count: 3 }], toast: 'Corsair gold! And pearls. And a very old sandwich.' },
   // Lightning in a Bottle: stormglass in the quarry
   ...([[195, -200], [210, -215], [187, -215], [204, -190], [215, -205]] as const).map(([x, z], i): InteractDef => ({

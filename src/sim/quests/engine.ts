@@ -63,10 +63,10 @@ const MAIN_FIRST = (a: QuestDef, b: QuestDef) => (a.kind === b.kind ? 0 : a.kind
 
 /** Things that stand on the ground themselves must not end up on a roof, a post or their own collider. */
 const GROUND_KINDS = new Set(['sign', 'bountyBoard', 'tideBell', 'lamp', 'campfire', 'lever', 'door', 'chest']);
-function snapInteractable(world: World, kind: string, at: At): Vector3 {
+function snapInteractable(world: World, kind: string, at: At, raised = false): Vector3 {
   const p = snap(world, at);
   // a pickup may lie on a scaffold or a rock, but not on a rooftop
-  const limit = GROUND_KINDS.has(kind) ? 1.5 : kind === 'pickup' ? 4 : Infinity;
+  const limit = raised ? Infinity : GROUND_KINDS.has(kind) ? 1.5 : kind === 'pickup' ? 4 : Infinity;
   if (limit < Infinity) {
     const t = world.terrain.groundAt(at[0], at[1], hintFor(at[2]));
     if (p.y - t > limit) p.y = t;
@@ -162,7 +162,7 @@ export class QuestSystem implements QuestApi {
     for (const def of [...INTERACTABLES, ...COLLECTIBLES, ...HappeningRunner.dynamicDefs()]) {
       const oneShot = def.oneShot ?? ONE_SHOT[def.kind] ?? false;
       const view: Interactable = {
-        id: def.id, kind: def.kind, pos: snapInteractable(world, def.kind, def.at), radius: def.radius ?? 1.8,
+        id: def.id, kind: def.kind, pos: snapInteractable(world, def.kind, def.at, def.raised), radius: def.radius ?? 1.8,
         prompt: def.prompt ?? PROMPT[def.kind] ?? 'Use', enabled: true, used: this.used.has(def.id), visible: !def.happening,
         data: itemLabel(def),
       };

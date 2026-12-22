@@ -115,6 +115,10 @@
 
 ## Changed in other lanes' files
 
+- `sim/quests/{types,engine}.ts`: `raised: true` on a thing to find stands it on
+  the built floor above the spot. Without it a chest drops to the ground: the
+  Hand's was buried under the palm for a few commits. A way in
+  `tests/new-land.test.ts` can name what must be in reach at its end (`find`).
 - `render/cliffRocks.ts`: Driftwood's `reach`. `render/shore.ts`: `span`.
 - `tests/combat-pacing.test.ts` now fights on written-down ground (V2's first
   camps), so land work cannot change its numbers. **For combat:** that ground

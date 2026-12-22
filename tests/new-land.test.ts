@@ -8,6 +8,7 @@ import { EventBus } from '../src/sim/bus';
 import type { SimContext } from '../src/sim/api';
 import { createProgress } from '../src/sim/progress';
 import { Env } from '../src/world/env';
+import { harness } from '../src/sim/quests/testkit';
 import { CEIL, isleIndex, onIsle, TIDE_HIGH, TIDE_LOW, type IsleId } from '../src/world/layout';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
@@ -20,12 +21,12 @@ beforeAll(async () => { await initPhysics(); physics = (await browserSolids(T)).
 /** the islands V3 made bigger */
 const GROWN: IsleId[] = ['driftwood', 'lighthouse', 'shoals'];
 
-interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number }
+interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number; /** and this is in reach there */ find?: string }
 /** every new place, and the ways to it (chart coordinates) */
 const NEW: Record<string, Way[]> = {
   'the nest on its stack (Driftwood)': [
-    { name: 'over the saddle and the arch', isle: 'driftwood', pts: [[-79.5, 75], [-76.5, 62], [-73.5, 53.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12 },
-    { name: 'up the stair from the lagoon', isle: 'driftwood', pts: [[-57, 74], [-58.5, 66], [-61, 54], [-68.5, 48.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12 },
+    { name: 'over the saddle and the arch', isle: 'driftwood', pts: [[-79.5, 75], [-76.5, 62], [-73.5, 53.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12, find: 'chest_nest' },
+    { name: 'up the stair from the lagoon', isle: 'driftwood', pts: [[-57, 74], [-58.5, 66], [-61, 54], [-68.5, 48.5], [-70, 41], [-68.8, 38], [-63.4, 24.2], [-62.8, 21.6]], up: 12, find: 'chest_nest' },
     { name: 'across the lagoon floor at low tide', isle: 'driftwood', low: true, pts: [[-40, 72], [-47, 66], [-55, 68], [-58.5, 66], [-61, 54], [-68.5, 48.5]], up: 12 },
   ],
   'the root plate of the Great Driftwood (Driftwood)': [
@@ -37,17 +38,17 @@ const NEW: Record<string, Way[]> = {
     { name: 'down the stair from the headland', isle: 'lighthouse', pts: [[-125.5, -108.5], [-142.5, -101.5], [-147.5, -112], [-152, -105], [-158, -101.6]] },
   ],
   'the floor of the old light (Lighthouse)': [
-    { name: 'along the wrack ledge from the Strand', isle: 'lighthouse', pts: [[-151, -112], [-147.5, -122], [-146, -134], [-138.5, -152], [-131, -161], [-131, -165.5], [-131, -169], [-129, -169.1], [-128.3, -171.6], [-129.5, -173.4], [-131.5, -173.7], [-133.3, -172.5], [-133.6, -170.6], [-133, -169.3]], up: 9 },
+    { name: 'along the wrack ledge from the Strand', isle: 'lighthouse', pts: [[-151, -112], [-147.5, -122], [-146, -134], [-138.5, -152], [-131, -161], [-131, -165.5], [-131, -169], [-129, -169.1], [-128.3, -171.6], [-129.5, -173.4], [-131.5, -173.7], [-133.3, -172.5], [-133.6, -170.6], [-133, -169.3]], up: 9, find: 'chest_oldlight' },
     { name: 'round the east shore at low tide', isle: 'lighthouse', low: true, pts: [[-122, -87], [-109, -94], [-106.5, -108], [-106, -125], [-109.5, -143], [-118, -154], [-128, -160], [-131, -165.5], [-131, -169]], up: 5 },
     { name: 'from a boat, off the jetty', isle: 'lighthouse', pts: [[-116.5, -165.5], [-125, -165.5], [-130, -165], [-131, -169]], up: 5 },
   ],
   'the palm of the Hand (Shoals)': [
-    { name: 'up the arm from the bared sand', isle: 'shoals', low: true, pts: [[-64, -26], [-60, -31.6], [-60.6, -33.4], [-64, -40.5], [-67.6, -48.4], [-69, -51.5]], up: 6.5 },
-    { name: 'up the leaning slab from the islet', isle: 'shoals', pts: [[-72, -44], [-79, -46], [-81.2, -49.7], [-76, -51.1], [-71.8, -52.1], [-69.5, -51.5]], up: 6.5 },
+    { name: 'up the arm from the bared sand', isle: 'shoals', low: true, pts: [[-64, -26], [-60, -31.6], [-60.6, -33.4], [-64, -40.5], [-67.6, -48.4], [-69, -51.5]], up: 6.5, find: 'chest_hand' },
+    { name: 'up the leaning slab from the islet', isle: 'shoals', pts: [[-72, -44], [-79, -46], [-81.2, -49.7], [-76, -51.1], [-71.8, -52.1], [-69.5, -51.5]], up: 6.5, find: 'chest_hand' },
   ],
   'the Gull Table (Shoals)': [
-    { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4 },
-    { name: 'its steps, down from the islet', isle: 'shoals', low: true, pts: [[-72, -46], [-72, -40], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4 },
+    { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },
+    { name: 'its steps, down from the islet', isle: 'shoals', low: true, pts: [[-72, -46], [-72, -40], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4, find: 'bottle_06' },
   ],
 };
 
@@ -70,7 +71,12 @@ function walk(w: Way): string | null {
     if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) >= 0.7) return `stopped at ${p.pos.toArray().map((v) => v.toFixed(1))} on the way to ${q.x}, ${q.z}`;
     if (p.mode !== 'ground') return `${p.mode} at ${p.pos.toArray().map((v) => v.toFixed(1))}`;
   }
-  return w.up !== undefined && p.pos.y < w.up ? `ended at height ${p.pos.y.toFixed(1)}, under ${w.up}` : null;
+  if (w.up !== undefined && p.pos.y < w.up) return `ended at height ${p.pos.y.toFixed(1)}, under ${w.up}`;
+  if (w.find) {
+    const i = harness(world).q.interactables.find((q) => q.id === w.find)!, d = p.pos.distanceTo(i.pos);
+    if (d > i.radius) return `${w.find} is ${d.toFixed(1)} m off, at ${i.pos.toArray().map((v) => v.toFixed(1))}`;
+  }
+  return null;
 }
 
 describe('every new place has more than one way in, and each is walked', () => {
