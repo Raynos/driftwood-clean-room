@@ -71,3 +71,34 @@ removing a collider still takes the whole step.
   names are at the top of the file; sheets go to `tmp/feel/fights/`.
 - `tools/polish` hits: "shove" is now measured on the drawn body, with the
   simulated part beside it; strips are consecutive frames.
+
+## Numbers
+
+| What                                   | Before     | After     |
+|----------------------------------------|------------|-----------|
+| Shove of a struck foe                  | 1 cm       | 27 cm     |
+| Shove of the struck hero               | 0 cm       | 35 cm     |
+| Screen faults (all kinds)              | 0          | 0         |
+| A tick of the moving Gull (median)     | 0.86 ms    | 0.044 ms  |
+| Warden on hard, won within 3 (0.6)     | 19 of 20   | 14 of 20  |
+| Finisher's loudness (0.1 s rms)        | 0.40 *     | 0.25      |
+
+\* The first draft of the new sound. A spoken line is 0.24 in the middle of 40
+measured, 0.15 to 0.36. Blows also drop to half while anybody speaks.
+
+Bosses on normal, headless, 20 runs each at 0.6: all five within three tries
+every time. Real inputs, 4 runs each: Scuttle (on the sailing Gull, nobody
+overboard), the Warden and Rustjaw all within three. Maw and Old Hunger were
+not rerun with real inputs. All of it was before the V3 boss bodies came in;
+those change no rules.
+
+## Not done, not known
+
+- Nobody has heard the sounds: levels, attack and brightness are measured.
+- On the V3 pirates and creatures the reel of a broken foe is turned down to
+  0.4, as they have a stagger of their own (`actors.ts`, "broken").
+- A V3 creature's own death clip plays while it is thrown. It suits the sand
+  crab; look at each new one with `fights.mjs`.
+
+Pictures: `docs/v3/art/feel/`. `pair-*` is before on the left, after on the
+right; the "before" strips were taken with the old tool, which skipped frames.

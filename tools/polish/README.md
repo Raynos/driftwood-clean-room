@@ -38,7 +38,8 @@ says so and never counts as met.
   camera and fairness numbers as rates over the minutes played.
 - `views` finds bare ground by the colours of what is drawn. It cannot tell
   dull from beautiful: look at the sheets.
-- `hits` measures that a blow freezes, pushes and moves the body. Whether it
+- `hits` measures that a blow freezes, pushes and moves the drawn body (the
+  simulated part is given beside it), on consecutive frames. Whether it
   feels good is for a person with the strips.
 - The marks for a shove (10 cm) and a flinch (8 cm) are this tool's own; the
   plan only says there must be one.
