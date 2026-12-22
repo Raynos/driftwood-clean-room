@@ -110,7 +110,7 @@ export class Input {
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
       const k = (this.aiming ? this.feel.mouse : 0.0023) * this.sens;
-      this.lookX += e.movementX * k; this.lookY += e.movementY * k; this.lookIdle = 0; this.mouseLooked = true;
+      this.lookX += e.movementX * k; this.lookY += e.movementY * k; this.lookIdle = 0; this.mouseLooked = true; this.device = 'mouse';
     });
     addEventListener('wheel', (e) => { this.wheel += e.deltaY; }, { passive: true });
   }

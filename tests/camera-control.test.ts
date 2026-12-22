@@ -240,3 +240,44 @@ describe('in the air', () => {
     expect(r.yaw).toBeCloseTo(yaw0, 6);
   });
 });
+
+describe('a mouse on the view: nothing else turns it', () => {
+  // a foe off to the side, its warning, a boss showing itself and a run the other way, the mouse at rest for 20 s
+  const play = (mouse: boolean, what: (r: CameraRig, tg: CamTarget) => void, w: World = world) => {
+    const cam = new THREE.PerspectiveCamera(60, 1440 / 900, 0.1, 1000), r = new CameraRig(cam, w);
+    const tg: CamTarget = { pos: new THREE.Vector3(10, 0, 20), eye: 1.6, speed: 0, moveYaw: 0, lift: 0 };
+    r.mouse = mouse; r.snapBehind(0.3); r.pitch = -0.25;
+    for (let i = 0; i < 60; i++) r.update(1 / 60, tg, 10, false);
+    const yaw = r.yaw, pitch = r.pitch, dir = cam.getWorldDirection(new THREE.Vector3()), now = new THREE.Vector3();
+    what(r, tg);
+    let turned = 0, looked = 0;
+    for (let i = 0; i < 20 * 60; i++) {
+      tg.pos.x += (tg.speed * Math.sin(tg.moveYaw)) / 60; tg.pos.z += (tg.speed * Math.cos(tg.moveYaw)) / 60;
+      if (r.fight.foe && tg.speed) r.fight.foe.set(tg.pos.x + 5, 0, tg.pos.z - 1);
+      r.update(1 / 60, tg, i / 60, false);
+      turned = Math.max(turned, Math.abs(angDiff(r.yaw, yaw)), Math.abs(r.pitch - pitch));
+      looked = Math.max(looked, cam.getWorldDirection(now).angleTo(dir));
+    }
+    return { turned, looked };
+  };
+  const cases: [string, (r: CameraRig, tg: CamTarget) => void][] = [
+    ['a foe close by', (r) => { r.fight.foe = new THREE.Vector3(15, 0, 19); r.fight.since = 0; }],
+    ['a foe and its warning', (r) => { r.fight.foe = new THREE.Vector3(13, 0, 19); r.fight.warn = new THREE.Vector3(8, 0, 17); r.fight.since = 0; }],
+    ['a run with a foe beside it', (r, tg) => { tg.speed = 5; tg.moveYaw = 1.2; r.fight.foe = new THREE.Vector3(15, 0, 19); r.fight.since = 0; }],
+    ['a foe far off to the side', (r) => { r.fight.foe = new THREE.Vector3(22, 0, 17); r.fight.since = 0; }],
+    ['a boss showing itself', (r) => r.beat(new THREE.Vector3(18, 0, 14), 6, 2.4)],
+  ];
+  for (const [name, what] of cases) {
+    it(name, () => {
+      expect(play(false, what).turned, 'a pad is still helped').toBeGreaterThan(0.2);
+      const m = play(true, what);
+      expect(m.turned).toBe(0);
+      expect(m.looked, 'where the lens itself looks (rad)').toBeLessThan(0.03);
+    });
+  }
+  it('a cliff alongside', () => {
+    // a wall along x = 11.2, a metre from the hero
+    const cliff = { ...world, raycast: (x: number, _y: number, _z: number, dx: number, _dy: number, _dz: number, far: number) => { const d = (11.2 - x) / dx; return dx > 1e-6 && d >= 0 && d < far ? { dist: d, x: 11.2, y: 0, z: 0, nx: -1, ny: 0, nz: 0 } : null; } } as unknown as World;
+    expect(play(true, () => {}, cliff).turned).toBe(0);
+  });
+});

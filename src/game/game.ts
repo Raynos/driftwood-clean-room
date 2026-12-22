@@ -520,7 +520,7 @@ export class Game {
       const k = innerWidth + 'x' + innerHeight + (input.stickRight ? 'L' : '');
       if (k !== this.thumbKey) { this.thumbKey = k; cam.thumbs = thumbRects(innerWidth, innerHeight, input.stickRight); }
     }
-    cam.holdLook = input.mouseLooked && !cam.touch ? 2 : 0;
+    cam.mouse = input.mouseLooked && input.device === 'mouse' && !cam.touch;
     this.director.step(raw, innerWidth / innerHeight, this.paused || this.hitStop > 0 ? 0 : raw * this.timeScale);
     this.scenePage.update(raw);
     cam.update(raw, ct, input.lookIdle, this.gfx.camUnder);

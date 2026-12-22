@@ -281,10 +281,10 @@ describe('walls beside the lens', () => {
   });
 });
 
-describe('a held mouse-look (desktop, playtest 2 #3)', () => {
-  const walkSideways = (hold: number, idle: number) => {
+describe('a mouse-look (desktop, playtest 2 #3)', () => {
+  const walkSideways = (mouse: boolean, idle: number) => {
     const { r, tg } = rig(1440, 900, false);
-    r.holdLook = hold;
+    r.mouse = mouse;
     r.snapBehind(0);
     for (let i = 0; i < 30; i++) r.update(1 / 60, tg, 0, false);
     const yaw0 = r.yaw;
@@ -294,10 +294,10 @@ describe('a held mouse-look (desktop, playtest 2 #3)', () => {
     return Math.abs(r.yaw - yaw0);
   };
   it('the lens swings behind a sideways run on a pad or a phone', () => {
-    expect(walkSideways(0, 1.5)).toBeGreaterThan(0.3);
+    expect(walkSideways(false, 1.5)).toBeGreaterThan(0.3);
   });
-  it('a mouse player keeps the heading while the mouse rests under 2 s, and a strafe never pulls it round', () => {
-    expect(walkSideways(2, 0)).toBeLessThan(0.01);
-    expect(walkSideways(2, 3)).toBeLessThan(0.01);
+  it('a mouse player keeps the heading however long the mouse rests', () => {
+    expect(walkSideways(true, 0)).toBeLessThan(0.01);
+    expect(walkSideways(true, 30)).toBeLessThan(0.01);
   });
 });

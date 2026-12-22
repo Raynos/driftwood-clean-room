@@ -203,12 +203,13 @@ export class CameraRig {
   private readonly sightCast = (o: THREE.Vector3, d: THREE.Vector3, far: number): number => this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, far)?.dist ?? far;
   autoFollow = true;
   /**
-   * Seconds a mouse-look heading is held (desktop, once the player has steered with the mouse; 0 elsewhere):
-   * no swing behind the run, round to a foe or off a wall until the mouse has rested this long, and then the
-   * run only pulls the lens round when it heads away from it, never on a strafe or a back-step (playtest 2,
-   * #3: the lens swung behind a sideways walk and the stairs went out of frame).
+   * The view is on a mouse: the hand is on it all the time, so nothing else turns it. A foe or a boss changes nothing in
+   * the frame, and no swing goes behind the run or off a wall; the boom still shortens and lifts. Only a hero lost to
+   * sight with the mouse at rest is found again (findHim). Jake: "the camera keeps pulling to enemies and fighting my
+   * own mouse controls". As the other clean rooms do it: Pine Hollow, Nine Dragon, Sky Reach and Nalati never turn
+   * to a foe, Brasscap only on a phone, Signal Dunes only on a lock.
    */
-  holdLook = 0;
+  mouse = false;
   /** a touch screen: a wide screen frames as a phone held sideways, not a desktop */
   touch = false;
   /** set by the game in a fight: the foe to keep in frame and the warning on the ground (null when none) */
@@ -263,7 +264,7 @@ export class CameraRig {
   recoil(pitch: number, yaw = 0): void { this.eyes.recoil(pitch, yaw); }
   /**
    * A framing beat for `secs`: the frame swings round behind the hero to hold `at` (a boss's feet, `h` tall)
-   * whatever the thumb does, pulls the boom out a quarter and widens a touch, then hands back.
+   * whatever the thumb does (never with a mouse), pulls the boom out a quarter and widens a touch, then hands back.
    */
   beat(at: THREE.Vector3, h: number, secs: number): void {
     this.beatAt.copy(at); this.beatH = h; this.beatT = this.beatLen = Math.max(0.6, secs);
@@ -305,19 +306,19 @@ export class CameraRig {
 
   update(dt: number, tg: CamTarget, lookIdle: number, underwater: boolean): void {
     const cam = this.camera;
-    // a held mouse-look reads as the hand still on the look until it has rested holdLook seconds
-    const held = this.holdLook > 0; this.rest = lookIdle;
-    if (held) lookIdle = lookIdle < this.holdLook ? 0 : lookIdle - this.holdLook + LOOK_GRACE + 0.1;
+    // (a mouse at rest is still a hand on the look)
+    this.rest = lookIdle;
+    if (this.mouse) lookIdle = 0;
     const air = !!tg.air;
     this.t += dt;
     const aspect = cam.aspect, portrait = smooth((1.25 - aspect) / 0.7);
     const wide = FRAMING[this.touch ? 'landscape' : 'desktop'], tall = FRAMING.portrait;
     const boom0 = wide.boom + (tall.boom - wide.boom) * portrait, feet0 = wide.feet + (tall.feet - wide.feet) * portrait;
     const shoulder = wide.shoulder + (tall.shoulder - wide.shoulder) * portrait;
-    const { beat, push } = this.beats();
+    const b = this.beats(), push = b.push, beat = this.mouse ? 0 : b.beat;
     this.beatT = Math.max(0, this.beatT - dt); this.pushT = Math.max(0, this.pushT - dt);
     // a fight: the foe within reach of the frame (in a beat, the boss showing itself)
-    const near = this.fight.foe && this.fight.foe.distanceTo(tg.pos) < 18 ? this.fight.foe : null;
+    const near = !this.mouse && this.fight.foe && this.fight.foe.distanceTo(tg.pos) < 18 ? this.fight.foe : null;
     const foe = beat > 0.01 ? this.beatAt : near && this.engaged(near, tg) ? near : null;
     this.framed = foe;
     // let go faster when the hero turns from a foe still there (no slow drift after the walk away)
@@ -329,7 +330,7 @@ export class CameraRig {
     // gentle auto-follow behind the direction of travel when the thumb is off the look pad
     if (this.autoFollow && !this.wantFp && lookIdle > LOOK_GRACE && tg.speed > 2.5 && !this.going && Math.abs(this.heldY) < 0.05) {
       const d = angDiff(this.yaw, tg.moveYaw);
-      if (Math.abs(d) < (held ? 0.9 : 2.4)) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - LOOK_GRACE) * 1.2));
+      if (Math.abs(d) < 2.4) this.yaw += d * Math.min(1, dt * 0.9 * Math.min(1, (lookIdle - LOOK_GRACE) * 1.2));
       if (!tg.free) this.pitch = damp(this.pitch, -0.16, 0.5 * Math.min(1, lookIdle - LOOK_GRACE), dt);
     }
     // a fight: swing round behind the hero toward the foe (and its warning) when they slide off the side;
@@ -687,6 +688,8 @@ export class CameraRig {
       if (!this.wasAir) { this.going = false; this.from = this.hunt = null; }
     }
     this.wasAir = air;
+    // the mouse turns the view alone: no better view is looked for, and a swing to find the hero stops under the hand
+    if (this.mouse) { this.hunt = this.from = null; this.heldY = this.heldP = 0; if (this.rest < 0.4) this.going = false; }
     const limit = lookIdle > LOOK_GRACE ? VIEW_NEAR.idle : VIEW_NEAR.steer;
     this.viewT -= dt; this.lockT -= dt;
     // A hero standing still: look only once the lens has come to rest (the boom's length and tilt at what they
@@ -721,7 +724,7 @@ export class CameraRig {
         }
       }
     }
-    if (this.viewT <= 0 && !this.going && !this.hunt && settled) {
+    if (this.viewT <= 0 && !this.going && !this.hunt && settled && !this.mouse) {
       this.viewT = 0.2;
       // the frame as it stands (last frame's lens and look); the tries below are predictions, and the next
       // look measures where they landed
