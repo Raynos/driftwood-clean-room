@@ -119,6 +119,18 @@ export function krakenTrident(): WeaponModel {
   });
 }
 
+/** a Maelstrom Marine's boarding fork: three plain steel tines on an oak haft, issued by the hundred */
+export function boardingFork(): WeaponModel {
+  return make('fork', V(0, 0, 1.55), V(0, 0, 1.0), () => {
+    const b = new Builder(62), st = 0x8a869a, stD = 0x56526a, stL = 0xc8c4d6;
+    b.cyl(0.027, 0.031, 1.5, 6, (p) => mixc(0x3a2a28, 0x5e463a, p.z * 0.6 + 0.3), T(0, 0, -0.45, Math.PI / 2, 0, 0), { jitter: 0.04 }).cone(0.042, 0.14, 5, st, T(0, 0, -0.50, -Math.PI / 2, 0, 0));
+    for (const z of [0.2, 0.96]) b.cyl(0.043, 0.043, 0.05, 7, st, T(0, 0, z, Math.PI / 2, 0, 0));
+    b.cone(0.036, 0.52, 4, (p) => mixc(stD, stL, (p.z - 1.0) * 2), T(0, 0, 1.29, Math.PI / 2, Math.PI / 4, 0));
+    for (const s of [1, -1]) b.tube([V(0, 0.02 * s, 1.02), V(0, 0.13 * s, 1.03), V(0, 0.17 * s, 1.12), V(0, 0.165 * s, 1.28), V(0, 0.155 * s, 1.44)], 0.030, 0.004, 5, (p) => mixc(st, stL, (p.z - 1.1) * 2.6)).cone(0.018, 0.08, 3, st, T(0, 0.19 * s, 1.14, Math.PI / 2 + 2.4 * s, 0, 0));
+    return b.build();
+  });
+}
+
 export function harpoonGun(): WeaponModel {
   return make('harpoon', V(0, 0.07, 0.86), V(0, 0.07, 0.5), () => {
     const b = new Builder(53);
@@ -172,6 +184,7 @@ export function weaponModel(id: string, swordTier = 0): WeaponModel {
     case 'anchor': return anchor();
     case 'trident': return trident();
     case 'kraken': return krakenTrident();
+    case 'fork': return boardingFork();
     case 'harpoon': return harpoonGun();
     case 'flintlock': return flintlock();
     case 'blunderbuss': return blunderbuss();

@@ -12,7 +12,7 @@ const buf = (f: string): ArrayBuffer => { const b = readFileSync('public/chars/'
 const bankOf = (who: string): ClipBank => clipBank(buf(who + '.clips.glb'));
 const head = (f: string): { accessors: { count: number }[]; extras: { far: number }; meshes: { primitives: { indices: number }[] }[] } => { const b = buf(f), n = new DataView(b).getUint32(12, true); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))); };
 /** who wears each look, and so whose attacks its clips must hold */
-const WEARER: Record<string, string> = { deckhand: 'bilgeDeckhand', cutthroat: 'cutthroat', ghost: 'lostSailor', captain: 'captainScuttle', admiral: 'admiralMaw' };
+const WEARER: Record<string, string> = { deckhand: 'bilgeDeckhand', cutthroat: 'cutthroat', ghost: 'lostSailor', captain: 'captainScuttle', admiral: 'admiralMaw', gunner: 'powderMonkey', corsair: 'gullCorsair', marine: 'keepMarine', sentinel: 'drownedSentinel', golem: 'coralGolem' };
 
 describe.each([...FOES])('%s', (who) => {
   const attacks = ENEMIES[WEARER[who] as keyof typeof ENEMIES].attacks as FoeAttack[];

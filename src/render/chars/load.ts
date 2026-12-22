@@ -54,7 +54,7 @@ export const FOLK: ReadonlySet<string> = new Set([
   'mote', 'flicker', 'wick', 'dim', 'brakka',
 ]);
 /** the people Kit fights, by the look the roster gives them (chars/foe.ts) */
-export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral']);
+export const FOES: ReadonlySet<string> = new Set(['deckhand', 'cutthroat', 'ghost', 'captain', 'admiral', 'gunner', 'corsair', 'marine', 'sentinel', 'golem']);
 export const FOLK_V3: boolean = Q.get('folk') !== 'old';
 const folk = new Map<string, CharKit | 'coming' | 'failed'>();
 /** their files, once they are in */

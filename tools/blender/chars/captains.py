@@ -59,7 +59,7 @@ class Scuttle(Captain):
 
     def beard(self):
         for a, w in ((-11, 0.020), (0, 0.026), (11, 0.020)): self.lock([(a, -46, 1.00), (a, -53, 1.10), (a * 0.7, -60, 1.24), (a * 0.2, -65, 1.52)], w, 0.013, 'jaw', name='beard', rows=self.r(5, 8), wide=0.4, sharp=1.4, k0=0.6)
-        for s in (1, -1): self.lock([(s * 0, -31.5, 1.04), (s * 13, -33.5, 1.24), (s * 27, -38, 1.38), (s * 41, -37, 1.52), (s * 50, -27, 1.63), (s * 48, -17, 1.67), (s * 41, -17, 1.63)], 0.0125, 0.0130, 'head', name='tash', rows=self.r(8, 13), wide=0.30, sharp=1.9, k0=0.9)
+        for s in (1, -1): self.lock([(s * 0, -29.5, 1.04), (s * 13, -30.5, 1.21), (s * 27, -33, 1.33), (s * 41, -33, 1.48), (s * 50, -25, 1.60), (s * 48, -15, 1.65), (s * 41, -15, 1.61)], 0.0105, 0.0125, 'head', name='tash', rows=self.r(8, 13), wide=0.30, sharp=1.9, k0=0.9)
 
     def ruffle(self):
         """three falls of a shirt that was somebody else's"""

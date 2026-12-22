@@ -233,7 +233,7 @@ class Brakka(Deep):
     LAP = [(0.40, 0.222, 0.156), (0.55, 0.206, 0.150), (0.70, 0.188, 0.142), (0.80, 0.172, 0.134), (0.90, 0.150, 0.120), (0.975, 0.134, 0.108)]
     def big_(self): self.big_nose(1.0, 1.24)
     def beard_(self):
-        self.whiskers(1.0, 0.042, round_=0.6); self.tache(58, -52, 0.026, 2, 1.44); sk, b = self.sk, self.b
+        self.whiskers(1.0, 0.036, round_=0.6); self.tache(58, -50, 0.014, 4, 1.44); sk, b = self.sk, self.b
         # one thick plait down the middle in three iron rings, one from each jaw thrown back over the shoulder
         self.plait([(0, 1.430, 0.112), (0, 1.392, 0.146), (0, 1.330, 0.156), (0, 1.265, 0.156), (0, 1.200, 0.150), (0, 1.150, 0.146)], 0.036, ['beard', 'hairG'], name='beard7', tie=False)
         for i, (y, z, r) in enumerate(((1.380, 0.148, 0.040), (1.212, 0.151, 0.033))): g = self.ring(V(0, y, z), V(0, -1, 0), [(-0.013, r * 0.7), (-0.011, r), (0.011, r), (0.013, r * 0.7)], self.r(9, 14)); b.grid(f'beardR{i}', g, solid(sk, g.P, 'beard' if i == 0 else 'hairG'), 'iron', CLOTH, group=96 + i)
@@ -256,7 +256,7 @@ def brakka_more(cv, c):
     b = cv.on('head', 'arm', 'shirt'); n = b.noise(16, 2); b.lay(0x5A3028, 0.40 * ss(0.66, 0.74, n) * (b.v < 2) * np.where(cv.chart[cv.part[b.m]] == 'shirt', (b.u > 0.638) * 1.0, 1.0)); b.done()
 
 
-deep('brakka', dict(skin=0xC47C4C, hair=0xE8651C, ch=dict(shirt=0x43302C, sleeve=0x43302C, trousers=0x46302E, apron=0x54382A, tie=0x5E3C28, belt=0xE0662A, bracer=0x4A2C22, strap=0x7A4A2C, iron=0x6A7080, boot=0x5E3A2A, boottop=0x7A4E34, gold=0xD8A048), own=dict(hroot=0xA8400E, hdark=0xC8520F, hlight=0xFF9A48, htip=0xFA8A38, hridge=0xFFBC78), apron_leather=True, bare=True, placket=False, plait=7, low=0.34, mud=False, shaved=0.03, face=lambda b, c, cv: (cheeks(b, c, 0.5), lines(b, c, [(0.0050, 1.5510), (0.0080, 1.5630)], [0.0010, 0.0005], 0.8), lines(b, c, [(0.004, 1.5830), (0.026, 1.5860), (0.048, 1.5800)], [0.0010, 0.0013, 0.0003], 0.5)), more=brakka_more, nose_red=0.5), 0, 0)
+deep('brakka', dict(skin=0x9A6048, hair=0xF07A2A, ch=dict(shirt=0x43302C, sleeve=0x43302C, trousers=0x46302E, apron=0x54382A, tie=0x5E3C28, belt=0xE0662A, bracer=0x4A2C22, strap=0x7A4A2C, iron=0x6A7080, boot=0x5E3A2A, boottop=0x7A4E34, gold=0xD8A048), own=dict(hroot=0xB8480E, hdark=0xD8601A, hlight=0xFFAC5A, htip=0xFF9A48, hridge=0xFFCC90), apron_leather=True, bare=True, placket=False, plait=7, low=0.34, mud=False, shaved=0.03, face=lambda b, c, cv: (cheeks(b, c, 0.5), lines(b, c, [(0.0050, 1.5510), (0.0080, 1.5630)], [0.0010, 0.0005], 0.8), lines(b, c, [(0.004, 1.5830), (0.026, 1.5860), (0.048, 1.5800)], [0.0010, 0.0013, 0.0003], 0.5)), more=brakka_more, nose_red=0.5), 0, 0)
 
 
 CAST.update(mote=Mote, flicker=Flicker, wick=Wick, dim=Dim, brakka=Brakka)

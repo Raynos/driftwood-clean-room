@@ -450,9 +450,9 @@ export class Traversal {
     const k = clamp((d - arc[i - 1]) / Math.max(arc[i] - arc[i - 1], 1e-6), 0, 1);
     const p = this.tmp.copy(path[i - 1]).lerp(path[i], k);
     const z = this.zipRef!;
-    // face the cable while climbing
-    const c0 = z.cable[0], c1 = z.cable[1];
-    P.teleport(p.x, p.y, p.z, Math.atan2(c1.x - c0.x, c1.z - c0.z));
+    // face the mast on the way up (render/traversalFx.ts stands it on the climber's -x side), else the cable
+    const c0 = z.cable[0], c1 = z.cable[1], up = path[i].y - path[i - 1].y > 0.8 * (arc[i] - arc[i - 1]);
+    P.teleport(p.x, p.y, p.z, up ? -Math.PI / 2 : Math.atan2(c1.x - c0.x, c1.z - c0.z));
     if (d >= total) {
       Z.climbing = false;
       P.setScripted(false);

@@ -55,6 +55,7 @@ game). A fresh reviewer has still to judge him.
 |---------------|----|-----------------|------------------|---------------|
 | Villagers     | 13 | 6,800 to 8,854  | 16,954 to 20,589 | 283 to 341 KB |
 | Deep folk     |  5 | 6,612 to 9,796  | 16,115 to 21,270 | 267 to 364 KB |
+| Fighters      |  5 | 7,036 to 9,161  | 17,334 to 22,573 | 305 to 371 KB |
 
 <!-- crowd -->
 
@@ -108,26 +109,25 @@ game). A fresh reviewer has still to judge him.
   `src/render/models/humanoid.ts` (`mouth`), `src/render/actors.ts` (a villager
   with a V3 body is drawn by `syncFolk`), `src/render/deep/throneRing.ts`
   (`MarinSitter`), `src/render/actors.ts` (`becomeFoe`, `beaten`, `deck`),
-  `src/game/game.ts` (`actors.deck`).
+  `src/game/game.ts` (`actors.deck`, and `climb` for the way up a mast),
+  `src/game/traversal.ts` (he faces the mast as he climbs),
+  `src/game/life/sailorView.ts` (the other players and whoever they fight wear
+  V3 bodies), `src/render/actors.ts` (bodies by id, then look; the ghost's
+  blink), `src/render/models/weapons.ts` (Maw's own trident).
 
 ## Open
 
-- Gunner, corsair, golem, marine and sentinel are V2, and so are the other
-  villagers: Juno and Mote stand beside V3 people at the supper.
-- Lumen's hair goes pink in the Deep's lilac light; a thin dark fold can show
-  at the front corner of the mantle.
-- Maw holds the hero's own trident, whose yellow does not suit his silver.
-- Scuttle's moustache hides part of his mouth when he sits and talks.
-- The ghost's blink from place to place (`vars.fade`) is not drawn.
+- The other players have no painted sheet: they are drawn from their notes in
+  `people.ts`. So are the nine of the new land, from `handover/homes.md`.
 - Marin's hug is posed for Kit by numbers. No scene plays it, so the two have
   not been seen together.
 - V3 folk ignore the quest data's `scale`: a body has its own height.
-
+- Under the Deep's coloured lamps, skin and hair of one hue run together
+  (Dim, Brakka).
 - The scarf tail can still dip into the shirt when he swims with arms ahead.
 - The hands do not meet the exact ledge height in a haul (`haulHeight` unread).
-- The `climb` clip is made but the game has no climbing state to play it.
-- The atlas is WebP, not KTX2: over the 1 MB aim in GPU memory.
-- A fresh reviewer has still to judge him.
+- The atlases are WebP, not KTX2: over the 1 MB aim in GPU memory.
+- A fresh reviewer has still to judge everybody, Kit included.
 
 ## Traps
 
