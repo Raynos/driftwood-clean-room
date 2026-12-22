@@ -103,7 +103,7 @@ const LAST_WALK = 10;
 /** a point feet do not get to, or away from, goes by the spots this near (m) */
 const NEAR_SPOT = 60;
 /** the floors of the map the tracker's route looks at in one frame, about (a walk takes a few thousand) */
-const ASK_FRAME = 2_000;
+const ASK_FRAME = 3_000;
 /** and what one look over the graph counts for */
 const ASK_GRAPH = 400;
 /** seconds added to a leg (finding it, lining up); a sail adds fetching the boat */
@@ -531,16 +531,20 @@ export class Ways {
   /** Dijkstra over the spots, walks guessed at the straight line; the walks of the way found are then asked of the map, and it looks again until none is a guess. */
   private search(H: Spot, G: Spot, extra: Map<Spot, Way[]>, over: Spot | null, o: RouteOpts): Leg[] | null {
     for (;;) {
-      const dist = new Map<Spot, number>([[H, 0]]), via = new Map<Spot, Step>(), done = new Set<Spot>();
+      // (plain rows, not a map walked entry by entry: that was a megabyte of garbage a search; Infinity: done with)
+      const met: Spot[] = [H], dist = [0], row = new Map<Spot, number>([[H, 0]]), via = new Map<Spot, Step>();
       for (;;) {
-        let u: Spot | null = null, ud = Infinity;
-        for (const [k, d] of dist) if (!done.has(k) && d < ud) { ud = d; u = k; }
-        if (!u) return null;
+        let at = -1, ud = Infinity;
+        for (let i = 0; i < dist.length; i++) if (dist[i] < ud) { ud = dist[i]; at = i; }
+        if (at < 0) return null;
+        const u = met[at];
         if (u === G) break;
-        done.add(u);
+        dist[at] = Infinity;
         this.edges(u, G, extra, over, o, (w, back, cost) => {
           const to = back ? w.from : w.to, nd = ud + cost;
-          if (!done.has(to) && nd < (dist.get(to) ?? Infinity)) { dist.set(to, nd); via.set(to, { w, back, cost }); }
+          let i = row.get(to);
+          if (i === undefined) { i = met.length; met.push(to); dist.push(nd); row.set(to, i); } else if (dist[i] === Infinity || nd >= dist[i]) return;
+          dist[i] = nd; via.set(to, { w, back, cost });
         });
       }
       const steps: Step[] = [];

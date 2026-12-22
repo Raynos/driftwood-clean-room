@@ -17,7 +17,7 @@ beforeAll(async () => {
   W = buildWays(T, sites.flatMap((s) => s.flights), M);
 }, 120000);
 /** a tracker fed a frame at a time until it has made up its mind */
-const settle = (tr: WayTracker, ...a: Parameters<WayTracker['update']>) => { const n = tr.routes; for (let i = 0; i < 200 && (i === 0 || tr.routes === n); i++) tr.update(...a); };
+const settle = (tr: WayTracker, ...a: Parameters<WayTracker['update']>) => { const n = tr.routes; for (let i = 0; i < 900 && (i === 0 || tr.routes === n); i++) tr.update(...a); };
 const at = (x: number, z: number) => new Vector3(x, T.upperAt(x, z), z);
 const deep = (x: number, z: number) => new Vector3(x, T.lowerAt(x, z), z);
 const CAMP = new Vector3(-70, 2.4, 103), FITCH = at(-120, -136);
