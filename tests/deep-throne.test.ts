@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THRONE_LOOK, THRONE_STATES, throneStateFor, type ThroneFacts } from '../src/render/deep/throneState';
+import { LANTERN_AT, liftAt } from '../src/render/deep/lanternSky';
+import { INTERACTABLES } from '../src/sim/quests/content/interactables';
 
 const facts = (flags: string[], quests: Record<string, [string, number]> = {}, hunger = -1): ThroneFacts => ({
   flag: (id) => flags.includes(id), hunger,
@@ -28,5 +30,17 @@ describe('the Throne of Tides', () => {
   });
   it('only a ring that stands on the floor stops a body', () => {
     for (const s of THRONE_STATES) { const L = THRONE_LOOK[s]; if (L.solid) { expect(L.ring).toBe(1); expect(L.lift).toBe(0); } }
+  });
+});
+
+describe('the great lanterns', () => {
+  it('lift the sky from hanging to rest, a little past it and back', () => {
+    expect(liftAt(0)).toBe(0); expect(liftAt(1)).toBe(1); expect(liftAt(3)).toBe(1);
+    let top = 0; for (let t = 0; t <= 1; t += 0.01) top = Math.max(top, liftAt(t));
+    expect(top).toBeGreaterThan(1.005); expect(top).toBeLessThan(1.15);
+    expect(Math.abs(liftAt(0.99) - 1)).toBeLessThan(0.01);
+  });
+  it('stand where the quest has them', () => {
+    for (const [id, [x, z]] of Object.entries(LANTERN_AT)) { const it = INTERACTABLES.find((i) => i.id === 'beacon_' + id)!; expect(Math.hypot(it.at[0] - x, it.at[1] - z)).toBeLessThan(3); }
   });
 });

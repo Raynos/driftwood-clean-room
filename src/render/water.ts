@@ -2,6 +2,7 @@
 // Maelstrom and the Throne (both built in seaSurface.ts, lane W), the water ceiling over the Dry Deep
 // and the shafts of sun under it (here, lane V).
 
+import { CEIL_LANTERNS, LANTERN_PARS } from './deep/lanternGlsl';
 import * as THREE from 'three';
 import { CEIL, MAELSTROM, THRONE } from '../world/layout';
 import { HEIGHT_UV_GLSL } from './terrainMesh';
@@ -110,9 +111,11 @@ export class Water {
       vertexShader: /* glsl */ `
         uniform float uSeaTime;
         varying vec3 vWPos;
+        ${LANTERN_PARS}
         void main() {
           vec3 wp = position;
           wp.y = ${CEIL.toFixed(1)} + 0.9 * sin(wp.x * 0.071 + uSeaTime * 0.5) * cos(wp.z * 0.063 - uSeaTime * 0.37) + 0.5 * sin((wp.x + wp.z) * 0.13 + uSeaTime * 0.8);
+          wp.y -= skySag(wp.xz, uSeaTime); // (deep/lanternGlsl.ts: it hangs until its lantern is lit)
           vWPos = wp;
           gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
         }`,
@@ -190,6 +193,7 @@ export class Water {
             float net = core * 0.8;
             colB = dC * (0.35 + 0.65 * day) + (lightC * (net * mix(0.16, 0.3, gat) + sunGlow * 0.4) + vec3(0.92, 1.0, 1.0) * (core * mix(0.06, 0.42, gat) + hot * 0.3 + xKnot * mix(0.3, 0.6, gat) + xLine * s1 * 0.25)) * day + vec3(0.1, 0.2, 0.45) * uNight * (0.4 + net);
           }`)}
+${CEIL_LANTERNS}
           // from above (diving): a shimmer far below
           vec3 colA = mix(uWaterDeep, vec3(0.3, 0.8, 0.85), ca * 0.8 + 0.1);
           vec3 col = mix(colA, colB, below);

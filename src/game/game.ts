@@ -43,6 +43,8 @@ import { Traversal } from './traversal';
 import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SetpieceFx } from '../render/setpieceFx';
+import { LanternSky } from '../render/deep/lanternSky';
+import { skyLife } from '../render/deep/skyLife';
 import { ThroneRing } from '../render/deep/throneRing';
 import { throneStateFor } from '../render/deep/throneState';
 import { BossFx } from '../render/bossFx';
@@ -76,6 +78,8 @@ export class Game {
   readonly setpieceFx: SetpieceFx;
   readonly bossFx: BossFx;
   readonly throne: ThroneRing;
+  readonly lanternSky: LanternSky;
+  private skyLife: THREE.Mesh;
   readonly player: PlayerController;
   readonly progress: Progress;
   /** where feet can go (world/walkmap.ts): baked a little each frame from the first; ask it nothing until `done` */
@@ -223,6 +227,9 @@ export class Game {
     this.throne.wanted = () => throneStateFor({
       flag: (id) => this.quests.flag(id), quest: (id) => this.quests.questState(id), hunger: this.combat.enemies.find((e) => e.defId === 'oldHunger' && e.alive)?.phase ?? -1,
     });
+    this.lanternSky = new LanternSky(this.gfx.scene, (x, z) => world.terrain.lowerAt(x, z));
+    this.lanternSky.lit = (id) => this.quests.flag(id);
+    this.gfx.scene.add(this.skyLife = skyLife());
     this.setpieceFx = new SetpieceFx(this);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
@@ -430,6 +437,8 @@ export class Game {
     this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
     this.bossFx.update(raw, this.gfx.camera.position);
     this.traversalFx.update(raw, this.gfx.camera.position);
+    this.lanternSky.update(raw, this.gfx.camera.position);
+    this.skyLife.visible = this.gfx.camera.position.y < CEIL - 2;
     this.throne.update(raw, this.gfx.camera.position);
     this.setpieceFx.update(raw);
     this.currentFx.update(raw, this.gfx.camera.position);

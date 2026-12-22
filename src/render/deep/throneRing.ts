@@ -17,6 +17,7 @@ import { glowc } from '../models/flora';
 import { toonMaterial, U } from '../toon';
 import { SEA_U } from '../water';
 import { PT, type Vfx } from '../vfx';
+import { glowDisc, lightShaft } from './light';
 import { makeMarin, type Sitter } from './marin';
 import { makeCrown } from './tideCrown';
 import { RING_FLOOR as Y0, RING_R as R, THRONE_LOOK, type SitterPose, type ThroneState } from './throneState';
@@ -106,30 +107,6 @@ function ringGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** light laid over the picture: added, and the scene's own alpha (which says what a pixel is) left alone */
-const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
-
-/** a soft disc of light: a halo behind her, a pool on the dais */
-function glowDisc(color: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: 1 } }, transparent: true, depthWrite: false, ...ADD,
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 uC; uniform float uK; varying vec2 vP; void main() { float r = length(vP); float k = 0.55 * pow(max(0.0, 1.0 - r), 1.6) + 0.28 * (1.0 - smoothstep(0.5, 0.53, r)); gl_FragColor = vec4(uC * k * uK, 0.0); }',
-  });
-  return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-}
-
-/** a shaft of light from the crown to the ceiling: brightest along its middle */
-function beam(): THREE.Mesh<THREE.CylinderGeometry, THREE.ShaderMaterial> {
-  const g = new THREE.CylinderGeometry(1, 0.5, 1, 20, 1, true); g.translate(0, 0.5, 0);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uK: { value: 1 }, uTime: U.uTime }, transparent: true, depthWrite: false, ...ADD,
-    vertexShader: 'varying vec3 vN, vV; varying float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vV = cameraPosition - w.xyz; vN = vec3(normal.x, 0.0, normal.z); vH = position.y; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'uniform float uK, uTime; varying vec3 vN, vV; varying float vH; void main() { float f = abs(dot(normalize(vN), normalize(vec3(vV.x, 0.0, vV.z)))); float k = 0.22 * smoothstep(0.2, 0.26, f) + 0.4 * smoothstep(0.8, 0.86, f); k *= (0.92 + 0.08 * sin(vH * 40.0 - uTime * 3.0)) * smoothstep(0.0, 0.03, vH); gl_FragColor = vec4(mix(vec3(1.0, 0.76, 0.36), vec3(0.5, 0.95, 1.0), smoothstep(0.1, 0.8, vH)) * k * uK, 0.0); }',
-  });
-  return new THREE.Mesh(g, mat);
-}
-
 function bowls(floor: (x: number, z: number) => number): THREE.BufferGeometry {
   const b = new Builder(808), clay = [0xc8704a, 0xe0a060, 0x5a8a9a, 0xd8c8a8, 0xb85a5a, 0x6a7ab0, 0xe0b878];
   for (let i = 0; i < BOWLS; i++) {
@@ -175,7 +152,7 @@ export class ThroneRing {
   private walls: ColliderHandle[] = [];
   private readonly wall: THREE.Mesh; private readonly u: Record<string, THREE.IUniform>;
   private readonly halo = glowDisc(0xffd9a0); private readonly pool = glowDisc(0xffc880); private readonly bowlGlow = glowDisc(0xff9a3c);
-  private readonly beam = beam(); private beamK = 0;
+  private readonly beam = lightShaft(); private beamK = 0;
   private readonly flowerMesh: THREE.Mesh;
   private readonly q = new THREE.Quaternion(); private readonly at = new THREE.Vector3();
 

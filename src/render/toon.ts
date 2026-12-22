@@ -7,6 +7,7 @@ import { SCREEN_DOOR, SCREEN_DOOR_CUT, SCREEN_DOOR_PARS, SCREEN_DOOR_VEIL } from
 import { CEIL, TRENCH } from '../world/layout';
 import { inkGround } from './ink';
 import { LOOK_NEW, lk, MARK_GLOW, LAMP_PARS, LAMP_READ, GLOW_BOUND, CEL_RAMP, CEL_FILL, CEL_SUM, CEL_RIM, HAZE_PARS, CAUSTIC_NET, LEAF_PARS, LEAF_NORMAL, WIND_PARS, windGlsl, CHAR_LIFT, HAZE_PICK, DEEP_AIR, DEEP_NET, DEEP_SIDE, DEEP_CAUSTIC, DEEP_CAUSTIC_PARS, SEA_NET, DEEP_UNDER, FAR_BODY } from './look';
+import { LANTERN_AIR, LANTERN_PARS, LANTERN_WARM } from './deep/lanternGlsl';
 import { CEL_SHADOW_PARS, SHADE_FLOOR_ADD } from './shade';
 import { pageTier } from './tier';
 import { noiseTex } from './noiseTex';
@@ -49,6 +50,8 @@ export const U = {
   uCausticTex: { value: (LOOK_NEW ? causticTex() : null) as THREE.Texture | null },
   /** §2.6c: the warm fill figures take in the dark (sky.ts sets it; look.ts CHAR_LIFT reads it) */
   uCharLift: { value: new THREE.Color(0, 0, 0) },
+  /** the Deep's three great lanterns: x, z and how far lit, 0..1 (deep/lanternSky.ts sets it; look.ts LANTERN_* read it) */
+  uLanterns: { value: Array.from({ length: 3 }, () => new THREE.Vector3(0, 0, 0)) },
   /** §6.4: where grass lies down: the hero and the foes near him, each x, z, radius, y (actors.ts fills it) */
   uTread: { value: Array.from({ length: 6 }, () => new THREE.Vector4(1e6, 1e6, 0.001, 0)) },
 };
@@ -74,7 +77,7 @@ uniform float uNight;
 uniform vec4 uLampPos;
 uniform vec3 uLampColor;
 uniform float uShadowK;
-
+${LANTERN_PARS}
 const float CEIL_Y = ${CEIL.toFixed(1)};
 
 float caustic(vec2 p, float t) {
@@ -133,7 +136,7 @@ vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   float airDist = max(0.0, dist - wp.x);
   ${HAZE_PICK}
   float sunAmt = pow(max(dot(toP / max(dist, 1e-4), uSunDir), 0.0), 6.0);
-  vec3 fogC = mix(uFogColor, uFogSun, sunAmt * 0.6);${DEEP_AIR}${FAR_BODY}
+  vec3 fogC = mix(uFogColor, uFogSun, sunAmt * 0.6);${DEEP_AIR}${LANTERN_AIR}${FAR_BODY}
   col = mix(col, fogC, hf * (1.0 - wf));
   return col + glow * exp(-wp.x * dens * 0.3 - airDist * uFogDensity * 0.45);
 }
@@ -178,7 +181,7 @@ const TOON_LIGHT = /* glsl */ `
   vec3 toLamp = uLampPos.xyz - vWPos;
   float lampD = length(toLamp);
   float lampA = pow(clamp(1.0 - lampD / uLampPos.w, 0.0, 1.0), 2.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(tNw, toLamp / max(lampD, 1e-3))));
-  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}${DEEP_CAUSTIC}${DEEP_UNDER}
+  tCol += diffuseColor.rgb * uLampColor * lampA;${LAMP_READ}${DEEP_CAUSTIC}${DEEP_UNDER}${LANTERN_WARM}
   // rim of light on every edge${CEL_RIM}
   vec3 tGlow = totalEmissiveRadiance + tEm * (2.0 + 0.5 * sin(uTime * 1.7 + vWPos.x * 0.37 + vWPos.z * 0.23));${GLOW_BOUND}
   #ifdef TOON_NO_FOG
