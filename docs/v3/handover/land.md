@@ -8,6 +8,8 @@
 | 2    | Kind saves: a changed world wakes you on the nearest floor   |
 | 3a   | Driftwood grown, in grey                                     |
 | 3b   | Lighthouse Rock grown, in grey                               |
+| 3c   | The Shoals bared by the tide, with the Hand, in grey         |
+| 4    | Sea currents: the Trench down and up, two rings              |
 
 ### 1. Island-relative positions
 
@@ -74,6 +76,42 @@
 - **Proof:** five ways walked in `tests/new-land.test.ts`. Worst new view: 244
   draws and 687k triangles on the phone, 318 and 1.03M on desktop.
 
+### 3c. Gullwing Shoals
+
+- A plain of sand, dry at the lowest tide and under water at the highest. Two
+  runnels cut it. Three banks, the islet and the **Gull Table** stand out.
+- **The Hand:** a stone hand, palm to the sky, with a chest in it. Ways up:
+  the forearm, from the sand at low tide; a leaning slab from the islet, at
+  any tide. The Gull Table has steps, reached over the sand.
+- Moved: `bottle_06` to the Gull Table, `shell_07` into a broken bowl,
+  `cache_shoals_flat` beside the stone finger. The last two need low tide.
+- **Proof:** four ways walked and the sand counted dry and wet in
+  `tests/new-land.test.ts`. The Grinning Gull's route test is still green.
+  Worst new view: 209 draws and 508k triangles on the phone, 260 and 1.16M on
+  desktop.
+
+### 4. Sea currents (`src/world/currentLines.ts`)
+
+| Line          | Where                                      | Ride |
+|---------------|--------------------------------------------|------|
+| `trench_down` | (160, 165) to the Trench's west arm        | 25 s |
+| `trench_up`   | the east wall, back to the surface         | 20 s |
+| `west_ring`   | Driftwood, Shoals, Lighthouse, Stiltwick   | 31 s |
+| `halo_ring`   | Halo Atoll's shelf to the Trench, and back | 15 s |
+
+- `trench_down` lets go on the floor of the west arm, in sight of the palace
+  and out of the Pearl Warden's (she notices at 18 m).
+- **Proof:** `tests/currents-ride.test.ts`. The game's own body rides each line
+  hands off at low and high tide, among the browser's solids, and a dive at
+  the mouth is carried to the floor. All ten fail with the currents off.
+- **For `screen`:** the buoy is not built, so nothing on the surface marks the
+  way down yet. Its place is `TRENCH_MOUTH`, exported from that file.
+- **For `ground`:** a dive leg can follow `trench_down` and `trench_up`.
+- Nothing stops a swimmer without the Pressure Lamp from riding down. They are
+  warned and crushed below y -90, as before; a stroke across gets out.
+- Between the lip and the palace the shaft is bare. The plan asks for
+  something to see every 30 m; no lane has that.
+
 ## Changed in other lanes' files
 
 - `render/cliffRocks.ts`: Driftwood's `reach`. `render/shore.ts`: `span`.
@@ -89,7 +127,8 @@
 - New trails in `layout.ts` TRAILS: `head_path`, `nest_stair`, `strand_stair`.
 - New walked tops that are not land: the arch (-69, 39) to (-63, 23) and the
   trunk (-42, 80) to (-37, 60), both in site `driftwood-north`; the ramp
-  and floor inside the old light and its jetty, in site `lighthouse-low`.
+  and floor inside the old light and its jetty, in site `lighthouse-low`;
+  the Hand's arm, slab and palm and the Gull Table's steps, in `shoals-hand`.
 - The root lift's last points are higher, over the new green.
 
 ## Pictures

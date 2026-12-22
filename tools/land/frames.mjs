@@ -6,6 +6,7 @@
 //                                            [--tiers phone,desktop] [--only head,arch]
 //
 // A view: `eye` [x, z, metres over the ground or the sea (1.7)], `to` [x, y, z], the hero stands at `hero`.
+// Under water (`abs`) the third number of `eye` and `hero` is a height in the world, and `wait` is the frames let run.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
@@ -14,6 +15,16 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i
 const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = 'dw-land';
 
 const SETS = {
+  currents: {
+    'trench-mouth-from-above': { abs: true, eye: [148, 153, 7], to: [160, -5, 165], hero: [153, 158, 0], fov: 60 },
+    'trench-mouth-under': { abs: true, eye: [148, 156, -5], to: [160, -16, 166], hero: [156, 161, -7], wait: 40 },
+    'trench-lip': { abs: true, eye: [150, 150, -36], to: [165, -66, 168], hero: [159, 165, -30], wait: 50 },
+    'trench-shaft': { abs: true, eye: [168, 158, -108], to: [166, -140, 168], hero: [173, 170, -112], wait: 40 },
+    'trench-floor': { abs: true, eye: [127, 160.5, -235], to: [150, -232, 164], hero: [140, 161, -232], wait: 50 },
+    'trench-up': { abs: true, eye: [172, 160, -232], to: [184, -212, 169], hero: [183, 168, -232], wait: 40 },
+    'west-ring': { abs: true, eye: [-126, -36, -7], to: [-150, -11, -50], hero: [-128, -47, -9], wait: 60 },
+    'halo-ring': { abs: true, eye: [132, 112, -6], to: [148, -11, 134], hero: [137, 119, -9], wait: 40 },
+  },
   shoals: {
     'hand-low-tide': { eye: [-50, -23, 1.8], to: [-68, 4, -50], hero: [-56, -28], low: true },
     'hand-high-tide': { eye: [-47, -20, 5], to: [-68, 5, -50], hero: [-64, -44], fov: 60 },
@@ -61,13 +72,14 @@ const STAGE = (v) => `(async () => {
   env.dayPhase = window.__hold.day; env.tidePhase = window.__hold.tide;
   for (const e of g.combat.enemies) if (!e.removed) g.combat.despawn(e, 1e6);
   if (pl.mounted) pl.dismount();
+  g.progress.restore(); g.bus.emit('trigger', { id: 'breath:refill' }); // (a hero left under water drowns between views)
   const deep = !!v.deep, G = (x, z) => g.world.groundAt(x, z, deep ? -84 : v.under ?? 400);
-  const [ex, ez, up = 1.7] = v.eye, ey = (deep ? G(ex, ez) : Math.max(G(ex, ez), env.tide)) + up;
-  const [hx, hz] = v.hero;
-  pl.teleport(hx, G(hx, hz) + 0.05, hz, Math.atan2(v.to[0] - hx, v.to[2] - hz)); g.cur.copy(pl.pos); g.prev.copy(pl.pos);
+  const [ex, ez, up = 1.7] = v.eye, ey = v.abs ? up : (deep ? G(ex, ez) : Math.max(G(ex, ez), env.tide)) + up;
+  const [hx, hz, hy] = v.hero;
+  pl.teleport(hx, v.abs ? hy : G(hx, hz) + 0.05, hz, Math.atan2(v.to[0] - hx, v.to[2] - hz)); g.cur.copy(pl.pos); g.prev.copy(pl.pos);
   const V = pl.pos.constructor;
   g.cam.shot = { pos: new V(ex, ey, ez), look: new V(...v.to), fov: v.fov ?? (innerHeight > innerWidth ? 72 : 60) }; g.cam.shotK = 1;
-  await frames(100);
+  await frames(v.wait ?? 100);
   let d = 0, t = 0;
   for (let i = 0; i < 12; i++) { await frames(1); const s = dw.stats(); d = Math.max(d, s.main.calls + s.shadow.calls + s.post.calls); t = Math.max(t, s.main.tris + s.shadow.tris + s.post.tris); }
   return JSON.stringify({ d, t, hero: pl.pos.toArray().map((n) => +n.toFixed(1)) });
