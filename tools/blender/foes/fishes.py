@@ -33,13 +33,17 @@ def loft(K):
 def split(K):
     """(skull and body, jaw)"""
     B = loft(K); zc = K.jaw[0]; below = lambda P, back=0.0: np.maximum(P[:, 1] - K.cut(P[:, 2]), (zc - back + 0.25 * np.clip(K.cut(P[:, 2]) - P[:, 1], 0, 1) - P[:, 2]) * 0.8); g = 0.004
-    up = F(lambda P: np.maximum(B.f(P), -below(P) + g), B.lo, B.hi); lo = F(lambda P: np.maximum(B.f(P), below(P, 0.035 * K.long) + g), A(B.lo[0], B.lo[1], zc - 0.05 * K.long - 0.03), B.hi); tu, tl = [], []
-    for z, down, ln, r in K.teeth:                                                                    # down: hangs from the skull
-        x, y = K.rim(z, 0.86 + 0.12 * K.out); d = -1 if down else 1
-        for s in (1, -1) if x > r * 0.7 else (0,): (tu if down else tl).append(limb([(s * x, y - d * r * 0.7, z), (s * (x * 1.04 + ln * 0.22 * K.out), y + d * ln, z + ln * (0.12 + 0.25 * K.out))], [r, r * 0.08], n=3))
+    up = F(lambda P: np.maximum(B.f(P), -below(P) + g), B.lo, B.hi); lo = F(lambda P: np.maximum(B.f(P), below(P, 0.035 * K.long) + g), A(B.lo[0], B.lo[1], zc - 0.05 * K.long - 0.03), B.hi)
     if K.brow: 
         for s in (1, -1): e = A(s * K.eye[0][0], *K.eye[0][1:]); r = K.eye[1] * K.brow; tu_ = limb([e + A(-s * 0.15, 0.62, 1.05) * r, e + A(s * 0.30, 1.05, 0.25) * r, e + A(s * 0.20, 0.85, -0.95) * r], [0.26 * r, 0.40 * r, 0.08 * r], n=6); up = melt(0.25 * r, up, tu_)
-    return (melt(0.006, up, *tu) if tu else up), (melt(0.006, lo, *tl) if tl else lo)
+    return up, lo
+
+
+def teeth(K, w, k):
+    """each tooth its own little cone: cut from the sculpt they were the first thing a phone lost"""
+    for i, (z, down, ln, r) in enumerate(K.teeth):
+        x, y = K.rim(z, 0.86 + 0.12 * K.out); d = -1 if down else 1; r = r * 1.15; ln = ln * 1.15
+        for s in (1, -1) if x > r * 0.7 else (0,): q = tube([(s * x, y - d * r * 0.6, z), (s * (x * 1.02 + ln * 0.14 * K.out), y + d * ln * 0.5, z + ln * 0.10), (s * (x * 1.04 + ln * 0.22 * K.out), y + d * ln, z + ln * (0.12 + 0.25 * K.out))], [r, r * 0.72, r * 0.06], C=k(5, 4), R=3, up=(0.1, 0.1, 1)); w.grid(f'tooth{i}{s}', q, w.bone(q.P, 'head' if down else 'jaw'), 'tooth', (24, 40), ink=0.55)
 
 
 def bones(K):
@@ -64,6 +68,7 @@ def build(K, lod):
     for s, n in ((1, 'L'), (-1, 'R')):
         c = A(s * e[0], e[1], e[2]); face.eye(w, n, s, c, r, (s * L[0], L[1], L[2]), 'head', 'lid' + n, R=(7, 5), C=(11, 8)); a, b_, tips = K.pec; m = A(s, 1, 1); q = fin([A(*a) * m, A(*b_) * m], [A(*t) * m for t in tips], R=k(5, 4), sub=2, dip=K.__dict__.get('dip', 0.16), bow=A(0, 0.02, 0) * K.long); w.grid('pec' + n, q, w.bone(q.P, 'pec' + n), 'pec', K.__dict__.get('pectex', (90, 80)), ink=0, us=q.u, vs=np.linspace(0, 1, q.P.shape[0]), mark=(0, 0.12, 0, 0))
     for name, (root, tips, R, tex) in K.fins.items(): q = fin([A(0, *p) for p in root], [A(0, *t) if len(t) == 2 else A(*t) for t in tips], R=k(R, max(3, R - 2)), sub=2, dip=K.__dict__.get('dip', 0.16)); w.grid(name, q, X(q.P), size=tex, ink=0, us=q.u, vs=np.linspace(0, 1, q.P.shape[0]), mark=(0, 0.12, 0, 0))
+    teeth(K, w, k)
     if K.extra: K.extra(w, k)
     w.build(K.square); return w
 
@@ -77,11 +82,12 @@ def paint(w, ao, size=2048):
     for part in ('skin', 'jaw'):
         b = c.on(part); P, N = c.field_of(b, part); x, y, z = P.T; W, H, Y = K.at(z); n = (y - Y) / H; b.fill(K.back); b.lay(K.back2, ss(0.50, 0.72, n)); b.lay(K.belly, ss(K.line + 0.03, K.line - 0.03, n + 0.05 * np.sin(z * 14 / K.long))); b.lay(K.belly2, ss(-0.62, -0.80, n))
         if K.pattern: K.pattern(b, P, N, n)
-        m = K.cut(z); ahead = z > K.jaw[0] - 0.01; flat = ((N[:, 1] < -0.75) if part == 'skin' else (N[:, 1] > 0.75)) & ahead & (np.abs(y - m) < 0.02 * K.long + 0.01); q = np.sqrt((x / W) ** 2 + ((m - Y) / H) ** 2); b.lay(K.gum, flat * 1.0); b.lay(K.throat, flat * ss(0.74, 0.66, q)); t = ahead & (len(K.teeth) > 0) & ((((y < m - 0.006) & (z > K.jaw[0] + 0.30 * (m - y) + 0.02 * K.long))) if part == 'skin' else (y > m + 0.006)); b.lay(0xFFFFFF, t * 1.0); b.lay(0xD8C8F0, t * (N[:, 1] < -0.3) * 0.7)
+        m = K.cut(z); ahead = z > K.jaw[0] - 0.01; flat = ((N[:, 1] < -0.75) if part == 'skin' else (N[:, 1] > 0.75)) & ahead & (np.abs(y - m) < 0.02 * K.long + 0.01); q = np.sqrt((x / W) ** 2 + ((m - Y) / H) ** 2); b.lay(K.gum, flat * 1.0); b.lay(K.throat, flat * ss(0.74, 0.66, q)); t = ahead & False & ((((y < m - 0.006) & (z > K.jaw[0] + 0.30 * (m - y) + 0.02 * K.long))) if part == 'skin' else (y > m + 0.006)); b.lay(0xFFFFFF, t * 1.0); b.lay(0xD8C8F0, t * (N[:, 1] < -0.3) * 0.7)
         if part == 'skin': b.lay(INK, (1 - ss(0.004, 0.009, np.abs(y - m - 0.004))) * ahead * (np.abs(N[:, 1]) < 0.8)); gx = K.jaw[0] - 0.02 * K.long; [b.lay(K.back2, (1 - ss(0.006, 0.013, np.abs(z - gx + d * K.long + 0.10 * K.long * n * n))) * (np.abs(n) < 0.42) * 0.9) for d in K.__dict__.get('gills', (0.10, 0.14))]
         b.done()
     for nm in list(K.fins) + ['pec']:
         b = c.on(nm); u, v = b.u, b.v; r = {**{q: len(K.fins[q][1]) - 1 for q in K.fins}, 'pec': len(K.pec[2]) - 1}[nm]; f = np.abs(((u * r + 0.5) % 1) - 0.5) * 2; b.fill(K.fin); b.lay(K.fin2, ss(0.4, 0.0, v)); b.lay(K.tip, ss(0.62, 0.68, v - 0.05 * f)); b.lay(K.fin2, ss(0.88, 0.96, f) * ss(1, 0.8, v) * 0.8); edge(b); b.done()
+    if K.teeth: b = c.on('tooth'); b.fill(0xFFFFF4); b.lay(0xE8C8E8, ss(0.35, 0.05, b.v)); b.done()
     if K.dress: K.dress(c, w)
     face.paint_eyes(c, w, K.iris, back=K.back, lidc=K.__dict__.get('lidc', K.back), lid2=K.back2, **K.eyeopt); return face.shade(c, ao, K.dusk, 0.5)
 
