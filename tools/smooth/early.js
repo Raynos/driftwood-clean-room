@@ -24,6 +24,8 @@
     const bound = new WeakMap(), of = (gl) => { let b = bound.get(gl); if (!b) bound.set(gl, b = { unit: 0, tex: {}, buf: {}, rb: null }); return b; };
     const wrap = (name, fn) => { const was = G[name]; G[name] = function (...a) { return fn.call(this, was, a); }; };
     const texOf = (gl, target) => { const b = of(gl), t = target >= C.TEXTURE_CUBE_MAP_POSITIVE_X && target <= C.TEXTURE_CUBE_MAP_NEGATIVE_Z ? C.TEXTURE_CUBE_MAP : target; return b.tex[b.unit + ':' + t]; };
+    // (a context that is lost takes all it held with it)
+    addEventListener('webglcontextlost', () => { for (const k of ['tex', 'buf', 'rb', 'live']) L[k].clear(); }, true);
     wrap('activeTexture', function (was, a) { of(this).unit = a[0]; return was.apply(this, a); });
     wrap('bindTexture', function (was, a) { const b = of(this); b.tex[b.unit + ':' + a[0]] = a[1]; return was.apply(this, a); });
     wrap('bindBuffer', function (was, a) { of(this).buf[a[0]] = a[1]; return was.apply(this, a); });

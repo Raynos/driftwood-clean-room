@@ -29,43 +29,43 @@ Phone, before (`ce099902`) and now, with the new land and bodies in. All inside.
 
 | Place or scene                       | Draws | now  | Tris  |  now  |
 |--------------------------------------|------:|-----:|------:|------:|
-| The title screen                     |   229 |  216 |  686k |  683k |
-| Castaway Camp                        |   283 |  260 |  874k |  777k |
-| Castaway Camp, 22:00                 |   290 |  274 |  877k |  779k |
-| Nest Head, over the isle             |   274 |  268 |  846k |  735k |
-| Stepping Sands, four crabs           |   290 |  243 |  845k |  668k |
-| Lighthouse Rock, the brow            |   254 |  251 |  600k |  633k |
-| Stiltwick, the middle deck           |   224 |  220 |  597k |  674k |
-| Bosun Rustjaw in the wreck           |   223 |  209 |  575k |  570k |
-| A storm at sea, at the helm          |   258 |  252 |  691k |  613k |
-| Gullwing Shoals                      |   237 |  226 |  582k |  544k |
-| The Coral Gardens, under water       |   232 |  207 |  726k |  646k |
+| The title screen                     |   229 |  218 |  686k |  689k |
+| Castaway Camp                        |   283 |  261 |  874k |  783k |
+| Castaway Camp, 22:00                 |   290 |  277 |  877k |  779k |
+| Nest Head, over the isle             |   274 |  272 |  846k |  754k |
+| Stepping Sands, four crabs           |   290 |  242 |  845k |  687k |
+| Lighthouse Rock, the brow            |   254 |  251 |  600k |  652k |
+| Stiltwick, the middle deck           |   224 |  220 |  597k |  698k |
+| Bosun Rustjaw in the wreck           |   223 |  230 |  575k |  668k |
+| A storm at sea, at the helm          |   258 |  247 |  691k |  601k |
+| Gullwing Shoals                      |   237 |  225 |  582k |  550k |
+| The Coral Gardens, under water       |   232 |  208 |  726k |  652k |
 | Port Barnacle, the quay              |   174 |  169 |  673k |  505k |
-| Port Barnacle, the upper town        |   236 |  237 |  692k |  719k |
-| Port Barnacle from the sea           |   188 |  183 |  432k |  480k |
-| Mossback, the jungle ruins           |   291 |  284 |  910k |  709k |
-| Lanternroot, the plaza               |   105 |   92 |  457k |  451k |
-| The Shell Dunes                      |   171 |  166 |  912k |  868k |
-| The Drowned Fleet                    |   152 |  145 |  932k |  836k |
-| The Gull's deck, Captain Scuttle     |   221 |  204 |  777k |  618k |
-| The Maelstrom, riding down           |   360 |  212 | 1.58M |  960k |
-| Admiral Maw in his keep              |   292 |  186 | 1.27M |  790k |
-| Cindermaw in the caldera             |   159 |  133 |  520k |  447k |
-| The lip of the Trench, looking down  |   349 |  179 | 1.74M |  712k |
-| The Pearl Warden                     |   185 |   97 | 1.02M |  453k |
-| The Throne of Tides                  |   135 |  126 |  725k |  693k |
-| Old Hunger                           |   211 |  160 |  965k |  782k |
-| scene: launch                        |   269 |  263 |  776k |  652k |
-| scene: sea_leaves                    |   197 |  190 |  519k |  510k |
-| scene: the_beam                      |   230 |  230 |  578k |  583k |
-| scene: freed                         |   270 |  189 | 1.09M |  648k |
-| scene: another_sky                   |   159 |  183 |  909k |  886k |
-| scene: somebody                      |   160 |  136 |  746k |  616k |
-| scene: broadside                     |   169 |  184 |  454k |  435k |
-| scene: the_crown                     |   232 |  172 | 1.02M |  719k |
-| scene: supper                        |   285 |  263 |  959k |  881k |
+| Port Barnacle, the upper town        |   236 |  238 |  692k |  724k |
+| Port Barnacle from the sea           |   188 |  182 |  432k |  471k |
+| Mossback, the jungle ruins           |   291 |  285 |  910k |  715k |
+| Lanternroot, the plaza               |   105 |   92 |  457k |  450k |
+| The Shell Dunes                      |   171 |  165 |  912k |  862k |
+| The Drowned Fleet                    |   152 |  145 |  932k |  830k |
+| The Gull's deck, Captain Scuttle     |   221 |  206 |  777k |  675k |
+| The Maelstrom, riding down           |   360 |  214 | 1.58M |  976k |
+| Admiral Maw in his keep              |   292 |  187 | 1.27M |  791k |
+| Cindermaw in the caldera             |   159 |  132 |  520k |  446k |
+| The lip of the Trench, looking down  |   349 |  179 | 1.74M |  711k |
+| The Pearl Warden                     |   185 |   98 | 1.02M |  452k |
+| The Throne of Tides                  |   135 |  126 |  725k |  690k |
+| Old Hunger                           |   211 |  160 |  965k |  779k |
+| scene: launch                        |   269 |  264 |  776k |  653k |
+| scene: sea_leaves                    |   197 |  191 |  519k |  543k |
+| scene: the_beam                      |   230 |  230 |  578k |  602k |
+| scene: freed                         |   270 |  188 | 1.09M |  653k |
+| scene: another_sky                   |   159 |  182 |  909k |  884k |
+| scene: somebody                      |   160 |  118 |  746k |  602k |
+| scene: broadside                     |   169 |  187 |  454k |  436k |
+| scene: the_crown                     |   232 |  171 | 1.02M |  704k |
+| scene: supper                        |   285 |  264 |  959k |  860k |
 
-The tightest is the Maelstrom, 960k of 1.00M triangles.
+The tightest is the Maelstrom, 976k of 1.00M triangles.
 
 A laptop, at the same places: at worst 351 draws and 1.83M triangles, at the
 camp at night.
@@ -84,8 +84,8 @@ and haze differ, nothing one would see.
   hidden thing may still be drawn.
 - On a phone a plant of the Deep under five points across is left out.
 - `gfx.unseen.on = false` draws everything, for a pair.
-- **A new big mesh** in `terrain.upper`, `lower` or `roots` is covered when it is
-  there before `Gfx` is built. One that moves must not be.
+- **A new big mesh** in `terrain.upper`, `lower` or `roots` is covered when it
+  is there before `Gfx` is built. One that moves must not be.
 
 ## Hitches
 
@@ -100,8 +100,8 @@ time is its own work on the thread, not the clock's.
 
 **The three left** (of 64,089): 26 ms at the Throne, where 90% is one picture of
 768 by 768 going up to the graphics side, which this Mac does in software; 30 ms
-as the first scene starts and 26 ms at the supper, spread over many small things.
-So "none over 25 ms" is not quite reached.
+as the first scene starts and 26 ms at the supper, spread over many small
+things. So "none over 25 ms" is not quite reached.
 
 Garbage a frame: storm 3,210 KB to 509, port 2,999 to 488, Lanternroot 1,105 to
 585, the camp 874 (it was 860).
@@ -112,8 +112,8 @@ Garbage a frame: storm 3,210 KB to 509, port 2,999 to 488, Lanternroot 1,105 to
   is made at first sight and again each time the last one goes.
   `tests/smooth-programs.test.ts` holds that all creatures share one program.
 - Bodies: `render/ready.ts` sculpts everybody one by one behind the title.
-- Routes: `world/ways.ts` and `walkmap.ts` work a part a frame. The answer may be
-  "ask again".
+- Routes: `world/ways.ts` and `walkmap.ts` work a part a frame. The answer may
+  be "ask again".
 - The camera's search for a clear view tries four places a frame, not 65.
 
 ## Memory
@@ -147,22 +147,26 @@ equally so both times: trust the bytes more than the seconds.
 | Load                     |  Before |    Now |
 |--------------------------|--------:|-------:|
 | First visit, to title    |  24.9 s | 18.2 s |
-| First visit, bytes       |   10 MB | 7.8 MB |
+| First visit, bytes       |   10 MB | 7.5 MB |
 | First visit, to play     |  25.6 s | 19.1 s |
 | Second visit, to title   |  17.1 s | 12.9 s |
 
-A tip is up the whole of a second load. 7.8 MB alone take 16.3 s on that line.
+(The seconds are of the best run. The last, on a Mac at a load of 100, took
+20.5, 20.2 and 13.1 s with less to fetch.)
+
+A tip is up the whole of a second load. 7.5 MB alone take 15.6 s on that line.
 The start's own work on the processor went from 11.8 s to 7.9 s.
 
 - Of the 64 files, any picture, model, voice or track can fail and the game is
-  played. The scripts, the style and the physics cannot: when one is lost the page
-  begins again by itself twice, then at a tap (`load.mjs --fail --once`).
+  played. The scripts, the style and the physics cannot: when one is lost the
+  page begins again by itself twice, then at a tap (`load.mjs --fail --once`).
 - The physics is a file of its own (`vite.config.ts`), compiled as it comes. It
   was text inside the script. The page asks for both at once.
 - The build packs every model with gzip under its own name, and
   `render/fetchPacked.ts` opens it. A dropped line is tried three times.
-- The kits a phone loads have their normals in 8 bits (`tools/blender/build.sh`):
-  0.6 MB less, measured on the files after the table above was taken.
+- The kits a phone loads have their normals in 8 bits
+  (`tools/blender/build.sh`): 0.6 MB less, and nothing to see
+  (`art/smooth/kit-*-pair.jpg`).
 - The cliffs' drawings are made on another thread (`cliffWorker.ts`).
 - The clouds' atlas is a lossless WebP: the same bytes once open.
 
@@ -181,18 +185,29 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
 | It never comes back  | after 6 s the page starts again from the save   |
 | 30 frames a second   | the same distances walked, jumped and sailed    |
 
+## Four faults of the Codex review
+
+All held by `tests/codex-review.test.ts`.
+
+- 9: a mouse button is let go with the pointer, and when another is still down.
+- 12: the chat dock gives the mouse back when closed or when Enter leaves it.
+- 15: hold to skip counts any finger id; iOS hands out negative ones.
+- 4: `ending_pending` is saved with the last quest and cleared by the end card.
+  A save that still has it plays the ending as play is entered. Seen in the
+  browser: saved, loaded, played, put away, loaded again, not played twice.
+
 ## What only a real iPhone shows
 
 Eleven steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
 
 ## What is left
 
-- **No real iPhone has run this.** Frame times, heat, Safari's own memory and its
-  sound after a call are not proven. Nor are frame times on any machine: the Mac
-  was never quiet enough to take them.
-- The Maelstrom has 40k triangles to spare. Look there before adding anything.
-- The first download is 7.8 MB. The next thing to take out of it is the kits of
-  the new land, the port and the Deep (2.9 MB), which are built before play
+- **No real iPhone has run this.** Frame times, heat, Safari's own memory and
+  its sound after a call are not proven. Nor are frame times on any machine: the
+  Mac was never quiet enough to take them.
+- The Maelstrom has 24k triangles to spare. Look there before adding anything.
+- The first download is 7.5 MB. The next thing to take out of it is the kits of
+  the new land, the port and the Deep (2.3 MB), which are built before play
   though they are far away. It needs the sites to be built late, a part a frame.
 - An hour's play was not run in one go: three laps of the zone were, and half
   hours at random with three seeds.
