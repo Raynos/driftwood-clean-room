@@ -1,7 +1,8 @@
 # Driftwood Isle V3: the master plan
 
 > Written by Claude (Opus 5.6), 2026-12-22, at `b91469c`, for Jake.
-> Status: **approved; Jake said go on 2026-12-22**. Phase 0 is under way.
+> Status: **closed on 2026-12-22**, by the finish line Jake agreed. How it
+> ended is in section 11. What is left is in `docs/V3.1.md`.
 > The research behind it is in `docs/v3/research/` (12 reports: this room, the
 > 8 other clean rooms, the shard showcase and the scoring).
 
@@ -544,3 +545,37 @@ Also confirmed by Jake:
 - The game starts fast; voices, music and far places load as you play.
 
 **Jake said go on 22 December 2026.**
+
+## 11. How it ended (22 December 2026)
+
+Closed by the clock, as Jake agreed. The game shipped is `27afe6dc`.
+
+| Finish line               | Result                                      |
+|---------------------------|---------------------------------------------|
+| Worst faults fixed        | Yes, but for the camera in three boss       |
+|                           | fights and the whistle in Port's harbour    |
+| Story playable to its end | Yes, on builds from the same day. See below |
+| Full tests passing        | 1,751 passed, 3 skipped, none failed        |
+
+**Whole-game runs by the test player, fresh save, real input:**
+
+- Reached the end card: desktop on `4c6564e6`, `c9a7cdb9` and one more; phone,
+  by touch, on `de717d92`.
+- **None reached it on `27afe6dc` itself.** Two phone runs were tried. One
+  stopped in quest 2 (the test player's own mistake), one in quest 10 (the
+  whistle, a real fault).
+
+| Group     | V2 review | Halfway | Final |
+|-----------|----------:|--------:|------:|
+| Graphics  |      7.00 |     6.5 |   8.1 |
+| Zone      |      6.92 |     6.5 |   8.1 |
+| Game      |      7.00 |     6.5 |   7.9 |
+| Animation |      6.50 |     7.0 |   8.1 |
+| UI        |      7.00 |     6.8 |   8.2 |
+| Polish    |      5.67 |     5.0 |   7.3 |
+
+The aim was 9 in every row. It was not met: 13 rows are under 8 and five were
+not judged. The scores are for `4556e469`, three small fixes before the end.
+Nobody has played V3 on a real iPhone.
+
+What is left, worst first, is in `docs/V3.1.md`.
