@@ -13,6 +13,7 @@ one is at the end.
 | `cut.mjs`     | is what we leave out really unseen? pixel by pixel      |
 | `hitch.mjs`   | every task over 25 ms, and every shader made in play    |
 | `tour.mjs`    | what is held after a tour of the zone, lap after lap    |
+| `leak.mjs`    | one kind of thing done over and over: what stays held   |
 | `garbage.mjs` | bytes thrown away a frame, and by whom                  |
 | `boot.mjs`    | what the start costs the processor, and whose work      |
 | `load.mjs`    | bytes and times on a 4 Mbit/s line; `--fail`: each file |
@@ -30,42 +31,42 @@ Phone, before (`ce099902`) and now, with the new land and bodies in. All inside.
 | Place or scene                       | Draws | now  | Tris  |  now  |
 |--------------------------------------|------:|-----:|------:|------:|
 | The title screen                     |   229 |  218 |  686k |  689k |
-| Castaway Camp                        |   283 |  261 |  874k |  783k |
+| Castaway Camp                        |   283 |  260 |  874k |  783k |
 | Castaway Camp, 22:00                 |   290 |  277 |  877k |  779k |
 | Nest Head, over the isle             |   274 |  272 |  846k |  754k |
-| Stepping Sands, four crabs           |   290 |  242 |  845k |  687k |
-| Lighthouse Rock, the brow            |   254 |  251 |  600k |  652k |
-| Stiltwick, the middle deck           |   224 |  220 |  597k |  698k |
-| Bosun Rustjaw in the wreck           |   223 |  230 |  575k |  668k |
-| A storm at sea, at the helm          |   258 |  247 |  691k |  601k |
-| Gullwing Shoals                      |   237 |  225 |  582k |  550k |
+| Stepping Sands, four crabs           |   290 |  236 |  845k |  683k |
+| Lighthouse Rock, the brow            |   254 |  250 |  600k |  652k |
+| Stiltwick, the middle deck           |   224 |  223 |  597k |  698k |
+| Bosun Rustjaw in the wreck           |   223 |  180 |  575k |  559k |
+| A storm at sea, at the helm          |   258 |  252 |  691k |  613k |
+| Gullwing Shoals                      |   237 |  224 |  582k |  549k |
 | The Coral Gardens, under water       |   232 |  208 |  726k |  652k |
-| Port Barnacle, the quay              |   174 |  169 |  673k |  505k |
-| Port Barnacle, the upper town        |   236 |  238 |  692k |  724k |
-| Port Barnacle from the sea           |   188 |  182 |  432k |  471k |
-| Mossback, the jungle ruins           |   291 |  285 |  910k |  715k |
-| Lanternroot, the plaza               |   105 |   92 |  457k |  450k |
-| The Shell Dunes                      |   171 |  165 |  912k |  862k |
-| The Drowned Fleet                    |   152 |  145 |  932k |  830k |
-| The Gull's deck, Captain Scuttle     |   221 |  206 |  777k |  675k |
-| The Maelstrom, riding down           |   360 |  214 | 1.58M |  976k |
-| Admiral Maw in his keep              |   292 |  187 | 1.27M |  791k |
-| Cindermaw in the caldera             |   159 |  132 |  520k |  446k |
-| The lip of the Trench, looking down  |   349 |  179 | 1.74M |  711k |
-| The Pearl Warden                     |   185 |   98 | 1.02M |  452k |
-| The Throne of Tides                  |   135 |  126 |  725k |  690k |
-| Old Hunger                           |   211 |  160 |  965k |  779k |
+| Port Barnacle, the quay              |   174 |  180 |  673k |  682k |
+| Port Barnacle, the upper town        |   236 |  239 |  692k |  724k |
+| Port Barnacle from the sea           |   188 |  183 |  432k |  498k |
+| Mossback, the jungle ruins           |   291 |  284 |  910k |  722k |
+| Lanternroot, the plaza               |   105 |  103 |  457k |  430k |
+| The Shell Dunes                      |   171 |  191 |  912k |  830k |
+| The Drowned Fleet                    |   152 |  165 |  932k |  803k |
+| The Gull's deck, Captain Scuttle     |   221 |  210 |  777k |  691k |
+| The Maelstrom, riding down           |   360 |  247 | 1.58M |  956k |
+| Admiral Maw in his keep              |   292 |  211 | 1.27M |  817k |
+| Cindermaw in the caldera             |   159 |  133 |  520k |  447k |
+| The lip of the Trench, looking down  |   349 |  181 | 1.74M |  678k |
+| The Pearl Warden                     |   185 |  103 | 1.02M |  406k |
+| The Throne of Tides                  |   135 |  141 |  725k |  659k |
+| Old Hunger                           |   211 |  183 |  965k |  753k |
 | scene: launch                        |   269 |  264 |  776k |  653k |
-| scene: sea_leaves                    |   197 |  191 |  519k |  543k |
+| scene: sea_leaves                    |   197 |  195 |  519k |  588k |
 | scene: the_beam                      |   230 |  230 |  578k |  602k |
-| scene: freed                         |   270 |  188 | 1.09M |  653k |
-| scene: another_sky                   |   159 |  182 |  909k |  884k |
-| scene: somebody                      |   160 |  118 |  746k |  602k |
-| scene: broadside                     |   169 |  187 |  454k |  436k |
-| scene: the_crown                     |   232 |  171 | 1.02M |  704k |
-| scene: supper                        |   285 |  264 |  959k |  860k |
+| scene: freed                         |   270 |  195 | 1.09M |  624k |
+| scene: another_sky                   |   159 |  207 |  909k |  849k |
+| scene: somebody                      |   160 |  136 |  746k |  577k |
+| scene: broadside                     |   169 |  179 |  454k |  441k |
+| scene: the_crown                     |   232 |  184 | 1.02M |  678k |
+| scene: supper                        |   285 |  262 |  959k |  860k |
 
-The tightest is the Maelstrom, 976k of 1.00M triangles.
+The tightest is the Maelstrom, 956k of 1.00M triangles.
 
 A laptop, at the same places: at worst 351 draws and 1.83M triangles, at the
 camp at night.
@@ -137,6 +138,10 @@ buffers twice over) is not in this count.
 - The kit's pieces and the sites' colliders are let go once all is built.
 - `render/worn.ts`: on a phone the picture of a body nobody has seen for 90 s is
   let go on the graphics side, and sent up again when next drawn.
+- `render/lostContext.ts`: three.js kept all its old parts each time a phone
+  took the picture away and gave it back. Now 14 times over leave 4 MB in all.
+- `leak.mjs`: sixty places, thirty talks or eighteen fights and nine deaths
+  leave from 0 to about 3 MB more; six scenes 5 MB the first time they are met.
 - Voices: 10 decoded and 160 as files are kept. Music: the playing track.
 
 ## Loading
@@ -205,9 +210,16 @@ Eleven steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
 - **No real iPhone has run this.** Frame times, heat, Safari's own memory and
   its sound after a call are not proven. Nor are frame times on any machine: the
   Mac was never quiet enough to take them.
-- The Maelstrom has 24k triangles to spare. Look there before adding anything.
+- The Maelstrom has 44k triangles to spare. Look there before adding anything.
 - The first download is 7.5 MB. The next thing to take out of it is the kits of
   the new land, the port and the Deep (2.3 MB), which are built before play
   though they are far away. It needs the sites to be built late, a part a frame.
+- **What was measured when, on the last day:** the table of places on the main
+  of the freeze; the first load on `94996289`, some 11:20; memory after three
+  laps on `701a4764`, about 10:10. Lanes that landed after those are not in
+  them.
+- `phone.mjs` failed once of its last three runs: "sail is the same at 30 frames
+  a second" gave 65 m against 40.5. Every run before gave 40.6 for both. Not
+  looked into: run it again before trusting either.
 - An hour's play was not run in one go: three laps of the zone were, and half
   hours at random with three seeds.
