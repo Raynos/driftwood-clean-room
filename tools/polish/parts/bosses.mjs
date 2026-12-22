@@ -1,14 +1,15 @@
 // Every story boss, fought by a fair player: the story bot, on real input, at the level and with the gear the story
 // gives by then. It reads warnings and dodges six times in ten. Won within three tries, in two to four minutes?
-const MAIN = [['mq04_wreck', 2, 'rustjaw'], ['mq09_gull', 0, 'captainScuttle'], ['mq10_maelstrom', 1, 'admiralMaw'], ['mq11_ember', 1, 'emberTyrant'], ['mq12_palace', 1, 'pearlWarden'], ['mq13_crown', 2, 'oldHunger']];
+const MAIN = [['mq04_wreck', 'rustjaw'], ['mq09_gull', 'captainScuttle'], ['mq10_maelstrom', 'admiralMaw'], ['mq11_ember', 'emberTyrant'], ['mq12_palace', 'pearlWarden'], ['mq13_crown', 'oldHunger']];
 
 export default {
   id: 'bosses', title: 'Story bosses against a fair player', long: true,
   async run(C) {
-    const got = await C.each(MAIN, async ([q, step, id]) => {
+    const got = await C.each(MAIN, async ([q, id]) => {
       const p = await C.page('desktop');
       try {
-        await p.call('story', q, step);
+        const at = await p.call('bossStep', q, id);
+        await p.call('story', q, id === 'captainScuttle' ? Math.max(0, at - 1) : at); // (she must be boarded first)
         if (id === 'rustjaw') await p.eval('MEDIA_ADAPTER.tide(0.5);1');
         await p.eval("(async()=>{const s=__dw.game.quests.respawnPoint();MEDIA_ADAPTER.place(s.x,s.z,s.yaw,s.y);await PK.run(60);})()");
         await p.bot({ skill: 0.6 });
@@ -17,7 +18,7 @@ export default {
         for (; t < (C.quick ? 300 : 900); t += 20) { await p.call('secs', 20); r = await runs(); if (r.some((x) => x.won) || r.filter((x) => x.won === false).length >= 3) break; }
         return { id, runs: r, secs: t, level: await p.eval('__dw.game.progress.sheet.level'), log: await p.eval('__sr.log.slice(-6)') };
       } finally { await p.close(); }
-    }, (b) => b[2]);
+    }, (b) => b[1]);
     const B = got.filter(Boolean), met = B.filter((b) => b.runs.length), won = met.filter((b) => b.runs.some((r) => r.won)), wins = won.map((b) => ({ id: b.id, ...b.runs.find((r) => r.won) })), odd = wins.filter((w) => w.secs < 120 || w.secs > 240);
     return {
       rows: [

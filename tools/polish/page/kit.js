@@ -33,6 +33,8 @@
     async next() { PK.draw(true); H.real = 1; await PK.run(1); H.freeze(); return true; },
     async resume(render = false) { H.real = 0; PK.draw(render); H.thaw(); return true; },
     /** the main quest at a step, everything before it paid out as play would (tools/media/adapter.js story) */
+    /** the step of a quest that fights a boss, found by its objective (the story is being rewritten: numbers move) */
+    bossStep(id, boss) { return Math.max(0, D.defs.main.find((q) => q.id === id).steps.findIndex((s) => s.objectives.some((o) => o.kind === 'kill' && o.enemies.includes(boss)))); },
     async story(id, step = 0) { A.story(id, step); await PK.run(30); const s = g.quests.questState(id); return { ...s, level: g.progress.sheet.level }; },
     armBot() { // the desktop bot turns the view with a locked mouse; a headless page grants no lock without a click
       if (!matchMedia('(pointer: coarse)').matches) Object.defineProperty(g.input, 'locked', { get: () => !g.quests.dialog && !D.panels.isOpen, set() {}, configurable: true });

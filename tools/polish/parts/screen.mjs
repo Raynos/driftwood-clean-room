@@ -4,8 +4,9 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FORMS } from '../lib/chrome.mjs';
 
-const WORLD = ['rest', 'walk', 'fight', 'aim', 'sail', 'swim', 'boss'];
-const PAGES = ['talk:nana', 'talk:odessa', 'talk:lumen', 'panel:bag', 'panel:journal', 'panel:map', 'panel:shop', 'panel:board', 'panel:menu', 'dead'];
+const WORLD = ['rest', 'walk', 'fight', 'aim', 'sail', 'swim', 'boss', 'chat'];
+const PAGES = ['talk:nana', 'talk:odessa', 'talk:lumen', 'panel:bag', 'panel:journal', 'panel:map', 'panel:shop', 'panel:board', 'panel:menu', 'stats', 'large:menu', 'large:bag', 'medium', 'dead', 'ending'];
+const HUD = new Set(['medium']); // no screen of its own: only puts something back
 const KINDS = [['overlap', 'things that overlap'], ['cut', 'things cut off'], ['covered', 'controls under something else'], ['middle', 'things in the clear middle (30-70% x 22-75%)'], ['small', 'thumb targets under 44 px'], ['tiny', 'words under 9.5 px']];
 
 export default {
@@ -20,6 +21,7 @@ export default {
         for (const s of WORLD) { await p.call('stage', s); await see(s, true); }
         for (const s of PAGES) {
           const top = await p.call('stage', s);
+          if (HUD.has(s)) continue;
           if (top === 'hud') { out.push({ form, state: s, fails: [], missing: true }); continue; }
           await see(s, false);
           const n = await p.call('tabs');

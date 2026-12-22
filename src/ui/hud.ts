@@ -21,7 +21,7 @@ import { KIT, type KitEntry } from '../game/combat/kit';
 import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf, onContour } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
-import { DESK_BAR, SLOTS, barPick, formFor, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
+import { DESK_BAR, SLOTS, barPick, formFor, headroomLook, HEAD_TOP, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
 
 export interface SystemsLike {
   prompt: { kind: string; id: string; verb: string; label: string; pos: { x: number; y: number; z: number } } | null;
@@ -496,7 +496,7 @@ export class Hud {
         // a lens that sees the speaker: round a tent or stall in the way (camera.ts speakerShot)
         g.cam.shot = g.cam.speakerShot(npc.pos, g.player.pos, innerHeight > innerWidth);
         // on a wide screen the panel (and an offer's card) fills the lower half: aim lower so the face sits a fifth down, clear of it
-        if (innerHeight <= innerWidth) g.cam.shot.look.y -= 0.8;
+        if (innerHeight <= innerWidth) g.cam.shot.look.y = headroomLook(g.cam.shot.pos, g.cam.shot.look, npc.pos.y + Math.min(HEAD_TOP, g.actors.headOf(npc.id) ?? HEAD_TOP), g.cam.shot.fov);
         g.heroHidden = true;
       }
     }

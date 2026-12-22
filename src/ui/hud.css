@@ -33,6 +33,9 @@
 
 /* ---------------------------------------------------------------- quest tracker */
 .tr { pointer-events: auto; max-width: calc(100vw - var(--s) * 24px); }
+/* the chip stands on its own ground: gold on a bright sky cannot be read */
+.tr:not(:empty) { padding: calc(var(--s) * 5px) calc(var(--s) * 11px) calc(var(--s) * 6px) calc(var(--s) * 8px); border-radius: calc(var(--s) * 11px); background: rgba(14, 18, 42, 0.62); }
+.slim .tr { width: max-content !important; max-width: calc(var(--s) * 246px); }
 .tr .qn { display: flex; align-items: center; gap: calc(var(--s) * 5px); font-size: calc(var(--s) * var(--t) * 13px); color: var(--gold); }
 .tr .qn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr .qn svg { width: calc(var(--s) * 14px); height: calc(var(--s) * 14px); flex: none; }
@@ -42,7 +45,7 @@
 .tr .qo.done { color: var(--green); opacity: 0.8; }
 .tr.flash .qn { animation: pulse 0.6s ease-out; }
 .slim .tr.qz-tg { display: none; }
-.touch.land .tr { max-height: calc(var(--s) * 74px); overflow: hidden; }
+.touch.land .tr { max-height: calc(var(--s) * 84px); overflow: hidden; }
 @keyframes pulse { 0% { transform: scale(1.18); filter: brightness(1.8); } 100% { transform: none; } }
 
 /* ---------------------------------------------------------------- minimap + menu buttons */
@@ -112,16 +115,15 @@
 .desk .ab.lock { width: calc(var(--s) * 10px) !important; margin-top: 0 !important; opacity: 0.32; background: rgba(54, 66, 120, 0.6); border-width: 1px; }
 .desk .ab.lock > * { display: none !important; }
 .desk .ab .cd { border-radius: inherit; }
-.desk .ab .key { display: grid; position: absolute; left: 50%; bottom: calc(var(--s) * -9px); transform: translateX(-50%); min-width: calc(var(--s) * 22px); height: calc(var(--s) * 15px); padding: 0 4px; place-items: center; font-size: calc(var(--s) * 9px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
+.desk .ab .key { display: grid; position: absolute; left: 50%; bottom: calc(var(--s) * -9px); transform: translateX(-50%); min-width: calc(var(--s) * 22px); height: calc(var(--s) * 15px); padding: 0 4px; place-items: center; font-size: calc(var(--s) * 11px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
 .desk .ab .bi { inset: 13%; }
 .wide .mm { width: calc(var(--s) * 150px); }
 .wide .mm canvas { width: calc(var(--s) * 150px); height: calc(var(--s) * 150px); border-radius: calc(var(--s) * 16px); }
 .wide .mm .tide { top: calc(var(--s) * 116px); left: calc(var(--s) * -8px); width: calc(var(--s) * 32px); height: calc(var(--s) * 32px); }
 .wide .mm .pn { font-size: calc(var(--s) * 13px); }
-.wide .tr { background: linear-gradient(90deg, transparent, rgba(14, 18, 42, 0.5)); padding: calc(var(--s) * 8px) calc(var(--s) * 10px); border-radius: calc(var(--s) * 10px); }
 .desk .mb { gap: calc(var(--s) * 8px); }
 .desk .mb .rb { width: calc(var(--s) * 40px); height: calc(var(--s) * 40px); border-radius: calc(var(--s) * 10px); }
-.desk .mb .rb::after { content: attr(data-key); position: absolute; left: 50%; bottom: calc(var(--s) * -8px); transform: translateX(-50%); font-size: calc(var(--s) * 9px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.desk .mb .rb::after { content: attr(data-key); position: absolute; left: 50%; bottom: calc(var(--s) * -8px); transform: translateX(-50%); font-size: calc(var(--s) * 11px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .wide .tg .bar { height: calc(var(--s) * 12px); }
 .wide .tg .nm { font-size: calc(var(--s) * 14px); }
 .desk .click { display: block; }
@@ -329,7 +331,7 @@
 .offer .r { display: inline-flex; align-items: center; gap: calc(var(--s) * 5px); padding: calc(var(--s) * 3px) calc(var(--s) * 9px) calc(var(--s) * 3px) calc(var(--s) * 4px); border-radius: 99px; background: rgba(14, 18, 42, 0.7); font-size: calc(var(--s) * var(--t) * 12.5px); font-weight: 800; color: var(--cream); }
 .offer .r svg { width: calc(var(--s) * 22px); height: calc(var(--s) * 22px); }
 .offer .r.gold { color: var(--gold); } .offer .r.gold svg { color: var(--gold); }
-.offer .r.xp i { font-style: normal; font-size: calc(var(--s) * var(--t) * 9.5px); font-weight: 900; padding: calc(var(--s) * 3px) calc(var(--s) * 5px); border-radius: 99px; background: var(--xp); color: var(--ink); }
+.offer .r.xp i { font-style: normal; font-size: calc(var(--s) * var(--t) * 10.5px); font-weight: 900; padding: calc(var(--s) * 3px) calc(var(--s) * 5px); border-radius: 99px; background: var(--xp); color: var(--ink); }
 /* wide screens: the words and the choices on the left, the card on the right, so the panel stays low under the speaker's face */
 .touch.land .dlg .in.of, .desk:not(.slim.port) .dlg .in.of { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--s) * 260px); column-gap: calc(var(--s) * 14px); max-width: calc(var(--s) * 820px); }
 .touch.land .dlg .in.of > *, .desk:not(.slim.port) .dlg .in.of > * { grid-column: 1; }
@@ -357,3 +359,8 @@
 .slim .bosscard .t { font-size: calc(var(--s) * 24px); }
 #ui.talk .bosscard, #ui.menu .bosscard { display: none; }
 
+/* a phone on its side: the talk's box sits low like a desk's, with no wash over the speaker's face */
+.touch.land .dlg { background: none; padding-top: 0; padding-bottom: calc(var(--sb) + var(--s) * 8px); }
+.touch.land .dlg .in { background: rgba(14, 18, 42, 0.84); border: calc(var(--s) * 1.5px) solid var(--line); border-radius: calc(var(--s) * 14px); padding: calc(var(--s) * 9px) calc(var(--s) * 12px); }
+.touch.land .dlg .offer { background: none; border-width: 0 0 0 1px; border-radius: 0; padding: 0 0 0 calc(var(--s) * 12px); }
+.touch.land .dlg .tx { min-height: 0; } .touch.land .dlg .ops { margin-top: calc(var(--s) * 6px); }

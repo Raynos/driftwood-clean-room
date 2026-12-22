@@ -44,7 +44,7 @@ for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/`); b
 const session = `dwpolish-${process.pid}`;
 let browser = null, code = 0;
 const stop = async () => { await browser?.close(); server.kill(); };
-process.on('SIGINT', async () => { await stop(); process.exit(130); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { await stop(); process.exit(130); });
 
 // one browser, N pages: every part's jobs share the same seats, so parts overlap without swamping the Mac
 const N = Number(opt('pages', '3'));
@@ -67,13 +67,18 @@ try {
     };
     try {
       const r = await part.run(C);
+      writeFileSync(join(out, `part-${part.id}.json`), JSON.stringify({ commit: tree.label, id: part.id, ...r }, null, 1)); // a run cut short keeps what it had
       say(`${part.id} done`);
       return { id: part.id, title: part.title, wall: Math.round((Date.now() - t) / 1000), failed, ...r };
     } catch (e) { say(`${part.id} BROKE: ${e.stack ?? e}`); return { id: part.id, title: part.title, wall: Math.round((Date.now() - t) / 1000), failed: [...failed, String(e)], rows: [], unmeasured: [`Everything in "${part.title}": the part itself broke.`] }; }
   })));
 } finally { await stop(); }
 
-const skipped = PARTS.filter((p) => !parts.includes(p)).map((p) => ({ id: p.id, title: p.title, long: !!p.long }));
+const skipped = PARTS.filter((p) => !results.some((r) => r.id === p.id)).map((p) => ({ id: p.id, title: p.title, long: !!p.long }));
+// a saved report keeps the parts this run did not do, if they are of the same commit
+const saved = opt('save', null), before = saved && existsSync(saved) ? JSON.parse(readFileSync(saved, 'utf8')) : null;
+if (before?.commit === tree.label) for (const p of before.parts) if (!results.some((r) => r.id === p.id)) results.push(p);
+results.sort((a, b) => a.id.localeCompare(b.id));
 const data = { commit: tree.label, date: new Date().toISOString().slice(0, 10), quick: has('quick'), wall: Math.round((Date.now() - t0) / 1000), parts: results, skipped };
 const basePath = opt('base', join(here, 'baseline/v2-b91469c.json'));
 const base = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')) : null;

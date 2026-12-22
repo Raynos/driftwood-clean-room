@@ -397,6 +397,12 @@ export class Actors {
     }
   }
 
+  /** how tall one of the folk stands, hat and all (m): the talk shot keeps it in the frame */
+  headOf(id: string): number | null {
+    const v = this.npcs.get(id);
+    return v ? new THREE.Box3().setFromObject(v.h.root).max.y - v.h.root.position.y : null;
+  }
+
   private syncNpcs(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
     for (const n of this.quests.npcs) {
       let v = this.npcs.get(n.id);

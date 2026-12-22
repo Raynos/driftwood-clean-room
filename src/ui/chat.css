@@ -2,7 +2,7 @@
    Phone: a sheet pulled down from the top. Desktop: docked bottom-left. Sizes scale with --s. */
 
 /* the icon in the button row, with its unread count */
-.mb .chat-b .cn { position: absolute; right: -22%; top: -22%; min-width: 58%; height: 58%; padding: 0 calc(var(--s) * 3px); border-radius: 99px; background: var(--gold); color: var(--ink); border: calc(var(--s) * 1.5px) solid var(--ink);
+.mb .chat-b .cn { position: absolute; left: -10%; top: -16%; min-width: 58%; height: 58%; padding: 0 calc(var(--s) * 3px); border-radius: 99px; background: var(--gold); color: var(--ink); border: calc(var(--s) * 1.5px) solid var(--ink);
   font: 800 calc(var(--s) * 10px) / 1 inherit; display: none; align-items: center; justify-content: center; font-style: normal; }
 .mb .chat-b.new .cn { display: flex; animation: pulse 0.6s ease-out; }
 
@@ -18,7 +18,7 @@
 .chat .ch-l { list-style: none; margin: 0; padding: calc(var(--s) * 4px) calc(var(--s) * 10px); overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; overscroll-behavior: contain; }
 .chat li { margin: calc(var(--s) * 3px) 0; overflow-wrap: anywhere; }
 .chat li b { font-weight: 800; color: #a6f0c2; }
-.chat li i { font-style: normal; font-weight: 800; font-size: calc(var(--s) * 9.5px); margin-left: calc(var(--s) * 4px); padding: 0 calc(var(--s) * 4px); border-radius: calc(var(--s) * 5px); background: rgba(166, 240, 194, 0.16); color: #a6f0c2; vertical-align: calc(var(--s) * 1px); }
+.chat li i { font-style: normal; font-weight: 800; font-size: calc(var(--s) * 10.5px); margin-left: calc(var(--s) * 4px); padding: 0 calc(var(--s) * 4px); border-radius: calc(var(--s) * 5px); background: rgba(166, 240, 194, 0.16); color: #a6f0c2; vertical-align: calc(var(--s) * 1px); }
 .chat li > span::before { content: ': '; }
 .chat li.act > span::before { content: ''; }
 .chat li.act span { font-style: italic; color: rgba(255, 244, 214, 0.85); }
@@ -34,7 +34,7 @@
 .chat .ch-b { position: relative; min-height: calc(var(--s) * 44px); display: flex; align-items: center; justify-content: center; padding: 0 calc(var(--s) * 4px) 0 calc(var(--s) * 18px); border-radius: calc(var(--s) * 10px);
   background: var(--cream); color: var(--ink); font-weight: 800; font-size: calc(var(--s) * 11.5px); text-align: center; line-height: 1.1; }
 .chat .ch-b.on { transform: translateY(1px); filter: brightness(0.9); }
-.chat .ch-b .k { position: absolute; left: calc(var(--s) * 5px); top: 50%; transform: translateY(-50%); font-size: calc(var(--s) * 9px); opacity: 0.55; }
+.chat .ch-b .k { position: absolute; left: calc(var(--s) * 5px); top: 50%; transform: translateY(-50%); font-size: calc(var(--s) * 10.5px); opacity: 0.55; }
 .chat .ch-pull { display: none; }
 
 /* ---- phone: a sheet pulled down from the top; the thumbs step aside while it is down */
@@ -42,9 +42,11 @@
 .touch .chat.on { animation: chdown 0.2s ease-out; }
 @keyframes chdown { from { transform: translateY(-30%); opacity: 0; } to { transform: none; opacity: 1; } }
 .touch.land .chat { left: auto; width: 52%; height: 86%; }
+.touch .chat .ch-b .k { display: none; } .touch .chat .ch-b { padding: 0 calc(var(--s) * 4px); }
+.touch .chat .ch-tab { min-height: 44px; } .touch .chat .ch-x { width: 44px; height: 44px; padding: 13px; }
 .touch .chat .ch-pull { display: flex; justify-content: center; padding: calc(var(--s) * 2px) 0 calc(var(--s) * 7px); }
 .touch .chat .ch-pull i { width: calc(var(--s) * 44px); height: calc(var(--s) * 5px); border-radius: 99px; background: rgba(255, 244, 214, 0.4); }
-.chatting .pad, .chatting .stick, .chatting .prompt, .chatting .tr { visibility: hidden; }
+.touch.chatting .pad, .chatting .stick, .chatting .prompt, .touch.chatting .tr, .chatting .loot, .touch.chatting .mm, .touch.chatting .mb, .touch.chatting .toasts, .chatting .said { visibility: hidden; }
 
 /* ---- desktop: docked bottom-left, under the loot feed; brighter while it has the keys */
 /* its place (bottom left, 330 wide) and the loot feed's over it are slots in src/ui/layout.ts */

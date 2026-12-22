@@ -34,12 +34,17 @@
   const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
 
   /** what is on top: an open panel, a conversation, a note, the death card; or the HUD itself */
-  const cover = () => [...ui.children].filter((e) => e.matches('.pn-back, .dlg, .dead') && vis(e)).at(-1) ?? null;
+  const cover = () => [...ui.children].filter((e) => (e.matches('.pn-back, .dlg, .dead, .ending') || (e.matches('.chat') && ui.classList.contains('chatting'))) && vis(e)).at(-1) ?? null;
 
   Object.assign(PK, {
     /** CSS fades run on real time, the game does not: end every one that has an end */
     faded() { for (const a of document.getAnimations()) { try { if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch { /* endless */ } } },
     check(world) {
+      const at = [...document.querySelectorAll('#ui *')].filter((e) => e.scrollTop).map((e) => [e, e.scrollTop]), out = PK.checkNow(world);
+      for (const e of document.querySelectorAll('#ui [data-scroll], #ui .scroll, #ui .cmp')) e.scrollTop = at.find((x) => x[0] === e)?.[1] ?? 0; // as it was, for the picture
+      return out;
+    },
+    checkNow(world) {
       PK.faded();
       const W = innerWidth, H = innerHeight, fails = [], add = (kind, what) => { if (!fails.some((f) => f.kind === kind && f.what === what)) fails.push({ kind, what }); };
       const touch = matchMedia('(pointer: coarse)').matches, top = cover(), root = top ?? ui;
@@ -68,11 +73,11 @@
         }
         for (const u of units) if (u.r.left < -2 || u.r.top < -2 || u.r.right > W + 2 || u.r.bottom > H + 2) add('cut', `${name(u.e)} runs off the screen`);
         const mid = { left: W * 0.3, right: W * 0.7, top: H * 0.22, bottom: H * 0.75 };
-        for (const u of units) if (world && !/prompt|interact|\bxh\b/.test(u.e.className + ' ' + (u.e.dataset.btn ?? '')) && cross(u.r, mid) > 6) add('middle', name(u.e));
+        for (const u of units) if (world && !/prompt|interact|\bxh\b|\bsaid\b/.test(u.e.className + ' ' + (u.e.dataset.btn ?? '')) && cross(u.r, mid) > 6) add('middle', name(u.e));
         thumbs = units.filter((u) => u.button && u.e.dataset.btn).length;
         if (touch) for (const u of units) if (u.button && Math.min(u.r.width, u.r.height) < 43.5) add('small', `${name(u.e)}, ${R(Math.min(u.r.width, u.r.height))} px`);
       } else { // a page over the game: every control can be reached and is the thing under the finger
-        const taps = [...root.querySelectorAll(TAP)].filter(vis);
+        const taps = [...root.querySelectorAll(TAP)].filter((e) => vis(e) && !e.matches('.row .tile')); // (a shop row's picture is not a button)
         const boxes = [];
         for (const e of taps) {
           const s = scroller(e);
@@ -102,7 +107,8 @@
     // ------------------------------------------------------------------ the states
     async stage(s) {
       const pn = D.panels, q = g.quests;
-      pn.close(true); q.endTalk(); PK.let_go();
+      pn.close(true); q.endTalk(); PK.let_go(); if (D.life.chat.open && matchMedia('(pointer: coarse)').matches) D.life.chat.toggle(false);
+      if ('statsOpen' in pn) pn.statsOpen = false;
       if (g.systems.dead) { g.systems.respawn(); await PK.secs(2); }
       g.input.release('ranged'); if (g.actions.aimMode) { g.input.tap('ranged'); await PK.secs(0.5); }
       const [kind, arg] = s.split(':');
@@ -118,7 +124,7 @@
           break;
         }
         case 'boss': // Bosun Rustjaw in the wreck, the sea drained: the real fight, just begun
-          await PK.story('mq04_wreck', 2); PK.calm(); A.tide(0.5); await PK.secs(2);
+          PK.calm(); A.tide(0.5); await PK.secs(2);
           A.place(-165, 58, Math.atan2(-7, -6), -2.5);
           await PK.until(() => { PK.push(-172, 52); return g.combat.activeBoss; }, 20); PK.let_go(); await PK.secs(6); break;
         case 'sail': PK.calm(); A.sail(-20, 150, 1.2); await PK.secs(8); break;
@@ -126,6 +132,12 @@
         case 'talk': { await dock(); const n = q.npcs.find((x) => x.id === arg); A.place(n.pos.x + 1.6, n.pos.z + 1.2, 0, n.pos.y); q.talk(arg); await PK.secs(6); break; }
         case 'dead': await dock(); A.god(false); P.takeDamage(99999, 'melee'); await PK.secs(5); break;
         case 'panel': { await dock(); if (arg === 'shop') pn.shopId = PK.shop; pn.open(arg); await PK.secs(0.3); break; }
+        // the rest is newer than V2: a tree without it says 'hud' and is not checked
+        case 'stats': { await dock(); pn.statsOpen = true; pn.selItem = null; pn.open('bag'); await PK.secs(0.3); if (!ui.querySelector('.srow')) pn.close(true); break; }
+        case 'large': { await dock(); if (!('text' in pn.settings)) break; pn.settings.text = 2; pn.applySettings(); pn.open(arg); await PK.secs(0.3); break; }
+        case 'medium': if ('text' in pn.settings) { pn.settings.text = 1; pn.applySettings(); } break;
+        case 'chat': { await dock(); D.life.chat.toggle(true); await PK.secs(0.5); break; }
+        case 'ending': g.bus.emit('trigger', { id: 'ending' }); for (let i = 0; i < 30 && !ui.querySelector('.ending'); i++) await new Promise((r) => setTimeout(r, 200)); await PK.secs(23); break;
         default: throw new Error('no state ' + s);
       }
       PK.faded();
@@ -135,7 +147,7 @@
     async tab(i) { D.panels.tab = i; D.panels.render(); await PK.run(4); },
     /** a bag with something in every pocket, dollars, and the story half told */
     async stock() {
-      await PK.story('mq08_beacons', 0);
+      await PK.story('mq04_wreck', PK.bossStep('mq04_wreck', 'rustjaw')); // (a story told once cannot be told back: the boss's step serves every screen)
       const ids = (await import('/__polish/items.js')).ITEMS ?? [];
       let n = 0;
       for (const it of ids) if (n < 40 && !g.progress.has(it.id)) { g.progress.give(it.id, 1, true); n++; }

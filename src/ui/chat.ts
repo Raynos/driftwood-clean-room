@@ -160,7 +160,7 @@ export class ChatDock {
     // the desktop dock folds its replies away in a fight (and 3 s after), unless it has the keys (playtest 2, #7)
     this.fightT = this.host.fighting() ? 3 : Math.max(0, this.fightT - dt);
     this.el.classList.toggle('fight', desk && this.fightT > 0 && !this.focused);
-    this.host.ui.classList.toggle('chatting', show && !desk);
+    this.host.ui.classList.toggle('chatting', show && !fold && !this.host.roomy());
     if (show && !fold && this.tab === 0) this.dir.markRead();
     const n = this.dir.unread;
     const bt = n > 0 ? (n > 9 ? '9+' : String(n)) : '';

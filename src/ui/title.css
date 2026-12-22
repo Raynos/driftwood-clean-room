@@ -93,7 +93,7 @@
 .ending .fin.on { opacity: 1; pointer-events: auto; }
 .ending .l1, .ending .l2 { font-weight: 900; line-height: 0.92; color: #fff6dc; text-shadow: 0 2px 0 #f0a02a, 0 4px 0 #d9742a, 0 6px 0 #a8482a, 0 9px 0 #1a2456, 0 14px 22px rgba(8, 12, 40, 0.55); }
 .ending .l1 { font-size: min(15vw, 11vh); } .ending .l2 { font-size: min(22vw, 16vh); color: #ffd86a; letter-spacing: 0.08em; }
-.ending .tag { font-size: min(3.8vw, 2.5vh); font-weight: 700; color: #f4f8ff; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); padding: 0 9vw; margin: 1vh 0 3vh; }
+.ending .tag { max-width: min(92vw, 46em); text-wrap: balance; box-sizing: border-box; border-radius: 1em; background: radial-gradient(closest-side, rgba(12, 18, 56, 0.62), rgba(12, 18, 56, 0)); padding-block: 0.7em !important; font-size: min(3.8vw, 2.5vh); font-weight: 700; color: #f4f8ff; text-shadow: 0 1px 3px rgba(8, 12, 40, 0.9); padding: 0 9vw; margin: 1vh 0 3vh; }
 .ending .over { font-size: max(14px, min(4vw, 2.4vh)); font-weight: 800; color: #f4f8ff; min-height: 44px; padding: 0.7em 1.4em; border-radius: 99px; background: rgba(20, 26, 60, 0.6); border: 2px solid rgba(255, 246, 220, 0.45); }
 .ending .over.sure { background: rgba(140, 36, 30, 0.85); border-color: #ffd0c8; }
 .ending .play { font-size: min(5.4vw, 3.6vh); font-weight: 900; color: #1a2456; padding: 0.55em 1.6em; border-radius: 99px; background: linear-gradient(#ffe48a, #f6a52a); border: 3px solid #fff6dc; box-shadow: 0 6px 0 #a8482a, 0 12px 24px rgba(8, 12, 40, 0.5); }

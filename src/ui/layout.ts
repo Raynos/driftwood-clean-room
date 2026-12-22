@@ -305,3 +305,16 @@ export function offThumbs(x: number, y: number, boxes: readonly Box[], half = 26
   }
   return [x, Math.max(minY, y)];
 }
+
+// ---------------------------------------------------------------- the talk shot
+/** the top of a tall speaker's hat (m over their feet) */
+export const HEAD_TOP = 1.95;
+/**
+ * How high a lens at `pos` must look so that a point `top` high over `look` sits just under the frame's upper edge
+ * (0.84 of the way from the middle to it): nobody speaks with their head off the screen, however the ground lies.
+ */
+export function headroomLook(pos: { x: number; y: number; z: number }, look: { x: number; z: number }, top: number, fov: number): number {
+  const d = Math.hypot(look.x - pos.x, look.z - pos.z), up = Math.atan2(top - pos.y, d);
+  return pos.y + Math.tan(up - Math.atan(0.84 * Math.tan((fov * Math.PI) / 360))) * d;
+}
+
