@@ -158,6 +158,7 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
 | Tab hidden, locked   | saves, lets go of the thumbs, sound sleeps      |
 | Back after 2 s       | the menu is up; a scene just goes on            |
 | A call               | the sound's clock is found frozen and woken     |
+| A scene, no thumbs   | the screen is kept lit (not in a menu)          |
 | Turned over          | thumbs let go, page put back, picture refitted  |
 | Picture taken away   | "One moment…", world stands; built again        |
 | It never comes back  | after 6 s the page starts again from the save   |
@@ -165,7 +166,7 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
 
 ## What only a real iPhone shows
 
-Ten steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
+Eleven steps, five minutes: [`../IPHONE-TEST.md`](../IPHONE-TEST.md).
 
 ## What is left
 

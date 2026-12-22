@@ -14,6 +14,24 @@ export function onReturn(s: { away: number; inPlay: boolean; menuOpen: boolean; 
   return s.inPlay && !s.menuOpen && !s.held && s.away >= AWAY_MENU ? 'menu' : 'go on';
 }
 
+interface Lock { released: boolean; release(): Promise<void> }
+/**
+ * The screen stays lit while the game is played: a scene is watched with no thumb on the glass, and a phone goes dark
+ * after half a minute of that. Let go in a menu, so a phone put down with one open sleeps as ever.
+ */
+export class Awake {
+  private lock: Lock | null = null; private asking = false;
+  constructor(private readonly ask: (() => Promise<Lock>) | null) {}
+  async want(on: boolean): Promise<void> {
+    if (!this.ask || this.asking) return;
+    const held = !!this.lock && !this.lock.released;
+    if (on === held) return;
+    this.asking = true;
+    // (refused in low power mode, and taken away when the tab is hidden: asked for again at the next look)
+    try { if (on) this.lock = await this.ask(); else { const l = this.lock; this.lock = null; await l?.release(); } } catch { this.lock = null; } finally { this.asking = false; }
+  }
+}
+
 export interface PhonePorts {
   /** the game is being played (not the title, the sail-in or the loading screen) */
   inPlay(): boolean;
@@ -39,6 +57,9 @@ export function attachPhone(g: Game, p: PhonePorts): void {
   document.addEventListener('visibilitychange', () => (document.hidden ? leave() : back()));
   addEventListener('pagehide', leave);
   addEventListener('pageshow', back);
+
+  const wl = (navigator as { wakeLock?: { request(t: 'screen'): Promise<Lock> } }).wakeLock, awake = new Awake(wl ? () => wl.request('screen') : null);
+  setInterval(() => { if (!document.hidden) void awake.want(p.inPlay() && !p.menuOpen()); }, 3000);
 
   // turned over: a thumb's place on the glass means something else now, and Safari may have scrolled the page
   let upright = innerHeight >= innerWidth;

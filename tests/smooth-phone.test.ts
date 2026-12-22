@@ -1,7 +1,7 @@
 // A phone's own troubles (src/game/phone.ts, input.ts letGo): the tab hidden with a thumb down, the return, the turn.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fetchList } from '../src/audio/list';
-import { AWAY_MENU, onReturn } from '../src/game/phone';
+import { AWAY_MENU, Awake, onReturn } from '../src/game/phone';
 
 const G = globalThis as Record<string, unknown>, saved: Record<string, unknown> = {}, doc: Record<string, ((e: unknown) => void)[]> = {}, win: typeof doc = {};
 beforeAll(() => {
@@ -46,6 +46,18 @@ describe('the lists of voices and music', () => {
     n = 0;
     expect(await fetchList(async () => { n++; return new Response('', { status: 404 }); }, 'x', [0, 0, 0])).toEqual({});
     expect(n).toBe(1);
+  });
+});
+
+describe('the screen stays lit in play', () => {
+  it('asks once, lets go in a menu, asks again when the phone took it back or said no', async () => {
+    let asks = 0, no = true; const locks: { released: boolean; release(): Promise<void> }[] = [];
+    const A = new Awake(async () => { asks++; if (no) throw new Error('low power'); const l = { released: false, async release() { l.released = true; } }; locks.push(l); return l; });
+    await A.want(true); expect(asks).toBe(1);
+    no = false; await A.want(true); await A.want(true); expect(asks).toBe(2);
+    locks[0].released = true; await A.want(true); expect(asks).toBe(3);
+    await A.want(false); expect(locks[1].released).toBe(true); await A.want(false); expect(asks).toBe(3);
+    await new Awake(null).want(true);
   });
 });
 
