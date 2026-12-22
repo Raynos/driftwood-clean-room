@@ -1,5 +1,8 @@
 # Driftwood Isle
 
+> **V3 is finished (22 December 2026).** Where it stands and what is next:
+> [docs/NEXT.md](docs/NEXT.md). What follows is the original brief.
+
 Make an absolutely amazing single-player game that feels like an MMO
 zone and plays like a AAA PS5 MMORPG. `ZONE-DESCRIPTION.md` describes
 the zone; read all of it before you start.
