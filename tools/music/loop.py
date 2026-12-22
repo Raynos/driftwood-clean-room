@@ -15,7 +15,8 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC, SHIP = Path.home() / "ml/music/out-driftwood", ROOT / "public/music"
+OLD = Path.home() / "ml/music/out-driftwood"
+SRC, SHIP = OLD / "long", ROOT / "public/music"
 FORCED = Path(__file__).with_name("takes.json")
 HOP, WIN, PAD, FADE, LEVEL = 1024, 4096, 0.5, 1.2, 0.125
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -60,7 +61,7 @@ forced = json.loads(FORCED.read_text()) if FORCED.exists() else {}
 info_p = SHIP / "score.json"; info = json.loads(info_p.read_text()) if info_p.exists() else {}
 only = set(filter(None, a.only.split(",")))
 tracks = {d.name.removeprefix("score-"): sorted(d.glob("*.wav")) for d in sorted(SRC.glob("score-*"))}
-tracks["theme"] = sorted(SRC.glob("theme-tidecaller/*.wav"))
+tracks["theme"] = sorted(OLD.glob("theme-tidecaller/*.wav"))
 for name, files in tracks.items():
     if (only and name not in only) or not files: continue
     got = []

@@ -168,7 +168,7 @@ describe('one owner', () => {
     expect(writes).toEqual([]);
   });
   it('every scene the game plays can be played, as it is written', () => {
-    const pts = Object.fromEntries(['boss', 'hero', 'lens', 'ahead', 'wall'].map((n) => [n, points.boss]));
+    const pts = Object.fromEntries(['boss', 'hero', 'lens', 'ahead', 'wall', 'kit', 'boat'].map((n) => [n, points.boss]));
     for (const def of [sailIn(6), bossEntrance('x', 'X', 'the Unknown', 3, 1, 2), HUNGER_COMES]) expect(() => new Score(def, origin, pts)).not.toThrow();
   });
 });

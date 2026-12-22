@@ -1,7 +1,8 @@
 {
  "lyrics": {
   "title": "[Intro]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Outro]",
-  "loop": "[Instrumental]\n[Instrumental]\n[Instrumental]"
+  "loop": "[Intro]\n[Instrumental]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Instrumental]",
+  "fight": "[Instrumental]\n[Instrumental]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Instrumental]\n[Solo]\n[Instrumental]\n[Instrumental]"
  },
  "jobs": {
   "theme/hornpipe": {
@@ -28,84 +29,84 @@
   "score/sail": {
    "style": "orchestral",
    "slot": "sail",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: joyful sea adventure video game music for sailing a tiny boat at full speed. BPM: 116. Instrumental only, no vocals, no choir. Setting: wind in the sail, spray over the bow, turquoise water, nothing ahead but islands. Arrangement: island drums and marimba, steel pan and ukulele, violins, and a brass section led by trumpet; a rolling drum groove like waves never stops, a leaping violin and trumpet melody rides over it, wide open strings underneath. Steady energy from first bar to last, no slow intro, no fade. Production: punchy, modern, bright."
   },
   "score/explore_day": {
    "style": "orchestral",
    "slot": "explore_day",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: sunny island exploration music for an anime adventure video game. BPM: 92. Instrumental only, no vocals, no choir. Setting: walking barefoot along a bright beach in the morning, gulls, a kettle on a fire. Arrangement: marimba and ukulele play a light, easy pattern, soft hand drums, a playful steel pan answers a small violin tune, warm pizzicato strings; lots of space, never busy. Even energy throughout. Production: warm, close, airy."
   },
   "score/explore_night": {
    "style": "orchestral",
    "slot": "explore_night",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: quiet night music for an island adventure video game. BPM: 72. Instrumental only, no vocals, no choir. Setting: a beach under a huge ringed planet, lanterns, slow waves, a little lonely and a little magical. Arrangement: soft marimba rolls, a solo violin with a slow gentle tune, glassy steel pan shimmer, low strings, almost no drums. Even energy throughout. Production: intimate, wide, soft."
   },
   "score/town": {
    "style": "orchestral",
    "slot": "town",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: cheerful harbour town music for an adventure video game. BPM: 108. Instrumental only, no vocals, no choir. Setting: a crowded wooden port, fish sellers, crates, gossip, gulls stealing lunch. Arrangement: ukulele strum, bouncing marimba bass line, hand claps and island drums, a cheeky muted trumpet trading phrases with a fiddle, steel pan fills. Even energy throughout. Production: bright, dry, friendly."
   },
   "score/underwater": {
    "style": "orchestral",
    "slot": "underwater",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: dreamy underwater music for an adventure video game. BPM: 76. Instrumental only, no vocals, no choir. Setting: drifting over a coral reef in shafts of light beside a giant manta ray. Arrangement: soft marimba like bubbles, long shimmering steel pan notes, harp, slow swelling strings, a distant French horn melody, no drums except one deep soft pulse. Even energy throughout. Production: deep, washed, spacious."
   },
   "score/deep": {
    "style": "orchestral",
    "slot": "deep",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: awe and mystery, orchestral music for a hidden world in an anime adventure game. BPM: 80. Instrumental only, no vocals, no choir. Setting: a dry land at the bottom of the sea, where the ocean hangs overhead like a sky and small glowing people keep the lanterns lit. Arrangement: low marimba ostinato, bowed glass and celesta, deep slow island drums far away, a wide violin melody that climbs and never quite lands, warm low brass. Even energy throughout. Production: huge, dark, glowing."
   },
   "score/combat": {
    "style": "orchestral",
    "slot": "combat",
-   "duration": 75,
-   "lyrics": "loop",
+   "duration": 100,
+   "lyrics": "fight",
    "prompt": "Genre: fast sword fight music for an anime adventure video game. BPM: 148. Instrumental only, no vocals, no choir. Setting: a cheeky boy with a wooden sword against far too many pirates and crabs. Arrangement: driving island drums and taiko, racing marimba runs, stabbing strings, short punchy trumpet hits and a bold brass hook. Full energy from the first beat, no intro, no breakdown, no fade. Production: punchy, tight, loud."
   },
   "score/boss": {
    "style": "orchestral",
    "slot": "boss",
-   "duration": 85,
-   "lyrics": "loop",
+   "duration": 100,
+   "lyrics": "fight",
    "prompt": "Genre: epic boss battle music for an anime adventure video game. BPM: 152. Instrumental only, no vocals, no choir. Setting: a pirate captain on the deck of a moving warship in a storm. Arrangement: thundering island drums and taiko, low brass snarling a menacing riff, frantic strings, a heroic trumpet melody fighting back over the top, marimba in fast sixteenths. Relentless from the first beat, no intro, no fade. Production: huge, modern, aggressive."
   },
   "score/boss_deep": {
    "style": "orchestral",
    "slot": "boss_deep",
-   "duration": 85,
-   "lyrics": "loop",
+   "duration": 100,
+   "lyrics": "fight",
    "prompt": "Genre: tragic boss battle music for full orchestra in an anime adventure game. BPM: 132. Instrumental only, no vocals, no choir. Setting: a grieving giant guards a drowned court of dead queens at the bottom of the sea. Arrangement: slow enormous drums under fast strings, mournful French horns, low brass like a foghorn, a solo violin crying over the storm, marimba pulse. Relentless and sad from the first bar, no fade. Production: vast, dark, deep."
   },
   "score/finale": {
    "style": "orchestral",
    "slot": "finale",
    "duration": 100,
-   "lyrics": "loop",
+   "lyrics": "fight",
    "prompt": "Genre: final battle music for an anime adventure, full orchestra with island percussion. BPM: 144. Instrumental only, no vocals, no choir. Setting: a boy alone against a monster that eats seas, and then everyone he ever helped arrives. Arrangement: begins desperate with pounding island drums and tense strings, then the brass and violins break into a huge, hopeful, triumphant heroic melody with steel pan and marimba blazing underneath, trumpets on top. Production: enormous, punchy, bright."
   },
   "score/marin": {
    "style": "orchestral",
    "slot": "marin",
-   "duration": 75,
+   "duration": 100,
    "lyrics": "title",
    "prompt": "Genre: tender emotional theme for an anime adventure film. BPM: 66. Instrumental only, no vocals, no choir. Setting: a brother and sister, a lamp left on in a window for a year. Arrangement: a single marimba plays a simple lullaby, a solo violin takes it up, quiet strings and one distant trumpet join near the end, then only the marimba again. Production: very close, warm, quiet, honest."
   },
   "score/trench": {
    "style": "orchestral",
    "slot": "trench",
-   "duration": 80,
+   "duration": 100,
    "lyrics": "loop",
    "prompt": "Genre: dark deep-sea dread, music for a video game descent into a black ocean trench. BPM: 60. Instrumental only, no vocals, no choir. Setting: one small lamp, and the others going out one by one. Arrangement: very low drones, a slow heartbeat drum, scraped metal, single cold marimba notes far apart, distant low brass like whales. No melody. Even tension throughout, no jump scares. Production: vast, cold, close."
   }

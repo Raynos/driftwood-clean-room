@@ -5,7 +5,9 @@ import { Score } from '../src/game/shots/score';
 import { STORY_SCENES } from '../src/game/shots/story';
 
 const at = (x: number, y: number, z: number) => (_t: number, o: Vector3) => o.set(x, y, z);
-const points = { hero: at(0, 0, 0), boss: at(0, 0, 8), wreck: at(5, 0, 40), lamp: at(0, 60, 0), pool: at(0, 0, 120), boat: at(0, 0, 60), gull: at(0, 0, 0), marin: at(0, 1, -2), ray: at(0, 0, 0), perch: at(13, 10, 60) };
+const points = {
+  kit: at(0, 0, 0), lens: at(0, 3, -12), ahead: at(0, 2, 20), pip: at(2, 0, 2), fitch: at(1, 0, -2), bowl: at(-1, 0, 0), over: at(0, 6, -11), high: at(0, 18, -17), far: at(0, 13, 120),
+  hero: at(0, 0, 0), boss: at(0, 0, 8), wreck: at(5, 0, 40), lamp: at(0, 60, 0), pool: at(0, 0, 120), boat: at(0, 0, 60), gull: at(0, 0, 0), marin: at(0, 1, -2), ray: at(0, 0, 0), perch: at(13, 10, 60) };
 const lengths = import.meta.glob('../public/voice/voices.json', { eager: true, import: 'default' }) as Record<string, Record<string, number>>;
 const secs = Object.values(lengths)[0] ?? {};
 
@@ -13,8 +15,8 @@ describe('the story scenes', () => {
   for (const d of STORY_SCENES) {
     it(`${d.id}: plays, on a desktop and on a phone, and is short`, () => {
       const s = new Score(d, { x: 0, y: 0, z: 0, yaw: 0 }, points);
-      // (one may take its time: she has waited a year)
-      expect(d.length).toBeLessThanOrEqual(d.id === 'the_crown' ? 22 : 18);
+      // (two may take their time: she has waited a year, and then there is supper)
+      expect(d.length).toBeLessThanOrEqual(d.id === 'supper' ? 30 : d.id === 'the_crown' ? 22 : 18);
       for (const aspect of [16 / 9, 390 / 844]) for (let t = 0; t < d.length; t += 0.25) {
         const p = s.pose(t, aspect);
         for (const v of [p.pos.x, p.pos.y, p.pos.z, p.look.x, p.fov]) expect(Number.isFinite(v)).toBe(true);
