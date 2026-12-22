@@ -523,7 +523,8 @@ export class Physics implements SolidQuery {
   readonly terrain: Terrain;
   /** terrain collider handles: upper top, root underside, lower floor */
   readonly terrainHandles: ColliderHandle[] = [];
-  private dirty = true;
+  /** colliders came or went; or platforms moved and nothing else did */
+  private dirty = true; private shifted = false;
   private readonly platforms: Platform[] = [];
   private readonly platformByCollider = new Map<ColliderHandle, Platform>();
   /** the static trimeshes that are closed (every edge has an even count of faces): the only ones insideMesh counts */
@@ -564,15 +565,22 @@ export class Physics implements SolidQuery {
 
   /** Per fixed step, before anything moves against platforms: applies platform poses and refreshes queries. */
   update(dt: number): void {
-    for (const p of this.platforms) if (p._update(dt)) this.dirty = true;
+    for (const p of this.platforms) if (p._update(dt)) this.shifted = true;
     this.sync();
   }
 
   /** Refresh the query BVH if anything changed. Called automatically by every query. */
   sync(): void {
-    if (!this.dirty) return;
-    this.dirty = false;
-    this.world.step();
+    if (!this.dirty && !this.shifted) return;
+    if (this.dirty) this.world.step();
+    else {
+      // Only platforms moved (the Gull under sail, every tick). World.step() is this same pipeline step and then a
+      // walk over every collider on the island to list the new and drop the removed: there are none, and the walk
+      // was nineteen twentieths of the cost.
+      const w = this.world;
+      w.physicsPipeline.step(w.gravity, w.integrationParameters, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver);
+    }
+    this.dirty = this.shifted = false;
     this.steps++;
   }
 
