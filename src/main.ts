@@ -13,10 +13,13 @@ import { Front } from './front/front';
 import { frontQuery } from './front/front-logic';
 import { MAIN_QUESTS } from './sim/quests/content/main';
 import { PLACES } from './world/layout';
+import { ALL_IDS } from './sim/combat/defs';
 import { attachSound } from './game/sound';
 import { attachStory } from './game/story/story';
+import { playStory } from './game/shots/story';
 import { attachLips } from './render/chars/lips';
 import { crewOf } from './ui/frames';
+import { attachPhone } from './game/phone';
 import { attachLife } from './game/life/life';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -47,6 +50,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   hud.partyOf = () => crewOf(life.sailors.list, game.player.pos.x, game.player.pos.z);
   // the front door: loading -> title -> continue | new game -> sail-in -> play (?nt: straight to play)
   const front = new Front(game, hud, panels, frontQuery(location.search));
+  attachPhone(game, { inPlay: () => front.state === 'play', menuOpen: () => panels.isOpen, openMenu: () => panels.open('menu') });
   attachEnding(game, hud, () => front.startOver());
   game.start();
   const entered = front.loaded();
@@ -54,7 +58,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   const g = game.gfx;
   (window as any).__dw = {
     Ray: THREE.Raycaster, // (tools/mend asks what is drawn at a point of the frame)
-    game, hud, panels, front, life, story, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
+    game, hud, panels, front, life, story, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES, foes: ALL_IDS },
     day(p: number) { game.world.env.dayPhase = p; },
     /** a cutscene by its block ('mq13.scene'), or 'intro' */
     scene(id: string) { return id === 'intro' ? (playIntro(game, hud, () => {}), true) : playStory(game, id as BlockId); },
@@ -66,6 +70,8 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
       const fake = { pos, quat, yaw, speed: 8 * fill, sailAmount: fill, wake: 1, bigSail: big, grounded: false, airborne: false, local(f: number, r: number, u: number, out: THREE.Vector3) { return out.set(-r, u, f).applyQuaternion(quat).add(pos); } };
       game.onFrame.push((dt) => { pos.y = game.world.sea.surfaceAt(x, z); bv.update(dt, fake, 0.5, true); });
     },
+    /** play a cutscene by its block in the script (tools/smooth) */
+    scene: (id: Parameters<typeof playStory>[1]) => playStory(game, id),
     shot(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 60) { game.cam.shot = { pos: new THREE.Vector3(x, y, z), look: new THREE.Vector3(tx, ty, tz), fov }; game.player.teleport(tx, game.world.groundAt(tx, tz, ty + 30) + 0.1, tz); (game.cam as any).shotK = 1; },
     stats() {
       const i = g.renderer.info, P = g.passes;

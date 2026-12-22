@@ -201,3 +201,19 @@ export function readFront(raw: string | null): FrontStore {
 
 /** Rotate through a list (tips, lore), never showing the same one twice running. */
 export function nextIndex(i: number, n: number): number { return n <= 1 ? 0 : (i + 1) % n; }
+
+// ---- the line on the loading screen can be read, however short the load (review U2)
+
+/** seconds an easy reader takes over a line: a moment to find it, then three and a half words a second */
+export function readSecs(text: string): number { return 0.7 + text.trim().split(/\s+/).length / 3.5; }
+
+/** The line a load opens on: a tip short enough for a warm load. `r` 0..1 picks. */
+export function firstLine(lines: readonly (readonly [string, string])[], r: number): number {
+  const short = lines.flatMap(([k, t], i) => (k === 'Tip' && readSecs(t) < 4.6 ? [i] : []));
+  return short.length ? short[Math.min(short.length - 1, Math.floor(r * short.length))] : 0;
+}
+
+/** no new line comes up when the bar is this far: it would go again before it was read */
+export const LAST_LINE_AT = 0.7;
+/** How long a finished load waits for its reader (s). A tap ends it. */
+export function holdFor(text: string, shown: number): number { return Math.max(0, Math.min(3.5, readSecs(text) - shown)); }

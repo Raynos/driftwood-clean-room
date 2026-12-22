@@ -18,7 +18,8 @@
 //   POST /__media/file?name=<x.wav>        body: any file (the soundtrack), to <out>/<x.wav>
 //   POST /__media/log                      body: text, appended to <out>/log.txt
 import { createServer } from 'node:http';
-import { appendFileSync, createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -27,6 +28,8 @@ const dir = resolve(opt('dir', 'dist'));
 const out = resolve(opt('out', 'tmp/media-frames'));
 const port = Number(opt('port', '5211'));
 const noCache = args.includes('--no-cache');
+/** --gzip: text and code sent packed, as any host on the web does (tools/smooth/load.mjs counts bytes) */
+const gzip = args.includes('--gzip'), packed = new Map();
 /** a Vite-hashed file under assets/: name-<8+ chars of hash>.ext */
 const hashed = (p) => !noCache && /^\/assets\/(.+\/)?[^/]+-[\w-]{8,}\.\w+$/.test(p);
 const TYPES = {
@@ -65,6 +68,12 @@ createServer(async (req, res) => {
   let file = join(dir, p);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
   if (!existsSync(file)) { res.writeHead(404); return res.end('not found'); }
+  if (gzip && /\.(html|js|mjs|css|json|wasm|svg|txt)$/i.test(file) && req.method === 'GET') {
+    if (!packed.has(file)) packed.set(file, gzipSync(readFileSync(file)));
+    const b = packed.get(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Encoding': 'gzip', 'Content-Length': b.length, 'Cache-Control': hashed(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-store' });
+    return res.end(b);
+  }
   res.writeHead(200, { 'Content-Type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Length': statSync(file).size,
     'Cache-Control': hashed(url.pathname) ? 'public, max-age=31536000, immutable' : 'no-store' });
   if (req.method === 'HEAD') return res.end();

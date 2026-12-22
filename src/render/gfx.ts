@@ -1,7 +1,7 @@
 // Graphics shell: renderer, scene, the static world, and the per-frame render.
 
 import * as THREE from 'three';
-import { CEIL, MAELSTROM } from '../world/layout';
+import { CEIL, MAELSTROM, THRONE, TRENCH } from '../world/layout';
 import type { GameWorld } from '../world/world';
 import { Post } from './post';
 import { Scatter } from './scatter';
@@ -15,6 +15,7 @@ import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
+import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
 import { bakeLampMap } from './lampMap';
 import { bakeGroundShade } from './groundShade';
@@ -37,7 +38,12 @@ export interface PassStats {
 /** a glowing plant's pool against its scatter radius: with the Deep's plants tripled each keeps a small disc, so the ground between pools keeps its drop */
 const PLANT_POOL = 0.7;
 
-export interface WorldMeshes { terrain: TerrainMeshes; sites: BuiltSite[]; scatter: Scatter }
+const MAEL_HOLE: Hole = { x: MAELSTROM.x, z: MAELSTROM.z, r: MAELSTROM.rWall }, THRONE_HOLE: Hole = { x: THRONE.x, z: THRONE.z, r: 0 };
+const TRENCH_HOLE: Hole = { x: TRENCH.x, z: TRENCH.z, r: TRENCH.rx + 2 };
+/** the height of the throat's mouth at the lowest tide, and how near the Maelstrom both worlds are drawn (m) */
+const MAEL_MOUTH = -MAELSTROM.dishDepth - 4, NEAR_MAEL = 130;
+
+export interface WorldMeshes { terrain: TerrainMeshes; /** the upper land's heights as they are drawn (cliffRocks.ts drawnLand) */ drawn?: Float32Array; sites: BuiltSite[]; scatter: Scatter }
 
 export class Gfx {
   readonly renderer: THREE.WebGLRenderer;
@@ -56,10 +62,13 @@ export class Gfx {
   private scale = 1;
   readonly passes: PassStats = { main: { calls: 0, tris: 0 }, shadow: { calls: 0, tris: 0 }, post: { calls: 0, tris: 0 }, shadowDrawn: false, ms: null };
   private frameNo = 0;
+  private readonly holes: Hole[] = []; private readonly gates: Gate[] = [];
   private readonly perf = typeof location !== 'undefined' && new URLSearchParams(location.search).get('perf') === '1';
   width = 1; height = 1;
   private lastW = 0; private lastH = 0; private lastScale = 0;
   camUnder = false;
+  /** what stands in the frustum and cannot be seen (unseen.ts) */
+  readonly unseen: Unseen;
 
   /** `built`: the world's meshes made ahead, a stage at a time, so the loading screen can paint between them (Game.create) */
   constructor(readonly canvas: HTMLCanvasElement, readonly world: GameWorld, built?: WorldMeshes) {
@@ -76,7 +85,9 @@ export class Gfx {
     this.countPasses();
     this.sky = new Sky(this.tier.shadow);
     this.scene.add(this.sky.group);
-    this.terrain = built?.terrain ?? buildTerrainMeshes(world.terrain, drawnLand(world.terrain));
+    const drawn = built?.drawn ?? drawnLand(world.terrain);
+    this.terrain = built?.terrain ?? buildTerrainMeshes(world.terrain, drawn);
+    this.unseen = new Unseen({ n: world.terrain.n, origin: world.terrain.origin, upper: drawn, lower: world.terrain.lower });
     this.scene.add(this.terrain.upper, this.terrain.roots, this.terrain.lower);
     this.sites = built?.sites ?? buildSites(world.terrain);
     for (const st of this.sites) (st.layer === 'upper' ? this.terrain.upper : this.terrain.lower).add(st.mesh);
@@ -90,10 +101,38 @@ export class Gfx {
     this.terrain.roots.add(this.scatter.roots);
     this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
     this.terrain.upper.add(buildCliffRocks(world.terrain)); // jointed rock on the islands' cliffs (lane K3, cliffRocks.ts)
+    this.guardStill();
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
     this.resize();
+  }
+
+  /** Land chunks, sites, shore and cliffs: each left out of a frame that cannot see it (the plants: scatter.ts) */
+  private guardStill(): void {
+    this.scatter.guard(this.unseen);
+    for (const layer of ['upper', 'lower', 'roots'] as const) {
+      const skip = this.scatter[layer], visit = (o: THREE.Object3D): void => {
+        if (o === skip) return;
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.frustumCulled && !(m as THREE.InstancedMesh).isInstancedMesh) { m.geometry.computeBoundingBox(); this.unseen.guard(m, layer, m.geometry.boundingBox!.clone()); }
+        for (const c of o.children) visit(c);
+      };
+      visit(this.terrain[layer]);
+    }
+  }
+
+  /** The other side of the ceiling shows through its holes alone, and in the Maelstrom's throat the isles show through its mouth. */
+  private gatesFor(cy: number, fromMael: number, throneR: number): Gate[] {
+    const G = this.gates, holes = this.holes; G.length = holes.length = 0;
+    const inThroat = cy < MAEL_MOUTH && cy >= CEIL && fromMael < MAELSTROM.rHole;
+    if (fromMael < NEAR_MAEL) holes.push(MAEL_HOLE);
+    if (throneR > 0) { THRONE_HOLE.r = throneR; holes.push(THRONE_HOLE); }
+    if (cy < -8 && cy >= CEIL && !inThroat) holes.push(TRENCH_HOLE); // (in the sea: the Deep shows through the Trench too)
+    if (cy >= CEIL) G.push({ layer: 'lower', y: CEIL, holes });
+    else if (cy < CEIL - 5) G.push({ layer: 'upper', y: CEIL, holes });
+    if (inThroat) G.push({ layer: 'upper', y: MAEL_MOUTH, holes: [MAEL_HOLE] });
+    return G;
   }
 
   resize(): void {
@@ -125,11 +164,13 @@ export class Gfx {
     this.water.setThrone(sea.throneMode === 'none' ? 0 : sea.throneR, sea.throneMode === 'flood');
 
     // layer visibility: don't draw the world you can't see
-    const nearMael = Math.hypot(cx - MAELSTROM.x, cz - MAELSTROM.z) < 130;
+    const nearMael = Math.hypot(cx - MAELSTROM.x, cz - MAELSTROM.z) < NEAR_MAEL;
     const throneOpen = sea.throneMode !== 'none';
     this.terrain.lower.visible = cy < -8 || nearMael || throneOpen;
     this.terrain.upper.visible = cy > CEIL - 5 || nearMael || throneOpen;
     this.terrain.roots.visible = cy < -20;
+
+    this.unseen.frame(cam.position, this.gatesFor(cy, Math.hypot(cx - MAELSTROM.x, cz - MAELSTROM.z), throneOpen ? sea.throneR : 0));
 
     // behind more water than anybody can see through there is nothing to draw (seaSight.ts)
     const thick = U.uWaterDensity.value, seaTop = sea.level, wet = this.camUnder;
@@ -175,24 +216,33 @@ export class Gfx {
   /** Split renderer.info by pass: the shadow map's own render, the main scene's render (minus
    *  its shadow pass), and the rest (post). Counts only; nothing drawn changes. */
   private countPasses(): void {
+    const r = this.renderer, P = this.passes;
+    this.countShadow();
+    if (this.perf) P.ms = { shadow: 0, main: 0, post: 0, render: 0 };
+    const render = r.render.bind(r);
+    r.render = (scene: THREE.Object3D, camera: THREE.Camera) => {
+      if (scene !== this.scene) return render(scene, camera);
+      const info = r.info.render, c = info.calls, tr = info.triangles, t0 = this.perf ? this.finish() : 0;
+      render(scene, camera);
+      P.main.calls = info.calls - c - (P.shadowDrawn ? P.shadow.calls : 0);
+      P.main.tris = info.triangles - tr - (P.shadowDrawn ? P.shadow.tris : 0);
+      if (P.ms) P.ms.main = this.finish() - t0 - (P.shadowDrawn ? P.ms.shadow : 0);
+    };
+  }
+
+  /** The graphics context was lost and is back: three.js has made its own parts anew, the shadow map among them. */
+  restored(): void { this.countShadow(); this.renderer.info.autoReset = false; this.frameNo = 0; }
+
+  private countShadow(): void {
     const r = this.renderer, P = this.passes, info = r.info.render, sm = r.shadowMap as THREE.WebGLShadowMap & { render: (...a: unknown[]) => void };
     const smRender = sm.render.bind(sm);
     sm.render = (...a: unknown[]) => {
       if (a[1] !== this.scene || (!sm.autoUpdate && !sm.needsUpdate)) return smRender(...a);
       const c = info.calls, tr = info.triangles, t0 = this.perf ? this.finish() : 0;
-      smRender(...a);
+      this.unseen.inShadow = true;
+      try { smRender(...a); } finally { this.unseen.inShadow = false; }
       P.shadow.calls = info.calls - c; P.shadow.tris = info.triangles - tr; P.shadowDrawn = true;
       if (P.ms) P.ms.shadow = this.finish() - t0;
-    };
-    if (this.perf) P.ms = { shadow: 0, main: 0, post: 0, render: 0 };
-    const render = r.render.bind(r);
-    r.render = (scene: THREE.Object3D, camera: THREE.Camera) => {
-      if (scene !== this.scene) return render(scene, camera);
-      const c = info.calls, tr = info.triangles, t0 = this.perf ? this.finish() : 0;
-      render(scene, camera);
-      P.main.calls = info.calls - c - (P.shadowDrawn ? P.shadow.calls : 0);
-      P.main.tris = info.triangles - tr - (P.shadowDrawn ? P.shadow.tris : 0);
-      if (P.ms) P.ms.main = this.finish() - t0 - (P.shadowDrawn ? P.ms.shadow : 0);
     };
   }
 }

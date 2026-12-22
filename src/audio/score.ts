@@ -39,6 +39,8 @@ export class RecordedScore {
   private info: Partial<Record<TrackId, TrackInfo>> = {};
   private readonly ready = new Map<TrackId, AudioBuffer>();
   private readonly asked = new Set<TrackId>();
+  /** a track that did not come is not asked for again until then (ms), a little later each time */
+  private readonly notBefore = new Map<TrackId, { at: number; wait: number }>();
   private on: Voice | null = null;
   /** where each track had got to, so a beach picks up its tune after a fight */
   private readonly left = new Map<TrackId, { pos: number; at: number }>();
@@ -97,14 +99,19 @@ export class RecordedScore {
 
   private async load(id: TrackId): Promise<void> {
     const ctx = this.audio.engine?.ctx;
-    if (!ctx || this.asked.has(id)) return;
+    if (!ctx || this.asked.has(id) || (this.notBefore.get(id)?.at ?? 0) > performance.now()) return;
     this.asked.add(id);
     try {
       const r = await this.get(`${BASE}${id}.m4a`);
-      if (!r.ok) { delete this.info[id]; return; }
+      if (r.status === 404) { delete this.info[id]; return; }
+      if (!r.ok) throw new Error(`${id}: ${r.status}`);
       const buf = await ctx.decodeAudioData(await r.arrayBuffer());
       this.ready.set(id, buf);
       for (const old of [...this.ready.keys()]) if (this.ready.size > KEEP && old !== id && old !== this.on?.id && old !== this.want) this.ready.delete(old);
-    } catch { /* asked for again the next time it is wanted */ } finally { this.asked.delete(id); }
+    } catch {
+      // (wanted every frame, it was asked for every frame while the line was down: once more at once, then with pauses)
+      const was = this.notBefore.get(id)?.wait, wait = was === undefined ? 0 : Math.min(120000, Math.max(4000, was * 2));
+      this.notBefore.set(id, { at: performance.now() + wait, wait });
+    } finally { this.asked.delete(id); }
   }
 }

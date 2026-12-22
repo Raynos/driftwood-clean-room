@@ -104,7 +104,7 @@ export class Input {
       if (e.code === 'Digit1') this.press('swap'); if (e.code === 'Digit2') this.press('ranged');
     });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); const b = KEYS[e.code]; if (b) this.release(b); });
-    addEventListener('blur', () => { this.keys.clear(); for (const b of [...this.down]) this.release(b); });
+    addEventListener('blur', () => this.letGo());
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.canvas; });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
@@ -199,6 +199,18 @@ export class Input {
       this.lookIds.delete(e.pointerId);
       if (L.btn) { this.release(L.btn); this.ui.querySelectorAll<HTMLElement>(`[data-btn="${L.btn}"]`).forEach((n) => n.classList.remove('on')); }
     }
+  }
+
+  /** Everything held is let go: no key, thumb or pad button outlives a hidden tab, a lost window or a turned phone. */
+  letGo(): void {
+    this.keys.clear();
+    for (const b of [...this.down]) this.release(b);
+    this.stickId = null; this.stickX = this.stickY = 0;
+    this.stickEl?.classList.remove('on');
+    if (this.knobEl) this.knobEl.style.transform = '';
+    this.lookIds.clear(); this.lookX = this.lookY = 0;
+    this.padDown.length = 0;
+    this.ui.querySelectorAll<HTMLElement>('[data-btn].on').forEach((n) => n.classList.remove('on'));
   }
 
   held(b: Btn): boolean { return !this.blocked && this.down.has(b); }

@@ -18,6 +18,7 @@ import type { LightPoint } from './models/kit';
 import { tagPlantTiles } from './tiles';
 import { upperColor } from './terrainMesh';
 import { pageTier } from './tier';
+import type { Layer, Unseen } from './unseen';
 
 type LayerKey = 'upper' | 'lower' | 'root';
 /** the materials that cut leaves (leafCards.ts): every geometry they draw carries `aLeaf` */
@@ -477,6 +478,8 @@ interface DeepChunk {
   instances: THREE.Sphere[];
   matrices: THREE.InstancedBufferAttribute;
   colors: THREE.InstancedBufferAttribute;
+  /** what the land hides of it (unseen.ts); its layer, and the box it stands in */
+  layer: Layer; box: THREE.Box3; unseen: Unseen | null;
 }
 
 /** Positions used by the toon vertex shader, including wind and flattening near the lens. */
@@ -515,7 +518,7 @@ function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
     let count = 0, base = 0, start = capacity, end = 0;
     for (const chunk of chunks) {
       const instances = chunk.instances;
-      if (chunk.batch.visible && frustum.intersectsSphere(chunk.sphere)) {
+      if (chunk.batch.visible && frustum.intersectsSphere(chunk.sphere) && !(chunk.unseen && !mesh.castShadow && chunk.unseen.hides(chunk.layer, chunk.box))) {
         for (let i = 0; i < instances.length; i++) {
           if (!frustum.intersectsSphere(instances[i])) continue;
           if (sourceAt[count] !== base + i) {
@@ -578,6 +581,7 @@ export class Scatter {
   readonly roots = new THREE.Group();
   readonly colliders: ScatterCollider[] = [];
   private batches: Batch[] = [];
+  private readonly deepChunks: DeepChunk[] = [];
   count = 0;
 
   constructor(T: Terrain, keepOut: { x: number; z: number; r: number; layer: 'upper' | 'lower' }[] = []) {
@@ -991,7 +995,8 @@ export class Scatter {
           group.add(im);
         }
         batch.mesh = null;
-        draw.chunks.push({ batch, sphere: im.boundingSphere!, instances, matrices: im.instanceMatrix, colors: im.instanceColor! });
+        draw.chunks.push({ batch, sphere: im.boundingSphere!, instances, matrices: im.instanceMatrix, colors: im.instanceColor!, layer: L.layer === 'lower' ? 'lower' : 'roots', box: im.boundingBox!, unseen: null });
+        this.deepChunks.push(draw.chunks[draw.chunks.length - 1]);
       } else {
         group.add(im);
       }
@@ -1002,6 +1007,12 @@ export class Scatter {
         else batchDeepDetail(draw.mesh, draw.chunks);
       }
     }
+  }
+
+  /** Plants the land hides from the lens are not drawn (unseen.ts): a chunk of the Deep's leaves its share of the draw, a surface one its own. */
+  guard(unseen: Unseen): void {
+    for (const c of this.deepChunks) c.unseen = unseen;
+    for (const b of this.batches) if (b.mesh) unseen.guard(b.mesh, b.mesh.parent === this.upper ? 'upper' : b.mesh.parent === this.lower ? 'lower' : 'roots', b.mesh.boundingBox!);
   }
 
   /** Distance-cull the detail batches, and thin the small plants with distance (§6.11: far cover is the ground's paint and the big plants). */

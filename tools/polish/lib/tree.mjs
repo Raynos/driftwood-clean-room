@@ -22,7 +22,7 @@ export async function treeFor(ref) {
     else execFileSync('sh', ['-c', `git -C "${REPO}" archive "${sha}" | tar -x -C "${dir}"`]);
     symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'));
     const vite = await import(pathToFileURL(join(REPO, 'node_modules/vite/dist/node/index.js')).href);
-    await vite.build({ root: dir, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+    await vite.build({ root: dir, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, ...(process.env.DW_NAMES ? { minify: false } : {}) } }); // (DW_NAMES=1: function names kept, for a profile)
     // two of the game's own modules by name, for the bots (the build has no module paths)
     await vite.build({ root: dir, configFile: false, publicDir: false, logLevel: 'error', build: { outDir: join(dist, '__polish'), emptyOutDir: true, minify: false, target: 'es2022', lib: { entry: { items: join(dir, 'src/data/items.ts'), roster: join(dir, 'src/data/roster.ts') }, formats: ['es'] } } });
     if (!existsSync(join(dist, '__polish/items.js'))) writeFileSync(join(dist, '__polish/items.js'), 'export {}');

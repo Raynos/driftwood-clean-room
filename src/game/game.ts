@@ -167,7 +167,7 @@ export class Game {
     await initPhysics();
     const world = new GameWorld();
     await stage('islands');
-    const terrain = buildTerrainMeshes(world.terrain, drawnLand(world.terrain));
+    const drawn = drawnLand(world.terrain), terrain = buildTerrainMeshes(world.terrain, drawn);
     await stage('villages');
     await Promise.all([loadKit(), loadHeroV3()]);
     const sites = buildSites(world.terrain);
@@ -177,7 +177,7 @@ export class Game {
     const physics = new Physics(world.terrain);
     placeSolids(physics, sites, scatter);
     await stage('folk');
-    return new Game(canvas, ui, world, physics, { terrain, sites, scatter });
+    return new Game(canvas, ui, world, physics, { terrain, drawn, sites, scatter });
   }
 
   private readonly held_ = { at: SKIMMER_HELD, lines: [] as THREE.Vector3[], fight: 0 };
@@ -293,8 +293,42 @@ export class Game {
 
   start(): void {
     this.last = performance.now();
-    const loop = (now: number) => { this.frame(now); requestAnimationFrame(loop); };
+    // the next frame is asked for first: one throw anywhere in a frame would otherwise stop the game for good
+    const loop = (now: number) => {
+      requestAnimationFrame(loop);
+      if (this.lost) { this.last = now; return; }
+      try { this.frame(now); } catch (e) { this.stumble(e); }
+      this.keepWhole();
+    };
     requestAnimationFrame(loop);
+  }
+
+  /** the graphics context is gone (phone.ts): the world waits for it */
+  lost = false;
+
+  /** what has gone wrong in a frame, each kind once in the console: how often it has since */
+  readonly stumbles = new Map<string, number>();
+  /** A frame that broke half way: say so once, draw what there is, and go on with the next. */
+  private stumble(e: unknown): void {
+    const key = String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ');
+    const n = (this.stumbles.get(key) ?? 0) + 1;
+    this.stumbles.set(key, n);
+    if (n === 1) console.error('[dw] a frame broke', e);
+    try { this.gfx.frame(0, this.rpos); } catch { /* the renderer itself: the next frame tries again */ }
+    this.input.endFrame();
+  }
+
+  private readonly sound = new THREE.Vector3();
+  /** A place that is no number spreads to the camera, the sea and the save, and the screen goes blank: back to the last good one. */
+  private keepWhole(): void {
+    const p = this.player.pos, ok = (v: THREE.Vector3) => Number.isFinite(v.x + v.y + v.z);
+    if (!ok(p) || !ok(this.player.vel)) {
+      console.error('[dw] the hero was nowhere: set back', this.sound.x, this.sound.y, this.sound.z);
+      this.player.vel.set(0, 0, 0);
+      this.player.teleport(this.sound.x, this.sound.y, this.sound.z);
+      this.cur.copy(this.sound); this.prev.copy(this.sound); this.rpos.copy(this.sound);
+    } else this.sound.copy(p);
+    if (!ok(this.gfx.camera.position)) { this.gfx.camera.position.copy(this.sound); this.cam.snapBehind(Number.isFinite(this.player.yaw) ? this.player.yaw : 0); }
   }
 
   private playerEvent(e: PlayerEvent): void {

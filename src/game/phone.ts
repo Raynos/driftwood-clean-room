@@ -1,0 +1,79 @@
+// What a phone does to a game: the tab is hidden, the screen locks, a call comes in, the phone is turned over in the
+// middle of a fight, the system takes the graphics memory back. Each leaves something half done (a thumb that was never
+// lifted, a save not made, a blank canvas); this puts it right.
+
+import type { Game } from './game';
+
+/** Away this long (s) in play, the menu is up on the return: the thumbs are not back on the glass yet. */
+export const AWAY_MENU = 2;
+/** The picture must be back this long (ms) after it was lost, or the page starts again from the save. */
+export const LOST_WAIT = 6000;
+
+/** What a return to the tab does: open the menu (which holds the world still), or just go on. */
+export function onReturn(s: { away: number; inPlay: boolean; menuOpen: boolean; held: boolean }): 'menu' | 'go on' {
+  return s.inPlay && !s.menuOpen && !s.held && s.away >= AWAY_MENU ? 'menu' : 'go on';
+}
+
+export interface PhonePorts {
+  /** the game is being played (not the title, the sail-in or the loading screen) */
+  inPlay(): boolean;
+  menuOpen(): boolean;
+  openMenu(): void;
+}
+
+export function attachPhone(g: Game, p: PhonePorts): void {
+  let left = 0;
+  const leave = (): void => {
+    if (!left) left = performance.now();
+    g.input.letGo();
+    if (p.inPlay()) g.systems.save();
+  };
+  const back = (): void => {
+    if (!left) return;
+    const away = (performance.now() - left) / 1000;
+    left = 0;
+    g.input.letGo();
+    // a talk, a scene and the death card hold the world already, or go on by themselves
+    if (onReturn({ away, inPlay: p.inPlay(), menuOpen: p.menuOpen(), held: !!g.quests.dialog || g.director.holds || g.systems.dead }) === 'menu') p.openMenu();
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? leave() : back()));
+  addEventListener('pagehide', leave);
+  addEventListener('pageshow', back);
+
+  // turned over: a thumb's place on the glass means something else now, and Safari may have scrolled the page
+  let upright = innerHeight >= innerWidth;
+  addEventListener('resize', () => {
+    const now = innerHeight >= innerWidth;
+    if (now === upright) return;
+    upright = now;
+    g.input.letGo();
+    scrollTo(0, 0);
+  });
+
+  // the graphics context is taken away (memory, a long time in the background). three.js builds everything again from
+  // what it holds when the browser gives it back; if that does not come, the page starts again from the save.
+  const canvas = g.gfx.canvas;
+  let note: HTMLElement | null = null, timer = 0;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    g.lost = true;
+    g.input.letGo();
+    if (p.inPlay()) g.systems.save();
+    if (!note) {
+      note = document.createElement('div');
+      note.setAttribute('role', 'status');
+      note.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0b2a5a;color:#fff6dc;font-size:20px;font-weight:800';
+      note.textContent = 'One moment…';
+      g.ui.append(note);
+    }
+    clearTimeout(timer);
+    const again = (): void => { if (document.hidden) timer = window.setTimeout(again, LOST_WAIT); else location.reload(); };
+    timer = window.setTimeout(again, LOST_WAIT);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(timer);
+    g.gfx.restored();
+    g.lost = false;
+    note?.remove(); note = null;
+  });
+}

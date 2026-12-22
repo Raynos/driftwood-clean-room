@@ -39,6 +39,8 @@ export const STEEP = 4;
 const KINK_MAX = 1.43, KINK_2 = 2.7, KINK_4 = 3.9, KINK_COST = 12;
 /** the search leans this much toward the goal, and gives up after so many floors */
 const HASTE = 1.4, LOOK_MAX = 60_000;
+/** floors looked at between two places a search may be left off (about a quarter of a millisecond) */
+const SLICE = 128;
 /** along the bottom of a V, where the land is steep on both sides: only where there is no other way */
 const CREASE_COST = 25;
 /** a ledge this high (m) is jumped on to (a jump and a double jump: player.ts jumpApex, doubleJumpApex); a hop counts this many metres on top of its own; a piece smaller than this many cells is a scrap no hop is made for */
@@ -373,9 +375,35 @@ export class WalkMap {
    * `hop`: by drops and jumps too, where the ground does not join (a villager takes none).
    */
   path(a: P3, b: P3, max = 400, hop = false): WalkPath | null {
-    try { return this.find(a, b, max, hop); } finally { this.loose = true; }
+    const w = this.find(a, b, max, hop);
+    try { for (;;) { const r = w.next(); if (r.done) return r.value; } } finally { this.loose = true; }
   }
-  private find(a: P3, b: P3, max: number, hop: boolean): WalkPath | null {
+
+  private slow: { a: P3; b: P3; max: number; hop: boolean; work: Generator<void, WalkPath | null, void>; run: number; again: number } | null = null;
+  /**
+   * path(), a part at a time: about `floors` of the map are looked at in a call, and undefined says there is more to do
+   * (ask again for the same way, next frame). The longest way on the islands takes 0.15 s in one go, a hitch each time a quest moves on.
+   */
+  pathIn(floors: number, a: P3, b: P3, max = 400, hop = false): WalkPath | null | undefined {
+    let w = this.slow;
+    const same = !!w && w.max === max && w.hop === hop && w.a.x === a.x && w.a.y === a.y && w.a.z === a.z && w.b.x === b.x && w.b.y === b.y && w.b.z === b.z;
+    // (a villager's walk asked for in between has written over this one's notes: it begins again, and the third time goes through)
+    const lost = same && w!.run !== this.run;
+    if (!w || !same || lost) {
+      w = this.slow = { a: { x: a.x, y: a.y, z: a.z }, b: { x: b.x, y: b.y, z: b.z }, max, hop, work: this.find(a, b, max, hop), run: 0, again: lost ? w!.again + 1 : 0 };
+    }
+    try {
+      for (let n = 0; n < floors || w.again > 2; n += SLICE) {
+        this.loose = hop;
+        const r = w.work.next();
+        if (r.done) { this.slow = null; return r.value; }
+        w.run = this.run;
+      }
+      return undefined;
+    } finally { this.loose = true; }
+  }
+
+  private *find(a: P3, b: P3, max: number, hop: boolean): Generator<void, WalkPath | null, void> {
     const S = this.sheetOf(a.y);
     this.looked = 0;
     this.loose = hop;
@@ -402,7 +430,8 @@ export class WalkMap {
       return top;
     };
     cost[s0] = 0; from[s0] = -1; seen[s0] = run; push(s0, left(s0));
-    while (hk.length) {
+    for (let n = 1; hk.length; n++) {
+      if (n % SLICE === 0) yield;
       const u = pop();
       if (shut[u] === run) continue;
       shut[u] = run;
@@ -418,6 +447,7 @@ export class WalkMap {
       if (over && S.flag[S.cellOf(u)] & EDGE) for (const h of this.links[si].get(l[u]) ?? []) if (h.a === u) go(h.b, h.cost);
     }
     if (shut[s1] !== run) return null;
+    yield;
     const ids: number[] = [];
     for (let k = s1; k >= 0; k = from[k]) ids.push(k);
     ids.reverse();

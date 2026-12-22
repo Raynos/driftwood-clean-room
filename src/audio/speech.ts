@@ -6,8 +6,10 @@ import type { VoiceSink } from '../story/speaker';
 import type { DriftwoodAudio } from './index';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}voice/`;
-/** decoded lines kept in hand */
-const KEEP = 40;
+/** decoded lines kept in hand (about a megabyte each), and lines kept as they came (a few tens of KB) */
+const KEEP = 10, KEEP_FILES = 160;
+/** of the lines asked for ahead, how many are decoded before they are said: the rest wait as files */
+const AHEAD = 3;
 /** what a line that has yet to come is given on top of its own length (s) */
 const LATE = 0.6;
 
@@ -35,14 +37,20 @@ export class Speech implements VoiceSink {
   /** how long its recording is (s), 0 when there is none */
   secs(id: string): number { return this.lengths[id] ?? 0; }
 
+  /** the lines asked for ahead, in the order they will be said */
+  private next: readonly string[] = [];
+
   warm(ids: readonly string[]): void {
-    for (const id of ids) void this.load(id);
+    this.next = ids;
+    ids.forEach((id, i) => { void (i < AHEAD ? this.load(id) : this.fetch(id)); });
   }
 
   play(id: string): number | null {
     this.stop();
     const secs = this.lengths[id];
     if (secs === undefined) return null;
+    const at = this.next.indexOf(id);
+    if (at >= 0) for (const n of this.next.slice(at + 1, at + AHEAD)) void this.load(n);
     const eng = this.audio()?.engine;
     const buf = this.ready.get(id);
     if (!eng || eng.ctx.state !== 'running') return null;
@@ -74,18 +82,28 @@ export class Speech implements VoiceSink {
     try { p.src.stop(t + 0.1); } catch { /* it had ended */ }
   }
 
-  private async load(id: string): Promise<void> {
-    if (!(id in this.lengths) || this.ready.has(id)) return;
+  /** the file as it comes: null when it did not (it is asked for again the next time it is wanted) */
+  private fetch(id: string): Promise<ArrayBuffer | null> {
+    if (!(id in this.lengths)) return Promise.resolve(null);
     let f = this.files.get(id);
     if (!f) {
       f = this.get(`${BASE}${id}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
       this.files.set(id, f);
+      void f.then((b) => { if (!b) this.files.delete(id); });
+      if (this.files.size > KEEP_FILES) this.files.delete(this.files.keys().next().value!);
     }
-    const bytes = await f, ctx = this.audio()?.engine?.ctx;
-    // a failed fetch may be tried again; a file that came before the first tap waits for a context
-    if (!bytes) { this.files.delete(id); return; }
-    if (!ctx || this.ready.has(id)) return;
-    try { this.ready.set(id, await ctx.decodeAudioData(bytes.slice(0))); } catch { delete this.lengths[id]; }
-    if (this.ready.size > KEEP) { const old = this.ready.keys().next().value; if (old !== undefined && old !== id) { this.ready.delete(old); this.files.delete(old); } }
+    return f;
   }
+
+  private async load(id: string): Promise<void> {
+    if (!(id in this.lengths) || this.ready.has(id)) return;
+    const bytes = await this.fetch(id), ctx = this.audio()?.engine?.ctx;
+    // (a file that came before the first tap waits for a context)
+    if (!bytes || !ctx || this.ready.has(id)) return;
+    try { this.ready.set(id, await ctx.decodeAudioData(bytes.slice(0))); } catch { delete this.lengths[id]; }
+    for (const old of [...this.ready.keys()]) if (this.ready.size > KEEP && old !== id && old !== this.late) this.ready.delete(old);
+  }
+
+  /** (dev: tools/smooth counts what is held) */
+  get held(): { lines: number; bytes: number } { let bytes = 0; for (const b of this.ready.values()) bytes += b.length * b.numberOfChannels * 4; return { lines: this.ready.size, bytes }; }
 }

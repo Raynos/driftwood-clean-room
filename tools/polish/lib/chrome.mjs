@@ -45,23 +45,28 @@ export async function openBrowser(session, baseUrl, dir) {
   const ping = setInterval(() => ab(session, 'get', 'url').catch(() => {}), 45000);
 
   /** a fresh page of the game, booted and handed over at the first frame of play */
-  async function page(form, { query = '', render = false, title = false } = {}) {
+  async function page(form, { query = '', render = false, title = false, early = '', before = null, clock = true, kit = true } = {}) {
     const F = typeof form === 'string' ? FORMS[form] : form;
     const { browserContextId } = await send('Target.createBrowserContext', { disposeOnDetach: true });
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const s = (m, p) => send(m, p, sessionId), errors = [];
+    const more = new Set();
     on.set(sessionId, (m) => {
+      for (const f of [...more]) f(m);
       if (m.method === 'Runtime.exceptionThrown') errors.push(String(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 300));
       if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (m.method === 'Inspector.targetCrashed') errors.push('PAGE CRASHED');
     });
     await s('Page.enable'); await s('Runtime.enable'); await s('Inspector.enable');
     await s('Emulation.setFocusEmulationEnabled', { enabled: true });
-    await s('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: 1, mobile: false });
-    await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__MEDIA_OPTS=${JSON.stringify({ touch: F.touch, virtualNow: true })};\n${INIT}\n;if(window.__media)window.__media.fast=true;` });
+    await s('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: F.dpr ?? 1, mobile: false });
+    if (early) await s('Page.addScriptToEvaluateOnNewDocument', { source: early });
+    if (clock) await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__MEDIA_OPTS=${JSON.stringify({ touch: F.touch, virtualNow: true })};\n${INIT}\n;if(window.__media)window.__media.fast=true;` });
     const P = {
       form: F, errors, send: s,
+      /** hear the browser's own events for this page; returns the way to stop */
+      onEvent(f) { more.add(f); return () => more.delete(f); },
       async eval(x, ms = 900000) {
         let t;
         try {
@@ -85,7 +90,9 @@ export async function openBrowser(session, baseUrl, dir) {
       async close() { on.delete(sessionId); try { await send('Target.closeTarget', { targetId }); await send('Target.disposeBrowserContext', { browserContextId }); } catch { /* gone */ } },
     };
     try {
-      await s('Page.navigate', { url: `${baseUrl}?media&new${title ? '' : '&nt'}&tier=${F.tier}${F.touch ? '&touch' : ''}${query ? '&' + query : ''}` });
+      await before?.(P);
+      await s('Page.navigate', { url: `${baseUrl}?${clock ? 'media&' : ''}new${title ? '' : '&nt'}&tier=${F.tier}${F.touch ? '&touch' : ''}${query ? '&' + query : ''}` });
+      if (!kit) return P; // (the caller watches it load)
       const t0 = Date.now();
       for (;;) {
         await new Promise((r) => setTimeout(r, 200));

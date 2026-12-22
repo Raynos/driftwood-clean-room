@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dropParam, frontNext, frontQuery, isFresh, LOAD_STAGES, LoadProgress, nextIndex, playTime, readFront, saveCard, savedAgo, type FrontFacts } from '../src/front/front-logic';
+import { dropParam, firstLine, holdFor, readSecs, frontNext, frontQuery, isFresh, LOAD_STAGES, LoadProgress, nextIndex, playTime, readFront, saveCard, savedAgo, type FrontFacts } from '../src/front/front-logic';
+import { LORE } from '../src/front/lore';
 import { BAY, Stones } from '../src/front/stones';
 
 const F = (o: Partial<FrontFacts> = {}): FrontFacts => ({ hasSave: false, direct: false, sail: false, ...o });
@@ -162,5 +163,18 @@ describe('skipping stones', () => {
     expect(s.phase).toBe('fly');
     expect(s.skips).toBe(0);
     expect(s.x).toBeLessThan(BAY / 2);
+  });
+});
+
+describe('the line on the loading screen (review U2)', () => {
+  it('opens on a tip that is read in under five seconds, whichever it picks', () => {
+    for (let r = 0; r < 1; r += 0.05) { const [k, t] = LORE[firstLine(LORE, r)]; expect(k).toBe('Tip'); expect(readSecs(t)).toBeLessThan(4.6); }
+    expect(new Set([0, 0.4, 0.8].map((r) => firstLine(LORE, r))).size).toBeGreaterThan(1);
+  });
+  it('a warm load waits for its reader, a cold one does not, and no wait is long', () => {
+    const t = LORE[firstLine(LORE, 0)][1];
+    expect(1.5 + holdFor(t, 1.5)).toBeGreaterThanOrEqual(readSecs(t) - 0.01);
+    expect(holdFor(t, 8)).toBe(0);
+    expect(holdFor('word '.repeat(60), 0)).toBeLessThanOrEqual(3.5);
   });
 });

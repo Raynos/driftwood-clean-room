@@ -61,4 +61,15 @@ describe('the walk map', () => {
     expect(r).not.toBeNull();
     expect(M.looked).toBeLessThan(20000);
   });
+
+  it('works a long way out a part at a time, to the same answer, whoever else asks in between', () => {
+    const a = deep(-78, 92), b = deep(98, 66), whole = M.path(a, b, 500, true)!;
+    expect(whole).not.toBeNull();
+    for (const meddle of [false, true]) {
+      let r: ReturnType<WalkMap['pathIn']>, asks = 0;
+      do { r = M.pathIn(1500, a, b, 500, true); asks++; if (meddle && asks % 5 === 0) M.path(deep(-76, 108), deep(-80, 92), 100); } while (r === undefined && asks < 400);
+      expect(r).toEqual(whole);
+      expect(asks).toBeGreaterThan(5);
+    }
+  });
 });

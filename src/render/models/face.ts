@@ -232,22 +232,22 @@ function base(c: Ctx, f: FaceLook): void {
   }
 }
 
-/** spread colour under clear texels so a filtered edge has no dark fringe */
+/** spread colour under clear texels so a filtered edge has no dark fringe (most of an atlas is clear with nothing beside it: one look at four words) */
 export function bleed(d: Uint8ClampedArray, w: number, h: number, passes: number): void {
+  const src = new Uint8ClampedArray(d.length), px = new Uint32Array(src.buffer);
   for (let n = 0; n < passes; n++) {
-    const src = new Uint8ClampedArray(d);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      if (src[i + 3] !== 0) continue;
-      let r = 0, g = 0, b = 0, k = 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-        const j = (yy * w + xx) * 4;
-        if (src[j + 3] === 0 && !(src[j] | src[j + 1] | src[j + 2])) continue;
-        r += src[j]; g += src[j + 1]; b += src[j + 2]; k++;
-      }
-      if (k) { d[i] = r / k; d[i + 1] = g / k; d[i + 2] = b / k; }
+    src.set(d);
+    for (let y = 0, q = 0; y < h; y++) for (let x = 0; x < w; x++, q++) {
+      if (src[q * 4 + 3] !== 0) continue;
+      const e = x + 1 < w && px[q + 1] !== 0, a = x > 0 && px[q - 1] !== 0, s = y + 1 < h && px[q + w] !== 0, u = y > 0 && px[q - w] !== 0;
+      const k = +e + +a + +s + +u;
+      if (!k) continue;
+      let r = 0, g = 0, b = 0;
+      if (e) { const j = q * 4 + 4; r += src[j]; g += src[j + 1]; b += src[j + 2]; }
+      if (a) { const j = q * 4 - 4; r += src[j]; g += src[j + 1]; b += src[j + 2]; }
+      if (s) { const j = (q + w) * 4; r += src[j]; g += src[j + 1]; b += src[j + 2]; }
+      if (u) { const j = (q - w) * 4; r += src[j]; g += src[j + 1]; b += src[j + 2]; }
+      const i = q * 4; d[i] = r / k; d[i + 1] = g / k; d[i + 2] = b / k;
     }
   }
 }

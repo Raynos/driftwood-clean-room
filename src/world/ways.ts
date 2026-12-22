@@ -20,7 +20,7 @@
 import { Vector3 } from 'three';
 import { CEIL, HALF, ISLE_LIST, MAELSTROM, PLACES, TIDE_HIGH, TIDE_LOW, TRAILS } from './layout';
 import { inTrenchMassif, type Terrain } from './terrain';
-import type { P3, WalkMap } from './walkmap';
+import type { P3, WalkMap, WalkPath } from './walkmap';
 import { LIFT_SPOTS, RISER_SPOTS, VENT_SPOTS, EMBER_LEDGES, ZIP_SPOTS } from '../sim/quests/content/traversal';
 
 export type WayKind = 'walk' | 'trail' | 'stair' | 'zip' | 'lift' | 'riser' | 'vent' | 'glide' | 'sail' | 'swim' | 'dive' | 'bell';
@@ -103,7 +103,9 @@ const LAST_WALK = 10;
 /** a point feet do not get to, or away from, goes by the spots this near (m) */
 const NEAR_SPOT = 60;
 /** the floors of the map the tracker's route looks at in one frame, about (a walk takes a few thousand) */
-const ASK_FRAME = 10_000;
+const ASK_FRAME = 2_000;
+/** and what one look over the graph counts for */
+const ASK_GRAPH = 400;
 /** seconds added to a leg (finding it, lining up); a sail adds fetching the boat */
 const LEG_OVERHEAD = 3;
 const SAIL_OVERHEAD = 25;
@@ -186,23 +188,35 @@ export class Ways {
   /** the last route ran out of its budget: the walks in it are guesses */
   thinking = false;
 
-  /** The walk from a to b on the map (kept, to the half metre); null: none. */
-  walk(a: Vector3, b: Vector3): WalkLine | null {
+  /** the walk the map was still working out when the budget ran out: gone on with before anything else is asked */
+  private half: Way | null = null;
+
+  /** The walk from a to b on the map (kept, to the half metre); null: none; undefined: the budget ran out on the way, ask again. */
+  walk(a: Vector3, b: Vector3): WalkLine | null | undefined {
     if (!this.map) return null;
     const k = (p: Vector3) => `${Math.round(p.x * 2)},${Math.round(p.y)},${Math.round(p.z * 2)}`, key = `${k(a)}>${k(b)}`;
     let w = this.walks.get(key);
     if (w === undefined) {
-      const r = this.map.path(a, b, Math.min(WALK_FAR * 3, flat(a, b) * 4 + 120), true);
-      this.asked += this.map.looked;
-      // (a metre climbed counts two)
-      w = r ? { pts: r.pts.map((q) => v3(q.x, q.y, q.z)), cost: r.cost + r.pts.reduce((n, q, i) => n + Math.max(0, i ? q.y - r.pts[i - 1].y : 0), 0) } : null;
+      const max = Math.min(WALK_FAR * 3, flat(a, b) * 4 + 120), M = this.map;
+      if (this.budget === Infinity) { const r = M.path(a, b, max, true); this.asked += M.looked; w = this.lineOf(r); } else {
+        const r = M.pathIn(Math.max(256, this.budget - this.asked), a, b, max, true);
+        this.asked += r === undefined ? Math.max(256, this.budget - this.asked) : Math.min(M.looked, this.budget);
+        if (r === undefined) return undefined;
+        w = this.lineOf(r);
+      }
       if (this.walks.size > 2000) this.walks.clear();
       this.walks.set(key, w);
     }
     return w;
   }
+  private lineOf(r: WalkPath | null): WalkLine | null {
+    // (a metre climbed counts two)
+    return r ? { pts: r.pts.map((q) => v3(q.x, q.y, q.z)), cost: r.cost + r.pts.reduce((n, q, i) => n + Math.max(0, i ? q.y - r.pts[i - 1].y : 0), 0) } : null;
+  }
   private askWalk(w: Way): void {
     const l = this.walk(w.from.pos, w.to.pos);
+    this.half = l === undefined ? w : null;
+    if (l === undefined) { this.thinking = true; return; }
     this.lines.set(w, l);
     if (l) (w as { path: readonly Vector3[] }).path = l.pts;
   }
@@ -310,6 +324,7 @@ export class Ways {
    */
   route(here: Vector3, target: Vector3, o: RouteOpts, budget = Infinity): Leg[] | null {
     this.asked = 0; this.budget = budget; this.thinking = false;
+    if (this.half) { if (budget < Infinity) this.askWalk(this.half); else this.half = null; if (this.thinking) return null; }
     const legs = this.find(here, target, o) ?? (o.sailing || this.thinking ? null : this.find(here, target, o, true));
     if (legs || this.thinking) return legs;
     // out on a hull, a stack, a pier no walk leaves: over the side, and by water
@@ -526,8 +541,10 @@ export class Ways {
       for (let s = G; s !== H;) { const v = via.get(s)!; steps.unshift(v); s = v.back ? v.w.to : v.w.from; }
       const guess = steps.filter((v) => v.w.kind === 'walk' && this.lines.get(v.w) === undefined);
       if (guess.length) {
-        for (const v of guess) if (this.asked < this.budget) this.askWalk(v.w); else this.thinking = true;
+        for (const v of guess) if (this.asked < this.budget && !this.thinking) this.askWalk(v.w); else this.thinking = true;
+        if (this.budget < Infinity) this.asked += ASK_GRAPH;
         if (!this.thinking) continue;
+        return null;
       }
       return steps.map(({ w, back, cost }) => {
         const path = w.kind === 'sail' || (w.kind === 'swim' && w.from.landing && w.to.landing && w.path.includes(w.to.landing) && w.path.includes(w.from.landing)) ? this.seaLane(w) : back ? [...w.path].reverse() : w.path;

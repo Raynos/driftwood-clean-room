@@ -4,7 +4,7 @@
 // the stone-skipping toy and the rotating lines run while the game's code still downloads.
 // main.ts imports the same module and moves the bar through the real stages of the build.
 
-import { LOAD_STAGES, LoadProgress, nextIndex, type LoadStage } from './front-logic';
+import { firstLine, holdFor, LAST_LINE_AT, LOAD_STAGES, LoadProgress, nextIndex, type LoadStage } from './front-logic';
 import { LORE } from './lore';
 import { BAY, Stones } from './stones';
 
@@ -46,7 +46,7 @@ function paintStages(): void {
 // ---------------------------------------------------------------- lore and tips: rotate, tap to advance
 
 const lore = q('.b-lore'), loreK = lore?.querySelector('small'), loreP = lore?.querySelector('p'), dots = q('.b-dots');
-let li = Math.floor(Math.random() * LORE.length), loreT = 0;
+let li = firstLine(LORE, Math.random()), loreT = 0;
 if (dots) dots.innerHTML = LORE.map(() => '<i></i>').join('');
 function showLore(): void {
   if (!lore || !loreK || !loreP) return;
@@ -179,7 +179,7 @@ function frame(t: number): void {
   if (!alive) return;
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   loreT += dt;
-  if (loreT > 8) { loreT = 0; li = nextIndex(li, LORE.length); showLore(); }
+  if (loreT > 8 && prog.fraction(t) < LAST_LINE_AT) { loreT = 0; li = nextIndex(li, LORE.length); showLore(); }
   fit();
   stones.step(dt);
   paintCall(dt);
@@ -221,10 +221,16 @@ export function bootDone(instant = false): Promise<void> {
   const end = () => { alive = false; root.remove(); };
   if (instant) { end(); return Promise.resolve(); }
   return new Promise((res) => {
-    setTimeout(() => {
+    let going = false;
+    const go = () => {
+      if (going) return;
+      going = true;
       root.classList.add('out');
       setTimeout(() => { end(); res(); }, 900);
-    }, 260);
+    };
+    // a warm load is over before its line is read: wait for the reader, unless they tap
+    setTimeout(go, Math.max(260, holdFor(LORE[li][1], loreT) * 1000));
+    root.addEventListener('pointerdown', () => setTimeout(go, 0), { once: true });
   });
 }
 
