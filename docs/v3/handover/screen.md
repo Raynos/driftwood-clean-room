@@ -2,6 +2,9 @@
 
 ## Done
 
+Last commits: 6334ca6, 4b61a5d, 55c8943, f53785f, bb856d2. Measured just before
+a rebase: f53785f as 676be07, 55c8943 as 32c84f3.
+
 | Item               | What                                             |
 |--------------------|--------------------------------------------------|
 | Measuring tool     | `tools/polish/`, its README, V2's numbers        |
@@ -35,6 +38,7 @@
 - The desktop bar has no dead slots: at the tiller only what works is shown.
 - The bag's numbers open a page that says what each stat does.
 - The ending card has "Start a new game", which asks once more.
+- No panel opens while a scene has the hero (`director.holds`).
 - A speaker's head stays in the frame whatever the ground (`headroomLook`).
 
 ### The tracker's arrow (`src/world/ways.ts`, `ground`'s file: small edits)
@@ -75,36 +79,47 @@ collectibles' spots, `tools/slot.sh`, `tools/media/adapter.js`,
 
 ## Open
 
-Numbers are from 4b61a5d (22 Dec). The commit after it changed the arrow at
-vents and dives and mended the story bot; its run is not in yet.
+Measured at bb856d2 (22 Dec), except the lines marked with the commit they
+were measured at. All seven screen checks, the boat, people, errors, the lens
+in solids and unwarned hits are clear. These are not:
 
-| Check                          | V2     | 4b61a5d | Whose          |
-|--------------------------------|--------|---------|----------------|
-| Markers not reached, of steps  | 22/65  | 13/61   | ground, screen |
-| Stops on the way there         | 116    | 19      | ground         |
-| Stops in bot play              | 9      | 3       | ground, land   |
-| Surface inside the near plane  | 128    | 3       | ground         |
-| Hero and attacker in sight     | 66.1%  | 75.7%   | ground, combat |
-| Hits with no warning           | 0      | 3       | combat         |
-| Shove of the foe, of the hero  | 1, 0 cm| 1, 0 cm | combat, hero   |
-| Story bosses won in 3 tries    | 4 of 6 | 3 of 5  | combat         |
+| Check                         | V2      | Now     | Whose           |
+|-------------------------------|---------|---------|-----------------|
+| Markers not reached, of steps | 22/65   | 13/61   | ground, screen  |
+| Stops on the way there        | 116     | 24      | ground          |
+| Stops in bot play             | 9       | 6       | ground, land    |
+| Surface inside the near plane | 128     | 18      | ground          |
+| Hero and attacker in sight    | 66.1%   | 66.5%   | ground, combat  |
+| Shove of the foe (f53785f)    | 1 cm    | 1 cm    | combat, hero    |
+| Shove of the hero (f53785f)   | 0 cm    | 0 cm    | combat, hero    |
+| Story bosses won (55c8943)    | 4 of 6  | 1 of 5  | combat, screen  |
 
+Bot runs vary: over the last four, 12 to 15 markers, 19 to 25 stops, 3 to 18
+near-plane frames and 66 to 76% in sight. A small change is not a trend.
+
+- **Bosses.** Rustjaw was not met in 900 s, so he is not measured. The bot
+  starts at the lair, dies there while "resting", and does not get back
+  aground at the wreck in time. That is the bot's trip, not known to be a
+  fault in the game. Old Hunger's run threw in the bot (mended after it).
+  Cindermaw falls in 6 s, as in V2.
+- **Near plane:** all 18 frames are on the Gull's deck (mq09).
+- **Markers not reached:**
+  - The game's, by where they stop (not traced): mq04 step 6 (stuck leaving the wreck at -161, -2.6, 60),
+    mq13 step 1 (the walk to Lanternroot, stuck near -48, -175, 82), sq_skull 1
+    (in the water under the cove at 80, -4, -63), sq_quarry 1 (no way from
+    Lanternroot to the quarry is known), sq_tide_race 2 (stands on a deck 6 m
+    over the oyster), sq_lastlight 1 (under the bell, 5 m short).
+  - The follower's, probably: mq07 step 1 and mq13 step 3 (it circles on
+    Skimmer and runs out of time while diving), mq10 steps 1 and 2 (the
+    whirl's ride), mq11 step 4 (hops in the caldera).
+  - Not known which: mq04 steps 1 and 2.
 - V2's route numbers were taken before the follower measured progress along a
   winding path, so V2 looks somewhat worse there than it was. Its one "no
   marker" was the tool's own staging fault, since mended.
-- Rustjaw was "never met" at 4b61a5d. That was the bot: it gave the router a
-  plain point and threw. Mended, not measured again yet.
-- Markers not reached: mq04 steps 1, 2 and 6, mq05 step 3, mq07 step 1, mq10
-  steps 1 and 2, mq11 steps 1 and 4, mq13 step 1, sq_tide_race 2, sq_dim 2,
-  sq_quarry 1. Some are the follower's limits (it cannot ride Skimmer), some
-  are the world's: the Forge riser leaves the hero in the water against rock
-  at 108, -0.4, 28, and there is no way from Lanternroot to the quarry.
-- The three unwarned hits are all Cindermaw with no attack running. Probably
-  fire left on the ground, not proven.
+- Standing fire is counted apart from unwarned hits since f53785f. V2 was
+  measured without that, and had none anyway.
 - `finish` (a fresh save to the ending card) has never been run.
 - iPhone safe areas are not measured: a headless window has no notch.
-- `tests/camera-walls.test.ts` failed once in a full suite at Mossback
-  -20, 207, then passed alone on a newer main. Watch it.
 
 ## Traps
 - CSS fades run on real time and the polish clock does not: the screen checks
