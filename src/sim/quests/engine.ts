@@ -1144,6 +1144,14 @@ export class QuestSystem implements QuestApi {
   stopHappening(success = false): void { this.hap.end(success); this.refresh(); this.dirty(); }
   /** titles earned from first kills, in bounty order */
   titles(): string[] { return BOUNTIES.filter((b) => this.kills.has(b.enemyId)).map((b) => b.title); }
+  /** a main quest's step in hand is to beat this foe */
+  hunts(id: EnemyId): boolean {
+    for (const def of MAIN_QUESTS) {
+      const st = this.st.get(def.id);
+      if (st?.s === 'active' && def.steps[st.step].objectives.some((o, i) => o.kind === 'kill' && o.enemies.includes(id) && this.have(o, st, i) < this.need(o))) return true;
+    }
+    return false;
+  }
   /** quest state for debugging */
   questState(id: string): { state: 'locked' | 'available' | Status; step: number } {
     const s = this.st.get(id);

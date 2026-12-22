@@ -41,6 +41,7 @@ import { bindScenes, createDirector } from './shots/stage';
 import { Actions } from './actions';
 import { Systems } from './systems';
 import { ThroneWall } from './throneWall';
+import { WreckTide } from './wreckTide';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
 import { HomesFx } from '../render/homesFx';
@@ -95,6 +96,7 @@ export class Game {
   readonly throne: ThroneRing;
   readonly trenchDive: TrenchDive;
   readonly throneWall: ThroneWall;
+  private readonly wreckTide: WreckTide;
   readonly lanternSky: LanternSky;
   private skyLife: THREE.Mesh; private rainbow: THREE.Mesh; private deepCover: DeepCover; private storyProps: StoryProps;
   readonly player: PlayerController;
@@ -274,6 +276,7 @@ export class Game {
     this.actors.place = (e, root) => { this.bossFx.place(e, root); if (e.defId === 'admiralMaw') this.storyProps.worn(e.alive, root); };
     // the ring of water round the Throne and who is in it (render/deep): the save picks its state, a cutscene may hold one
     this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx);
+    this.wreckTide = new WreckTide({ env: world.env, bus: this.bus, combat: this.combat, quests: this.quests, player: this.player });
     this.throneWall = new ThroneWall(this.physics, this.player);
     this.onStep.push(() => this.throneWall.step(this.throne.solid));
     this.throne.wanted = () => throneStateFor({
@@ -430,7 +433,7 @@ export class Game {
       it.camYaw = cam.yaw; it.camPitch = player.mode === 'swim' || player.mode === 'ride' ? restPitch(cam.pitch, cam.wantFp) : cam.pitch;
       this.jumpQ = this.dodgeQ = false;
       this.prev.copy(this.cur);
-      this.world.env.holdLow = this.combat.activeBoss?.defId === 'rustjaw';
+      this.wreckTide.step();
       this.world.env.step(STEP);
       if (this.standOff) this.combat.setPeace(0.25);
       this.physics.update(STEP);

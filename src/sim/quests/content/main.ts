@@ -78,7 +78,8 @@ export const MAIN_QUESTS: QuestDef[] = [
     requires: { quests: ['mq03_lighthouse'] },
     summary: "The Marigold lies on Wrecker's Teeth, and Marin was aboard. Ring the tide bell, walk in while the sea is out, and get out before it comes back.",
     steps: [
-      { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands', 'bell_atoll', 'bell_stiltwick', 'bell_lastlight'], text: 'Ring a tide bell' }] },
+      // (only the sands' own bell: Fitch's rock is nearer to Stiltwick's, and the marker went there, past the sea leaving)
+      { text: 'Ring the tide bell on the Stepping Sands', objectives: [{ kind: 'use', ids: ['bell_sands'], text: 'Ring the tide bell' }] },
       {
         text: "Wait at Wrecker's Teeth for the sea to drain off the reef",
         objectives: [{ kind: 'trigger', id: 'tide:low', text: 'Low tide', at: { ia: 'chest_marigold' }, alt: { lowTide: true } }],

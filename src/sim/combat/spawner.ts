@@ -383,8 +383,8 @@ export class Spawner {
     this.cand.length = 0;
     for (let i = 0; i < this.slots.length; i++) {
       const st = this.state[i];
-      if (st.enemy || c.time < st.readyAt) continue;
       const s = this.slots[i];
+      if (st.enemy || (c.time < st.readyAt && !(s.kind !== 'normal' && this.hunted(s.defId)))) continue;
       const d = Math.hypot(s.x - P.x, s.y - P.y, s.z - P.z);
       if (d > ACTIVATE_R) continue;
       if (st.killed && d < RESPAWN_CLEAR) continue;
@@ -407,6 +407,11 @@ export class Spawner {
       this.spawnSlot(i);
       live++;
     }
+  }
+
+  /** the main quest sends the hero to this one now: it is home, however lately it was beaten (nobody waits out five minutes) */
+  private hunted(defId: EnemyId): boolean {
+    return !!(this.c.ctx.quests as { hunts?(id: EnemyId): boolean } | null)?.hunts?.(defId);
   }
 
   private spawnSlot(i: number): void {
