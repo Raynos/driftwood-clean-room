@@ -43,6 +43,8 @@ import { Traversal } from './traversal';
 import { KEEP_RISER, SetPieces } from './setpieces';
 import { TraversalFx } from '../render/traversalFx';
 import { SetpieceFx } from '../render/setpieceFx';
+import { ThroneRing } from '../render/deep/throneRing';
+import { throneStateFor } from '../render/deep/throneState';
 import { BossFx } from '../render/bossFx';
 import { U as TOON_U } from '../render/toon';
 import { PERFECT_SLOW } from './combat/feel';
@@ -73,6 +75,7 @@ export class Game {
   readonly traversalFx: TraversalFx;
   readonly setpieceFx: SetpieceFx;
   readonly bossFx: BossFx;
+  readonly throne: ThroneRing;
   readonly player: PlayerController;
   readonly progress: Progress;
   /** where feet can go (world/walkmap.ts): baked a little each frame from the first; ask it nothing until `done` */
@@ -215,6 +218,11 @@ export class Game {
     this.currentFx = new CurrentFx(this.currents, this.vfx, world, this.gfx.scene);
     this.bossFx = new BossFx(this.gfx.scene, this.combat, this.vfx, this.bus);
     this.actors.place = (e, root) => this.bossFx.place(e, root);
+    // the ring of water round the Throne and who is in it (render/deep): the save picks its state, a cutscene may hold one
+    this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx, () => this.player.pos);
+    this.throne.wanted = () => throneStateFor({
+      flag: (id) => this.quests.flag(id), quest: (id) => this.quests.questState(id), hunger: this.combat.enemies.find((e) => e.defId === 'oldHunger' && e.alive)?.phase ?? -1,
+    });
     this.setpieceFx = new SetpieceFx(this);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
@@ -422,6 +430,7 @@ export class Game {
     this.bossFx.hungerOpen = this.world.sea.throneMode !== 'none';
     this.bossFx.update(raw, this.gfx.camera.position);
     this.traversalFx.update(raw, this.gfx.camera.position);
+    this.throne.update(raw, this.gfx.camera.position);
     this.setpieceFx.update(raw);
     this.currentFx.update(raw, this.gfx.camera.position);
     // riding a root lift: a wide camera circling the pod, so the great root and the world sliding past both read

@@ -26,9 +26,11 @@ export const G_TERRAIN = 0x0001;
 export const G_STRUCT = 0x0002;
 export const G_PLATFORM = 0x0004;
 export const G_CHAR = 0x0008;
+/** standing water that stops a body and the boom, and lets a look through (raycast): the ring round the Throne */
+export const G_WATER = 0x0010;
 const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (filter & 0xffff);
 /** query group that sees everything solid */
-const Q_SOLID = groups(0xffff, G_TERRAIN | G_STRUCT | G_PLATFORM);
+const Q_SOLID = groups(0xffff, G_TERRAIN | G_STRUCT | G_PLATFORM | G_WATER);
 /** a round solid this thin or thinner (m) is one the camera's boom passes in the air (Physics.sphereCast) */
 const THIN_R = 0.6;
 const Q_STRUCT = groups(0xffff, G_STRUCT | G_PLATFORM);
@@ -493,9 +495,9 @@ export class Physics implements SolidQuery {
     return this.world.createCollider(desc).handle;
   }
 
-  addBox(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw = 0): ColliderHandle {
+  addBox(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw = 0, member = G_STRUCT): ColliderHandle {
     _q.setFromAxisAngle(UP, yaw);
-    return this.add(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }));
+    return this.add(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(cx, cy, cz).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }), member);
   }
 
   /**
