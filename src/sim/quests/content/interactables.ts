@@ -162,7 +162,7 @@ const BOXES: [string, At, number, Grant[], string][] = [
   ['north_floor', [1, -208, 'deep'], 120, [{ item: 'ghostRope', count: 2 }, { item: 'gingerFizz' }], 'Port Barnacle is right overhead. So that is where it went.'],
   ['ash_road', [154, -28, 'deep'], 140, [{ item: 'obsidian', count: 3 }, { item: 'pearl' }], "A smith's lunch box. The lunch is now obsidian."],
   ['ash_far', [222, -31, 'deep'], 160, [{ item: 'pearl', count: 3 }], 'Scorched outside, untouched within.'],
-  ['keep', [123, -150, 'deep'], 170, [{ item: 'gingerFizz', count: 2 }, { item: 'pearl' }], "The Admiral's petty cash. He will be so cross."],
+  ['keep', [125, -160, 'deep'], 170, [{ item: 'gingerFizz', count: 2 }, { item: 'pearl' }], "The Admiral's petty cash. He will be so cross."],
   ['palace', [179, 153, 'massif'], 200, [{ item: 'pearl', count: 4 }], 'A drowned king was sitting on this. He moved.'],
 ];
 const OFF_ROAD: InteractDef[] = BOXES.map(([id, at, dollars, give, toast]) => ({ id: `chest_${id}`, kind: 'chest', at, prompt: 'Open', radius: 2, dollars, give, toast }));
