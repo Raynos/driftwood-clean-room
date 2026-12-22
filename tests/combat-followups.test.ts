@@ -305,6 +305,7 @@ describe('boss echoes (sq_rematch)', () => {
 
     s.world.env.tidePhase = 0.5; // Rustjaw only fights at low tide
     for (const id of ['rustjaw', 'captainScuttle', 'admiralMaw', 'pearlWarden', 'hollowMother'] as EnemyId[]) {
+      s.combat.peace = 0; // (nobody picks a fight for 6 s after a boss falls; the way to the next lair is longer)
       const e = visit(s, id);
       expect(e, id).toBeDefined();
       expect(e!.echo, id).toBe(true);

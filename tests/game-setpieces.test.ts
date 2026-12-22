@@ -586,6 +586,25 @@ describe('the Maelstrom', () => {
     expect(r.triggers('maelstrom:descended')).toBe(1);
   });
 
+  it('up from the Keep and out through the wall of water, the whirl lets go; once clear, it takes you again', () => {
+    const r = rig({ frozen: true });
+    const b = inbound(r, 60, 2.4);
+    r.p.dismount();
+    r.progress.give('maelstromChart');
+    b.place(M.x + 90, M.z, 0);
+    r.p.teleport(M.x - 30, M.floorY + 1, M.z + 8, 0); r.run(0.2);
+    // where the riser leaves a hero who drifted off its middle: 30 m from the axis, well inside the reach of the whirl
+    r.p.teleport(M.x - 30, -40, M.z + 8, 0);
+    let out = 0;
+    r.run(12, () => { out = Math.hypot(r.p.pos.x - M.x, r.p.pos.z - M.z); return out > 49; });
+    expect(r.sp.maelstrom.phase).toBe('idle');
+    expect(out).toBeGreaterThan(48);
+    r.run(0.1);
+    const x = M.x + Math.sin(1) * 36, z = M.z + Math.cos(1) * 36;
+    r.p.teleport(x, r.world.sea.surfaceAt(x, z) - 1, z, 0); r.run(0.1);
+    expect(r.sp.maelstrom.phase).toBe('captured');
+  });
+
   it('with the chart: captured, spirals down the wall in 12-14 s, lands at the Keep, trigger, player steps out; riser fling', () => {
     const r = rig({ frozen: true });
     r.progress.give('maelstromChart');

@@ -585,6 +585,8 @@ export class SetPieces {
   private dTheta0 = 0; private dDelta = 0; private dR0 = 0; private dY0 = 0; private dYTop = 0;
   private repelToastT = 0;
   private exitCool = 0;
+  /** the hero came up from under the whirl (the Keep's riser, drifted into the wall of water): it lets go of them until they are clear of it once */
+  private risen = false;
   private flungT = 0;
   private readonly curVel = new Vector3();
 
@@ -1110,6 +1112,9 @@ export class SetPieces {
     this.repelToastT = Math.max(0, this.repelToastT - dt);
     this.exitCool = Math.max(0, this.exitCool - dt);
     if (D.phase !== 'idle') { this.advanceDescent(dt); return; }
+    const out = Math.hypot(P.pos.x - M.x, P.pos.z - M.z);
+    if (P.pos.y < CEIL) this.risen = true;
+    else if (out > MT.captureR + 10) this.risen = false;
     if (D.docked && b) {
       if (P.mounted === b) {
         // boarding the beached boat: the Keep's updraft throws her, and you, back up onto the sea
@@ -1125,14 +1130,14 @@ export class SetPieces {
       }
       this.pinDocked(b);
     }
-    // swimmers without the chart are shoved out of the funnel
-    if (P.alive && P.mode === 'swim' && !this.hasChart() && P.pos.y > CEIL) {
+    // swimmers without the chart, and whoever has just come up from the Keep, are shoved out of the funnel
+    if (P.alive && P.mode === 'swim' && (!this.hasChart() || this.risen) && P.pos.y > CEIL) {
       const dx = P.pos.x - M.x, dz = P.pos.z - M.z, r = Math.hypot(dx, dz);
       if (r < 52 && r > 0.1) P.push((dx / r) * 26 * dt, 0, (dz / r) * 26 * dt);
     }
     if (!b || !P.alive || D.docked) return;
     // swimming, or on Skimmer, with the chart: she will not go down it; the Sandpiper comes up under the hero, and does
-    if ((P.mode === 'swim' || P.mode === 'ride') && this.hasChart() && this.exitCool <= 0 && P.pos.y > CEIL && !b.held && Math.hypot(P.pos.x - M.x, P.pos.z - M.z) < MT.captureR) {
+    if ((P.mode === 'swim' || P.mode === 'ride') && this.hasChart() && this.exitCool <= 0 && !this.risen && P.pos.y > CEIL && !b.held && Math.hypot(P.pos.x - M.x, P.pos.z - M.z) < MT.captureR) {
       const at = _v.copy(P.pos), yaw = P.yaw;
       if (P.mounted) P.dismount(at);
       b.place(at.x, at.z, yaw);
@@ -1158,7 +1163,7 @@ export class SetPieces {
       }
       return;
     }
-    if (this.exitCool > 0) {
+    if (this.exitCool > 0 || this.risen) {
       // just thrown out: the water is still running outward, so she cannot slide straight back down the dish
       const k = clamp((MT.captureR + 10 - r) / 10, 0, 1.6);
       this.curVel.set(nx * 9 * k + tx * 3, 0, nz * 9 * k + tz * 3);
