@@ -78,6 +78,7 @@ export function attachPhone(g: Game, p: PhonePorts): void {
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     g.lost = true;
+    g.gfx.forget();
     g.input.letGo();
     if (p.inPlay()) g.systems.save();
     if (!note) {

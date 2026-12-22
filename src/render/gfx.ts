@@ -17,6 +17,7 @@ import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
 import { weld } from './weld';
 import { worn } from './worn';
+import { forgetLost, type Held } from './lostContext';
 import { shadowSpecimens, specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
@@ -261,6 +262,14 @@ export class Gfx {
       P.main.tris = info.triangles - tr - (P.shadowDrawn ? P.shadow.tris : 0);
       if (P.ms) P.ms.main = this.finish() - t0 - (P.shadowDrawn ? P.ms.shadow : 0);
     };
+  }
+
+  /** The graphics context was taken away. */
+  forget(): void { 
+    const more: Held[] = [...this.post.held()];
+    for (const u of Object.values(U) as { value: unknown }[]) if ((u.value as THREE.Texture | null)?.isTexture) more.push(u.value as THREE.Texture);
+    this.scene.traverse((o) => { const map = (o as THREE.DirectionalLight).shadow?.map; if (map) more.push(map as THREE.WebGLRenderTarget); });
+    forgetLost(this.scene, more);
   }
 
   /** The graphics context was lost and is back: three.js has made its own parts anew, the shadow map among them. */

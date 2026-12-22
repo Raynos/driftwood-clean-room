@@ -180,6 +180,9 @@ export class Post {
     this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
   }
 
+  /** what it draws with (lostContext.ts) */
+  held(): (THREE.WebGLRenderTarget | THREE.Material | null)[] { return [this.sceneRT, ...this.mips, this.ldr, this.mPre, this.mDown, this.mUp, this.mFinal, this.mFxaa]; }
+
   private pass(mat: THREE.ShaderMaterial, src: THREE.Texture, dst: THREE.WebGLRenderTarget | null, texelOf?: THREE.WebGLRenderTarget): void {
     mat.uniforms.tSrc && (mat.uniforms.tSrc.value = src);
     if (texelOf && mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1 / texelOf.width, 1 / texelOf.height);
