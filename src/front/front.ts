@@ -19,6 +19,9 @@ import { dropParam, FRONT_KEY, frontNext, isFresh, playTime, readFront, saveCard
 
 const frames = (n: number): Promise<void> => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 
+/** a save from the isle before this one was found and forgotten (systems.ts LEGACY_KEYS) */
+const OLD_SAVE_NOTE = { head: 'The isle has been rebuilt', text: 'Your old save belongs to the old isle and cannot come along, so this is a new start. Your settings are kept.' };
+
 export class Front {
   state: FrontState = 'loading';
   private title: TitleScreen | null = null;
@@ -156,6 +159,7 @@ export class Front {
     const card = this.card();
     this.title = showTitle(this.g, this.hud, {
       card, cont, where: 'Back to ' + this.place(), touch: this.g.ui.classList.contains('touch'),
+      note: !card && this.g.systems.oldSaveGone ? OLD_SAVE_NOTE : null,
     }, (ch) => this.event(ch));
   }
 

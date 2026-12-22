@@ -200,7 +200,8 @@ export class Boat implements Mount {
     return true;
   }
 
-  private fits(x: number, z: number, yaw: number): boolean {
+  /** she floats at (x, z) on this heading, clear of the ground and of every solid */
+  fits(x: number, z: number, yaw: number): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
     for (const [f, r] of PROBES) {
       if (this.depthAt(x + fx * f + rx * r, z + fz * f + rz * r) < B.minDepth + 0.3) return false;

@@ -46,6 +46,8 @@ export interface TitleView {
   /** the logo is already on screen (the loading screen's): no entrance for it */
   cont: boolean;
   touch: boolean;
+  /** something to know before a new start (an old save that could not come along), in place of the card */
+  note?: { head: string; text: string } | null;
 }
 
 export type TitleChoice = 'continue' | 'new';
@@ -62,7 +64,7 @@ export function showTitle(g: Game, hud: Hud, v: TitleView, onChoice: (c: TitleCh
       <div class="t-lv"><small>Level</small><b>${esc(c.level)}</b></div>
       <div class="t-q"><small>${esc(c.chapter)}</small><b>${esc(c.title)}</b><span>${esc(c.sub)}</span>
         <div class="t-story"><i style="transform:scaleX(${c.story.toFixed(3)})"></i></div><em>${esc(c.meta)}</em></div>
-    </div>` : '';
+    </div>` : v.note ? `<div class="t-card t-note"><div class="t-q"><b>${esc(v.note.head)}</b><span>${esc(v.note.text)}</span></div></div>` : '';
   const el = h('h title' + (v.cont ? ' cont' : '') + (c ? ' has-save' : ''), `
     <div class="dw-logo"><div class="sun"></div><div class="l1">Driftwood</div><div class="l2">Isle</div><div class="tag">The sea is held up. Go and see what is under it.</div></div>
     <div class="foot">

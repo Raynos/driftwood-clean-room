@@ -7,6 +7,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { initPhysics, Physics } from '../src/game/physics';
 import { emptyIntent, PlayerController, UNSTICK, type PlayerIntent } from '../src/game/player';
 import { LEGACY_KEYS, notWorld, SAVE_KEY, SAVE_VERSION, Systems, type SaveStorage } from '../src/game/systems';
+import { findSafeFloor } from '../src/game/safe-floor';
 import { worldStamp } from '../src/game/world-stamp';
 import { EventBus } from '../src/sim/bus';
 import type { CombatApi, SimContext } from '../src/sim/api';
@@ -175,21 +176,115 @@ describe('load', () => {
     expect(best).toBeGreaterThan(3);
   });
 
-  it('a save from another world stamp loads its progress but not its spot: the hero starts at the respawn, on foot', () => {
-    const r = rig();
-    r.progress.give('boat');
-    const b = JSON.parse(blob({ world: '0123456789abcdef', player: { x: -90, y: 1, z: 110, yaw: 1 } }));
-    b.progress = r.progress.serialize(); b.progress.items.pearl = 7;
-    b.boat = { x: -10, z: 80, yaw: 0.5, mounted: true };
-    r.storage.setItem(SAVE_KEY, JSON.stringify(b));
+  // a world that has changed since the save: the nearest safe floor, not all the way back at camp
+  const OTHER = '0123456789abcdef';
+  const walks = (r: ReturnType<typeof rig>): number => {
+    r.run(0.3);
+    const at = r.p.pos.clone();
+    let best = 0;
+    for (const [mx, mz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      r.p.placeUnchecked(at.x, at.y, at.z); r.run(1.2, { moveX: mx, moveZ: mz });
+      best = Math.max(best, Math.hypot(r.p.pos.x - at.x, r.p.pos.z - at.z));
+    }
+    r.p.placeUnchecked(at.x, at.y, at.z);
+    return best;
+  };
+  const wake = (player: { x: number; y: number; z: number }, over: Record<string, unknown> = {}) => {
+    const r = rig(), notes: string[] = [];
+    r.storage.setItem(SAVE_KEY, blob({ world: OTHER, player: { ...player, yaw: 1 }, ...over }));
+    r.sys['bus'].on('toast', (e) => notes.push(e.text));
     expect(r.sys.load()).toBe(true);
-    expect(r.sys.loadedAt).toBe('respawn');
+    return { r, notes };
+  };
+
+  it('the world changed but the spot is as it was: the hero is on it, on foot, and is told once', () => {
+    const g = physics.groundAt(-90, 110, 300)!;
+    const { r, notes } = wake({ x: -90, y: g + 0.05, z: 110 });
+    expect(r.sys.loadedAt).toBe('moved');
     expect(r.progress.count('pearl')).toBe(7);
-    const sp = r.quests.respawnPoint();
-    expect(Math.hypot(r.p.pos.x - sp.x, r.p.pos.z - sp.z)).toBeLessThan(0.1);
+    expect(Math.hypot(r.p.pos.x + 90, r.p.pos.z - 110)).toBeLessThan(0.05);
     expect(r.p.mounted).toBeNull();
-    expect(r.sys.sailing).toBe(false);
-    expect(Math.hypot(r.sys.boat!.pos.x + 10, r.sys.boat!.pos.z - 80)).toBeGreaterThan(1);
+    r.run(1);
+    expect(notes.filter((n) => n.includes('islands have changed'))).toHaveLength(1);
+  });
+
+  it('a rock grew over the spot: the hero wakes beside it and walks', () => {
+    const s = buriedSpot(), { r } = wake(s);
+    expect(r.sys.loadedAt).toBe('moved');
+    expect(buried(r.p)).toBe(false);
+    expect(Math.hypot(r.p.pos.x - s.x, r.p.pos.z - s.z)).toBeLessThan(15);
+    expect(walks(r)).toBeGreaterThan(2);
+  });
+
+  it('the land rose over the spot, or fell away from under it: the floor that is there now', () => {
+    const g = physics.groundAt(-90, 110, 300)!;
+    for (const dy of [-9, 14]) {
+      const { r } = wake({ x: -90, y: g + dy, z: 110 });
+      expect(r.sys.loadedAt).toBe('moved');
+      expect(Math.hypot(r.p.pos.x + 90, r.p.pos.z - 110)).toBeLessThan(3);
+      expect(walks(r)).toBeGreaterThan(2);
+    }
+  });
+
+  it('the spot is open water now: the nearest shore, dry at high tide; far out at sea, the respawn', () => {
+    const { r } = wake({ x: -70, y: 2, z: 143 });
+    expect(r.sys.loadedAt).toBe('moved');
+    expect(r.p.pos.y).toBeGreaterThan(1);
+    expect(Math.hypot(r.p.pos.x + 70, r.p.pos.z - 143)).toBeLessThan(40);
+    expect(walks(r)).toBeGreaterThan(2);
+    const far = wake({ x: 238, y: 2, z: 238 }).r, sp = far.quests.respawnPoint();
+    expect(far.sys.loadedAt).toBe('respawn');
+    expect(Math.hypot(far.p.pos.x - sp.x, far.p.pos.z - sp.z)).toBeLessThan(0.1);
+  });
+
+  it('never the top of a post: a floor has to lead somewhere', () => {
+    const P = new Physics(T), r = rig(new MemStorage(), P);
+    const x = -90, z = 110, g = P.groundAt(x, z, 300)!;
+    P.addBox(x, g + 2, z, 1.6, 2, 1.6); P.sync();
+    expect(r.p.isOpenAt(x, z, g + 4)).toBe(true);
+    const at = findSafeFloor(r.p, P, r.sys['world'], x, g + 4.05, z)!;
+    expect(at.y).toBeLessThan(g + 2);
+    expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(8);
+  });
+
+  it('the island itself moved: the hero moved with it', () => {
+    const g = physics.groundAt(-90, 110, 300)!;
+    const { r } = wake({ x: -100, y: g + 0.05, z: 114 }, { isle: { id: 'driftwood', move: [-10, 4] } });
+    expect(Math.hypot(r.p.pos.x + 90, r.p.pos.z - 110)).toBeLessThan(0.05);
+  });
+
+  it('the Sandpiper stays where she floats, and goes home when her spot is land now', () => {
+    const boatAt = (x: number, z: number) => {
+      const r = rig(); r.progress.give('boat');
+      const b = JSON.parse(blob({ world: OTHER, boat: { x, z, yaw: 0.5, mounted: true } }));
+      b.progress = r.progress.serialize();
+      r.storage.setItem(SAVE_KEY, JSON.stringify(b));
+      expect(r.sys.load()).toBe(true);
+      expect(r.sys.sailing).toBe(false);
+      return r.sys.boat!.pos;
+    };
+    const sea = boatAt(-10, 80), land = boatAt(-90, 110);
+    expect(Math.hypot(sea.x + 10, sea.z - 80)).toBeLessThan(0.1);
+    expect(Math.hypot(land.x + 90, land.z - 110)).toBeGreaterThan(5);
+  });
+
+  it('from two hundred spots all over the zone, up here and below: always a floor that can be walked', () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const r = rig(), bad: string[] = [];
+    let n = 0, found = 0;
+    while (n < 200) {
+      const deep = n % 2 === 1, x = (rnd() - 0.5) * 440, z = (rnd() - 0.5) * 440;
+      const y = (deep ? T.lowerAt(x, z) : T.upperAt(x, z)) + (rnd() - 0.5) * 16;
+      if (!deep && T.upperAt(x, z) < 1.5) continue;
+      n++;
+      const at = findSafeFloor(r.p, physics, r.sys['world'], x, y, z);
+      if (!at) continue;
+      found++;
+      if (r.p.embeddedAt(at.x, at.y, at.z) || (at.y < -80) !== (y < -80)) bad.push(`${x}, ${y}, ${z}`);
+    }
+    expect(bad).toEqual([]);
+    expect(found).toBeGreaterThan(190);
   });
 
   it('a save with no stamp at all (a hand-made one) goes to the respawn too', () => {
@@ -211,7 +306,7 @@ describe('load', () => {
 
   it('a save in another schema is dropped whole, its key removed', () => {
     const r = rig();
-    r.storage.setItem(SAVE_KEY, JSON.stringify({ ...JSON.parse(blob()), v: 1 }));
+    r.storage.setItem(SAVE_KEY, JSON.stringify({ ...JSON.parse(blob()), v: 2 }));
     expect(r.sys.load()).toBe(false);
     expect(r.storage.getItem(SAVE_KEY)).toBeNull();
     r.storage.setItem(SAVE_KEY, '{not json');
@@ -219,12 +314,14 @@ describe('load', () => {
     expect(r.sys.hasSave()).toBe(false);
   });
 
-  it('the saves from before the stamp are forgotten on boot; preferences stay', () => {
+  it('the saves from the older isles are forgotten on boot, and the title is told; preferences stay', () => {
     const st = new MemStorage();
     const old = JSON.parse(blob()); old.v = 1; delete old.world;
     st.setItem('driftwood-save-v1', JSON.stringify(old));
     st.setItem('driftwood-fog-v1', 'x');
     st.setItem('driftwood-front-v1', '{"play":999}');
+    st.setItem('driftwood-save-v2', JSON.stringify({ ...old, v: 2 }));
+    st.setItem('driftwood-fog-v2', 'x');
     st.setItem('driftwood-settings-v1', '{"sens":2}');
     st.setItem('driftwood-tips-v1', '[]');
     const r = rig(st);
@@ -233,6 +330,8 @@ describe('load', () => {
     expect(st.getItem('driftwood-tips-v1')).not.toBeNull();
     expect(r.sys.hasSave()).toBe(false);
     expect(r.sys.load()).toBe(false);
+    expect(r.sys.oldSaveGone).toBe(true);
+    expect(rig(st).sys.oldSaveGone).toBe(false);
   });
 });
 

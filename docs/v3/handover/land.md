@@ -5,6 +5,7 @@
 | Step | What                                                         |
 |------|--------------------------------------------------------------|
 | 1    | Everything on an island is placed against the island         |
+| 2    | Kind saves: a changed world wakes you on the nearest floor   |
 
 ### 1. Island-relative positions
 
@@ -22,6 +23,23 @@
   millimetre. The list was identical before and after.
   `tests/island-moves.test.ts` moves nine islands and checks that all that
   stands on them went along and nothing else did.
+
+### 2. Kind saves
+
+- A save from a world that has changed since puts the hero on the nearest
+  safe floor within 60 m (`src/game/safe-floor.ts`): open ground, dry at high
+  tide, leading somewhere. A toast says the islands have changed. So every
+  lane can change the land without sending players back to camp.
+- The save is now `driftwood-save-v3`. V2 saves are dropped on boot and the
+  title says so.
+- **Proof:** `tests/saves.test.ts`: rock grown over the spot, land raised and
+  dropped, open water, a post top, a moved island, 200 random spots. Title
+  message looked at on phone and desktop.
+- Edited in others' files: `front/front.ts`, `ui/title.ts`, `ui/title.css`
+  (the note, screen lane), `game/boat.ts` (`fits` is public, ground lane),
+  `tools/bots` and `tools/storyrun.sh` (the new key).
+- If your lane changes what a save holds before V3 ships, bump
+  `SAVE_VERSION`. V3 has no players yet, so the key can stay.
 
 ## Traps
 

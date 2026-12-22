@@ -16,18 +16,19 @@ separate cause on the same phone was the touch stick ignoring negative pointer i
 
 ## What is saved
 
-`driftwood-save-v2` (systems.ts `SAVE_KEY`), JSON:
+`driftwood-save-v3` (systems.ts `SAVE_KEY`), JSON:
 
 | field | what |
 |---|---|
-| `v` | schema, `SAVE_VERSION` (2) |
+| `v` | schema, `SAVE_VERSION` (3) |
 | `world` | the world stamp the positions belong to |
 | `progress`, `quests` | sheet, bag, gear; quest states, flags, respawn id |
 | `player` | feet x/y/z and yaw: open ground only |
+| `isle` | the island under the feet, and its move (`world/moves.ts`) |
 | `env` | clock, day and tide phase |
 | `boat` | the Sandpiper's x/z/yaw (`mounted` is not restored) |
 
-Beside it: `driftwood-fog-v2` (the charted map), `driftwood-front-v2` (time played),
+Beside it: `driftwood-fog-v3` (the charted map), `driftwood-front-v3` (time played),
 and preferences that are not progress: `driftwood-settings-v1`, `driftwood-tips-v1`,
 `driftwood-skip-best`.
 
@@ -37,8 +38,12 @@ and preferences that are not progress: `driftwood-settings-v1`, `driftwood-tips-
    Rapier collider (shape, size, pose, mesh and heightfield data), leaving out sensors, moving
    bodies and the controllers' own colliders (`notWorld`, group `G_CHAR`). `Systems` takes it once,
    when constructed: after `Game.create` has placed every solid, before the save is applied. Nobody
-   bumps it by hand. A save whose `world` differs (or is missing) loads its progress, but the hero
-   starts at the quest's respawn (`quests.respawnPoint()`), on foot, and the boat stays at its home.
+   bumps it by hand. A save whose `world` differs loads its progress, and the hero wakes on foot on the
+   **nearest safe floor** to the saved spot (`src/game/safe-floor.ts`): open ground within 60 m, dry at
+   the highest tide, that leads somewhere (a walk over 90 open cells of 1 m, so never a ledge, a post or
+   a pit). If the island itself was moved, the spot moves with it (`isle`). A toast says the islands have
+   changed. With no such floor, or no `world` at all, it is the quest's respawn
+   (`quests.respawnPoint()`). The boat keeps her spot if she still floats there, else goes home.
 2. **Change the save's shape, bump `SAVE_VERSION`** and either migrate the old blob in `load()` or
    let it drop. A save of an older version is removed whole, never half-loaded. A save of a NEWER
    version is left alone: not loaded, not removed, never written over, and Continue does not offer it
@@ -59,9 +64,9 @@ and preferences that are not progress: `driftwood-settings-v1`, `driftwood-tips-
    convex hull (`Site.solids`, `game/solids.ts placeSolids`), solid all through; only the open sheets
    (roofs, treads) stay one trimesh. A closed volume merged into a trimesh is hollow to Rapier: the
    V2 world had 5,201 "open" spots inside site solids that way. Add a closed mesh only as a hull.
-6. **Old saves are forgotten.** `LEGACY_KEYS` (`driftwood-save-v1`, `driftwood-fog-v1`,
-   `driftwood-front-v1`) are removed every boot, so the saves from before the stamp are gone for
-   every player. When the key itself changes again, add the old one there.
+6. **Old saves are forgotten, and the player is told.** `LEGACY_KEYS` (every v1 and v2 key) are removed
+   on boot. When a save was among them the title says "The isle has been rebuilt" where the save card
+   would stand. When the key itself changes again, add the old one there.
 7. **Every designed spot is open ground at the exact height the hero is put there**:
    `tests/saves.test.ts` checks each `SAFE_SPOTS` respawn and every lift's ends at their own y (not
    the ground within a few metres), and `tests/unstuck.test.ts` drives every lift, zipline and the
@@ -105,8 +110,8 @@ again within 20 s (or with none in reach), back to camp (the quest's respawn).
 
 ## Testing a save by hand
 
-The bot fixtures in `tools/bots/saves/` are v2 blobs without a stamp: their progress loads and
+The bot fixtures in `tools/bots/saves/` are v3 blobs without a stamp: their progress loads and
 the hero starts at the quest's respawn. The headless world in tests marks the kit loaded
 (`tests/world-solids.ts`), so its solids are the browser's; the stamp is still compared only within
 one build. Known: a kit set that fails to download lays fewer colliders (the Throne's tiers), so its
-stamp differs and a saved spot goes to the respawn once. Never stuck, only a needless respawn.
+stamp differs and the hero may wake a step from the saved spot, with the toast. Never stuck.

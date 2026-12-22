@@ -2,8 +2,8 @@
 //
 // A save carries the stamp of the world it was written in. On load, a saved position is
 // trusted only when the stamp matches the world just built; any other stamp (a remaster
-// grew a rock, moved a ledge, raised the ground) and the hero starts at the quest's
-// designed respawn instead. Nobody bumps it by hand: it is computed from the built
+// grew a rock, moved a ledge, raised the ground) and the hero wakes on the nearest safe
+// floor to it instead (safe-floor.ts). Nobody bumps it by hand: it is computed from the built
 // geometry itself, every static Rapier collider (shape, size, place, mesh data), plus
 // any ground the game samples outside Rapier. Change the world and the stamp changes.
 //
