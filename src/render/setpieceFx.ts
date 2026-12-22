@@ -378,7 +378,7 @@ export class SetpieceFx {
       this.rainMat.uniforms.uT.value = this.t * 5; this.rainMat.uniforms.uAlpha.value = (LOOK_NEW ? 0.36 : 0.2) * sat(cell * 1.6) * (1 - this.stormK * (LOOK_NEW ? 0.4 : 0.7));
     }
     // rain around the lens
-    if (this.stormK > 0.08) {
+    if (this.stormK > 0.08 && cam.y > g.world.sea.surfaceAt(cam.x, cam.z)) { // (no rain falls under water)
       this.rainAcc += dt * this.stormK * 420;
       const f = g.cam.yaw;
       while (this.rainAcc > 1) {
@@ -434,9 +434,13 @@ export class SetpieceFx {
     const F = S.flood;
     if (F.active) {
       g.cam.shake(dt * (0.25 + F.fill * 0.6));
-      if (Math.abs(cam.x - WRECK.x) + Math.abs(cam.z - WRECK.z) < 120) for (let i = 0; i < 4; i++) {
-        const a = Math.random() * 6.283, r = 3 + Math.random() * 14;
-        vfx.p(Math.random() < 0.5 ? PT.drop : PT.puff, WRECK.x + Math.cos(a) * r, g.world.sea.level + 0.2, WRECK.z + Math.sin(a) * r, -Math.cos(a) * 5, 2 + Math.random() * 5, -Math.sin(a) * 5, 0.8, 0xffffff, 0.3, 0.5, -9, 0.6, false);
+      if (Math.abs(cam.x - WRECK.x) + Math.abs(cam.z - WRECK.z) < 120) for (let i = 0; i < 5; i++) {
+        // spray only where the sea has come to: along its edge as it climbs the sand, higher as it fills
+        const a = Math.random() * 6.283, r = 5 + Math.random() * 19, x = WRECK.x + Math.cos(a) * r, z = WRECK.z + Math.sin(a) * r;
+        const y = g.world.sea.surfaceAt(x, z), deep = y - g.world.terrain.upperAt(x, z);
+        if (deep < 0.05 || deep > 2.2) continue;
+        if (Math.random() < 0.16) vfx.p(PT.spray, x, y - 0.05, z, -Math.cos(a) * 1.6, 0, -Math.sin(a) * 1.6, 0.5 + Math.random() * 0.25, 0xffffff, 0.4 + Math.random() * 0.5, 0, 0, 1, false);
+        vfx.p(PT.fleck, x, y + 0.1, z, -Math.cos(a) * 3, 2 + Math.random() * 3.5, -Math.sin(a) * 3, 0.6, 0xffffff, 0.12, 0.05, 11, 0.4, false);
       }
     }
   }

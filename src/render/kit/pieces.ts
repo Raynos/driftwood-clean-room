@@ -51,6 +51,15 @@ function finish(base: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, 
   out[o] = Math.min(1, r * (1 + e) + ea); out[o + 1] = Math.min(1, g * (1 + e) + ea); out[o + 2] = Math.min(1, b * (1 + e) + ea);
 }
 
+/** A flame is pale gold at its foot and orange at its tips (all of one bright orange, it went through the grade as pink). */
+function burn(pos: Float32Array, col: Float32Array, n: number): void {
+  const isFire = (k: number): boolean => col[k * 3] > 1.2 && col[k * 3 + 1] < col[k * 3] * 0.42 && col[k * 3 + 2] < col[k * 3] * 0.12;
+  let y0 = Infinity, y1 = -Infinity;
+  for (let k = 0; k < n; k++) if (isFire(k)) { y0 = Math.min(y0, pos[k * 3 + 1]); y1 = Math.max(y1, pos[k * 3 + 1]); }
+  if (!(y1 - y0 > 0.3)) return; // (a bed of embers keeps its own colour)
+  for (let k = 0; k < n; k++) if (isFire(k)) { const t = Math.min(1, ((pos[k * 3 + 1] - y0) / (y1 - y0)) * 1.25); col[k * 3] = 1.5 - 0.35 * t; col[k * 3 + 1] = 0.92 - 0.6 * t; col[k * 3 + 2] = 0.16 - 0.13 * t; }
+}
+
 function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
   const g = mesh.geometry, m = mesh.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(m);
   const P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color'), B = g.getAttribute('_bake'), A = layer0 >= 0 ? g.getAttribute('_atlas') : undefined;
@@ -74,6 +83,7 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
     // (+ 32: a material the placement tints, see KitPlace.tint)
     if (B && B.itemSize > 3) tile[k] = Math.round(B.getW(i) * 64);
   }
+  if (lit) burn(pos, col, n);
   return { pos, nor, col, tile, kit, tris: n / 3, used: 0, r: n ? box.min.distanceTo(box.max) / 2 : 0, lit };
 }
 

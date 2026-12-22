@@ -3,12 +3,13 @@
 
 import * as THREE from 'three';
 import type { TelegraphShape } from '../sim/api';
+import { GroundMarks, type MarkWorld } from './fx/groundMarks';
 import { U } from './toon';
 
 /** `c` most of the way to white by k, for the hot middle of a coloured burst */
 const mixWhite = (c: number, k: number): number => new THREE.Color(c).lerp(new THREE.Color(0xffffff), k).getHex();
 
-export const enum PT { glow = 0, diamond = 1, ring = 2, streak = 3, star = 4, puff = 5, bubble = 6, drop = 7, /** a drawn drop of spray: a tapering dash along its flight */ fleck = 8 }
+export const enum PT { glow = 0, diamond = 1, ring = 2, streak = 3, star = 4, puff = 5, bubble = 6, drop = 7, /** a drawn drop of spray: a tapering dash along its flight */ fleck = 8, /** a sheet of thrown water with a fingered top, standing on its foot */ spray = 9, /** a tongue of fire, standing up */ flame = 10 }
 
 export interface Burst {
   type: PT; n: number; color: number; color2?: number;
@@ -25,8 +26,8 @@ export interface Burst {
 
 const VS = /* glsl */ `
   attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; attribute vec4 iD;
-  uniform float uNow; uniform float uAspect;
-  varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vAge;
+  uniform float uNow; uniform vec4 uKeep;
+  varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vAge; varying float vSeed;
   void main() {
     float age = uNow - iA.w, life = iB.w;
     float k = clamp(age / max(life, 0.001), 0.0, 1.0);
@@ -38,7 +39,28 @@ const VS = /* glsl */ `
     float type = iC.w;
     float size = mix(iD.x, iD.y, type == 2.0 ? 1.0 - (1.0 - k) * (1.0 - k) : k) * alive;
     vec4 mv = viewMatrix * vec4(p, 1.0);
+    vSeed = fract(iA.w * 7.31 + iA.x * 3.17 + iB.x * 5.71 + iB.z * 9.13);
+    bool cloud = type == 5.0 || type == 9.0;
+    if (type == 5.0) {
+      // a puff swells at once, then holds its size while it is eaten away; smoke that grows (iD.y over iD.x) goes on growing
+      float grow = iD.y > iD.x ? mix(iD.x, iD.y, 1.0 - (1.0 - k) * (1.0 - k)) : iD.x * (1.0 - 0.25 * k);
+      size = grow * (0.4 + 0.6 * smoothstep(0.0, 0.16, k)) * alive * 1.12;
+    } else if (type == 9.0) size = iD.x * (0.55 + 0.45 * smoothstep(0.0, 0.4, k)) * alive;
     size *= smoothstep(0.5, 2.8, -mv.z);
+    if (cloud || type == 7.0) {
+      // no cloud is wider on the screen than a sixth of it, no drop than a fortieth, however near the lens
+      float ndc = max(size, 1e-4) * max(projectionMatrix[0][0], projectionMatrix[1][1]) / max(-mv.z, 0.05);
+      size *= min(1.0, (cloud ? 0.17 : 0.03) / ndc);
+    }
+    // (a ring round something at the lens is a hoop round the whole frame)
+    if (type == 2.0) size *= min(1.0, 0.42 * max(-mv.z, 0.05) / (max(size, 1e-4) * projectionMatrix[1][1]));
+    if (cloud && uKeep.w > 0.0) {
+      // what stands between the lens and the one the frame is about gets out of the way
+      vec3 kv = (viewMatrix * vec4(uKeep.xyz, 1.0)).xyz;
+      float nearer = smoothstep(0.1, 0.7, mv.z - kv.z);
+      float off = length(mv.xy / min(mv.z, -0.05) - kv.xy / min(kv.z, -0.05)) * -kv.z - size * kv.z / min(mv.z, -0.05);
+      size *= 1.0 - nearer * (1.0 - smoothstep(uKeep.w * 0.7, uKeep.w * 1.3, off));
+    }
     vec2 q = position.xy;
     if (type == 3.0) {
       // streak: stretch along the screen-space velocity
@@ -46,21 +68,32 @@ const VS = /* glsl */ `
       vec2 d = normalize(vv.xy + vec2(0.0001));
       float len = 1.0 + length(vv) * 0.09;
       q = d * q.x * len + vec2(-d.y, d.x) * q.y * 0.28;
-    } else if (type == 8.0) {
+    } else if (type == 8.0 || type == 7.0) {
       vec3 vv = (viewMatrix * vec4(vel, 0.0)).xyz;
       vec2 d = normalize(vv.xy + vec2(0.0001));
       q = d * q.x * (1.0 + length(vv.xy) * 0.22) + vec2(-d.y, d.x) * q.y * 0.62;
     } else if (type == 1.0 || type == 4.0) {
       float a = iA.w * 37.0 + age * (fract(iA.w * 13.7) - 0.5) * 9.0;
       q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
-    }
+    } else if (type == 5.0) q.y *= 0.8 + 0.2 * vSeed;
+    else if (type == 9.0) { q.y = q.y + 0.96; q.x *= 0.85 + 0.35 * k; if (vSeed > 0.5) q.x = -q.x; }
     mv.xy += q * size;
     gl_Position = projectionMatrix * mv;
     vUv = position.xy; vCol = vec4(iC.rgb, 1.0); vType = type; vAge = k;
   }`;
 const FS = /* glsl */ `
-  varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vAge;
-  uniform float uAdd;
+  varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vAge; varying float vSeed;
+  uniform float uAdd; uniform float uNight;
+  float h1(float n) { return fract(sin(n * 91.7 + vSeed * 47.3) * 437.5); }
+  /** the outline of a drawn puff: a round heart and six lobes of different sizes; under 0 is inside */
+  float puffEdge(vec2 p) {
+    float d = length(p) - 0.52;
+    for (int i = 0; i < 6; i++) {
+      float f = float(i), a = (f + 0.35 * h1(f)) * 1.0472 + vSeed * 6.283, r = 0.26 + 0.17 * h1(f + 9.0);
+      d = min(d, length(p - vec2(cos(a), sin(a)) * (0.93 - r)) - r);
+    }
+    return d;
+  }
   void main() {
     float r = length(vUv), a = 0.0;
     vec3 c = vCol.rgb;
@@ -70,15 +103,50 @@ const FS = /* glsl */ `
     else if (vType < 2.5) { float w = 0.04 * (1.0 - vAge) + 0.01; a = step(abs(r - (1.0 - w)), w) * (1.0 - vAge); }
     else if (vType < 3.5) { a = step(abs(vUv.x) * 0.6 + abs(vUv.y), 0.9) * fade; }
     else if (vType < 4.5) { a = step(sqrt(abs(vUv.x)) + sqrt(abs(vUv.y)), 1.0) * (1.0 - vAge * vAge); c += 0.5 * step(r, 0.2); }
-    else if (vType < 5.5) { a = step(r, 0.95) * (1.0 - smoothstep(0.35, 1.0, vAge)) * 0.85; c *= 0.82 + 0.3 * step(0.0, vUv.y - vUv.x * 0.4 - 0.1); }
+    else if (vType < 5.5) {
+      // a puff: lit cap, violet foot, one clean edge between; the foot goes first and the cap is left as a crescent
+      float d = puffEdge(vUv), w = fwidth(d) * 0.75 + 0.002;
+      float eat = smoothstep(0.28, 1.0, vAge) * 1.95;
+      vec2 from = vec2(0.42 * (vSeed - 0.5), -0.78);
+      d = max(d, eat - length((vUv - from) * vec2(0.9, 1.0) + 0.09 * vec2(sin(vUv.y * 9.0 + vSeed * 20.0), sin(vUv.x * 9.0 + vSeed * 30.0))));
+      a = 1.0 - smoothstep(-w, w, d);
+      float lit = 1.0 - smoothstep(-w, w, puffEdge(vUv - vec2(-0.13, 0.3)));
+      c = mix(c * vec3(0.70, 0.71, 0.87), c * 1.04, lit);
+    }
     else if (vType < 6.5) { a = (step(abs(r - 0.82), 0.1) * 0.75 + step(length(vUv - vec2(-0.35, 0.35)), 0.16)) * fade; }
+    else if (vType > 9.5) {
+      // a tongue of fire: a leaf that leans as it climbs, orange with a gold heart, its foot let go first
+      float y = vUv.y * 0.5 + 0.5, x = vUv.x + 0.32 * sin(y * 4.0 + vSeed * 40.0 + vAge * 7.0) * y;
+      float w = 0.62 * sqrt(max(0.0, y)) * pow(max(0.0, 1.0 - y), 0.62) * 1.5, aa = fwidth(vUv.x) + 0.002;
+      a = (1.0 - smoothstep(w - aa, w + aa, abs(x))) * step(vAge * vAge * 0.9, y);
+      c = mix(c, vec3(1.0, 0.86, 0.3), 1.0 - smoothstep(w * 0.5 - aa, w * 0.5 + aa, abs(x) + max(0.0, y - 0.55)));
+    }
+    else if (vType > 8.5) {
+      // thrown water: a fan of tongues of different lengths off one foot, then torn away from the foot outward
+      vec2 q = vec2(vUv.x, vUv.y + 1.0); // (its foot is the middle of the lower edge)
+      float rr = length(q), th = atan(q.x, q.y + 0.35) * 2.6 + 0.5 * vSeed, id = floor(th), f = fract(th) - 0.5;
+      float len = (0.85 + 0.95 * h1(id)) * smoothstep(0.0, 0.32, vAge) * (1.0 - 0.2 * abs(q.x));
+      float tip = len * (0.45 + 0.55 * sqrt(max(0.0, 1.0 - 4.0 * f * f)));
+      float gone = smoothstep(0.22, 0.95, vAge) * (1.5 + 0.6 * h1(id + 3.0)) + 0.5 * f * f * vAge;
+      float d = max(rr - tip, gone - rr), w = fwidth(rr) * 0.9 + 0.002;
+      a = 1.0 - smoothstep(-w, w, d);
+      c = mix(c * vec3(0.60, 0.86, 0.94), c, smoothstep(-w, w, rr - tip * 0.62 + 0.05 * sin(th * 7.0)));
+    }
     else if (vType > 7.5) { float w = 0.8 * sqrt(max(0.0, 1.0 - vUv.x * vUv.x)) * smoothstep(-1.1, 0.7, vUv.x); a = 1.0 - smoothstep(w - 0.14, w, abs(vUv.y)); a *= fade; }
-    else { a = step(r, 0.9) * fade; c *= 0.85 + 0.3 * step(0.2, vUv.y); }
+    else {
+      // a drop: round at the head, drawn out behind, its under side in shade
+      float w = 0.62 * sqrt(max(0.0, 1.0 - vUv.x * vUv.x)) * smoothstep(-1.15, 0.55, vUv.x);
+      a = (1.0 - smoothstep(w - 0.12, w, abs(vUv.y))) * fade; c *= mix(vec3(0.66, 0.87, 0.95), vec3(1.0), step(-0.12, vUv.y));
+    }
     if (a < 0.01) discard;
+    if (uAdd < 0.5) c *= mix(vec3(1.0), vec3(0.42, 0.5, 0.78), uNight);
     gl_FragColor = vec4(c * mix(1.0, a, uAdd), mix(a, 1.0, uAdd));
     // light laid over the frame, not summed into it: on bright sand a sum is white whatever the effect's colour
     if (uAdd > 0.5) gl_FragColor = vec4(c * a * 0.85, a * 0.6);
   }`;
+
+/** who the frame is about (xyz) and how far round them no puff may stand nearer the lens (w, metres; 0 = nobody) */
+const KEEP = { value: new THREE.Vector4() };
 
 class ParticleLayer {
   readonly mesh: THREE.Mesh;
@@ -95,7 +163,7 @@ class ParticleLayer {
     g.setAttribute('iA', this.A); g.setAttribute('iB', this.B); g.setAttribute('iC', this.C); g.setAttribute('iD', this.D);
     g.instanceCount = cap;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VS, fragmentShader: FS, uniforms: { uNow: { value: 0 }, uAspect: { value: 1 }, uAdd: { value: additive ? 1 : 0 } },
+      vertexShader: VS, fragmentShader: FS, uniforms: { uNow: { value: 0 }, uKeep: KEEP, uNight: U.uNight, uAdd: { value: additive ? 1 : 0 } },
       transparent: true, depthWrite: false, blending: THREE.NormalBlending, premultipliedAlpha: additive,
     });
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -163,31 +231,6 @@ export class Trail {
   }
 }
 
-// ---- telegraph decals --------------------------------------------------------------
-interface Decal {
-  mesh: THREE.Mesh; t: number; dur: number; follow: THREE.Vector3 | null; base: THREE.Vector3; ring: boolean; hold: number;
-  /** shape-local (x, z) of every vertex, so the shape can be laid on the ground again as its owner turns and steps */
-  local: Float32Array; yaw: number; aim: (() => number) | null; cx: number; cz: number;
-  /** per vertex: 1 on the ground, 0 where the walk out could not follow it (a sheet hanging off a ledge) */
-  on: Float32Array;
-}
-const DECAL_FS = /* glsl */ `
-  uniform float uK; uniform vec3 uColor; uniform float uRing; uniform float uOut;
-  varying vec2 vP; // x: radial 0..1 (or along), y: 0..1 across (unused for circle)
-  varying float vOn;
-  void main() {
-    float r = vP.x;
-    float rim = step(0.93, r);
-    float fill = step(r, uK);
-    // §9.3: the outline and the sweeping front carry the warning; the fill stays a tint, so the hero and the
-    // foe's body read through it (it was 0.16 + 0.3: a close cone painted a third of a phone frame red)
-    float a = 0.06 + fill * 0.12 + rim * 0.55 + step(abs(r - uK), 0.03) * 0.5;
-    if (uRing > 0.5) a = 0.75 * step(abs(vP.y - 0.5), 0.5);
-    a *= (1.0 - uOut) * smoothstep(0.5, 1.0, vOn);
-    vec3 c = uColor * (1.0 + rim * 0.6 + uOut * 2.0);
-    gl_FragColor = vec4(c, a);
-  }`;
-
 // ---- lightning ---------------------------------------------------------------------
 interface Bolt { a: THREE.Vector3; b: THREE.Vector3; t: number; dur: number; w: number; color: THREE.Color; seed: number }
 
@@ -195,18 +238,18 @@ export class Vfx {
   readonly group = new THREE.Group();
   private add: ParticleLayer; private alpha: ParticleLayer;
   now = 0;
-  private decals: Decal[] = [];
   private bolts: Bolt[] = [];
   private boltMesh: THREE.InstancedMesh; private boltColors: Float32Array;
   private tmpC = new THREE.Color(); private tmpC2 = new THREE.Color();
   private v = new THREE.Vector3(); private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private s = new THREE.Vector3();
-  /** ground height lookup for decals */
-  groundAt: (x: number, z: number, y: number) => number = (_x, _z, y) => y;
+  /** what the warnings on the ground lie on (game.ts gives the world) */
+  floor: MarkWorld = { groundAt: (_x, _z, y) => y, seaAt: () => 0, deckAt: () => null };
+  readonly marks = new GroundMarks({ groundAt: (x, z, y) => this.floor.groundAt(x, z, y), seaAt: (x, z) => this.floor.seaAt(x, z), deckAt: (p) => this.floor.deckAt(p) });
 
   constructor() {
     this.add = new ParticleLayer(1800, true);
     this.alpha = new ParticleLayer(700, false);
-    this.group.add(this.alpha.mesh, this.add.mesh);
+    this.group.add(this.alpha.mesh, this.add.mesh, this.marks.group);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     this.boltMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bm, 160);
     this.boltMesh.frustumCulled = false; this.boltMesh.count = 0; this.boltMesh.renderOrder = 14;
@@ -214,6 +257,9 @@ export class Vfx {
     this.boltMesh.instanceColor = new THREE.InstancedBufferAttribute(this.boltColors, 3);
     this.group.add(this.boltMesh);
   }
+
+  /** Keep puffs and spray from standing between the lens and `at`, `r` metres round it; r 0 lets go. */
+  keepClear(at: { x: number; y: number; z: number }, r: number): void { KEEP.value.set(at.x, at.y, at.z, r); }
 
   /** One particle. */
   p(type: PT, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, color: number | THREE.Color, s0: number, s1 = s0, grav = 0, drag = 0, additive = true): void {
@@ -263,21 +309,26 @@ export class Vfx {
   poof(pos: THREE.Vector3, size = 1, color = 0xfff4e0): void {
     this.burst(pos, { type: PT.puff, n: Math.round(8 * size), color, color2: 0xe0d8f0, speed: [1.5, 4 * size], up: 1.2, life: [0.35, 0.6], size: [0.2 * size, 0.42 * size], sizeEnd: 0.05, drag: 2.5, radius: 0.3 * size, additive: false });
     this.burst(pos, { type: PT.star, n: 6, color: 0xffe07a, speed: [3, 7], up: 3, life: [0.35, 0.6], size: [0.16, 0.3], sizeEnd: 0, gravity: 10 });
-    this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.35, 0xffffff, 0.3, 2.2 * size);
+    this.p(PT.ring, pos.x, pos.y, pos.z, 0, 0, 0, 0.26, color, 0.3, Math.min(1.6, 1.3 * size));
   }
   dust(x: number, y: number, z: number, n = 3, size = 0.22, color = 0xe8d8a8): void {
     for (let i = 0; i < n; i++) this.p(PT.puff, x + (Math.random() - 0.5) * 0.3, y + 0.08, z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 1.6, 0.3 + Math.random() * 0.25, color, size * (0.6 + Math.random() * 0.7), 0.03, 0, 2.5, false);
   }
   splash(x: number, y: number, z: number, k = 1): void {
     const pos = this.v.set(x, y, z);
-    this.burst(pos, { type: PT.drop, n: Math.round(10 * k), color: 0xffffff, color2: 0xa8f0ff, speed: [2.5 * k, 6.5 * k], dir: UP, spread: 0.7, life: [0.4, 0.8], size: [0.07, 0.16 * k], sizeEnd: 0.02, gravity: 15, additive: false });
-    if (k > 1.2) this.burst(pos, { type: PT.puff, n: 6, color: 0xffffff, speed: [1, 3], up: 3 * k, life: [0.3, 0.6], size: [0.3, 0.6], sizeEnd: 0.05, gravity: 9, additive: false });
+    this.burst(pos, { type: PT.drop, n: Math.round(8 * k), color: 0xffffff, color2: 0xc8f4ff, speed: [2.5 * k, 6.5 * k], dir: UP, spread: 0.7, life: [0.4, 0.8], size: [0.07, Math.min(0.24, 0.13 * k)], sizeEnd: 0.02, gravity: 15, additive: false });
+    // a sheet stands up out of the water, two lower ones lean off either side of it
+    if (k > 0.55) {
+      const h = 0.34 + 0.42 * k, t = 0.36 + 0.1 * Math.min(3, k);
+      this.p(PT.spray, x, y - 0.05, z, 0, 0, 0, t, 0xffffff, h, h, 0, 0, false);
+      for (let i = 0; i < (k > 1.2 ? 4 : 2); i++) { const a = i * 1.57 + Math.random(), r = 0.3 * k; this.p(PT.spray, x + Math.cos(a) * r, y - 0.05, z + Math.sin(a) * r, Math.cos(a) * k, 0, Math.sin(a) * k, t * (0.7 + Math.random() * 0.25), i % 2 ? 0xe4f8ff : 0xffffff, h * (0.45 + Math.random() * 0.25), 0, 0, 1.5, false); }
+    }
   }
   bubbles(x: number, y: number, z: number, n = 3, spread = 0.3): void {
     for (let i = 0; i < n; i++) this.p(PT.bubble, x + (Math.random() - 0.5) * spread, y + (Math.random() - 0.5) * spread, z + (Math.random() - 0.5) * spread, (Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 1.4, (Math.random() - 0.5) * 0.5, 0.8 + Math.random() * 0.9, 0xcffaff, 0.04 + Math.random() * 0.09, 0.02, 0, 0.6, false);
   }
   fire(x: number, y: number, z: number, k = 1): void {
-    this.p(PT.diamond, x + (Math.random() - 0.5) * 0.3 * k, y, z + (Math.random() - 0.5) * 0.3 * k, (Math.random() - 0.5) * 0.4, 1.6 + Math.random() * 1.2, (Math.random() - 0.5) * 0.4, 0.35 + Math.random() * 0.3, Math.random() > 0.4 ? 0xff8a2a : 0xffd24a, 0.26 * k, 0.02, -1.5, 1.2);
+    this.p(PT.flame, x + (Math.random() - 0.5) * 0.3 * k, y + 0.1 * k, z + (Math.random() - 0.5) * 0.3 * k, (Math.random() - 0.5) * 0.3, 1.0 + Math.random() * 0.9, (Math.random() - 0.5) * 0.3, 0.34 + Math.random() * 0.26, Math.random() > 0.4 ? 0xff7a1e : 0xff9a2e, 0.34 * k, 0.1 * k, -1.5, 1.2, false);
     if (Math.random() < 0.25) this.p(PT.glow, x, y + 0.4, z, (Math.random() - 0.5) * 1.2, 2.5 + Math.random() * 2, (Math.random() - 0.5) * 1.2, 0.7, 0xffb23a, 0.06, 0.01, -2, 0.8);
   }
   levelUp(pos: THREE.Vector3): void {
@@ -308,62 +359,9 @@ export class Vfx {
     this.burst(pos, { type: PT.diamond, n: 16, color, color2: 0xffe07a, speed: [3, r * 5], up: 3, life: [0.3, 0.7], size: [0.12, 0.3], sizeEnd: 0, gravity: 12 });
   }
 
-  // ---- telegraphs -------------------------------------------------------------------
-  /**
-   * Lay a telegraph's vertices on the ground around (cx, cy, cz), turned to `yaw`. Each vertex is reached by walking
-   * out from the centre along the ground, so the shape climbs a hillside with it but never jumps onto a deck overhead
-   * or drops through a hole to a floor far below.
-   */
-  private drape(P: Float32Array, L: Float32Array, cx: number, cy: number, cz: number, yaw: number, on: Float32Array): void {
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    for (let i = 0, n = L.length / 2; i < n; i++) {
-      const lx = L[i * 2], lz = L[i * 2 + 1], reach = Math.hypot(lx, lz);
-      const ox = s * lz + c * lx, oz = c * lz - s * lx;
-      const steps = Math.min(12, Math.max(1, Math.ceil(reach / 1.2))), rise = 0.25 + (reach / steps) * 1.1;
-      let y = cy, held = false;
-      for (let k = 1; k <= steps; k++) {
-        const gy = this.groundAt(cx + (ox * k) / steps, cz + (oz * k) / steps, y + rise);
-        if (gy > y - rise - 1.5) { y = gy; held = false; } else held = true;
-      }
-      P[i * 3] = ox; P[i * 3 + 1] = y - cy + 0.09; P[i * 3 + 2] = oz;
-      // a vertex left hanging in the air (the ground fell away under it) is not drawn: a floating sheet in front
-      // of the hero painted red over the body (§9.3)
-      on[i] = held ? 0 : 1;
-    }
-  }
-
-  /**
-   * `follow`: the shape moves with this point (a body stepping in). `aim`: the shape's current facing, read every frame
-   * while the attack winds up, so a swing that tracks its target is drawn where it will land, not where it started.
-   */
+  /** A warning on the ground (fx/groundMarks.ts): `follow` moves it, `aim` turns it, while the blow winds up. */
   telegraph(shape: TelegraphShape, pos: THREE.Vector3, yaw: number, duration: number, follow: THREE.Vector3 | null, color = 0xff4a3a, aim: (() => number) | null = null): void {
-    const Lc: number[] = [], K: number[] = [], I: number[] = [];
-    const ring = shape.kind === 'ring';
-    const vtx = (lx: number, lz: number, kx: number, ky: number) => { Lc.push(lx, lz); K.push(kx, ky); return Lc.length / 2 - 1; };
-    if (shape.kind === 'circle' || shape.kind === 'cone' || shape.kind === 'ring') {
-      const r = shape.kind === 'ring' ? shape.r1 : shape.r, half = shape.kind === 'cone' ? shape.angle / 2 : Math.PI;
-      const seg = shape.kind === 'cone' ? Math.max(6, Math.round(shape.angle * 6)) : 30, rings = ring ? 1 : 4;
-      const r0 = ring ? 0.86 : 0;
-      for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const a = -half + (i / seg) * half * 2, rr = (r0 + (1 - r0) * (j / rings)) * r; vtx(Math.sin(a) * rr * -1, Math.cos(a) * rr, r0 + (1 - r0) * (j / rings), j / rings); }
-      for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    } else {
-      const nz = Math.max(2, Math.round(shape.len / 1.5));
-      for (let j = 0; j <= nz; j++) for (const sx of [-1, 1]) vtx(sx * shape.width / 2, (j / nz) * shape.len, j / nz, 0.5);
-      for (let j = 0; j < nz; j++) { const a = j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-    }
-    const local = new Float32Array(Lc), P = new Float32Array((local.length / 2) * 3), on = new Float32Array(local.length / 2);
-    this.drape(P, local, pos.x, pos.y, pos.z, yaw, on);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(K, 2)); g.setAttribute('aOn', new THREE.BufferAttribute(on, 1)); g.setIndex(I);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uK: { value: 0 }, uColor: { value: new THREE.Color(color) }, uRing: { value: ring ? 1 : 0 }, uOut: { value: 0 } },
-      vertexShader: `attribute vec2 aP; attribute float aOn; varying vec2 vP; varying float vOn; uniform float uK; uniform float uRing; void main(){ vP = aP; vOn = aOn; vec3 p = position; if (uRing > 0.5) p.xz *= uK; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: DECAL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.position.copy(pos); mesh.frustumCulled = false; mesh.renderOrder = 5;
-    this.group.add(mesh);
-    this.decals.push({ mesh, t: 0, dur: Math.max(duration, 0.05), follow, base: pos.clone(), ring, hold: 0.12, local, on, yaw, aim: shape.kind === 'circle' || ring ? null : aim, cx: pos.x, cz: pos.z });
+    this.marks.add(shape, pos, yaw, duration, follow, color, aim);
   }
 
   bolt(a: THREE.Vector3, b: THREE.Vector3, color = 0xbfe8ff, width = 0.12, dur = 0.18): void {
@@ -372,32 +370,11 @@ export class Vfx {
     this.spark(b, color, 8, 7);
   }
 
-  update(dt: number): void {
+  /** `sim`: seconds the fight moved on (none in a blow's freeze): the clock of the warnings on the ground */
+  update(dt: number, sim = dt): void {
     this.now += dt;
     this.add.flush(this.now); this.alpha.flush(this.now);
-    for (let i = this.decals.length - 1; i >= 0; i--) {
-      const d = this.decals[i];
-      d.t += dt;
-      const u = d.mesh.material as THREE.ShaderMaterial;
-      u.uniforms.uK.value = Math.min(1, d.t / d.dur);
-      u.uniforms.uOut.value = d.t > d.dur ? Math.min(1, (d.t - d.dur) / d.hold) : 0;
-      // while it winds up, the shape stays under its owner and turned the way the blow is aimed, laid on the ground afresh
-      if (d.t <= d.dur && (d.follow || d.aim)) {
-        const cx = d.follow ? d.follow.x : d.base.x, cz = d.follow ? d.follow.z : d.base.z;
-        const yaw = d.aim ? d.aim() : d.yaw;
-        if (Math.abs(cx - d.cx) > 0.02 || Math.abs(cz - d.cz) > 0.02 || Math.abs(yaw - d.yaw) > 0.004) {
-          let cy = d.base.y;
-          if (d.follow) { const gy = this.groundAt(cx, cz, d.follow.y + 1.2); if (gy > d.follow.y - 30) cy = gy; }
-          d.cx = cx; d.cz = cz; d.yaw = yaw; d.base.y = cy;
-          const at = d.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-          this.drape(at.array as Float32Array, d.local, cx, cy, cz, yaw, d.on);
-          at.needsUpdate = true;
-          d.mesh.geometry.getAttribute('aOn').needsUpdate = true;
-          d.mesh.position.set(cx, cy, cz);
-        }
-      }
-      if (d.t > d.dur + d.hold) { this.group.remove(d.mesh); d.mesh.geometry.dispose(); u.dispose(); this.decals.splice(i, 1); }
-    }
+    this.marks.update(sim);
     // lightning: re-jitter every frame
     let n = 0;
     for (let i = this.bolts.length - 1; i >= 0; i--) {
@@ -424,4 +401,3 @@ export class Vfx {
   }
 }
 const UP = new THREE.Vector3(0, 1, 0);
-void U;

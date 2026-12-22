@@ -74,12 +74,6 @@ export class CombatMoments {
     bus.on('item:equip', (q) => {
       if (q.slot === 'melee' && q.id && q.id !== 'driftSword' && q.id in WEAPON_FEEL) this.tip('weapon_' + q.id, WEAPON_FEEL[q.id as MeleeId], true);
     });
-    // every wind-up's ground shape gets a bright rim, drawn faintly through leaves too (playtest p2)
-    bus.on('enemy:telegraph', (t) => {
-      const e = g.combat.get(t.id);
-      const own = e && !t.attackId.includes(':') ? e : null;
-      this.marks.tell(t.shape, t.pos, t.yaw, t.duration, t.follow && e ? e.pos : e?.tag?.startsWith('gull') ? t.pos : null, e?.boss ? 0xff7a2a : 0xff4a3a, own ? () => own.aimYaw : null);
-    });
     // an affixed elite's signature move: a burst in the affix's colour as it gathers itself, and its name, once
     bus.on('enemy:telegraph', (t) => {
       const e = g.combat.get(t.id);
@@ -344,7 +338,7 @@ export class CombatMoments {
     this.auras(raw);
     this.marks.update(raw, g.combat.enemies, pl.pos, g.progress.sheet.level, (f: MarkFoe) => !!(f as { atkSlot?: boolean }).atkSlot, (x, z, y) => g.world.groundAt(x, z, y));
     const quiet = g.paused || !!g.quests.dialog || g.systems.dead;
-    this.marks.updateTells(dt, quiet ? [] : g.combat.threats, pl.pos, (x, z, y) => g.world.groundAt(x, z, y));
+    this.marks.updateTells(quiet ? [] : g.combat.threats, pl.pos);
     // an armed riposte glints on the blade
     if (g.combat.riposteT > 0 && Math.random() < raw * 30) {
       const t = g.hero.tipWorld;

@@ -124,7 +124,7 @@ export class Game {
   private prev = new THREE.Vector3(); private cur = new THREE.Vector3(); private rpos = new THREE.Vector3();
   private prevYaw = 0; private turn = 0;
   private camTarget = { pos: new THREE.Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0, air: false, free: false };
-  private readonly camWarn = new THREE.Vector3();
+  private readonly camWarn = new THREE.Vector3(); private readonly tmpKeep = new THREE.Vector3();
   private camWarnT = -1;
   /** when the hero last struck a foe or was struck (vfx clock) */
   private struckAt = -Infinity;
@@ -214,14 +214,16 @@ export class Game {
     this.bus.on('player:damaged', () => { this.struckAt = this.vfx.now; });
     this.bus.on('hit', () => { this.struckAt = this.vfx.now; });
     this.gfx.scene.add(this.vfx.group);
-    this.vfx.groundAt = (x, z, y) => world.groundAt(x, z, y);
+    const groundAt = (x: number, z: number, y: number): number => world.groundAt(x, z, y), deck = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+    this.vfx.floor = { groundAt, seaAt: (x, z) => world.sea.surfaceAt(x, z), deckAt: (p) => { const S = this.setPieces; return S.onGull(p) ? deck.compose(S.gull.pos, S.gull.quat, one) : null; } };
+    this.onFrame.push(() => { const G = this.setPieces.gull; deck.compose(G.pos, G.quat, one); }); // (what is laid on her deck goes with her)
     if (heroKit()) { // the V3 hero (render/chars; ?hero=old for V2's): he stands behind today's surface; his feet ask the world for the ground
       const h = new HeroV3(this.gfx.scene, this.vfx); h.groundAt = (x, z, y) => this.world.groundAt(x, z, y);
       this.hero = h as unknown as HeroView;
     } else this.hero = new HeroView(this.gfx.scene, this.vfx);
 
     this.actors = new Actors(this.combat, this.quests, world, this.vfx, this.bus);
-    this.actors.groundAt = this.vfx.groundAt; // the V3 folk plant their feet (render/chars/folk.ts)
+    this.actors.groundAt = groundAt; // the V3 folk plant their feet (render/chars/folk.ts)
     this.gfx.scene.add(this.actors.group);
     this.player.emitSfx = false;
     this.actions = new Actions(this);
@@ -508,7 +510,8 @@ export class Game {
       } else if (this.liftCam) { this.liftCam = false; this.director.hide('lift'); this.cam.snapBehind(this.player.yaw + 1.0); }
     }
     for (const f of this.onFrame) f(raw, alpha);
-    this.vfx.update(raw);
+    { const s = cam.shot; this.vfx.keepClear(s ? s.look : this.tmpKeep.set(this.rpos.x, this.rpos.y + 1.1, this.rpos.z), fp ? 0 : s ? 1.3 : 0.8); }
+    this.vfx.update(raw, held * this.timeScale);
     this.gfx.frame(raw, this.rpos);
     input.endFrame();
   }

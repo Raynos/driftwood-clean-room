@@ -161,14 +161,14 @@ export class BossMoves {
     u.uWind.value = e.atkT >= a.windup ? 0 : 1 - wind * 0.55;
     u.uTwist.value = look.twist; u.uLanes.value = look.lanes; u.uWide.value = look.wide / r;
     (u.uCol.value as THREE.Color).set(look.color); (u.uCol2.value as THREE.Color).set(look.color2);
-    this.disc.position.set(e.pos.x, this.vfx.groundAt(e.pos.x, e.pos.z, e.pos.y) + 0.14, e.pos.z);
+    this.disc.position.set(e.pos.x, this.vfx.floor.groundAt(e.pos.x, e.pos.z, e.pos.y) + 0.14, e.pos.z);
     this.disc.scale.set(r, 1, r);
     if (!look.chain) return;
     // the chain: cast toward the hero over the windup (the tell), taut while it hauls
     const h = U.uTread.value[0];
     if (!h || Math.abs(h.x) > 1e5) return;
     const from = this.a.set(e.pos.x + Math.sin(e.yaw) * e.radius, e.pos.y + e.height * 0.55, e.pos.z + Math.cos(e.yaw) * e.radius);
-    const to = this.b.set(h.x, this.vfx.groundAt(h.x, h.y, e.pos.y) + 1.0, h.y);
+    const to = this.b.set(h.x, this.vfx.floor.groundAt(h.x, h.y, e.pos.y) + 1.0, h.y);
     const full = from.distanceTo(to), out = e.atkT >= a.windup ? 1 : wind * wind, n = Math.min(LINKS, Math.floor((full * out) / LINK_GAP));
     if (n < 2) return;
     this.d.subVectors(to, from).normalize();

@@ -121,6 +121,7 @@ export class Sky {
   private sU = new THREE.Vector3();
   /** 0..1: how much the camera is in the Dry Deep */
   deepK = 0;
+  private readonly eye = new THREE.Vector3(Infinity, 0, 0);
 
   constructor(shadowSize: number) {
     // ---- dome
@@ -458,7 +459,12 @@ export class Sky {
 
     // Dry Deep blend: below the ceiling and not in a water column
     const targetDeep = camera.position.y < CEIL - 1 ? 1 : 0;
-    this.deepK += (targetDeep - this.deepK) * Math.min(1, dt * 2.5);
+    // (a cut, a whistle or Unstuck is not a rise through the water: the blend is for that, and on a slow machine it hung
+    //  the Deep's rippling vault over a noon camp for half a minute. Out in the air there is nothing left to blend)
+    const cut = this.eye.distanceToSquared(camera.position) > 144 || camera.position.y > U.uSeaLevel.value;
+    this.eye.copy(camera.position);
+    this.deepK = cut ? targetDeep : this.deepK + (targetDeep - this.deepK) * Math.min(1, dt * 2.5);
+    if (Math.abs(targetDeep - this.deepK) < 0.004) this.deepK = targetDeep;
     const k = this.deepK;
     const dayAmt = 1 - n * 0.8;
 
