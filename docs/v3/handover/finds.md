@@ -15,7 +15,7 @@ Never run two at once: they share one built tree.
 | Event         | Where                  | Result                        |
 |---------------|------------------------|-------------------------------|
 | Ghost Tide    | Strand, Stiltwick,     | played, won                   |
-|               | Port, Ember, Mossback  |                               |
+|               | Port, Ember, Mossback  | (Mossback: by the purse)      |
 |               | Last Light             | lost: ghosts on the roof;     |
 |               |                        | fixed, played again, won      |
 |               | Wrecker's Teeth        | moved to the Shoals islet,    |
@@ -23,8 +23,8 @@ Never run two at once: they share one built tree.
 | Pirate Raid   | all four sites         | played, won                   |
 | Frenzy        | Dunes, Ember, Camp     | played; Camp's win line not   |
 |               |                        | seen                          |
-|               | Stormglass Quarry      | lost three times: wisps blink |
-|               |                        | up the pit's walls. Now moths |
+|               | Stormglass Quarry      | lost: storm wisps blink out   |
+|               |                        | of a blade's reach. Now moths |
 |               |                        | on the flat beside it: won    |
 | Low-tide Dig  | Sands                  | played, won                   |
 |               | the wreck              | Rustjaw broke it up; moved to |
@@ -52,7 +52,7 @@ Never run two at once: they share one built tree.
 
 | Toy              | Result                                            |
 |------------------|---------------------------------------------------|
-| Ziplines         | five ridden; Twin Palms' not by this lane         |
+| Ziplines         | all six ridden                                    |
 | Root lifts       | three ridden, down and up                         |
 | Emberpeak vents  | ridden from the landing to the caldera            |
 | Glasswater Riser | ridden                                            |
