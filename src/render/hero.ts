@@ -64,7 +64,7 @@ export class HeroView {
   /** Called every rendered frame. */
   update(dt: number, now: number, s: {
     x: number; y: number; z: number; yaw: number; move: MoveAnim; speed: number; vy: number; pitch: number; turn: number; armed: boolean;
-    attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean; trail: boolean; visible: boolean; ground: 'sand' | 'grass' | 'wood' | 'stone' | 'water';
+    attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean; atkId?: string | null; trail: boolean; visible: boolean; ground: 'sand' | 'grass' | 'wood' | 'stone' | 'water';
     swim?: import('../game/swim').SwimMotion;
   } & Pick<MotionIn, 'slope' | 'ride' | 'gaze'>): number {
     const b = this.body;

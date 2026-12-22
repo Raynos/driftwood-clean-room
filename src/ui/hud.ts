@@ -9,6 +9,7 @@ import type { DialogView, EnemyState, QuestMarker, QuestView } from '../sim/api'
 import { itemById } from '../data/items';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
+import { FINISH_REACH } from '../data/moves';
 import { PLACES, CEIL } from '../world/layout';
 import { inTrenchMassif } from '../world/terrain';
 import { SKILLS } from '../game/actions';
@@ -52,7 +53,7 @@ export function onTap(el: HTMLElement, fn: (e: PointerEvent) => void): void {
 const FORCE_TOUCH = new URLSearchParams(location.search).has('touch');
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
 
-interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; on: boolean; k: number }
+interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; up: number; on: boolean; k: number }
 interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
 
 export class Hud {
@@ -71,7 +72,7 @@ export class Hud {
   stance: Stance = 'explore';
   private mm: HTMLElement; private mmC: HTMLCanvasElement; private mmX: CanvasRenderingContext2D; private pn: HTMLElement; private tide: HTMLElement; private mmT = 0;
   private tg: HTMLElement; private tgN: HTMLElement; private tgB: HTMLElement; private tgU: HTMLElement; private tgE: EnemyState | null = null; private tgLv = -1;
-  private boss: HTMLElement; private bossN: HTMLElement; private bossB: HTMLElement; private bossU: HTMLElement;
+  private boss: HTMLElement; private bossN: HTMLElement; private bossB: HTMLElement; private bossU: HTMLElement; private bossK: HTMLElement; private bossO = false;
   private stick: HTMLElement; private pad: HTMLElement;
   private btn: Record<string, Btn> = {};
   private prompt: HTMLElement; private promptSig = '';
@@ -98,7 +99,7 @@ export class Hud {
   private dead: HTMLElement | null = null;
   private maps: Record<string, HTMLCanvasElement> = {};
   private v = new THREE.Vector3();
-  private skillIc = ''; private potIc = ''; private rangedIc = ''; private pips = -1; private ammoSig = '';
+  private bigNow = ''; private skillIc = ''; private potIc = ''; private rangedIc = ''; private pips = -1; private ammoSig = '';
   private lastHp = -1; private lastLv = -1; private lastMoney = -1;
   /** set by the panel layer: a menu covers the screen */
   menuOpen = false;
@@ -149,13 +150,14 @@ export class Hud {
     this.tg = h('h tg hide', `<div class="nm sh"></div><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="cast hide"><b></b><span class="sh"></span></div>`, ui);
     this.tgN = this.tg.querySelector('.nm') as HTMLElement; this.tgB = this.tg.querySelector('b') as HTMLElement; this.tgU = this.tg.querySelector('u') as HTMLElement;
     this.tgP = this.tg.querySelector('.bar span') as HTMLElement; this.tgC = this.tg.querySelector('.cast') as HTMLElement;
-    this.boss = h('h boss hide', `<div class="sub sh"></div><div class="nm sh"></div><div class="bar"><u></u><b></b></div>`, ui);
+    this.boss = h('h boss hide', `<div class="sub sh"></div><div class="nm sh"></div><div class="bar"><u></u><b></b></div><div class="brk"><b></b></div>`, ui);
+    this.bossK = this.boss.querySelector('.brk') as HTMLElement;
     this.bossN = this.boss.querySelector('.nm') as HTMLElement; this.bossB = this.boss.querySelector('b') as HTMLElement; this.bossU = this.boss.querySelector('u') as HTMLElement;
     // ---- world layer: markers and numbers
     this.layer = h('h', '', ui); this.layer.style.inset = '0';
     this.hurt = h('h hurtdir hide', '<svg viewBox="0 0 40 40"><path d="M6 3 L36 20 L6 37 L15 20 Z"/></svg>', this.layer);
     this.wm = h('h wm hide', `${icon('ui-quest')}<div class="arr"></div><span class="sh"></span>`, this.layer); this.wmD = this.wm.querySelector('span') as HTMLElement;
-    for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, on: false, k: 1 });
+    for (let i = 0; i < 28; i++) this.nums.push({ el: h('h dn hide', '', this.layer), x: 0, y: 0, z: 0, t: 0, life: 1, jx: 0, up: 58, on: false, k: 1 });
     // ---- crosshair
     this.xh = h('h xh', '<i></i><i></i><i></i><i></i><i></i><div class="hm"></div>', ui); this.hm = this.xh.querySelector('.hm') as HTMLElement;
     this.ammo = h('h ammo', '', ui);
@@ -371,10 +373,13 @@ export class Hud {
 
   // ---- feedback primitives ---------------------------------------------------------------
   /** Combat text over a spot; `k` sizes it (a big blow reads big). */
+  private numSide = 1;
   num(x: number, y: number, z: number, text: string, cls: string, life: number, k = 1): void {
     let n = this.nums.find((q) => !q.on);
     if (!n) n = this.nums.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
-    n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.k = k; n.jx = (Math.random() - 0.5) * 36;
+    n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.k = k;
+    // damage springs off the blow to one side and the next to the other, clear of the bar and of each other; words rise
+    const hit = /^\d/.test(text); n.jx = hit ? (this.numSide = -this.numSide) * (44 + Math.random() * 16) : (Math.random() - 0.5) * 30; n.up = hit ? 0 : 58;
     n.el.className = 'h dn sh ' + cls; n.el.textContent = text;
   }
   /** A line in the one notice lane (2.5 s, repeats folded with a count). */
@@ -739,7 +744,11 @@ export class Hud {
     if (boss) {
       const bf = Math.max(0, boss.hp / boss.maxHp);
       this.bossB.style.transform = this.bossU.style.transform = `scaleX(${bf})`;
-      if (this.bossN.textContent !== boss.name) { this.bossN.textContent = boss.name; const sub = this.boss.querySelector('.sub') as HTMLElement; sub.textContent = `Level ${boss.level} · Boss`; sub.style.color = CON_HEX[conColor(boss.level, g.progress.sheet.level)]; }
+      // the break meter under it: it fills gold, then runs out while the boss hangs open, and the line above says so
+      const bk = boss.vars.finished ? 0 : boss.vars.broken ?? 0, open = bk > 0;
+      (this.bossK.firstElementChild as HTMLElement).style.transform = `scaleX(${(open ? bk : boss.vars.brk ?? 0).toFixed(3)})`;
+      if (open !== this.bossO) { this.bossO = open; this.boss.classList.toggle('open', open); this.bossN.textContent = ''; }
+      if (this.bossN.textContent !== boss.name) { this.bossN.textContent = boss.name; const sub = this.boss.querySelector('.sub') as HTMLElement; sub.textContent = open ? 'Broken! Finish it' : `Level ${boss.level} · Boss`; sub.style.color = open ? '' : CON_HEX[conColor(boss.level, g.progress.sheet.level)]; }
     }
     const te = boss ? null : g.actors.focus;
     this.tg.classList.toggle('hide', !te);
@@ -809,6 +818,10 @@ export class Hud {
     if (!P.has('divingBell')) lk.add('dive');
     this.locked = lk;
     this.seat(av, !!pr && this.touchy);
+    // the attack button says when the next press is a finisher (gold) or a counter (cold blue)
+    const near = (e: (typeof g.combat.enemies)[number]) => e.alive && !!e.vars.broken && !e.vars.finished && e.pos.distanceTo(pl.pos) < FINISH_REACH + e.radius * e.scale;
+    const big = g.combat.enemies.some(near) ? 'fin' : A.fighter.counterT > 0 ? 'ctr' : '';
+    if (big !== this.bigNow) { this.bigNow = big; for (const n of ['attack', 'fire', 'fire2']) { const c = this.btn[n].el.classList; c.toggle('fin', big === 'fin'); c.toggle('ctr', big === 'ctr' && n === 'attack'); } }
     if (A.aimMode) {
       const bic = A.barrel === 'air' ? 'ui-barrel-air' : 'ui-barrel-water';
       if (this.btn.barrel.el.dataset.ic !== bic) { this.btn.barrel.el.dataset.ic = bic; this.btn.barrel.ic.innerHTML = icon(bic); }
@@ -947,7 +960,7 @@ export class Hud {
       if (v.z > -0.2) { n.el.style.opacity = '0'; continue; }
       v.applyMatrix4(cam.projectionMatrix);
       const k = n.t / n.life, pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.75 : 1.35 - Math.min(1, (k - 0.12) / 0.15) * 0.35;
-      const x = ((v.x + 1) / 2) * w + n.jx * (0.3 + k), y = ((1 - v.y) / 2) * hh - 58 * (1 - (1 - k) * (1 - k));
+      const x = ((v.x + 1) / 2) * w + n.jx * (n.up ? 0.3 + k : 1 - (1 - k) ** 4), y = ((1 - v.y) / 2) * hh - (n.up ? n.up * (1 - (1 - k) * (1 - k)) : 118 * k * (0.72 - k));
       n.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(pop * n.k).toFixed(2)})`;
       n.el.style.opacity = String(k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
     }

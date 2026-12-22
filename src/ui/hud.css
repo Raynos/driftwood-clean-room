@@ -79,6 +79,9 @@
 .boss .bar { width: 100%; height: calc(var(--s) * 14px); margin-top: calc(var(--s) * 3px); border-color: var(--gold); }
 .boss .bar b { background: linear-gradient(#ffb04a, #e8483a 60%, #a02a3a); }
 .boss .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(255, 255, 255, 0.5); }
+.boss .brk { width: 72%; height: calc(var(--s) * 6px); margin: calc(var(--s) * 2px) auto 0; border-radius: 9px; background: rgba(12, 8, 24, 0.75); border: 1px solid rgba(0, 0, 0, 0.6); overflow: hidden; }
+.boss .brk b { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #f2941e, #ffd84a); }
+.boss.open .brk { box-shadow: 0 0 0 1.5px var(--gold); } .boss.open .brk b { background: #fff4c4; } .boss.open .sub { font-weight: 800; }
 .slim.port .boss .nm, .desk.slim .boss .nm { font-size: calc(var(--s) * 14px); }
 
 /* ---------------------------------------------------------------- thumbs (seats from src/ui/layout.ts) */
@@ -95,6 +98,9 @@
 .ab.fire .bi { inset: 22%; }
 .ab.on { transform: scale(0.88); filter: brightness(1.6); }
 .ab.big { background: radial-gradient(circle at 38% 30%, #ff9a6a, #e8483a 55%, #a82a34); border-color: var(--cream); }
+.ab.fin { border-color: #ffe88a; box-shadow: 0 0 0 calc(var(--s) * 4px) rgba(255, 216, 74, 0.85); animation: finb 0.8s ease-in-out infinite alternate; }
+.ab.ctr { border-color: #d8fbff; box-shadow: 0 0 0 calc(var(--s) * 4px) rgba(143, 240, 255, 0.8); }
+@keyframes finb { 0% { transform: none; } 100% { transform: scale(1.07); } }
 .ab.fire { background: radial-gradient(circle at 38% 30%, #ffd86a, #f0902a 55%, #b8501a); border-color: var(--cream); }
 .ab.dim { opacity: 0.42; }
 .ab .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(8, 10, 30, 0.72) calc(var(--cd, 0) * 1turn), transparent 0); pointer-events: none; }

@@ -22,6 +22,8 @@ import { BodyMotion } from './motion';
 import { ContactDiscs } from './contact';
 import { LOOK_NEW } from './look';
 import { foeV3, type FoeView } from './foes';
+import { Recoil, Shudder, strengthOf, weightOf, type Room, type Struck } from './fx/recoil';
+import { Death, Dropped, deathFor } from './fx/deaths';
 
 const HUMAN_ATK: Record<string, AttackName> = { quick: 'slash1', heavy: 'slam', lunge: 'thrust', ranged: 'shoot', slam: 'slam', spin: 'spin', cast: 'cast', charge: 'thrust', burst: 'cast', special1: 'slash3', special2: 'cast', special3: 'cast' };
 const sat = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -40,8 +42,9 @@ interface EnemyView {
   input: CreatureInput;
   yOff: number;
   spawnT: number;
-  knock: THREE.Vector3; knockT: number;
-  barLag: number;
+  /** what blows do to the drawn body (fx/recoil.ts), a boss's struck part, and how it goes when it falls (fx/deaths.ts) */
+  what: Struck; recoil: Recoil; shudder: Shudder | null; death: Death | null;
+  barLag: number; /** seconds the finish mark has stood */ markT: number;
   prevYaw: number;
   poofed: boolean;
   slashAlt: boolean; lastAtk: unknown;
@@ -60,26 +63,50 @@ export interface RingLike { id: number; pos: THREE.Vector3; r: number; r1: numbe
 // ---- health bars: one instanced draw call ------------------------------------------
 class Bars {
   readonly mesh: THREE.InstancedMesh;
-  private data: THREE.InstancedBufferAttribute;
+  private data: THREE.InstancedBufferAttribute; private brk: THREE.InstancedBufferAttribute;
+  readonly u = { uT: { value: 0 } };
   private n = 0;
   constructor(cap = 48) {
     const g = new THREE.PlaneGeometry(1, 1);
     const mat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
-        attribute vec4 iBar; // fill, width, kind, lagging fill
-        varying vec2 vUv; varying vec4 vBar; varying float vAsp;
+        attribute vec4 iBar; // fill, width, kind, lagging fill; kind 3 is the mark over a broken foe: time left, size, 3, 0
+        attribute vec2 iBrk; // the break meter 0..1, and the share of a break still to run
+        varying vec2 vUv; varying vec4 vBar; varying vec2 vBrk; varying float vAsp;
         void main() {
-          vUv = uv; vBar = iBar;
+          vUv = uv; vBar = iBar; vBrk = iBrk;
           vec4 vp = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
           // a steady size on screen from point-blank out to mid range, then it shrinks with distance
           float s = clamp(-vp.z, 2.0, 13.0) / 9.0, h = 0.17 + 0.05 * step(1.5, iBar.z);
           vAsp = iBar.y / h;
+          if (iBar.z > 2.5) { h = iBar.y; vAsp = 1.0; }
+          // the break strip hangs under the bar, and only while there is something in it
+          else { float strip = step(0.004, max(iBrk.x, iBrk.y)) * 0.72; vUv.y = uv.y * (1.0 + strip) - strip; vp.y -= strip * 0.5 * h * s; h *= 1.0 + strip; }
           vp.xy += position.xy * vec2(iBar.y, h) * s;
           gl_Position = projectionMatrix * vp;
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vUv; varying vec4 vBar; varying float vAsp;
+        uniform float uT;
+        varying vec2 vUv; varying vec4 vBar; varying vec2 vBrk; varying float vAsp;
+        // a ring that runs out round a blade pointing down at the foe: finish it, now
+        vec4 mark() {
+          vec2 p = (vUv - 0.5) * 2.0; float r = length(p), aa = fwidth(r) + 1e-4;
+          float ring = smoothstep(0.98 + aa, 0.98, r) * smoothstep(0.76 - aa, 0.76, r), on = step(abs(atan(p.x, p.y)) / 3.14159, vBar.x);
+          float blade = min(0.2, (p.y + 0.66) * 0.5) - abs(p.x), guard = min(0.4 - abs(p.x), 0.09 - abs(p.y - 0.24)), grip = min(0.09 - abs(p.x), 0.2 - abs(p.y - 0.42));
+          float g = max(p.y < 0.24 ? blade : -1.0, max(guard, grip)), ink = smoothstep(-0.10 - aa, -0.10, g), lit = smoothstep(-aa, aa, g);
+          float beat = 0.86 + 0.14 * sin(uT * 8.2); // (1.3 a second)
+          vec3 c = mix(vec3(0.03, 0.02, 0.05), mix(vec3(1.0, 0.72, 0.12), vec3(1.0, 0.97, 0.8), lit) * beat * 1.15, max(ring * on, lit));
+          return vec4(c, max(max(smoothstep(1.0 + aa, 1.0, r) * 0.5, ring * 0.9), ink));
+        }
         void main() {
+          if (vBar.z > 2.5) { gl_FragColor = mark(); return; }
+          if (vUv.y < 0.0) {
+            vec2 q = vec2((vUv.x - 0.5) * vAsp, vUv.y + 0.40), hq = vec2(vAsp * 0.5 - 0.12, 0.30);
+            float e = length(max(abs(q) - hq + 0.3, 0.0)) - 0.3, ae = fwidth(e) + 1e-4, k = vBrk.y > 0.0 ? vBrk.y : vBrk.x;
+            vec3 gold = vBrk.y > 0.0 ? vec3(1.0, 0.95, 0.72) * (0.85 + 0.15 * sin(uT * 8.2)) : mix(vec3(0.95, 0.55, 0.08), vec3(1.0, 0.82, 0.22), vBrk.x);
+            vec3 b = mix(vec3(0.012, 0.008, 0.03), (q.x + hq.x - 0.12) / (hq.x * 2.0 - 0.24) < k ? gold : vec3(0.09, 0.07, 0.10), 1.0 - smoothstep(-ae, ae, e + 0.12));
+            gl_FragColor = vec4(b, (1.0 - smoothstep(-ae, ae, e)) * 0.94); return;
+          }
           vec2 p = (vUv - 0.5) * vec2(vAsp, 1.0), hf = vec2(vAsp * 0.5, 0.5);
           float d = length(max(abs(p) - hf + 0.5, 0.0)) - 0.5, aa = fwidth(d) + 1e-4;
           float outer = 1.0 - smoothstep(-aa, aa, d), inner = 1.0 - smoothstep(-aa, aa, d + 0.2);
@@ -90,22 +117,23 @@ class Bars {
           c = mix(vec3(0.012, 0.008, 0.03), c, inner);
           gl_FragColor = vec4(c, outer * 0.94);
         }`,
-      transparent: true, depthWrite: false, depthTest: true,
+      transparent: true, depthWrite: false, depthTest: true, uniforms: this.u,
     });
     this.mesh = new THREE.InstancedMesh(g, mat, cap);
     this.data = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     g.setAttribute('iBar', this.data);
+    this.brk = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); g.setAttribute('iBrk', this.brk);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.count = 0;
   }
   begin(): void { this.n = 0; }
-  add(x: number, y: number, z: number, fill: number, width: number, kind: number, lag: number): void {
+  add(x: number, y: number, z: number, fill: number, width: number, kind: number, lag: number, brk = 0, broken = 0): void {
     if (this.n >= this.data.count) return;
     M.makeTranslation(x, y, z); this.mesh.setMatrixAt(this.n, M);
-    this.data.setXYZW(this.n, fill, width, kind, lag); this.n++;
+    this.data.setXYZW(this.n, fill, width, kind, lag); this.brk.setXY(this.n, brk, broken); this.n++;
   }
-  end(): void { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.data.needsUpdate = true; }
+  end(): void { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.data.needsUpdate = this.brk.needsUpdate = true; }
 }
-const M = new THREE.Matrix4();
+const M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 
 // ---- small prop meshes -------------------------------------------------------------
 const propCache = new Map<string, THREE.BufferGeometry>();
@@ -245,14 +273,15 @@ export class Actors {
   /** the enemy the hero last hit or is facing (HUD target frame) */
   focus: EnemyState | null = null; focusT = 0;
 
-  constructor(private combat: CombatApi & { hazards: readonly HazardLike[]; shockwaves: readonly RingLike[] }, private quests: QuestApi, private world: World, private vfx: Vfx, bus: Bus) {
+  constructor(private combat: CombatApi & { hazards: readonly HazardLike[]; shockwaves: readonly RingLike[] }, private quests: QuestApi, private world: World, private vfx: Vfx, private bus: Bus) {
+    this.dropped = new Dropped(this.group, (x, z, y) => this.world.groundAt(x, z, y));
     this.group.add(this.bars.mesh);
     if (LOOK_NEW) { this.discs = new ContactDiscs((x, z, y) => this.world.groundAt(x, z, y)); this.group.add(this.discs.mesh); }
     bus.on('hit', (h) => {
       const v = this.enemies.get(h.targetId);
       if (!v) return;
       (v.creature?.rig ?? v.foe ?? v.human!.rig).flash(h.crit ? 1.3 : 1);
-      v.knock.set(h.dir.x, 0, h.dir.z).multiplyScalar(h.blocked ? 0.15 : h.killed ? 0.9 : h.crit ? 0.65 : 0.45); v.knockT = 0;
+      this.struck(v, h);
       this.focus = v.e; this.focusT = 6;
     });
     bus.on('enemy:telegraph', (t) => {
@@ -269,6 +298,25 @@ export class Actors {
       else { this.vfx.spark(h.pos, c[0], 7, 6); this.vfx.p(PT.ring, h.pos.x, h.pos.y, h.pos.z, 0, 0, 0, 0.25, c[1], 0.15, 0.9); }
     });
     bus.on('aoe', (a) => { if (a.source === 'enemy') { this.vfx.p(PT.ring, a.pos.x, a.pos.y + 0.15, a.pos.z, 0, 0, 0, 0.4, 0xffb27a, a.r * 0.3, a.r * 1.1); this.vfx.dust(a.pos.x, a.pos.y, a.pos.z, 8, 0.4); } });
+  }
+
+  /** how hard the blow being dealt knocks (actions.ts), how much room there is along it (recoil.ts; game.ts gives it), and the sounds of dying */
+  knockOf: ((kind: string) => number) | null = null; room: Room | null = null; private dropped: Dropped;
+  /** a blow landed: the body is shoved along it, a boss shudders where it was struck, and a dying foe goes that way */
+  private struck(v: EnemyView, h: { amount: number; crit: boolean; killed: boolean; blocked: boolean; kind: string; pos: { x: number; y: number; z: number }; dir: { x: number; z: number } }): void {
+    const e = v.e; if (h.kind === 'fire' || h.kind === 'poison') return; // (a burn ticks; it does not strike)
+    const melee = h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce';
+    const s = strengthOf({ knock: this.knockOf?.(h.kind) ?? 3, melee, crit: h.crit, blocked: h.blocked, share: h.amount / Math.max(1, e.maxHp) });
+    const w = weightOf(v.what), floor = !v.water && !v.yOff, p = e.pos, l = Math.hypot(h.dir.x, h.dir.z) || 1, dx = h.dir.x / l, dz = h.dir.z / l;
+    const room = (len: number) => (this.room ? this.room(p.x, p.y, p.z, dx, dz, len, e.radius * e.scale, floor) : len);
+    v.recoil.hit(dx, dz, s, w, e.boss ? w.slide * s : room(w.slide * s));
+    if (e.boss) (v.shudder ??= new Shudder()).hit(Object.values(v.creature?.rig.bones ?? v.foe?.char.bone ?? v.human!.rig.bones), h.pos, h.dir, s);
+    if (!h.killed || e.boss) return;
+    const L = deathFor(v.what.archetype, v.what.look), g = this.world.groundAt(p.x, p.z, p.y + 0.5);
+    v.death = new Death(L, { ...v.what, pos: p.clone(), height: v.height }, v.recoil.dir, s, v.recoil.off, v.yOff && Number.isFinite(g) ? Math.min(14, p.y + v.yOff * e.scale - g - 0.1) : 0, e.yaw, room(L.far * 1.8), this.vfx);
+    const at = p.clone(); v.death.sound = (name, pitch) => this.bus.emit('sfx', { name, pos: at, pitch });
+    const hands = v.human ? [v.human.handR, v.human.handL] : v.foe ? [v.foe.char.sock.handR, v.foe.char.sock.handL] : [];
+    for (const o of hands) if (o) this.dropped.take(o, v.recoil.dir, s);
   }
 
   private makeEnemy(e: EnemyState): EnemyView {
@@ -293,7 +341,7 @@ export class Actors {
     this.group.add(root);
     const hab = r.habitat ?? 'land';
     return {
-      e, root, creature, human, foe: null, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, knock: new THREE.Vector3(), knockT: 9, barLag: 1, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
+      e, root, creature, human, foe: null, yOff: r.archetype === 'flyer' ? -0.3 : 0, spawnT: 0, what: { archetype: r.archetype, look: r.look, radius: e.radius, scale: e.scale, boss: e.boss, elite: e.elite }, recoil: new Recoil(), shudder: null, death: null, barLag: 1, markT: 0, prevYaw: e.yaw, poofed: false, slashAlt: false, lastAtk: null, height,
       water: hab === 'water',
       input: { speed: 0, atk: null, atkPhase: 0, atkU: 0, dead: -1, hurt: 0, aggro: false, pitch: 0, turn: 0, special: false, stagger: false, time: Math.random() * 10 },
     };
@@ -318,7 +366,7 @@ export class Actors {
 
   private syncEnemies(dt: number, cam: THREE.Vector3, hero: THREE.Vector3): void {
     const seen = new Set<number>();
-    this.bars.begin();
+    this.bars.begin(); this.bars.u.uT.value = this.time;
     for (const e of this.combat.enemies) {
       seen.add(e.id);
       let v = this.enemies.get(e.id);
@@ -353,21 +401,28 @@ export class Actors {
       s.small = !!e.vars.small; s.merged = !!e.vars.merged;
       const dyaw = Math.atan2(Math.sin(e.yaw - v.prevYaw), Math.cos(e.yaw - v.prevYaw)); v.prevYaw = e.yaw;
       s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * Math.min(1, dt * 6);
-      // struck: it shivers on the spot while the blow's freeze holds, then is thrown back and settles
-      v.knockT += dt;
-      const kick = this.held && v.knockT === 0 ? 0.09 * (Math.floor(this.time * 40) % 2 ? 1 : -1) : v.knockT < 0.05 ? v.knockT / 0.05 : Math.max(0, 1 - (v.knockT - 0.05) * 4.5) ** 2;
-      const kx = v.knock.x * kick, kz = v.knock.z * kick;
-      v.root.position.set(e.pos.x + kx, e.pos.y + v.yOff * e.scale, e.pos.z + kz);
-      if (this.discs && !v.water) this.discs.add(v, e.pos.x + kx, e.pos.y, e.pos.z + kz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
-      v.root.rotation.y = e.yaw;
-      let sc = e.scale * pop;
+      // struck: it is snapped back while the blow's freeze holds, slides on along it, and comes home (fx/recoil.ts)
       const gone = v.v3?.deathT ?? 0.75;
-      if (!e.alive && e.deadT > gone) {
+      const R = v.recoil, dying = v.death; R.update(dt, this.raw);
+      let ox = R.off.x, oy = R.off.y, oz = R.off.z, wide = R.wide, tall = R.tall, yaw = e.yaw, sc = e.scale * pop;
+      v.root.quaternion.copy(R.turn);
+      if (!e.alive && dying && e.deadT > 0) {
+        dying.at(e.deadT, dt); v.root.quaternion.copy(dying.turn);
+        ox = dying.off.x; oy = dying.off.y; oz = dying.off.z; wide = dying.wide; tall = dying.tall; yaw += dying.yaw; sc *= dying.size;
+      } else if (!e.alive && !dying && e.deadT > gone) {
         if (!v.poofed) { v.poofed = true; this.vfx.poof(this.v.set(e.pos.x, e.pos.y + v.height * 0.4 * e.scale, e.pos.z), Math.min(3, e.scale * (e.boss ? 2 : 1))); }
         sc *= Math.max(0.001, 1 - (e.deadT - gone) * 5);
       }
-      v.root.scale.setScalar(sc);
+      // (moved over a slope, it stands on the slope)
+      if (!v.water && !v.yOff && ox * ox + oz * oz > 0.0025) { const g0 = this.world.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5), g1 = this.world.groundAt(e.pos.x + ox, e.pos.z + oz, e.pos.y + 0.9); if (Math.abs(g1 - g0) < 1.2) oy += g1 - g0; }
+      v.root.position.set(e.pos.x + ox, e.pos.y + v.yOff * e.scale + oy, e.pos.z + oz);
+      if (this.discs && !v.water) this.discs.add(v, e.pos.x + ox, e.pos.y, e.pos.z + oz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
+      v.root.quaternion.multiply(this.qy.setFromAxisAngle(UP, yaw));
+      // broken: out on its feet, it folds over and reels round until it is finished or finds itself (bosses have their own)
+      if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5), m = v.markT * 5.2; v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.2 + 0.13 * Math.sin(m)) * k, 0, 0.17 * Math.cos(m) * k))); tall *= 1 - 0.05 * k; }
+      v.root.scale.set(sc * wide, sc * tall, sc * wide);
       if (e.boss && this.place) this.place(e, v.root);
+      v.shudder?.undo();
       if (v.human) {
         const h = v.human;
         if (s.atk) h.setAttack(s.atk === 'quick' && v.slashAlt ? 'slash2' : HUMAN_ATK[s.atk] ?? 'slash1', s.atkPhase, s.atkU); else h.clearAttack();
@@ -376,8 +431,9 @@ export class Actors {
         h.update(dt);
       } else if (v.foe) {
         const p = v.root.position, a = atkOn ? e.atk! : null;
-        v.foe.update(dt, { x: p.x, y: p.y, z: p.z, yaw: e.yaw, speed: s.speed, scale: sc, atk: a, atkT: e.atkT, hitT: e.hitT, deadT: e.alive ? -1 : e.deadT, stagger: s.stagger, aggro: e.aggro, gaze: hero, far: Math.sqrt(d2) });
+        v.foe.update(dt, { x: p.x, y: p.y, z: p.z, yaw, speed: s.speed, scale: sc, atk: a, atkT: e.atkT, hitT: e.hitT, deadT: e.alive ? -1 : e.deadT, stagger: s.stagger, aggro: e.aggro, gaze: hero, far: Math.sqrt(d2) });
       } else v.creature!.update(dt, s);
+      v.shudder?.apply(this.raw);
       // health bar
       // an elite is named before the first blow: its bar over its head, its frame at the top
       const named = e.elite && e.ai !== 'hidden' && d2 < 20 * 20;
@@ -386,7 +442,15 @@ export class Actors {
         const w = Math.min(2.2, 0.9 + e.radius * 0.6) * (e.elite ? 1.3 : 1);
         const f = e.hp / e.maxHp;
         v.barLag = f >= v.barLag ? f : Math.max(f, v.barLag - dt * (0.12 + (v.barLag - f) * 1.6)); // the lost chunk lingers pale, then drains
-        this.bars.add(e.pos.x, e.pos.y + (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0), e.pos.z, f, w, e.elite ? 2 : e.rare ? 1 : 0, v.barLag);
+        this.bars.add(e.pos.x, e.pos.y + (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0), e.pos.z, f, w, e.elite ? 2 : e.rare ? 1 : 0, v.barLag, e.vars.brk ?? 0, e.vars.finished ? 0 : e.vars.broken ?? 0);
+      }
+      // broken: the mark over it says finish it, and how long there is; on a boss it hangs before its chest, inside the frame
+      const br = e.alive && !e.vars.finished ? e.vars.broken ?? 0 : 0;
+      v.markT = br > 0 && d2 < 30 * 30 ? v.markT + dt : 0;
+      if (v.markT > 0) {
+        const pop = v.markT < 0.16 ? 1.7 - 4.4 * v.markT : 1, up = e.boss ? Math.min(v.height * e.scale * 0.7, 2.6) : (v.height + 0.45) * e.scale + (v.yOff ? 0.2 : 0) + 0.62;
+        const tx = cam.x - e.pos.x, tz = cam.z - e.pos.z, tl = Math.hypot(tx, tz) || 1, out = e.boss ? e.radius * e.scale * 1.1 : 0;
+        this.bars.add(e.pos.x + (tx / tl) * out, e.pos.y + up, e.pos.z + (tz / tl) * out, br, (e.boss ? 0.95 : 0.7) * pop, 3, 0);
       }
       // rare shimmer
       if (e.rare && e.alive && Math.random() < dt * 5) this.vfx.p(PT.star, e.pos.x + (Math.random() - 0.5) * e.radius * 2, e.pos.y + Math.random() * v.height, e.pos.z + (Math.random() - 0.5) * e.radius * 2, 0, 0.6, 0, 0.6, 0xffe07a, 0.16, 0);
@@ -585,10 +649,10 @@ export class Actors {
     for (; n < t.length; n++) t[n].set(1e6, 1e6, 0.001, 0);
   }
 
+  private raw = 0; private readonly qy = new THREE.Quaternion(); private readonly reel = new THREE.Euler();
   /** `held`: the freeze of a blow is on, and every foe holds its pose */
-  private held = false;
   update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3, held = false): void {
-    this.time += dt; this.held = held;
+    this.time += dt; this.raw = dt; this.dropped.update(held ? 0 : dt);
     if (LOOK_NEW) this.tread(hero);
     if (this.discs) {
       this.discs.begin();

@@ -24,6 +24,7 @@ import { gullSeats } from '../render/chars/beaten';
 import { heroKit, loadHeroV3 } from '../render/chars/load';
 import { HeroV3 } from '../render/chars/heroV3';
 import { Actors } from '../render/actors';
+import { HERO_WEIGHT, Recoil, roomIn } from '../render/fx/recoil';
 import type { MoveAnim } from '../render/models/humanoid';
 import { Physics, initPhysics } from './physics';
 import { PlayerController, emptyIntent, type PlayerEvent } from './player';
@@ -104,6 +105,8 @@ export class Game {
   time = 0;
   /** freeze the sim for a few frames on big hits */
   hitStop = 0;
+  /** the shove of a blow on the hero's drawn body (the camera and the fight keep to the real one) */
+  readonly recoil = new Recoil();
   /** slow motion factor (1 = normal), eases back by itself */
   timeScale = 1;
   paused = false;
@@ -222,6 +225,14 @@ export class Game {
     this.gfx.scene.add(this.actors.group);
     this.player.emitSfx = false;
     this.actions = new Actions(this);
+    // blows shove the drawn bodies, never the simulated ones, and never into a wall or off a deck (render/fx/recoil.ts)
+    const room = roomIn({ groundAt: (x, z, y) => this.world.groundAt(x, z, y), blocked: (x, y, z, r) => this.physics.overlapSphere(x, y, z, r) });
+    this.actors.room = room; this.actors.knockOf = () => this.actions.fighter.move?.knock ?? 3;
+    this.bus.on('player:damaged', (d) => {
+      const p = this.player.pos, mode = this.player.mode; if (!d.dir || (mode !== 'ground' && mode !== 'air' && mode !== 'swim')) return;
+      const s = Math.min(1, 0.55 + 1.6 * d.amount / Math.max(1, this.progress.sheet.maxHp));
+      this.recoil.hit(d.dir.x, d.dir.z, s, HERO_WEIGHT, room(p.x, p.y, p.z, d.dir.x, d.dir.z, HERO_WEIGHT.slide * s, 0.4, mode === 'ground'));
+    });
 
     // Systems takes the world stamp here (world-stamp.ts): every static solid is placed (Game.create), the save not yet applied
     this.systems = new Systems({ world, physics: this.physics, bus: this.bus, player: this.player, progress: this.progress, combat: this.combat, quests: this.quests });
@@ -398,13 +409,17 @@ export class Game {
     const atk = this.heroAttack;
     // nothing in his hands in a scene, but for one that a blow can end
     this.hero.away = !!this.director.playing && !this.director.playing.yields && !this.director.playing.free;
+    this.recoil.update(held, raw);
+    this.hero.root.rotation.set(0, player.yaw, 0); // (the last frame's tip comes off before this one's goes on)
+    const rc = this.recoil.off;
     const foot = this.hero.update(held, this.vfx.now, {
-      x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
+      x: this.rpos.x + rc.x, y: this.rpos.y + rc.y, z: this.rpos.z + rc.z, yaw: player.yaw,
       move: (this.scenePose ?? this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
-      armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
+      armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, atkId: this.actions.fighter.move?.id ?? null, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
       ...this.motionIn(a.state), swim: player.swim.motion,
     });
+    if (this.recoil.live) this.hero.root.quaternion.premultiply(this.recoil.turn);
     if (foot) { const gk = this.groundKind(); this.bus.emit('sfx', { name: gk === 'water' ? 'step_water' : gk === 'wood' ? 'step_wood' : gk === 'stone' ? 'step_stone' : gk === 'grass' ? 'step_grass' : 'step_sand', vol: 0.5 }); }
     this.hero.setWeapons(this.progress.melee, this.progress.swordTier, this.progress.ranged, this.heroHand);
 

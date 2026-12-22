@@ -6,7 +6,7 @@ import type { DamageKind, SfxName } from '../sim/api';
 import { MELEE_WEAPONS, type MeleeId } from '../data/items';
 import { PT } from '../render/vfx';
 import type { Game } from './game';
-import { blowShake, hitStop } from './combat/feel';
+import { STOP, blowShake, hitStop } from './combat/feel';
 import { CombatMoments } from './combat/moments';
 import { Fighter, type FighterInput, type FighterView } from './combat/fighter';
 import { Aim } from './aim';
@@ -67,7 +67,8 @@ export class Actions {
     });
     g.bus.on('enemy:death', (d) => {
       if (d.boss) { g.timeScale = 0.25; g.cam.shake(0.8); }
-      else if (!g.combat.enemies.some((e) => e.alive && e.aggro)) g.timeScale = Math.min(g.timeScale, 0.55);
+      // the last of them: the blow holds a beat longer, and he goes slowly
+      else if (!g.combat.enemies.some((e) => e.alive && e.aggro)) { g.hitStop = Math.max(g.hitStop, STOP.cap); g.timeScale = Math.min(g.timeScale, 0.45); }
     });
     g.bus.on('loot:drop', (l) => { if (l.dollars > 0) g.vfx.coins(this.tmp.set(l.pos.x, l.pos.y + 0.5, l.pos.z), Math.ceil(l.dollars / 4)); });
     g.bus.on('item:equip', () => { g.bus.emit('sfx', { name: 'equip' }); });
@@ -99,10 +100,10 @@ export class Actions {
   private view(): FighterView {
     const g = this.g;
     return {
-      begin: (m) => g.bus.emit('sfx', { name: m.sfx, pitch: 0.94 + Math.random() * 0.12 }),
+      begin: (m) => { g.bus.emit('sfx', { name: m.sfx, pitch: 0.94 + Math.random() * 0.12 }); this.moments.bigMove(m); },
       slam: (m, at) => {
         const gy = g.world.groundAt(at.x, at.z, at.y + 0.2);
-        g.vfx.p(PT.ring, at.x, gy + 0.15, at.z, 0, 0, 0, 0.4, 0xfff0c0, 0.5, (m.aoe ?? 1) * 1.15);
+        g.vfx.p(PT.ring, at.x, gy + 0.15, at.z, 0, 0, 0, 0.3, 0xfff0c0, 0.5, Math.min(1.6, (m.aoe ?? 1) * 0.7)); // (it faces the lens, so its size is its height too)
         g.vfx.dust(at.x, gy, at.z, 10, 0.45);
         g.vfx.burst({ x: at.x, y: gy + 0.2, z: at.z }, { type: PT.diamond, n: 12, color: 0xd9c9a0, color2: 0xffffff, speed: [3, 8], up: 6, life: [0.4, 0.8], size: [0.1, 0.22], sizeEnd: 0.02, gravity: 18 });
         g.cam.shake(m.shake);

@@ -23,6 +23,10 @@ export const DEFEAT_LINE: Partial<Record<string, string>> = {
 };
 import type { MeleeId } from '../../data/items';
 
+/** the finisher's touch of the lens: a push in and back, seconds; the look stays the player's */
+export const FINISH_PUSH = 0.4;
+const SWAP_COLOR: Record<string, number> = { driftSword: 0x9ff6e8, anchor: 0xffc878, trident: 0xbfd8ff };
+
 /** seconds between two tips */
 const TIP_GAP = 6;
 import { RARITIES, RARITY_COLOR, bestRarity } from '../../sim/progress/rarity';
@@ -114,20 +118,21 @@ export class CombatMoments {
       } else if (t.what === 'break') {
         // the meter is full: the foe's guard bursts, everything holds, and it hangs open for the finisher
         const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.6 : 1), big = !!e?.boss;
-        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.5, 0xffd84a, 0.4, big ? 5 : 2);
+        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.32, 0xffd84a, 0.4, big ? 2.6 : 1.2);
         g.vfx.burst({ x: p.x, y, z: p.z }, { type: PT.diamond, n: big ? 34 : 18, color: 0xffd84a, color2: 0xffffff, speed: [5, big ? 14 : 9], up: 4, life: [0.4, 0.9], size: [0.12, big ? 0.34 : 0.2], sizeEnd: 0, gravity: 14 });
         g.hitStop = Math.max(g.hitStop, big ? 0.2 : 0.12);
         g.cam.shake(big ? 0.6 : 0.35); g.cam.kick(-3);
-        g.bus.emit('sfx', { name: 'ward_break', pos: p.clone(), pitch: big ? 0.75 : 0.95 });
+        g.bus.emit('sfx', { name: 'break', pos: p.clone(), pitch: big ? 0.8 : 1 });
         this.tip('finisher', 'Broken! It hangs open: step in and attack for the finisher', big);
       } else if (t.what === 'finish') {
         const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.5 : 1);
+        this.endWith(p.x, y, p.z, e?.boss ? 1.6 : 1);
         g.vfx.p(PT.star, p.x, y, p.z, 0, 0, 0, 0.24, 0xfff0c0, 1.5, 0.4);
-        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.4, 0xfff0b0, 0.4, e?.boss ? 4 : 2.4);
+        g.vfx.p(PT.ring, p.x, y, p.z, 0, 0, 0, 0.3, 0xfff0b0, 0.4, e?.boss ? 2.4 : 1.3);
         g.hitStop = Math.max(g.hitStop, 0.18);
         this.slowT = Math.max(this.slowT, 0.35);
         g.cam.shake(0.7); g.cam.kick(-4);
-        g.bus.emit('sfx', { name: 'enemy_slam', pos: p.clone(), vol: 1.1 });
+        g.bus.emit('sfx', { name: 'finisher', pos: p.clone(), pitch: e?.boss ? 0.85 : 1 });
       } else if (t.what === 'open') {
         // a boss has thrown everything into a blow and cannot take it back
         const e = g.combat.get(t.id), y = p.y + (e ? e.height * 0.9 : 2);
@@ -219,6 +224,41 @@ export class CombatMoments {
       const line = DEFEAT_LINE[d.defId];
       if (line) g.bus.emit('toast', { text: line, kind: 'good' });
     });
+  }
+
+  /** One of the three big moves begins (data/moves.ts): each has a look and a sound of its own from the first frame. */
+  bigMove(m: { id: string }): void {
+    const g = this.g, P = g.player.pos, y = g.player.yaw, sx = Math.sin(y), sz = Math.cos(y), k = m.id.split('.')[1];
+    if (k === 'counter') {
+      // cold light streams back past him as he flies in
+      g.bus.emit('sfx', { name: 'counter' }); g.cam.kick(3);
+      for (let i = 0; i < 12; i++) { const a = (Math.random() - 0.5) * 1.3, h = 0.3 + Math.random() * 1.3; g.vfx.p(PT.streak, P.x + sz * a, P.y + h, P.z - sx * a, -sx * (7 + Math.random() * 5), 0, -sz * (7 + Math.random() * 5), 0.24 + Math.random() * 0.12, i % 3 ? 0x9ff6ff : 0xffffff, 0.15, 0.02); }
+      g.vfx.p(PT.ring, P.x, P.y + 0.15, P.z, 0, 0, 0, 0.3, 0x9ff6ff, 0.3, 1.5);
+    } else if (k === 'swap') {
+      // the new weapon flashes out of its sheath in its own colour
+      const c = SWAP_COLOR[m.id.split('.')[0]] ?? 0xffffff;
+      g.bus.emit('sfx', { name: 'swap_strike' });
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; g.vfx.p(PT.streak, P.x + Math.sin(a) * 0.5, P.y + 1.1, P.z + Math.cos(a) * 0.5, Math.cos(a) * 4 + Math.sin(a) * 2, 0.6, -Math.sin(a) * 4 + Math.cos(a) * 2, 0.26, c, 0.14, 0.02); }
+      g.vfx.p(PT.star, P.x - sx * 0.2, P.y + 1.5, P.z - sz * 0.2, 0, 0, 0, 0.18, c, 0.6, 0.1);
+    } else if (k === 'finisher') g.cam.push(0.16, FINISH_PUSH);
+  }
+
+  /** what the finishing weapon leaves in the foe: a crescent, a crater, a bolt; a hawser, one hole, a cloud of shot */
+  private endWith(x: number, y: number, z: number, s: number): void {
+    const g = this.g, id = g.actions.fighter.move?.id ?? '', yaw = g.player.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), w = id.endsWith('.finisher') ? id.split('.')[0] : g.progress.ranged ?? '';
+    if (w === 'driftSword') for (let i = 0; i < 20; i++) { // drawn up from low on his left to high on his right
+      const a = (i / 19 - 0.5) * 2.2, o = Math.sin(a) * 1.3 * s; g.vfx.p(PT.streak, x - fz * o, y + Math.sin(a) * 1.1 * s, z + fx * o, (-fz * 5 + fx * 3) * Math.cos(a), 5 * Math.cos(a), (fx * 5 + fz * 3) * Math.cos(a), 0.3, i % 2 ? 0xffffff : 0xfff0b0, 0.2 * s, 0.02);
+    } else if (w === 'anchor') {
+      const gy = g.world.groundAt(x, z, y); g.vfx.dust(x, gy, z, 14, 0.55 * s);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + 0.2; for (let k = 1; k < 4; k++) g.vfx.p(PT.diamond, x + Math.sin(a) * k * 0.4, gy + 0.1, z + Math.cos(a) * k * 0.4, Math.sin(a) * 3, 6 - k * 1.2, Math.cos(a) * 3, 0.55, 0xc9b890, 0.2 * s, 0.05, 18, 0, false); }
+    } else if (w === 'trident') {
+      const gy = g.world.groundAt(x, z, y), top = new THREE.Vector3(x - fx * 0.3, y + 2.6 * s, z - fz * 0.3), at = new THREE.Vector3(x, gy + 0.1, z);
+      g.vfx.bolt(top, at, 0xbfe8ff, 0.16 * s, 0.26); g.vfx.splash(x, gy + 0.2, z, 1.2 * s);
+    } else {
+      const n = w === 'blunderbuss' ? 26 : 12, wide = w === 'blunderbuss' ? 0.8 : w === 'harpoon' ? 0.35 : 0.12;
+      g.vfx.burst({ x, y, z }, { type: PT.streak, n, color: w === 'harpoon' ? 0xbfe8ff : 0xffb04a, color2: 0xffffff, dir: new THREE.Vector3(fx, 0.1, fz), spread: wide, speed: [6, 13], up: 0.5, life: [0.2, 0.45], size: [0.1, 0.22 * s], sizeEnd: 0.02, drag: 3 });
+      g.vfx.p(PT.ring, x - fx * 0.2, y, z - fz * 0.2, 0, 0, 0, 0.22, 0xffffff, 0.15, w === 'blunderbuss' ? 1.3 : 0.8);
+    }
   }
 
   /** Once per save (a quest flag, so a new game teaches again); never two within TIP_GAP s unless `force`. */

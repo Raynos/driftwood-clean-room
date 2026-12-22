@@ -1,5 +1,5 @@
 // How a blow feels, as numbers: hit-stop and shake scaled by what the blow did, and the perfect-dodge rule.
-// Pure; actions.ts applies them. A light blow freezes both bodies 60 ms, a heavy 120 (plan 5.3); a kill at least 100,
+// Pure; actions.ts applies them. A light blow freezes both bodies 60 ms, a heavy 120 (plan 5.3); a kill at least 130,
 // a boss's last blow 300; a crit adds 20. The freeze is seen: hero and foe hold the contact pose (game.ts, actors.ts).
 
 export interface BlowIn {
@@ -19,7 +19,7 @@ export interface BlowIn {
 
 const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
-export const STOP = { light: 0.06, lightCap: 0.07, heavy: 0.12, crit: 0.02, kill: 0.1, bossKill: 0.3, cap: 0.16 } as const;
+export const STOP = { light: 0.06, lightCap: 0.07, heavy: 0.12, crit: 0.02, kill: 0.13, bossKill: 0.3, cap: 0.18 } as const;
 
 /** Seconds the world holds on a blow. A light blow holds 60-70 ms, a heavy 120. */
 export function hitStop(b: BlowIn): number {
@@ -28,14 +28,14 @@ export function hitStop(b: BlowIn): number {
   if (!b.melee) {
     // shots barely hold: the gun keeps its rhythm; a kill or a crit still lands, and its finisher holds like a blade's
     if (b.heavy) return STOP.heavy;
-    return b.killed ? 0.06 : b.crit ? 0.035 : 0.012;
+    return b.killed ? 0.08 : b.crit ? 0.035 : 0.012;
   }
   // the light string stays quick so a combo flows; a heavy holds long whatever it did
   let s = STOP.light + (STOP.heavy - STOP.light) * smooth(share / 0.5);
   if (!b.heavy) s = Math.min(s, STOP.lightCap);
   else s = STOP.heavy;
   if (b.crit) s += STOP.crit;
-  if (b.killed) s = Math.max(s + 0.015, STOP.kill);
+  if (b.killed) s = Math.max(s + 0.03, STOP.kill);
   return Math.min(STOP.cap, s);
 }
 

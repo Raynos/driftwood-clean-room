@@ -15,6 +15,8 @@ export interface AnimIn {
   /** -1..1, + turning left; and the body's yaw */
   turn: number; yaw: number;
   attack: AttackName | null; atkPhase: number; atkU: number; atkFull: boolean;
+  /** the move's own name: a counter, a swap strike and a finisher have clips of their own (MOVES) */
+  atkId?: string | null;
   /** what the right hand holds, and what kind of thing it is */
   hold: 'driftSword' | 'anchor' | 'trident' | 'pistol' | 'long' | null;
   /** the swimmer's own numbers (game/swim.ts): arm cycle, bank, pitch, dash, haul. Left out, they are guessed from the rest. */
@@ -35,6 +37,13 @@ const ATTACKS: Record<string, Partial<Record<AttackName, string>>> = {
   trident: { thrust: 'trident_1', sweep: 'trident_3', slam: 'anchor_drop', slash1: 'trident_1', slash2: 'trident_2', slash3: 'trident_3', spin: 'sword_spin' },
 };
 const SWIM_ATTACKS: Partial<Record<AttackName, string>> = { slash1: 'swim_cut_1', slash2: 'swim_cut_2', slash3: 'swim_thrust', thrust: 'swim_thrust', sweep: 'swim_cut_1', slam: 'swim_cut_1', spin: 'swim_cut_1', uppercut: 'swim_cut_2' };
+
+/** moves with a clip of their own, over what their `anim` would play (data/moves.ts) */
+const MOVES: Record<string, string> = {
+  'driftSword.finisher': 'sword_finisher', 'driftSword.counter': 'sword_counter', 'driftSword.swap': 'sword_swap',
+  'anchor.finisher': 'anchor_finisher', 'anchor.counter': 'anchor_counter', 'anchor.swap': 'anchor_swap',
+  'trident.finisher': 'trident_finisher', 'trident.counter': 'trident_counter', 'trident.swap': 'trident_swap',
+};
 
 export class Animator {
   readonly out: Pose;
@@ -242,11 +251,13 @@ export class Animator {
   }
 
   private pickAttack(s: AnimIn, dt: number): string {
-    const key = `${s.attack}:${s.atkFull ? 1 : 0}`, restart = key !== this.atkKey || (s.atkPhase === 0 && this.atkFirst === false && s.atkU < 0.5 && this.lastPhase > 0);
+    const own = s.atkId && !WATER.has(s.move) && this.bank_.clips.has(MOVES[s.atkId] ?? '') ? MOVES[s.atkId] : null;
+    const key = own ?? `${s.attack}:${s.atkFull ? 1 : 0}`, restart = key !== this.atkKey || (s.atkPhase === 0 && this.atkFirst === false && s.atkU < 0.5 && this.lastPhase > 0);
     if (restart || !this.atkClip) {
       this.atkKey = key; this.atkFirst = false;
       let n: string;
-      if (s.attack === 'shoot') n = s.hold === 'pistol' ? 'shoot_pistol' : 'shoot_long';
+      if (own) n = own;
+      else if (s.attack === 'shoot') n = s.hold === 'pistol' ? 'shoot_pistol' : 'shoot_long';
       else if (s.attack === 'punch' || s.attack === 'throw') n = s.attack;
       else if (s.attack === 'cast') n = 'trident_cast';
       else if (WATER.has(s.move)) n = SWIM_ATTACKS[s.attack!] ?? 'swim_cut_1';
