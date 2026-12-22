@@ -143,12 +143,10 @@ leaves close to the lens, have not been looked at in motion.
 ## Open, weakest first
 
 - No iPhone reading. Leaf overdraw and the sea shader are the two to measure.
-- Lighthouse, Emberpeak, Mossback and Wrecker's Teeth still wear leaning slabs.
-- Port's town-side bluff and Driftwood's camp bluff are soft paint, not beds.
 - The Deep's pillars and props are dark; the Forge is still close to one hue.
 - The void under Anglers' Hollow is flat navy; the fleet's hulls are too cyan.
-- The boat's wake is a tiled lace with straight seams, and its spray is dots.
-- A leaf fills the lens at `zone/mossback-ruins` on desktop.
+- (The other cliffs, the bluffs, the wake and the leaf in the lens: done, see
+  `coast.md`.)
 
 ## Traps
 

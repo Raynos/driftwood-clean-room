@@ -213,7 +213,7 @@ frames for each island. Remake them with `tools/land/dump.ts`, `map.py` and
 
 - **For `look`:** from under water in the open sea, looking level, there is a flat
   white band and a hard teal shape at the horizon. Seen while shooting the
-  currents; not caused by them.
+  currents; not caused by them. (Fixed by `coast`, see `coast.md`.)
 - `ways.ts` (ground lane) still finds the lookout's stair by a fixed point,
   (-93, 83). It only affects a label, and only if Driftwood moves.
 - Not moved with an island: race rings, risers, the Gull's route, cameras in

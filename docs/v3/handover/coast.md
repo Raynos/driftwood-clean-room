@@ -6,7 +6,7 @@ lane has judged them yet.
 
 ## Done
 
-### 1. Each island in its own stone (`COMMIT1`)
+### 1. Each island in its own stone (`0767dd5`, `4cfc73c`)
 
 - Wrong before: Port and Driftwood were a wedding cake of level steps with
   smooth walls; the other islands were V2's leaning concrete slabs, and the
@@ -37,7 +37,7 @@ lane has judged them yet.
 - V2's slab planner (`cliffPlan`, `cliffTops`) is gone. `cliffs.glb` stays: the
   reef and the shore's boulders use it.
 
-### 2. The boat's wake (`COMMIT1`)
+### 2. The boat's wake (`0767dd5`)
 
 - Wrong before: three strips of tiled lace with straight seams; round white
   dots for spray.
@@ -45,12 +45,12 @@ lane has judged them yet.
   threads, white water churns behind the transom, a curl runs off the bow.
   Spray is dashes thrown along their own path (`PT.fleck` in `vfx.ts`).
 
-### 3. The white band under water (`COMMIT1`)
+### 3. The white band under water (`0767dd5`)
 
 - The sky's dome showed through below the horizon. `sky.ts` now draws far water
   there while the lens is in the sea, and hides clouds, planet and far isles.
 
-### 4. Plants in the lens (`COMMIT1`)
+### 4. Plants in the lens (`0767dd5`)
 
 - The "leaf" at the Mossback ruins was the flat mossy top of a V2 slab. It went
   with the slabs, and the turf rim now stands out half as far.
@@ -62,7 +62,22 @@ lane has judged them yet.
 `tools/look/budget.mjs`, all draws / triangles. Before is `be518b2`; after also
 holds what other lanes merged in between.
 
-BUDGET
+| view          | phone before | phone after  | desk before   | desk after    |
+|---------------|--------------|--------------|---------------|---------------|
+| camp          | 215 / 667k   | 219 / 663k   | 291 / 1.01M   | 298 / 1.00M   |
+| camp-chase    | 248 / 726k   | 252 / 720k   | 300 / 1.19M   | 306 / 1.18M   |
+| camp-night    | 234 / 684k   | 237 / 680k   | 313 / 1.03M   | 319 / 1.03M   |
+| port-barnacle | 185 / 564k   | 189 / 552k   | 224 / 965k    | 233 / 958k    |
+| port-chase    | 161 / 508k   | 167 / 497k   | 182 / 953k    | 193 / 958k    |
+| lanternroot   | 138 / 703k   | 133 / 703k   | 159 / 1.30M   | 154 / 1.31M   |
+| throne        | 119 / 636k   | 119 / 636k   | 145 / 1.21M   | 145 / 1.21M   |
+| shell-dunes   | 148 / 833k   | 148 / 828k   | 196 / 1.59M   | 196 / 1.59M   |
+| sunset-sea    | 195 / 773k   | 188 / 597k   | 270 / 1.30M   | 240 / 941k    |
+| whole-zone    | 191 / 737k   | 194 / 658k   | 265 / 1.02M   | 275 / 968k    |
+
+The worst phone view gains 4 draws, for the plants on ledges. All the cliffs are
+about 37k triangles (29k on a phone), one draw an island; the drawing takes about
+a second to make on the loaded Mac.
 
 ## Looked at
 
@@ -78,8 +93,9 @@ as still frames. Not watched in motion, and not run on an iPhone.
 - Moss on a steep face stretches its leaves a little when seen from below.
 - The land still stands through the skin in places. It wears the same cracks, so
   it reads as rock, but there the wall is flatter than its neighbours.
-- By the camp's jetty a low solid wall is no longer drawn (it was a pink slab on
-  the sand). A body still meets it.
+- The wall beside the lagoon stair is still broad and smooth between its cracks.
+- Chalk in shade leans lilac.
+- On Mossback's terraces the moss cushion is a flat strip from close up.
 - The currents under water are thick white lines, bright at night.
 
 ## Traps
@@ -94,10 +110,14 @@ as still frames. Not watched in motion, and not run on an iPhone.
 - To give another island cliffs: a row in `CLIFF_ISLES` (`cliffRocks.ts`) with a
   stone, tints, the middle lines of its hills and its tiers.
 
+- `sand` in `CLIFF_ISLES` hides rock in a disc (the pink slab by the camp's
+  jetty). Use it only over faces with no solid, or a body meets an unseen wall.
+
 ## For other lanes
 
 - `tools/look/coast.mjs` shoots every cliff, the wake, the undersea and six
   chase views among plants, by tier and hour.
+- The lane overwrote an old `vite.log` of another lane in the shared scratchpad.
 - `tools/land/everything.ts` prints the skins in place of the slabs.
 - Touched outside the lane: `game.ts` and `gfx.ts` (the drawn land is handed to
   `buildTerrainMeshes`), `boatView.ts`, `vfx.ts` (one particle), `toon.ts` (one

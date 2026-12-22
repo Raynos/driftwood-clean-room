@@ -224,6 +224,10 @@ this lane's (§11.9 rule 2): rock form, its bake and where it stands.
 |      | back, tapered broken tops,   | no rock under 11 m; pairs in |
 |      | a bare foot; `cliffTops()`   | `docs/look/cliffs/r4/`       |
 
+V3: the islands' cliffs are no longer kit runs. `cliffPlan()`, `cliffTops()` and
+the pillars, fins, blades and plates above were replaced by `cliffSkin.ts` and
+`cliffPaint.ts` (`docs/v3/handover/coast.md`); the boulders and the reef stay.
+
 Lane S (Claude Fable 5.2), 2026-12-07, the sky's clouds
 (`src/render/clouds.ts`, `src/render/cloudField.ts`,
 `tools/sky/`). §3 and §11.9 read whole. The sky's gradient, the
