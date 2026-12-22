@@ -71,13 +71,14 @@ no jump; four of nine had no way before. `DOCKS` and `dockClear()` are in
 | Polish run               | Before | Last run |
 |--------------------------|-------:|---------:|
 | Markers not reached      |     13 |        0 |
-| Stops on the way         |     24 |       10 |
+| Stops on the way         |     24 |       11 |
 | Near plane cut, 16 min   |     18 |        0 |
-| Lens inside a solid      |      0 |        4 |
+| Lens inside a solid      |      0 |        0 |
 
 One clean run is not a promise: mq11 step 2 (up the vents) was lost in the run
-before and reached in the last, with nothing changed there. Cause not found.
-Five of the ten stops are at the start, beside whoever gives the step.
+before those and reached since, with nothing changed there. Cause not found.
+Three runs in a row have now lost none. Four of the eleven stops are at the
+start, beside whoever gives the step.
 
 What a player would have hit, now fixed:
 - Lanternroot's hill was cut off by its own rim, 57 degrees; it is 45 now.
@@ -102,15 +103,19 @@ What was the follower, not the game (`tools/polish/page/walk.js`): it boarded
 the Gull whenever she passed, walked straight at the boat through a house,
 tapped jump where a ledge wants it held, and dived Skimmer in wide circles.
 The story bot (part `play`) holds the boat's bow on Halo Atoll's inner beach for
-72 s, steering straight at a marker over the land. Driven on at a beach she stays
+79 s, steering straight at a marker over the land. Driven on at a beach she stays
 beached, by design; steered off, she is free in 2 s.
 
 **On the Gull** (`src/game/player.ts`, `aloft`). As she sailed on, her cabin's
 wall swept over a hero in mid-jump and shut them in it, lens and all. A platform
 now carries the hero in the air over it too. `tests/game-setpieces.test.ts`,
 "the lens on the Gull", four minutes of play: none in the cabin, no frame with
-the ship inside the near plane. In the browser, five runs of two minutes since
-the last change to the lens: none.
+the ship inside the near plane. In the browser, the polish run's two minutes: none (18 before).
+
+**Two more places the lens stood in a solid**, found by the polish run. In the
+scene `another_sky` (mq07) it was 4.8 s in the rock when no side was free: the
+director now brings a shot in along its own line until it is clear
+(`outOfWall`). Up to a zipline's launch: 13 frames in 48 climbs before, 0 after.
 
 **The camera director** (`src/game/shots/`). `game.director` is the one writer of
 scripted shots; `cam.shot` is left for the console and tools, and a test fails
@@ -133,9 +138,8 @@ desktop: the scene ends after 0.8 s and nothing stays held.
 - Director: Old Hunger's shot, talk, title, ending, lift and Maelstrom shots go
   through it but have not been looked at since. On the phone a wreck rib stands
   in front of Rustjaw in the entrance.
-- Lens inside a solid for 4 frames at 207.6,221.4,1.4 in the last polish run, by
-  the head of the Emberpeak Slide while the hero was moved by script. Not
-  reproduced, not fixed.
+- The climb to a zipline's launch carries the hero through the ladder's post
+  (Mossback, seen; Emberpeak likely). The lens now waits outside it.
 - Two boulders stand on the edge of Last Light's ramp. The walk goes past them.
 - `sq_gerald` step 2 was lost once in a trace at low tide, at -128,63, and
   reached in every polish run since. Cause not found.
