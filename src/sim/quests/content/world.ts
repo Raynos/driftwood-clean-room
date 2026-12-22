@@ -12,6 +12,20 @@ export const SAFE_SPOTS: Partial<Record<PlaceId, { x: number; y: number; z: numb
 
 export const DEFAULT_SAFE: PlaceId = 'camp';
 
+/**
+ * Fallen to one of the story's far-off bosses, the hero wakes a short way from the rematch and not at the last town:
+ * only while that boss is the step in hand and only when they fell near it. All solid, level ground outside the boss's
+ * reach (tests/retry-spots.test.ts).
+ */
+export const RETRY: readonly { quest: string; step: number; near: readonly PlaceId[]; at: { x: number; y: number; z: number; yaw: number } }[] = [
+  // the courtyard the Maelstrom sets the boat down in
+  { quest: 'mq10_maelstrom', step: 1, near: ['keep'], at: { x: 124.2, y: -119.9, z: -160.8, yaw: 0.785 } },
+  // the last vent ledge, one lift under the caldera
+  { quest: 'mq11_ember', step: 1, near: ['ember'], at: { x: 192, y: 190.1, z: 2, yaw: 1.4 } },
+  // Last Light, the rock beside the Trench
+  { quest: 'mq12_palace', step: 1, near: ['palace', 'trench'], at: { x: 222, y: 7.4, z: 222, yaw: -2.35 } },
+];
+
 /** where the story starts: waking there is no discovery (the first level comes from the first fight: review M2) */
 const WOKEN: readonly PlaceId[] = ['camp', 'driftwood'];
 /** Small xp for a first visit, growing with the place's band; less in the first hour, whose levels are for fights. */

@@ -16,7 +16,7 @@ import { INTERACTABLES } from './content/interactables';
 import { MAIN_QUESTS } from './content/main';
 import { NPCS } from './content/npcs';
 import { SIDE_QUESTS } from './content/side';
-import { DEFAULT_SAFE, SAFE_SPOTS, discoverXp, placeById } from './content/world';
+import { DEFAULT_SAFE, RETRY, SAFE_SPOTS, discoverXp, placeById } from './content/world';
 import { EncounterRunner } from './encounters';
 import { WHO } from '../../story';
 import { HappeningRunner, type RaceRing, type WhaleState } from './happenings';
@@ -1163,6 +1163,11 @@ export class QuestSystem implements QuestApi {
     // mid-finale the tide sets you down on the rim of the Throne, facing it, a short walk from the rematch
     const fin = this.questState('mq13_crown');
     if (fin.state === 'active' && fin.step === 3) return { x: 0, y: -204.4, z: 56, yaw: Math.PI };
+    const p = this.ctx.player?.pos;
+    if (p) for (const r of RETRY) {
+      const q = this.questState(r.quest);
+      if (q.state === 'active' && q.step === r.step && r.near.some((id) => this.inPlace(p, id))) return { ...r.at };
+    }
     const s = SAFE_SPOTS[this.respawnId] ?? SAFE_SPOTS[DEFAULT_SAFE]!;
     return { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
   }
