@@ -207,6 +207,8 @@ const PROJ_COLORS: Record<string, [number, number]> = {
 };
 
 export class Actors {
+  /** a scene is on: no marks over anybody's head */
+  quiet = false;
   readonly group = new THREE.Group();
   private enemies = new Map<number, EnemyView>();
   /** lets a bespoke boss view move the rig away from where the sim keeps the body */
@@ -457,7 +459,7 @@ export class Actors {
       const p = n.pos, d2 = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
       const vis = n.visible && d2 < 130 * 130;
       if (vis && !v.f) this.becomeFolk(v);
-      v.h.root.visible = vis && !v.f; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
+      v.h.root.visible = vis && !v.f; if (v.f) v.f.root.visible = vis; v.marker.visible = vis && !this.quiet && n.marker !== null && d2 < 70 * 70 && !this.quests.dialog;
       if (!vis) continue;
       // turn to the hero when close
       // the folk's rounds (src/game/life/rounds.ts) may set a pose and a walking speed

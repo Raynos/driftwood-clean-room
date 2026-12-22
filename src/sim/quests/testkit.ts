@@ -1,6 +1,7 @@
 // Test-only helpers: mocks for player/progress/combat and a conversation driver.
 // Imported by tests/quests*.test.ts; nothing in the game imports this.
 
+import { snap } from './positions';
 import { Vector3 } from 'three';
 import type { CombatApi, DialogView, EnemyState, PlayerApi, PlayerMode, ProgressApi, SimContext, SimEvents, EventName } from '../api';
 import { EventBus } from '../bus';
@@ -150,7 +151,8 @@ export function harness(world: GameWorld, start?: Partial<MockProgress>): Harnes
     },
     win(id) {
       const def = ENCOUNTERS.find((e) => e.id === id)!, tag = encounterTag(id), dead = new Set<number>();
-      if (def.at) player.pos.copy(q.interactables.find((i) => i.id === def.at)!.pos);
+      if (def.spot) snap(world, def.spot, player.pos);
+      else if (def.at) player.pos.copy(q.interactables.find((i) => i.id === def.at)!.pos);
       const over = () => events.some((x) => x.name === 'trigger' && (x.e as { id: string }).id === `${id}:beaten`);
       for (let n = 0; n < 80 && !over(); n++) {
         q.step(0.25);

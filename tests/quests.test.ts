@@ -1,4 +1,6 @@
 // Quest engine: full main-quest playthrough, save/load, dialog, bounties, discovery.
+import { snap } from '../src/sim/quests/positions';
+import { ENCOUNTERS } from '../src/sim/quests/encounters';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { GameWorld } from '../src/world/world';
@@ -309,7 +311,7 @@ describe('main quest: The Light Left On', () => {
   it('a lost fight starts over from its first wave', () => {
     const h = harness(world, { level: 6 });
     h.q.deserialize({ v: 1, quests: { ...Object.fromEntries(MAIN_QUESTS.slice(0, 4).map((q) => [q.id, { s: 'done' }])), mq05_lamp: { s: 'active', step: 2, c: [0] } }, flags: ['lighthouse_lit'] });
-    h.player.pos.copy(h.q.interactables.find((i) => i.id === 'lighthouse_lamp')!.pos);
+    snap(world, ENCOUNTERS.find((e) => e.id === 'ghosts')!.spot!, h.player.pos);
     h.step(2);
     expect(h.combat.spawned.length).toBe(3);
     h.player.alive = false;

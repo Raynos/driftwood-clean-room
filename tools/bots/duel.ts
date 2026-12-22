@@ -23,7 +23,7 @@ const ask = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'all';
 const skill = +opt('skill', '0.6'), n = +opt('n', '40'), from = +opt('from', '1'), up = +opt('level', '0');
 const med = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN; };
 if (ask.startsWith('story')) {
-  for (const e of ENCOUNTERS) for (const at of e.on ?? [e.at!]) {
+  for (const e of ENCOUNTERS) for (const at of e.on ?? [e.at ?? '']) {
     const rs = Array.from({ length: n }, (_, k) => fight({ defId: e.waves[0][0].enemy, story: { id: e.id, at }, level: e.level + up, skill, seed: from + k, heals: +opt('heals', '1'), weapon: opt('weapon', 'driftSword') as MeleeId, difficulty: opt('difficulty', 'normal') as DifficultyId, maxT: 400, maxDeaths: 3, trace: argv.includes('--trace') })!);
     const by: Record<string, number> = {}, mean = (f: (x: FightResult) => number) => rs.reduce((a, x) => a + f(x), 0) / rs.length;
     for (const x of rs) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / rs.length;

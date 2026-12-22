@@ -111,8 +111,8 @@ export const MAIN_QUESTS: QuestDef[] = [
         }],
       },
       {
-        text: 'The light has woken the drowned. Hold the rock',
-        objectives: [{ kind: 'trigger', id: 'ghosts:beaten', text: 'Hold off the ghost tide', at: { ia: 'lighthouse_lamp' } }],
+        text: 'The light has woken the drowned. Hold the beach under the lighthouse',
+        objectives: [{ kind: 'trigger', id: 'ghosts:beaten', text: 'Hold the Strand against the ghost tide', at: { at: pin([-155, -100, 'land'] as const) } }],
       },
     ],
     rewards: { dollars: 60, flags: ['crown_story'] },

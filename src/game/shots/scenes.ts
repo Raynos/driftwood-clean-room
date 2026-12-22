@@ -10,7 +10,7 @@ export function sailIn(strike: number): SceneDef {
   return {
     id: 'sail_in', length: strike + 1.5, always: true, out: 0,
     shots: [
-      { t: 0, name: 'shout', frame: ['kit+0.4', 'kit+1.8'], room: 0.5, az: 158, el: -3, fov: 40, push: 0.88, tall: { fov: 52 } },
+      { t: 0, name: 'shout', frame: ['kit+0.5', 'kit+1.9'], room: 0.5, az: 20, el: -2, fov: 40, push: 0.88, tall: { fov: 52 } },
       { t: 2.7, name: 'answer', frame: ['boat', 'boat+6'], room: 2.4, az: 70, el: 5, fov: 50, push: 1.3, orbit: -10, tall: { fov: 66 } },
       { t: strike - 3, name: 'chase', frame: ['ahead'], from: 'lens', az: 0, el: 0, fov: 56, tall: { frame: ['ahead'], fov: 74 } },
       { t: strike - 0.5, name: 'strike', frame: ['ahead'], from: 'lens', az: 0, el: 0, fov: 64, ease: 0.5, tall: { fov: 82 } },

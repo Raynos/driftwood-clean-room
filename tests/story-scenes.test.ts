@@ -6,7 +6,7 @@ import { STORY_SCENES } from '../src/game/shots/story';
 
 const at = (x: number, y: number, z: number) => (_t: number, o: Vector3) => o.set(x, y, z);
 const points = {
-  kit: at(0, 0, 0), lens: at(0, 3, -12), ahead: at(0, 2, 20), pip: at(2, 0, 2), fitch: at(1, 0, -2), bowl: at(-1, 0, 0), over: at(0, 6, -11), high: at(0, 18, -17), far: at(0, 13, 120),
+  kit: at(0, 0, 0), lens: at(0, 3, -12), ahead: at(0, 2, 20), pip: at(2, 0, 2), nana: at(1, 0, 1), fitch: at(1, 0, -2), bowl: at(-1, 0, 0), over: at(0, 6, -11), high: at(0, 18, -17), far: at(0, 13, 120),
   hero: at(0, 0, 0), boss: at(0, 0, 8), wreck: at(5, 0, 40), lamp: at(0, 60, 0), pool: at(0, 0, 120), boat: at(0, 0, 60), gull: at(0, 0, 0), marin: at(0, 1, -2), ray: at(0, 0, 0), perch: at(13, 10, 60) };
 const lengths = import.meta.glob('../public/voice/voices.json', { eager: true, import: 'default' }) as Record<string, Record<string, number>>;
 const secs = Object.values(lengths)[0] ?? {};

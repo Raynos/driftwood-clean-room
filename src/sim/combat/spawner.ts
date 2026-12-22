@@ -323,6 +323,8 @@ export function generateSlots(w: World): SlotDef[] {
 
 interface SlotState { enemy: Enemy | null; readyAt: number; killed: boolean }
 
+const inside = (c: { x: number; z: number; r: number }, p: { x: number; z: number }) => Math.hypot(p.x - c.x, p.z - c.z) < c.r;
+
 export class Spawner {
   slots: SlotDef[] = [];
   state: SlotState[] = [];
@@ -359,7 +361,8 @@ export class Spawner {
       const e = st.enemy;
       if (!e || !e.alive || e.removed) continue;
       if (e.aggro || e.script?.engaged) continue;
-      if (e.pos.distanceTo(P) > DESPAWN_R) c.despawn(e, 0);
+      // (one on a story fight's ground goes too, unless the hero would see it go)
+      if (e.pos.distanceTo(P) > (c.ground && e.slot?.kind === 'normal' && inside(c.ground, e.pos) ? 26 : DESPAWN_R)) c.despawn(e, 0);
     }
     if (c.peace > 0 || !c.ctx.player.alive) return;
     const night = w.env.night > 0.5;
@@ -371,6 +374,7 @@ export class Spawner {
       const d = Math.hypot(s.x - P.x, s.y - P.y, s.z - P.z);
       if (d > ACTIVATE_R) continue;
       if (st.killed && d < RESPAWN_CLEAR) continue;
+      if (c.ground && s.kind === 'normal' && inside(c.ground, s)) continue;
       if (s.nocturnal && !night) continue;
       if (s.echoOnly && !c.echoAwake(s.defId)) continue;
       const hab = s.habitat;

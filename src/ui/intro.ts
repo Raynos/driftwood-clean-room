@@ -10,6 +10,11 @@ import { DAY_FRACTION } from '../world/env';
 import { h, type Hud } from './hud';
 import './title.css';
 
+/** where the waterspouts stand round the boat: metres astern, and to one side */
+const SPOUTS = [[46, -30], [70, 34], [-4, 78], [18, -84]] as const;
+/** the cut from his shout to the sky's answer (s; shots/scenes.ts `sailIn`) */
+const TURN = 2.7;
+
 const sstep = (t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 export function playIntro(g: Game, hud: Hud, done: () => void): void {
@@ -55,12 +60,11 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
   const env = w.env, morning = env.dayPhase, S = g.setPieces;
   env.dayPhase = DAY_FRACTION - 0.03;
   S.startFront(p.x + dx * 55, p.z + dz * 55, 0, 0, 1, 120, 30);
-  g.heroMoveOverride = 'sail';
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), seat = new THREE.Vector3(), tmp = new THREE.Vector3();
   const finish = (skipped: boolean) => {
     if (skipped) flash.style.transition = 'none'; // (white at once: the beach is never seen to jump)
     flash.classList.add('on');
-    g.heroMoveOverride = null; hud.cine = false; g.musicOverride = null;
+    g.scenePose = null; hud.cine = false; g.musicOverride = null;
     // the storm has blown over (a front of no length is spent at once), and it is morning
     env.dayPhase = morning; S.startFront(0, 0, 0, 0, 0, 0);
     // you come to on the first dry sand past where she struck (not on a jetty), looking up the beach at the camp
@@ -106,7 +110,15 @@ export function playIntro(g: Game, hud: Hud, done: () => void): void {
     boat.local(-1.0, 0, 0.45, seat);
     const hr = g.hero.root;
     hr.visible = true;
-    hr.position.copy(seat); hr.rotation.set(0, yaw, 0);
+    // he shouts it at the storm behind him, on his feet, and then has a boat to steer
+    const defiant = t < TURN;
+    g.scenePose = defiant ? 'cheer' : 'sail';
+    hr.position.copy(seat); hr.rotation.set(0, defiant ? yaw + Math.PI : yaw, 0);
+    // the waterspouts come after him, and never through the lens
+    S.storm.spouts.forEach((sp, i) => {
+      const [b, r] = SPOUTS[i % SPOUTS.length];
+      sp.x = x + dx * b - dz * r; sp.z = z + dz * b + dx * r; sp.vx = sp.vz = 0;
+    });
     if (t < T1 && Math.random() < dt * 26) { boat.local(2.3, (Math.random() - 0.5) * 1.6, 0.2, tmp); g.vfx.p(PT.drop, tmp.x, tmp.y, tmp.z, dx * 2 + (Math.random() - 0.5) * 3, 2.5 + Math.random() * 2.5, dz * 2 + (Math.random() - 0.5) * 3, 0.7, 0xffffff, 0.14, 0.03, 14, 0.4, false); }
     // camera: a long chase that swings from the quarter to the beam as the island grows
     const sw = sstep(k), side = (port ? 3.2 : 7) - sw * 1.2, back = (port ? 11.5 : 9) - sw * 3, up = 3.6 - sw * 1.2;

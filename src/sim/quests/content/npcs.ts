@@ -57,6 +57,12 @@ export const NPCS: NpcDef[] = [
     visibleWhen: { step: ['mq05_lamp', 1] },
     ...chatter('nana_rock'),
   }),
+  // ... and goes down to the Strand ahead of him, with a kettle
+  npc({
+    id: 'nana_strand', name: 'Nana Koa', title: 'Camp Keeper', look: 'nana', at: [-149.5, -104.5, 'land'], faces: [-160, -100], wild: true,
+    visibleWhen: { step: ['mq05_lamp', 2] },
+    ...chatter('nana_rock'),
+  }),
 
   // ---- Port Barnacle quay (pad 0, -196) --------------------------------------------
   npc({

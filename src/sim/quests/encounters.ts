@@ -9,6 +9,9 @@
 import { Vector3 } from 'three';
 import type { SimContext } from '../api';
 import type { EnemyId } from '../../data/roster';
+import { snap } from './positions';
+import type { At } from './types';
+import { pin } from '../../world/layout';
 
 export interface WaveFoe { enemy: EnemyId; n: number; elite?: boolean; rare?: boolean }
 
@@ -23,6 +26,10 @@ export interface EncounterDef {
   on?: readonly string[];
   /** where it happens (an interactable's id); an ambush happens at the thing used */
   at?: string;
+  /** ... or a place of its own */
+  spot?: At;
+  /** they all come from one side: the bearing from the middle (rad), and how wide the front is */
+  from?: { a: number; wide: number };
   /** how near the hero must come (m) */
   r?: number;
   level: number;
@@ -41,7 +48,9 @@ export const ENCOUNTERS: readonly EncounterDef[] = [
     waves: [[{ enemy: 'biscuitGull', n: 1, elite: true, rare: true }]],
   },
   {
-    id: 'ghosts', quest: 'mq05_lamp', step: 2, at: 'lighthouse_lamp', r: 22, level: 6, night: true, ring: 8, where: 'ground',
+    id: 'ghosts', quest: 'mq05_lamp', step: 2, spot: pin([-155, -100, 'land'] as const), r: 17, level: 6, night: true, ring: 9, where: 'ground',
+    // out of the sea, up the aisle of the lost ship's ribs (render/sitesGrown.ts)
+    from: { a: -Math.PI / 2, wide: 0.9 },
     waves: [[{ enemy: 'lostSailor', n: 3 }], [{ enemy: 'lostSailor', n: 3 }], [{ enemy: 'lostSailor', n: 1, elite: true, rare: true }, { enemy: 'lostSailor', n: 2 }]],
   },
   { id: 'eels', quest: 'mq06_skimmer', on: ['net_1', 'net_2', 'net_3', 'net_4'], level: 8, ring: 6, where: 'around', waves: [[{ enemy: 'reefEel', n: 2 }]] },
@@ -58,6 +67,8 @@ const GAP = 1.6;
 const MIDNIGHT = 0.9, NIGHTFALL = 0.12;
 /** the hero this far off has left (m) */
 const LEAVE = 45;
+/** how far the wild camps keep from a fight with its own ground (m) */
+const CLEAR = 48;
 
 export interface EncounterHost {
   ctx: SimContext;
@@ -73,6 +84,7 @@ interface Run { def: EncounterDef; at: Vector3; wave: number; wait: number; ids:
 export class EncounterRunner {
   private run: Run | null = null;
   private pollT = 0;
+  private cleared = false;
 
   constructor(private host: EncounterHost) {
     host.ctx.bus.on('interact', ({ id }) => {
@@ -96,11 +108,15 @@ export class EncounterRunner {
       if ((this.pollT += dt) < 0.25) return;
       this.pollT = 0;
       if (!ctx.player.alive) return;
+      let clear: { x: number; z: number; r: number } | null = null;
       for (const e of ENCOUNTERS) {
-        if (e.step === undefined || !e.at) continue;
-        const at = this.host.at(e.at);
+        if (e.step === undefined) continue;
+        const at = this.placeOf(e);
+        // no wild camp walks in on a fight that has a beach to itself
+        if (at && e.spot && this.host.wants(e)) { clear = { x: at.x, z: at.z, r: CLEAR }; ctx.combat.keepClear?.(clear); this.cleared = true; }
         if (at && at.distanceTo(ctx.player.pos) < (e.r ?? 15) && this.host.wants(e)) { this.begin(e, at); return; }
       }
+      if (this.cleared && !clear) { this.cleared = false; ctx.combat.keepClear?.(null); }
       return;
     }
     if (!ctx.player.alive || run.at.distanceTo(ctx.player.pos) > LEAVE) { this.stop(); return; }
@@ -117,6 +133,9 @@ export class EncounterRunner {
     }
     if ((run.wait -= dt) <= 0) this.spawn(run);
   }
+
+  /** where a step's own fight is */
+  placeOf(e: EncounterDef): Vector3 | null { return e.spot ? snap(this.host.ctx.world, e.spot) : e.at ? this.host.at(e.at) : null; }
 
   onDeath(id: number): void {
     const r = this.run;
@@ -138,7 +157,8 @@ export class EncounterRunner {
     const foes = def.waves[run.wave++].flatMap((w) => Array.from({ length: w.n }, () => w));
     const turn = ctx.rand() * Math.PI * 2;
     foes.forEach((w, i) => {
-      const p = this.spot(def, at, turn + (i / foes.length) * Math.PI * 2);
+      const a = def.from ? def.from.a + (foes.length > 1 ? i / (foes.length - 1) - 0.5 : 0) * def.from.wide : turn + (i / foes.length) * Math.PI * 2;
+      const p = this.spot(def, at, a);
       const e = ctx.combat.spawn(w.enemy, p.x, p.y, p.z, { level: def.level, elite: w.elite, rare: w.rare, tag: encounterTag(def.id), aggro: true, leash: LEAVE });
       run.ids.add(e.id);
     });

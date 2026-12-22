@@ -20,7 +20,7 @@ import type { SimContext } from '../src/sim/api';
 import { createCombat, type Combat } from '../src/sim/combat';
 import { createProgress, type Progress } from '../src/sim/progress';
 import { createQuests, type QuestSystem } from '../src/sim/quests';
-import { encounterTag } from '../src/sim/quests/encounters';
+import { ENCOUNTERS, encounterTag } from '../src/sim/quests/encounters';
 import { MAIN_QUESTS } from '../src/sim/quests/content/main';
 import { Env } from '../src/world/env';
 import { CEIL, MAELSTROM, PLACES, TRENCH } from '../src/world/layout';
@@ -370,6 +370,7 @@ describe('main quest, played headless', () => {
       g.use('lighthouse_lamp');
       g.run(0.6);
       g.talk('nana_rock');
+      { const s = ENCOUNTERS.find((e) => e.id === 'ghosts')!.spot!; g.stand(s[0], s[1], 20); } // down on the Strand
       g.win('ghosts', ['lostSailor'], 150);
       expect(S('mq05_lamp')).toBe('done');
       expect(g.fired('lighthouse:lit')).toBe(1);

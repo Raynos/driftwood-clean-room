@@ -143,6 +143,8 @@ export class Game {
   /** hero animation overrides from the action system */
   heroAttack: { name: import('../render/models/humanoid').AttackName; phase: number; u: number; full: boolean; trail: boolean } | null = null;
   heroMoveOverride: MoveAnim | null = null;
+  /** what he is doing in a scene, over everything play would have him do */
+  scenePose: MoveAnim | null = null;
   heroArmed = true;
   heroHidden = false;
   heroHand: 'melee' | 'ranged' = 'melee';
@@ -391,7 +393,7 @@ export class Game {
     this.hero.away = !!this.director.playing && !this.director.playing.yields && !this.director.playing.free;
     const foot = this.hero.update(held, this.vfx.now, {
       x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, yaw: player.yaw,
-      move: (this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
+      move: (this.scenePose ?? this.heroMoveOverride ?? a.state) as MoveAnim, speed: a.speed, vy: a.vy, pitch: a.pitch, turn: Math.max(-1, Math.min(1, this.turn)),
       armed: this.heroArmed && !this.hero.away, attack: atk ? atk.name : null, atkPhase: atk ? atk.phase : 0, atkU: atk ? atk.u : 0, atkFull: atk ? atk.full : true, trail: !!atk && atk.trail,
       visible: !fp && !this.heroHidden && !cam.tooClose, ground: this.groundKind(),
       ...this.motionIn(a.state), swim: player.swim.motion,
@@ -446,6 +448,7 @@ export class Game {
     }
     this.boatView.lanternOn = this.progress.has('boatLantern');
     this.boatView.update(raw, bt, this.systems.boatInput.steer, this.systems.sailing, this.systems.sailing && player.mode === 'sail' ? this.hero.handR(this.handAt) : null);
+    this.actors.quiet = !!this.director.playing && !this.director.playing.yields;
     this.actors.update(raw, this.rpos, this.gfx.camera.position, held === 0);
     // a save made mid-finale has no beast in it: wake Old Hunger again when the hero walks back into the arena
     if ((this.finaleCheck -= raw) < 0) {

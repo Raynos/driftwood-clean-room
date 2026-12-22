@@ -1084,6 +1084,10 @@ export class Combat implements CombatApi, CombatExtras {
     return p.firstKilled ? p.firstKilled(defId) : true;
   }
 
+  /** ground a story fight has to itself (spawner.ts) */
+  ground: { x: number; z: number; r: number } | null = null;
+  keepClear(at: { x: number; z: number; r: number } | null): void { this.ground = at; }
+
   clearTag(tag: string): void {
     for (const e of this.enemies) if (e.tag === tag && !e.removed) this.despawn(e, 0);
   }

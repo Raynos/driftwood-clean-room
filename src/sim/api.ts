@@ -425,6 +425,8 @@ export interface CombatApi {
   spawn(defId: EnemyId, x: number, y: number, z: number, opts?: SpawnOpts): EnemyState;
   /** remove every enemy carrying a tag (dungeon resets) */
   clearTag(tag: string): void;
+  /** Keep the wild camps off a story fight's ground (null: they may come back). */
+  keepClear?(at: { x: number; z: number; r: number } | null): void;
   /** pause natural spawning and AI within a radius (cutscenes) */
   setPeace(seconds: number): void;
   // ---- persistence (first-kill list etc. lives in quests; combat keeps nothing)

@@ -146,8 +146,8 @@ export function fight(o: FightOpts): FightResult | null {
   const sheet = progress.sheet;
 
   const S = o.story && ENCOUNTERS.find((e) => e.id === o.story!.id), spot = S && INTERACTABLES.find((i) => i.id === o.story!.at);
-  if (o.story && (!S || !spot)) throw new Error(`no story fight ${o.story.id} at ${o.story.at}`);
-  const sp = spot && snap(world, spot.at);
+  if (o.story && (!S || !(spot || S.spot))) throw new Error(`no story fight ${o.story.id} at ${o.story.at}`);
+  const own = S?.spot ?? spot?.at, sp = own && snap(world, own);
   const L = o.lair ?? (sp && { x: sp.x, y: sp.y, z: sp.z, swim: world.inWater(sp.x, sp.y + 1.5, sp.z), from: [sp.x, sp.y, sp.z + 3.5] as const });
   const found = L ? { camp: [] as SlotDef[], at: new Vector3(...(L.from ?? [L.x, L.y, L.z + 8])) } : campFor({ world }, o.defId, !!o.ashore);
   if (!found) return null;
