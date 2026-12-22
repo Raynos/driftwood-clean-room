@@ -14,6 +14,7 @@ import { buildTerrainMeshes } from '../render/terrainMesh';
 import { buildSites } from '../render/sites';
 import { loadKit } from '../render/kit/pieces';
 import { placeSolids } from './solids';
+import { WalkMap } from '../world/walkmap';
 import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
@@ -74,6 +75,8 @@ export class Game {
   readonly bossFx: BossFx;
   readonly player: PlayerController;
   readonly progress: Progress;
+  /** where feet can go (world/walkmap.ts): baked a little each frame from the first; ask it nothing until `done` */
+  readonly walk: WalkMap;
   /** the sea's currents (currents.ts; laid out in world/currentLines.ts) */
   readonly currents = new Currents(CURRENT_LINES);
   private readonly currentFx: CurrentFx;
@@ -157,6 +160,7 @@ export class Game {
     this.gfx = new Gfx(canvas, world, built);
     this.physics = physics;
     world.solids = this.physics;
+    this.walk = new WalkMap(world.terrain, physics.walkProbe());
 
     const ctx = { bus: this.bus, world, rand: rng(20261127) } as unknown as SimContext;
     this.ctx = ctx;
@@ -299,6 +303,7 @@ export class Game {
 
     // ---- fixed-step simulation
     if (this.hitStop > 0) this.hitStop -= raw;
+    if (!this.walk.done) this.walk.bake(this.paused || this.director.holds || this.cam.shot ? 10 : 4); // (a title, a scene: nothing to steer)
     // (the freeze of a blow is seen: hero and foes hold the contact pose, then recoil; sparks and camera go on)
     const held = this.hitStop > 0 ? 0 : raw;
     this.combat.scene = !!cam.shot;

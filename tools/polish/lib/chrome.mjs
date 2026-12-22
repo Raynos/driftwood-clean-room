@@ -9,9 +9,9 @@ import { REPO } from './tree.mjs';
 
 const read = (p, dir = REPO) => readFileSync(join(dir, p), 'utf8');
 const INIT = read('tools/media/init.js'), KIT = ['kit', 'walk', 'screen', 'bodies'].map((f) => read(`tools/polish/page/${f}.js`)).join('\n;');
-/** a tree's own story bot, with the two source modules it imports taken from the build instead */
+/** a tree's own story bot, with the source module it imports taken from the build instead */
 const botOf = (dir) => read('tools/bots/story.js', dir)
-  .replace("await import('/src/world/ways.ts')", '({ buildWays: () => __dw.hud.ways.ways })')
+  .replace("await import('/src/world/ways.ts')", '({ buildWays: () => __dw.hud.ways.ways })') // (bots older than the walk map)
   .replace("import('/src/data/items.ts')", "import('/__polish/items.js')");
 
 /** the four windows every screen check uses */

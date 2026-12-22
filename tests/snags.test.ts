@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSnagWorld, fmt, gridAudit, standAt, walkLine, type SnagWorld, type XZ } from '../tools/bots/snagwalk';
 import { buildSites } from '../src/render/sites';
 import { TRAILS } from '../src/world/layout';
+import { WalkMap } from '../src/world/walkmap';
 import { buildWays, WayTracker } from '../src/world/ways';
 import { Vector3 } from 'three';
 import { NPCS } from '../src/sim/quests/content/npcs';
@@ -67,17 +68,17 @@ describe('the ways the quests send you', () => {
 
   it('the first waypoint, from the camp, points to the foot of the meadow stair, and the way there is no bank', () => {
     const stair = w.T.trailLine(TRAILS.find((t) => t.id === 'meadow_stair')!);
-    const W = buildWays(w.T, buildSites(w.T).flatMap((s) => s.flights));
+    const W = buildWays(w.T, buildSites(w.T).flatMap((s) => s.flights), new WalkMap(w.T, w.physics.walkProbe()).bakeAll());
     const tr = new WayTracker(W), nana = new Vector3(-71, w.T.upperAt(-71, 101), 101);
-    tr.update(nana, new Vector3(-80, w.T.upperAt(-80, 83), 83), { boat: false }, 0.1);
+    const goal = new Vector3(-80, w.T.upperAt(-80, 83), 83);
+    for (let i = 0; i < 100 && !tr.routes; i++) tr.update(nana, goal, { boat: false }, 0.1);
     expect(tr.label).toBe('Walk to the foot of the meadow stair');
-    expect(Math.hypot(tr.aim.x - stair[0][0], tr.aim.z - stair[0][1])).toBeLessThan(2);
-    // from Nana to the foot the land rises no steeper than a walk (38 degrees over 2 m)
-    const L = Math.hypot(tr.aim.x - nana.x, tr.aim.z - nana.z), tan = Math.tan((38 * Math.PI) / 180) * 2;
-    for (let d = 2; d <= L; d += 0.5) {
-      const h = (k: number) => w.T.upperAt(nana.x + ((tr.aim.x - nana.x) * k) / L, nana.z + ((tr.aim.z - nana.z) * k) / L);
-      expect(h(d) - h(d - 2), d.toFixed(1)).toBeLessThan(tan);
-    }
+    const leg = tr.legs![0], end = leg.path[leg.path.length - 1];
+    expect(Math.hypot(end.x - stair[0][0], end.z - stair[0][1])).toBeLessThan(2);
+    // and the feet walk it, up no bank
+    const r = walkLine(w, 'to the meadow stair', leg.path.map((q): [number, number] => [q.x, q.z]), { skip: 0, arrive: 1, lead: 1 });
+    expect(r.snags.map(fmt)).toEqual([]);
+    expect(r.arrived).toBe(true);
   });
 
   it('every trail stays under 36 degrees and meets the land at its ends', () => {

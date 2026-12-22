@@ -63,7 +63,7 @@ export class Hud {
   // ---- the slot tables (src/ui/layout.ts)
   private slotEl: Partial<Record<SlotId, HTMLElement>>;
   /** lane C's route to the tracked quest (src/world/ways.ts): the leg's words under the objective, the arrow at its end; the map draws its legs */
-  ways: WayTracker | null = null; private wayWait = 0; private readonly wayTo = new THREE.Vector3();
+  ways: WayTracker | null = null; private readonly wayTo = new THREE.Vector3();
   private form: Form = 'portrait'; private slotSig = ''; private seatSig = '';
   /** the left-handed mirror (Settings) */
   lefty = false;
@@ -883,21 +883,17 @@ export class Hud {
   }
   private sNow(): number { return Number(this.root.style.getPropertyValue('--s')) || 1; }
 
-  /** Keep the route to the tracked quest (built once, a moment after the world is up). */
+  /** Keep the route to the tracked quest (built once, when the walk map is baked). */
   private route(q: QuestView | null, dt: number): void {
     const g = this.g, m = questMarker(g, q);
     if (!this.ways) {
-      if ((this.wayWait += dt) < 1.5) return;
-      const lower = g.gfx.sites.filter((s) => s.layer === 'lower' && s.collision);
-      this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights), {
-        meshes: lower.map((s) => s.collision!.getAttribute('position').array),
-        posts: g.gfx.scatter.colliders,
-      }));
+      if (!g.walk?.done) return;
+      this.ways = new WayTracker(buildWays(g.world.terrain, g.gfx.sites.flatMap((s) => s.flights), g.walk));
     }
     const sys = this.sys;
     // a foe wanders: the way to it is worked out again only once it has gone some way
     if (m && !(m.foe !== undefined && Math.hypot(m.x - this.wayTo.x, m.z - this.wayTo.z) < 6)) this.wayTo.set(m.x, m.y, m.z);
-    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
+    this.ways.update(g.player.pos, m ? this.wayTo : null, { boat: !!sys.boat || g.quests.flag('boat_ready'), sailing: !!sys.sailing, bell: g.progress.has('divingBell'), flag: (f) => g.quests.flag(f) }, dt, m?.label ?? null);
   }
 
   /** the line under the objective: the next leg of the way there, the lane while under sail, the dive at the end of it */

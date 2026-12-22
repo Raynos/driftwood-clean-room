@@ -193,14 +193,13 @@
   SR.R = R; R.footBlock = (window.__srCarry && window.__srCarry.footBlock) || []; R.wedges = (window.__srCarry && window.__srCarry.wedges) || [];
   SR.ready = (async () => {
     try {
-      const m = await import('/src/world/ways.ts');
-      // the Deep's walks go round the sites' slabs and the scatter rocks, as the HUD's do (lane C, e0cf1b8)
-      const lower = D.gfx.sites.filter((s) => s.layer === 'lower' && s.collision);
-      R.ways = m.buildWays(D.world.terrain, D.gfx.sites.flatMap((s) => s.flights), { meshes: lower.map((s) => s.collision.getAttribute('position').array), posts: D.gfx.scatter && D.gfx.scatter.colliders });
+      // the HUD's own, once the walk map is baked
+      for (let k = 0; k < 1200 && !D.hud.ways; k++) await new Promise((r) => setTimeout(r, 100));
+      R.ways = D.hud.ways.ways;
       say(`route graph: ${R.ways.spots.length} spots, ${R.ways.ways.length} ways`);
     } catch (err) { say('no route graph (' + err + '); steering straight'); }
   })();
-  const routeOpts = () => ({ boat: pr.has('boat'), flag: (f) => q.flag(f), sailing: S.sailing });
+  const routeOpts = () => ({ boat: pr.has('boat'), flag: (f) => q.flag(f), sailing: S.sailing, bell: pr.has('divingBell') });
   /** the route to a point, with the climb onto a build (a deck, the lookout) the graph's walk check misses */
   function planRoute(t) {
     const W = R.ways;
@@ -323,7 +322,7 @@
     const k = R.legs.findIndex((l, j) => j >= R.i && l.kind === 'sail');
     if (k >= 0 && P.mode === 'ride') {
       // on Skimmer (a whistle in the water calls her once she is yours): ride her across instead
-      const L = R.legs[k].path, l1 = L[L.length - 2];
+      const L = R.legs[k].path, l1 = R.legs[k].to.landing || L[L.length - 2];
       SR.leg = 'ride Skimmer for ' + R.legs[k].to.name; SR.state = `riding Skimmer ${Math.round(Math.hypot(l1.x - P.pos.x, l1.z - P.pos.z))}m`;
       if (Math.hypot(l1.x - P.pos.x, l1.z - P.pos.z) < 12) { R.i = k + 1; IN.tap('interact'); return false; }
       steer(l1.x, l1.z, { r: 3 }); return false;
@@ -331,7 +330,7 @@
     if (k >= 0 && !S.sailing && R.sail !== 'sailing') {
       const b = S.boat, bd = b ? Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) : 1e9;
       // (the boat overhead counts only up on the sea: down in the Deep under her, the lift or riser comes first)
-      if (k === R.i || P.mode === 'swim' || (bd < 40 && Math.abs(b.pos.y - P.pos.y) < 15)) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].path[1]); return false; }
+      if (k === R.i || P.mode === 'swim' || (bd < 40 && Math.abs(b.pos.y - P.pos.y) < 15)) { R.i = k; SR.leg = legName(R.legs[k]) + ' (boarding)'; boardBoat(R.legs[k].from.landing || R.legs[k].path[1]); return false; }
     }
     const leg = R.legs[R.i];
     if (!leg && t.y < CEIL - 10 && descend(t)) return false;
@@ -463,7 +462,9 @@
   }
   /** a sea lane: to the water, whistle the Sandpiper, board, sail to the far landing, step off */
   function sailLeg(leg) {
-    const path = leg.path, land0 = path[1], land1 = path[path.length - 2], to = path[path.length - 1];
+    // (down to the water on foot, the lane between the two landings, and up from the water on foot)
+    const land0 = leg.from.landing, land1 = leg.to.landing, to = leg.path[leg.path.length - 1], at = (q) => leg.path.findIndex((e) => Math.hypot(e.x - q.x, e.z - q.z) < 0.1);
+    const path = leg.path.slice(at(land0), at(land1) + 1), up = leg.path.slice(at(land1) + 1);
     const b = S.boat;
     if (S.sailing) {
       R.sail = 'sailing';
@@ -474,15 +475,15 @@
       R.sm.t += TICK;
       if (R.sm.t > 5) { const moved = P.pos.distanceTo(R.sm.p); R.sm.p.copy(P.pos); R.sm.t = 0; if (moved < 1.5) { say('the Sandpiper is aground; wading out to whistle her off'); R.aground = { x: land1.x, z: land1.z, until: g.time + 25 }; R.sail = ''; IN.stick(0, 0); IN.tap('interact'); useT = 1.5; return; } }
       // follow the lane's own turns (it keeps to water deep enough at low tide), then the landing
-      if (R.spLeg !== leg) { R.spLeg = leg; R.spi = 2; }
-      while (R.spi < path.length - 2 && Math.hypot(P.pos.x - path[R.spi].x, P.pos.z - path[R.spi].z) < 10) R.spi++;
-      const w = R.spi < path.length - 2 ? path[R.spi] : land1;
+      if (R.spLeg !== leg) { R.spLeg = leg; R.spi = 1; R.upi = 0; }
+      while (R.spi < path.length - 1 && Math.hypot(P.pos.x - path[R.spi].x, P.pos.z - path[R.spi].z) < 10) R.spi++;
+      const w = R.spi < path.length - 1 ? path[R.spi] : land1;
       steer(w.x, w.z, { r: 6 });
       return;
     }
     R.sm = null;
     // aboard already passed: walk up from the landing to the spot
-    if (R.sail === 'sailing') { if (Math.hypot(P.pos.x - to.x, P.pos.z - to.z) < 3) { R.sail = ''; nextLeg(); return; } steer(to.x, to.z, { r: 2, ty: to.y }); return; }
+    if (R.sail === 'sailing') { if (Math.hypot(P.pos.x - to.x, P.pos.z - to.z) < 3) { R.sail = ''; nextLeg(); return; } R.upi = R.upi || 0; while (R.upi < up.length - 1 && Math.hypot(P.pos.x - up[R.upi].x, P.pos.z - up[R.upi].z) < 1.5) R.upi++; const w = up[R.upi] || to; steer(w.x, w.z, { r: 1, ty: w.y }); return; }
     boardBoat(land0);
   }
   /** get aboard the Sandpiper: walk to her if she is near, else to the water and whistle */

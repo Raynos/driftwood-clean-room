@@ -3,24 +3,27 @@
  * riser, Emberpeak vent and sea lane, recorded as data, plus the spots they join and the route search
  * the quest tracker uses. Headless: points and rules only, nothing is drawn.
  *
- *   const ways = buildWays(getTerrain(), sites.flatMap((s) => s.flights));
+ *   const ways = buildWays(getTerrain(), sites.flatMap((s) => s.flights), walkMap);
  *   const legs = ways.route(player.pos, marker, { boat: true, flag: (f) => quests.flag(f) });
  *   legs?.[0] && ways.label(legs[0]); // "Climb the meadow stair"
  *
  * Spots are the places (world/layout.ts PLACES, at their marks) and the ends of every way. Walks are
- * derived, not built: two spots on the same land join on foot when the land between them is walkable
- * (no stretch steeper than WALK_MAX, no deep water). So the camp does not walk straight up the bank to
- * the crab meadow: it walks to the foot of the meadow stair, climbs it, and walks on.
+ * asked of the walk map (walkmap.ts), which is baked from the real colliders: two spots join on foot when
+ * they stand on one piece of ground, and the walk's line goes round what stands in the way. The graded
+ * trails and stairs are marked dear on the map, so a route takes them by name rather than walk over them.
+ * Costs are guessed low (the straight line) and asked of the map only for the walks a route would use.
+ * Out at sea the lanes keep to deep water; places in the sea are sailed to, and the Trench is dived.
  *
  * WayTracker is the hook for the HUD: feed it the hero and the waypoint each frame; it keeps the current
  * leg, says what to do on it, and routes again when the hero leaves it (a fall off the keeper's path).
  */
 import { Vector3 } from 'three';
 import { CEIL, HALF, ISLE_LIST, MAELSTROM, PLACES, TIDE_HIGH, TIDE_LOW, TRAILS } from './layout';
-import type { Terrain } from './terrain';
+import { inTrenchMassif, type Terrain } from './terrain';
+import type { P3, WalkMap } from './walkmap';
 import { LIFT_SPOTS, RISER_SPOTS, VENT_SPOTS, EMBER_LEDGES, ZIP_SPOTS } from '../sim/quests/content/traversal';
 
-export type WayKind = 'walk' | 'trail' | 'stair' | 'zip' | 'lift' | 'riser' | 'vent' | 'glide' | 'sail' | 'swim';
+export type WayKind = 'walk' | 'trail' | 'stair' | 'zip' | 'lift' | 'riser' | 'vent' | 'glide' | 'sail' | 'swim' | 'dive' | 'bell';
 
 export interface Spot {
   readonly id: string;
@@ -30,8 +33,12 @@ export interface Spot {
   readonly layer: 'surface' | 'deep';
   /** stands on something built (a deck), not the land: walks join it only to spots close by */
   readonly built: boolean;
+  /** in the sea: sailed or swum to, never walked */
+  readonly water: boolean;
   /** a point in the water a boat can lie off (shore spots) */
   readonly landing: Vector3 | null;
+  /** the way on foot from the water by the landing up to the spot (its last point is the spot) */
+  readonly shore: readonly Vector3[];
 }
 
 export interface Way {
@@ -74,77 +81,55 @@ export interface RouteOpts {
   flag?: (id: string) => boolean;
   /** aboard the boat now: the route starts with a sail */
   sailing?: boolean;
+  /** the Sandpiper has her diving bell */
+  bell?: boolean;
 }
 
 /** A stair as the sites build it (render/models/kit.ts Flight). */
 export interface FlightLike { foot: Vector3; top: Vector3; w: number }
 
-/**
- * What stands on the Dry Deep's floor that the height map does not know (the sites' slabs and shells, the
- * scatter's rocks): a walk there goes round it. `meshes`: collision triangles (xyz triples, world space);
- * `posts`: upright cylinders (scatter colliders: base y, height h, radius r).
- */
-export interface Obstacles {
-  meshes?: readonly ArrayLike<number>[];
-  posts?: readonly { x: number; y: number; z: number; r: number; h: number }[];
-}
-
-/** steepest stretch (over 2 m) a derived walk may cross, degrees */
-export const WALK_MAX = 38;
-/** deepest water (at high tide) a derived walk may wade */
+/** deepest water (at high tide) a walk may wade */
 const WADE_MAX = 1.1;
-/** derived walks join spots this far apart at most */
-const WALK_REACH = 140;
+/** walks join spots this far apart at most, and a point to its goal this far */
+const WALK_REACH = 140, WALK_FAR = 260;
+/** a last walk shorter than this needs no leg of its own: the arrow is on the goal */
+const LAST_WALK = 10;
+/** a point feet do not get to, or away from, goes by the spots this near (m) */
+const NEAR_SPOT = 60;
+/** the floors of the map the tracker's route looks at in one frame, about (a walk takes a few thousand) */
+const ASK_FRAME = 10_000;
 /** seconds added to a leg (finding it, lining up); a sail adds fetching the boat */
-const LEG_OVERHEAD = 4;
+const LEG_OVERHEAD = 3;
 const SAIL_OVERHEAD = 25;
 /** a shore spot a boat can land at stands at most this far over high water, with water this close */
 const LANDING_RISE = 7;
 const LANDING_REACH = 30;
-/** the grid (m) a walk on the Deep's floor is found on round what stands on it (Ways.deepPath) */
-const DEEP_CELL = 1;
-/** what stands this high over the floor (m) is in the body's way: over a stride, under the head and a hand */
-const BODY_BAND: readonly [number, number] = [0.55, 2.2];
-/** the ends of a walk on the Deep's floor are let off this far (a spot on a deck, a stair's foot) */
-const DEEP_FREE = 2.5;
-/** how far (m) round the two ends a walk on the Deep's floor may stray to go round */
-const DEEP_BOX = 80;
-/** the body's radius (m), round a post; and the steepest face (deg) of the floor the feet walk up (the mover's own) */
-const BODY_R = 0.6, STEEP_DEG = 45;
-/** a step over floor steeper than STEEP_DEG costs this many level ones: the search goes round where it can */
-const STEEP_COST = 12;
-/** a walk on the Deep's floor keeps within this (m) of the lowest point of each cell it crosses */
-const ON_FLOOR = 0.3;
-const STEEP_TAN = Math.tan((STEEP_DEG * Math.PI) / 180);
-/** a climb between two cells' floors steeper than this (60 deg) is a cliff: never walked, only left from or come to as an end */
-const CLIFF_TAN = Math.tan((60 * Math.PI) / 180);
-/** a surface spot under this height over high tide stands at the water's edge (joins) */
-const SHORE_SPOT = 2.5;
-/**
- * Walls a walk may not cross but by a gate (src/render/sitesDeep.ts keep: the curtain wall, r 20.5, 1.6 m
- * thick, its main gate south-west by the quay and a postern east). `gates`: compass bearings (sin, cos).
- */
-const WALLS: readonly { id: string; name: string; x: number; z: number; r: number; gates: readonly { a: number; name: string }[] }[] = [
-  { id: 'keep', name: "Maelstrom Keep's wall", x: MAELSTROM.x, z: MAELSTROM.z, r: 20.5, gates: [{ a: (7.5 / 12) * 2 * Math.PI, name: "Maelstrom Keep's gate" }, { a: (3.5 / 12) * 2 * Math.PI, name: "Maelstrom Keep's postern" }] },
-];
 /** the sea lanes keep to water this deep at low tide (the Sandpiper grounds in less), on a grid this fine */
 const SEA_DEPTH = 1.2;
 const SEA_CELL = 4;
 /** a swimmer makes for a shore this far away at most */
 const SWIM_REACH = 160;
-const SPEED: Record<WayKind, number> = { walk: 5, trail: 3.5, stair: 3, zip: 14, lift: 10, riser: 15, vent: 12, glide: 9, sail: 14, swim: 2.5 };
-const WIDTH: Record<WayKind, number> = { walk: 6, trail: 3, stair: 2, zip: 3, lift: 4, riser: 4, vent: 4, glide: 12, sail: 20, swim: 10 };
+/** (a trail and a stair count faster than the feet are: a route goes by them where there is one) */
+const SPEED: Record<WayKind, number> = { walk: 5, trail: 8, stair: 6, zip: 14, lift: 10, riser: 15, vent: 12, glide: 9, sail: 14, swim: 2.5, dive: 3, bell: 12 };
+const WIDTH: Record<WayKind, number> = { walk: 6, trail: 3, stair: 2, zip: 3, lift: 4, riser: 4, vent: 4, glide: 12, sail: 20, swim: 10, dive: 25, bell: 8 };
 
 const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const flat = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
 function pathLength(p: readonly Vector3[]): number { let l = 0; for (let i = 1; i < p.length; i++) l += p[i].distanceTo(p[i - 1]); return l; }
+
+interface WalkLine { pts: readonly Vector3[]; cost: number }
+interface Step { w: Way; back: boolean; cost: number }
 
 export class Ways {
   readonly spots: Spot[] = [];
   readonly ways: Way[] = [];
   private readonly byId = new Map<string, Spot>();
 
-  constructor(private readonly T: Terrain, private readonly obstacles: Obstacles = {}) {}
+  /** the ways at each spot */
+  private readonly at = new Map<Spot, Way[]>();
+
+  /** without a walk map there are the built ways and the sea, and nobody walks (tools that only want the spots) */
+  constructor(private readonly T: Terrain, readonly map: WalkMap | null = null) {}
 
   spot(id: string): Spot | undefined { return this.byId.get(id); }
 
@@ -154,9 +139,9 @@ export class Ways {
    * is found by its own ids, and the walk derived between the two joins them).
    */
   addSpot(id: string, name: string, pos: Vector3, built = false, own = false): Spot {
-    const layer = pos.y < CEIL ? 'deep' : 'surface';
-    if (!own) for (const s of this.spots) if (s.layer === layer && flat(s.pos, pos) < 4 && Math.abs(s.pos.y - pos.y) < 2.5) { if (!this.byId.has(id)) this.byId.set(id, s); return s; }
-    const s: Spot = { id, name, pos, layer, built, landing: null };
+    const layer = layerOf(pos);
+    if (!own) for (const s of this.spots) if (s.layer === layer && s.water === this.wetAt(pos) && flat(s.pos, pos) < 4 && Math.abs(s.pos.y - pos.y) < 2.5) { if (!this.byId.has(id)) this.byId.set(id, s); return s; }
+    const s = makeSpot(id, name, pos, built, this.wetAt(pos));
     this.spots.push(s);
     this.byId.set(id, s);
     return s;
@@ -165,6 +150,7 @@ export class Ways {
   addWay(w: Omit<Way, 'speed' | 'width' | 'gate' | 'name' | 'verb' | 'oneWay'> & Partial<Way>): Way {
     const way: Way = { oneWay: false, gate: null, name: null, verb: null, speed: SPEED[w.kind], width: WIDTH[w.kind], ...w };
     this.ways.push(way);
+    for (const s of [way.from, way.to]) { const l = this.at.get(s); if (l) l.push(way); else this.at.set(s, [way]); }
     return way;
   }
 
@@ -173,400 +159,270 @@ export class Ways {
     return layer === 'deep' ? this.T.lowerAt(x, z) : this.T.upperAt(x, z);
   }
 
-  /**
-   * Can the land between a and b be walked: nothing steeper than WALK_MAX over 2 m, no deep water. On the
-   * floor of the Dry Deep, which is rough all over (fault gorges, pits, spires) and has no trails or
-   * stairs to prefer, a straight line rarely holds: there the two need only stand on one stretch of
-   * floor the feet can cross both ways (deepPatch), however the way between winds.
-   */
-  walkable(a: Vector3, b: Vector3, layer: 'surface' | 'deep', skipA = 0, skipB = 0): boolean {
-    const L = flat(a, b);
-    if (L < 0.5) return true;
-    if (layer === 'deep') { const pa = this.deepPatch(a); return pa >= 0 && pa === this.deepPatch(b); }
-    const n = Math.max(1, Math.ceil(L / 2)), tan = Math.tan((WALK_MAX * Math.PI) / 180);
-    let prev = NaN;
-    for (let i = 0; i <= n; i++) {
-      const d = (L * i) / n;
-      if (d < skipA || d > L - skipB) { prev = NaN; continue; }
-      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n, h = this.landAt(x, z, layer);
-      if (h === -Infinity || (layer === 'surface' && TIDE_HIGH - h > WADE_MAX)) return false;
-      if (prev === prev && Math.abs(h - prev) > tan * (L / n)) return false;
-      prev = h;
-    }
-    return true;
+  /** p is in the sea: over the shelf where there is nothing to stand on, or down in the Trench */
+  private wetAt(p: P3): boolean {
+    if (p.y < CEIL) return inTrenchMassif(p.x, p.z);
+    return p.y < TIDE_HIGH + 1.6 && TIDE_HIGH - this.T.upperRawAt(p.x, p.z) > WADE_MAX && !(this.map?.done && this.map.stand(p, 1) !== null);
   }
 
-  private patch: Int32Array | null = null;
-  private patchSize: Int32Array | null = null;
+  // ---- walks ---------------------------------------------------------------------------------
 
-  /**
-   * Which stretch of the Deep's floor a point stands on (-1: none, or a scrap under 40 m2): stretches are
-   * the floor's grid vertices joined where the land between neighbours (8 of them) rises no more than
-   * WALK_MAX. A point takes the largest stretch among the 4 vertices round it, so a point on a facet
-   * too steep to stand on still belongs to the floor it slides down to or climbs out onto.
-   */
-  deepPatch(p: Vector3): number {
-    const T = this.T, n = T.n;
-    if (!this.patch) this.patch = this.buildPatches();
-    const fx = (p.x - T.origin) / T.cell, fz = (p.z - T.origin) / T.cell;
-    const i0 = Math.floor(fx), j0 = Math.floor(fz);
-    let best = -1, size = 0;
-    for (let j = j0; j <= j0 + 1; j++) for (let i = i0; i <= i0 + 1; i++) {
-      if (i < 0 || j < 0 || i >= n || j >= n) continue;
-      const c = this.patch[j * n + i];
-      if (c >= 0 && this.patchSize![c] > size) { size = this.patchSize![c]; best = c; }
+  private readonly walks = new Map<string, WalkLine | null>();
+  /** what the map said of a way (undefined: not asked yet; null: no walk) */
+  private readonly lines = new WeakMap<Way, WalkLine | null>();
+  private readonly pieces = new Map<Spot, number>();
+  /** floors of the map looked at for the route in hand */
+  private asked = 0; private budget = Infinity;
+  /** the last route ran out of its budget: the walks in it are guesses */
+  thinking = false;
+
+  /** The walk from a to b on the map (kept, to the half metre); null: none. */
+  walk(a: Vector3, b: Vector3): WalkLine | null {
+    if (!this.map) return null;
+    const k = (p: Vector3) => `${Math.round(p.x * 2)},${Math.round(p.y)},${Math.round(p.z * 2)}`, key = `${k(a)}>${k(b)}`;
+    let w = this.walks.get(key);
+    if (w === undefined) {
+      const r = this.map.path(a, b, Math.min(WALK_FAR * 3, flat(a, b) * 4 + 120), true);
+      this.asked += this.map.looked;
+      // (a metre climbed counts two)
+      w = r ? { pts: r.pts.map((q) => v3(q.x, q.y, q.z)), cost: r.cost + r.pts.reduce((n, q, i) => n + Math.max(0, i ? q.y - r.pts[i - 1].y : 0), 0) } : null;
+      if (this.walks.size > 2000) this.walks.clear();
+      this.walks.set(key, w);
     }
-    return size * T.cell * T.cell >= 40 ? best : -1;
+    return w;
+  }
+  private askWalk(w: Way): void {
+    const l = this.walk(w.from.pos, w.to.pos);
+    this.lines.set(w, l);
+    if (l) (w as { path: readonly Vector3[] }).path = l.pts;
+  }
+  /** the piece of ground a spot stands on (-1: none, or the sea) */
+  private pieceOf(s: Spot): number {
+    let p = this.pieces.get(s);
+    if (p === undefined) { p = this.map && !s.water ? this.map.pieceOf(s.pos).id : -1; if (this.byId.get(s.id) === s) this.pieces.set(s, p); }
+    return p;
   }
 
-  private buildPatches(): Int32Array {
-    const T = this.T, n = T.n, L = T.lower, tan = Math.tan((WALK_MAX * Math.PI) / 180);
-    const lab = new Int32Array(n * n).fill(-1), sizes: number[] = [], st: number[] = [];
-    const floor = (k: number) => L[k] < CEIL - 3;
-    for (let k0 = 0; k0 < n * n; k0++) {
-      if (lab[k0] >= 0 || !floor(k0)) continue;
-      const c = sizes.length;
-      let cnt = 0;
-      lab[k0] = c; st.push(k0);
-      while (st.length) {
-        const k = st.pop()!, i = k % n, j = (k - i) / n;
-        cnt++;
-        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-          const ii = i + di, jj = j + dj;
-          if ((!di && !dj) || ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
-          const q = jj * n + ii;
-          if (lab[q] >= 0 || !floor(q) || Math.abs(L[q] - L[k]) > tan * T.cell * Math.hypot(di, dj)) continue;
-          lab[q] = c; st.push(q);
-        }
-      }
-      sizes.push(cnt);
-    }
-    this.patchSize = Int32Array.from(sizes);
-    return lab;
-  }
+  private joins(a: number, b: number): boolean { return !!this.map?.reaches(a, b); }
 
-  /** Derive the walks and the sea lanes. Call once every spot and built way is in. */
+  /** Join the spots that stand on one piece of ground, and find where a boat lies off each. Call once every spot and built way is in. */
   derive(): void {
-    for (let i = 0; i < this.spots.length; i++) {
-      const a = this.spots[i];
-      for (let j = i + 1; j < this.spots.length; j++) {
-        const b = this.spots[j];
-        if (a.layer !== b.layer || flat(a.pos, b.pos) > WALK_REACH) continue;
-        if (!this.joins(a, b)) continue;
-        // two ends of a trail or a stair: the way between them is that (a walk alongside a graded flight
-        // would read as a plain walk up the bank it climbs)
-        if (this.ways.some((w) => w.kind !== 'walk' && ((w.from === a && w.to === b) || (w.from === b && w.to === a)))) continue;
-        this.addWay({ id: `walk:${a.id}>${b.id}`, kind: 'walk', from: a, to: b, path: [a.pos, b.pos] });
-      }
+    // a mark inside something built, or on a scrap of ground: beside it
+    for (const s of this.spots) if (this.map && !s.water && this.map.pieceOf(s.pos).area < 10) { const g = this.map.ground(s.pos); if (g && !s.built) s.pos.set(g.x, g.y, g.z); }
+    // (the named ways are dear to walk over: a route takes them as themselves)
+    for (const w of this.ways) if (w.kind === 'trail' || w.kind === 'stair') this.map?.mark(w.path, w.kind === 'trail' ? 1.5 : 1);
+    for (let i = 0; i < this.spots.length; i++) for (let j = i + 1; j < this.spots.length; j++) {
+      const a = this.spots[i], b = this.spots[j], p = this.pieceOf(a), q = this.pieceOf(b), on = this.joins(p, q), back = this.joins(q, p);
+      if ((!on && !back) || flat(a.pos, b.pos) > WALK_REACH) continue;
+      // two ends of a trail or a stair: the way between them is that
+      if (this.at.get(a)?.some((w) => w.kind !== 'walk' && (w.from === b || w.to === b))) continue;
+      // (a drop on the way leads one way only: the way back, if there is one, is another walk)
+      if (p === q) this.addWay({ id: `walk:${a.id}>${b.id}`, kind: 'walk', from: a, to: b, path: [a.pos, b.pos] });
+      else for (const [f, t, open] of [[a, b, on], [b, a, back]] as const) if (open) this.addWay({ id: `walk:${f.id}>${t.id}`, kind: 'walk', from: f, to: t, path: [f.pos, t.pos], oneWay: true });
     }
-    // a boat can lie off every surface spot down by the water (a clifftop is no landing)
-    for (const s of this.spots) if (s.layer === 'surface' && !s.built && s.pos.y < TIDE_HIGH + LANDING_RISE) (s as { landing: Vector3 | null }).landing = this.findLanding(s.pos);
+    // a boat can lie off every surface spot down by the water (a clifftop is no landing), and any place out at sea
+    for (const s of this.spots) {
+      if (s.layer !== 'surface') continue;
+      if (s.water) afloat(s);
+      else if (!s.built && s.pos.y < TIDE_HIGH + LANDING_RISE * 2) this.findLanding(s, this.pieceOf(s));
+    }
   }
 
-  /** Two spots join on foot: both on the land and the land between walkable; or both close on one deck. */
-  private joins(a: Spot, b: Spot): boolean {
-    if (crossesWall(a.pos, b.pos)) return false;
-    if (a.built || b.built) return flat(a.pos, b.pos) < 8 && Math.abs(a.pos.y - b.pos.y) < 1.5;
-    // (the ends are let off 1.5 m, for a spot on a boulder or a step, but not one at the water's edge:
-    // there the first 1.5 m is the bank out of the surf, the climb that matters; STORYRUN 15)
-    const skip = (s: Spot) => (s.layer === 'surface' && s.pos.y < TIDE_HIGH + SHORE_SPOT ? 0 : 1.5);
-    return this.walkable(a.pos, b.pos, a.layer, skip(a), skip(b));
-  }
-
-  private findLanding(p: Vector3): Vector3 | null {
-    // the nearest deep water from which the swim (or the walk off the boat) comes ashore on a slope the
-    // feet climb up to the spot; failing that, the nearest deep water. (Emberpeak's landing: the nearest
-    // water lay under a bank 2.6 m high in 2 m, where a swimmer stood in the shallows; STORYRUN 14.)
-    let near: Vector3 | null = null;
+  /** The nearest deep water from which a swimmer comes ashore on ground that walks to the spot; failing that, the nearest deep water. */
+  private findLanding(s: Spot, piece: number): void {
+    const out = s as Mutable<Spot>, p = s.pos;
     for (let r = 0; r <= LANDING_REACH; r += 3) {
       const n = Math.max(1, Math.round(r));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
         if (TIDE_HIGH - this.T.upperRawAt(x, z) <= 2) continue;
-        const c = v3(x, TIDE_HIGH, z);
-        if (this.climbsAshore(c, p)) return c;
-        near ??= c;
+        const c = v3(x, TIDE_HIGH, z), up = piece >= 0 ? this.ashore(c, s, piece) : null;
+        if (up) { out.landing = c; out.shore = up; return; }
+        if (!out.landing && p.y < TIDE_HIGH + LANDING_RISE) { out.landing = c; out.shore = [s.pos]; }
       }
     }
-    return near;
+  }
+
+  /** From the water at c straight for the spot: where the feet first touch, is it the spot's own ground? The walk on from there. */
+  private ashore(c: Vector3, s: Spot, piece: number): readonly Vector3[] | null {
+    const M = this.map!, L = flat(c, s.pos) || 1;
+    for (let d = 0, tried = 0; d <= L && tried < 5; d += 0.5) {
+      const x = c.x + ((s.pos.x - c.x) * d) / L, z = c.z + ((s.pos.z - c.z) * d) / L, h = this.T.upperAt(x, z);
+      if (TIDE_HIGH - h > WADE_MAX) continue;
+      tried++;
+      const q = v3(x, h, z);
+      if (!this.joins(M.pieceOf(q, 0.5).id, piece)) continue;
+      const w = M.path(q, s.pos, LANDING_REACH * 4, true);
+      return w && w.pts.map((e) => v3(e.x, e.y, e.z));
+    }
+    return null;
+  }
+
+  // ---- the route -------------------------------------------------------------------------------
+
+  /** The point as a spot of its own: in the water, or set on the floor it stands on (or over). */
+  private pin(id: string, p: Vector3): Spot {
+    const water = this.wetAt(p), g = water ? null : this.map?.ground(p);
+    const s = makeSpot(id, '', g ? v3(g.x, g.y, g.z) : p.clone(), false, water) as Mutable<Spot>;
+    let bd = 8;
+    for (const o of this.spots) { const d = o.pos.distanceTo(s.pos); if (o.layer === s.layer && o.water === water && d <= bd) { bd = d; s.name = o.name; } }
+    s.name ||= placeName(p.x, p.z, s.layer, water);
+    return water ? afloat(s) : s;
   }
 
   /**
-   * From the water at `c` straight to `p`: once the feet touch (wading depth), does the land rise no
-   * steeper than WALK_MAX over any 2 m of the way?
+   * The cheapest open route from `here` to `target` (legs in order), [] when a straight walk (or swim) gets
+   * there, null when nothing open joins them. To a point feet do not get to (a rail, a ledge half way up a
+   * cliff) it goes to the nearest spot they do. `budget`: floors of the map to look at, about; out of it,
+   * `thinking` is set and the answer is a guess: ask again and it goes on from there.
    */
-  private climbsAshore(c: Vector3, p: Vector3): boolean {
-    const L = flat(c, p), tan2 = 2 * Math.tan((WALK_MAX * Math.PI) / 180), hs: number[] = [];
-    for (let d = 0; d <= L; d += 0.5) {
-      const x = c.x + ((p.x - c.x) * d) / L, z = c.z + ((p.z - c.z) * d) / L, h = this.T.upperAt(x, z);
-      if (!(h > -Infinity)) return false;
-      if (!hs.length && TIDE_HIGH - h > WADE_MAX) continue;
-      hs.push(h);
-      if (hs.length > 4 && Math.abs(h - hs[hs.length - 5]) > tan2) return false;
-    }
-    return true;
+  route(here: Vector3, target: Vector3, o: RouteOpts, budget = Infinity): Leg[] | null {
+    this.asked = 0; this.budget = budget; this.thinking = false;
+    const legs = this.find(here, target, o) ?? (o.sailing || this.thinking ? null : this.find(here, target, o, true));
+    if (legs || this.thinking) return legs;
+    const layer = layerOf(target), by = this.spots.filter((s) => s.layer === layer && !s.water && flat(s.pos, target) < NEAR_SPOT).sort((a, b) => a.pos.distanceTo(target) - b.pos.distanceTo(target));
+    for (const s of by.slice(0, 3)) { const l = this.find(here, s.pos, o); if (l || this.thinking) return l; }
+    return null;
   }
 
-  /** The legs leaving a spot. */
-  legsFrom(s: Spot, o: RouteOpts): Leg[] {
-    const out: Leg[] = [];
-    for (const w of this.ways) {
-      if (w.gate && !o.flag?.(w.gate)) continue;
-      const base = LEG_OVERHEAD + pathLength(w.path) / w.speed;
-      if (w.from === s) out.push({ way: w, kind: w.kind, from: w.from, to: w.to, reversed: false, cost: base, path: w.path });
-      else if (w.to === s && !w.oneWay) out.push({ way: w, kind: w.kind, from: w.to, to: w.from, reversed: true, cost: base, path: [...w.path].reverse() });
+  /** `scramble`: from where the hero stands no walk leads on, so straight for the nearest spots, by jumping */
+  private find(here: Vector3, target: Vector3, o: RouteOpts, scramble = false): Leg[] | null {
+    const H = this.pin('here', here), G = this.pin('there', target), near = flat(here, target);
+    if (H.water && G.water && H.layer === G.layer && (H.layer === 'deep' || near < 40)) return [];
+    const extra = new Map<Spot, Way[]>();
+    const join = (kind: WayKind, a: Spot, b: Spot, path: readonly Vector3[], more: Partial<Way> = {}): void => {
+      const w: Way = { id: `${kind}:${a.id}>${b.id}`, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind], ...more };
+      const l = extra.get(a);
+      if (l) l.push(w); else extra.set(a, [w]);
+    };
+    const ph = o.sailing ? -1 : this.pieceOf(H), pg = this.pieceOf(G);
+    if (this.joins(ph, pg) && near < WALK_FAR) {
+      const w = this.walk(H.pos, G.pos);
+      // nothing in the way: no route at all
+      if (w && near < WALK_REACH && this.map!.clear(H.pos, G.pos, w.cost * 1.2)) return [];
+      join('walk', H, G, [H.pos, G.pos]);
     }
-    // sea lanes: from any shore to any other, with the boat
-    if (o.boat && s.landing) {
-      for (const d of this.spots) {
-        if (d === s || !d.landing || flat(s.pos, d.pos) < 30) continue;
-        const path = [s.pos, s.landing, d.landing, d.pos];
-        out.push({ way: this.sea('sail', s, d, path), kind: 'sail', from: s, to: d, reversed: false, cost: SAIL_OVERHEAD + pathLength(path) / SPEED.sail, path });
+    for (const s of this.spots) {
+      if (s.water) {
+        // down in the Trench: the floor of it is one water
+        if (s.layer !== 'deep') continue;
+        if (H.water && H.layer === 'deep') join('swim', H, s, [H.pos, s.pos]);
+        if (G.water && G.layer === 'deep') join('swim', s, G, [s.pos, G.pos]);
+        continue;
+      }
+      const p = this.pieceOf(s);
+      if (p < 0) continue;
+      if (this.joins(ph, p) && flat(s.pos, H.pos) < WALK_REACH) join('walk', H, s, [H.pos, s.pos]);
+      if (this.joins(p, pg) && flat(s.pos, G.pos) < WALK_REACH) join('walk', s, G, [s.pos, G.pos]);
+    }
+    if (scramble) {
+      const by = this.spots.filter((s) => s.layer === H.layer && !s.water && !this.joins(ph, this.pieceOf(s)) && flat(s.pos, H.pos) < NEAR_SPOT).sort((a, b) => a.pos.distanceTo(H.pos) - b.pos.distanceTo(H.pos));
+      for (const s of by.slice(0, 3)) { join('walk', H, s, [H.pos, s.pos]); this.lines.set(extra.get(H)!.at(-1)!, { pts: [H.pos, s.pos], cost: flat(s.pos, H.pos) * 5 }); }
+    }
+    // out on a trail or a stair already: on up it, or back down
+    if (ph >= 0) for (const w of this.ways) if (w.kind === 'trail' || w.kind === 'stair') {
+      const k = segment(w.path, H.pos), same = { name: w.name, verb: w.verb, id: w.id, width: w.width };
+      if (k.d > w.width * 0.7 || Math.abs(k.y - H.pos.y) > 1.5) continue;
+      join(w.kind, H, w.to, [H.pos, ...w.path.slice(k.i + 1)], same);
+      join(w.kind, H, w.from, [H.pos, ...w.path.slice(0, k.i + 1).reverse()], same);
+    }
+    // the bell goes down over open water, by the goal
+    let over: Spot | null = null;
+    const down = o.bell && o.boat && H.layer === 'surface' && G.layer === 'deep' && pg >= 0 ? this.bellOver(G, pg) : null;
+    if (down) {
+      over = afloat(makeSpot('over', `the water over ${G.name}`, v3(down[0].x, TIDE_HIGH, down[0].z), false, true));
+      join('bell', over, G, [over.pos, ...down]);
+    }
+    const legs = this.search(H, G, extra, over, o);
+    if (!legs) return null;
+    // a stride to the first way, or from the last: no leg of its own
+    if (legs.length > 1 && legs[0].kind === 'walk' && legs[0].to.pos.distanceTo(H.pos) < 2.5) legs.shift();
+    const last = legs[legs.length - 1];
+    if (legs.length > 1 && (last.kind === 'walk' || last.kind === 'swim') && pathLength(last.path) < LAST_WALK) legs.pop();
+    return legs;
+  }
+
+  /** Where the Sandpiper's bell can go down for a walk to G (game/systems.ts canDive): the floor under her, then the walk. */
+  private bellOver(G: Spot, piece: number): readonly Vector3[] | null {
+    const T = this.T, M = this.map!;
+    for (let r = 0; r <= 60; r += 4) {
+      const n = Math.max(1, Math.round(r / 2));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, x = G.pos.x + Math.sin(a) * r, z = G.pos.z + Math.cos(a) * r;
+        if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 12 || T.upperAt(x, z) > -Infinity || inTrenchMassif(x, z) || Math.hypot(x - MAELSTROM.x, z - MAELSTROM.z) < 45) continue;
+        const f = v3(x, T.lowerAt(x, z), z);
+        if (!(f.y < CEIL - 20) || !this.joins(M.pieceOf(f, 0.6).id, piece)) continue;
+        const w = this.walk(f, G.pos);
+        if (w) return w.pts;
       }
     }
-    return out;
+    return null;
   }
 
   private readonly seaCache = new Map<string, Way>();
-  private sea(kind: 'sail', a: Spot, b: Spot, path: Vector3[]): Way {
-    const key = `${kind}:${a.id}>${b.id}`;
-    let w = this.seaCache.get(key);
-    if (!w) { w = { id: key, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind] }; this.seaCache.set(key, w); }
+  /** the sea between two landings, with the walk down to the one and up from the other */
+  private seaLeg(kind: 'sail' | 'swim', a: Spot, b: Spot): Way {
+    const key = `${kind}:${a.id}>${b.id}`, keep = this.byId.has(a.id) && this.byId.has(b.id);
+    let w = keep ? this.seaCache.get(key) : undefined;
+    if (!w) {
+      const path = [...[...a.shore].reverse(), a.landing!, b.landing!, ...b.shore];
+      w = { id: key, kind, from: a, to: b, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind] };
+      if (keep) this.seaCache.set(key, w);
+    }
     return w;
   }
 
-  /** The spot a point belongs to: the nearest the hero can walk to from there (null if none). */
-  spotFor(p: Vector3, layer = p.y < CEIL ? 'deep' as const : 'surface' as const): Spot | null {
-    let best: Spot | null = null, bd = Infinity;
-    for (const s of this.spots) {
-      if (s.layer !== layer) continue;
-      const d = flat(s.pos, p) + Math.abs(s.pos.y - p.y) * 2;
-      if (d >= bd) continue;
-      const ok = !crossesWall(p, s.pos) && (s.built ? flat(s.pos, p) < 8 && Math.abs(s.pos.y - p.y) < 2 : this.walkable(p, s.pos, layer, 0, 1.5));
-      if (ok) { best = s; bd = d; }
-    }
-    return best;
-  }
-
-  /**
-   * The cheapest open route from `here` to `target` (legs in order), [] when a plain walk gets there,
-   * null when nothing open joins them. From the water the first leg swims (or, aboard, sails) to a shore.
-   */
-  route(here: Vector3, target: Vector3, o: RouteOpts): Leg[] | null {
-    const layer = here.y < CEIL ? 'deep' : 'surface', tLayer = target.y < CEIL ? 'deep' : 'surface';
-    // on a built deck (the lookout, a gallery) the land under it says nothing of the way up: by the spots
-    const decked = (p: Vector3, l: 'surface' | 'deep') => p.y - this.landAt(p.x, p.z, l) > 2.5;
-    if (!o.sailing && layer === tLayer && flat(here, target) < WALK_REACH && !decked(here, layer) && !decked(target, tLayer) && !crossesWall(here, target) && this.walkable(here, target, layer)) {
-      if (layer !== 'deep' || this.deepClear(here, target)) return [];
-      // a plain walk on the Deep's floor with a rock in the way: one walk, round it
-      const from: Spot = { id: 'here', name: 'here', pos: here.clone(), layer: 'deep', built: false, landing: null };
-      const to: Spot = { id: 'there', name: 'there', pos: target.clone(), layer: 'deep', built: false, landing: null };
-      const path = this.deepPath(here, target);
-      const way: Way = { id: 'walk:here', kind: 'walk', from, to, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED.walk, width: WIDTH.walk };
-      return [{ way, kind: 'walk', from, to, reversed: false, cost: pathLength(path) / SPEED.walk, path }];
-    }
-    const goal = this.spotFor(target, tLayer);
-    if (!goal) return null;
-    const seeds = new Map<Spot, Leg | null>();
-    const wet = layer === 'surface' && TIDE_HIGH - this.T.upperRawAt(here.x, here.z) > WADE_MAX;
-    const start = o.sailing || wet ? null : this.spotFor(here, layer);
-    if (start) seeds.set(start, null);
-    else if (layer === 'surface') {
-      const from: Spot = { id: 'here', name: 'the water', pos: here.clone(), layer: 'surface', built: false, landing: here.clone() };
-      for (const s of this.spots) {
-        if (!s.landing) continue;
-        const d = flat(s.pos, here), kind = o.sailing ? 'sail' : 'swim';
-        if (kind === 'swim' && d > SWIM_REACH) continue;
-        const path = [from.pos, s.landing, s.pos];
-        const way: Way = { id: `${kind}:${s.id}`, kind, from, to: s, path, oneWay: true, gate: null, name: null, verb: null, speed: SPEED[kind], width: WIDTH[kind] };
-        seeds.set(s, { way, kind, from, to: s, reversed: false, cost: pathLength(path) / SPEED[kind], path });
-      }
-    }
-    const legs = seeds.size ? this.search(seeds, goal, o) : null;
-    // the sea lanes found go round the shoals, and the walks on the Deep's floor round what stands on it
-    // (the search costs both straight); the first walk in the Deep starts where the hero stands
-    return legs && legs.map((l, i) => {
-      if (l.kind === 'sail' && l.path.length >= 3) return { ...l, path: this.seaLane(l.path) };
-      if (l.kind === 'walk' && l.from.layer === 'deep' && l.to.layer === 'deep') return { ...l, path: this.deepPath(i === 0 && layer === 'deep' ? here : l.path[0], l.path[l.path.length - 1]) };
-      return l;
-    });
-  }
-
-  // ---- walks on the Deep's floor round what stands on it --------------------------------
-
-  private block: Uint8Array | null = null;
-  private blockN = 0;
-  private readonly deepCache = new Map<string, Vector3[]>();
-
-  /**
-   * The Deep's floor on a DEEP_CELL grid: 1 where something stands at body height (from a stride over the
-   * floor to over the head; a post's round widened by the body's). Built once, when first asked. (The
-   * floor's own climb is judged between cells: floorOf, pitch.)
-   */
-  private blockGrid(): Uint8Array {
-    if (this.block) return this.block;
-    const n = (this.blockN = Math.floor((2 * HALF) / DEEP_CELL) + 1), raw = new Uint8Array(n * n), T = this.T;
-    const mark = (x: number, y: number, z: number) => {
-      if (y >= CEIL) return;
-      const f = T.lowerAt(x, z), up = y - f;
-      if (!(up > BODY_BAND[0] && up < BODY_BAND[1])) return;
-      const i = Math.round((x + HALF) / DEEP_CELL), j = Math.round((z + HALF) / DEEP_CELL);
-      if (i >= 0 && j >= 0 && i < n && j < n) raw[j * n + i] = 1;
+  /** Every way open from a spot. */
+  private edges(s: Spot, G: Spot, extra: Map<Spot, Way[]>, over: Spot | null, o: RouteOpts, visit: (w: Way, back: boolean, cost: number) => void): void {
+    const go = (w: Way): void => {
+      if (w.gate && !o.flag?.(w.gate)) return;
+      const back = w.from !== s, line = w.kind === 'walk' ? this.lines.get(w) : undefined;
+      if ((back && w.oneWay) || line === null) return;
+      const secs = (line ? line.cost : pathLength(w.path)) / w.speed;
+      visit(w, back, secs + (w.kind === 'trail' || w.kind === 'stair' ? 0 : Math.min(LEG_OVERHEAD, secs)));
     };
-    for (const m of this.obstacles.meshes ?? []) {
-      for (let t = 0; t + 8 < m.length; t += 9) {
-        const ax = m[t], ay = m[t + 1], az = m[t + 2], bx = m[t + 3], by = m[t + 4], bz = m[t + 5], cx = m[t + 6], cy = m[t + 7], cz = m[t + 8];
-        if (ay >= CEIL && by >= CEIL && cy >= CEIL) continue;
-        const e = Math.max(Math.hypot(bx - ax, by - ay, bz - az), Math.hypot(cx - ax, cy - ay, cz - az), Math.hypot(cx - bx, cy - by, cz - bz));
-        const s = Math.max(1, Math.ceil(e / (DEEP_CELL * 0.5)));
-        for (let u = 0; u <= s; u++) for (let v = 0; u + v <= s; v++) {
-          const a = u / s, b = v / s;
-          mark(ax + (bx - ax) * a + (cx - ax) * b, ay + (by - ay) * a + (cy - ay) * b, az + (bz - az) * a + (cz - az) * b);
-        }
-      }
-    }
-    for (const p of this.obstacles.posts ?? []) {
-      if (p.y >= CEIL || p.y + p.h - T.lowerAt(p.x, p.z) < BODY_BAND[0]) continue;
-      const i0 = Math.round((p.x + HALF) / DEEP_CELL), j0 = Math.round((p.z + HALF) / DEEP_CELL), r = Math.ceil(p.r / DEEP_CELL);
-      for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++) {
-        if (i < 0 || j < 0 || i >= n || j >= n) continue;
-        if (Math.hypot(-HALF + i * DEEP_CELL - p.x, -HALF + j * DEEP_CELL - p.z) <= p.r + BODY_R) raw[j * n + i] = 1;
-      }
-    }
-    const g = raw;
-    return (this.block = g);
-  }
-
-  private floorH: Float32Array | null = null;
-
-  /**
-   * A cell's floor: the lowest of 9 points across it, found the first time it is asked. The rise between
-   * two cells' floors is the climb a walk between them makes: along the bottom of a V (the canyon's floor,
-   * which the feet walk in) it is gentle, up its side it is not.
-   */
-  private floorOf(i: number, j: number): number {
-    const n = (this.blockGrid(), this.blockN), k = j * n + i;
-    if (!this.floorH) this.floorH = new Float32Array(n * n).fill(NaN);
-    let v = this.floorH[k];
-    if (v !== v) {
-      const x = -HALF + i * DEEP_CELL, z = -HALF + j * DEEP_CELL, r = DEEP_CELL * 0.4;
-      v = Infinity;
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) v = Math.min(v, this.T.lowerAt(x + dx * r, z + dz * r));
-      this.floorH[k] = v;
-    }
-    return v;
-  }
-
-  /** the cell (i, j) under a point, or null off the grid */
-  private cellIJ(x: number, z: number): [number, number] | null {
-    const n = (this.blockGrid(), this.blockN);
-    const i = Math.round((x + HALF) / DEEP_CELL), j = Math.round((z + HALF) / DEEP_CELL);
-    return i >= 0 && j >= 0 && i < n && j < n ? [i, j] : null;
-  }
-
-  /** the climb from one cell's floor to a neighbour's, per metre across */
-  private pitch(i: number, j: number, ii: number, jj: number): number {
-    return Math.abs(this.floorOf(ii, jj) - this.floorOf(i, j)) / (Math.hypot(ii - i, jj - j) * DEEP_CELL);
-  }
-
-  /**
-   * The line from a to b on the Deep's floor meets nothing standing on it, and climbs from no cell's floor
-   * to the next steeper than STEEP_DEG. What stands is let off DEEP_FREE m at the ends (a spot may stand on
-   * a deck); the floor's climb is not (a hero in a pit must not be sent up its wall).
-   */
-  deepClear(a: Vector3, b: Vector3): boolean {
-    if (!this.obstacles.meshes?.length && !this.obstacles.posts?.length) return true;
-    const g = this.blockGrid(), N = this.blockN;
-    const L = flat(a, b), n = Math.max(1, Math.ceil(L / (DEEP_CELL * 0.5))), pa = this.deepPatch(a);
-    let prev: [number, number] | null = null;
-    for (let i = 0; i <= n; i++) {
-      const d = (L * i) / n, end = Math.min(d, L - d);
-      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n, c = this.cellIJ(x, z);
-      if (!c) return false;
-      if (g[c[1] * N + c[0]] && end >= DEEP_FREE) return false;
-      if (end >= DEEP_CELL && this.deepPatch(v3(x, 0, z)) !== pa) return false;
-      if (prev && (prev[0] !== c[0] || prev[1] !== c[1]) && this.pitch(prev[0], prev[1], c[0], c[1]) > STEEP_TAN) return false;
-      // and the line keeps to the floor, not up the side of a V whose bottom runs through the cell
-      if (end >= DEEP_CELL && this.T.lowerAt(x, z) - this.floorOf(c[0], c[1]) > ON_FLOOR) return false;
-      prev = c;
-    }
-    return true;
-  }
-
-  /** A walk on the Deep's floor from a to b: a, the turns round what stands in the way, b (straight when nothing does). */
-  deepPath(a: Vector3, b: Vector3): Vector3[] {
-    if (this.deepClear(a, b)) return [a, b];
-    const key = `${a.x.toFixed(1)},${a.z.toFixed(1)}>${b.x.toFixed(1)},${b.z.toFixed(1)}`;
-    const hit = this.deepCache.get(key);
-    if (hit) return hit;
-    const out = this.findDeepPath(a, b);
-    if (this.deepCache.size > 256) this.deepCache.clear();
-    this.deepCache.set(key, out);
-    return out;
-  }
-
-  private findDeepPath(a: Vector3, b: Vector3): Vector3[] {
-    const g = this.blockGrid(), n = this.blockN, pa = this.deepPatch(a);
-    if (pa < 0) return [a, b];
-    // the search keeps to a box round the two, on the floor's own stretch, off the blocked cells (the
-    // cells round either end are let off: a spot may stand on a deck)
-    const x0 = Math.min(a.x, b.x) - DEEP_BOX, x1 = Math.max(a.x, b.x) + DEEP_BOX, z0 = Math.min(a.z, b.z) - DEEP_BOX, z1 = Math.max(a.z, b.z) + DEEP_BOX;
-    const i0 = Math.max(0, Math.floor((x0 + HALF) / DEEP_CELL)), i1 = Math.min(n - 1, Math.ceil((x1 + HALF) / DEEP_CELL));
-    const j0 = Math.max(0, Math.floor((z0 + HALF) / DEEP_CELL)), j1 = Math.min(n - 1, Math.ceil((z1 + HALF) / DEEP_CELL));
-    const w = i1 - i0 + 1, h = j1 - j0 + 1, N = w * h;
-    const open = new Int8Array(N).fill(-1);
-    const px = (k: number) => -HALF + (i0 + (k % w)) * DEEP_CELL, pz = (k: number) => -HALF + (j0 + Math.floor(k / w)) * DEEP_CELL;
-    const isOpen = (k: number): boolean => {
-      if (open[k] < 0) {
-        const x = px(k), z = pz(k), free = Math.hypot(x - a.x, z - a.z) < DEEP_FREE || Math.hypot(x - b.x, z - b.z) < DEEP_FREE, end = k === s0 || k === s1;
-        // what stands is let off near the ends (the floor's own climb is judged between cells, below)
-        open[k] = (free || end || !g[(j0 + Math.floor(k / w)) * n + i0 + (k % w)]) && (end || this.deepPatch(v3(x, 0, z)) === pa) ? 1 : 0;
-      }
-      return open[k] > 0;
+    this.at.get(s)?.forEach(go);
+    extra.get(s)?.forEach(go);
+    // by sea: from any shore to any other with the boat; without her a short swim, from the water or to a place in it
+    if (!s.landing || s.layer !== 'surface') return;
+    const wet = s.id === 'here', to = (d: Spot): void => {
+      if (d === s || !d.landing || d.layer !== 'surface') return;
+      const L = flat(s.landing!, d.landing);
+      if (o.boat && (wet || L > 20)) { const w = this.seaLeg('sail', s, d); visit(w, false, (o.sailing && wet ? 0 : SAIL_OVERHEAD) + pathLength(w.path) / w.speed); }
+      if (!o.sailing && L < SWIM_REACH && (wet || d.water)) { const w = this.seaLeg('swim', s, d); visit(w, false, LEG_OVERHEAD + pathLength(w.path) / w.speed); }
     };
-    const cellOf = (p: Vector3) => {
-      const i = Math.round((p.x + HALF) / DEEP_CELL) - i0, j = Math.round((p.z + HALF) / DEEP_CELL) - j0;
-      return i >= 0 && j >= 0 && i < w && j < h ? j * w + i : -1;
-    };
-    const s0 = cellOf(a), s1 = cellOf(b);
-    if (s0 < 0 || s1 < 0) return [a, b];
-    const cost = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), f = new Float32Array(N);
-    const ti = s1 % w, tj = (s1 - ti) / w, hh = (k: number) => Math.hypot((k % w) - ti, (k - (k % w)) / w - tj);
-    const heap: number[] = [];
-    const push = (k: number) => { heap.push(k); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (f[heap[q]] <= f[heap[i]]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
-    const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l; if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    cost[s0] = 0; f[s0] = hh(s0); push(s0);
-    while (heap.length) {
-      const k = pop();
-      if (done[k]) continue;
-      done[k] = 1;
-      if (k === s1) break;
-      const i = k % w, j = (k - i) / w;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const ii = i + di, jj = j + dj;
-        if ((!di && !dj) || ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
-        const q = jj * w + ii;
-        if (done[q] || !isOpen(q) || (di && dj && (!isOpen(j * w + ii) || !isOpen(jj * w + i)))) continue;
-        // the climb between the two floors: past a cliff's never; past STEEP_DEG only at STEEP_COST
-        const up = this.pitch(i0 + i, j0 + j, i0 + ii, j0 + jj);
-        if (up > CLIFF_TAN && k !== s0 && q !== s1) continue;
-        const c = cost[k] + Math.hypot(di, dj) * (up > STEEP_TAN ? STEEP_COST : 1);
-        if (c < cost[q]) { cost[q] = c; from[q] = k; f[q] = c + hh(q); push(q); }
+    for (const d of this.spots) to(d);
+    if (G.water) to(G);
+    if (over) to(over);
+  }
+
+  /** Dijkstra over the spots, walks guessed at the straight line; the walks of the way found are then asked of the map, and it looks again until none is a guess. */
+  private search(H: Spot, G: Spot, extra: Map<Spot, Way[]>, over: Spot | null, o: RouteOpts): Leg[] | null {
+    for (;;) {
+      const dist = new Map<Spot, number>([[H, 0]]), via = new Map<Spot, Step>(), done = new Set<Spot>();
+      for (;;) {
+        let u: Spot | null = null, ud = Infinity;
+        for (const [k, d] of dist) if (!done.has(k) && d < ud) { ud = d; u = k; }
+        if (!u) return null;
+        if (u === G) break;
+        done.add(u);
+        this.edges(u, G, extra, over, o, (w, back, cost) => {
+          const to = back ? w.from : w.to, nd = ud + cost;
+          if (!done.has(to) && nd < (dist.get(to) ?? Infinity)) { dist.set(to, nd); via.set(to, { w, back, cost }); }
+        });
       }
+      const steps: Step[] = [];
+      for (let s = G; s !== H;) { const v = via.get(s)!; steps.unshift(v); s = v.back ? v.w.to : v.w.from; }
+      const guess = steps.filter((v) => v.w.kind === 'walk' && this.lines.get(v.w) === undefined);
+      if (guess.length) {
+        for (const v of guess) if (this.asked < this.budget) this.askWalk(v.w); else this.thinking = true;
+        if (!this.thinking) continue;
+      }
+      return steps.map(({ w, back, cost }) => {
+        const path = w.kind === 'sail' ? this.seaLane(w) : back ? [...w.path].reverse() : w.path;
+        return { way: w, kind: w.kind, from: back ? w.to : w.from, to: back ? w.from : w.to, reversed: back, cost, path };
+      });
     }
-    if (!done[s1]) return [a, b];
-    const cells: Vector3[] = [];
-    for (let k = s1; k >= 0; k = from[k]) { const x = px(k), z = pz(k); cells.unshift(v3(x, this.T.lowerAt(x, z), z)); }
-    // pull the string: from each turn, on to the farthest cell the line reaches clear
-    const pts = [a, ...cells.slice(1, -1), b], out = [a];
-    let i = 0;
-    while (i < pts.length - 1) {
-      let j = pts.length - 1;
-      while (j > i + 1 && !this.deepClear(pts[i], pts[j])) j--;
-      out.push(pts[j]);
-      i = j;
-    }
-    return out;
   }
 
   // ---- sea lanes round the shoals --------------------------------------------------------
@@ -575,11 +431,10 @@ export class Ways {
   private readonly laneCache = new Map<string, Vector3[]>();
   private seaN = 0;
 
-  /** A boat's line [start, landing, ..., landing, end] with the open water between the landings kept deep. */
-  private seaLane(path: readonly Vector3[]): Vector3[] {
-    const a = path[path.length - 3 >= 1 ? 1 : 0], b = path[path.length - 2];
-    const head = path.slice(0, path.indexOf(a)), tail = path.slice(path.length - 1);
-    return [...head, ...this.seaPath(a, b), ...tail];
+  /** A boat's line with the open water between the landings kept deep. */
+  private seaLane(w: Way): Vector3[] {
+    const a = w.from.landing!, b = w.to.landing!;
+    return [...w.path.slice(0, w.path.indexOf(a)), ...this.seaPath(a, b), ...w.path.slice(w.path.lastIndexOf(b) + 1)];
   }
 
   /** The open water from a to b at low tide: a, the turns round the shoals, b (straight when none is in the way). */
@@ -669,27 +524,6 @@ export class Ways {
     return out;
   }
 
-  private search(seeds: Map<Spot, Leg | null>, goal: Spot, o: RouteOpts): Leg[] | null {
-    const dist = new Map<Spot, number>(), via = new Map<Spot, Leg>(), done = new Set<Spot>();
-    for (const [s, l] of seeds) { dist.set(s, l ? l.cost : 0); if (l) via.set(s, l); }
-    for (;;) {
-      let u: Spot | null = null, ud = Infinity;
-      for (const [k, d] of dist) if (!done.has(k) && d < ud) { ud = d; u = k; }
-      if (!u) return null;
-      if (u === goal) {
-        const legs: Leg[] = [];
-        for (let l = via.get(u); l; l = via.get(l.from)) legs.unshift(l);
-        return legs;
-      }
-      done.add(u);
-      for (const l of this.legsFrom(u, o)) {
-        if (done.has(l.to)) continue;
-        const nd = ud + l.cost;
-        if (nd < (dist.get(l.to) ?? Infinity)) { dist.set(l.to, nd); via.set(l.to, l); }
-      }
-    }
-  }
-
   /** The hero is out on the leg (on its line, within its width; not yet at its far end). */
   onLeg(leg: Leg, p: Vector3): boolean {
     const pts = leg.path;
@@ -700,7 +534,7 @@ export class Ways {
       const y = a.y + (b.y - a.y) * t;
       const d = Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
       // fallen: well below the line of a way that climbs (a trail, a stair, a lift)
-      if (leg.kind !== 'sail' && leg.kind !== 'swim' && leg.kind !== 'walk' && leg.kind !== 'glide' && p.y < y - 3) continue;
+      if (leg.kind !== 'sail' && leg.kind !== 'swim' && leg.kind !== 'walk' && leg.kind !== 'glide' && leg.kind !== 'dive' && leg.kind !== 'bell' && p.y < y - 3) continue;
       best = Math.min(best, d);
     }
     return best <= leg.way.width;
@@ -712,6 +546,8 @@ export class Ways {
     switch (l.kind) {
       case 'walk': return `Walk to ${to}`;
       case 'swim': return `Swim to ${to}`;
+      case 'dive': return up ? 'Swim up to the surface' : `Dive to ${to}`;
+      case 'bell': return `Take the bell down to ${to}`;
       case 'sail': return `Sail to ${to}`;
       case 'trail': return up ? `${w.verb ?? 'Climb'} ${w.name}` : `Take ${w.name} down`;
       case 'stair': return up ? `Climb the stairs to ${to}` : `Take the stairs down to ${to}`;
@@ -724,11 +560,29 @@ export class Ways {
   }
 }
 
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+const layerOf = (p: P3): 'surface' | 'deep' => (p.y < CEIL ? 'deep' : 'surface');
+const makeSpot = (id: string, name: string, pos: Vector3, built: boolean, water: boolean): Spot => ({ id, name, pos, layer: layerOf(pos), built, water, landing: null, shore: [] });
+/** a spot in the water is its own landing */
+function afloat(s: Spot): Spot { const m = s as Mutable<Spot>; m.landing = v3(s.pos.x, TIDE_HIGH, s.pos.z); m.shore = [s.pos]; return s; }
+
+/** Where on a line p is nearest: the stretch (i to i + 1), how far off across, and the line's height there. */
+function segment(pts: readonly Vector3[], p: Vector3): { i: number; d: number; y: number } {
+  const out = { i: 0, d: Infinity, y: 0 };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
+    const d = Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+    if (d < out.d) { out.i = i; out.d = d; out.y = a.y + (b.y - a.y) * t; }
+  }
+  return out;
+}
+
 /** The nearest place's name for a point (spots made from way ends are named after where they are). */
-function placeName(x: number, z: number, layer: 'surface' | 'deep'): string {
+function placeName(x: number, z: number, layer: 'surface' | 'deep', water = false): string {
   let best = '', bd = Infinity;
   for (const p of PLACES) {
-    if ((p.layer === 'deep') !== (layer === 'deep') || p.layer === 'sea') continue;
+    if ((p.layer === 'deep') !== (layer === 'deep') || (p.layer === 'sea' && !water)) continue;
     const d = Math.hypot(p.x - x, p.z - z) / p.r;
     if (d < bd) { bd = d; best = p.name; }
   }
@@ -739,12 +593,13 @@ function placeName(x: number, z: number, layer: 'surface' | 'deep'): string {
  * Every way in the zone. `flights` are the stairs the sites build (BuiltSite.flights); the land
  * stairs among them join the land above and below.
  */
-export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obstacles: Obstacles = {}): Ways {
-  const W = new Ways(T, obstacles);
+export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], map: WalkMap | null = null): Ways {
+  const W = new Ways(T, map);
   const at = (x: number, z: number, layer: 'surface' | 'deep' = 'surface') => v3(x, W.landAt(x, z, layer), z);
   // places, at their marks (where there is land to stand on)
   for (const p of PLACES) {
-    if (p.layer === 'sea') continue;
+    // (a place in the sea is the water over it)
+    if (p.layer === 'sea') { W.addSpot(p.id, p.name, v3(p.x, TIDE_HIGH, p.z), false, true); continue; }
     const layer = p.layer === 'deep' ? 'deep' : 'surface';
     const [x, z] = 'mark' in p && p.mark ? p.mark : [p.x, p.z];
     const y = W.landAt(x, z, layer);
@@ -786,7 +641,12 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obsta
   }
   // risers: up from the Dry Deep floor through the held-up sea; you come up beside the nearest land
   for (const r of RISER_SPOTS) {
-    if (r.water) continue;
+    // the Trench's own stands under the sea, and lifts you to the top of it
+    if (r.water) {
+      const a = W.addSpot(`${r.id}:foot`, `the ${r.name}`, at(r.x, r.z, 'deep'), false, true), b = W.spot('trench')!;
+      W.addWay({ id: r.id, kind: 'riser', from: a, to: b, oneWay: true, name: r.name, path: [a.pos, v3(r.x, TIDE_HIGH, r.z), b.pos] });
+      continue;
+    }
     const a = W.addSpot(`${r.id}:foot`, r.name, at(r.x, r.z, 'deep'), false, true);
     let isle = ISLE_LIST[0], bd = Infinity;
     for (const i of ISLE_LIST) { const d = Math.hypot(i.x - r.x, i.z - r.z) - i.r; if (d < bd) { bd = d; isle = i; } }
@@ -803,21 +663,9 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obsta
     W.addWay({ id: v.id, kind: 'vent', from: ledges[i], to: ledges[i + 1], oneWay: true, path: [ledges[i].pos, v3(v.x, v.y1, v.z), ledges[i + 1].pos] });
   });
   for (let i = 1; i < ledges.length; i++) W.addWay({ id: `glide_ember${i}`, kind: 'glide', from: ledges[i], to: ledges[0], oneWay: true, path: [ledges[i].pos, ledges[0].pos] });
-  // walls: a spot either side of each gate, joined through it, and a ring outside to walk round by
-  for (const w of WALLS) {
-    const y = (x: number, z: number) => W.landAt(x, z, 'deep');
-    w.gates.forEach((g, i) => {
-      const sx = Math.sin(g.a), sz = Math.cos(g.a);
-      const pin = v3(w.x + sx * (w.r - 3), 0, w.z + sz * (w.r - 3)), pout = v3(w.x + sx * (w.r + 3.5), 0, w.z + sz * (w.r + 3.5));
-      pin.y = y(pin.x, pin.z); pout.y = y(pout.x, pout.z);
-      const a = W.addSpot(`${w.id}:gate${i}:in`, g.name, pin, false, true), b = W.addSpot(`${w.id}:gate${i}:out`, g.name, pout, false, true);
-      W.addWay({ id: `walk:${w.id}:gate${i}`, kind: 'walk', from: a, to: b, path: [a.pos, b.pos] });
-    });
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * 2 * Math.PI, x = w.x + Math.sin(a) * (w.r + 4.5), z = w.z + Math.cos(a) * (w.r + 4.5);
-      W.addSpot(`${w.id}:round${k}`, w.name, v3(x, y(x, z), z), false, true);
-    }
-  }
+  // the Trench: dived from the top of it to what stands on its floor, and swum up again
+  const top = W.spot('trench')!;
+  for (const s of W.spots) if (s.water && s.layer === 'deep' && !s.id.startsWith('riser')) W.addWay({ id: `dive:${s.id}`, kind: 'dive', from: top, to: s, path: [top.pos, s.pos] });
   W.derive();
   // a riser that comes up by a shore no walk leaves (a reef, a cliff foot): swim on to the nearest shore
   // that does, so a hero without the boat still has a way on
@@ -828,12 +676,12 @@ export function buildWays(T: Terrain, flights: readonly FlightLike[] = [], obsta
     if (walked.has(out)) continue;
     let best: Spot | null = null, bd = Infinity;
     for (const s of W.spots) {
-      if (s.layer !== 'surface' || s === out || s.built || !s.landing || !walked.has(s) || flat(s.pos, out.pos) >= SWIM_REACH) continue;
+      if (s.layer !== 'surface' || s === out || s.built || s.water || !s.landing || !walked.has(s) || flat(s.pos, out.pos) >= SWIM_REACH) continue;
       // the shortest way by water and up the shore, not the nearest spot (whose landing may lie round a headland)
       const d = flat(out.pos, s.landing) + flat(s.landing, s.pos);
       if (d < bd) { bd = d; best = s; }
     }
-    if (best) W.addWay({ id: `swim:${out.id}`, kind: 'swim', from: out, to: best, oneWay: true, path: [out.pos, best.landing!, best.pos] });
+    if (best) W.addWay({ id: `swim:${out.id}`, kind: 'swim', from: out, to: best, oneWay: true, path: [out.pos, best.landing!, ...best.shore] });
   }
   return W;
 }
@@ -855,6 +703,9 @@ export class WayTracker {
   private readonly target = new Vector3(NaN, 0, NaN);
   private wasOn = false;
   private recheck = 0;
+  private had = '';
+  /** where the hero stood when the route being worked out was asked for */
+  private from: Vector3 | null = null;
 
   constructor(readonly ways: Ways) {}
 
@@ -863,32 +714,45 @@ export class WayTracker {
    * the route's graph ends at (playtest 2, #4: "Walk to Driftwood Isle" while Nana stood 14 m off).
    */
   update(hero: Vector3, target: Vector3 | null, o: RouteOpts, dt: number, goal?: string | null): void {
-    if (!target) { this.legs = null; this.label = null; return; }
+    if (!target) { this.legs = this.from = null; this.label = null; this.target.x = NaN; return; }
     this.recheck -= dt;
     const moved = this.target.x !== this.target.x || this.target.distanceTo(target) > 2;
     let leg = this.legs?.[0];
     // done with the leg: at its far end
     if (leg && hero.distanceTo(leg.to.pos) < 3) { this.legs!.shift(); leg = this.legs![0]; this.wasOn = false; }
-    let off = false;
+    // aboard, or off the boat again: another way on
+    const has = `${o.boat}${!!o.sailing}`;
+    let off = has !== this.had;
+    this.had = has;
     if (leg) {
       const on = this.ways.onLeg(leg, hero);
       // was on it and came off (not at either end): fell, or turned back
       if (this.wasOn && !on && hero.distanceTo(leg.from.pos) > 3) off = true;
       this.wasOn = on;
+      // on the way it says: nothing to ask again
+      if (on && this.recheck <= 0) this.recheck = 1;
     }
-    if (moved || off || !this.legs || this.recheck <= 0) {
-      this.legs = this.ways.route(hero, target, o);
-      this.target.copy(target);
-      this.wasOn = false;
-      this.recheck = 3;
-      this.routes++;
+    if (moved) { this.target.copy(target); this.legs = null; }
+    if (moved || off || this.recheck <= 0 || this.from) {
+      if (moved || !this.from || this.from.distanceTo(hero) > 8) this.from = hero.clone();
+      // a long way is worked out over a few frames; what was said stands until then
+      const legs = this.ways.route(this.from, target, o, ASK_FRAME);
+      if (!this.ways.thinking) { this.legs = legs; this.from = null; this.wasOn = false; this.recheck = 3; this.routes++; }
     }
     leg = this.legs?.[0];
-    const last = !!leg && this.legs!.length === 1 && leg.kind === 'walk';
-    this.label = leg ? (last && goal ? `Walk to ${goal}` : leg.from.id === 'here' ? null : this.ways.label(leg)) : null;
-    const turns = !!leg && leg.path.length > 2 && (leg.kind === 'sail' || leg.kind === 'walk');
-    if (leg && last && turns) this.aim.copy(nextTurn(leg.path, hero, WALK_TURN));
-    else this.aim.copy(leg && !last ? (this.ways.onLeg(leg, hero) || hero.distanceTo(leg.from.pos) < 3 ? (turns ? nextTurn(leg.path, hero, leg.kind === 'walk' ? WALK_TURN : SAIL_TURN) : leg.to.pos) : leg.from.pos) : target);
+    this.label = leg ? (goal && leg.to.id === 'there' ? this.ways.label(leg).replace(/ to .*/, ` to ${goal}`) : this.ways.label(leg)) : null;
+    if (!leg) { this.aim.copy(target); return; }
+    if (leg.from.id !== 'here' && !this.ways.onLeg(leg, hero) && hero.distanceTo(leg.from.pos) >= 3) this.aim.copy(leg.from.pos);
+    else if (leg.kind === 'sail') this.aim.copy(nextTurn(leg.path, hero, SAIL_TURN));
+    else if (leg.kind === 'walk') this.aim.copy(this.ahead(leg.path, hero));
+    else this.aim.copy(leg.to.pos);
+  }
+
+  /** On a walk: the farthest of the next few turns the hero can walk straight to, so the arrow stands still. */
+  private ahead(path: readonly Vector3[], p: Vector3): Vector3 {
+    const M = this.ways.map, { i } = segment(path, p);
+    if (M) for (let k = Math.min(path.length - 1, i + 6); k > i + 1; k--) if (M.clear(p, path[k])) return path[k];
+    return nextTurn(path, p, WALK_TURN);
   }
 }
 
@@ -897,37 +761,7 @@ const SAIL_TURN = 12, WALK_TURN = 2;
 
 /** On a sea lane or a walk with turns, the turn to make for next: the end of the stretch the hero is on (the one after, once within `ahead` m of it). */
 function nextTurn(path: readonly Vector3[], p: Vector3, ahead = SAIL_TURN): Vector3 {
-  let best = Infinity, at = path.length - 1;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const a = path[i], b = path[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)) : 0;
-    const d = Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
-    if (d < best) { best = d; at = i + 1; }
-  }
+  let at = segment(path, p).i + 1;
   if (at < path.length - 1 && flat(path[at], p) < ahead) at++;
   return path[at];
-}
-
-/** The line from a to b goes through a wall (WALLS) and not through one of its gates. */
-function crossesWall(a: Vector3, b: Vector3): boolean {
-  for (const w of WALLS) {
-    const ra = Math.hypot(a.x - w.x, a.z - w.z), rb = Math.hypot(b.x - w.x, b.z - w.z);
-    const inA = ra < w.r, inB = rb < w.r;
-    // nearest the line comes to the wall's centre
-    const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
-    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((w.x - a.x) * dx + (w.z - a.z) * dz) / l2)) : 0;
-    const near = Math.hypot(a.x + dx * t - w.x, a.z + dz * t - w.z);
-    if (inA && inB) continue;
-    if (!inA && !inB && near > w.r + 1.5) continue;
-    // one side to the other (or skimming it): only straight through a gate
-    if (inA !== inB) {
-      // where it meets the wall
-      let lo = 0, hi = 1;
-      for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2, r = Math.hypot(a.x + dx * m - w.x, a.z + dz * m - w.z); if ((r < w.r) === inA) lo = m; else hi = m; }
-      const cx = a.x + dx * lo - w.x, cz = a.z + dz * lo - w.z, ang = Math.atan2(cx, cz);
-      if (w.gates.some((g) => Math.abs(Math.atan2(Math.sin(ang - g.a), Math.cos(ang - g.a))) * w.r < 1.6)) continue;
-    }
-    return true;
-  }
-  return false;
 }

@@ -24,19 +24,27 @@ export interface WalkProbe {
   /** a body standing with its feet at y touches nothing from the knee up */
   stands(x: number, y: number, z: number): boolean;
 }
+/** a drop or a jump between two pieces of ground, floor to floor */
+interface Hop { a: number; b: number; cost: number }
 export interface WalkPath { pts: P3[]; /** metres, a steep or a penalised metre counted STEEP times */ cost: number; len: number }
 
 export const CELL = 0.5;
 const N = Math.round((2 * HALF) / CELL) + 1, CELLS = N * N;
 /** a step the feet climb (physics.ts STEP_UP) */
 const STEP = 0.5;
-/** land steeper than this (rise over run) is climbed only where nothing gentler goes; steeper than MAX never */
+/** land steeper than this (rise over run) is climbed only where nothing gentler goes; steeper than MAX never: the feet slide */
 const EASY = Math.tan((38 * Math.PI) / 180), MAX = Math.tan((46 * Math.PI) / 180);
 export const STEEP = 4;
+/** the search leans this much toward the goal, and gives up after so many floors */
+const HASTE = 1.4, LOOK_MAX = 60_000;
+/** along the bottom of a V, where the land is steep on both sides: only where there is no other way */
+const CREASE_COST = 25;
+/** a ledge this high (m) is jumped on to (a jump and a double jump: player.ts jumpApex, doubleJumpApex); a hop counts this many metres on top of its own; a piece smaller than this many cells is a scrap no hop is made for */
+const JUMP = 2.4, HOP_COST = 25, SCRAP = 8;
 /** the deepest water (at high tide) feet wade */
 const WADE = 1.1;
 const TILE = 16, TILES = Math.ceil(N / TILE);
-const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32;
+const BUILT = 2, MORE = 4, WAY = 8, EDGE = 16, BY = 32, CREASE = 64;
 /** a metre beside something in the way counts this many, and one a step further off: a walk keeps a stride off walls and banks where there is room (feet cut corners) */
 const EDGE_COST = 2, BY_COST = 1.35;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -66,7 +74,6 @@ class Sheet {
 
 export class WalkMap {
   private readonly sheets = [new Sheet(), new Sheet()] as const;
-  private next = 0;
   /** every tile is baked and the pieces of ground are numbered */
   done = false;
   /** how many cells were asked of the physics, for the tests */
@@ -92,18 +99,21 @@ export class WalkMap {
   }
 
   // ---------------------------------------------------------------- baking
+  private readonly work = this.baking();
   /** Bake for about `ms`; true when all of it is done. */
   bake(ms: number): boolean {
-    const end = performance.now() + ms, all = TILES * TILES * 2;
-    while (this.next < all) {
-      this.tile(this.sheets[this.next < all / 2 ? 0 : 1], this.next % (all / 2));
-      this.next++;
-      if (performance.now() > end) return false;
-    }
-    if (!this.done) { for (const S of this.sheets) { this.edges(S); this.number(S); S.lo = S.hi = new Float32Array(0); } this.done = true; }
-    return true;
+    const end = performance.now() + ms;
+    while (!this.done) { if (this.work.next().done) this.done = true; else if (performance.now() > end) break; }
+    return this.done;
   }
   bakeAll(): this { this.bake(Infinity); return this; }
+
+  /** the whole of it, a millisecond or so at a time */
+  private *baking(): Generator<void, void, void> {
+    for (const S of this.sheets) for (let t = 0; t < TILES * TILES; t++) { this.tile(S, t); yield; }
+    for (const S of this.sheets) { yield* this.edges(S); yield* this.number(S); S.lo = S.hi = new Float32Array(0); }
+    for (const S of this.sheets) yield* this.hops(S);
+  }
 
   private tile(S: Sheet, t: number): void {
     const deep = S === this.sheets[1], i0 = (t % TILES) * TILE, j0 = Math.floor(t / TILES) * TILE;
@@ -115,7 +125,18 @@ export class WalkMap {
     const land = at(x, z);
     let dry = land > -Infinity && (deep ? land < CEIL - 3 : land >= TIDE_HIGH - WADE);
     // the facet underfoot: on one steeper than MAX the feet slide, whichever way they face
-    if (dry) { const e = 0.12, gx = (at(x + e, z) - at(x - e, z)) / (2 * e), gz = (at(x, z + e) - at(x, z - e)) / (2 * e); if (!(gx * gx + gz * gz <= MAX * MAX)) dry = false; }
+    if (dry) {
+      const e = 0.12, gx = (at(x + e, z) - at(x - e, z)) / (2 * e), gz = (at(x, z + e) - at(x, z - e)) / (2 * e), g = Math.hypot(gx, gz);
+      if (!(g <= MAX)) {
+        dry = false;
+        // down into the bottom of a V, if there is one within a stride: the body rests on both its sides and walks along it
+        if (!(S.flag[c] & BUILT)) for (let d = 0.1, low = land; d <= 0.61; d += 0.1) {
+          const h = at(x - (gx / g) * d, z - (gz / g) * d);
+          if (h > low) { if (at(x - (gx / g) * (d + 0.4), z - (gz / g) * (d + 0.4)) > low + 0.25) { S.y[c] = low; S.flag[c] |= CREASE; } break; }
+          low = h;
+        }
+      }
+    }
     if (deep && inTrenchMassif(x, z)) return; // (the Trench's floor is under the sea)
     if (!(S.flag[c] & BUILT)) { if (dry) S.y[c] = land; return; }
     const lo = S.lo[c], hi = S.hi[c];
@@ -133,6 +154,9 @@ export class WalkMap {
   // ---------------------------------------------------------------- the ground
   private readonly sheetOf = (y: number): Sheet => this.sheets[y < CEIL ? 1 : 0];
 
+  /** the bottoms of Vs count as ground (not for a villager's walk) */
+  private loose = true;
+
   /** Every floor beside `id` that feet get to from it, with the metres it costs. */
   private near(S: Sheet, id: number, visit: (q: number, cost: number) => void): void {
     const c = S.cellOf(id), i = c % N, j = (c - i) / N, y = S.y[id];
@@ -144,6 +168,7 @@ export class WalkMap {
       if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
       const n = jj * N + ii, d = k < 4 ? CELL : CELL * Math.SQRT2;
       const fl = S.flag[n];
+      if (!this.loose && fl & CREASE) continue;
       // a stair's tread or a sill is a step; bare land is a slope
       const built = ((fl | S.flag[c]) & BUILT) !== 0;
       const go = (q: number): void => {
@@ -151,7 +176,7 @@ export class WalkMap {
         if (!(up <= (built ? Math.max(STEP, MAX * d) : MAX * d))) return;
         if (k < 4) side |= 1 << k;
         const steep = up > EASY * d && !built;
-        visit(q, Math.hypot(d, up) * (steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
+        visit(q, Math.hypot(d, up) * (!built && (fl | S.flag[c]) & CREASE ? CREASE_COST : steep || fl & WAY ? STEEP : fl & EDGE ? EDGE_COST : fl & BY ? BY_COST : 1));
       };
       go(n);
       if (fl & MORE) for (const q of S.more.get(n)!) go(q);
@@ -176,41 +201,119 @@ export class WalkMap {
   stand(p: P3, r = 0.6): number | null { const S = this.sheetOf(p.y), f = this.floorAt(S, p, r); return f < 0 ? null : S.y[f]; }
 
   /** Flag the cells a floor of which has something in the way beside it: a wall, a drop, a bank, the water. */
-  private edges(S: Sheet): void {
-    for (let k = 0; k < S.size; k++) {
+  private *edges(S: Sheet): Generator<void, void, void> {
+    for (let k = 0, w = 0; k < S.size; k++) {
       if (!(S.y[k] === S.y[k])) continue;
+      if (++w % 1024 === 0) yield;
       let n = 0;
       this.near(S, k, () => { n++; });
       if (n < 8) S.flag[S.cellOf(k)] |= EDGE;
     }
-    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-      const c = j * N + i;
-      if (!(S.flag[c] & EDGE)) for (let k = 0; k < 8; k++) if (S.flag[c + DZ[k] * N + DX[k]] & EDGE) { S.flag[c] |= BY; break; }
+    for (let j = 1; j < N - 1; j++) {
+      if (j % 16 === 0) yield;
+      for (let i = 1; i < N - 1; i++) {
+        const c = j * N + i;
+        if (!(S.flag[c] & EDGE)) for (let k = 0; k < 8; k++) if (S.flag[c + DZ[k] * N + DX[k]] & EDGE) { S.flag[c] |= BY; break; }
+      }
     }
   }
 
   // ---------------------------------------------------------------- the pieces of ground
   private piece: Int32Array[] = [];
   private sizes: number[][] = [];
-  private number(S: Sheet): void {
+  private *number(S: Sheet): Generator<void, void, void> {
     const lab = new Int32Array(S.size).fill(-1), sizes: number[] = [], st: number[] = [];
     for (let k = 0; k < S.size; k++) {
       if (lab[k] >= 0 || !(S.y[k] === S.y[k])) continue;
       const n = sizes.length;
       let cnt = 0;
       lab[k] = n; st.push(k);
-      while (st.length) { const u = st.pop()!; cnt++; this.near(S, u, (q) => { if (lab[q] < 0) { lab[q] = n; st.push(q); } }); }
+      while (st.length) { const u = st.pop()!; if (++cnt % 1024 === 0) yield; this.near(S, u, (q) => { if (lab[q] < 0) { lab[q] = n; st.push(q); } }); }
       sizes.push(cnt);
     }
     this.piece.push(lab); this.sizes.push(sizes);
   }
-  /** which piece of ground p stands on (-1: none within 2.5 m), and how many square metres it is */
-  pieceOf(p: P3): { id: number; area: number } {
+  /** the ways between pieces that feet cannot walk: slid or dropped down a bank, or jumped up a ledge; by the piece they leave */
+  private readonly links: Map<number, Hop[]>[] = [];
+  /** Find them: from every cell with something beside it, out over falling land to the next floor; and a jump up on to what stands a stride off. */
+  private *hops(S: Sheet): Generator<void, void, void> {
+    const s = this.links.length, lab = this.piece[s], size = this.sizes[s], best = new Map<string, Hop>();
+    const land = (c: number): number => { const x = -HALF + (c % N) * CELL, z = -HALF + Math.floor(c / N) * CELL; return s ? this.T.lowerAt(x, z) : this.T.upperAt(x, z); };
+    const keep = (a: number, b: number, up: number, d: number): void => {
+      const A = lab[a], B = lab[b];
+      if (A === B || size[A] < SCRAP || size[B] < SCRAP) return;
+      // one for every 8 m of the bank
+      const key = [A, B, (a % N) >> 4, Math.floor(a / N) >> 4].join(), cost = HOP_COST + d + Math.abs(up), was = best.get(key);
+      if (!was || cost < was.cost) best.set(key, { a, b, cost });
+    };
+    for (let c = 0, n = 0; c < CELLS; c++) {
+      if (!(S.flag[c] & EDGE) || !(S.y[c] === S.y[c])) continue;
+      if (++n % 256 === 0) yield;
+      for (let k = 0; k < 8; k++) {
+        const st = DZ[k] * N + DX[k], d = k < 4 ? CELL : CELL * Math.SQRT2;
+        // up: a ledge the jump reaches, a stride or two off
+        for (let e = 1; e <= 4; e++) { const q = c + st * e, up = S.y[q] - S.y[c]; if (up > 0 && up <= JUMP) { keep(c, q, up * 4, d * e); break; } }
+        // down: the land falls away all the way to where feet stand again
+        for (let q = c + st, e = 1, y = S.y[c]; e <= 40 && q >= 0 && q < CELLS; q += st, e++) {
+          const h = land(q);
+          if (!(h <= y + 0.15) || S.flag[q] & BUILT) break;
+          y = h;
+          if (S.y[q] === S.y[q] && Math.abs(S.y[q] - h) < 0.1) { if (S.y[c] - h > 0.2) keep(c, q, S.y[c] - h, d * e); break; }
+        }
+      }
+    }
+    const from = new Map<number, Hop[]>();
+    for (const h of best.values()) { const l = from.get(lab[h.a]); if (l) l.push(h); else from.set(lab[h.a], [h]); }
+    this.links.push(from);
+  }
+  /** the pieces reached from a piece, hops and all */
+  private readonly far = new Map<number, Set<number>>();
+  private reach(s: number, id: number): Set<number> {
+    let r = this.far.get(id * 2 + s);
+    if (!r) {
+      r = new Set([id]);
+      for (const p of r) for (const h of this.links[s].get(p) ?? []) r.add(this.piece[s][h.b]);
+      this.far.set(id * 2 + s, r);
+    }
+    return r;
+  }
+  /** Can feet get from one piece of ground to another (ids as pieceOf gives them), by a drop or a jump if need be? It may not lead back. */
+  reaches(a: number, b: number): boolean { return a >= 0 && b >= 0 && (a & 1) === (b & 1) && (a === b || this.reach(a & 1, a >> 1).has(b >> 1)); }
+
+  /** which piece of ground p stands on (-1: none within `r` m), and how many square metres it is */
+  pieceOf(p: P3, r = 2.5): { id: number; area: number } {
     if (!this.done) throw new Error('the walk map is not baked yet');
-    const s = p.y < CEIL ? 1 : 0, S = this.sheets[s], f = this.floorAt(S, p, 2.5);
+    const s = p.y < CEIL ? 1 : 0, S = this.sheets[s], f = this.floorAt(S, p, r);
     if (f < 0) return { id: -1, area: 0 };
     const id = this.piece[s][f];
     return { id: id * 2 + s, area: this.sizes[s][id] * CELL * CELL };
+  }
+  /** Where a thing at p stands or would land: the nearest floor within 6 m across, below it by choice, off scraps by choice; null: none. */
+  ground(p: P3): P3 | null {
+    const s = p.y < CEIL ? 1 : 0, S = this.sheets[s], ci = Math.round((p.x + HALF) / CELL), cj = Math.round((p.z + HALF) / CELL);
+    let best = -1, bd = Infinity;
+    for (let dj = -12; dj <= 12; dj++) for (let di = -12; di <= 12; di++) {
+      const i = ci + di, j = cj + dj;
+      if (i < 0 || j < 0 || i >= N || j >= N) continue;
+      const c = j * N + i, look = (q: number): void => {
+        if (!(S.y[q] === S.y[q])) return;
+        const h = S.y[q] - p.y, scrap = this.done && this.sizes[s][this.piece[s][q]] < 160;
+        const w = Math.hypot(di, dj) * CELL + (h > 0.6 ? h * 3 : Math.abs(h) * 0.5) + (scrap ? 1.5 : 0);
+        if (w < bd) { bd = w; best = q; }
+      };
+      look(c);
+      if (S.flag[c] & MORE) for (const q of S.more.get(c)!) look(q);
+    }
+    if (best < 0) return null;
+    const c = S.cellOf(best), i = c % N, x = -HALF + i * CELL, z = -HALF + ((c - i) / N) * CELL;
+    return Math.hypot(x - p.x, z - p.z) <= CELL * 0.75 ? { x: p.x, y: S.y[best], z: p.z } : { x, y: S.y[best], z };
+  }
+  /** Feet can go straight from a to b (for no more than `most` metres' cost). */
+  clear(a: P3, b: P3, most = Infinity): boolean {
+    const S = this.sheetOf(a.y);
+    if (!this.done || S !== this.sheetOf(b.y)) return false;
+    const u = this.floorAt(S, a, 1.2), v = this.floorAt(S, b, 1.2);
+    return u >= 0 && v >= 0 && this.straight(S, u, v, most);
   }
   joined(a: P3, b: P3): boolean { const p = this.pieceOf(a).id; return p >= 0 && p === this.pieceOf(b).id; }
 
@@ -232,15 +335,23 @@ export class WalkMap {
   /** floors looked at by the last path(), for the tests */
   looked = 0;
 
-  /** The cheapest way on foot from a to b that costs no more than `max` metres, pulled tight; null: none. */
-  path(a: P3, b: P3, max = 400): WalkPath | null {
+  /**
+   * The cheapest way on foot from a to b that costs no more than `max` metres, pulled tight; null: none.
+   * `hop`: by drops and jumps too, where the ground does not join (a villager takes none).
+   */
+  path(a: P3, b: P3, max = 400, hop = false): WalkPath | null {
+    try { return this.find(a, b, max, hop); } finally { this.loose = true; }
+  }
+  private find(a: P3, b: P3, max: number, hop: boolean): WalkPath | null {
     const S = this.sheetOf(a.y);
     this.looked = 0;
+    this.loose = hop;
     if (!this.done || S !== this.sheetOf(b.y)) return null;
     const s0 = this.floorAt(S, a, 2.5), s1 = this.floorAt(S, b, 2.5);
     if (s0 < 0 || s1 < 0) return null;
     const l = this.piece[S === this.sheets[1] ? 1 : 0];
-    if (l[s0] !== l[s1]) return null;
+    const over = l[s0] !== l[s1], si = S === this.sheets[1] ? 1 : 0;
+    if (over && !(hop && this.reach(si, l[s0]).has(l[s1]))) return null;
     if (this.cost.length < S.size + 4096) {
       const n = Math.max(this.sheets[0].size, this.sheets[1].size) + 32768;
       this.cost = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint16Array(n); this.shut = new Uint16Array(n); this.run = 0;
@@ -261,15 +372,17 @@ export class WalkMap {
     while (hk.length) {
       const u = pop();
       if (shut[u] === run) continue;
-      shut[u] = run; this.looked++;
-      if (u === s1) break;
-      this.near(S, u, (q, w) => {
+      shut[u] = run;
+      if (u === s1 || ++this.looked > LOOK_MAX) break;
+      const go = (q: number, w: number): void => {
         const c = cost[u] + w;
         if (shut[q] === run || (seen[q] === run && cost[q] <= c)) return;
-        const f = c + left(q);
-        if (f > max) return;
-        cost[q] = c; from[q] = u; seen[q] = run; push(q, f);
-      });
+        const f = left(q);
+        if (c + f > max) return;
+        cost[q] = c; from[q] = u; seen[q] = run; push(q, c + f * HASTE);
+      };
+      this.near(S, u, go);
+      if (over && S.flag[S.cellOf(u)] & EDGE) for (const h of this.links[si].get(l[u]) ?? []) if (h.a === u) go(h.b, h.cost);
     }
     if (shut[s1] !== run) return null;
     const ids: number[] = [];
@@ -310,13 +423,12 @@ export class WalkMap {
     }
   }
 
-  /** A straight walk from floor u to floor v, that costs no more than the cells of the way between them do. */
-  private straight(S: Sheet, u: number, v: number): boolean {
+  /** A straight walk from floor u to floor v, that costs no more than `most` (what the last path's cells between them do). */
+  private straight(S: Sheet, u: number, v: number, most = (this.cost[v] - this.cost[u]) * 1.01 + 0.02): boolean {
     const cu = S.cellOf(u), cv = S.cellOf(v), i0 = cu % N, j0 = (cu - i0) / N, i1 = cv % N, j1 = (cv - i1) / N;
     const n = Math.max(Math.abs(i1 - i0), Math.abs(j1 - j0));
     if (n <= 1) return true;
     let at = u, sum = 0;
-    const most = (this.cost[v] - this.cost[u]) * 1.01 + 0.02;
     for (let k = 1; k <= n; k++) {
       const x = i0 + ((i1 - i0) * k) / n, z = j0 + ((j1 - j0) * k) / n;
       const goal = Math.round(z) * N + Math.round(x);

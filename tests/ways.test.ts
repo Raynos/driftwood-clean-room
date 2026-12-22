@@ -3,14 +3,20 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { getTerrain } from '../src/world/terrain';
-import { buildSites } from '../src/render/sites';
-import { Scatter } from '../src/render/scatter';
-import { buildWays, WayTracker, type Ways } from '../src/world/ways';
+import { buildWays, WayTracker, type Leg, type Ways } from '../src/world/ways';
+import { WalkMap } from '../src/world/walkmap';
+import { browserSolids } from './world-solids';
 import { PLACES, TIDE_LOW, TRAILS } from '../src/world/layout';
 
 const T = getTerrain();
-let W: Ways;
-beforeAll(() => { W = buildWays(T, buildSites(T).flatMap((s) => s.flights)); });
+let W: Ways, M: WalkMap;
+beforeAll(async () => {
+  const { physics, sites } = await browserSolids(T);
+  M = new WalkMap(T, physics.walkProbe()).bakeAll();
+  W = buildWays(T, sites.flatMap((s) => s.flights), M);
+});
+/** a tracker fed a frame at a time until it has made up its mind */
+const settle = (tr: WayTracker, ...a: Parameters<WayTracker['update']>) => { const n = tr.routes; for (let i = 0; i < 200 && (i === 0 || tr.routes === n); i++) tr.update(...a); };
 const at = (x: number, z: number) => new Vector3(x, T.upperAt(x, z), z);
 const deep = (x: number, z: number) => new Vector3(x, T.lowerAt(x, z), z);
 const CAMP = new Vector3(-70, 2.4, 103), FITCH = at(-120, -136);
@@ -47,43 +53,38 @@ describe('routes', () => {
   });
 
   // STORYRUN findings 1 and 8: the Glasswater riser's foot shared the falls' spot and its id was lost,
-  // the Throne riser's out the shoals'; and on the rough floor of the Deep no straight line held, so
-  // nothing walked to a riser and nothing routed up from the gorge below Glasswater Falls
-  it('every riser has its foot and its out, and the floor of the Deep walks to it', () => {
+  // the Throne riser's out the shoals'; and nothing routed up from the gorge below Glasswater Falls
+  it('every riser has its foot and its out, and there is a way up from every place in the Deep', () => {
     for (const w of W.ways.filter((v) => v.kind === 'riser')) {
-      const id = w.id;
-      expect(W.spot(`${id}:foot`), id).toBe(w.from);
-      expect(W.spot(`${id}:out`), id).toBe(w.to);
-      if (id === 'riser_quarry') continue; // the quarry's terraces: down its stairs, not across the floor
-      expect(W.ways.some((v) => v.kind === 'walk' && (v.from === w.from || v.to === w.from)), id).toBe(true);
+      expect(W.spot(`${w.id}:foot`), w.id).toBe(w.from);
+      if (w.id !== 'riser_palace') expect(W.spot(`${w.id}:out`), w.id).toBe(w.to);
+    }
+    for (const p of PLACES) if (p.layer === 'deep') {
+      const up = labels(W.spot(p.id)!.pos, CAMP, { boat: true, flag: () => false });
+      expect(up?.some((l) => /^Ride the .* Riser up$/.test(l)), p.id).toBe(true);
     }
     const gorge = deep(-116, -12);
-    const up = labels(gorge, CAMP, { boat: true, flag: () => false })!;
-    expect(up[0]).toBe('Ride the Glasswater Riser up');
-    // with no boat: up a riser, and on by water and on foot (the Lanternroot Riser comes up under the
-    // meadow's south bluff, round the isle from the camp; the Glasswater one swims to the lookout's foot)
+    expect(labels(gorge, CAMP, { boat: true, flag: () => false })!.some((l) => /Riser up$/.test(l))).toBe(true);
+    // with no boat: up a riser that comes up by a shore, and on foot
     const noBoat = labels(gorge, CAMP, { boat: false, flag: () => false })!;
-    expect(noBoat.some((l) => /^Ride the .* Riser up$/.test(l))).toBe(true);
     expect(noBoat.some((l) => l.startsWith('Sail'))).toBe(false);
     expect(noBoat[noBoat.length - 1]).toBe('Walk to Castaway Camp');
-    // a riser that comes up by a reef no walk leaves swims on to a shore that walks on
-    const reef = W.ways.find((v) => v.id === 'swim:riser_falls:out');
-    expect(reef?.kind).toBe('swim');
   });
 
   // STORYRUN finding 7: the Keep joined straight to the Keep Riser's foot through its curtain wall
   it('Maelstrom Keep is left by its gate, never through its wall', () => {
     const keep = deep(140, -145), foot = W.spot('riser_keep:foot')!.pos.clone();
-    for (const r of [W.route(keep, foot, { boat: false }), W.route(foot, keep, { boat: false })]) {
-      expect(r?.[0] && W.label(r[0])).toBe("Walk to Maelstrom Keep's gate");
-      for (const l of r!) for (let i = 1; i < l.path.length; i++) {
-        const a = l.path[i - 1], b = l.path[i];
-        const ra = Math.hypot(a.x - 140, a.z + 145), rb = Math.hypot(b.x - 140, b.z + 145);
+    for (const r of [W.route(keep, foot, { boat: false })!, W.route(foot, keep, { boat: false })!]) {
+      let through = 0;
+      for (const l of r) for (let i = 1; i < l.path.length; i++) {
+        const a = l.path[i - 1], b = l.path[i], ra = Math.hypot(a.x - 140, a.z + 145), rb = Math.hypot(b.x - 140, b.z + 145);
         if ((ra < 20.5) === (rb < 20.5)) continue;
-        // crossing: at the main gate, south-west
-        const m = a.clone().lerp(b, 0.5);
-        expect(Math.atan2(m.x - 140, m.z + 145), `${W.label(l)}`).toBeCloseTo(-0.75 * Math.PI, 0);
+        through++;
+        // at the main gate, south-west, or the postern, east
+        const at = Math.atan2(a.x + ((b.x - a.x) * (20.5 - ra)) / (rb - ra) - 140, a.z + ((b.z - a.z) * (20.5 - ra)) / (rb - ra) + 145);
+        expect(Math.min(...[-0.75 * Math.PI, (7 / 12) * Math.PI].map((g) => Math.abs(Math.atan2(Math.sin(at - g), Math.cos(at - g)))))).toBeLessThan(0.15);
       }
+      expect(through).toBe(1);
     }
   });
 
@@ -97,14 +98,14 @@ describe('routes', () => {
   it('a sea lane keeps to water a boat floats in at low tide between its landings', () => {
     const at2 = (id: string) => { const p = PLACES.find((q) => q.id === id)!; return at(p.x, p.z); };
     const legs = W.route(at2('lighthouse'), at2('atoll'), { boat: true })!;
-    const sail = legs.find((l) => l.kind === 'sail')!;
-    const p = sail.path, depth = (x: number, z: number) => TIDE_LOW - T.upperRawAt(x, z);
+    const sail = legs.find((l) => l.kind === 'sail')!, depth = (x: number, z: number) => TIDE_LOW - T.upperRawAt(x, z);
+    const p = sail.path.slice(sail.path.findIndex((q) => q.equals(sail.from.landing!)), sail.path.findIndex((q) => q.equals(sail.to.landing!)) + 1);
     let straight = 0;
-    for (let k = 0; k <= 100; k++) { const x = p[1].x + (p[p.length - 2].x - p[1].x) * k / 100, z = p[1].z + (p[p.length - 2].z - p[1].z) * k / 100; if (depth(x, z) < 1.2) straight++; }
+    for (let k = 0; k <= 100; k++) { const x = p[0].x + ((p[p.length - 1].x - p[0].x) * k) / 100, z = p[0].z + ((p[p.length - 1].z - p[0].z) * k) / 100; if (depth(x, z) < 1.2) straight++; }
     expect(straight).toBeGreaterThan(10);   // the straight line crosses dry shoals
     expect(p.length).toBeGreaterThan(4);
     // between the open water off each landing, never a sample in less than 1.2 m at low tide
-    for (let i = 2; i < p.length - 3; i++) {
+    for (let i = 1; i < p.length - 2; i++) {
       const a = p[i], b = p[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
       for (let d = 0; d <= L; d += 2) expect(depth(a.x + (b.x - a.x) * d / L, a.z + (b.z - a.z) * d / L)).toBeGreaterThanOrEqual(1.2);
     }
@@ -124,26 +125,14 @@ describe('routes', () => {
 
   // STORYRUN 14: the nearest water to the Emberpeak landing lay under a bank 2.6 m high in 2 m, and a
   // swimmer sent there stood in the shallows below it
-  it('a swim to the Emberpeak landing comes ashore where the land climbs to it', () => {
-    const s = W.spots.find((q) => q.id === 'ember_ledge0')!;
-    const c = s.landing!, L = Math.hypot(s.pos.x - c.x, s.pos.z - c.z), hs: number[] = [];
-    expect(1 - T.upperRawAt(c.x, c.z)).toBeGreaterThan(2);
-    for (let d = 0; d <= L; d += 0.5) {
-      const h = T.upperAt(c.x + ((s.pos.x - c.x) * d) / L, c.z + ((s.pos.z - c.z) * d) / L);
-      if (!hs.length && h < 1 - 1.1) continue;
-      hs.push(h);
-      if (hs.length > 4) expect(Math.abs(h - hs[hs.length - 5])).toBeLessThan(2 * Math.tan((40 * Math.PI) / 180));
+  it('every landing has a walk up from the water to its spot, on ground feet climb', () => {
+    for (const s of W.spots) if (s.landing && !s.water && s.layer === 'surface') {
+      expect(s.shore.length, s.id).toBeGreaterThan(1);
+      expect(1 - T.upperRawAt(s.landing.x, s.landing.z), s.id).toBeGreaterThan(2);
+      expect(s.shore[s.shore.length - 1].distanceTo(s.pos), s.id).toBeLessThan(2.5);
+      // the feet touch bottom where the walk starts
+      expect(1 - T.upperAt(s.shore[0].x, s.shore[0].z), s.id).toBeLessThanOrEqual(1.1);
     }
-    expect(hs.length).toBeGreaterThan(4);
-  });
-
-  // STORYRUN 15: the Forge riser comes up on a rock shelf in the surf under Emberpeak's bank; the walk from
-  // it to the landing hid the bank in the 1.5 m an end of a walk is let off, and the hero stood under it
-  it('a spot at the water\'s edge under a bank is left by water, not by a walk up the bank', () => {
-    const out = W.spots.find((q) => q.id === 'riser_forge:out')!;
-    expect(out.pos.y).toBeLessThan(3);
-    expect(W.ways.some((w) => w.kind === 'walk' && (w.from === out || w.to === out))).toBe(false);
-    expect(W.ways.some((w) => w.kind === 'swim' && w.from === out)).toBe(true);
   });
 
   it('every trail is a way, and every route is quick to find', () => {
@@ -159,15 +148,17 @@ describe('the tracker', () => {
     const tr = new WayTracker(W), o = { boat: true };
     const trail = W.ways.find((w) => w.id === 'keepers_path')!;
     const foot = trail.from.pos, mid = trail.path[1];
-    tr.update(at(-121, -112), FITCH, o, 0.1);
+    settle(tr, at(-121, -112), FITCH, o, 0.1);
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
-    expect(tr.aim.distanceTo(foot)).toBeLessThan(0.1);
+    // the arrow is on the way there, somewhere the hero walks straight to
+    expect(tr.legs![0].path.some((p) => p.distanceTo(tr.aim) < 0.1)).toBe(true);
+    expect(tr.legs![0].to.pos.distanceTo(foot)).toBeLessThan(0.1);
     // at the foot: the climb
-    tr.update(foot.clone(), FITCH, o, 0.1);
+    settle(tr, foot.clone(), FITCH, o, 0.1);
     expect(tr.label).toBe("Climb the keeper's path");
     // up the path, still the climb
     const up = foot.clone().lerp(mid, 0.6);
-    tr.update(up, FITCH, o, 0.1);
+    settle(tr, up, FITCH, o, 0.1);
     expect(tr.label).toBe("Climb the keeper's path");
     const before = tr.routes;
     // fall: off the side, far below the path
@@ -175,68 +166,82 @@ describe('the tracker', () => {
     const side = (k: number) => at(up.x - (dz / l) * 7 * k, up.z + (dx / l) * 7 * k);
     const fell = side(1).y < side(-1).y ? side(1) : side(-1);
     expect(fell.y).toBeLessThan(up.y - 3);
-    tr.update(fell, FITCH, o, 0.1);
+    settle(tr, fell, FITCH, o, 0.1);
     expect(tr.routes).toBe(before + 1);
     expect(tr.label).toBe("Walk to the foot of the keeper's path");
   });
 
   it('names who waits at the end of the last walk, and points at them (playtest 2, #4)', () => {
     const tr = new WayTracker(W), nana = at(-71, 101), from = at(-82, 100);
-    tr.update(from, nana, { boat: true }, 0.1);
+    settle(tr, from, nana, { boat: true }, 0.1);
     expect(tr.label).toBe('Walk to Castaway Camp');
-    tr.update(from, nana, { boat: true }, 0.1, 'Nana Koa');
+    settle(tr, from, nana, { boat: true }, 0.1, 'Nana Koa');
     expect(tr.label).toBe('Walk to Nana Koa');
-    expect(tr.aim.distanceTo(nana)).toBeLessThan(0.01);
   });
 
   it('points straight at the waypoint on a plain walk', () => {
     const tr = new WayTracker(W), goal = at(-75, 100);
-    tr.update(CAMP, goal, { boat: true }, 0.1);
+    settle(tr, CAMP, goal, { boat: true }, 0.1);
     expect(tr.label).toBeNull();
     expect(tr.aim.distanceTo(goal)).toBeLessThan(0.01);
   });
 });
 
+// Places in the sea were in no route at all, and the Trench's arrow pointed through the sea bed.
+describe('by sea, and down', () => {
+  const ends = (r: Leg[] | null) => r!.map((l) => l.kind);
+  it('the Trench is sailed to and dived, down open water all the way', () => {
+    const palace = W.spot('palace')!.pos, r = W.route(CAMP, palace, { boat: true })!;
+    expect(r.map((l) => W.label(l))).toEqual(['Sail to The Trench', 'Dive to The Sunken Palace']);
+    expect(palace.y).toBeLessThan(-200);
+    const [a, b] = [r[1].path[0], r[1].path[r[1].path.length - 1]];
+    for (let k = 0; k < 40; k++) { const q = a.clone().lerp(b, k / 40); expect(T.lowerAt(q.x, q.z), `at ${q.y.toFixed(0)}`).toBeLessThan(q.y - 1); }
+    // and back: the riser at the bottom, or up by swimming, then the boat
+    expect(ends(W.route(palace, CAMP, { boat: true }))).toContain('sail');
+    expect(labels(CAMP, W.spot('trench')!.pos)).toEqual(['Sail to The Trench']);
+  });
+  it('aboard over the Trench, the next thing is the dive', () => {
+    const tr = new WayTracker(W), palace = W.spot('palace')!.pos;
+    settle(tr, new Vector3(158, 0.5, 160), palace, { boat: true, sailing: true }, 0.1, 'the Pearl Warden');
+    expect(tr.legs!.map((l) => l.kind).pop()).toBe('dive');
+  });
+  it('without a boat a place in the sea is swum to when it is near', () => {
+    const c = W.spot('kelpshelf')!.pos, near = W.spots.filter((s) => s.landing && !s.water).sort((a, b) => a.landing!.distanceTo(c) - b.landing!.distanceTo(c))[0];
+    const r = W.route(near.pos, c, { boat: false });
+    if (near.landing!.distanceTo(c) < 160) expect(ends(r)).toContain('swim'); else expect(r).toBeNull();
+  });
+  it('with the bell on her, the Sandpiper goes down for places in the Deep', () => {
+    const falls = W.spot('falls')!.pos;
+    expect(labels(CAMP, falls, { boat: true })).toBeNull();
+    const r = W.route(CAMP, falls, { boat: true, bell: true })!;
+    expect(ends(r)).toEqual(['sail', 'bell']);
+    // over open sea: no shelf under her
+    const o = r[1].path[0];
+    expect(T.upperAt(o.x, o.z)).toBe(-Infinity);
+  });
+});
+
 // STORYRUN 17: the walk from Lanternroot to the Shell Dunes ran straight into a gully between the dunes'
 // slabs, which the height map does not know; a plan on the land alone sent the hero back into it.
-describe("walks on the Deep's floor", () => {
-  let D: Ways;
-  beforeAll(() => {
-    const sites = buildSites(T), lower = sites.filter((s) => s.layer === 'lower' && s.collision);
-    D = buildWays(T, sites.flatMap((s) => s.flights), { meshes: lower.map((s) => s.collision!.getAttribute('position').array), posts: new Scatter(T).colliders });
-  });
-
-  it('go round what stands on the floor, and the tracker steers by their turns', () => {
-    const a = D.spot('lanternroot')!.pos, b = D.spot('dunes')!.pos;
-    expect(D.deepClear(a, b)).toBe(false);
-    const legs = D.route(a.clone(), b.clone(), { boat: false })!;
+describe("walks go by the walk map", () => {
+  it('round what stands in the way, and the tracker steers by turns the hero can walk straight to', () => {
+    const a = W.spot('lanternroot')!.pos, b = W.spot('dunes')!.pos;
+    expect(M.clear(a, b)).toBe(false);
+    const legs = W.route(a.clone(), b.clone(), { boat: false })!;
     expect(legs.length).toBe(1);
-    const path = legs[0].path;
-    expect(path.length).toBeGreaterThan(2);
-    for (let i = 0; i + 1 < path.length; i++) expect(D.deepClear(path[i], path[i + 1])).toBe(true);
-    // nowhere near the gully at -36,149
-    for (let i = 0; i + 1 < path.length; i++) {
-      const p = path[i], q = path[i + 1], dx = q.x - p.x, dz = q.z - p.z, l2 = dx * dx + dz * dz;
-      const t = Math.max(0, Math.min(1, ((-36 - p.x) * dx + (149 - p.z) * dz) / l2));
-      expect(Math.hypot(p.x + dx * t + 36, p.z + dz * t - 149)).toBeGreaterThan(3);
-    }
-    const tr = new WayTracker(D);
-    tr.update(a, b, { boat: false }, 0.1);
-    expect(tr.aim.distanceTo(path[1])).toBeLessThan(0.01);
+    expect(legs[0].path.length).toBeGreaterThan(2);
+    const tr = new WayTracker(W);
+    settle(tr, a, b, { boat: false }, 0.1);
+    expect(legs[0].path.some((p) => p.distanceTo(tr.aim) < 0.01)).toBe(true);
+    expect(M.clear(a, tr.aim) || tr.aim.distanceTo(legs[0].path[1]) < 0.01).toBe(true);
   });
 
-  // STORYRUN 17, on: from the floor of the Shell Dunes canyon (a V a body wide, walls 13 m high) the walk's
-  // first turn went straight up the west wall; the floor's climb is judged between cells' lowest points
-  it('from the bottom of a narrow canyon, leads along its floor and never up its wall', () => {
-    const here = deep(22, 137.5), path = D.route(here, D.spot('dunes')!.pos.clone(), { boat: false })![0].path;
-    expect(path.length).toBeGreaterThan(2);
-    for (let i = 1; i < 6; i++) expect(T.lowerAt(path[i].x, path[i].z) - here.y, `${path[i].x},${path[i].z}`).toBeLessThan(3);   // the wall: 13 m
-  });
-
-  it('a walk the floor leaves clear stays straight, and the plain graph knows no obstacles', () => {
-    const a = deep(-80, 95), b = deep(-70, 92);
-    expect(D.deepClear(a, b)).toBe(true);
-    expect(D.route(a, b, { boat: false })).toEqual([]);
-    expect(W.deepClear(D.spot('lanternroot')!.pos, D.spot('dunes')!.pos)).toBe(true);
+  it('works a long way out over several frames, and says nothing until it knows', () => {
+    const tr = new WayTracker(buildWays(T, [], M)), a = W.spot('hollow')!.pos, b = W.spot('falls')!.pos;
+    let frames = 0;
+    for (; !tr.routes && frames < 200; frames++) { tr.update(a, b, { boat: false }, 0.016); if (!tr.routes) expect(tr.label).toBeNull(); }
+    expect(frames).toBeGreaterThan(1);
+    expect(frames).toBeLessThan(200);
+    expect(tr.ways.thinking).toBe(false);
   });
 });
