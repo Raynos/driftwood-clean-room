@@ -19,7 +19,7 @@ import { pageTier } from './tier';
 import { CELL, ISLES, moveOf, on, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import type { Site } from './models/kit';
-import { driftArch, handPlan, paintOf, stoneMesh, type StonePlan } from './cutStone';
+import { driftArch, paintOf, stoneMesh, type StonePlan } from './cutStone';
 
 type G = (x: number, z: number) => number;
 const hash = (a: number, b: number, c: number): number => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -253,7 +253,8 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
     group.add(mesh);
   }
   // the made and the weathered stones of its own kind (cutStone.ts), one mesh a place; these cast
-  for (const [id, plan] of [['shoals', handPlan], ['driftwood', driftArch]] as [IsleId, (g: G) => StonePlan][]) {
+  // (the Shoals' hand is a kit piece now, sitesGrown.ts shoalsHand; cutStone.ts handPlan is the same hand in this stone)
+  for (const [id, plan] of [['driftwood', driftArch]] as [IsleId, (g: G) => StonePlan][]) {
     const [dx, dz] = moveOf(id);
     group.add(stoneMesh(paintOf(plan((x, z) => terrain.upperAt(x + dx, z + dz))), dx, dz, mat));
   }

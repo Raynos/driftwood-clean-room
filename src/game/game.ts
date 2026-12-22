@@ -41,6 +41,7 @@ import { Actions } from './actions';
 import { Systems } from './systems';
 import { BoatView } from '../render/boatView';
 import { WorldFx } from '../render/worldFx';
+import { HomesFx } from '../render/homesFx';
 import { SeaLife } from '../render/seaLife';
 import { Traversal } from './traversal';
 import { GULL, gullDeckW, KEEP_RISER, SetPieces } from './setpieces';
@@ -81,6 +82,7 @@ export class Game {
   readonly systems: Systems;
   readonly boatView: BoatView;
   readonly worldFx: WorldFx;
+  readonly homesFx: HomesFx;
   readonly seaLife: SeaLife;
   readonly traversal: Traversal;
   readonly setPieces: SetPieces;
@@ -249,6 +251,7 @@ export class Game {
     this.onStep.push((dt) => this.traversal.preStep(dt, this.intent));
     this.seaLife = new SeaLife(this.gfx.scene, this.world, this.vfx);
     this.worldFx = new WorldFx(this.gfx.scene, this.world.terrain, this.vfx);
+    this.homesFx = new HomesFx(this.gfx.scene, (x, z) => this.world.terrain.upperAt(x, z), this.vfx);
     { const lh = this.gfx.sites.find((s) => s.name === 'lighthouse')?.anchors.lamp; if (lh) this.worldFx.setLighthouse(lh); }
     // the way out of Maelstrom Keep: a riser in the courtyard, up through the eye of the whirlpool
     this.player.addUpdraft({ x: KEEP_RISER.x, z: KEEP_RISER.z, r: KEEP_RISER.r, y0: KEEP_RISER.y0 - 1, y1: KEEP_RISER.y1, speed: KEEP_RISER.speed });
@@ -466,6 +469,7 @@ export class Game {
     // the light looks for what Marin went down to: the ray in the net, then the Throne under the Crown Stones; found, it is a lighthouse again
     this.worldFx.beamAt = this.quests.flag('ending_seen') ? null : this.quests.questState('mq06_skimmer').state === 'done' ? BEAM_THRONE : BEAM_NET;
     this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night);
+    this.homesFx.update(raw, this.gfx.camera.position);
     {
       const b = this.systems.sailing ? this.systems.boat : null;
       this.seaLife.storm = this.storm;

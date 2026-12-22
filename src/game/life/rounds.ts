@@ -127,6 +127,49 @@ const SURFACE_ROUNDS: Record<string, RoundDef> = {
     stops: [P(-219, -8, -205, -20, 40, 'work', 'nets'), S(-217.6, -10.4, -218.5, -11.5, 26, 'work', 'drying racks')],
     shelter: [-231.2, -4.2],
   },
+  // ---- Port Barnacle: Tarpot Lane
+  dorrit: {
+    stops: [P(-25.0, -219.4, -22.3, -221, 40, 'work', 'washing line'), S(-29.4, -217.4, -29.7, -214, 24, 'work', 'washing line')],
+    lamps: [S(-24.4, -218.8, -23.4, -218.4, 4, 'work', 'lantern'), S(-29.2, -212.0, -28.4, -211.4, 4, 'work', 'lantern'), S(-31.6, -211.0, -32.4, -210.4, 4, 'work', 'lantern')],
+    shelter: [-17.6, -223.0],
+  },
+  caskie: {
+    stops: [P(-30.8, -215.6, -31.9, -216.2, 60, 'work', 'tar pot'), S(-30.4, -210.4, -30, -190, 20, 'idle', 'head of the stair')],
+    shelter: [-31.0, -217.4],
+  },
+  clover: {
+    stops: [P(-19.4, -221.4, -19.6, -219.4, 50, 'work', 'bread cart'), S(-15.4, -222.2, 0, -223, 18, 'idle', 'the plaza')],
+    shelter: [-17.0, -220.9],
+  },
+  // ---- Port Barnacle: the Careenage
+  hob: {
+    stops: [P(-26.6, -194.8, -25.6, -197, 50, 'work', 'hull on the hard'), S(-25.6, -201.4, -25.8, -202.7, 22, 'work', 'bench')],
+    lamps: [S(-29.2, -198.2, -28.6, -199.0, 4, 'work', 'lantern')],
+    shelter: [-38.7, -198.2],
+  },
+  sela: {
+    stops: [P(-32.2, -194.4, -30.5, -193.6, 55, 'work', 'crab pots'), S(-33.4, -190.6, -33, -175, 20, 'idle', 'jetty')],
+    shelter: [-36.4, -196.5],
+  },
+  minnow: {
+    stops: [P(-28.8, -195.0, -31, -186, 25, 'cheer', 'crab hole'), S(-27.6, -186.6, -27.6, -180, 22, 'idle', 'jetty end', [[-27.6, -191.4]]), S(-30.2, -197.4, -26.5, -196.8, 12, 'idle', 'hull on the hard')],
+    shelter: [-37.9, -194.9],
+  },
+  // ---- Stiltwick's ring
+  osk: {
+    stops: [P(-225.8, 25.35, -225.8, 20, 50, 'talk', 'fish stall'), S(-222.8, 22.8, -222.0, 24.7, 18, 'work', 'crab pots'), S(-225.6, 21.2, -224, 0, 14, 'idle', 'bridge head')],
+    lamps: [S(-226.8, 21.2, -227.6, 20.4, 4, 'work', 'lantern')],
+    shelter: [-222.6, 23.2],
+  },
+  tansy: {
+    stops: [P(-237.8, -27.0, -238.4, -24, 35, 'work', 'washing'), S(-230.0, -26.6, -222, -26, 20, 'work', 'bridge ropes')],
+    shelter: [-236.4, -28.6],
+  },
+  pell: {
+    stops: [P(-219.4, -31.4, -218.4, -33, 50, 'work', 'nets'), S(-223.4, -26.0, -222, -15, 20, 'idle', 'loft step')],
+    lamps: [S(-223.8, -25.6, -224.6, -24.7, 4, 'work', 'lantern')],
+    shelter: [-225.4, -26.4],
+  },
   // ---- Hermit's Islet
   gus: {
     stops: [P(-208, 198, -195, 190, 40, 'idle', 'driftwood seat'), S(-205.4, 196.2, -200, 193, 20, 'talk', 'Gerald')],

@@ -102,6 +102,34 @@ export const NPCS: NpcDef[] = [
     ...chatter('margo'),
   }),
 
+  // ---- Port Barnacle: Tarpot Lane
+  npc({
+    id: 'dorrit', name: 'Dorrit Pike', title: 'Laundress', look: 'villager_e', at: [-25.0, -219.4, 'land'], faces: [-22.3, -221], wild: true,
+    ...chatter('dorrit'),
+  }),
+  npc({
+    id: 'caskie', name: 'Old Caskie', title: 'Tar Boiler', look: 'villager_c', at: [-30.8, -215.6, 'land'], faces: [-31.9, -216.2], wild: true,
+    ...chatter('caskie'),
+  }),
+  npc({
+    id: 'clover', name: 'Clover', title: 'Night Baker', look: 'villager_a', at: [-19.4, -221.4, 'land'], faces: [-19.6, -219.4], wild: true,
+    ...chatter('clover'),
+  }),
+
+  // ---- Port Barnacle: the Careenage
+  npc({
+    id: 'hob', name: 'Hob Tanner', title: 'Hull Scraper', look: 'pirate_a', at: [-26.6, -194.8, 'land'], faces: [-25.6, -197], wild: true,
+    ...chatter('hob'),
+  }),
+  npc({
+    id: 'sela', name: 'Sela', title: 'Pot-Mender of the Keel', look: 'villager_b', at: [-32.2, -194.4, 'land'], faces: [-30.5, -193.6], wild: true,
+    ...chatter('sela'),
+  }),
+  npc({
+    id: 'minnow', name: 'Minnow', title: 'Crab Catcher', look: 'villager_f', at: [-28.8, -195.0, 'land'], faces: [-31, -186], wild: true,
+    ...chatter('minnow'),
+  }),
+
   // ---- Stiltwick (pad -224, -4) ---------------------------------------------------------
   npc({
     id: 'wren', name: 'Granny Wren', title: 'Elder of Stiltwick', look: 'wren', at: [-222, -2, 'land'], faces: [-210, 5],
@@ -115,6 +143,20 @@ export const NPCS: NpcDef[] = [
   npc({
     id: 'hollis', name: 'Hollis', title: 'Net-Mender', look: 'villager_e', at: [-219, -8, 'land'], faces: [-205, -20],
     ...chatter('hollis'),
+  }),
+
+  // ---- Stiltwick's ring, on its decks
+  npc({
+    id: 'osk', name: 'Osk Brine', title: 'Fishmonger', look: 'pirate_c', at: [-225.8, 25.35, 'tidal'], raised: 6.5, faces: [-225.8, 20], wild: true,
+    ...chatter('osk'),
+  }),
+  npc({
+    id: 'tansy', name: 'Tansy', title: 'Bridge Keeper', look: 'villager_d', at: [-237.8, -27.0, 'tidal'], raised: 6.5, faces: [-238.4, -24], wild: true,
+    ...chatter('tansy'),
+  }),
+  npc({
+    id: 'pell', name: 'Pell', title: 'Loft Hand', look: 'villager_c', at: [-219.4, -31.4, 'tidal'], raised: 6.5, faces: [-218.4, -33], wild: true,
+    ...chatter('pell'),
   }),
 
   // ---- Hermit's Islet (no pad: Gus lives on his rock) -------------------------------------

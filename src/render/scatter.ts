@@ -883,6 +883,31 @@ export class Scatter {
       });
     }
 
+    // lane homes: the Old Fig's crown (render/sitesGrown.ts mossbackLow) is heaped out of the island's own bushes, so it
+    // moves and is lit like the forest round it and costs no draw of its own; and grass along the back of Nest Arch
+    if (LOOK_NEW && kitGeometry('old-fig')) {
+      const r = rng(4711), [mx, mz] = moveOf('mossback'), crown = phone ? 'ledgeBush' : 'bushBig'; // (the same bush, casting nothing)
+      // the bush the forest already draws in that square of the map, so the crown opens no batch of its own
+      const asThere = (x: number, z: number): (() => number) => {
+        const td = types[crown], span = td.span ?? 1, ki = Math.floor(Math.floor((x + HALF + 20) / CH) / span), kj = Math.floor(Math.floor((z + HALF + 20) / CH) / span);
+        const v = Math.max(0, td.geos.findIndex((_, i) => lists.has(`${crown}|${i}|upper|${ki}|${kj}`))); let first = true;
+        return () => (first ? ((first = false), (v + 0.5) / td.geos.length) : r());
+      };
+      for (const [dx, h, dz, R] of [[0, 27, 0, 5.4], [5.2, 24.4, 2.4, 4.2], [-5, 26.6, -3.6, 4], [2.6, 25.2, -5.6, 3.8], [-3.4, 26.4, 5.2, 3.9], [6, 26.4, -2.4, 3.4]] as const) {
+        const n = phone ? 3 : 5;
+        for (let i = 0; i < n; i++) {
+          const a = (i / (n - 1)) * 6.283 + dx, out = i === n - 1 ? 0 : 0.62 * R, s = (i === n - 1 ? 0.66 : phone ? 0.66 : 0.56) * R * (0.92 + r() * 0.2);
+          const bx = mx - 1 + dx + Math.sin(a) * out, bz = mz + 231 + dz + Math.cos(a) * out;
+          put(crown, bx, 8.5 + h - (out ? 0.25 : -0.2) * R - 0.35 * s, bz, s, [0xffffff, 0xf2ffe0, 0xe4f6d8][i % 3], asThere(bx, bz));
+        }
+      }
+      const [ax, az] = moveOf('driftwood');
+      for (let i = 0; i < 16; i++) {
+        const t = (i + 0.5) / 16, e = i % 2 ? 1 : -1, x = -69.3 + 6.4 * t + e * 1.15, z = 39.4 - 16.4 * t + e * 0.45;
+        if (t > 0.12 && t < 0.9) put(i % 5 === 2 ? 'fernBig' : 'lipGrass', ax + x, 12.6 - 0.7 * t + 0.5 * Math.sin(t * Math.PI), az + z, i % 5 === 2 ? 0.5 : 0.9 + r() * 0.4, 0xffffff, r);
+      }
+    }
+
     const cullDeep = typeof location === 'undefined' || new URLSearchParams(location.search).get('nocull') !== 'scatter';
     const localBounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
     type DetailBatch = { mesh: THREE.InstancedMesh; chunks: DeepChunk[]; group: THREE.Group; cast: boolean };

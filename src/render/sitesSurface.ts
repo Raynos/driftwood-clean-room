@@ -54,6 +54,9 @@ function kitWall(s: Site, name: string, a: THREE.Vector3, c: THREE.Vector3, h: n
   s.piece(name, T(mid.x, Math.min(a.y, c.y), mid.z, 0, yaw, 0, 1, h / kh, L / kl), () => s.wall(a, c, h, thick, color, crenel), undefined, true);
 }
 
+/** what a site far off does without (models/kit.ts Site.nearOnly) */
+const SMALL: ReadonlySet<string> = new Set(['crate', 'barrel', 'sack', 'handcart', 'fish-rack']);
+
 // ---------------------------------------------------------------- Driftwood lookout
 export function lookout(g: G): Site {
   const s = new Site('lookout', 111);
@@ -75,7 +78,7 @@ export function lookout(g: G): Site {
 
 // ---------------------------------------------------------------- the Marigold (mini dungeon one)
 export function wreck(g: G): Site {
-  const s = new Site('wreck', 121);
+  const s = new Site('wreck', 121); s.nearOnly = SMALL;
   const x = -172, z = 52, y = -2.6;
   // she lies on her side a little, back broken across the reef
   const M = T(x + 1, y + 1.55, z, 0.0, 0.9, 0.13);
@@ -133,7 +136,7 @@ export function lighthouse(g: G): Site {
 
 // ---------------------------------------------------------------- Stiltwick
 export function stiltwick(g: G): Site {
-  const s = new Site('stiltwick', 141);
+  const s = new Site('stiltwick', 141); s.nearOnly = SMALL;
   // (kit pieces from the camp and port sets: render/kit; the code still lays every collider and light)
   const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number, proxy = false) => s.piece(name, m, () => code(m), tint, proxy);
   const y = 4;
@@ -172,7 +175,7 @@ export function stiltwick(g: G): Site {
 
 // ---------------------------------------------------------------- Port Barnacle
 export function port(g: G): Site {
-  const s = new Site('port', 151);
+  const s = new Site('port', 151); s.nearOnly = SMALL;
   const K = (name: string, m: THREE.Matrix4, code: (m: THREE.Matrix4) => void, tint?: number, proxy = false) => s.piece(name, m, () => code(m), tint, proxy);
   const qy = 3.2, uy = 9;
   // ---- the quay: stone edge, bollards, two piers
@@ -380,7 +383,11 @@ export function mossback(g: G): Site {
   s.b.box(0.5, 0.25, 0.2, 0x1a1420, T(rx + 8.0, ry + 1.9, rz - 5.2, 0.3, -0.6, 0.2)).box(0.5, 0.25, 0.2, 0x1a1420, T(rx + 9.4, ry + 2.1, rz - 4.5, 0.3, -0.6, 0.2));
   s.solidCyl(2.2, 3, T(rx + 9.2, ry, rz - 6.4), 7);
   // ---- the south road: a vine-hung causeway and gate
-  for (let z = 240; z < 280; z += 3.1) { const x = -2 + Math.sin(z * 0.11) * 2.5, gy = g(x, z); if (gy > 0.4) s.b.box(3.2, 0.18, 2.9, moss(STONE.a), T(x, gy + 0.04, z, 0, (z % 5) * 0.04, 0), { jitter: 0.08 }); }
+  for (let z = 240; z < 280; z += 3.1) { const x = -2 + Math.sin(z * 0.11) * 2.5, gy = g(x, z); if (gy > 0.4) {
+    if (g(x, z - 1.4) - g(x, z + 1.4) < 0.5) { s.b.box(3.2, 0.18, 2.9, moss(STONE.a), T(x, gy + 0.04, z, 0, (z % 5) * 0.04, 0), { jitter: 0.08 }); continue; }
+    // where it climbs into the glade: small sunken treads, each lying in the slope (a level slab stood out of it like a shelf)
+    for (let k = 0; k < 4; k++) { const tz = z - 1.15 + k * 0.76, e = (k * 7 + Math.floor(z)) % 3 - 1; for (const [ox, w] of [[-0.62 + e * 0.12, 1.15], [0.66 + e * 0.1, 1.2]] as const) { const px = x + ox, pz = tz + ox * 0.12; s.b.box(w, 0.2, 0.52, moss(k % 2 ? STONE.a : STONE.b), T(px, g(px, pz) + 0.02, pz, 0.12, ox * 0.2, 0), { jitter: 0.06 }); } }
+  } }
   const az = 248, ax = -2 + Math.sin(az * 0.11) * 2.5;
   s.arch(4.0, 4.4, 1.3, T(ax, g(ax, az) - 0.3, az, 0, 0, 0), STONE.a);
   for (const e of [1, -1]) s.crystalLamp(T(ax + e * 3.9, g(ax + e * 3.9, az), az - 0.6), 0x9aff8a, 0.8);

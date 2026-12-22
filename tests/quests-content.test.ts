@@ -24,6 +24,8 @@ describe('positions', () => {
   it('every npc stands on rock, on the right layer, on or beside a build pad', () => {
     const bad: string[] = [];
     for (const n of NPCS) {
+      // (one who lives on a built floor has no ground of their own here: tests/folk-reach.test.ts stands them on it)
+      if (n.raised !== undefined) continue;
       const p = spotProblem(world, n.at);
       if (p) bad.push(`${n.id}: ${p}`);
       if (!n.wild && !padNear(n.at)) bad.push(`${n.id}: not on a pad`);
@@ -53,7 +55,7 @@ describe('positions', () => {
   });
 
   it('snapped heights match the layer', () => {
-    for (const d of [...NPCS, ...ALL_IA]) {
+    for (const d of [...NPCS.filter((n) => n.raised === undefined), ...ALL_IA]) {
       const y = snap(world, d.at).y;
       if (d.at[2] === 'deep') expect(y, d.id).toBeLessThan(CEIL);
       else if (d.at[2] === 'land') expect(y, d.id).toBeGreaterThan(1.5);

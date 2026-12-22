@@ -28,6 +28,12 @@ export class Site {
   private readonly hullRanges: [number, number][] = [];
   /** Blender kit pieces placed here (render/kit/pieces.ts), merged into the mesh at build */
   private readonly kit: KitPlace[] = [];
+  /** this site goes over to its far geometry at so many metres (else render/sites.ts FAR_SITE) */
+  farAt?: number;
+  /** pieces not drawn from far off: what stands indoors, and what is lost at that distance (they cast by proxy) */
+  nearOnly?: ReadonlySet<string>;
+  /** pieces that always cast from what their code draws (`piece`'s `proxy`, said once for the whole site) */
+  proxied?: ReadonlySet<string>;
   /** what the code drew for pieces placed with a shadow proxy: it casts in their place (see `piece`) */
   private readonly shadowB = new Builder(1);
 
@@ -91,6 +97,8 @@ export class Site {
    */
   piece(name: string, m: THREE.Matrix4, code: (s: this) => void, tint?: number, proxy = false): this {
     if (!hasKit(name)) { code(this); return this; }
+    const near = this.nearOnly?.has(name) || undefined;
+    if (near || this.proxied?.has(name)) proxy = true;
     const self = this as unknown as { b: Builder }, keep = self.b;
     self.b = new Builder(1);
     const drawn = self.b;
@@ -98,7 +106,7 @@ export class Site {
     // `proxy`: the kit piece does not cast; what the code drew (a few hundred triangles for a pillar or a wall)
     // casts for it. The site stays one mesh: render/sites.ts swaps its draw range for the shadow pass.
     if (proxy && drawn.pos.length) this.shadowB.merge(drawn);
-    this.kit.push({ name, m: m.clone(), tint, proxy: proxy || undefined });
+    this.kit.push({ name, m: m.clone(), tint, proxy: proxy || undefined, near });
     return this;
   }
 
@@ -386,7 +394,7 @@ export class Site {
         const a = geometry.getAttribute(name);
         if (a) farBase.setAttribute(name, new THREE.BufferAttribute((a.array as Float32Array).slice(shadowOnly * 3, (shadowOnly + codeVerts) * 3), 3));
       }
-      const f = placeKit(farBase, kit, true), n = f.getAttribute('position').count, main = geometry.getAttribute('position').count - shadowOnly;
+      const f = placeKit(farBase, kit.filter((k) => !k.near), true), n = f.getAttribute('position').count, main = geometry.getAttribute('position').count - shadowOnly;
       if (main - n >= FAR_WORTH * 3 && n < main * 0.85) return f;
       f.dispose();
       return undefined;

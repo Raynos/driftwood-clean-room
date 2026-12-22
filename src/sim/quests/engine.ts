@@ -162,7 +162,7 @@ export class QuestSystem implements QuestApi {
     const world = this.ctx.world;
     this.built = true;
     for (const def of NPCS) {
-      const view: NpcState = { id: def.id, name: def.name, title: def.title, look: def.look, pos: snap(world, def.at), yaw: def.yaw, marker: null, visible: true };
+      const view: NpcState = { id: def.id, name: def.name, title: def.title, look: def.look, pos: def.raised === undefined ? snap(world, def.at) : new Vector3(def.at[0], world.groundAt(def.at[0], def.at[1], def.raised), def.at[1]), yaw: def.yaw, marker: null, visible: true };
       this.npcList.push(view);
       this.npcMap.set(def.id, { def, view, idle: 0 });
     }

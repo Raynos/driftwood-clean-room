@@ -41,6 +41,14 @@ const STATES: [string, Partial<FolkFacts>][] = [
 ];
 
 describe('everyone can be talked to', () => {
+  it('one who lives on a built floor stands on it, over the ground', () => {
+    for (const n of NPCS) if (n.raised !== undefined) {
+      const y = posts.get(n.id)!.y;
+      expect(y, n.id).toBeGreaterThan(n.raised - 2); expect(y, n.id).toBeLessThanOrEqual(n.raised);
+      expect(y - T.upperAt(n.at[0], n.at[1]), n.id).toBeGreaterThan(2);
+    }
+  });
+
   it.each(STATES)('in %s', (_name, o) => {
     const yOf = new Map([...posts].map(([id, p]) => [id, p.y]));
     const near = (a: readonly [number, number]) => { let y = 0, bd = 1e9; for (const p of posts.values()) { const d = Math.hypot(p.x - a[0], p.z - a[1]); if (d < bd) { bd = d; y = p.y; } } return y; };

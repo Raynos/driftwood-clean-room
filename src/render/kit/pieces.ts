@@ -91,6 +91,8 @@ function unpack(mesh: THREE.Mesh, layer0: number): KitPiece {
 SETS.push('lanternroot');
 // lane K3's set: the island cliffs, turf lips and shore boulders (render/cliffRocks.ts)
 SETS.push('cliffs');
+// lane homes: what stands on the land V3 added (render/sitesGrown.ts)
+SETS.push('homes');
 
 let loading: Promise<void> | null = null;
 /** what the harness waits on before it counts or shoots (tools/look/budget.mjs, tools/media/adapter.js):
@@ -184,7 +186,7 @@ export function markKitLoaded(names: Iterable<string>): void {
 
 /** A piece placed by a site: `tint` (a colour) multiplies the piece's tinted materials (a roof, shutters,
  *  a stall's stripes), so one house serves every roof colour. */
-export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** casts from a shadow proxy the site keeps, not from itself (models/kit.ts Site.piece) */ proxy?: boolean }
+export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** casts from a shadow proxy the site keeps, not from itself (models/kit.ts Site.piece) */ proxy?: boolean; /** a small thing, or one indoors: not drawn from far off (userData.keepTo) */ near?: boolean }
 
 /**
  * The site's built geometry (non-indexed position, normal, color: geo.ts Builder.build) with every placed
@@ -193,7 +195,7 @@ export interface KitPlace { name: string; m: THREE.Matrix4; tint?: number; /** c
  */
 export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[], far = false): THREE.BufferGeometry {
   // (places that cast from a proxy go last, so the shadow pass can stop before them: userData.castTo)
-  const list = placed.map((p) => ({ p, k: ((far && farPieces.get(p.name)) || pieces.get(p.name))! })).filter((e) => e.k && !(far && !e.k.lit && e.k.r * e.p.m.getMaxScaleOnAxis() < FAR_SMALL)).sort((a, b) => Number(!!a.p.proxy) - Number(!!b.p.proxy));
+  const list = placed.map((p) => ({ p, k: ((far && farPieces.get(p.name)) || pieces.get(p.name))! })).filter((e) => e.k && !(far && !e.k.lit && e.k.r * e.p.m.getMaxScaleOnAxis() < FAR_SMALL)).sort((a, b) => Number(!!a.p.proxy) - Number(!!b.p.proxy) || Number(!!a.p.near) - Number(!!b.p.near));
   if (!list.length) return g;
   const P0 = g.getAttribute('position').array as Float32Array, N0 = g.getAttribute('normal')?.array as Float32Array | undefined, C0 = g.getAttribute('color').array as Float32Array;
   let n = P0.length;
@@ -236,6 +238,10 @@ export function placeKit(g: THREE.BufferGeometry, placed: readonly KitPlace[], f
   let proxied = 0;
   for (const { p, k } of list) if (p.proxy) proxied += k.pos.length / 3;
   if (proxied && !far) out.userData.castTo = n / 3 - proxied;
+  // (and of those the small things last of all: a phone, which has no far kit, stops before them far off: render/sites.ts)
+  let small = 0;
+  for (const { p, k } of list) if (p.near) small += k.pos.length / 3;
+  if (small && !far) out.userData.keepTo = n / 3 - small;
   out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose();
   return out;

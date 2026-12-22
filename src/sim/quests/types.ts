@@ -143,6 +143,8 @@ export interface NpcDef {
   look: string;
   at: At;
   yaw: number;
+  /** stands on a floor someone built, over the ground under it: the first floor under this height */
+  raised?: number;
   shop?: string;
   /** greeting when the shop opens */
   shopLine?: string;

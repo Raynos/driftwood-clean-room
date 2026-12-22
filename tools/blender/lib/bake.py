@@ -291,6 +291,15 @@ def piece_arrays(P, jit=0.06):
             # (u, v, 1) where the atlas shades the corner; a glowing face keeps its own light
             at = (float(uv[li][0]), float(uv[li][1]), 1.0 if fglow[f] == 0 else 0.0) if atlas else None
             corners.append((p, cn[li], np.clip(col, 0, 1), (ao[li], float(fbev[f]), float(fglow[f]), tiles[fmat[f]] / 64.0), at))
+    paint = getattr(P, 'paint', None)
+    if paint:
+        # a piece may colour itself by place: fn(points, normals, colours, material names) -> colours, game axes, one row
+        # a corner (lane homes: moss and tide marks on a sculpted form, which has no boards to tell apart)
+        gp = np.array([(c[0][0], c[0][2], -c[0][1]) for c in corners])
+        gn = np.array([(c[1][0], c[1][2], -c[1][1]) for c in corners])
+        names = np.array([P.mats[fmat[f]] for f in range(nf) for _ in range(3)])
+        cc = np.clip(paint(gp, gn, np.array([c[2] for c in corners]), names), 0, 1)
+        corners = [(c[0], c[1], cc[i] if c[3][2] == 0 else c[2], c[3], c[4]) for i, c in enumerate(corners)]
     bpy.data.objects.remove(obj)
     # weld corners that agree (quantised), so the GLB is indexed
     key_of = {}

@@ -14,12 +14,13 @@ function nodes(path: string): Map<string, { tris: number }> {
 }
 
 // where each set's pieces are placed: `K('name'` in a site, or a quoted name beside hasKit in other builders
-const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts', 'src/render/boatView.ts', 'src/render/setpieceFx.ts'], lanternroot: ['src/render/sitesDeep.ts'] };
+const SETS = { camp: ['src/render/sites.ts', 'src/render/traversalFx.ts'], port: ['src/render/sitesSurface.ts', 'src/render/boatView.ts', 'src/render/setpieceFx.ts'], lanternroot: ['src/render/sitesDeep.ts'], homes: ['src/render/sitesGrown.ts'] };
 // sitesDeep.ts also places lane K2's pieces (tests/kit-deep.test.ts holds those): here only the names this file's sets build
 const OWN: Record<string, RegExp | undefined> = { lanternroot: /^(cap-cottage|market-stall|crate|barrel|shell-scallop|shell-fan|pearl-clam)$/ };
 
 // the hero buildings (a hut, a house, a tower, the dock) may carry more than a prop
-const HERO = /-(hut|dock|house|tavern|tower|cottage|shed|wall|crane|hull)$|^fountain$/;
+// (and the landmarks of the land V3 added: set `homes`)
+const HERO = /-(hut|dock|house|tavern|tower|cottage|shed|wall|crane|hull)$|^fountain$|^(stone-hand|old-fig|fig-stair|old-light|mole-light|lane-room|keel-room|nest-mast|drift-arch|great-driftwood|boat-roof|table-face)$/;
 
 describe('kit pieces', () => {
   const built = Object.keys(SETS).map((set) => ({ set, desk: nodes(`public/models/kit/${set}.glb`), phone: nodes(`public/models/kit/${set}.phone.glb`) }));

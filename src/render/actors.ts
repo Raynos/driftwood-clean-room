@@ -178,7 +178,7 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
         for (let i = 0; i < 5; i++) b.cyl(0.085, 0.085, 0.03, 7, glowc(0xffd24a, 0.6), T(0.86 + (i % 3) * 0.11, 0.13 + (i % 2) * 0.03, 0.22 + i * 0.07, 0.2 * i, 0, 0.1 * i));
         return b.build();
       }), glint: true, fire: false, bob: false };
-      return { obj: prop('chest', siteGeo((s) => s.chest(I, true))), glint: true, fire: false, bob: false };
+      return { obj: prop('chest', siteGeo((s) => s.piece('sea-chest', I, () => s.chest(I, true)))), glint: true, fire: false, bob: false };
     case 'cache': return { obj: prop('cache', siteGeo((s) => s.chest(T(0, 0, 0, 0, 0, 0, 0.7), false))), glint: true, fire: false, bob: false };
     case 'bottle': return { obj: prop('bottle', () => new Builder(1).lathe([[0.001, 0], [0.1, 0.01], [0.11, 0.2], [0.04, 0.3], [0.04, 0.38], [0.001, 0.38]], 6, (p) => (p.y > 0.3 ? 0xc9a06a : glowc(0x7fffd8, 0.35)), T(0, 0.12, 0, 1.1, 0, 0.3), { jitter: 0.05 }).box(0.07, 0.12, 0.02, 0xfff4d8, T(0.02, 0.18, 0.06, 1.1, 0, 0.3)).build()), glint: true, fire: false, bob: true };
     case 'shell': return { obj: prop('shell', () => new Builder(2).cone(0.22, 0.42, 7, (p) => mixc(0xffe07a, 0xfff8d8, p.y * 2.4), T(0, 0.14, 0, 1.2, 0.4, 0), { jitter: 0.07 }).ico(0.09, 0, glowc(0xfff0a0, 0.6), T(0.0, 0.1, -0.05)).build()), glint: true, fire: false, bob: true };

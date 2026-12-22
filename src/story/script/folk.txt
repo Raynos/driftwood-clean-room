@@ -192,3 +192,68 @@ brakka [booming]: The mountain bleeds fire down here. I catch it in a bucket. Th
 brakka [blunt]: Mind the anvil. It's hot. It's always hot. I've stopped telling it to calm down.
 == folk.brakka.mq11_ember
 brakka [quiet, for them]: I don't sleep now. I sit and listen to that crown. It hums. It wants to be whole.
+
+# ---- who lives on the land V3 added: Tarpot Lane, the Careenage, Stiltwick's ring
+
+== folk.dorrit.day1
+dorrit [brisk]: Red sock. There's always a red sock. Nobody owns it, and it's in every single wash.
+== folk.dorrit.day2
+dorrit [knowing]: You can read a street by its washing. That one's in love. That one's in trouble. Same shirt.
+== folk.dorrit.night1
+dorrit [hushed]: Never leave a sheet out after dark. Half the lane thinks it's a ghost. The other half's right.
+
+== folk.caskie.day1
+caskie [fond]: Thirty years boiling tar and I can't smell a thing. People tell me that's a mercy. They tell me from over there.
+== folk.caskie.day2
+caskie [solemn]: Tar keeps the sea out of the boat. Nothing keeps it out of the tea.
+== folk.caskie.night1
+caskie [quiet]: I let the pot go down at night. The cats take turns on the warm side. There's a rota. I didn't write it.
+
+== folk.clover.day1
+clover [yawning]: I bake at three in the morning, so this is my midnight. Good midnight to you.
+== folk.clover.day2
+clover [dignified]: Barnaby's biscuits are soggy on purpose. Mine are soggy by accident. It's a completely different biscuit.
+== folk.clover.night1
+clover [wide awake]: Good morning! Don't look at me like that. Somebody has to be up before the bread.
+
+== folk.hob.day1
+hob [grunting]: Barnacles. You scrape one lot off and the next lot's queuing. I'm starting to know the faces.
+== folk.hob.day2
+hob [flat]: High tide, she's a boat. Low tide, she's a boat. In between, she's my back.
+== folk.hob.night1
+hob [gruff, soft]: I talk to the hull at night. She's a good listener. Leaks a bit.
+
+== folk.sela.day1
+sela [proud]: Best roof in Port, that. Twenty years at sea and she never let a drop in. Still hasn't.
+== folk.sela.day2
+sela [dry]: Mum said never marry a sailor. So I married a boatbuilder, and I live in a boat. Upside down.
+== folk.sela.night1
+sela [soft]: She creaks when it blows, like she's off somewhere. I lie there and let her think so.
+
+== folk.minnow.day1
+minnow [proud]: Our house used to be a ship. If it rains enough it'll be one again. I've packed.
+== folk.minnow.day2
+minnow [matter of fact]: I've caught eleven crabs today. Or one crab, eleven times. He won't say.
+== folk.minnow.night1
+minnow [whispering]: The light on the wall's so the boats can find us. I'm meant to be in bed. It's all right, bed's a boat too.
+
+== folk.osk.day1
+osk [booming]: Fresh fish! So fresh it's still cross! Mind your fingers on the left-hand side.
+== folk.osk.day2
+osk [confiding]: The gulls have had nine off me today. I put it all on a slate. One of them's paid.
+== folk.osk.night1
+osk [low]: Market's shut. The fish are asleep. Well. They're being very still.
+
+== folk.tansy.day1
+tansy [cheerful]: I look after the bridges. If it sways, that's normal. If it stops swaying, run.
+== folk.tansy.day2
+tansy [pleased]: You can walk right round now and end up where you started. Took us forty years, that.
+== folk.tansy.night1
+tansy [low]: Walk the ring at night and you'll hear feet behind you. It's only the bridge catching up.
+
+== folk.pell.day1
+pell [muttering]: Hollis mends them, I hang them, the fish undo them. Everybody's got a job.
+== folk.pell.day2
+pell [wistful]: You can see the old Marigold from up the mast. Hold on to your hat. I've got six down there with her.
+== folk.pell.night1
+pell [confiding]: There's snacks in the nest for whoever's on watch. Nobody's ever on watch. Snacks keep going, though.

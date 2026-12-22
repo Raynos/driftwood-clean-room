@@ -186,6 +186,40 @@
       "feeds": [
         "src/render/cliffRocks.ts"
       ]
+    },
+    "homes": {
+      "about": "What stands on the land V3 added (lane homes): the stone Hand, the Old Fig, the Old Light, the Keel and the Careenage, Stiltwick's nest, Driftwood's arch and the Great Driftwood",
+      "script": "tools/blender/sets/homes.py",
+      "build": [
+        "homes.glb",
+        "homes.phone.glb",
+        "homes.json",
+        "homes.atlas.webp",
+        "homes.phone.atlas.webp"
+      ],
+      "meshopt": [
+        [
+          "homes.glb",
+          "public/models/kit/homes.glb"
+        ],
+        [
+          "homes.phone.glb",
+          "public/models/kit/homes.phone.glb"
+        ]
+      ],
+      "feeds": [
+        "src/render/kit/pieces.ts"
+      ],
+      "copy": [
+        [
+          "homes.atlas.webp",
+          "public/models/kit/homes.atlas.webp"
+        ],
+        [
+          "homes.phone.atlas.webp",
+          "public/models/kit/homes.phone.atlas.webp"
+        ]
+      ]
     }
   }
 }

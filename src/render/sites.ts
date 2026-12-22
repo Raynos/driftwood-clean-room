@@ -161,12 +161,14 @@ export interface BuiltSite { name: string; mesh: THREE.Mesh; /** every collider 
  * The far kit is fetched once the game has drawn, in idle time (`farSites`): until then every site draws whole.
  */
 const FAR_SITE = ((q) => (q === null || !(Number(q) > 0) ? 160 : Number(q)))(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('sitefar'));
-function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry): void {
+/** a phone draws a site's small things (models/kit.ts Site.nearOnly) this near to it, m */
+const NEAR_PROPS = 90;
+function farSwap(mesh: THREE.Mesh, near: THREE.BufferGeometry, far: THREE.BufferGeometry, line = FAR_SITE): void {
   const c = near.boundingSphere!.center, r = near.boundingSphere!.radius;
   let isFar = false;
   mesh.onBeforeRender = (_r, _s, camera) => {
     const e = camera.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r;
-    const want = d > FAR_SITE * (isFar ? 0.9 : 1);
+    const want = d > line * (isFar ? 0.9 : 1);
     if (want !== isFar) { isFar = want; mesh.geometry = want ? far : near; }
   };
   mesh.userData.lod = { near, far }; // (dev: the harness reads both)
@@ -187,7 +189,7 @@ function farSites(todo: { site: Site; mesh: THREE.Mesh; near: THREE.BufferGeomet
       const far = t.build();
       if (!far) continue;
       tagSiteTiles(far, t.lower, t.codeVerts); t.site.untile(far); far.computeBoundingSphere(); far.userData.far = true;
-      farSwap(t.mesh, t.near, far);
+      farSwap(t.mesh, t.near, far, Math.min(t.site.farAt ?? FAR_SITE, FAR_SITE));
     }
     farKitSettled();
   };
@@ -206,7 +208,7 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
     return build((x, z) => terrain.upperAt(x + dx, z + dz)).move(dx, dz);
   };
   const list: [Site, 'upper' | 'lower'][] = [
-    [onIsle('driftwood', camp), 'upper'], [onIsle('driftwood', GR.driftwoodNorth), 'upper'], [onIsle('lighthouse', GR.lighthouseLow), 'upper'], [onIsle('shoals', GR.shoalsHand), 'upper'], [onIsle('mossback', GR.oldFig), 'upper'], [onIsle('port', GR.portBack), 'upper'], [onIsle('stiltwick', GR.stiltwickRing), 'upper'],
+    [onIsle('driftwood', camp), 'upper'], [onIsle('driftwood', GR.driftwoodNorth), 'upper'], [onIsle('lighthouse', GR.lighthouseLow), 'upper'], [onIsle('shoals', GR.shoalsHand), 'upper'], [onIsle('mossback', GR.oldFig), 'upper'], [onIsle('port', GR.laneMouth), 'upper'], [onIsle('port', GR.laneEnd), 'upper'], [onIsle('port', GR.careenage), 'upper'], [onIsle('stiltwick', GR.stiltwickRing), 'upper'],
     [onIsle('driftwood', SF.lookout), 'upper'], [onIsle('wreck', SF.wreck), 'upper'], [onIsle('lighthouse', SF.lighthouse), 'upper'], [onIsle('stiltwick', SF.stiltwick), 'upper'], [onIsle('port', SF.port), 'upper'], [onIsle('skull', SF.skullCove), 'upper'],
     [DP.lanternroot(gL, gR), 'lower'], [DP.throne(gL), 'lower'], [DP.keep(gL), 'lower'], [DP.bonefields(gL), 'lower'], [DP.forge(gL, gR), 'lower'], [DP.fleet(gL), 'lower'],
     [DP.palace(gL), 'lower'], [DP.beacons(gL, gR), 'lower'], [DP.shellDunes(gL), 'lower'], [DP.quarry(gL), 'lower'], [DP.hollow(gL), 'lower'], [DP.fallsPools(gL), 'lower'],
@@ -233,6 +235,11 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
       mesh.onAfterShadow = () => { geometry.setDrawRange(from, Infinity); };
     }
     const bs = geometry.boundingSphere!;
+    if (geometry.userData.keepTo !== undefined && !wantFarKit()) {
+      // the phone: the same geometry far off, drawn as far as the small things at its end
+      const from = (geometry.userData.shadowOnly as number | undefined) ?? 0, keep = (geometry.userData.keepTo as number) - from, c = bs.center, r = bs.radius;
+      mesh.onBeforeRender = (_r, _s, camera) => { const e = camera.matrixWorld.elements; geometry.setDrawRange(from, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r > NEAR_PROPS ? keep : Infinity); };
+    }
     // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
     if (far && bs.radius < 150) todo.push({ site: s, mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
     return { name: s.name, mesh, collision, solids, lights: s.lights, anchors: s.anchors, flights: s.flights, layer, center: bs.center.clone(), radius: bs.radius };
