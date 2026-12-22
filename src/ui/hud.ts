@@ -544,7 +544,7 @@ export class Hud {
     const r = tipStep(this.tipsDone, {
       touch, since: this.playT, walked: this.walked, looked: this.looked, prompt, fight, dodged: this.dodged,
       ranged, drawn: g.actions.aimMode, sailed: this.sailed, swimming: pl.mode === 'swim', swum: this.swum,
-      foe: !fight && g.combat.enemies.some((e) => e.alive && e.ai !== 'hidden' && e.pos.distanceTo(pl.pos) < 24),
+      foe: !fight && g.combat.enemies.some((e) => e.alive && e.ai !== 'hidden' && Math.abs(e.pos.y - pl.pos.y) < 5 && e.pos.distanceTo(pl.pos) < 18),
       hit: this.hitOne, sinceFight: this.sinceFight, pressed: this.pressed, level: P.sheet.level,
       hurt: P.sheet.hp < P.sheet.maxHp * 0.6 && this.sys.potionCount > 0, spare: P.ownedWeapons('melee').length > 1 || P.ownedWeapons('ranged').length > 1,
       sailing: pl.mode === 'sail', riding: pl.mode === 'ride', farGoal: /km$|[2-9]\d\d m$/.test(this.far),
@@ -1102,6 +1102,12 @@ export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | nul
   // the Sandpiper floats: her mark is on her deck (its spot is on the sea bed under the dock, and the tracker said "Dive here")
   if (q.id === 'mq03_lighthouse' && g.quests.questState(q.id).step === 0 && g.systems.boat) { const b = g.systems.boat.pos; return { x: b.x, y: Math.max(0.4, b.y), z: b.z, label: 'the Sandpiper' }; }
   if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
+  // the Gale-Rider comes with a storm, wherever it blows: Stormwatch is only where to wait for one
+  if (q.id === 'sq_galerider' && g.quests.questState(q.id).state === 'active') {
+    const r = g.combat.enemies.find((e) => e.alive && e.defId === 'galeRider'), st = g.world.env.storm;
+    if (r) return { x: r.pos.x, y: Math.max(0.4, r.pos.y), z: r.pos.z, label: 'the Gale-Rider' };
+    if (st.active) return { x: st.x, y: 0.4, z: st.z, label: 'the storm' };
+  }
   // a foe walks on between the engine's looks at it
   const m = q.marker, foe = m?.foe === undefined ? null : g.combat.get(m.foe);
   if (m && foe?.alive) { m.x = foe.pos.x; m.y = foe.pos.y; m.z = foe.pos.z; }

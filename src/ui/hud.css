@@ -383,3 +383,10 @@
 .touch.land .dlg .tx { min-height: 0; } .touch.land .dlg .ops { margin-top: calc(var(--s) * 6px); }
 /* the lane starts 50 under the chip's top (layout.ts): a chip taller than 42 pushes it down */
 #ui.port .toasts { margin-top: max(0px, calc(var(--chip-h, 0px) - var(--s) * 33px)); }
+/* a small phone (568x320 is 0.8 of the scale): the small print stops shrinking where it can still be read */
+.touch .tr .qs, .touch .tr .qo, .touch .tr .qw, .touch .prompt small { font-size: max(10.5px, calc(var(--s) * var(--t) * 11.5px)); }
+.touch .wm span, .touch .mm .pn, .touch .mm .tide i em, .touch .pf .bar span, .touch .pf .money { font-size: max(10px, calc(var(--s) * 10.5px)); }
+/* the chat's count keeps to its own 44 px box: it sat on the button above it in portrait and off the top of the screen in landscape */
+.touch .mb .chat-b .cn { left: 0; top: 0; min-width: 44%; height: 44%; font-size: max(10px, calc(var(--s) * 10.5px)); }
+/* (and the health bar stops short of the potion's seat: 248 of the scale's px from the edge, 46 of its own beside the bar) */
+.touch.land .pf.sl-wide .bar:not(.breath) { width: clamp(90px, calc(100vw - 2 * max(var(--sl), var(--sr)) - var(--s) * 558px), calc(var(--s) * 220px)); }
