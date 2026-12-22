@@ -519,8 +519,9 @@ function batchDeepDetail(mesh: THREE.InstancedMesh, chunks: DeepChunk[]): void {
     for (const chunk of chunks) {
       const instances = chunk.instances;
       if (chunk.batch.visible && frustum.intersectsSphere(chunk.sphere) && !(chunk.unseen && !mesh.castShadow && chunk.unseen.hides(chunk.layer, chunk.box))) {
+        const holes = chunk.unseen && !mesh.castShadow && chunk.unseen.gated(chunk.layer) ? chunk.unseen : null;
         for (let i = 0; i < instances.length; i++) {
-          if (!frustum.intersectsSphere(instances[i])) continue;
+          if (!frustum.intersectsSphere(instances[i]) || holes?.hidesBall(chunk.layer, instances[i])) continue;
           if (sourceAt[count] !== base + i) {
             matrices.copyAt(count, chunk.matrices, i);
             colors.copyAt(count, chunk.colors, i);

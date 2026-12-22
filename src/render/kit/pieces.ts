@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { LOOK_NEW } from '../look';
+import { loadGlb } from '../fetchPacked';
 import { pageTier } from '../tier';
 import { KIT_BAKE } from './bakeLook';
 import { addAtlas, buildAtlas } from './atlas';
@@ -119,7 +120,7 @@ export function loadFarKit(idle: () => Promise<void>): Promise<void> {
       if (set === 'rocks') continue;
       try {
         await idle();
-        const gltf = await loader.loadAsync(`${base}models/kit/${set}.phone.glb`);
+        const gltf = await loadGlb(loader, `${base}models/kit/${set}.phone.glb`);
         await idle();
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse((o) => {
@@ -146,7 +147,7 @@ export function loadKit(): Promise<void> {
     const base = import.meta.env.BASE_URL ?? '/';
     await Promise.all(SETS.map(async (set) => {
       try {
-        const gltf = await loader.loadAsync(`${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
+        const gltf = await loadGlb(loader, `${base}models/kit/${set}${phone ? '.phone' : ''}.glb`);
         gltf.scene.updateMatrixWorld(true);
         // the set's baked atlas, if it has one (tools/blender/lib/runner.py writes its cell count in the extras)
         const at = (gltf.parser.json as { extras?: { atlas?: { cells: number } } }).extras?.atlas;
@@ -265,6 +266,9 @@ export function kitGeometry(name: string): THREE.BufferGeometry | null {
   k.used++;
   return g;
 }
+
+/** Everything the kit's pieces are part of is built: let the pieces go (a phone only: the laptop keeps them for its far sites). */
+export function dropKit(): void { pieces.clear(); }
 
 /** Dev: what the kit holds, how often each piece is placed and its triangles. */
 export function kitStats(): Array<{ name: string; tris: number; used: number }> {

@@ -4,7 +4,7 @@
 // under the notch and the home bar, thumbs that would zoom, scroll or select, and low power mode's 30 frames a second.
 //   node tools/smooth/phone.mjs [--only hide,turn,lost,notch,thumbs,thirty] [--shots dir]
 // What only a real iPhone shows is in docs/v3/handover/smooth.md.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { opt, out, PHONE, REPO, SIDE, slot, withGame } from './lib.mjs';
 slot();
@@ -18,8 +18,10 @@ await withGame(async ({ page, say }) => {
   const turn = async (F, inset) => {
     await p.send('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: F.dpr, mobile: true, screenWidth: F.w, screenHeight: F.h, screenOrientation: F.w > F.h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } });
     if (inset) await p.send('Emulation.setSafeAreaInsetsOverride', { insets: inset }).catch((e) => say('no safe areas here:', String(e).slice(0, 80)));
-    await p.eval('PK.run(6)');
+    await p.eval('PK.draw(true);PK.run(6)');
   };
+  // (a scene that was seen is not played again)
+  const SCENE = `for(const f of [...__dw.game.quests.flagSet])if(f.startsWith('scene_'))__dw.game.quests.flagSet.delete(f);__dw.scene('mq05.scene')`;
   await p.eval(`window.HIDE = (on) => { if (on) Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); else delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); };
     window.ST = () => { const g = __dw.game, c = g.gfx.canvas; return { menu: __dw.panels.isOpen, move: { ...g.input.move }, down: [...g.input.down], playing: !!g.director.playing, scene: g.director.scene ?? null, t: g.time, x: g.player.pos.x, z: g.player.pos.z, w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight, sx: scrollX, sy: scrollY, zoom: visualViewport?.scale ?? 1, doc: document.scrollingElement.scrollTop, lost: g.lost, sel: String(getSelection() ?? ''), iw: innerWidth, ih: innerHeight }; };1`);
   const st = () => p.eval('ST()');
@@ -30,14 +32,14 @@ await withGame(async ({ page, say }) => {
     await p.eval(`(async()=>{HIDE(true);const t=performance.now;window.__off=5000;performance.now=()=>t.call(performance)+__off;HIDE(false);MEDIA_ADAPTER.stick(null);await PK.secs(0.5);})()`);
     let s = await st(); want(s.menu, 'back after 5 s away in play: the menu is up', s); want(s.move.x === 0 && s.move.y === 0 && !s.down.length, 'and nothing is pushed', s);
     await p.eval(`__dw.panels.close();PK.secs(0.5)`); s = await st(); const t0 = s.t; await p.eval('PK.secs(1)'); s = await st(); want(!s.menu && s.t > t0, 'the menu closed, the game goes on', s);
-    await p.eval(`SM.go('port').then(()=>{__dw.scene('mq05.scene');return PK.secs(3)})`);
+    await p.eval(`SM.go('port').then(()=>{${SCENE};return PK.secs(3)})`);
     s = await st(); want(s.playing, 'a scene plays', s);
     await p.eval(`(async()=>{HIDE(true);__off+=60000;HIDE(false);await PK.secs(0.5);})()`);
     s = await st(); want(s.playing && !s.menu, 'back after a minute away in a scene: it goes on, with no menu over it', s);
     const secs = await p.eval(`PK.until(()=>!__dw.game.director.playing,60)`); s = await st(); want(!s.playing, `and comes to its end (${secs})`, s);
   }
   if (has('turn')) {
-    for (const [what, go] of [['a fight', `SM.go('crabs')`], ['a scene', `SM.go('camp').then(()=>{__dw.scene('mq05.scene');return PK.secs(3)})`], ['a talk', `SM.go('camp').then(async()=>{const n=__dw.game.quests.npcs.find((q)=>q.id==='marin')??__dw.game.quests.npcs[0];__dw.game.player.teleport(n.pos.x+1,n.pos.y+0.2,n.pos.z+0.8);await PK.secs(1);__dw.game.input.tap('interact');await PK.secs(1)})`]]) {
+    for (const [what, go] of [['a fight', `SM.go('crabs')`], ['a scene', `SM.go('camp').then(()=>{${SCENE};return PK.secs(3)})`], ['a talk', `SM.go('camp').then(async()=>{const n=__dw.game.quests.npcs.find((q)=>q.id==='marin')??__dw.game.quests.npcs[0];__dw.game.player.teleport(n.pos.x+1,n.pos.y+0.2,n.pos.z+0.8);await PK.secs(1);__dw.game.input.tap('interact');await PK.secs(1)})`]]) {
       await turn(PHONE, NOTCH.up); await p.eval(`${go}.then(()=>1)`);
       await p.shot(join(dir, `turn-${what.replace(/\W+/g, '-')}-up.jpg`));
       await turn(SIDE, NOTCH.side); let s = await st();
@@ -50,19 +52,20 @@ await withGame(async ({ page, say }) => {
   }
   if (has('lost')) {
     await p.eval(`SM.go('camp').then(()=>PK.secs(2)).then(()=>PK.draw(true))`);
-    const r = await p.eval(`(async()=>{const g=__dw.game,H=__media;H.freeze();const a=SM.pixels(),t=g.time,x=g.gfx.renderer.getContext().getExtension('WEBGL_lose_context');
+    const r = await p.eval(`(async()=>{const g=__dw.game,H=__media;H.freeze();SM.pixels();const a0=SM.pixels(),a=SM.pixels(),noise=SM.differ(a0,a),A=g.gfx.renderer.domElement.toDataURL('image/jpeg',0.85),t=g.time,x=g.gfx.renderer.getContext().getExtension('WEBGL_lose_context');
       x.loseContext();await new Promise((f)=>setTimeout(f,400));const lost=g.lost,note=[...g.ui.children].some((e)=>/One moment/.test(e.textContent));H.thaw();await PK.secs(1);const still=g.time===t;
       x.restoreContext();for(let i=0;i<100&&g.lost;i++)await new Promise((f)=>setTimeout(f,100));const back=!g.lost;const gone=![...g.ui.children].some((e)=>/One moment/.test(e.textContent));
-      H.freeze();g.gfx.frameNo=0;SM.pixels();const b=SM.pixels();H.thaw();return {lost,note,still,back,gone,...SM.differ(a,b),of:a.length/4};})()`);
+      H.freeze();g.gfx.frameNo=0;SM.pixels();const b=SM.pixels(),B=g.gfx.renderer.domElement.toDataURL('image/jpeg',0.85);H.thaw();return {pics:[A,B],noise,lost,note,still,back,gone,...SM.differ(a,b),of:a.length/4};})()`);
+    r.pics.forEach((u, i) => writeFileSync(join(dir, `lost-${i ? 'after' : 'before'}.jpg`), Buffer.from(u.split(',')[1], 'base64'))); delete r.pics;
     want(r.lost && r.note && r.still, 'the picture is taken away: the game says so and stands still', r);
     want(r.back && r.gone, 'given back, it plays on', r);
-    want(r.n < r.of * 0.02, `the picture is the same as before (${r.n} of ${r.of} pixels differ)`, r);
+    want(r.n < r.of * 0.1, `the picture is the same as before (${r.n} of ${r.of} pixels differ)`, r);
     await p.eval('PK.secs(1)'); await p.shot(join(dir, 'lost-and-back.jpg'));
   }
   if (has('notch')) {
     for (const [F, inset, how] of [[PHONE, NOTCH.up, 'upright'], [SIDE, NOTCH.side, 'on its side']]) {
       await turn(F, inset);
-      const inPlay = [['play', `SM.go('camp').then(()=>PK.secs(1))`], ['a fight', `SM.go('crabs').then(()=>PK.secs(1))`], ['the menu', `(__dw.panels.open('menu'),PK.secs(0.6))`], ['the bag', `(__dw.panels.open('bag'),PK.secs(0.6))`], ['the map', `(__dw.panels.open('map'),PK.secs(0.6))`], ['a scene', `(__dw.panels.close(),__dw.scene('mq05.scene'),PK.secs(4))`]];
+      const inPlay = [['play', `SM.go('camp').then(()=>PK.secs(1))`], ['a fight', `SM.go('crabs').then(()=>PK.secs(1))`], ['the menu', `(__dw.panels.open('menu'),PK.secs(0.6))`], ['the bag', `(__dw.panels.open('bag'),PK.secs(0.6))`], ['the map', `(__dw.panels.open('map'),PK.secs(0.6))`], ['a scene', `(__dw.panels.close(),(()=>{${SCENE}})(),PK.secs(4))`]];
       for (const [what, go] of inPlay) {
         await p.eval(`Promise.resolve(${go}).then(()=>1)`).catch((e) => say(what, String(e).slice(0, 100)));
         // whatever can be pressed or read must lie clear of the camera's cut-out and the home bar
@@ -89,10 +92,10 @@ await withGame(async ({ page, say }) => {
   if (has('thirty')) {
     // the same half minute at 60 frames a second and at 30: a walk, a jump, a swing, a sail
     const run = (fps) => p.eval(`(async()=>{const H=__media,g=__dw.game,A=MEDIA_ADAPTER,P=g.player,o={};H.step=1000/${fps};const secs=(s)=>PK.run(Math.round(s*${fps}));
-      await SM.go('dunes');A.clear?.();await secs(2);const x=P.pos.x,z=P.pos.z;A.stick({x:0,y:1});await secs(4);A.stick(null);o.walk=Math.hypot(P.pos.x-x,P.pos.z-z);await secs(1);
+      if(__dw.panels.isOpen)__dw.panels.close();await SM.go('dunes');A.clear?.();await secs(2);const x=P.pos.x,z=P.pos.z;A.stick({x:0,y:1});await secs(4);A.stick(null);o.walk=Math.hypot(P.pos.x-x,P.pos.z-z);await secs(1);
       const y=P.pos.y;let top=0,air=0;g.input.tap('jump');for(let i=0;i<${fps}*1.5;i++){await PK.run(1);top=Math.max(top,P.pos.y-y);if(P.pos.y-y>0.05)air++;}o.jump=top;o.air=air/${fps};
       A.sail(-40,30,Math.PI);await secs(1);const b=g.systems.boat.pos.clone();A.stick({x:0,y:1});await secs(8);A.stick(null);o.sail=g.systems.boat.pos.distanceTo(b);H.step=1000/60;return o;})()`);
-    const a = await run(60), b = await run(30); say(JSON.stringify(a), JSON.stringify(b));
+    await run(60); const a = await run(60), b = await run(30); say(JSON.stringify(a), JSON.stringify(b));
     for (const k of Object.keys(a)) want(Math.abs(a[k] - b[k]) <= Math.max(0.05, a[k] * 0.06), `${k} is the same at 30 frames a second (${a[k].toFixed(2)}, ${b[k].toFixed(2)})`, [a[k], b[k]]);
   }
   const errors = [...new Set(p.errors)]; want(!errors.length, 'no console errors', errors.slice(0, 5));

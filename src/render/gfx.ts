@@ -15,6 +15,7 @@ import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
+import { weld } from './weld';
 import { shadowSpecimens, specimens } from './specimens';
 import { Unseen, type Gate, type Hole } from './unseen';
 import { LOOK_NEW } from './look';
@@ -103,10 +104,16 @@ export class Gfx {
     this.terrain.upper.add(buildShore(world.terrain)); // shells, pebbles, footprints on the sand (shore.ts)
     this.terrain.upper.add(buildCliffRocks(world.terrain)); // jointed rock on the islands' cliffs (lane K3, cliffRocks.ts)
     this.guardStill();
+    if (this.tier.name === 'phone') this.tighten();
     this.water = new Water(this.terrain.heightTex);
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
     this.resize();
+  }
+
+  /** The still land as corners said once (weld.ts), before it goes to the graphics side: 160 MB there and as much here, on a phone that closes the page near 1.2 GB. */
+  private tighten(): void {
+    for (const layer of ['upper', 'lower', 'roots'] as const) this.terrain[layer].traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isMesh && !m.isInstancedMesh) weld(m.geometry); });
   }
 
   /** Land chunks, sites, shore and cliffs: each left out of a frame that cannot see it (the plants: scatter.ts) */

@@ -150,6 +150,17 @@ export class Unseen {
     return this.horizon.hides(x, z, Math.hypot(box.max.x - x, box.max.z - z), box.max.y);
   }
 
+  /** Does the layer show only through holes this frame? Then each plant of a chunk is worth asking after. */
+  gated(layer: Layer): boolean { return this.on && this.gates.some((g) => g.layer === layer); }
+  private readonly ball = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
+  /** Is one plant (a ball round it) out of sight of every hole? */
+  hidesBall(layer: Layer, s: { center: At; radius: number }): boolean {
+    const c = s.center, r = s.radius, { min, max } = this.ball;
+    min.x = c.x - r; min.y = c.y - r; min.z = c.z - r; max.x = c.x + r; max.y = c.y + r; max.z = c.z + r;
+    for (const g of this.gates) if (g.layer === layer && !g.holes.some((h) => throughHole(this.cam, g.y, h, this.ball))) return true;
+    return false;
+  }
+
   /** A still mesh whose vertices stand where they were built: left out of a frame that cannot see it. */
   guard(mesh: THREE.Mesh, layer: Layer, box: THREE.Box3): void {
     const inFrustum = mesh.intersectsFrustum.bind(mesh);

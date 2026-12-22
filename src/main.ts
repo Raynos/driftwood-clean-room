@@ -19,6 +19,7 @@ import { attachStory } from './game/story/story';
 import { playStory } from './game/shots/story';
 import { attachLips } from './render/chars/lips';
 import { crewOf } from './ui/frames';
+import { dropKit } from './render/kit/pieces';
 import { everybody, Ready } from './render/ready';
 import { attachPhone } from './game/phone';
 import { attachLife } from './game/life/life';
@@ -39,6 +40,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   await bootStage('lamps');
   const warmMs = await game.gfx.warm().catch((e) => { console.warn('warm-up failed', e); return -1; });
   console.info(`[dw] tier ${game.gfx.tier.name}, shaders warmed in ${Math.round(warmMs)} ms`);
+  if (game.gfx.tier.name === 'phone') { dropKit(); for (const s of game.gfx.sites) { s.collision = null; s.solids = { hulls: [], sheets: null }; } } // (the physics has them)
   attachSound(game);
   const hud = new Hud(game, game.systems);
   const panels = new Panels(game, hud);
