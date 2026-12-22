@@ -235,10 +235,14 @@ export function buildSites(terrain: Terrain): BuiltSite[] {
       mesh.onAfterShadow = () => { geometry.setDrawRange(from, Infinity); };
     }
     const bs = geometry.boundingSphere!;
-    if (geometry.userData.keepTo !== undefined && !wantFarKit()) {
-      // the phone: the same geometry far off, drawn as far as the small things at its end
-      const from = (geometry.userData.shadowOnly as number | undefined) ?? 0, keep = (geometry.userData.keepTo as number) - from, c = bs.center, r = bs.radius;
-      mesh.onBeforeRender = (_r, _s, camera) => { const e = camera.matrixWorld.elements; geometry.setDrawRange(from, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r > NEAR_PROPS ? keep : Infinity); };
+    if (geometry.userData.castTo !== undefined && !wantFarKit() && bs.radius < 150) {
+      // the phone, which has no far kit: the same geometry drawn shorter. Past NEAR_PROPS without the small things at
+      // its end, past FAR_SITE as what casts its shadow: the simple shape of each proxied piece, and the rest
+      const from = geometry.userData.shadowOnly as number, castTo = geometry.userData.castTo as number, keep = ((geometry.userData.keepTo as number | undefined) ?? Infinity) - from, c = bs.center, r = bs.radius;
+      mesh.onBeforeRender = (_r, _s, camera) => {
+        const e = camera.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) - r;
+        if (d > FAR_SITE) geometry.setDrawRange(0, castTo); else geometry.setDrawRange(from, d > NEAR_PROPS ? keep : Infinity);
+      };
     }
     // (a site that sprawls, the four corners or the trails, is never far from the lens as a whole)
     if (far && bs.radius < 150) todo.push({ site: s, mesh, near: geometry, lower: layer === 'lower', codeVerts, build: far });
