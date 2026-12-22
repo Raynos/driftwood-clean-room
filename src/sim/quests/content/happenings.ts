@@ -51,7 +51,7 @@ const CHART_HAPPENINGS: HappeningDef[] = [
       { id: 'camp_gulls', name: "Nana's kitchen", at: [-70, 103, 'land'], band: [1, 3], enemies: ['biscuitGull'] },
       { id: 'dune_moths', name: 'the Shell Dunes', at: [-15, 170, 'deep'], band: [10, 12], enemies: ['lanternMoth'] },
       { id: 'ember_hawks', name: 'the Emberpeak landing', at: [150, 22, 'land'], band: [13, 15], enemies: ['ashHawk'] },
-      { id: 'quarry_wisps', name: 'the Stormglass Quarry', at: [200, -205, 'deep'], band: [16, 18], enemies: ['stormWisp'] },
+      { id: 'quarry_wisps', name: 'the Stormglass Quarry', at: [200, -150, 'deep'], band: [16, 18], enemies: ['lanternMoth'] },
     ],
   },
   {

@@ -23,8 +23,9 @@ Never run two at once: they share one built tree.
 | Pirate Raid   | all four sites         | played, won                   |
 | Frenzy        | Dunes, Ember, Camp     | played; Camp's win line not   |
 |               |                        | seen                          |
-|               | Stormglass Quarry      | lost: the walk ate the clock; |
-|               |                        | arriving now leaves 80 s      |
+|               | Stormglass Quarry      | lost three times: wisps blink |
+|               |                        | up the pit's walls. Now moths |
+|               |                        | on the flat beside it: won    |
 | Low-tide Dig  | Sands                  | played, won                   |
 |               | the wreck              | Rustjaw broke it up; moved to |
 |               |                        | the Shoals, played, won       |
@@ -40,6 +41,7 @@ Never run two at once: they share one built tree.
 - Each wave stands on open ground, apart, never on a roof or in a solid.
 - On foot, nothing starts more than 90 m off (150 m by boat or in the Deep).
   One nobody came to ends without a word, and the next comes in a minute.
+- Arriving at a fight always leaves 80 s for it.
 - A storm comes up on a bearing with 150 m of open water. Hers had stood
   behind Mossback, and the bot's boat ran aground.
 - The Gale-Rider's mark is on her storm, and quest storms stop once she is
@@ -118,8 +120,8 @@ D: the Dry Deep):
 
 ## Open
 
-- The Quarry frenzy was not won by the bot: 2 of 6, the wisps blink away. The
-  80 s are tested, not played again.
+- **fight:** a storm wisp that keeps blinking is hard to end with a blade: the
+  bot chased one for a minute, twice.
 - Not played: the Gale-Rider's fight, an ambush (`mend-play` did), a rare foe's
   hunt (`quests` tests), phone touch for any of this.
 - No box on Last Light or Stormwatch: no flat, reachable
