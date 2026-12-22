@@ -1,7 +1,9 @@
 // The look of a sea current (src/game/currents.ts): long pale ribbons that run along it at its own speed and
 // wind slowly round its heart, with bubbles carried between them. One draw call for each current in range,
-// none for the rest. The ribbons turn to face the lens, thin out at the current's edge and fade at its two
-// mouths, near the lens (so none cuts across the face) and far off into the water.
+// none for the rest. The ribbons are smooth curves that turn to face the lens and fade at the current's two mouths,
+// near the lens (so none cuts across the face) and far off into the water. A dash of flow swells out of nothing, is
+// fullest toward its head and dies to a point at both ends; which way it runs is told by its going and by the longer tail.
+// Where there is something to look at behind the water (`Sight`), two ribbons in three stand aside.
 
 import * as THREE from 'three';
 import type { Current, Currents } from '../game/currents';
@@ -11,36 +13,62 @@ import { PT, type Vfx } from './vfx';
 /** a current is drawn within this of the lens (m); bubbles a second for each metre of it in range */
 const NEAR = 60, RATE = 0.35;
 /** ribbons in a current of 5 m, and the length of one dash of flow (m) */
-const RIBBONS = 14, DASH = 11;
+const RIBBONS = 11, DASH = 13;
+/** steps of a ribbon between two points of its current (3 m apart): the curve is laid through them, never a corner */
+const FINE = 5;
+/** things worth seeing behind a current: up to this many balls, and rings of stone round an upright axis */
+const BALLS = 5, RINGS = 5;
+export interface Sight { /** x, y, z, radius */ balls: THREE.Vector4[]; /** the axis x, z and the radius of the rings */ axis: THREE.Vector3; /** their heights */ rings: number[] }
 
 const VERT = /* glsl */ `
 attribute vec3 aDir; attribute vec4 aRib; // side, metres along, half width, seed
-uniform float uLen; varying vec4 vRib; varying float vD; varying float vEnd;
+uniform float uLen; uniform vec4 uBall[${BALLS}]; uniform vec3 uAxis; uniform float uRing[${RINGS}];
+varying vec4 vRib; varying float vD; varying float vEnd;
+/** 1 where the line from the lens through here goes on to something worth seeing */
+float sight(vec3 d, float dist) {
+  float k = 0.0;
+  for (int i = 0; i < ${BALLS}; i++) {
+    vec3 b = uBall[i].xyz - cameraPosition; float t = dot(b, d);
+    k = max(k, step(dist, t) * (1.0 - smoothstep(uBall[i].w, uBall[i].w * 1.35, length(b - d * t))));
+  }
+  // the crowns: where the line meets their round, how high is it there?
+  vec2 o = cameraPosition.xz - uAxis.xy; float a = dot(d.xz, d.xz), b = dot(o, d.xz), c = dot(o, o) - uAxis.z * uAxis.z, q = b * b - a * c;
+  if (uAxis.z > 0.0 && q > 0.0 && a > 1e-4) {
+    float t = (sqrt(q) - b) / a, y = cameraPosition.y + d.y * t;
+    if (t > dist) for (int i = 0; i < ${RINGS}; i++) k = max(k, 1.0 - smoothstep(2.4, 4.2, abs(y - uRing[i])));
+  }
+  return k;
+}
 void main() {
   vec3 to = cameraPosition - position;
   vec3 s = cross(aDir, to); float l = length(s); s = l > 1e-4 ? s / l : vec3(0.0, 1.0, 0.0);
   vRib = aRib; vD = length(to);
   vEnd = smoothstep(0.0, 6.0, aRib.y) * smoothstep(0.0, 9.0, uLen - aRib.y);
+  // (one ribbon in three keeps its place before a king)
+  if (aRib.w > 0.34) vEnd *= 1.0 - sight(-to / max(vD, 1e-3), vD); else vEnd *= 1.0 - 0.35 * sight(-to / max(vD, 1e-3), vD);
   // (a ribbon by the lens is no wider on the screen than one across the shaft: it was a white plank)
-  gl_Position = projectionMatrix * viewMatrix * vec4(position + s * aRib.x * min(aRib.z, vD * 0.0075), 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(position + s * aRib.x * min(aRib.z, vD * 0.011), 1.0);
 }`;
 const FRAG = /* glsl */ `
 uniform float uT; uniform float uSpeed; uniform float uK; varying vec4 vRib; varying float vD; varying float vEnd;
 void main() {
   float u = fract((vRib.y - uT * uSpeed * (0.85 + vRib.w * 0.3)) / ${DASH.toFixed(1)} + vRib.w * 7.3);
-  // a dash: a sharp head, a long tail that narrows
-  float body = smoothstep(0.0, 0.75, u) * (1.0 - smoothstep(0.93, 1.0, u));
-  float w = abs(vRib.x), edge = 1.0 - smoothstep(body * 0.8, body * 0.8 + 0.2, w);
-  float a = body * edge * vEnd * uK * smoothstep(1.2, 4.0, vD) * (1.0 - smoothstep(${(NEAR * 0.55).toFixed(1)}, ${NEAR.toFixed(1)}, vD));
-  if (a < 0.01) discard;
-  // white in the middle, deep teal at the rim: it shows on bright haze and on dark water
-  float core = 1.0 - smoothstep(body * 0.42, body * 0.58, w);
-  gl_FragColor = vec4(mix(vec3(0.02, 0.3, 0.42), vec3(0.72, 0.97, 1.0), core), a * mix(0.4, 0.62, core));
+  // a dash: a long tail and a shorter head, both drawn out to a point
+  float body = smoothstep(0.0, 0.62, u) * (1.0 - smoothstep(0.62, 1.0, u)), w = abs(vRib.x) / max(0.12 + 0.88 * body, 0.01);
+  // soft from the middle out: light in the water, not a painted line
+  float soft = 1.0 - smoothstep(0.0, 1.0, w); soft *= soft;
+  float a = body * soft * vEnd * uK * smoothstep(1.6, 6.0, vD) * (1.0 - smoothstep(${(NEAR * 0.55).toFixed(1)}, ${NEAR.toFixed(1)}, vD));
+  if (a < 0.008) discard;
+  gl_FragColor = vec4(mix(vec3(0.1, 0.5, 0.66), vec3(0.6, 0.92, 0.98), soft), a * 0.42);
   #include <colorspace_fragment>
 }`;
 
+/** what the ribbons stand aside for, as the shader has it: always as many, so there is one program */
+const seen = (s: Sight): Record<string, THREE.IUniform> => ({
+  uBall: { value: Array.from({ length: BALLS }, (_, i) => s.balls[i] ?? new THREE.Vector4(0, 1e5, 0, 0.1)) }, uAxis: { value: s.axis }, uRing: { value: Array.from({ length: RINGS }, (_, i) => s.rings[i] ?? 1e5) },
+});
 /** the ribbons' material (one is kept for good by specimens.ts) */
-export const currentMaterial = (uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms });
+export const currentMaterial = (uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...seen({ balls: [], axis: new THREE.Vector3(), rings: [] }), ...uniforms } });
 
 interface Drawn { c: Current; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; k: number }
 
@@ -48,6 +76,8 @@ export class CurrentFx {
   private owed = 0; private t = 0;
   private readonly drawn = new Map<string, Drawn>();
   private readonly d = new THREE.Vector3(); private readonly r = new THREE.Vector3(); private readonly u = new THREE.Vector3();
+  /** what the ribbons stand aside for; the angler's ball is moved as it goes */
+  sight: Sight = { balls: [], axis: new THREE.Vector3(), rings: [] };
   constructor(private currents: Currents, private vfx: Vfx, private world: World, private scene: THREE.Scene) {}
 
   update(dt: number, lens: THREE.Vector3): void {
@@ -82,17 +112,19 @@ export class CurrentFx {
       return out.copy(c.pts[i]).addScaledVector(rs[i], Math.cos(a) * R).addScaledVector(us[i], Math.sin(a) * R);
     };
     for (let k = 0; k < count; k++) {
-      const seed = (k * 0.618) % 1, half = 0.09 + 0.09 * ((k * 0.377) % 1), base = pos.length / 3;
-      for (let i = 0; i <= n; i++) {
-        at(i, k, p); at(Math.min(n, i + 1), k, q).sub(at(Math.max(0, i - 1), k, this.u)).normalize();
-        for (const s of [-1, 1]) { pos.push(p.x, p.y, p.z); dir.push(q.x, q.y, q.z); rib.push(s, i * step, half, seed); }
-        if (i < n) { const b = base + i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+      const seed = (k * 0.618) % 1, half = 0.15 + 0.13 * ((k * 0.377) % 1), base = pos.length / 3, line: THREE.Vector3[] = [];
+      for (let i = 0; i <= n; i++) line.push(at(i, k, new THREE.Vector3()));
+      const curve = new THREE.CatmullRomCurve3(line, false, 'centripetal'), N = n * FINE;
+      for (let i = 0; i <= N; i++) {
+        curve.getPoint(i / N, p); curve.getTangent(i / N, q);
+        for (const e of [-1, 1]) { pos.push(p.x, p.y, p.z); dir.push(q.x, q.y, q.z); rib.push(e, (i / FINE) * step, half, seed); }
+        if (i < N) { const b = base + i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3)); g.setAttribute('aRib', new THREE.Float32BufferAttribute(rib, 4));
     g.setIndex(idx); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, currentMaterial({ uT: { value: 0 }, uK: { value: 0 }, uSpeed: { value: c.speed }, uLen: { value: c.closed ? 1e6 : c.length } }));
+    const m = new THREE.Mesh(g, currentMaterial({ uT: { value: 0 }, uK: { value: 0 }, uSpeed: { value: c.speed }, uLen: { value: c.closed ? 1e6 : c.length }, ...seen(this.sight) }));
     m.name = 'current:' + c.id;
     return m;
   }

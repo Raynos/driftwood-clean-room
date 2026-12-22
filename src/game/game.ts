@@ -278,6 +278,7 @@ export class Game {
     this.trenchDive = new TrenchDive(this.gfx.scene, {
       bubbles: (p, n, r) => this.vfx.bubbles(p.x, p.y, p.z, n, r), shake: (k) => this.cam.shake(k), sound: (name, p, vol) => this.bus.emit('sfx', { name, pos: p.clone(), vol }),
     });
+    this.currentFx.sight = this.trenchDive.sight;
     this.lanternSky = new LanternSky(this.gfx.scene, (x, z) => world.terrain.lowerAt(x, z));
     this.lanternSky.lit = (id) => this.quests.flag(id);
     this.gfx.scene.add(this.skyLife = skyLife(), this.rainbow = makeRainbow((x, z) => world.terrain.lowerAt(x, z)));
@@ -510,7 +511,7 @@ export class Game {
     this.worldFx.lighthouseLit = this.quests.flag('lighthouse_lit');
     // the light looks for what Marin went down to: the ray in the net, then the Throne under the Crown Stones; found, it is a lighthouse again
     this.worldFx.beamAt = this.quests.flag('ending_seen') ? null : this.quests.questState('mq06_skimmer').state === 'done' ? BEAM_THRONE : BEAM_NET;
-    this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night);
+    this.worldFx.update(raw, this.gfx.camera.position, this.world.env.night, this.gfx.terrain.lower.visible);
     this.homesFx.update(raw, this.gfx.camera.position);
     {
       const b = this.systems.sailing ? this.systems.boat : null;

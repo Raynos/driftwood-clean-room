@@ -23,7 +23,7 @@ import type { Layer, Unseen } from './unseen';
 type LayerKey = 'upper' | 'lower' | 'root';
 /** the materials that cut leaves (leafCards.ts): every geometry they draw carries `aLeaf` */
 const LEAFY: ReadonlySet<string> = new Set(['leaf', 'leafMid', 'leafLow']);
-type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'leaf' | 'leafMid' | 'leafLow' | 'blade';
+type MatKey = 'solid' | 'sway' | 'swayGrass' | 'swaySea' | 'swayKelp' | 'leaf' | 'leafMid' | 'leafLow' | 'blade';
 
 interface TypeDef {
   geos: THREE.BufferGeometry[];
@@ -176,7 +176,7 @@ const RULES: Rule[] = [
   { type: 'rock', layer: 'upper', isles: SHELVES, density: 0.7, h: [-70, -4], scale: [0.5, 2.6], colors: ROCK_SEA, sink: 0.25 },
   { type: 'coralBranch', layer: 'upper', isles: SHELVES, density: 0.5, h: [-24, -5], slope: 0.6, scale: [0.8, 1.8], colors: CORAL, cluster: [12, 0.1, 9] },
   { type: 'coralBrain', layer: 'upper', isles: SHELVES, density: 0.4, h: [-24, -5], slope: 0.6, scale: [0.7, 1.6], colors: CORAL, cluster: [12, 0.1, 9] },
-  { type: 'kelp', layer: 'upper', isles: SHELVES, density: 0.9, h: [-55, -11], slope: 0.7, scale: [1.5, 2.5], yScale: [4, 8], cluster: [15, 0.05, 10] },
+  { type: 'kelp', layer: 'upper', isles: SHELVES, density: 0.9, h: [-55, -11], slope: 0.7, scale: [2.6, 4.2], yScale: [2.4, 4.6], cluster: [15, 0.05, 10] },
   { type: 'clam', layer: 'upper', isles: SHELVES, density: 0.2, h: [-30, -5], slope: 0.4, scale: [0.8, 1.6] },
   { type: 'starfish', layer: 'upper', isles: SHELVES, density: 0.5, h: [-22, -3.5], slope: 0.4, scale: [1, 2], colors: [0xff8a3a, 0xff5a5a, 0xc070ff, 0xffc83a] },
   // ================= the Coral Gardens (Halo Atoll's shelf and lagoon) =================
@@ -189,9 +189,9 @@ const RULES: Rule[] = [
   { type: 'anemone', layer: 'upper', isles: ['atoll'], density: 4, h: [-27, -3.6], slope: 0.6, scale: [0.7, 1.6], colors: CORAL, ...v2({ density: 0 }) },
   { type: 'seagrass', layer: 'upper', isles: ['atoll'], density: 6, h: [-27, -3.6], slope: 0.5, scale: [0.7, 1.4], ...v2({ density: 0 }) },
   { type: 'clam', layer: 'upper', isles: ['atoll'], density: 0.5, h: [-27, -4], slope: 0.4, scale: [0.8, 1.8] },
-  { type: 'kelp', layer: 'upper', isles: ['atoll'], density: 0.6, h: [-27, -14], slope: 0.7, scale: [1.5, 2.2], yScale: [4, 7] },
+  { type: 'kelp', layer: 'upper', isles: ['atoll'], density: 0.6, h: [-27, -14], slope: 0.7, scale: [2.5, 3.6], yScale: [2.4, 4.2] },
   // ================= Kelpwood Shelf (the trench massif top, in the sea) =================
-  { type: 'kelp', layer: 'lower', trench: true, density: 7.5, h: [-64, -40], slope: 0.6, scale: [2.2, 3.4], yScale: [7, 11] },
+  { type: 'kelp', layer: 'lower', trench: true, density: 5, h: [-64, -40], slope: 0.6, scale: [5, 8], yScale: [2.8, 4.4] },
   { type: 'seagrass', layer: 'lower', trench: true, density: 7, h: [-64, -40], slope: 0.5, scale: [1, 2] },
   { type: 'rock', layer: 'lower', trench: true, density: 1.2, h: [-200, -40], scale: [0.8, 3], colors: ROCK_SEA, sink: 0.25 },
   { type: 'coralBrain', layer: 'lower', trench: true, density: 0.6, h: [-64, -40], scale: [1, 2.4], colors: CORAL },
@@ -403,7 +403,7 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
     coralTube: { geos: many(2, (i) => F.coralTube(191 + i)), mat: 'solid', cast: false, cull: 110 },
     coralTable: { geos: many(2, (i) => F.coralTable(201 + i)), mat: 'solid', cast: false, cull: 110 },
     anemone: { geos: many(2, (i) => F.anemone(211 + i)), mat: 'swaySea', cast: false, cull: 90 },
-    kelp: { geos: many(3, (i) => F.kelp(221 + i)), mat: 'swaySea', cast: false, cull: 130 },
+    kelp: { geos: many(3, (i) => F.kelp(221 + i)), mat: 'swayKelp', cast: false, cull: 90 },
     seagrass: { geos: many(2, (i) => F.seagrass(231 + i)), mat: 'swaySea', cast: false, cull: 70 },
     clam: { geos: [F.clam(241)], mat: 'solid', cast: false, cull: 120 },
     glowShroom: { geos: many(3, (i) => F.glowShroom(251 + i)), mat: 'solid', cast: false, cull: 170 },
@@ -431,6 +431,9 @@ function buildTypes(phone: boolean): Record<string, TypeDef> {
   for (const [k, f] of Object.entries(feet)) types[k].foot = f;
   types.rock.span = 3; types.deadTree.span = 2;
   for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable', 'anemone', 'seagrass', 'kelp']) types[k].span = 2;
+  // (coral past 35 m is a tint in the water: a phone at the lip of the Trench drew 150k triangles of the Atoll's)
+  for (const k of ['coralBranch', 'coralBrain', 'coralFan', 'coralTube', 'coralTable']) { types[k].thin = [35, 0.35]; if (phone) types[k].cull = 85; }
+  if (phone) types.hangVine.cull = 170;
   return types;
 }
 
@@ -592,14 +595,15 @@ export class Scatter {
     // trunks and boughs wear the painted bark tile (render/tiles.ts), read from their own colour
     for (const td of Object.values(types)) if (td.mat === 'leaf' || td.mat === 'sway' || td.mat === 'solid') td.geos.forEach(tagPlantTiles);
     if (LOOK_NEW) for (const td of Object.values(types)) if (LEAFY.has(td.mat)) td.geos.forEach(tagNoLeaf);
-    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, leaf: 0, leafMid: 0, leafLow: 0, blade: 0 };
+    const sway = { solid: 0, sway: 0.012, swayGrass: 0.16, swaySea: 0.11, swayKelp: 0.09, leaf: 0, leafMid: 0, leafLow: 0, blade: 0 };
     // §6.4: each plant size its own amount, metres per metre of height squared: a palm's head moves a hand's width, a tuft's tip a finger's
-    const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, leaf: 0.002, leafMid: 0.012, leafLow: 0.03, blade: 0.16 };
+    const wind = { solid: 0, sway: 0, swayGrass: 0, swaySea: 0, swayKelp: 0, leaf: 0.002, leafMid: 0.012, leafLow: 0.03, blade: 0.16 };
     const mats: Record<MatKey, THREE.Material> = {
       solid: toonMaterial({ rim: 0.45, screenDoor: true, tiles: 'site' }), // trunks and rocks dissolve before the lens (render/screenDoor.ts)
       sway: toonMaterial({ rim: 0.5, sway: sway.sway, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' }), // tree trunks and crowns too
       swayGrass: toonMaterial({ rim: 0.3, sway: sway.swayGrass, side: THREE.DoubleSide, screenDoor: true }), // grass and ground plants open toward the hero and the foes too (playtest 2, #1)
       swaySea: toonMaterial({ rim: 0.4, sway: sway.swaySea, side: THREE.DoubleSide }),
+      swayKelp: inkVeil(toonMaterial({ rim: 0.4, sway: sway.swayKelp, side: THREE.DoubleSide }), 1), // (a strand is thinner than the pen: inked, a wood of kelp was a wood of black hairs)
       // the cel look's plants (§6.4, §6.5): light wraps round leaves, the step breaks into dabs, wind by height squared
       leaf: withLeafCards(toonMaterial({ rim: 0.3, wind: wind.leaf, leaf: true, wrap: -0.25, side: THREE.DoubleSide, screenDoor: true, tiles: 'site' })),
       // head-high thickets: they open on the screen-door cut toward the hero and the foes, and drop out of the lens's line

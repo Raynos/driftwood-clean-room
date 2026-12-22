@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { CurrentFx } from '../src/render/currentFx';
 import { Currents, checkCurrent, newFlow, type CurrentDef } from '../src/game/currents';
 import { CURRENT_LINES } from '../src/world/currentLines';
 import { initPhysics, Physics } from '../src/game/physics';
@@ -43,6 +45,20 @@ describe('checkCurrent', () => {
     expect(checkCurrent(one().list[0], { ...open, inWater: (_x, y) => y < -12 })[0]).toMatch(/out of the water/);
     expect(checkCurrent(one().list[0], { ...open, raycast: () => ({ dist: 1 }) })[0]).toMatch(/solid/);
     expect(checkCurrent(one({ points: [[0, -10, 0], [0, -10, 12], [3, -10, 0]] }).list[0], open).join()).toMatch(/tight/);
+  });
+});
+
+describe('the ribbons that show a current', () => {
+  it('are curves: no corner a player could see, and few enough for a phone', () => {
+    const scene = new THREE.Scene(), list = new Currents(CURRENT_LINES), fx = new CurrentFx(list, { p: () => {} } as never, { inWater: () => false } as never, scene);
+    for (const c of list.list) fx.update(0.016, c.pts[0]);
+    const seen = scene.children as THREE.Mesh[]; expect(seen.length).toBe(CURRENT_LINES.length);
+    for (const m of seen) {
+      const d = m.geometry.getAttribute('aDir'), rib = m.geometry.getAttribute('aRib'), a = new THREE.Vector3(), b = new THREE.Vector3(); let worst = 1;
+      for (let i = 2; i < d.count; i += 2) { if (rib.getY(i) < rib.getY(i - 2)) continue; a.fromBufferAttribute(d, i - 2); b.fromBufferAttribute(d, i); worst = Math.min(worst, a.dot(b)); }
+      expect((Math.acos(worst) * 180) / Math.PI, m.name).toBeLessThan(12);
+      expect(m.geometry.index!.count / 3, m.name).toBeLessThan(12000);
+    }
   });
 });
 

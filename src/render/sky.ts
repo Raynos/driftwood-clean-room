@@ -128,7 +128,7 @@ export class Sky {
     this.dome = new THREE.Mesh(
       new THREE.IcosahedronGeometry(8000, 3),
       new THREE.ShaderMaterial({
-        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep, uSeaTime: SEA_U.uSeaTime, uInSea: this.inSea, uSeaLevel: U.uSeaLevel, uWaterShallow: U.uWaterShallow, uWaterDeep: U.uWaterDeep, uNight: U.uNight },
+        uniforms: { ...SKY_U, uSunDir: U.uSunDir, uTime: U.uTime, uNoiseTex: { value: LOOK_NEW ? noiseTex() : null }, uDeepK: this.domeDeep, uSeaTime: SEA_U.uSeaTime, uInSea: this.inSea, uSeaLevel: U.uSeaLevel, uWaterShallow: U.uWaterShallow, uWaterDeep: U.uWaterDeep, uWaterDensity: U.uWaterDensity, uNight: U.uNight },
         side: THREE.BackSide,
         depthWrite: false,
         depthTest: false,
@@ -142,7 +142,7 @@ export class Sky {
         fragmentShader: /* glsl */ `
           varying vec3 vDir;
           uniform vec3 uSunDir;
-          uniform float uTime, uDeepK, uInSea, uSeaLevel, uNight;
+          uniform float uTime, uDeepK, uInSea, uSeaLevel, uNight, uWaterDensity;
           uniform vec3 uWaterShallow, uWaterDeep;
           ${SKY_GLSL}
           float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -171,8 +171,8 @@ export class Sky {
             // applyAtmosphereGlow), by the middle of the stretch looked through, up to the surface or down to the ceiling
             if (uInSea > 0.5) {
               float reach = min(260.0, (d.y > 0.0 ? uSeaLevel - cameraPosition.y : cameraPosition.y - (${CEIL.toFixed(1)})) / max(abs(d.y), 1e-3));
-              // (level, it is the middle depth between lens and surface, as the surface's far end has it: else a ruled line)
-              float own = uSeaLevel - cameraPosition.y, mid = d.y > 0.0 ? own * 0.5 : mix(own * 0.5, own - d.y * reach * 0.5, smoothstep(0.0, 0.5, -d.y));
+              // (toon.ts seenMid, the same sum: a hazed-out wall and the open water beside it are one blue)
+              float k = max(reach * uWaterDensity, 1e-3), e = exp(-k), own = uSeaLevel - cameraPosition.y, mid = own - d.y * (1.0 / uWaterDensity - reach * e / (1.0 - e));
               gl_FragColor = vec4(mix(uWaterShallow, uWaterDeep, clamp(mid / 55.0, 0.0, 1.0)) * (0.35 + 0.65 * (1.0 - uNight * 0.75)), 1.0);
               return;
             }

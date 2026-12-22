@@ -51,6 +51,8 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
       #include <colorspace_fragment>
       return;
     }
+    // a lens in the fall sees through what is next to it: the spray round it was one white frame
+    float nearK = uDir < 0.0 ? smoothstep(4.0, 17.0, length(cameraPosition - vW)) : 1.0;
     if (vUv.y > 1.5) {
       float t = fract(vUv.y);
       if (vUv.y < 3.5) {
@@ -68,14 +70,14 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
         float top = 0.3 + 0.7 * smoothstep(0.3, 0.72, tn + 0.12 * sin(uT * 1.9 + vUv.x * 40.0));
         float sp = (1.0 - smoothstep(top * 0.72, top, t + (tn2 - 0.5) * 0.24)) * smoothstep(0.0, 0.06, t);
         float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
-        gl_FragColor = vec4(mix(uB, uA, 0.18 * t), sp * (0.92 - 0.35 * t) * smoothstep(0.1, 0.6, face) * uAlpha);
+        gl_FragColor = vec4(mix(uB, uA, 0.18 * t), sp * (0.92 - 0.35 * t) * smoothstep(0.1, 0.6, face) * uAlpha * nearK);
       } else {
         // mist: soft torn puffs that rise off the foot and are gone a few metres up
         float mn = texture2D(uNoiseTex, vec2(vUv.x * 2.0 + uT * 0.008, t * 0.45 - uT * 0.05)).r;
         // the skirt is a cone: it is drawn only where it faces the eye, so it never shows its own outline
         float face = abs(dot(normalize(vW.xz - vC.xz), normalize(cameraPosition.xz - vW.xz)));
         float mist = smoothstep(0.34, 0.7, mn + (0.5 - t) * 0.3) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.2, 0.9, t)) * smoothstep(0.25, 0.8, face);
-        gl_FragColor = vec4(mix(uA, uB, 0.9), mist * 0.7 * uAlpha);
+        gl_FragColor = vec4(mix(uA, uB, 0.9), mist * 0.7 * uAlpha * nearK);
       }
       #include <colorspace_fragment>
       return;
@@ -131,7 +133,7 @@ const COLUMN_CEL = /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 v
     // a riser is brightest and thickest where it leaves the floor
     float rise = uDir > 0.0 ? 1.0 - smoothstep(0.0, 0.07, p) : 0.0;
     c = mix(c, uB, rise * 0.5);
-    float a = (sheet * (1.0 - 0.45 * p) + light * 0.2 + white * 0.46 + rise * 0.3) * edge * body * base * uAlpha;
+    float a = (sheet * (1.0 - 0.45 * p) + light * 0.2 + white * 0.46 + rise * 0.3) * edge * body * base * uAlpha * (0.12 + 0.88 * nearK);
     gl_FragColor = vec4(c, a);
     #include <colorspace_fragment>
   }`;
@@ -263,7 +265,8 @@ export class WorldFx {
     }
   }
 
-  update(dt: number, cam: THREE.Vector3, night = 0): void {
+  /** `deepSeen`: the Deep's own land is drawn (gfx.ts), so what falls and glows in it may be */
+  update(dt: number, cam: THREE.Vector3, night = 0, deepSeen = true): void {
     this.t += dt; this.acc += dt;
     if (this.beam && this.beamMat) {
       this.beam.visible = this.lighthouseLit && !this.beamHeld && cam.y > CEIL;
@@ -304,7 +307,8 @@ export class WorldFx {
       } else this.beamA = 0;
     }
     for (const m of this.mats) m.uniforms.uT.value = this.t;
-    this.group.visible = cam.y < CEIL + 30 || Math.hypot(cam.x - MAELSTROM.x, cam.z - MAELSTROM.z) < 140;
+    // (by the Maelstrom only where its throat shows the Deep: else the falls stood in the sea as pale stripes)
+    this.group.visible = cam.y < CEIL + 30 || (cam.y > -8 && deepSeen && Math.hypot(cam.x - MAELSTROM.x, cam.z - MAELSTROM.z) < 140);
     if (this.acc < 0.05) return;
     this.acc = 0;
     for (const f of this.falls) {

@@ -115,6 +115,14 @@ vec2 waterPath(vec3 ro, vec3 p) {
   return vec2(len, midY);
 }
 
+/** The height whose colour the water has, for a lens in the sea looking L metres along a line that climbs up a metre:
+ *  the middle of what is SEEN of it, for the near water hides the far. (By the middle of the stretch itself, a wall at 60 m
+ *  and open water beside it were two flat blues with a ruled edge between, and far kelp stood on them as black hairs.) */
+float seenMid(float y, float up, float L, float dens) {
+  float k = max(L * dens, 1e-3), e = exp(-k);
+  return y + up * (k < 0.02 ? L * 0.5 : (1.0 / dens - L * e / (1.0 - e)));
+}
+
 vec3 waterTint(float midY) {
   return mix(uWaterShallow, uWaterDeep, clamp((uSeaLevel - midY) / 55.0, 0.0, 1.0));
 }
@@ -130,7 +138,8 @@ vec3 applyAtmosphereGlow(vec3 col, vec3 glow, vec3 wpos) {
   float dens = uWaterDensity * mix(1.0, 0.5, abyss);
   // water: absorb, then scatter toward the tint of that depth
   float wf = 1.0 - exp(-wp.x * dens);
-  vec3 wcol = mix(waterTint(wp.y), vec3(0.018, 0.035, 0.17), abyss) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
+  float tintY = cameraPosition.y < uSeaLevel && (cameraPosition.y > CEIL_Y || uCamDeepWater > 0.5) ? seenMid(cameraPosition.y, toP.y / max(dist, 1e-4), wp.x, dens) : wp.y;
+  vec3 wcol = mix(waterTint(tintY), vec3(0.018, 0.035, 0.17), abyss) * (0.35 + 0.65 * (1.0 - uNight * 0.75));
   col = mix(col, wcol, wf);
   // air haze over the remaining distance, warmer toward the sun
   float airDist = max(0.0, dist - wp.x);

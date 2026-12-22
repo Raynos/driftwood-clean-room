@@ -180,7 +180,11 @@ export class Gfx {
     // layer visibility: don't draw the world you can't see
     const nearMael = Math.hypot(cx - MAELSTROM.x, cz - MAELSTROM.z) < NEAR_MAEL;
     const throneOpen = sea.throneMode !== 'none';
-    this.terrain.lower.visible = cy < -8 || nearMael || throneOpen;
+    // (down the Maelstrom's throat the Deep is seen only from high over it or at its edge: a line that clears the near rim
+    // must fall past the ceiling before it meets the far wall. From the Kraken's Teeth all of it was drawn and none seen)
+    const rim = Math.hypot(cx - MAELSTROM.x, cz - MAELSTROM.z) - MAELSTROM.rHole, down = MAELSTROM.dishDepth + (Math.max(0, cy + MAELSTROM.dishDepth) / Math.max(rim, 0.1)) * MAELSTROM.rWall * 2;
+    const throat = nearMael && (rim < 6 || -down < CEIL + 10);
+    this.terrain.lower.visible = cy < -8 || throat || throneOpen;
     this.terrain.upper.visible = cy > CEIL - 5 || nearMael || throneOpen;
     this.terrain.roots.visible = cy < -20;
 

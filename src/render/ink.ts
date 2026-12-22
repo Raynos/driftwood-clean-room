@@ -61,8 +61,8 @@ export const INK_PARS = (wide: boolean): string => /* glsl */ `
         // isle), and lightly. A dune before a dune, a leaf before a leaf: colour parts them, not ink
         float outline = smoothstep(0.03, 0.09, gap) * (1.0 - soft) + 0.4 * soft * smoothstep(0.45, 0.9, gap);
         // a rope or a rail far off is thinner than the pen: inked all over it broke into dashes, so it keeps its own colour
-        float thin = smoothstep(0.02, 0.06, max(min(wc - xa, wc - xb), min(wc - ya, wc - yb)) / wc) * smoothstep(22.0, 60.0, z);
-        fade *= 1.0 - 0.8 * thin;${wide ? /* glsl */ `
+        float thin = smoothstep(0.02, 0.06, max(min(wc - xa, wc - xb), min(wc - ya, wc - yb)) / wc) * (uInkK.z < 40.0 ? smoothstep(3.0, 12.0, z) : 0.8 * smoothstep(22.0, 60.0, z)); // (under the sea sooner: a wood of kelp was a wood of black hairs)
+        fade *= 1.0 - thin;${wide ? /* glsl */ `
         vec4 va = vec4(texture2D(tScene, uv - dx).a, texture2D(tScene, uv + dx).a, texture2D(tScene, uv - dy).a, texture2D(tScene, uv + dy).a);
         va = clamp(1.25 - abs(va - 1.0), 0.0, 1.0);
         fade *= min(min(va.x, va.y), min(va.z, va.w));

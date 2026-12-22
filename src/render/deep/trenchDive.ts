@@ -7,7 +7,7 @@ import { TRENCH } from '../../world/layout';
 import { T, mixc, Builder } from '../geo';
 import { glowc } from '../models/flora';
 import { glowMaterial, toonMaterial, U } from '../toon';
-import { SHAFT, SHAFT_U } from './descent';
+import { CROWNS, KINGS, SHAFT, SHAFT_U } from './descent';
 
 const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const LIGHTS = 150, TOP = -40, FOOT = -214;
@@ -56,6 +56,8 @@ export class TrenchDive {
   readonly fish = new THREE.Group();
   /** what the angler is about: hanging its lamp out, waking, coming, gone (tests and frames read it) */
   state: 'wait' | 'wake' | 'lunge' | 'gone' = 'wait';
+  /** what the current's ribbons stand aside for (currentFx.ts): the kings, the angler, the crowns */
+  readonly sight = { balls: [...KINGS.map(([b, y]) => new THREE.Vector4(SHAFT.x + Math.sin(b) * 20.2, y + 8, SHAFT.z + Math.cos(b) * 20.2, 9.5)), new THREE.Vector4(0, 1e5, 0, 6)], axis: new THREE.Vector3(SHAFT.x, SHAFT.z, 15.6), rings: CROWNS.map(([y]) => y) };
   private t = 0; private life = 0; private snapped = false;
   private readonly jaw: THREE.Mesh; private readonly eyeMat: THREE.ShaderMaterial; private readonly lureMat: THREE.ShaderMaterial;
   private readonly hero = SHAFT_U.uDiver;
@@ -100,6 +102,7 @@ export class TrenchDive {
 
   update(dt: number, hero: THREE.Vector3, cam: THREE.Vector3): void {
     this.life += dt;
+    const F0 = this.fish, ball = this.sight.balls[KINGS.length]; ball.set(F0.position.x, F0.visible ? F0.position.y : 1e5, F0.position.z, 6);
     const inShaft = cam.y < -24 && ((cam.x - TRENCH.x) / TRENCH.rx) ** 2 + ((cam.z - TRENCH.z) / TRENCH.rz) ** 2 < 1.1;
     this.lights.visible = inShaft;
     if (dt > 0) { this.vel.lerp(this.d.copy(hero).sub(this.was).divideScalar(dt).clampLength(0, 20), Math.min(1, dt * 6)); this.was.copy(hero); }
