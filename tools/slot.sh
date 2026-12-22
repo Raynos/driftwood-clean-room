@@ -2,12 +2,12 @@
 # Take turns on a shared Mac: run a heavy command (browser run, full test suite, Blender render) in
 # one of a few slots shared by every lane, waiting for a free one.
 #   tools/slot.sh npx vitest run --maxWorkers=3
-#   SLOTS=4 tools/slot.sh node tools/shoot.mjs
+#   SLOTS=6 tools/slot.sh node tools/shoot.mjs
 # The lock is held by the kernel, so a killed job always frees its slot.
 set -u
 dir="$HOME/.cache/driftwood-slots"
 mkdir -p "$dir"
-n="${SLOTS:-4}"
+n="${SLOTS:-6}"
 [ $# -gt 0 ] || { sed -n 2,7p "$0"; exit 64; }
 # already inside a slot (a queued command that queues again): run on, or four of them would wait for ever
 [ -z "${DRIFTWOOD_SLOT:-}" ] || exec "$@"
