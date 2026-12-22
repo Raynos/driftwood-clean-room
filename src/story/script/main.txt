@@ -1,0 +1,428 @@
+# The Light Left On: main quest script
+#
+# == block          a conversation, or a set of barks. The name is its id.
+# who [cue]: words  one line. The cue directs the voice and is never shown.
+# Lines starting with # are notes. Two or three lines, then something to do.
+#
+# Block names: <quest>.offer .accept .remind .turnin, .talk (a talk objective),
+# .scene (a cutscene), .bark.<moment> (said while playing, no box).
+
+# ---------------------------------------------------------------- 1. Washed Ashore
+
+== mq01.scene
+kit [shouting over a storm, laughing in spite of it]: Is that all you've got?
+kit [the smile going]: ...Please let that be all you've got.
+kit [shouting, urgent]: Hold on, hold on, hold on!
+
+== mq01.bark.wake
+kit [groaning, face down in sand]: Ow. All of it. Ow.
+kit [spitting sand, dry]: Lost the boat. Kept the stick. Good trade, Kit.
+
+== mq01.talk
+nana [warm, teasing, delighted]: Oh good, you're alive! I was about to name you. Sit down, love. The kettle's on.
+kit [cheeky, still shaky]: Is this a rescue, or am I lunch?
+nana [chuckling]: I'm Nana Koa. This is Castaway Camp. One fire, one kettle, far too many...
+nana [a tiny stop, softer]: That's a very red neckerchief.
+kit [light, proud]: There's two of them. My sister's got the other one.
+nana [quickly, too bright]: Has she! Well. Crabs! There are crabs in my coconuts. Four of them. Go and wave your stick at them, there's a good boy.
+
+== mq01.remind
+nana [teasing]: Four crabs. Sideways, rude, pinchy. You can't miss them. They won't miss you.
+
+== mq01.bark.crabs
+kit [cheerful, squaring up]: All right, dinner. Let's dance.
+kit [pained, indignant]: Ow! That's my good leg!
+kit [pleased with himself]: Four! Somebody write that down.
+
+== mq01.bark.ambush
+kit [alarmed]: Why is the beach moving?
+nana [shouting from the camp, sharp]: Behind you, boy! Under the stair!
+kit [bracing, bold]: Get behind the kettle, Nana!
+
+== mq01.turnin
+nana [impressed, teasing]: All of them. And you only screamed twice.
+kit [mock offended]: That was a war cry.
+nana [amused]: It was very high, for a war cry.
+nana [gentle]: What are you doing out here, child?
+kit [light, not quite steady]: Looking for somebody. She's a year late for supper.
+
+# ---------------------------------------------------------------- 2. A Boat of Your Own
+
+== mq02.offer
+kit [brisk, cheeky]: So I need a boat. I'll be careful with this one.
+nana [dry]: You swam here from the last one.
+nana [giving in, warm]: Three good planks off the beach. And there's sailcloth up at the lookout. A gull has nested in it, and she bites.
+kit [confident]: How big can a gull be?
+nana [very innocent]: Oh, you'll see.
+
+== mq02.accept
+nana [warm, bossy]: Three planks, one sail, all your fingers. Off you go.
+
+== mq02.remind
+nana [patient, teasing]: Planks on the beach, sail in the nest, kettle on the fire. I'll do the last one.
+
+== mq02.bark.nest
+kit [stunned]: That is not a gull. That is a gull that ate a gull.
+kit [soothing, edging closer]: Nice bird. Lovely eggs. Just borrowing the bedsheets.
+kit [breathless, triumphant]: Sorry! Sorry! I'll send you a blanket!
+
+== mq02.turnin
+nana [pleased, inspecting]: Ooh, good wood. And it only smells a bit of gull.
+pip [bursting with excitement]: Can I name her? Can I? Death Shark!
+kit [fond, quiet]: She's got a name. Sandpiper.
+kit [half singing, remembering]: Sandpiper, sandpiper, home before the tide.
+nana [quiet, to herself]: I know that one.
+
+== mq02.scene
+nana [calling out over the surf]: Mind the tide! Mind the rocks! Mind your manners!
+pip [yelling happily]: Bye, Death Shark!
+kit [whooping with joy]: She floats! She actually floats!
+
+# ---------------------------------------------------------------- 3. The Dark Lamp
+
+== mq03.offer
+kit [casual, watching her]: A ship called the Marigold. Did she ever come through here?
+nana [careful]: Ships come through. Ask Fitch, up at the lighthouse. He writes them all down. It's all he does, now.
+kit [curious]: Why's his lamp out?
+nana [evenly]: You could ask him that too. Take a biscuit. No, for him. And then duck.
+
+== mq03.accept
+nana [fussing]: North, love. Big rock, no light, grumpy man.
+
+== mq03.remind
+nana [teasing]: Lighthouse Rock. It's the one with the lighthouse on it.
+
+== mq03.bark.sail
+kit [happy, to the boat]: Right then, Sandpiper. You watch the rocks, I'll watch everything else.
+kit [to the boat, quieter]: Marin would've had something to say about these knots.
+
+== mq03.bark.raid
+kit [seeing it, sharp]: Pirates. On a doorstep. Hey! HEY! Try knocking!
+fitch [muffled, shouting through a door]: Go away! All of you! I'm not in!
+kit [fighting, breathless]: He says he's not in!
+
+== mq03.talk
+fitch [grumpy, through the door]: Are they gone?
+kit [cheerful, out of breath]: They're having a lie down.
+fitch [suspicious, opening up]: Hm. You're small.
+kit [grinning]: I'm folded. Nana sent a biscuit.
+fitch [thawing a very little]: She remembered. Hm. What do you want?
+kit [trying to sound casual]: The Marigold. My sister was on her. Marin. Tall, loud, thinks she's funny.
+fitch [a long breath, all the grump gone]: ...Wrecker's Teeth. She's on Wrecker's Teeth, lad. I'm sorry.
+
+== mq03.turnin
+fitch [gruff, busying himself]: The tide goes out when the bell rings. Goes right out. You could walk to her.
+fitch [pushing it at him]: Take the clapper. And my harpoon. I've no use for either.
+kit [quiet, stubborn]: Ships sink. Marin doesn't.
+
+# ---------------------------------------------------------------- 4. Low Tide at the Marigold
+
+== mq04.offer
+fitch [serious]: Ring the bell on the Stepping Sands and the sea walks off the reef. Then it walks back.
+kit [wary]: How long have I got?
+fitch [flat]: Less than you'd like. When you hear it, run. Don't stop for anything shiny.
+
+== mq04.accept
+fitch [gruff, meaning it]: If you drown, don't haunt me. I'm full up.
+
+== mq04.remind
+fitch [impatient, worried]: Ring the bell. Walk in. Walk out. The last bit's the important one.
+
+== mq04.scene
+kit [awed, whispering]: The whole sea just... left.
+kit [seeing the wreck, very small]: Hello, Marigold.
+rustjaw [grinding, half drowned, furious]: Nobody... goes in... the lady's cabin.
+
+== mq04.bark.rustjaw
+rustjaw [roaring, wet and rusty]: She told me GUARD THE DOOR!
+kit [dodging, desperate]: I'm her brother! I'm allowed!
+rustjaw [slowing, confused, sinking]: ...Brother? She said... there'd be a brother.
+kit [breathing hard, gentle]: You did good. You can stop now.
+
+== mq04.bark.cabin
+kit [looking round, thrown]: That's her coat. That's her mug. She's not...
+kit [with sudden fierce hope]: She's not here. She's not HERE!
+kit [puzzled]: What's a lighthouse lens doing in your pocket, Marin?
+
+== mq04.bark.flood
+kit [hearing it, dread]: Oh no. Oh no no no. It's coming back.
+kit [running flat out, yelling]: Legs! Come on, legs!
+kit [gasping, laughing with relief]: Ha! Missed me! ...I'm going to be sick.
+
+# ---------------------------------------------------------------- 5. Light the Lamp
+
+== mq05.offer
+kit [holding it out, level]: This was in her coat. It's yours.
+fitch [caught, ashamed]: ...She asked if she could borrow my light. I said nobody borrows a lighthouse.
+kit [a small smile in spite of himself]: And?
+fitch [rough]: Have you ever tried saying no to her?
+fitch [quiet]: She said she had to see a long way down. I've sat in the dark for a year, lad. I thought I'd drowned her. Put it back. Please.
+
+== mq05.accept
+fitch [gruff again, relieved]: Mind the third step. And the seventh. Mind all of them.
+
+== mq05.remind
+fitch [nudging]: Lens, lamp. Top of the stairs. I'd do it myself, but my knees and those stairs aren't speaking.
+
+== mq05.scene
+kit [straining, then hushed]: There. Come on. Come on, light.
+kit [confused, awed]: It's not going round. Why isn't it going round?
+kit [slowly]: It's pointing... down.
+
+== mq05.talk
+nana [out of breath from the climb, guilty]: I saw it from the camp. I came as fast as my knees let me.
+nana [plain, no teasing left]: She stayed with me a week. Before. She made me promise. If a boy ever came with a red neckerchief, send him home.
+kit [hurt, sharp]: You built me a boat.
+nana [helpless, tender]: I'm a terrible liar, love.
+kit [not joking for once]: Where is she, Nana?
+nana [looking at the beam]: She said she'd broken something, and she had to go down and hold it.
+
+== mq05.bark.ghosts
+fitch [hoarse, frightened]: The light's woken them. The ones who went down. Amos... Amos, is that you?
+kit [stepping in front, bold]: Behind me! Both of you! Fitch, keep that lamp LIT!
+nana [furious, swinging a kettle]: Get off this beach! There are children here!
+
+# ---------------------------------------------------------------- 6. The Ray in the Net
+
+== mq06.offer
+fitch [squinting, excited despite himself]: The beam's caught something, off Halo Atoll. Something big, and it isn't getting away.
+fitch [disgusted]: Nets. Pirates cut them loose and they go on fishing for nobody. Here. Breathe through this end.
+kit [doubtful]: What happens if I breathe through the other end?
+fitch [deadpan]: You'll find out quite quickly.
+
+== mq06.accept
+fitch [almost kind]: Be gentle with her. She's had a long year too.
+
+== mq06.remind
+fitch [brisk]: Halo Atoll. Follow the light down. Cut what's holding her.
+
+== mq06.bark.first
+kit [hushed, muffled through a breather]: Oh, you're beautiful. Hold still. I'm the nice one.
+kit [seeing the harness, stopped]: That's Marin's knot. That's Marin's knot!
+
+== mq06.bark.eels
+kit [startled, muffled]: Eels! Why is it always something with teeth?
+
+== mq06.scene
+kit [bracing, muffled]: Last one. Ready? When I cut this, you go. You just go...
+kit [whooping, muffled, thrilled]: WOOOAAAH!
+
+# ---------------------------------------------------------------- 7. The Floor of the Sea
+
+== mq07.bark.dive
+kit [calm, muffled]: You took her down there, didn't you? Will you take me?
+kit [uneasy]: Skimmer? That's the bottom. That's the BOTTOM, Skimmer...
+
+== mq07.scene
+kit [falling, screaming, then not]: Aaaaaah! ...I can breathe. Why can I breathe?
+kit [wonder, barely a whisper]: There's a sky. There's a sky down here, and it's the sea.
+
+== mq07.talk
+lumen [delighted, slow, bell-like]: A sky-walker! You're the second one we've ever had. Mind the puddle you're making.
+kit [grabbing at it]: Second? Who was first?
+lumen [a pause, kind]: Eat something, first. Nobody should hear things on an empty stomach.
+lumen [grave]: Look up. See how it hangs? The sea is sagging, child. If our great lanterns stay dark, it comes down. On all of us.
+
+# ---------------------------------------------------------------- 8. Three Lanterns
+
+== mq08.offer
+lumen [calm]: Three lanterns. The Falls, the Standing Kelp, the Shell Dunes. Light them, and the sky lifts a little.
+kit [pressing]: And then you tell me who came first.
+lumen [very gently]: And then I will not have to tell you.
+
+== mq08.accept
+mote [quick, chirpy]: Take a spark! Hold it soft. It tickles. No refunds.
+
+== mq08.remind
+lumen [patient]: The Falls. The Kelp. The Dunes. The dark things will come when you light them. They always do.
+
+== mq08.bark.lantern1
+kit [proud, tired]: One! Did you see that? The whole sky went up!
+
+== mq08.bark.lantern2
+kit [fighting, cheeky]: Two! Oh, you don't like that, do you? Too bright for you?
+
+== mq08.scene
+kit [breathless]: Three. There. Now what am I supposed to...
+kit [stopping dead]: There's somebody in there.
+kit [running, voice cracking]: Marin? MARIN!
+
+== mq08.talk
+kit [hoarse, fists on the wall of water]: She can't hear me. Why can't she hear me?
+lumen [sorrowful]: The crown was broken, and the sea began to fall. So she sat down and held it. She has not stood up since.
+kit [small]: Who broke it?
+lumen [no blame at all]: She did.
+lumen [soft]: We leave her soup. She doesn't eat it any more.
+kit [a long breath, then hard as a nail]: How do I open it?
+
+== mq08.turnin
+lumen [steady]: The crown is in three pieces. Bring them together and the wall will know you.
+kit [laying it down]: One was in her coat.
+lumen [warning]: One is on a pirate. One is in the dark. Take this. It was lightning once. It has been waiting for somebody angry.
+
+# ---------------------------------------------------------------- 9. The Grinning Gull
+
+== mq09.offer
+odessa [brisk, amused]: A jewel the size of a fist, you say. Captain Scuttle bought one, a year back. He never stopped smiling about it. Then one day he did.
+kit [grim cheer]: Where do I find him?
+odessa [crisp]: You don't. That ship never drops anchor. You go alongside at full sail and you jump, like a fool.
+kit [brightening]: I can do that. I'm qualified.
+
+== mq09.accept
+odessa [dry]: He owes me eleven years of mooring fees. If you happen to hit him, hit him eleven times.
+
+== mq09.remind
+odessa [businesslike]: The Grinning Gull. She circles the Crown Stones. Big grin on the front. Even you can't miss it.
+
+== mq09.scene
+scuttle [roaring with laughter across the water]: A bathtub! They've sent a boy in a BATHTUB! Fire!
+kit [yelling to his boat]: Don't listen to him, Sandpiper! Closer! CLOSER!
+
+== mq09.bark.fight
+scuttle [gleeful, duelling]: Oh, you've got spirit! I had some of that! I sold it!
+kit [parrying, furious]: You bought a jewel from my sister!
+scuttle [faltering]: ...The tall one. With the jokes.
+
+== mq09.talk
+scuttle [on the deck, winded, no laugh left]: She came back, you know. Next day. Every coin I'd paid her, and her boots, and her mother's ring. Begging me to sell it back.
+kit [quiet, dangerous]: And what did you do?
+scuttle [ashamed]: I laughed. It's what I do. I haven't laughed right since.
+scuttle [low]: Maw has it. He wears it in his chest, at the bottom of the Maelstrom. Here. The way down. I'm the only one who ever came back up.
+
+== mq09.turnin
+odessa [quietly impressed]: The whole harbour heard the splash.
+odessa [putting it in his hands]: My father's flintlock. One barrel for air, one for water. Bring that girl home.
+
+# ---------------------------------------------------------------- 10. Into the Maelstrom
+
+== mq10.offer
+tully [reading, delighted and horrified]: You sail INTO it. On purpose. Round the wall and out of the bottom. Oh, that's horrible. I love it.
+tully [patting the hull]: I've braced her. She'll hold. She'll probably hold.
+kit [to the boat]: Don't you listen to him either.
+
+== mq10.accept
+tully [cheerful]: Hold on to something. Hold on to everything!
+
+== mq10.remind
+tully [earnest]: Into the hole, round the wall, out of the bottom. If you see sky, you've gone wrong.
+
+== mq10.bark.ride
+kit [terrified, laughing]: This is fine! This is a normal amount of water!
+kit [to the boat, gritted]: You and me, Sandpiper. Home before the tide.
+
+== mq10.scene
+maw [vast, calm, cultured, amused]: Every crown on every drowned king, lying down there in the wet. Do you know what I need to pick them up? Patience.
+maw [soft contempt]: One tired girl, between me and a kingdom. She can't have long.
+kit [shaking, clear]: She's got longer than you.
+
+== mq10.bark.fight
+maw [bored, striking]: She cries, you know. At night. It carries.
+kit [raw with anger]: Don't you talk about her! Don't you TALK!
+maw [disbelief, breaking]: No. No, I was so patient...
+
+== mq10.done
+kit [holding the jewel, tired]: So you're what all this was for. A house.
+kit [thick, trying to joke]: We had a house, you idiot. It had you in it.
+
+# ---------------------------------------------------------------- 11. The Mountain's Heart
+
+== mq11.offer
+brakka [huge, booming, blunt]: So. You're the brother. My great-grandmother made that crown. And your sister broke it.
+kit [chin up]: She's sorry.
+brakka [a grunt that might be respect]: She's more than sorry. She's still sitting there. I can mend it. I need a fire that burns under water. There's one. It's in a mountain, inside a monster.
+kit [weary, cheeky]: Of course it is. Why would it be in a shop?
+
+== mq11.accept
+brakka [booming]: Up the mountain, down the mountain, fire in your pocket. Mind your eyebrows.
+
+== mq11.remind
+brakka [blunt]: Cindermaw. Top of Emberpeak. Bring me its heart.
+
+== mq11.bark.climb
+kit [panting, boiling]: Hot. Hot hot hot. Everything's hot. Even the air's hot.
+
+== mq11.bark.fight
+kit [craning up at it]: You're... bigger than she said.
+kit [the ground shaking]: Got it! Got it! ...Why's the mountain cross?
+
+== mq11.bark.escape
+kit [sprinting, yelling]: Sorry! I'll bring it back! I won't bring it back!
+
+== mq11.turnin
+brakka [hammering, satisfied]: Listen to that. That's how it sang for my great-grandmother.
+brakka [handing it over, quieter]: This lamp won't go out. Not down there, not for anything. And boy. When you see what's sitting in that palace, don't look at them for long.
+
+# ---------------------------------------------------------------- 12. The Drowned Court
+
+== mq12.offer
+brakka [low, for them]: The last piece is at the bottom of the Trench. Sail to the buoy, take a breath, go down. Keep going when you want to stop.
+kit [steadying himself]: What's down there?
+brakka [plain]: Everybody who did what your sister's doing.
+
+== mq12.accept
+brakka [gruff]: Keep the lamp close.
+
+== mq12.remind
+brakka [blunt]: The buoy over the Trench. Then down.
+
+== mq12.bark.dark
+kit [muffled, counting to stay calm]: One lamp's gone out. That's all right. That's fine. There's lots of lamps.
+marin [faint, exhausted, echoing through water]: Kit? ...Oh no. Oh, no, no. Go home, Kit.
+kit [muffled, choked]: You first.
+
+== mq12.scene
+kit [whispering, horrified]: They're all sitting down.
+kit [understanding, slow]: They all sat down to hold it. And nobody came.
+warden [deep, slow, grieving, many voices]: SHE. WILL. NOT. SIT. ALONE.
+
+== mq12.bark.fight
+warden [mourning, thunderous]: I COULD NOT LIFT THEM.
+kit [straining, muffled]: I can! Let me try! LET ME TRY!
+
+== mq12.done
+warden [kneeling, very quiet]: THEN LIFT HER.
+kit [holding all three, muffled]: That's all of it, Marin. Leave a light on.
+
+# ---------------------------------------------------------------- 13. The Light Left On
+
+== mq13.talk
+lumen [solemn]: It's whole, or near enough. Set it on the throne and it should hold by itself.
+kit [too light]: Should. And if it doesn't, somebody just has to sit down for a bit. I'm good at sitting. I've had years of practice.
+lumen [not laughing]: Child.
+kit [the joke gone]: She's my sister. She'd do it for me. She IS doing it for me.
+
+== mq13.scene
+marin [barely awake, not believing it]: ...You're late.
+kit [laughing and crying]: You said supper!
+marin [frightened, pushing at him]: You can't be here. Kit, if I let go...
+kit [firm, gentle]: I know. I've got it. Budge up.
+marin [as the weight comes off]: Oh. Oh, that's... I forgot what that felt like.
+kit [as the floor moves, very quietly]: Marin? What else was it holding down?
+
+== mq13.bark.alone
+kit [squaring up to something enormous]: All right. You're big. I've had bigger. I haven't, actually.
+marin [shouting, weak]: It's not angry, Kit, it's HUNGRY! Don't let it reach the wall!
+
+== mq13.bark.wall
+kit [looking up, dread]: The wall. The wall's going...
+fitch [bellowing from far above]: Oi! You down there! Need a light?
+scuttle [roaring, joyful]: All guns! And LAUGH, you dogs! LAUGH!
+lumen [calling, ringing]: Glimmerfolk! Lanterns up! Hold the sky!
+nana [furious, magnificent]: You leave those children ALONE!
+
+== mq13.bark.minute
+marin [getting up, shaking, stubborn]: One minute. I can give you one minute.
+kit [terrified]: You can't even stand!
+marin [through her teeth, a grin in it]: I've been sitting down for a YEAR. Hit it, Kit!
+
+== mq13.done
+kit [spent, amazed]: It's holding. Marin, it's holding by itself.
+marin [weak, wry]: Course it is. Look how many people are holding it.
+
+== ending.scene
+kit [content, teasing]: You're a year late for supper.
+marin [easing down on a log, blissful]: I'm going to sit down now. On purpose. What is it?
+nana [proud]: Coconut.
+marin [laughing until it turns into something else]: ...It's perfect.
+pip [solemn, hopeful]: Was it really a sea monster? Can I be in the next one?
+kit [looking out at the lamp, quiet]: Leave it on, Fitch. You never know who's out there.
