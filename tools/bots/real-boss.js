@@ -45,6 +45,7 @@ window.__realBoss = async (o = {}) => {
   }
   window.__realHurt = (got, kind, src) => {
     if (!run || !(got > 0)) return;
+    last.hurt = t;
     const e = src && C.enemies.find((q) => q.id === src.id), k = (e?.cur?.id ?? kind) + (e && e !== boss ? '(add)' : '');
     run.by[k] = (run.by[k] ?? 0) + got / pr.sheet.maxHp;
     if (g.cam.shot) run.shot++;
@@ -111,6 +112,8 @@ window.__realBoss = async (o = {}) => {
   if (GULL) g.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
   const aboard = () => { const at = SP.gullToWorld(GULL.boardSpot, P.pos.clone()); P.teleport(at.x, at.y, at.z, SP.gull.yaw); };
   let overT = 0;
+  /** when the hero last jumped, rolled and was struck: why a run went over the side */
+  const last = { jump: -99, roll: -99, hurt: -99 };
   const enter = () => {
     if (GULL) {
       g.world.env.rate = 0; g.world.env.dayPhase = 0.3; g.world.env.tidePhase = 0.05;
@@ -133,7 +136,7 @@ window.__realBoss = async (o = {}) => {
   for (let n = 0; n < (o.runs ?? 1); n++) {
     for (const e of [...C.enemies]) C.despawn(e, 1e9);
     boss = null; pr.restore();
-    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, evades: 0, drinks: 0, lives: [], over: [] }; overT = 0; plans.clear(); holdFrom = -1;
+    run = { falls: 0, won: false, tryT: 0, by: {}, shot: 0, left: [], tells: 0, rolls: 0, evades: 0, drinks: 0, lives: [], over: [], how: [] }; overT = 0; plans.clear(); holdFrom = -1;
     enter();
     const t0 = t; let tryAt = t, stuckT = 0, veer = 0, k = 0;
     const lastP = P.pos.clone(); jumpAt = -1;
@@ -150,7 +153,7 @@ window.__realBoss = async (o = {}) => {
       }
       if (GULL) {
         // over the side: in the game that is a swim, the boat and the net again; here a wait, and then the net
-        if (P.mode === 'swim') { if (overT === 0) run.over.push(Math.round((boss.hp / boss.maxHp) * 100)); if ((overT += 1 / 60) > 12) { aboard(); overT = 0; } } else if (P.grounded) overT = 0;
+        if (P.mode === 'swim') { if (overT === 0) { run.over.push(Math.round((boss.hp / boss.maxHp) * 100)); run.how.push(`${(t - last.jump).toFixed(1)} s after its own jump, ${(t - last.roll).toFixed(1)} after a roll, ${(t - last.hurt).toFixed(1)} after a blow`); } if ((overT += 1 / 60) > 12) { aboard(); overT = 0; } } else if (P.grounded) overT = 0;
       }
       const s = pr.sheet, [tx, ty, tz, tr] = target();
       const dx = tx - P.pos.x, dz = tz - P.pos.z, dist = Math.hypot(dx, dz) || 1, dy = ty - (P.pos.y + 1), swim = P.mode === 'swim';
@@ -163,31 +166,30 @@ window.__realBoss = async (o = {}) => {
       if (dist > tr + 1.5 && !wait) {
         const a = Math.atan2(dx, dz) + (veer > 0 ? 1.1 : 0); veer -= 1 / 60;
         sx = Math.sin(a); sz = Math.cos(a);
-        if ((stuckT += 1 / 60) > 1) { if (P.pos.distanceTo(lastP) < 0.4) { veer = 1; if (!swim) tap('jump'); } lastP.copy(P.pos); stuckT = 0; }
+        if ((stuckT += 1 / 60) > 1) { if (P.pos.distanceTo(lastP) < 0.4) { veer = 1; if (!swim) { tap('jump'); last.jump = t; } } lastP.copy(P.pos); stuckT = 0; }
       }
       const v = swim && !P.dodging ? (dy > 0.8 ? 1 : dy < -0.8 ? -1 : 0) : 0;
       hold('up', v > 0); hold('down', v < 0);
       const roll = P.dodging ? null : look();
-      if (roll) { sx = roll.x; sz = roll.z; tap('dodge'); run.rolls++; }
+      if (roll) { sx = roll.x; sz = roll.z; tap('dodge'); run.rolls++; last.roll = t; }
       stick(sx, sz);
-      if (jumpAt >= 0 && C.time >= jumpAt) { if (!swim) tap('jump'); else tap('dodge'); jumpAt = -1; }
+      if (jumpAt >= 0 && C.time >= jumpAt) { if (!swim) { tap('jump'); last.jump = t; } else tap('dodge'); jumpAt = -1; }
       if ((tapT -= 1 / 60) <= 0 && dist < tr + 2.9 && Math.abs(dy) < 2.3 + tr) { tapT = 0.18; tap(g.actions.fighter.skillCd <= 0 && rand() < 0.15 ? 'skill' : 'attack'); }
       if ((drinkT -= 1 / 60) <= 0 && s.hp < s.maxHp * 0.4 && pr.count('coconut') > 0) { drinkT = 2; tap('potion'); run.drinks++; }
       frame();
     }
     run.tryT = Math.round(t - tryAt); run.total = Math.round(t - t0); run.end = Math.round((boss.hp / boss.maxHp) * 100);
     out.push(run);
-    const last = run; run = null;
+    run = null;
     for (let i = 0; i < 240; i++) frame();
     if (S.dead) S.respawn();
-    void last;
   }
   window.requestAnimationFrame = raf;
   const by = {}; for (const q of out) for (const k in q.by) by[k] = (by[k] ?? 0) + q.by[k];
   const tot = Object.values(by).reduce((a, b) => a + b, 0) || 1, won = out.filter((q) => q.won), ts = won.map((q) => q.tryT).sort((a, b) => a - b);
   return JSON.stringify({
     boss: o.boss, level: pr.sheet.level, skill, runs: out.length, first: won.filter((q) => !q.falls).length, in3: won.filter((q) => q.falls <= 2).length, ever: won.length,
-    falls: out.map((q) => q.falls), tryT: ts, total: won.map((q) => q.total), endLeft: out.map((q) => q.end), over: out.map((q) => q.over), left: out.map((q) => q.left), hurtInShots: out.reduce((a, q) => a + q.shot, 0),
+    falls: out.map((q) => q.falls), tryT: ts, total: won.map((q) => q.total), endLeft: out.map((q) => q.end), over: out.map((q) => q.over), how: out.flatMap((q) => q.how), left: out.map((q) => q.left), hurtInShots: out.reduce((a, q) => a + q.shot, 0),
     breaks: out.reduce((a, q) => a + (q.break ?? 0), 0), finishers: out.reduce((a, q) => a + (q.finish ?? 0), 0), opens: out.reduce((a, q) => a + (q.open ?? 0), 0),
     lives: out.map((q) => q.lives), tells: out.reduce((a, q) => a + q.tells, 0), rolls: out.reduce((a, q) => a + q.rolls, 0), evades: out.reduce((a, q) => a + q.evades, 0), drinks: out.reduce((a, q) => a + q.drinks, 0),
     perfects: g.actions.fighter.perfects, used: g.actions.fighter.used,

@@ -11,7 +11,7 @@
 | `5a75f00` | The guns' rhythms and finishers, elite nameplates,        |
 |           | trails and moth dust that warn                            |
 | `e962420` | Nobody is thrown off the Gull; she slows for corners      |
-| next      | Her captain's marks, shots and fires sail with her; Maw,  |
+| `a4a1c14` | Her captain's marks, shots and fires sail with her; Maw,  |
 |           | Scuttle, the Warden and hard retuned                      |
 
 Win rates in the message of `47e98c9` are void: the bot had a flaw.
@@ -19,18 +19,42 @@ Win rates in the message of `47e98c9` are void: the bot had a flaw.
 ## How the bosses stand on normal
 
 Real inputs, 10 runs each at skill 0.6, three coconuts a try. No hit landed
-during a camera shot in any of the 50.
+during a camera shot in any of them. Scuttle was run 20 times, on his ship.
 
 | Boss            | First try | Within 3 | Winning try, s |
 |-----------------|-----------|----------|----------------|
 | Rustjaw         | 8         | 10       | 127-148        |
-| Captain Scuttle | 7         | 9        | 141-154        |
+| Captain Scuttle | 7 of 20   | 20 of 20 | 139-156        |
 | Admiral Maw     | 9         | 10       | 123-156        |
 | Pearl Warden    | 9         | 10       | 118-268        |
 | Old Hunger      | 3         | 10       | 40-158         |
 
 Old Hunger keeps the phase reached, so a winning try can be short; a whole
 fight takes 149 to 191 s.
+
+Hard, headless, 20 runs each, won within 3 tries. The Warden is barely harder
+than on normal; turn her up if hard should bite everywhere.
+
+| Boss            | Skill 0.6 | Skill 0.8 |
+|-----------------|-----------|-----------|
+| Rustjaw         | 9         | 19        |
+| Captain Scuttle | 9         | 20        |
+| Admiral Maw     | 14        | 20        |
+| Pearl Warden    | 20        | 20        |
+| Old Hunger      | 18        | 19        |
+
+Easy: 20 of 20 on the first try for each at skill 0.6 and 0.3 (Scuttle, on his
+ship: 12 of 12 at 0.3).
+
+## Not done
+- `*.counter`, `*.swap` and `*.finisher` have no clips of their own (`hero`).
+- The break meter is not on the HUD (`screen`).
+- The hero still went over the Gull's side once in 20 real-input runs (never in
+  84 headless ones). Cause not found: the seed did not repeat it. A knock cannot
+  do it, their own jump can. `real-boss.js` now prints what came just before
+  (`how`).
+- Cinder crabs and gull corsairs on slopes are left out of the balance test: the
+  headless bot and the foe stand off there. Not looked at with real inputs.
 
 ## How to measure
 
