@@ -1,11 +1,249 @@
 # Second outside review of V3
 
-**Commit reviewed: `19af77cf`** (2026-12-22 09:47), 91 commits after the
-halfway review's `a4a1c14`. The reviewer built nothing here.
+**Commit reviewed: `3c095d85`** (2026-12-22, main at 10:44). Step one was done
+on `19af77cf`; its list is kept at the end with what became of each entry. The
+reviewer built nothing here.
 
-**This is step one: a rough ranked list of what has been seen so far.** The
-scores for the 56 rows, the check of the 25 halfway defects, the phone, the
-ending and the last two bosses come in step two. They are not in here yet.
+The game is now close to what it wants to be. From the storm to the lighthouse
+it hardly puts a foot wrong, and on a phone it is better still. The Deep is a
+real second world, all six bosses are different fights, and the end has a
+shape: the drowned court, the sister on the throne, the thing underneath,
+supper. The two worst faults of this morning, a bowl you could not leave and a
+climax that died in four seconds, are gone. Nothing I met on this build stops
+the story. What keeps it from a nine is mostly one thing: **the camera**. In
+the biggest fights it shows you rock, sail or the back of a chair when you most
+need to see the boss. After that come small breaks in the best moments: a bowl
+of supper nobody picks up, a white screen as the cabin floods.
+
+## Scores
+
+The scale is halfway's, set on The Wind Waker HD: 9 as good all through, 8 as
+good in its best places, 7 a good indie game, 6 works but you notice. `?` is
+not judged and not counted. Numbers in brackets point to the list below.
+Not blind: halfway's group averages and row numbers were on my screen shortly
+before I wrote these down. I scored from my own frames, but cannot rule out
+that they pulled me.
+
+| Group     | Now | Halfway | Judged |
+|-----------|-----|---------|--------|
+| Graphics  | 8.0 | 6.5     | 6 of 6 |
+| Zone      | 8.0 | 6.5     | 10 of 12 |
+| Game      | 7.8 | 6.5     | 11 of 12 |
+| Animation | 7.9 | 7.0     | 8 of 8 |
+| UI        | 8.1 | 6.8     | 9 of 11 |
+| Polish    | 7.4 | 5.0     | 6 of 7 |
+
+**Graphics**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| G1 | Look and feel | 8 | Camp, sea, Deep and supper hold one look |
+| G2 | Detail of the zone | 7.5 | Rich close up; blank cliff on the Rock (11) |
+| G3 | Light and image | 8.5 | Night lamp scene, supper firelight, Deep glow |
+| G4 | Composition | 7 | Scenes framed well; play camera loses it (1, 2) |
+| G5 | Biomes distinct | 9 | Falls, dunes, kelp, forge told apart at a glance |
+| G6 | Effects | 8 | Storm, tide, lava, hits read; blank foam (3) |
+
+**Zone**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| W1 | First five minutes | 8.5 | Storm, wake, fight; boat at 2:09 (phone) |
+| W2 | Zone depth | 8.5 | Isles, sea, Deep and Trench all played in |
+| W3 | Zone quests | 8 | Each main quest seen does something new |
+| W4 | Zone enemies | 7.5 | Raiders and crabs good; low confidence |
+| W5 | Special bosses | 8.5 | Six, all different; Cindermaw is one now |
+| W6 | Combat activities | 7.5 | Ghost tide is good; saw few: low conf. |
+| W7 | Other activities | ? | Not judged: none played on purpose |
+| W8 | Exploring pays | ? | Not judged: I followed the story |
+| W9 | Density and flow | 8 | Something new every half minute to quest 6 |
+| W10 | Built well | 7 | Throne bowl mended; camera still in rock (2) |
+| W11 | Happenings | 7 | Many chips for far things, for minutes (9) |
+| W12 | Pillars, signature | 9 | Falling through the sea floor; Old Hunger |
+
+**Game**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| M1 | Feels alive | 8 | Sailors talk, fish, fight; some lines repeat |
+| M2 | Levels and bands | 7.5 | Smooth, but level 9 in 8:19 is very quick |
+| M3 | A hub | 8 | The camp, by day and at supper; low confidence |
+| M4 | Quests, chat, shops | 8 | Short, funny, clear talk; no shop seen used |
+| M5 | Loot and economy | 7.5 | Gear grows with the quests; shop unseen: low |
+| M6 | Core loop | 8 | Talk, go, fight, reward, with hardly a gap |
+| M7 | Combat is fun | 8 | Rustjaw and Old Hunger: warned, readable, big |
+| M8 | Movement, mounts | 8 | Boat, zipline, Skimmer; Z dives her now |
+| M9 | Camera controls | 6.5 | Worst thing left in fights (1, 2, 4) |
+| M10 | Audio (wired only) | ? | Not heard. 505 of 505 lines have a file |
+| M11 | Tide changes routes | 8.5 | Quest 4 is the tide; now it waits for you |
+| M12 | Leaves you wanting | 8 | The ending earns it |
+
+**Animation**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| A1 | Hero | 8 | Good face, hair, gear on the back |
+| A2 | Moves | 7.5 | Runs, falls well; Kit stiff in scenes (7) |
+| A3 | Hits and deaths | 8 | Flash, freeze, numbers, thrown bodies |
+| A4 | Human enemies | 8 | Raiders, Maw, Scuttle: own bodies |
+| A5 | Attacks read | 8 | Clear warnings; screen-wide under water (4) |
+| A6 | Recognisable | 8.5 | Nana, Fitch, Lumen, Brakka, Marin at a glance |
+| A7 | People at rest | 7.5 | They cook, sit, talk; nobody eats at supper (5) |
+| A8 | Mounts | 8 | Wings beat, rider lies low at speed |
+
+**UI**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| U1 | Title | 9 | Lovely both ways up, clear of the clouds |
+| U2 | Loading | ? | Not judged: my clock is stepped |
+| U3 | HUD | 7.5 | Clean; arc over boss name, speech mid-screen (9) |
+| U4 | Phone overlap | 8 | 390x844, 844x390 in Chrome, not a real iPhone |
+| U5 | Target frame, chat | 8 | Clear, folded, small |
+| U6 | Minimap | 8.5 | Tide clock and place name in one glance |
+| U7 | Map | 8 | Rumoured names, route drawn, layers in tabs |
+| U8 | Panels | 8.5 | Bag, journal, map fit both ways up |
+| U9 | Tracker | 8 | True nearly always now; one "Dive here" (6) |
+| U10 | Items and shop | ? | Not judged: my tool opened an empty shop |
+| U11 | Hints | 7.5 | Good words; the riser hint repeats |
+
+**Polish**
+
+| Row | Name | Now | Evidence |
+|---|---|---|---|
+| P1 | Finished | 8 | Every scene seen ends as it should |
+| P2 | No half-done corner | 7.5 | Flooding cabin on the phone (3) |
+| P3 | Holds up all round | 7 | Trench wall, Keep ledge, Rock cliffs |
+| P4 | Nothing clips | 7 | Dither, camera in bodies, blank fills |
+| P5 | No soft locks | 7.5 | None met on the new build; 30 s out of the bowl |
+| P6 | Frame rate | ? | Not judged: busy Mac, stepped clock |
+| P7 | Fresh save to end | 7.5 | Each part works; not one unbroken run by me |
+
+**Not judged:** W7 and W8 (I followed the story), M10 (I cannot hear), U2 (my
+clock is stepped), U10 (no shop seen in use), P6 (speed). **Low confidence:**
+W4, W6, M3, M5, P7, and G2 and P3, because the walk round every place at arm's
+length was dropped.
+
+**Sound, measured only:** 505 script lines and 505 voice files, 42 minutes, 0.5
+to 13 s long, one spare file (`voice/` holds 506 entries). 13 music tracks,
+10.6 minutes, 31 to 64 s each, so a long stay in one place hears a one minute
+loop many times. Whether they sound good, and fit, needs ears.
+
+## What is wrong now, worst first
+
+Frames are in `art/second/`. All on `3c095d85`, but for 7, 8 and the riser hint
+in 9: those were seen on `19af77cf` and not looked at again.
+
+**1. Old Hunger rises behind the throne's back.** The reunion ends with Kit on
+the dais facing the chair, and the boss comes up straight behind it. The
+chair's spikes cover most of his head, and at times the red arc covers his
+name. The last boss's first look is horns over a chair until you walk round.
+*See:* quest 13, set the crown, then touch nothing. *Fix:* end the scene to one
+side, or have the camera frame the head. *Frame:* `20-hunger-behind-throne`.
+
+**2. The camera still goes into rock and bodies in fights.** Against the Pearl
+Warden near the Trench wall, about 4 of 34 frames were wall and yellow warning
+with no hero in them. On the Gull masts, sails and shrouds still cross many
+frames, though I stayed aboard for all 90 s. *See:* fight the Warden at
+(165, -238, 165) and back into the wall. (A script held the camera; a
+person would turn it free sooner.) *Frames:* `24-warden-blind`,
+`29-scuttle-new`.
+
+**3. Phone: the cabin floods and the screen goes half white, half black.** On
+"Run for the Stepping Sands!" there are moments when you cannot see Kit, the
+door or the way. It is quest 4's best moment.
+*See:* 390x844, leave the cabin after Rustjaw. *Frame:* `25-phone-flood`.
+
+**4. Things close to the lens fill the phone.** A crab's claw takes half the
+screen in Rustjaw's fight for a moment, and the Warden's warnings are larger
+than the view, so you see a colour and not a shape.
+*Frames:* `26-phone-claw`, `24-warden-blind`.
+
+**5. Nobody touches the supper.** The whole story asks for this bowl. It sits
+on the sand by Marin's boot. Marin says "What is it?", Nana says "Coconut",
+Marin says "It's perfect", and nobody has picked it up. Let Marin hold it. The
+first shot also still has a "!" and a "?" over the guests, and Kit half through
+the log. *See:* beat Old Hunger.
+*Frames:* `22-supper-bowl`, `23-supper-marks`.
+
+**6. "Dive here" for the Sandpiper is still there in the water.** On land the
+tracker is right now. Swim up to the dock and it says "Dive here", 7 m down.
+*See:* quest 3 step 1, swim beside the dock.
+*Frame:* `31-dive-here-new`.
+
+**7. The reunion is stiff.** Kit stands with arms at the sides on "You said
+supper!" and does not move on "Budge up". Marin's hands hold the crown up, well
+done; Kit needs one gesture.
+
+**8. "It's not going round", while it is going round.** In the lamp scene of
+quest 5 the beam still sweeps as Kit says it.
+
+**9. Noise over play.** Happening chips for far places stay for minutes
+(Feeding Frenzy, 0 of 6, on the phone: `27-phone-fight`). Kit's speech sits
+mid-screen on the phone, on top of the thing you are walking to. The riser hint
+repeats in the Deep. The first subtitle is printed on the "Wash ashore" button
+while it fades.
+
+**10. The end card says "zone".** "Level 20 echoes of every boss now walk the
+zone": the only game-maker's word I read in the ending.
+
+**11. Blank cliff faces on Lighthouse Rock** at phone distance: a pale slab
+fills the view, with a strip of green grass stuck across it. Seen near the
+foot of the Strand stair, where the script walked.
+
+## This morning's ten, on the new build
+
+| #  | Entry                        | Now                         |
+|----|------------------------------|-----------------------------|
+| 1  | Throne bowl holds you        | Fixed: out in 30 s          |
+| 2  | Quest 7: how to go down      | Fixed: words and Z both     |
+| 3  | Cindermaw not a boss         | Fixed: bar, flames, 52 s    |
+| 4  | Rustjaw at high tide         | Fixed: "Wait for it"        |
+| 5  | Camera behind rock           | Still there, elsewhere (2)  |
+| 6  | "Dive here" at the dock      | Partly: only when swimming  |
+| 7  | Scuttle's deck camera        | Better, not cured (2)       |
+| 8  | Kit flat on Skimmer          | My mistake: see below       |
+| 9  | Sailor inside Kit            | Not checked: hand missed it |
+| 10 | Way into the wreck           | Fixed: bell to boss in 22 s |
+
+On 8: lying low is the pose for speed, and with the camera behind it looks
+right (`33-lying-low`). In one other frame the body lay at an angle to the ray.
+On 3: the 52 s is with god mode on. On 4: tide held high by my tool.
+On 5: one old spot was clear; at the Keep ledge Kit was half sunk in rock, but
+a scene was playing over my staging there. On 9: I landed in the water beside
+the dock.
+
+## What each row under 8 needs to reach 8
+
+- **G4, M9, W10, P3, P4 (camera):** items 1 to 4. One rule would do most of
+  it: in a fight the lens never enters rock, and both boss and hero stay in
+  view. This moves five rows.
+- **G2:** a break or a plant on the big pale faces of Lighthouse Rock.
+- **P2:** the flooding cabin (3).
+- **W4, W6:** a proper look first. I saw too little to say what is missing.
+- **W11, U3, U11:** a chip only for a happening you can reach; each hint once.
+- **M2:** nothing broken; levels 2 to 9 in eight minutes leave each worth
+  little. **M5:** something to want in the shop before quest 6.
+- **A2:** gestures for Kit in the scenes (7).
+- **A7:** the supper (5).
+- **P5, P7:** one person, one fresh save, one sitting, title to end card.
+
+## Five strengths not to break
+
+1. **The first two minutes on a phone**: storm, wave, beach, crab, boat.
+   `34-phone-opening`.
+2. **Falling through the floor of the sea** into another sky. `30-ride-down`.
+3. **The people**: Nana, Fitch, Brakka, Lumen, Marin. Faces, hands and jokes.
+4. **The bosses' shapes**: the crab in the bell, the captain at the wheel, the
+   whale of a thing with a lamp in its head. `21-hunger-close`.
+5. **The places of the Deep**, each its own colour, and supper by firelight.
+
+## Would I skip the scenes?
+
+No. The story scenes of quests 2, 4 to 9 and 13, and the ending, were watched
+all through (all but the ending on `19af77cf`); Maw's entrance and part of the
+Pearl Warden's too. They are short and clear, and holding a button skips them.
+The best are the storm, the lamp, Marin found, the crown and the supper.
 
 ## How it was played
 
@@ -17,13 +255,26 @@ ending and the last two bosses come in step two. They are not in here yet.
   60 Hz, so nothing here says anything about frame rate.
 - **The hands are a script** that follows the tracker's route. A person looks
   round more. Where that may be the cause, the entry says "my hands?".
-- **Staged after that**: the cutscenes of quests 2, 4, 5, 6, 7, 8, 9 and 13,
-  and fights with Scuttle, Maw and Cindermaw through the media adapter.
+- **Staged after that, same commit**: the cutscenes of quests 2, 4, 5, 6, 7,
+  8, 9 and 13, and fights with Scuttle, Maw and Cindermaw through the media
+  adapter.
 - Before scoring, a badly masked file showed the reviewer some of halfway's
   row numbers, its list of the first 20 minutes and the opening words of its
   defects 1 to 6. The list below is from the reviewer's own frames.
+- **Step two, on `3c095d85`**: staged fights with the Pearl Warden (not to the
+  end: about 40 % left after 150 s), Old Hunger to his death, Scuttle and
+  Cindermaw, all with god mode on, so nothing is said about how hard they are.
+  The ending ran on from Old Hunger to "Keep exploring" and back into play.
+- **Phone, 390x844, a fresh save and real touch events**, hands by the repo's
+  story bot: title to the end of quest 5 in 8:19 of game time, Rustjaw beaten
+  on the first try in 99 s, one death (drowned under the camp dock, the bot's
+  own doing). At 844x390: camp, sailing, bag, journal and map as stills.
+  Settings were seen in portrait only. The Dry Deep on the phone: only its
+  arrival scene.
+- **Dropped when the clock was moved:** every place at arm's length, places by
+  night, six side quests, every line of text, halfway's 25 defects.
 
-## Ranked: worst first
+## Step one: the list on `19af77cf`, as written then
 
 Frames are in `docs/v3/art/second/`.
 
@@ -113,21 +364,9 @@ of flat box stands round a faller over the Stormglass Quarry.
 Kit stands with arms at the sides on "You said supper!" and does not move on
 "Budge up". Kit says the lamp is "not going round" while it is going round.
 
-**14. The HUD talks over itself.** The threat arc is drawn over the quest chip; "To get back up, find a bubble riser" repeats again and
-again in the Deep; happening chips for things far away stay up for minutes.
+**14. The HUD talks over itself.** The threat arc is drawn over the quest
+chip; "To get back up, find a bubble riser" repeats again and again in the
+Deep; happening chips for things far away stay up for minutes.
 
 **15. Dither dots.** Kit shows through Rustjaw's bell, and rails and posts
 break into dots in the lamp scene, on the emotional close shot.
-
-## Keep, do not break
-
-The title and the storm; the camp and its light; falling through the floor of
-the sea; four regions of the Deep that look nothing like each other; Rustjaw's
-fight, which reads clearly; Maw's entrance and court; Marin under the crown.
-
-## Not seen yet
-
-The phone, the Pearl Warden and Old Hunger in play, the supper ending and end
-card, the climb of Emberpeak from the shore, the shop, bag, map and settings,
-places by night. Sound cannot be judged by ear and real-device speed cannot be
-judged at all from here.
