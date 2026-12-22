@@ -99,10 +99,10 @@ export function trenchDescent(): Site {
 export function mawsCourtyard(s: Site, cx: number, cz: number, y0: number): void {
   const P = (a: number, r: number, y = 0): THREE.Vector3 => V(cx + Math.sin(a) * r, y0 + y, cz + Math.cos(a) * r), M = (a: number, r: number): THREE.Matrix4 => T(cx + Math.sin(a) * r, y0, cz + Math.cos(a) * r, 0, a + Math.PI, 0);
   // painted on the flags: a ring, and the grinning gull (two eyes, a beak, the grin)
-  const paint = (w: number, d: number, c: number, x: number, z: number, ry: number): void => { s.b.box(w, 0.05, d, c, T(cx + x, y0 + 0.05, cz + z, 0, ry, 0), { jitter: 0.05 }); };
+  const paint = (w: number, d: number, c: number, x: number, z: number, ry: number, over = 0): void => { s.b.box(w, 0.05, d, c, T(cx + x, y0 + 0.05 + over, cz + z, 0, ry, 0), { jitter: 0.05 }); }; // (`over`: paint on paint, or the two flicker)
   s.plain(() => {
   for (let i = 0; i < 28; i++) if (i % 7 !== 5) { const a = (i / 28) * 6.283; paint(1.9, 0.5, 0xc84a4a, Math.sin(a) * 9.6, Math.cos(a) * 9.6, a); }
-  for (const q of [1, -1]) { paint(1.7, 1.7, 0xe8dcc8, q * 2.5, -2.4, 0.785); paint(0.7, 0.7, 0x2a2440, q * 2.3, -2.2, 0.785); }
+  for (const q of [1, -1]) { paint(1.7, 1.7, 0xe8dcc8, q * 2.5, -2.4, 0.785); paint(0.7, 0.7, 0x2a2440, q * 2.3, -2.2, 0.785, 0.02); }
   for (let i = -4; i <= 4; i++) paint(0.95, 1.1, 0xe8dcc8, i * 1.05, 3.6 - i * i * 0.16, -i * 0.16);
   paint(1.5, 1.5, 0xf0a840, 0, 0.3, 0.785);
   });

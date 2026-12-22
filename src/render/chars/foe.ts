@@ -7,6 +7,7 @@ import { markFigure } from '../toon';
 import { weaponModel } from '../models/weapons';
 import { CharBody } from './body';
 import { Pose, nlerp4, sample, type Clip, type ClipBank } from './clips';
+import { makeCrownPiece } from '../deep/tideCrown';
 import type { ExprName, Viseme } from './faceRig';
 import { Feet, type GroundAt } from './feet';
 import { FAR_FROM } from './folk';
@@ -31,6 +32,8 @@ const FACES: Record<string, { idle: ExprName; ready: ExprName; attack: ExprName;
 /** put his weapons in his hands; a ghost has a light of his own */
 export function arm(c: CharBody, who: string): void {
   const a = ARMS[who]; if (a?.right) c.sock.handR.add(weaponModel(a.right).mesh); if (a?.left) c.sock.handL.add(weaponModel(a.left).mesh);
+  // the storm piece of the Tide Crown, worn as a jewel (storyProps.ts takes it off him)
+  if (who === 'admiral') { const j = makeCrownPiece('storm'); j.name = 'jewel'; j.scale.setScalar(0.72); j.position.set(0, 0.03, 0.27); c.bone.chest.add(j); }
   if (who === 'ghost') c.skin.uGlow.value.set(0.34, 0.78, 0.66, 0.26);
 }
 

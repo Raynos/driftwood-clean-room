@@ -264,7 +264,7 @@ export class Game {
       pos: G.pos, quat: G.quat, seats: (p) => gullSeats({ deckW: gullDeckW, masts: GULL.masts, guns: GULL.cannons.map((c) => ({ z: c.pos[2] })), zQ: GULL.zQ, zF: GULL.zF }, p),
       stay: () => (G.aboard || this.player.pos.distanceTo(G.pos) < 60) && this.quests.questState('mq09_gull')?.state !== 'done',
     };
-    this.actors.place = (e, root) => this.bossFx.place(e, root);
+    this.actors.place = (e, root) => { this.bossFx.place(e, root); if (e.defId === 'admiralMaw') this.storyProps.worn(e.alive, root); };
     // the ring of water round the Throne and who is in it (render/deep): the save picks its state, a cutscene may hold one
     this.throne = new ThroneRing(this.gfx.scene, this.physics, this.vfx, () => this.player.pos);
     this.throne.wanted = () => throneStateFor({
@@ -274,8 +274,8 @@ export class Game {
     this.lanternSky.lit = (id) => this.quests.flag(id);
     this.gfx.scene.add(this.skyLife = skyLife(), this.rainbow = makeRainbow((x, z) => world.terrain.lowerAt(x, z)));
     this.deepCover = new DeepCover(this.gfx.scene, world.terrain, (x, y, z) => !this.physics.overlapSphere(x, y + 0.75, z, 0.3));
-    const quest = { wreck: 'mq04_wreck', storm: 'mq09_gull', pearl: 'mq12_palace' } as const, shard = { wreck: 'shardWreck', storm: 'shardStorm', pearl: 'shardPearl' } as const;
-    this.storyProps = new StoryProps(this.gfx.scene, world.terrain.lowerAt(165, 165), (p) => this.progress.has(shard[p]) || this.quests.questState(quest[p]).state === 'done');
+    const quest = { wreck: 'mq04_wreck', storm: 'mq10_maelstrom', pearl: 'mq12_palace' } as const, shard = { wreck: 'shardWreck', storm: 'shardStorm', pearl: 'shardPearl' } as const;
+    this.storyProps = new StoryProps(this.gfx.scene, world.terrain.lowerAt(165, 165), (p) => this.progress.has(shard[p]) || this.quests.questState(quest[p]).state === 'done', () => this.player.pos);
     this.setpieceFx = new SetpieceFx(this);
     this.boatView = new BoatView(this.vfx, this.gfx.scene, (x, z) => this.world.sea.surfaceAt(x, z));
     this.gfx.scene.add(this.boatView.root);
