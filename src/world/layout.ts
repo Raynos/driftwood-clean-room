@@ -187,6 +187,7 @@ export const TRAILS: readonly TrailDef[] = CHART_TRAILS.map((t) => ({ ...t, pts:
 
 /** Discs nothing is planted in, [island, x, z, r]: where a way or a view would be lost behind a bush. */
 const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
+  ['shoals', -69, -50, 6], ['shoals', -78, -54, 4], ['shoals', -88, -37, 5],
   ['lighthouse', -131, -166, 3], ['lighthouse', -156, -101, 7], ['lighthouse', -149, -101, 6],
   ['driftwood', -62, 21, 4.6], ['driftwood', -68.5, 38, 3.2], ['driftwood', -52.5, 91, 4.2], ['driftwood', -38.5, 67, 3],
 ];

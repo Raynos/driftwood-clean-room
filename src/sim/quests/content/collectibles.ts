@@ -11,7 +11,7 @@ import type { At, Grant, InteractDef } from '../types';
 const LETTERS = block('letters');
 /** where they lie, in the order of script/letters.txt: 16 on the islands, 4 under water, 4 in the Dry Deep */
 const BOTTLE_AT: At[] = [
-  [-111, 94, 'land'], [-7, 127, 'land'], [-192, 48, 'land'], [-215, -10, 'land'], [-124, -87, 'land'], [-68, -48, 'land'],
+  [-111, 94, 'land'], [-7, 127, 'land'], [-192, 48, 'land'], [-215, -10, 'land'], [-124, -87, 'land'], [-87.4, -38, 'land'],
   [28, -188, 'land'], [31, -130, 'land'], [86, -63, 'land'], [46, 114, 'land'], [-25, 174, 'land'], [-212, -215, 'land'],
   [210, -211, 'land'], [220, 219, 'land'], [-215, 198, 'land'], [146, 30, 'land'], [-59, 141, 'shelf'], [-85, -76, 'shelf'],
   [58, 181, 'shelf'], [140, 200, 'massif'], [-180, -40, 'deep'], [60, -90, 'deep'], [83, 94, 'deep'], [-197, 212, 'deep'],
@@ -22,7 +22,7 @@ const BOTTLE_AT: At[] = [
 const SHELL_AT: At[] = [
   // surface (18)
   [-95, 120, 'land'], [-55, 85, 'land'], [-142, 67, 'tidal'], [-154, 66.5, 'land'], [-232, 3, 'land'], [-136, -104, 'land'],
-  [-79, -64, 'tidal'], [-24, -211, 'land'], [37, -201, 'land'], [89, -60, 'land'], [184, -16, 'land'], [244, 38, 'land'],
+  [-56, -50, 'tidal'], [-24, -211, 'land'], [37, -201, 'land'], [89, -60, 'land'], [184, -16, 'land'], [244, 38, 'land'],
   [95, 105, 'land'], [20, 200, 'land'], [-41, 232, 'land'], [-209, -211, 'land'], [217, -218, 'land'], [-205, 208, 'land'],
   // the sea (10)
   [-113, 133, 'shelf'], [-202, -25, 'shelf'], [-115, -157, 'shelf'], [-34, -35, 'shelf'], [56, -212, 'shelf'],
@@ -57,7 +57,7 @@ const CACHE_AT: [At, number, Grant[], string][] = [
   [[-116, -66, 'shelf'], 50, [{ item: 'crabShell', count: 3 }], 'shoals_drop'],
   // only reachable at low tide
   [[-180, 60, 'tidal'], 45, [{ item: 'ghostRope' }], 'marigold_stern'],
-  [[-51, -41, 'tidal'], 40, [{ item: 'pearl' }], 'shoals_flat'],
+  [[-74, -29, 'tidal'], 40, [{ item: 'pearl' }], 'shoals_flat'],
   [[72, 88, 'tidal'], 70, [{ item: 'coral', count: 2 }], 'halo_lagoon'],
   [[-218, -27, 'tidal'], 40, [{ item: 'grilledFish', count: 2 }], 'stilt_reef'],
   // the Dry Deep

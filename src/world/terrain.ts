@@ -212,10 +212,16 @@ function shoals(x: number, z: number): IsleSample {
   let h: number;
   if (w.m <= 0) h = -5 + shore(-w.m, 10, 9);
   else {
-    h = -5 + Math.min(w.m * 0.12, 0.8);
-    const tops: [number, number, number, number][] = [[-68, -48, 11, 6.8], [-84, -40, 8, 5.2], [-56, -62, 9, 5.6], [-50, -40, 7, 4.2], [-78, -62, 7, 3.8]];
-    for (const t of tops) h = Math.max(h, -5 + bump(x, z, t[0], t[1], t[2], t[3]));
-    h += 0.5 * Math.max(0, ridged(x / 6, z / 6, 2, 13) - 0.5);
+    // a plain of sand the tide covers and bares, cut by two runnels that keep some water at the lowest
+    const plain = -2.35 + 0.55 * vnoise(x / 8, z / 8, 13) + 0.12 * vnoise(x / 2.5, z / 2.5, 14);
+    const r1 = Math.abs(x + 84 + 0.42 * (z + 48) + 5 * Math.sin(z / 7)), r2 = Math.abs(z + 63 - 0.3 * (x + 68) + 4 * Math.sin(x / 6));
+    const runnel = 2.1 * Math.max(1 - smoothstep(1.2, 4, r1), 1 - smoothstep(1.2, 4, r2));
+    h = lerp(-5, plain - runnel, smoothstep(0.5, 6.5, w.m));
+    // what stands out of it at high water: the Hand's islet and three banks [x, z, radius, height over the plain]
+    for (const [bx, bz, br, bh] of [[-71, -50, 17, 5.6], [-56, -62.5, 10, 4.4], [-50, -41, 9, 3.6], [-86, -62, 9, 4.1]]) h = lerp(h, bh - 2.6, smoothstep(0, 0.62, 1 - Math.hypot(x - bx, z - bz) / br));
+    // and the Gull Table, a flat-topped rock
+    const table = 5.6 + 0.8 * vnoise(x / 3, z / 3, 18) - Math.hypot(x + 88, z + 38);
+    if (table > 0) h = lerp(h, 4.6, smoothstep(0, 2.2, table));
   }
   return { h, mm: footM(w.m, 10, 14), rootK: 0.7 };
 }

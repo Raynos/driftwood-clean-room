@@ -14,6 +14,15 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i
 const base = opt('url', 'http://localhost:5417/'), out = opt('out', 'tmp/land'), session = 'dw-land';
 
 const SETS = {
+  shoals: {
+    'hand-low-tide': { eye: [-50, -23, 1.8], to: [-68, 4, -50], hero: [-56, -28], low: true },
+    'hand-high-tide': { eye: [-47, -20, 5], to: [-68, 5, -50], hero: [-64, -44], fov: 60 },
+    'up-the-arm': { eye: [-59, -29, 2], to: [-68, 8, -52], hero: [-62, -36], low: true },
+    'in-the-palm': { eye: [-66.5, -47.2, 2.4], to: [-70, 9, -56], hero: [-69, -51], fov: 70 },
+    'slab-from-islet': { eye: [-85, -46, 3], to: [-70, 7, -52], hero: [-79, -49.9] },
+    'gull-table': { eye: [-70, -34, 2.2], to: [-88, 3, -38], hero: [-75, -37.6], low: true },
+    'plain-from-the-table': { eye: [-89.5, -38.5, 2.2], to: [-62, -1, -44], hero: [-86.6, -38], low: true, fov: 65 },
+  },
   lighthouse: {
     'strand-from-headland': { eye: [-139, -97, 2.2], to: [-160, 1, -100], hero: [-142, -99] },
     'ribs-aisle': { eye: [-143.5, -103.6, 2], to: [-166, 3.5, -100], hero: [-148, -101.4] },

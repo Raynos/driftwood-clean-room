@@ -8,7 +8,7 @@ import { EventBus } from '../src/sim/bus';
 import type { SimContext } from '../src/sim/api';
 import { createProgress } from '../src/sim/progress';
 import { Env } from '../src/world/env';
-import { CEIL, isleIndex, onIsle, TIDE_LOW, type IsleId } from '../src/world/layout';
+import { CEIL, isleIndex, onIsle, TIDE_HIGH, TIDE_LOW, type IsleId } from '../src/world/layout';
 import { getTerrain } from '../src/world/terrain';
 import { GameWorld } from '../src/world/world';
 import { browserSolids } from './world-solids';
@@ -18,7 +18,7 @@ let physics: Physics;
 beforeAll(async () => { await initPhysics(); physics = (await browserSolids(T)).physics; }, 120000);
 
 /** the islands V3 made bigger */
-const GROWN: IsleId[] = ['driftwood', 'lighthouse'];
+const GROWN: IsleId[] = ['driftwood', 'lighthouse', 'shoals'];
 
 interface Way { name: string; isle: IsleId; low?: boolean; pts: [number, number][]; /** the feet at the end stand at least this high */ up?: number }
 /** every new place, and the ways to it (chart coordinates) */
@@ -40,6 +40,14 @@ const NEW: Record<string, Way[]> = {
     { name: 'along the wrack ledge from the Strand', isle: 'lighthouse', pts: [[-151, -112], [-147.5, -122], [-146, -134], [-138.5, -152], [-131, -161], [-131, -165.5], [-131, -169], [-129, -169.1], [-128.3, -171.6], [-129.5, -173.4], [-131.5, -173.7], [-133.3, -172.5], [-133.6, -170.6], [-133, -169.3]], up: 9 },
     { name: 'round the east shore at low tide', isle: 'lighthouse', low: true, pts: [[-122, -87], [-109, -94], [-106.5, -108], [-106, -125], [-109.5, -143], [-118, -154], [-128, -160], [-131, -165.5], [-131, -169]], up: 5 },
     { name: 'from a boat, off the jetty', isle: 'lighthouse', pts: [[-116.5, -165.5], [-125, -165.5], [-130, -165], [-131, -169]], up: 5 },
+  ],
+  'the palm of the Hand (Shoals)': [
+    { name: 'up the arm from the bared sand', isle: 'shoals', low: true, pts: [[-64, -26], [-60, -31.6], [-60.6, -33.4], [-64, -40.5], [-67.6, -48.4], [-69, -51.5]], up: 6.5 },
+    { name: 'up the leaning slab from the islet', isle: 'shoals', pts: [[-72, -44], [-79, -46], [-81.2, -49.7], [-76, -51.1], [-71.8, -52.1], [-69.5, -51.5]], up: 6.5 },
+  ],
+  'the Gull Table (Shoals)': [
+    { name: 'its steps, from the southern sand', isle: 'shoals', low: true, pts: [[-66, -26], [-72, -33], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4 },
+    { name: 'its steps, down from the islet', isle: 'shoals', low: true, pts: [[-72, -46], [-72, -40], [-73, -37.9], [-80, -38], [-86.5, -38]], up: 4 },
   ],
 };
 
@@ -86,6 +94,19 @@ describe('the Dry Deep under the new land', () => {
     }
     expect(n).toBeGreaterThan(1000);
     expect(low).toEqual([]);
+  });
+});
+
+describe('the Shoals and the tide', () => {
+  const dry = (level: number) => {
+    let n = 0;
+    for (let x = -100; x < -36; x += 2) for (let z = -80; z < -16; z += 2) { const q = onIsle('shoals', { x, z }); if (T.upperAt(q.x, q.z) > level) n += 4; }
+    return n;
+  };
+  it('the plain is bared at the lowest and covered at the highest, all but the islet, the banks and the table', () => {
+    expect(dry(TIDE_LOW)).toBeGreaterThan(1500);
+    expect(dry(TIDE_HIGH)).toBeGreaterThan(200);
+    expect(dry(TIDE_LOW)).toBeGreaterThan(dry(TIDE_HIGH) * 2.5);
   });
 });
 

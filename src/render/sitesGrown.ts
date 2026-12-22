@@ -131,3 +131,66 @@ export function lighthouseLow(g: G): Site {
   s.anchor('oldLightDock', -115.6, 1.9, -165.5);
   return s;
 }
+
+// ---------------------------------------------------------------- the Shoals: the Hand
+/** where the palm is: its middle, and the height of its walked floor */
+export const HAND = { x: -69, z: -52, y: 7 };
+/**
+ * A stone hand as big as a house, held up out of the sand, palm to the sky. The forearm is a ramp out of the plain
+ * (its elbow is under water at high tide), a broken slab leans up from the islet on the other side, and the palm is
+ * a floor among the fingers.
+ */
+export function shoalsHand(g: G): Site {
+  const s = new Site('shoals-hand', 195);
+  const H = HAND, C = STONE.white, D = STONE.a;
+  // the forearm, elbow in the plain, wrist under the palm
+  const elbow = V(-60.5, -4.4, -33), wrist = V(-68.2, H.y - 1.4, -49.9), n = 4; // (its last edge runs in under the palm's)
+  for (let i = 0; i < n; i++) {
+    const p = elbow.clone().lerp(wrist, i / n), q = elbow.clone().lerp(wrist, (i + 1) / n), w = 4.4 - i * 0.35, L = p.distanceTo(q);
+    const m = T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0, Math.atan2(q.x - p.x, q.z - p.z), 0).multiply(T(0, 0, 0, -Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)), 0, 0));
+    s.box(w, 3.2, L + 0.15, i % 2 ? C : D, m, 0.05);
+    for (const k of [1, -1]) s.b.box(0.9, 2.2, L + 0.1, i % 2 ? D : C, m.clone().multiply(T(k * (w / 2 + 0.2), -0.2, 0, 0, 0, 0.35 * k)), { jitter: 0.08 }); // (rounds the arm off)
+    if (i === n - 1) s.b.box(w + 1.0, 3.5, 0.9, 0x3f9a9a, m.clone().multiply(T(0, 0.02, -0.4)), { jitter: 0.04 }); // a bracelet
+  }
+  // the palm and its heel
+  s.box(7.2, 1.7, 6.6, C, T(H.x, H.y - 0.85, H.z), 0.04);
+  s.b.box(6.2, 2.0, 5.4, D, T(H.x, H.y - 2.3, H.z + 0.4), { jitter: 0.1 }).box(4.4, 1.8, 3.8, D, T(H.x + 0.5, H.y - 3.9, H.z + 1.6), { jitter: 0.1 });
+  // four fingers stand up from the far edge and curl over; the thumb from the east side
+  for (const [dx, h, lean, w] of [[-2.75, 4.0, 0.16, 1.45], [-0.95, 5.0, 0.12, 1.55], [0.9, 4.7, 0.15, 1.5], [2.7, 3.6, 0.2, 1.3]] as const) {
+    let p = V(H.x + dx, H.y - 0.7, H.z - 3.0), a = -0.32;
+    for (let k = 0; k < 3; k++) {
+      const L = h * [0.42, 0.33, 0.25][k], q = p.clone().add(V(dx * 0.02, Math.cos(a) * L, Math.sin(a) * L));
+      s.box(w * (1 - k * 0.1), L + 0.25, w * (0.98 - k * 0.12), k % 2 ? D : C, T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, a, 0, -dx * 0.02), 0.06);
+      p = q; a += lean + 0.34;
+    }
+  }
+  {
+    let p = V(H.x + 3.5, H.y - 0.8, H.z + 0.9), a = -0.75;
+    for (const L of [2.6, 2.0]) {
+      const q = p.clone().add(V(-Math.sin(a) * L, Math.cos(a) * L, -0.25 * L));
+      s.box(1.5, L + 0.2, 1.4, L > 2.3 ? C : D, T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0.1, 0, a), 0.06);
+      p = q; a += 0.62;
+    }
+  }
+  // the other way up: a slab off some older wall, leaning from the islet to the palm's west side
+  {
+    const a = V(-80.4, g(-80.4, -49.9) - 0.2, -49.9), c = V(H.x - 3.3, H.y + 0.02, H.z - 0.2), L = a.distanceTo(c), run = Math.hypot(c.x - a.x, c.z - a.z);
+    s.box(2.6, 0.7, L, D, T((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2, 0, Math.atan2(c.x - a.x, c.z - a.z), 0).multiply(T(0, 0, 0, -Math.atan2(c.y - a.y, run), 0, 0)).multiply(T(0, -0.35, 0)), 0.05);
+    s.b.box(1.6, 3.2, 1.4, C, T(-76, g(-76, -51.2) + 0.7, -51.2, 0.1, 0.4, 0.06), { jitter: 0.1 });
+  }
+  // steps cut up the Gull Table, and a flag on it
+  {
+    const top = g(-88, -38);
+    s.stairsDown(1.5, -85.4, top - 0.1, -38, -Math.PI / 2, 0.62, g, STONE.b);
+    s.post(2.6, 0.1, T(-88.8, top - 0.2, -39), WOOD.drift, true);
+    s.b.quad(V(-88.8, top + 2.3, -39), V(-88.8, top + 1.6, -39), V(-87.4, top + 1.8, -39.4), V(-87.4, top + 2.2, -39.4), 0xe8483a, true);
+  }
+  // smaller things of the same stone, out where only low tide shows them: a finger, a broken bowl
+  s.box(1.3, 1.2, 4.2, C, T(-76, g(-76, -33) + 0.35, -33, 0.12, 0.9, 0.1), 0.07);
+  s.box(1.2, 1.1, 1.6, D, T(-73.6, g(-73.6, -30.6) + 0.3, -30.6, 0.3, 1.5, 0.1), 0.07);
+  for (let i = 0; i < 7; i++) {
+    const a = 0.4 + i * 0.62, x = -56 + Math.sin(a) * 2.6, z = -50 + Math.cos(a) * 2.6;
+    s.box(1.7, 1.0 + 0.3 * (i % 3), 0.5, i % 2 ? C : D, T(x, g(x, z) + 0.3, z, 0.25, a, 0), 0.07);
+  }
+  return s;
+}
