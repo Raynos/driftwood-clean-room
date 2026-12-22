@@ -530,6 +530,8 @@ export interface Interactable {
   prompt: string;
   /** can be used right now */
   enabled: boolean;
+  /** not yet, but trying it says why ("The bell has no clapper...") */
+  tells?: boolean;
   /** one-shot objects stay in the world as 'used' (open chest) */
   used: boolean;
   visible: boolean;

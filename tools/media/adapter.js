@@ -438,7 +438,8 @@ window.MEDIA_ADAPTER = {
       for (const o of sd.objectives) if (o.kind === 'use') for (const ia of o.ids) {
         if (GIVES[ia]) { for (const it of GIVES[ia]) if (!this.g.progress.has(it)) this.g.progress.give(it, 1, true); q.used.add(ia); const r = q.iaMap.get(ia); if (r) r.view.used = true; }
         else if (ia === 'lighthouse_lamp') { q.flagSet.add('lighthouse_lit'); this.g.progress.take('lens'); q.used.add(ia); }
-        else if (!q.used.has(ia)) { q.used.add(ia); const r = q.iaMap.get(ia); if (r) { r.view.used = true; for (const f of r.def.flags ?? []) q.flagSet.add(f); for (const gv of r.def.give ?? []) this.g.progress.give(gv.item, gv.count ?? 1, true); } }
+        // (a bell is rung again and again: only what is used up is marked used, or no staged save could ring one)
+        else if (!q.used.has(ia)) { const r = q.iaMap.get(ia), up = r?.oneShot !== false; if (up) q.used.add(ia); if (r) { r.view.used = up; for (const f of r.def.flags ?? []) q.flagSet.add(f); for (const gv of r.def.give ?? []) this.g.progress.give(gv.item, gv.count ?? 1, true); } }
       }
       if (sd.objectives.some((o) => o.kind === 'collect')) for (const o of sd.objectives) if (o.kind === 'collect' && !this.g.progress.has(o.item)) this.g.progress.give(o.item, o.need ?? 1, true);
       if (st.step !== was || st.s !== 'active') continue; // (the item handed over had finished it)

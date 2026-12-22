@@ -117,7 +117,7 @@ const SIDE_OBJECTS: InteractDef[] = [
   // X Marks the Spot (Skull Cove)
   {
     id: 'skull_map', kind: 'sign', at: [91, -66, 'land'], prompt: 'Read', onPad: true,
-    data: { text: "SKULL COVE. KEEP OUT. Scratched underneath: 'one by the tide, one by the bones, one by the sky'." },
+    data: { name: 'Scratched map', text: "SKULL COVE. KEEP OUT. Scratched underneath: 'one by the tide, one by the bones, one by the sky'." },
   },
   { id: 'lever_skull_1', kind: 'lever', at: [97, -56, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_1'], data: { name: 'Hidden lever' }, toast: 'Clunk. Something deep in the rock goes clunk too.' },
   { id: 'lever_skull_2', kind: 'lever', at: [86, -75, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_2'], data: { name: 'Hidden lever' }, toast: 'Clunk. Somewhere, gravel trickles.' },

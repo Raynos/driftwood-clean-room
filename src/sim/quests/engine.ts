@@ -178,6 +178,7 @@ export class QuestSystem implements QuestApi {
         prompt: def.prompt ?? PROMPT[def.kind] ?? 'Use', enabled: true, used: this.used.has(def.id), visible: !def.happening,
         data: itemLabel(def),
       };
+      if (def.deny) view.tells = true;
       if (def.collect) view.data = { ...(view.data ?? {}), collect: def.collect };
       this.iaList.push(view);
       this.iaMap.set(def.id, { def, view, oneShot });

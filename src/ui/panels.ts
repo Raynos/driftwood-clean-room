@@ -5,7 +5,7 @@ import type { Game } from '../game/game';
 import type { Progress } from '../sim/progress';
 import { itemById, type ItemId } from '../data/items';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
-import { PLACES as PLACE_LIST, CEIL, type PlaceDef } from '../world/layout';
+import { PLACES as PLACE_LIST, CEIL, ISLES, type PlaceDef } from '../world/layout';
 
 type PlaceId = (typeof PLACE_LIST)[number]['id'];
 const PLACES = PLACE_LIST as readonly (PlaceDef & { id: PlaceId })[];
@@ -426,7 +426,7 @@ export class Panels {
     else h('nd', `${short} sand dollars short`, a);
     if (!WISHABLE.includes(e.id) || short <= 0) return;
     const w = pickWish((x) => P.has(x), P.sheet.level, (f) => g.quests.flag(f)), on = w?.id === e.id;
-    if (on && w!.chosen) h('muted', 'You are saving for this.', a);
+    if (on) h('muted', 'You are saving for this.', a);
     else onTap(h('sbtn alt', 'Save up for this', a), () => {
       for (const id of WISHABLE) if (g.quests.flag(wishFlag(id))) g.quests.setFlag(wishFlag(id), false);
       g.quests.setFlag(wishFlag(e.id)); g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
@@ -698,6 +698,12 @@ export class Panels {
         if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? (deep ? '#a79ad8' : '#7a5836') : '#ffe07a'; x.strokeText(L.sub, lx, ly + 8 + dy); x.fillText(L.sub, lx, ly + 8 + dy); }
         x.globalAlpha = 1;
       } });
+    }
+    // Quill put a name on the bay where Greatmaw fell: "It is small. But it is in ink." (sq_greatmaw's last words)
+    if (realm === 'surface' && g.quests.quests().some((q) => q.id === 'sq_greatmaw' && q.state === 'done')) {
+      const [bx, by] = P(ISLES.mossback.x + 12, ISLES.mossback.z - 50), nf = `italic ${font(11.5)}`;
+      x.font = nf; const w = x.measureText('Kit’s Landing').width;
+      cands.push({ box: { left: bx - w / 2 - 2, top: by - 10, right: bx + w / 2 + 2, bottom: by + 5 }, pri: 6, alts: [-15, 15], draw: (dy) => { x.font = nf; x.lineWidth = 3; x.strokeStyle = 'rgba(243,230,196,0.95)'; x.fillStyle = '#2b2347'; x.strokeText('Kit’s Landing', bx, by + dy); x.fillText('Kit’s Landing', bx, by + dy); } });
     }
     declutter(cands, keep).forEach((c) => c.label.draw(c.dy));
     const diamond = (wx: number, wz: number, col: string, r: number) => { const [px, py] = P(wx, wz); x.fillStyle = col; x.strokeStyle = '#141a36'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py - r * 1.3); x.lineTo(px + r, py); x.lineTo(px, py + r * 1.3); x.lineTo(px - r, py); x.closePath(); x.stroke(); x.fill(); };

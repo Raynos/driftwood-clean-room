@@ -431,7 +431,7 @@ export class Hud {
     const g = this.g, P = g.progress, w = pickWish((id) => P.has(id), P.sheet.level, (f) => g.quests.flag(f));
     const name = w ? itemById(w.id)?.name ?? '' : '', can = !!w && dollars >= w.price;
     const sig = w ? `${w.id}|${can}|${w.price}` : '';
-    if (sig !== this.wishSig) { this.wishSig = sig; this.wishEl.textContent = w ? `/ ${w.price} ${name}` : ''; this.wishEl.classList.toggle('on', can); }
+    if (sig !== this.wishSig) { this.wishSig = sig; this.wishEl.textContent = w ? (can ? `✓ ${name}` : `/ ${w.price} ${name}`) : ''; this.wishEl.classList.toggle('on', can); }
     // once a thing: the news that it can be had, and where
     if (w && can && this.wishReady !== w.id && !g.quests.flag(`wishtold:${w.id}`)) {
       const k = KEEPER[w.shop];

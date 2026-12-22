@@ -153,6 +153,12 @@ describe('routes', () => {
 });
 
 describe('the tracker', () => {
+  it('right under the thing it is about, says to climb (the quarry scaffold: "Stormglass" 4 m overhead and nothing said)', () => {
+    const tr = new WayTracker(W), here = deep(210, -215), over = here.clone().setY(here.y + 4);
+    settle(tr, here, over, { boat: true }, 0.1, 'Stormglass');
+    expect(tr.label).toBe('Climb up to Stormglass');
+  });
+
   it("shows the leg in hand and routes again after a fall off the keeper's path", () => {
     const tr = new WayTracker(W), o = { boat: true };
     const trail = W.ways.find((w) => w.id === 'keepers_path')!;

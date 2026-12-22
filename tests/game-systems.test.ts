@@ -355,6 +355,15 @@ describe('interaction', () => {
     expect(r.sys.interact()).toBe(true);
     expect(r.of('interact').map((e) => e.id)).toContain('sign_camp');
   });
+
+  it('a bell with no clapper can be tried, and says why', () => {
+    const r = rig();
+    r.stand(71, 105, -Math.PI / 2);
+    expect(r.sys.prompt).toMatchObject({ kind: 'use', id: 'bell_atoll', verb: 'Ring' });
+    r.sys.interact();
+    expect(r.of('toast').map((e) => e.text)).toContain('The bell has no clapper. Keeper Fitch might have one.');
+    expect(r.of('interact').map((e) => e.id)).not.toContain('bell_atoll');
+  });
 });
 
 describe('the boat', () => {

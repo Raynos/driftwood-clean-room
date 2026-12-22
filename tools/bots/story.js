@@ -597,9 +597,14 @@
     const near = (e) => d2(e.pos, P.pos);
     let list = foes.filter((e) => e.aggro && near(e) < 16 && Math.abs(e.pos.y - P.pos.y) < 6);
     if (only) { const want = foes.filter((e) => only.includes(e.defId) && near(e) < 45); list = list.concat(want); }
+    // a foe on the deck above cannot be hit: after 20 s with no harm done, walk on for a while
+    const F = SR.futile ??= { id: -1, hp: 0, t: 0, skip: new Map() };
+    list = list.filter((e) => !(F.skip.get(e.id) > g.time));
     if (!list.length) return false;
     list.sort((a, b) => near(a) - near(b));
     const e = list[0];
+    if (F.id !== e.id || e.hp < F.hp) { F.id = e.id; F.hp = e.hp; F.t = g.time; }
+    else if (near(e) < 6 && g.time - F.t > 20) { F.skip.set(e.id, g.time + 25); F.id = -1; note(`${e.defId} out of reach at ${[P.pos.x, P.pos.y, P.pos.z].map(Math.round)}: walking on`); return false; }
     const reach = (e.radius || 0.8) + 1.3;
     SR.state = `fight ${e.defId} ${Math.round(near(e))}m`;
     if (near(e) > reach) steer(e.pos.x, e.pos.z, { r: reach, sprint: near(e) > 8, ty: e.pos.y });
@@ -907,6 +912,9 @@
       if (talkStep()) return;
       if (GEAR.mine && D.panels.kind === 'bag') { gearStep(); return; }
       if (SHOP.want && D.panels.kind === 'shop') { shopStep(); return; }
+      // a letter or a sign held up to read: put it down the way a player does
+      const paper = g.paused && document.querySelector('.note');
+      if (paper && g.time - (SR.readT ?? -9) > 2) { SR.readT = g.time; if (LAYOUT === 'desktop') IN.key('KeyE'); else IN.click(paper); return; }
       if (g.paused) { IN.release(); SR.state = 'paused'; return; }
       potionStep();
       if (!SR.dieNow && fightStep()) return;
@@ -914,6 +922,8 @@
       if (!S.sailing && P.mode === 'ground' && gearStep()) return;
       if (!S.sailing && !g.combat.activeBoss && shopStep()) return;
       if (window.__labTarget) { SR.state = 'lab'; goTo(window.__labTarget); return; } // dev only: try a route outside the story
+      // an errand of its own (tools/bots/activities.mjs) in place of a quest: done when it says so
+      if (window.__errand) { if (window.__errand({ g, P, S, IN, say, goTo, goUse, goTalk, steer, boardBoat, useIfPrompt, prompt, fightStep, alive, d2 }) === true) { IN.release(); SR.done = true; } return; }
       questStep();
       // stuck watchdog: the same main-quest step for too long
       const lim = (window.__stuckS || 900);

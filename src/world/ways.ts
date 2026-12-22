@@ -867,7 +867,13 @@ export class WayTracker {
     }
     leg = this.legs?.[0];
     this.label = leg ? (goal && leg.to.id === 'there' ? this.ways.label(leg).replace(/ to .*/, ` to ${goal}`) : this.ways.label(leg)) : null;
-    if (!leg) { this.aim.copy(target); this.left = hero.distanceTo(target); return; }
+    if (!leg) {
+      this.aim.copy(target); this.left = hero.distanceTo(target);
+      // right under it, or on the deck over it: the way said nothing here, and the ladder went unlooked for
+      const dy = target.y - hero.y;
+      if (goal && Math.abs(dy) > 2.5 && Math.abs(dy) < 12 && flat(target, hero) < 8) this.label = dy > 0 ? `Climb up to ${goal}` : `Climb down to ${goal}`;
+      return;
+    }
     const { i } = segment(leg.path, hero);
     this.left = hero.distanceTo(leg.path[i + 1]) + pathLength(leg.path.slice(i + 1));
     if (leg.from.id !== 'here' && !this.ways.onLeg(leg, hero) && hero.distanceTo(leg.from.pos) >= 3) this.aim.copy(leg.from.pos);

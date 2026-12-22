@@ -560,7 +560,8 @@ export class Systems {
       this.offer('talk', n.id, 'Talk', n.name, n.pos.x, n.pos.y, n.pos.z);
     }
     for (const ia of this.quests.interactables) {
-      if (!ia.visible || !ia.enabled || ia.used) continue;
+      // (what cannot be used yet is still tried, and says why; never in the middle of a fight)
+      if (!ia.visible || ia.used || (!ia.enabled && (!ia.tells || this.combat.inCombat))) continue;
       const dx = ia.pos.x - p.x, dz = ia.pos.z - p.z, r = ia.radius;
       if (dx * dx + dz * dz > r * r || Math.abs(ia.pos.y - p.y) > Math.max(2.5, r)) continue;
       const name = ia.data?.name;
