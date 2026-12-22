@@ -44,14 +44,14 @@ describe('happenings that call', () => {
     expect(second.length).toBe(def.perWave);
     expect(h.q.happening).not.toBeNull();
     for (const s of second) h.kill(s.defId, { id: s.id });
-    expect(h.of('happening:end')).toEqual([{ id: 'ghost_tide', success: true }]);
+    expect(h.of('happening:end')).toEqual([{ id: 'ghost_tide', success: true, joined: true }]);
     // and the fail branch: two minutes run out
     const f = setup(3, -110, 3, 97);
     f.q.startHappening('ghost_tide', 'driftwood_west');
     f.step(119);
     expect(f.q.happening).not.toBeNull();
     f.step(2);
-    expect(f.of('happening:end')).toEqual([{ id: 'ghost_tide', success: false }]);
+    expect(f.of('happening:end')).toMatchObject([{ id: 'ghost_tide', success: false }]);
   });
 
   it('no happening starts during a boss fight, and a running one is called off', () => {

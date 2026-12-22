@@ -103,7 +103,7 @@ export class Life {
     bus.on('player:levelup', (e) => d.heard({ topic: 'ding', vars: { level: String(e.level) }, news: `the castaway just reached level ${e.level}` }, this.now));
     bus.on('player:death', () => d.heard({ topic: 'death' }, this.now));
     bus.on('boss:end', (e) => { if (e.won) { const b = bossById(e.defId); d.heard({ topic: 'boss', vars: { boss: b?.name ?? 'that thing' }, news: `${b?.name ?? 'a boss'} is down`, once: 'boss:' + e.defId }, this.now); } });
-    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) d.heard({ topic: 'discover', vars: { place: p.name } }, this.now); });
+    bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) d.heard({ topic: 'discover', vars: { place: p.name }, here: { r: p.r + 10, x: p.x, z: p.z, deep: p.layer === 'deep' } }, this.now); });
     bus.on('quest:complete', (e) => {
       const q = g.quests.quests().find((x) => x.id === e.id);
       if (q && q.kind === 'main') d.heard({ topic: 'questDone', vars: { quest: q.name }, news: `somebody finished ${q.name}` }, this.now);
@@ -120,7 +120,7 @@ export class Life {
     // the boat is ready: Nana has two first fittings, one of them is worth buying before the first sail
     bus.on('quest:complete', (e) => { if (e.id === 'mq02_boat') this.hud.toast('Nana sells two fittings for the Sandpiper. Pick one before you sail.', 'info'); });
     bus.on('item:gain', (e) => { if (fittingById(e.id)) d.heard({ topic: 'fitted', vars: { item: itemById(e.id)?.name ?? 'a fitting' } }, this.now); });
-    bus.on('happening:end', (e) => this.hapEnd(e.id, e.success));
+    bus.on('happening:end', (e) => this.hapEnd(e.id, e.success, e.joined !== false));
     // the ledger: loot and sand dollars
     bus.on('item:gain', (e) => { const it = itemById(e.id); if (it) d.note(`${it.name}${e.count > 1 ? ` ×${e.count}` : ''}`, 'loot', this.now); });
     bus.on('dollars', (e) => { if (e.amount > 0) d.note(`+${e.amount} sand dollars`, 'gold', this.now); else if (e.amount < 0) d.note(`${e.amount} sand dollars`, 'spend', this.now); });
@@ -227,11 +227,11 @@ export class Life {
   }
 
   /** won or lost: said in the zone and on screen, and left behind as flags quests can count */
-  private hapEnd(id: string, success: boolean): void {
+  private hapEnd(id: string, success: boolean, joined: boolean): void {
     const g = this.g, d = this.director, h = this.hap, name = h?.site.name ?? siteOf(id, 0, 0)?.name ?? 'The happening';
     for (const f of flagsFor(id, success, (x) => g.quests.flag(x))) g.quests.setFlag(f);
     const b = endBanner(name, success);
-    this.hud.banner(success ? 'lvl' : '', b.k, b.t, '', 2.8);
+    if (joined) this.hud.banner(success ? 'lvl' : '', b.k, b.t, '', 2.8);
     d.heard({ topic: success ? 'hapWon' : 'hapLost', vars: { hap: name } }, this.now);
     if (h?.captive && success) d.heard({ topic: 'freed', who: h.captive }, this.now);
     this.sailors.release(success);
@@ -268,7 +268,7 @@ export class Life {
     this.sailors.step(dt, { hx: p.x, hz: p.z, night: g.world.env.isNight, time: g.time });
     for (const e of this.sailors.events.splice(0)) {
       const who = e.who.def.id;
-      if (e.kind === 'greet') this.director.heard({ topic: 'greet', who }, this.now);
+      if (e.kind === 'greet') this.director.heard({ topic: 'greet', who, here: { r: 25 } }, this.now);
       else if (e.kind === 'ding') this.director.heard({ topic: 'sailorDing', who, vars: { level: String(e.who.level) }, news: `${e.who.def.name} just reached level ${e.who.level}` }, this.now);
     }
   }

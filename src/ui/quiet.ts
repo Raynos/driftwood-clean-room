@@ -7,6 +7,8 @@
 // dollars come up in a fight, when they change and for a few seconds after, then fade; health
 // stays while the hero is badly hurt, breath while it is being spent.
 
+import { itemById, type ItemId } from '../data/items';
+
 export interface RestFacts {
   /** a foe is after the hero, or a boss fight is on */
   fight: boolean;
@@ -77,6 +79,21 @@ export function chipLine(q: { step: string; now?: number; objectives: readonly {
   return q.step;
 }
 
+/** What a finished quest paid, under its name: "160 sand dollars, Shark Charm, 2 pearls". */
+export function paidWords(e: { dollars?: number; items?: readonly { item: ItemId; count?: number }[] }): string {
+  const parts = e.dollars ? [`${e.dollars} sand dollars`] : [];
+  for (const { item, count } of e.items ?? []) { const n = itemById(item)?.name; if (n) parts.push((count ?? 1) > 1 ? `${n} ×${count}` : n); }
+  return parts.join(', ');
+}
+
+const mss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** What a step that hangs on the world's clock is waiting for, and how long: the dark, or the sea. */
+export function clockWords(clock: 'night' | 'race' | undefined, env: { dusk: boolean; isNight: boolean; secondsToNight: number; lowRemaining: number }): string {
+  if (clock === 'night') return env.isNight ? '' : env.dusk ? 'The sun goes down' : `Dark in ${mss(env.secondsToNight)}`;
+  if (clock === 'race') return env.lowRemaining > 0 ? `The sea comes back in ${mss(env.lowRemaining)}` : 'The sea is going out';
+  return '';
+}
+
 // ---------------------------------------------------------------- the middle and the overlaps
 
 /** The middle of the screen belongs to the game: 30 to 70% across, 22 to 75% down. */
@@ -116,6 +133,12 @@ export function tideState(phase: number): TideState {
   if (p >= 0.44 && p < 0.6) return 'low';
   if (p >= 0.6 && p < 0.66) return 'flooding';
   return 'high';
+}
+
+/** The pill on the minimap: which way the sea moves next, and how long until it does (at low water, how long is left). */
+export function tidePill(phase: number, secondsToLow: number, lowRemaining: number): { arrow: '▲' | '▼'; clock: string } {
+  const s = tideState(phase), up = s === 'low' || s === 'flooding', t = s === 'low' ? lowRemaining : s === 'flooding' ? 0 : secondsToLow;
+  return { arrow: up ? '▲' : '▼', clock: t > 0 ? mss(t) : '' };
 }
 
 /** The gauge's words: "High tide", "Ebbing", "Low tide", "Flooding", and a clock to low water when it is far. */

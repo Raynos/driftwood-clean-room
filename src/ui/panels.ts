@@ -10,6 +10,7 @@ import { PLACES as PLACE_LIST, CEIL, type PlaceDef } from '../world/layout';
 type PlaceId = (typeof PLACE_LIST)[number]['id'];
 const PLACES = PLACE_LIST as readonly (PlaceDef & { id: PlaceId })[];
 import { SKILLS } from '../game/actions';
+import { drawBell, drawCross } from './chart';
 import { icon } from './icons';
 import { h, onTap, questMarker, type Hud } from './hud';
 import { worldPaused } from '../game/pause-logic';
@@ -25,7 +26,9 @@ import { CON_HEX, conColor } from '../data/balance';
 import { compareRows, inSlot, slotFor, verdict, withItem, type Gear, statSheet } from './compare';
 import { applySheet, emptyTotals, sumFx } from '../sim/progress/sheet';
 import type { Fx } from '../sim/progress/tables';
-import type { PlayerSheet, QuestView } from '../sim/api';
+import type { PlayerSheet, QuestView, ShopEntry } from '../sim/api';
+import { WISHABLE, pickWish, wishFlag } from '../sim/progress/wish';
+import { FITTINGS, fittingById } from '../data/fittings';
 import { fittingDelta } from '../sim/progress/economy';
 import { BOAT_TUNING } from '../game/boat';
 
@@ -52,14 +55,14 @@ export class Panels {
     this.aim = aimPort(g); this.difficulty = difficultyPort(g.combat, storage());
     this.applySettings();
     hud.onMenu = (k) => this.toggle(k);
-    hud.onShop = (id) => { this.shopId = id; this.open('shop'); };
+    hud.onShop = (id) => { this.shopId = id; this.shopSel = -1; this.open('shop'); };
     g.bus.on('interact', (e) => {
       const it = g.quests.interactables.find((i) => i.id === e.id);
       if (!it) return;
       if (it.kind === 'bountyBoard') this.open('board');
       else if ((it.kind === 'sign' || it.kind === 'bottle') && typeof it.data?.text === 'string') this.showNote(it.kind === 'sign' ? 'It reads' : 'A letter in a bottle', it.data.text as string, (it.data.voice as string | undefined) ?? null);
     });
-    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.note) { this.closeNote(); e.stopImmediatePropagation(); } }, true);
+    addEventListener('keydown', (e) => { if (this.note && !e.repeat && (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) { this.closeNote(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     // Esc does one thing: what is on top as the key goes down, before the talk box or the chat dock take it
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) this.escAt = this.escNow(); }, true);
   }
@@ -128,7 +131,7 @@ export class Panels {
   showNote(kicker: string, text: string, voice: string | null = null): void {
     this.closeNote();
     this.noteVoice = voice;
-    this.note = h('h pn-back', `<div class="note"><div class="k">${esc(kicker)}</div><div class="t">${esc(text)}</div><div class="c">tap to close</div></div>`, this.g.ui); this.note.dataset.ui = '';
+    this.note = h('h pn-back', `<div class="note"><div class="k">${esc(kicker)}</div><div class="t">${esc(text)}</div><div class="c">${this.touchy() ? 'tap to close' : 'E to close'}</div></div>`, this.g.ui); this.note.dataset.ui = '';
     this.hud.menuOpen = true;
     this.g.input.releasePointer();
     onTap(this.note, () => this.closeNote());
@@ -277,7 +280,7 @@ export class Panels {
   }
 
   /** The side-by-side: what is worn now against the chosen thing, the change stat by stat, and one tap to put it on. */
-  private renderCompare(det: HTMLElement, id: ItemId): void {
+  private renderCompare(det: HTMLElement, id: ItemId, shop: { e: ShopEntry; i: number } | null = null): void {
     const P = this.g.progress as Progress, def = itemById(id)!, gear = this.gear();
     const melee = P.ownedWeapons('melee').includes(id as never);
     const slot = slotFor(def.kind, melee, gear), cur = slot ? (inSlot(slot, gear) as ItemId | null) : null;
@@ -296,11 +299,12 @@ export class Panels {
       // one thing: worn gear, something to eat, a key item or a material
       const top = h('one', '', det);
       this.tile(id, 1, false, false, top, null);
-      h('', `<div class="nm">${name(id)}</div><div class="tag">${worn ? 'Worn' : def.kind === 'consumable' ? `${P.count(id)} in the bag` : def.kind === 'key' || def.kind === 'boat' ? 'Kept forever' : def.kind}</div>`, top);
+      h('', `<div class="nm">${name(id)}</div><div class="tag">${worn ? 'Worn' : shop && def.kind === 'boat' ? 'For the Sandpiper' : def.kind === 'consumable' ? `${P.count(id)} in the bag` : def.kind === 'key' || def.kind === 'boat' ? 'Kept forever' : def.kind}</div>`, top);
       h('muted', esc(def.desc), det);
       const fx = P.effectText(id);
       if (fx) h('fx', esc(fx), det);
       if (worn && def.kind === 'weapon' && melee) { const sk = SKILLS[this.g.actions.skillId]; h('fx', `Skill: ${esc(sk.name)}, every ${sk.cd} s`, det); }
+      if (shop) { this.shopActs(det, shop); return; }
       const a = acts();
       if (def.kind === 'charm' && worn) { const at = P.charms.indexOf(id); btn(a, 'Take off', () => P.equip(at === 0 ? 'charm1' : 'charm2', null), true); }
       else if (def.kind === 'consumable') btn(a, P.effectText(id) ? 'Use' : 'Eat', () => { P.consume(id); });
@@ -327,6 +331,7 @@ export class Panels {
       if (next && was && next !== was) h(`crow`, `<span>Skill</span><i>${esc(was.name)}</i><i>${icon('ui-chevron')}</i><b>${esc(next.name)}</b><em></em>`, tb);
     }
     h('muted', esc(def.desc), det);
+    if (shop) { this.shopActs(det, shop); return; }
     const a = acts();
     if (def.kind === 'charm' && P.charms[0] && P.charms[1]) {
       for (const [k, s] of [[0, 'charm1'], [1, 'charm2']] as const) btn(a, `Swap for ${esc(itemById(P.charms[k]!)!.name)}`, () => P.equip(s, id));
@@ -408,9 +413,29 @@ export class Panels {
     }
   }
 
+  /** the shelf's chosen thing, by its place in the shop's list */
+  private shopSel = -1;
+
+  /** Buy it, or save up for it: the foot of the shop's side card. */
+  private shopActs(det: HTMLElement, { e, i }: { e: ShopEntry; i: number }): void {
+    const g = this.g, P = g.progress as Progress, it = itemById(e.id)!, a = h('acts', '', det);
+    if (e.stock <= 0) { h('muted', e.owned ? (it.kind === 'boat' ? 'Fitted.' : 'Yours already.') : 'Your bag is full of these.', a); return; }
+    if (e.requires) { h('nd', `Needs ${esc(itemById(e.requires as ItemId)?.name ?? '')} first`, a); return; }
+    const short = e.price - P.sheet.dollars;
+    if (short <= 0) onTap(h('sbtn', `Buy for ${e.price}`, a), () => { if (P.buy(this.shopId, i)) this.render(); });
+    else h('nd', `${short} sand dollars short`, a);
+    if (!WISHABLE.includes(e.id) || short <= 0) return;
+    const w = pickWish((x) => P.has(x), P.sheet.level, (f) => g.quests.flag(f)), on = w?.id === e.id;
+    if (on && w!.chosen) h('muted', 'You are saving for this.', a);
+    else onTap(h('sbtn alt', 'Save up for this', a), () => {
+      for (const id of WISHABLE) if (g.quests.flag(wishFlag(id))) g.quests.setFlag(wishFlag(id), false);
+      g.quests.setFlag(wishFlag(e.id)); g.bus.emit('sfx', { name: 'ui_tap' }); this.render();
+    });
+  }
+
   private renderShop(): void {
     const g = this.g, P = g.progress as Progress;
-    // Buy, then Fittings for the Sandpiper (each with what it changes), then Sell
+    // Buy, then Fittings for the Sandpiper, then Sell; what is chosen stands beside the shelf with what it would change
     const all = P.shop(this.shopId), isFit = (id: ItemId) => itemById(id)?.kind === 'boat';
     const tabs: [string, string][] = [];
     if (!all.length || all.some((e) => !isFit(e.id))) tabs.push(['Buy', 'ui-dollar']);
@@ -419,40 +444,53 @@ export class Panels {
     if (this.tab >= tabs.length) this.tab = 0;
     const tab = tabs[this.tab][0];
     const { body } = this.frame('', tabs, true);
-    const sc = h('scroll', '', body); sc.dataset.scroll = '';
-    if (tab === 'Fittings') {
-      all.forEach((e, i) => {
-        if (!isFit(e.id)) return;
-        const it = itemById(e.id)!, need = e.requires ? itemById(e.requires)?.name ?? e.requires : '';
-        const lines = fittingDelta(e.id, (id) => P.has(id as ItemId), BOAT_TUNING.top);
-        const r = h(`row fit${e.owned ? ' dim' : ''}`, `<div class="tile boat" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}</b><span>${esc(it.desc)}</span>${e.owned ? '' : `<span class="dl">${lines.map(esc).join('<br>')}</span>`}${need && !e.owned ? `<span class="nd">Needs ${esc(need)}</span>` : ''}</div><div class="rr"></div>`, sc);
-        const rr = r.querySelector('.rr') as HTMLElement;
-        if (e.owned) rr.textContent = 'Fitted';
-        else { const b = h(`sbtn${e.canAfford && !e.requires ? '' : ' off'}`, String(e.price), rr); onTap(b, () => { if (P.buy(this.shopId, i)) this.render(); }); }
-      });
-    } else if (tab === 'Buy') {
-      const list = all;
-      if (!list.length) h('muted', 'Nothing for sale today.', sc);
-      list.forEach((e, i) => {
-        if (isFit(e.id)) return;
-        const it = itemById(e.id)!;
-        const sold = e.stock <= 0;
-        const r = h(`row${sold ? ' dim' : ''}`, `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}${P.count(e.id) > 0 && it.kind !== 'weapon' && it.kind !== 'key' && it.kind !== 'boat' ? ` <span class="muted" style="display:inline">· have ${P.count(e.id)}</span>` : ''}</b><span>${esc(e.requires ? e.requires : P.effectText(e.id) || it.desc)}</span></div><div class="rr"></div>`, sc);
-        const rr = r.querySelector('.rr') as HTMLElement;
-        if (sold) rr.textContent = e.owned ? 'Owned' : 'Full';
-        else { const b = h(`sbtn${e.canAfford && !e.requires ? '' : ' off'}`, String(e.price), rr); onTap(b, () => { if (P.buy(this.shopId, i)) this.render(); }); }
-      });
-    } else {
-      const inv = P.inventory().filter((it) => P.sellPrice(it.id) > 0 && it.id !== P.charms[0] && it.id !== P.charms[1]);
-      if (!inv.length) h('muted', 'Nothing in your bag that a trader wants.', sc);
-      for (const e of inv) {
-        const it = itemById(e.id)!;
-        const r = h('row', `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)} ×${e.count}</b><span>${esc(it.desc)}</span></div><div class="rr"></div>`, sc);
-        const rr = r.querySelector('.rr') as HTMLElement;
-        const b = h('sbtn alt', `+${P.sellPrice(e.id)}`, rr); onTap(b, () => { if (P.sell(e.id, 1)) this.render(); });
-        if (e.count > 1) { const all = h('sbtn alt', 'All', rr); onTap(all, () => { if (P.sell(e.id, e.count)) this.render(); }); }
+    if (tab !== 'Sell') {
+      body.classList.add('shopb');
+      const shelf = all.map((e, i) => ({ e, i })).filter(({ e }) => isFit(e.id) === (tab === 'Fittings') && !e.useless);
+      const sc = h('scroll', '', body); sc.dataset.scroll = '';
+      if (!shelf.length) { h('muted', 'Nothing for sale today.', sc); return; }
+      const wish = pickWish((x) => P.has(x), P.sheet.level, (f) => g.quests.flag(f));
+      const pick = shelf.find((s) => s.i === this.shopSel) ?? shelf.find((s) => s.e.id === wish?.id) ?? shelf.find((s) => s.e.stock > 0 && !s.e.requires) ?? shelf[0];
+      for (const s of shelf) {
+        const { e, i } = s, it = itemById(e.id)!, sold = e.stock <= 0, need = e.requires ? itemById(e.requires as ItemId)?.name ?? '' : '';
+        const n = it.kind === 'consumable' && P.count(e.id) > 0 ? `You have ${P.count(e.id)}` : '';
+        const line = sold ? (e.owned ? (it.kind === 'boat' ? 'Fitted' : 'Yours') : 'Bag full') : need ? `Needs ${need}` : wish?.id === e.id ? 'Saving for this' : n || P.effectText(e.id) || fittingDelta(e.id, (id) => P.has(id as ItemId), BOAT_TUNING.top)[0] || '';
+        const r = h(`row shelf${sold ? ' dim' : ''}${s === pick ? ' sel' : ''}`, `<div class="tile ${it.kind}">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)}</b><span>${esc(line)}</span></div><div class="rr">${sold ? icon('ui-check') : `<span class="pr${e.canAfford && !need ? '' : ' far'}">${icon('ui-dollar')}${e.price}</span>`}</div>`, sc);
+        onTap(r, () => { this.shopSel = i; g.bus.emit('sfx', { name: 'ui_tap' }); this.render(); });
       }
+      const side = h('cmp card', '', body); side.dataset.scroll = '';
+      if (isFit(pick.e.id)) this.renderFitting(side, pick); else this.renderCompare(side, pick.e.id, pick);
+      return;
     }
+    const sc = h('scroll', '', body); sc.dataset.scroll = '';
+    const inv = P.inventory().filter((it) => P.sellPrice(it.id) > 0 && it.id !== P.charms[0] && it.id !== P.charms[1]);
+    if (!inv.length) h('muted', 'Nothing in your bag that a trader wants.', sc);
+    for (const e of inv) {
+      const it = itemById(e.id)!;
+      const r = h('row', `<div class="tile ${it.kind}" style="width:calc(var(--s)*40px);height:calc(var(--s)*40px);padding:calc(var(--s)*4px)">${icon(it.icon)}</div><div class="rt"><b>${esc(it.name)} ×${e.count}</b><span>${esc(it.desc)}</span></div><div class="rr"></div>`, sc);
+      const rr = r.querySelector('.rr') as HTMLElement;
+      const b = h('sbtn alt', `+${P.sellPrice(e.id)}`, rr); onTap(b, () => { if (P.sell(e.id, 1)) this.render(); });
+      if (e.count > 1) { const every = h('sbtn alt', 'All', rr); onTap(every, () => { if (P.sell(e.id, e.count)) this.render(); }); }
+    }
+  }
+
+  /** A fitting beside the one in its place now, and what the Sandpiper would do with it. */
+  private renderFitting(det: HTMLElement, shop: { e: ShopEntry; i: number }): void {
+    const P = this.g.progress as Progress, id = shop.e.id, def = fittingById(id)!, it = itemById(id)!;
+    if (shop.e.owned) { this.renderCompare(det, id, shop); return; }
+    const now = [...FITTINGS].filter((f) => f.slot === def.slot && f.slot !== 'first' && P.has(f.id as ItemId)).sort((a, b) => b.level - a.level)[0];
+    const two = h('two', '', det);
+    const side = (x: ItemId | null, k: string) => { const c = h('side', '', two); this.tile(x, 1, false, false, c, null); h('', `<div class="k">${k}</div><div class="nm">${x ? esc(itemById(x)!.name) : def.slot === 'first' ? 'As she is' : 'Nothing'}</div>`, c); };
+    side((now?.id as ItemId | undefined) ?? null, 'Fitted'); h('arr', icon('ui-chevron'), two); side(id, 'Upgrade');
+    two.dataset.v = 'better';
+    const rows = h('rows', '', det);
+    for (const l of fittingDelta(id, (x) => P.has(x as ItemId), BOAT_TUNING.top)) {
+      const m = /^(.*?) (\S+) → (.+)$/.exec(l);
+      if (m) h('crow up', `<span>${esc(m[1])}</span><i>${esc(m[2])}</i><i>${icon('ui-chevron')}</i><b>${esc(m[3])}</b><em></em>`, rows);
+      else h('fx', esc(l), rows);
+    }
+    h('muted', esc(it.desc), det);
+    this.shopActs(det, shop);
   }
 
   // ---- the map: realm tabs, the fog of discovery, pins, a legend, pan and pinch (src/ui/mapLogic.ts)
@@ -460,8 +498,6 @@ export class Panels {
   private mapInfo: HTMLElement | null = null;
   private mapView: View = { cx: 0, cz: 0, zoom: 1 };
   private mapPick: { x: number; z: number; title: string; sub: string; text: string } | null = null;
-  private fogPic: { realm: Realm; rev: number; c: HTMLCanvasElement } | null = null;
-  private seaPic: HTMLCanvasElement | null = null;
   /** on opening: fit what has been explored (and the hero) to the pane, once its size is known */
   private mapFit = false;
   private realm(): Realm { return (['surface', 'sea', 'deep'] as const)[this.tab] ?? 'surface'; }
@@ -489,7 +525,7 @@ export class Panels {
     const fogN = Math.round(this.fog.charted(this.realm()) * 100);
     const lg = h('mlegend card', `<div class="sub">Legend</div><div class="lpc">${fogN}% of ${this.realm() === 'deep' ? 'the Dry Deep' : 'the isles'} explored</div>`, body);
     for (const r of legendFor(this.realm())) h('lr', `<i class="lm ${r.mark}"></i><span>${esc(r.text)}</span>`, lg);
-    h('lfoot muted', 'Drag to pan, pinch or scroll to zoom, tap a place to read it', lg);
+    h('lfoot muted', this.touchy() ? 'Drag to pan, pinch to zoom, tap a place to read it' : 'Drag to pan, scroll to zoom, click a place to read it', lg);
     this.mapInput(w);
     this.drawMap();
   }
@@ -548,33 +584,17 @@ export class Panels {
   }
   private inRealm(y: number, realm: Realm): boolean { return (y < CEIL - 2) === (realm === 'deep'); }
 
-  /** The sea chart: depth in blues from the same heights, the land a flat silhouette. */
-  private seaChart(): HTMLCanvasElement {
-    if (this.seaPic) return this.seaPic;
-    const T = this.g.world.terrain, n = T.n, A = T.upper, c = document.createElement('canvas');
-    c.width = c.height = n;
-    const x = c.getContext('2d')!, im = x.createImageData(n, n), d = im.data;
-    for (let k = 0; k < n * n; k++) {
-      const hh = A[k];
-      let r: number, gg: number, b: number;
-      if (hh > 0.2) { r = 196; gg = 184; b = 150; }
-      else { const t = Math.min(1, -hh / 40), s = Math.floor(-hh / 6) % 2 ? 0.94 : 1; r = (120 - 100 * t) * s; gg = (220 - 150 * t) * s; b = (230 - 80 * t) * s; }
-      d[k * 4] = r; d[k * 4 + 1] = gg; d[k * 4 + 2] = b; d[k * 4 + 3] = 255;
-    }
-    x.putImageData(im, 0, 0);
-    return (this.seaPic = c);
-  }
-
-  /** The fog as a small picture: dark where nobody has been, soft at the edges (drawn smoothed over the map). */
-  private fogImage(realm: Realm): HTMLCanvasElement {
-    const sheetRealm: Realm = realm === 'deep' ? 'deep' : 'surface';
-    if (this.fogPic && this.fogPic.realm === sheetRealm && this.fogPic.rev === this.fog.rev) return this.fogPic.c;
-    const c = this.fogPic?.c ?? document.createElement('canvas');
-    c.width = c.height = FOG_N;
-    const x = c.getContext('2d')!, im = x.createImageData(FOG_N, FOG_N), s = this.fog.sheet(sheetRealm), deep = realm === 'deep';
-    for (let i = 0; i < s.length; i++) { im.data[i * 4] = deep ? 10 : 22; im.data[i * 4 + 1] = deep ? 8 : 30; im.data[i * 4 + 2] = deep ? 28 : 64; im.data[i * 4 + 3] = s[i] ? 0 : 214; }
-    x.putImageData(im, 0, 0);
-    this.fogPic = { realm: sheetRealm, rev: this.fog.rev, c };
+  /** The drawn chart under the pins, kept until the view, the size or the fog moves. */
+  private chartPic: { key: string; c: HTMLCanvasElement } | null = null;
+  private chartAt(realm: Realm, v: View, k: number, w: number, h: number, dpr: number): HTMLCanvasElement {
+    const key = [realm, v.cx, v.cz, k, w, h, dpr, this.fog.rev].join();
+    if (this.chartPic?.key === key) return this.chartPic.c;
+    const c = this.chartPic?.c ?? document.createElement('canvas'), W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const x = c.getContext('2d')!, [ox, oy] = toScreen(v, w, h, 0, 0);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.hud.chart.draw(x, realm, k, ox, oy, w, h, { rev: this.fog.rev, n: FOG_N, half: HALF, cells: this.fog.sheet(realm) });
+    this.chartPic = { key, c };
     return c;
   }
 
@@ -594,8 +614,14 @@ export class Panels {
       const pts = w.path.map((p) => P(p.x, p.z));
       const line = (width: number, col: string) => { x.lineWidth = width; x.strokeStyle = col; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
       if (w.kind === 'zip') {
-        x.setLineDash([]); line(1.6, 'rgba(20,24,54,0.85)'); line(0.9, '#f4ecd8');
-        for (const [a, b] of [pts[0], pts[pts.length - 1]]) { x.fillStyle = '#f4ecd8'; x.strokeStyle = '#141a36'; x.lineWidth = 1.5; x.beginPath(); x.arc(a, b, 2.6, 0, 6.283); x.fill(); x.stroke(); }
+        line(3.8, 'rgba(20,24,54,0.85)'); x.setLineDash([7, 4]); line(2, '#ffe07a'); x.setLineDash([]);
+        {
+          // a post where you take it, an arrowhead where it sets you down
+          const [a, b] = pts[0], [c, d] = pts[pts.length - 1], [e, f] = pts[pts.length - 2], t = Math.atan2(d - f, c - e);
+          x.fillStyle = '#ffe07a'; x.strokeStyle = '#141a36'; x.lineWidth = 1.6;
+          x.beginPath(); x.arc(a, b, 4, 0, 6.283); x.fill(); x.stroke();
+          x.beginPath(); for (const [i, r, q] of [[0, 7, 0], [1, 6, 2.45], [2, 6, -2.45]]) { const X = c + Math.cos(t + q) * r, Y = d + Math.sin(t + q) * r; if (i) x.lineTo(X, Y); else x.moveTo(X, Y); } x.closePath(); x.fill(); x.stroke();
+        }
         continue;
       }
       line(wide + 2.2, 'rgba(20,24,54,0.75)'); line(wide, w.kind === 'stair' ? '#f0d29a' : '#e8dcc0');
@@ -637,17 +663,8 @@ export class Panels {
       for (const k of [0, 1] as const) { box[k] = Math.min(box[k], must[k]); box[k + 2] = Math.max(box[k + 2], must[k + 2]); }
       this.mapView = openView(box, must, CW, CH);
     }
-    const v = this.mapView = clampView(this.mapView, CW, CH), T = g.world.terrain;
-    const img = realm === 'sea' ? this.seaChart() : this.hud.mapImage(deep ? 'lower' : 'upper');
-    // the terrain picture spans the scenery skirt too: place it by its own origin, and dim what lies past the charted cube
-    const [ix, iy] = toScreen(v, CW, CH, T.origin, T.origin), k = fitScale(CW, CH) * v.zoom, span = T.n * T.cell * k;
-    x.imageSmoothingEnabled = true;
-    x.drawImage(img, ix, iy, span, span);
-    const [ax, ay] = toScreen(v, CW, CH, -HALF, -HALF), side = 2 * HALF * k;
-    x.fillStyle = deep ? 'rgba(8,7,22,0.72)' : 'rgba(14,26,72,0.66)';
-    x.beginPath(); x.rect(0, 0, CW, CH); x.rect(ax, ay, side, side); x.fill('evenodd');
-    // the fog of discovery
-    x.drawImage(this.fogImage(realm), ax, ay, side, side);
+    const v = this.mapView = clampView(this.mapView, CW, CH), k = fitScale(CW, CH) * v.zoom;
+    x.drawImage(this.chartAt(realm, v, k, CW, CH, dpr), 0, 0, CW, CH);
     const P = (wx: number, wz: number) => toScreen(v, CW, CH, wx, wz);
     this.drawWays(x, realm, P, k);
     const lvl = g.progress.sheet.level;
@@ -676,9 +693,9 @@ export class Panels {
       cands.push({ box: { left: lx - w / 2 - 2, top: ly - 17, right: lx + w / 2 + 2, bottom: ly - 17 + tall }, pri, alts: [-tall, tall], draw: (dy) => {
         x.globalAlpha = dim ? 0.55 : 1;
         x.font = nf;
-        x.lineWidth = 3.5; x.strokeStyle = 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? '#c8d0f0' : pl.safe ? '#ffe07a' : '#ffffff';
+        x.lineWidth = 3.5; x.strokeStyle = L.rumour ? (deep ? 'rgba(14,12,34,0.8)' : 'rgba(243,230,196,0.9)') : 'rgba(14,18,42,0.88)'; x.fillStyle = L.rumour ? (deep ? '#cfc6f2' : '#5c3e22') : pl.safe ? '#ffe07a' : '#ffffff';
         x.strokeText(L.name, lx, ly - 4 + dy); x.fillText(L.name, lx, ly - 4 + dy);
-        if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? '#9aa6d8' : '#ffe07a'; x.strokeText(L.sub, lx, ly + 8 + dy); x.fillText(L.sub, lx, ly + 8 + dy); }
+        if (L.sub) { x.font = font(9.5); x.fillStyle = L.con ? CON_HEX[L.con as keyof typeof CON_HEX] : L.rumour ? (deep ? '#a79ad8' : '#7a5836') : '#ffe07a'; x.strokeText(L.sub, lx, ly + 8 + dy); x.fillText(L.sub, lx, ly + 8 + dy); }
         x.globalAlpha = 1;
       } });
     }
@@ -691,6 +708,10 @@ export class Panels {
       if (glyph === 'o') { x.beginPath(); x.arc(px, py, 3.6, 0, 6.283); x.lineWidth = 2; x.stroke(); } else x.fillText(glyph, px, py + 0.5);
       x.textBaseline = 'alphabetic';
     };
+    // what the views have shown: a cross to dig at
+    for (const s of g.quests.spied()) if (this.inRealm(s.pos.y, realm)) { const [px, py] = P(s.pos.x, s.pos.z); drawCross(x, px, py, 5.5); }
+    // the tide bells found so far
+    for (const b of g.quests.interactables) if (b.kind === 'tideBell' && this.inRealm(b.pos.y, realm) && this.fog.open(realm, b.pos.x, b.pos.z)) { const [px, py] = P(b.pos.x, b.pos.z); drawBell(x, px, py, 9); }
     // folk with something for you, and traders
     for (const n of g.quests.npcs) {
       if (!n.visible || !this.inRealm(n.pos.y, realm) || !n.marker || n.marker === 'talk' || !this.fog.open(realm, n.pos.x, n.pos.z)) continue;
@@ -741,9 +762,11 @@ export class Panels {
 
   // ---- the fog of discovery lifts round the hero wherever they go, and over every place they discover
   private fog = new Fog();
+  private viewsOn = false;
   private fogT = 0; private fogSaveT = 0; private fogDirty = false; private fogReady = false;
   private keepFog(dt: number): void {
     const g = this.g;
+    if (!this.viewsOn) { this.viewsOn = true; g.bus.on('collect', (e) => { const v = e.kind === 'vista' ? g.quests.interactables.find((i) => i.id === e.id) : null; if (v) this.fogDirty = this.fog.reveal(v.pos.y < CEIL - 2 ? 'deep' : 'surface', v.pos.x, v.pos.z, 95) || this.fogDirty; }); }
     if (!this.fogReady) {
       this.fogReady = true;
       try { this.fog.load(localStorage.getItem(FOG_KEY)); } catch { /* storage blocked */ }

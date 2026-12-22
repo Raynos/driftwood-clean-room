@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt, fromAbove, openView, heightOf, onContour } from '../src/ui/mapLogic';
+import { contours, loopArea, soften } from '../src/ui/chart';
+import { GameWorld } from '../src/world/world';
+import { FOG_N, Fog, HALF, clampView, heard, legendFor, pan, placeLabel, realmAt, toScreen, toWorld, zoomAt, fromAbove, openView, heightOf } from '../src/ui/mapLogic';
 
 const con = (foe: number, hero: number) => (foe > hero + 2 ? 'red' : foe < hero - 2 ? 'grey' : 'yellow');
 
@@ -106,11 +108,6 @@ describe('height on the maps', () => {
     expect(heightOf(-20, 4)).toBe('down');
     expect(heightOf(8, 4)).toBeNull();
   });
-  it('a height line runs where dry land passes a step, and never along the shore', () => {
-    expect(onContour(7.9, 8.1, 7.9)).toBe(true);
-    expect(onContour(9, 9.5, 10)).toBe(false);
-    expect(onContour(1, 9, 9)).toBe(false);
-  });
 });
 
 describe('a goal on the sea bed', () => {
@@ -130,6 +127,31 @@ describe('the map opens on what the player looks for', () => {
     for (const [w, h] of [[366, 595], [617, 300], [860, 700]]) {
       const must = [goal[0], goal[1], hero[0], hero[1]] as const, v = openView([-240, -230, 40, 220], must, w, h);
       for (const [x, z] of [hero, goal]) { const [sx, sy] = toScreen(v, w, h, x, z); expect(sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10, `${x},${z} at ${sx.toFixed(0)},${sy.toFixed(0)} of ${w}x${h}`).toBe(true); }
+    }
+  });
+});
+
+describe('the drawn chart', () => {
+  const sheet = (rows: string[]) => rows.flatMap((r) => [...r].map(Number));
+  it('draws one closed outline round each piece of high ground, and one round each hole in it', () => {
+    const A = sheet(['0000000', '0111010', '0101000', '0111000', '0000000', '0000001', '0000000']);
+    const loops = contours(A, 7, 0.5);
+    expect(loops.length).toBe(4); // the ring, its hole, the dot, the dot on the sheet's own edge
+    for (const l of loops) for (let i = 0; i < l.length; i += 2) {
+      const j = (i + 2) % l.length;
+      expect(Math.hypot(l[i] - l[j], l[i + 1] - l[j + 1]), 'no gap in the line').toBeLessThan(1.5);
+    }
+  });
+  it('puts the line where the height is, not on the grid', () => {
+    const [l] = contours([0, 0, 0, 0, 4, 0, 0, 0, 0], 3, 1);
+    expect(Math.min(...l.filter((_, i) => i % 2 === 0))).toBeCloseTo(0.25);
+    expect(loopArea(l)).toBeCloseTo(2 * 0.75 * 0.75);
+  });
+  it('closes every outline of the real isles', () => {
+    const T = new GameWorld().terrain;
+    for (const level of [-3.1, 0.2, 9]) for (const l of contours(soften(T.upper, T.n, -60), T.n, level)) {
+      const a = l.slice(0, 2), b = l.slice(-2);
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1.5);
     }
   });
 });

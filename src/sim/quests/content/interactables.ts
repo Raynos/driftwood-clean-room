@@ -92,15 +92,15 @@ const BELLS: InteractDef[] = [
 
 const SIDE_OBJECTS: InteractDef[] = [
   // Gerald Is Missing
-  { id: 'clue_gerald_1', kind: 'questItem', at: [-212, 192, 'land'], prompt: 'Inspect', visibleWhen: { active: 'sq_gerald' }, toast: 'Tiny, dignified footprints, heading east into the surf.' },
-  { id: 'clue_gerald_2', kind: 'questItem', at: [-136, 70, 'tidal'], prompt: 'Inspect', visibleWhen: { step: ['sq_gerald', 1] }, toast: 'A sandcastle. Crab-built. Its tiny flag points toward Castaway Camp.' },
+  { id: 'clue_gerald_1', kind: 'questItem', at: [-212, 192, 'land'], prompt: 'Inspect', visibleWhen: { active: 'sq_gerald' }, toast: 'Tiny, dignified footprints, heading east into the surf.', data: { name: 'Tiny footprints' } },
+  { id: 'clue_gerald_2', kind: 'questItem', at: [-136, 70, 'tidal'], prompt: 'Inspect', visibleWhen: { step: ['sq_gerald', 1] }, toast: 'A sandcastle. Crab-built. Its tiny flag points toward Castaway Camp.', data: { name: 'A very small sandcastle' } },
   // Race the Tide: stilt-oysters on the reef, bared only at low tide
   ...([[-212, -24], [-238, -24], [-213, 16]] as const).map(([x, z], i): InteractDef => ({
     id: `oyster_${i + 1}`, kind: 'pickup', at: [x, z, 'tidal'], prompt: 'Pick', give: [{ item: 'pearl' }],
-    visibleWhen: { step: ['sq_tide_race', 1] }, toast: 'A stilt-oyster! With a pearl inside.',
+    visibleWhen: { step: ['sq_tide_race', 1] }, toast: 'A stilt-oyster! With a pearl inside.', data: { name: 'Stilt-oyster' },
   })),
   // Ghost Light: Amos's lantern, only there at night
-  { id: 'amos_lantern', kind: 'questItem', at: [-121, -90, 'land'], prompt: 'Take', visibleWhen: { active: 'sq_ghost', night: true }, toast: 'The lantern is ice cold. Somewhere behind you, someone sighs.' },
+  { id: 'amos_lantern', kind: 'questItem', at: [-121, -90, 'land'], prompt: 'Take', visibleWhen: { active: 'sq_ghost', night: true }, toast: 'The lantern is ice cold. Somewhere behind you, someone sighs.', data: { name: 'Cold lantern' } },
   // giant clams on the Coral Gardens shelf: a pearl each, for whoever dives
   ...([[30, 71], [42, 148], [113, 135], [112, 74], [96, 150]] as const).map(([x, z], i): InteractDef => ({
     id: `clam_${i + 1}`, kind: 'pickup', at: [x, z, 'shelf'], prompt: 'Pry open', give: [{ item: 'pearl' }],
@@ -112,17 +112,17 @@ const SIDE_OBJECTS: InteractDef[] = [
     data: { model: 'glowcap' },
   })),
   // Afraid of the Dark
-  { id: 'clue_dim_1', kind: 'questItem', at: [-167, -134, 'deep'], prompt: 'Search', visibleWhen: { active: 'sq_dim' }, toast: 'Scorched kelp. Something small and warm rolled east, toward the Drowned Fleet.' },
-  { id: 'clue_dim_2', kind: 'questItem', at: [40, -100, 'deep'], prompt: 'Search', visibleWhen: { step: ['sq_dim', 1] }, toast: 'Tiny glowing footprints. And big, heavy, coral ones. Something picked the spark up.' },
+  { id: 'clue_dim_1', kind: 'questItem', at: [-167, -134, 'deep'], prompt: 'Search', visibleWhen: { active: 'sq_dim' }, toast: 'Scorched kelp. Something small and warm rolled east, toward the Drowned Fleet.', data: { name: 'Scorched kelp' } },
+  { id: 'clue_dim_2', kind: 'questItem', at: [40, -100, 'deep'], prompt: 'Search', visibleWhen: { step: ['sq_dim', 1] }, toast: 'Tiny glowing footprints. And big, heavy, coral ones. Something picked the spark up.', data: { name: 'Glowing footprints' } },
   // X Marks the Spot (Skull Cove)
   {
     id: 'skull_map', kind: 'sign', at: [91, -66, 'land'], prompt: 'Read', onPad: true,
     data: { text: "SKULL COVE. KEEP OUT. Scratched underneath: 'one by the tide, one by the bones, one by the sky'." },
   },
-  { id: 'lever_skull_1', kind: 'lever', at: [97, -56, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_1'], toast: 'Clunk. Something deep in the rock goes clunk too.' },
-  { id: 'lever_skull_2', kind: 'lever', at: [86, -75, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_2'], toast: 'Clunk. Somewhere, gravel trickles.' },
-  { id: 'lever_skull_3', kind: 'lever', at: [108, -59, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_3'], toast: 'Clunk. A deep grinding sound, from the cove.' },
-  { id: 'door_skull', kind: 'door', at: [94, -72, 'land'], prompt: 'Open', enabledWhen: { flags: ['lever_skull_1', 'lever_skull_2', 'lever_skull_3'] }, deny: 'Locked tight. Three levers somewhere must open it.', flags: ['door_skull_open'], toast: 'The vault door grinds open.' },
+  { id: 'lever_skull_1', kind: 'lever', at: [97, -56, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_1'], data: { name: 'Hidden lever' }, toast: 'Clunk. Something deep in the rock goes clunk too.' },
+  { id: 'lever_skull_2', kind: 'lever', at: [86, -75, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_2'], data: { name: 'Hidden lever' }, toast: 'Clunk. Somewhere, gravel trickles.' },
+  { id: 'lever_skull_3', kind: 'lever', at: [108, -59, 'land'], prompt: 'Pull', enabledWhen: { step: ['sq_skull', 1] }, deny: "It won't budge. You don't know the trick yet.", flags: ['lever_skull_3'], data: { name: 'Hidden lever' }, toast: 'Clunk. A deep grinding sound, from the cove.' },
+  { id: 'door_skull', kind: 'door', at: [94, -72, 'land'], prompt: 'Open', enabledWhen: { flags: ['lever_skull_1', 'lever_skull_2', 'lever_skull_3'] }, deny: 'Locked tight. Three levers somewhere must open it.', flags: ['door_skull_open'], data: { name: "The Corsairs' vault" }, toast: 'The vault door grinds open.' },
   { id: 'chest_nest', kind: 'chest', at: [-62.6, 20.4, 'land'], prompt: 'Open', radius: 2, dollars: 45, give: [{ item: 'pearl', count: 1 }], toast: 'The gulls have been collecting. Mostly spoons. One pearl.' },
   { id: 'chest_oldlight', kind: 'chest', at: [-133.3, -168.9, 'land'], raised: true, prompt: 'Open', radius: 2, dollars: 80, give: [{ item: 'pearl', count: 1 }], toast: 'Oil money, from when this was the light.' },
   { id: 'chest_hand', kind: 'chest', at: [-69.4, -52.6, 'land'], raised: true, prompt: 'Open', radius: 2, dollars: 70, give: [{ item: 'pearl', count: 1 }], toast: 'Someone put this in its palm. It never closed.' },

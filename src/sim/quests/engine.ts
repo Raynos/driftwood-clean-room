@@ -37,6 +37,11 @@ const THING: Partial<Record<InteractDef['kind'], string>> = {
   bountyBoard: 'the bounty board', campfire: 'the campfire', lever: 'the lever', door: 'the door', throne: 'the Throne of Tides', forge: 'the forge', lamp: 'the lamp', net: 'the ghost net',
 };
 
+/** how far a view shows what is worth finding (m) */
+const SPY_R = 95;
+/** metres from a night quest's spot that count as waiting there */
+const DARK_R = 12;
+
 export const SAVE_VERSION = 1;
 
 type Status = 'active' | 'ready' | 'done';
@@ -281,9 +286,12 @@ export class QuestSystem implements QuestApi {
     st.s = 'done';
     this.take(def.take);
     const xp = def.rewards.xp ?? Math.round(questXp(def.level) * (def.kind === 'main' ? 1 : 0.5));
+    // (what is really paid: a charm the hero has already comes as sand dollars)
+    const swaps = (def.rewards.items ?? []).map((r) => this.ctx.progress.giftPay?.(r.item) ?? 0);
+    const dollars = (def.rewards.dollars ?? 0) + swaps.reduce((a, b) => a + b, 0), items = (def.rewards.items ?? []).filter((_, i) => !swaps[i]);
     this.grant(xp, def.rewards.dollars ?? 0, def.rewards.items ?? []);
     for (const f of def.rewards.flags ?? []) this.flagSet.add(f);
-    this.ctx.bus.emit('quest:complete', { id: def.id });
+    this.ctx.bus.emit('quest:complete', { id: def.id, xp, dollars, items });
     this.sfx('quest_done');
     this.toast(`Quest complete: ${def.name}`, 'good');
     if (def.doneToast) this.toast(def.doneToast, 'info');
@@ -403,9 +411,45 @@ export class QuestSystem implements QuestApi {
     }
     const night = this.night;
     this.credit((o) => o.kind === 'kill' && o.enemies.includes(defId) && (!o.rare || rare) && (!o.night || night) && (!o.place || this.inPlace(pos, o.place)), 1, true);
+    if (!rare) this.coaxRare(defId, pos);
     this.hap.onDeath(id);
     this.enc.onDeath(id);
     this.evaluate();
+  }
+
+  /** plain foes beaten while a rare one of their kind is wanted; not saved: a new visit starts the count again */
+  private coaxed = new Map<string, number>();
+  /** A quest that wants a rare foe is a hunt, not a lottery: enough of the plain ones, and the rare one comes. */
+  private coaxRare(defId: EnemyId, pos: Vector3): void {
+    for (const def of this.defs) {
+      const st = this.st.get(def.id);
+      if (!st || st.s !== 'active') continue;
+      def.steps[st.step].objectives.forEach((o, i) => {
+        if (o.kind !== 'kill' || !o.rare || !o.shows || !o.enemies.includes(defId) || (st.c[i] ?? 0) >= this.need(o)) return;
+        const home = def.steps[st.step].marker;
+        if (home && 'place' in home && !this.inPlace(pos, home.place)) return;
+        const n = (this.coaxed.get(def.id) ?? 0) + 1;
+        this.coaxed.set(def.id, n);
+        if (n < o.shows.after) return;
+        // one is about already: the marker is on it
+        if (this.ctx.combat.enemies.some((e) => e.alive && e.rare && e.defId === defId)) return;
+        this.coaxed.set(def.id, 0);
+        const at = this.openGround(pos);
+        this.ctx.combat.spawn(defId, at.x, at.y, at.z, { rare: true, level: Math.max(def.level, this.level - 1) });
+        this.sfx('discover');
+        this.toast(o.shows.text, 'good');
+      });
+    }
+  }
+
+  /** level ground a few metres from a spot, on the same storey, away from the hero's feet; the spot itself if there is none */
+  private openGround(c: Vector3): Vector3 {
+    const W = this.ctx.world, P = this.ctx.player.pos, turn = this.ctx.rand() * Math.PI * 2;
+    for (const r of [9, 7, 5]) for (let i = 0; i < 12; i++) {
+      const a = turn + (i / 12) * Math.PI * 2, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = W.groundAt(x, z, c.y + 2);
+      if (Math.abs(y - c.y) < 1.5 && Math.hypot(x - P.x, z - P.z) > 4) return new Vector3(x, y + 0.2, z);
+    }
+    return c.clone();
   }
 
   private onPlace(id: PlaceId): void {
@@ -448,11 +492,25 @@ export class QuestSystem implements QuestApi {
     if (this.refreshT >= 0.5) { this.refreshT = 0; this.refresh(); this.dirty(); }
   }
 
+  /**
+   * The tracked quest wants the dark, and the hero stands where it wants them: the sun runs down (world/env.ts `dusk`)
+   * instead of ten minutes on an empty beach. Not in a fight, and never when they are anywhere else.
+   */
+  private waitForDark(p: { x: number; y: number; z: number }): void {
+    const env = this.ctx.world.env, was = env.dusk;
+    const q = this.tracked(), m = q?.clock === 'night' ? q.marker : null;
+    env.dusk = !!m && !this.ctx.combat?.inCombat && Math.hypot((m.at?.x ?? m.x) - p.x, (m.at?.z ?? m.z) - p.z) < Math.max(DARK_R, m.area ?? 0) && (m.y < CEIL) === (p.y < CEIL);
+    if (env.dusk && !was && !this.toldDark) { this.toldDark = true; this.toast('You sit, and wait for the dark.', 'info'); }
+    if (this.night) this.toldDark = false;
+  }
+  private toldDark = false;
+
   /** position checks, set-piece fallbacks and timed steps */
   private poll(dt: number): void {
     const ctx = this.ctx, p = ctx.player?.pos;
     if (!p) return;
     const env = ctx.world.env;
+    this.waitForDark(p);
     let changed = false;
     for (const def of this.defs) {
       const st = this.st.get(def.id);
@@ -594,7 +652,9 @@ export class QuestSystem implements QuestApi {
       step = state === 'ready' ? `Return to ${this.npcMap.get(this.turnInOf(def)!)?.def.name ?? 'the quest giver'}` : sd.text;
     }
     const now = state === 'active' ? this.liveObjective(def, st!) : -1;
-    return { id: def.id, name: def.name, kind: def.kind, summary: def.summary, step, objectives, now: now < 0 ? undefined : now, marker: this.markerFor(def, st, state, now), level: def.level, state };
+    const sd = state === 'active' ? def.steps[st!.step] : null, o = sd?.objectives[now];
+    const clock = o && 'night' in o && o.night && !this.night ? 'night' : sd?.limit?.tideHigh ? 'race' : undefined;
+    return { id: def.id, name: def.name, kind: def.kind, summary: def.summary, step, objectives, now: now < 0 ? undefined : now, clock, marker: this.markerFor(def, st, state, now), level: def.level, state };
   }
 
   private groundY(x: number, z: number): number {
@@ -820,7 +880,10 @@ export class QuestSystem implements QuestApi {
   /** what a quest on offer is and pays: the same sums complete() grants */
   private offerOf(def: QuestDef): QuestOffer {
     const xp = def.rewards.xp ?? Math.round(questXp(def.level) * (def.kind === 'main' ? 1 : 0.5));
-    return { id: def.id, name: def.name, kind: def.kind, level: def.level, summary: def.summary, xp, dollars: def.rewards.dollars ?? 0, items: (def.rewards.items ?? []).map((g) => ({ item: g.item, count: g.count ?? 1 })) };
+    // (a charm the hero wears already is paid for in sand dollars, and the card says so)
+    const pay = (id: ItemId): number => this.ctx.progress.giftPay?.(id) ?? 0;
+    const items = def.rewards.items ?? [], dollars = items.reduce((a, g) => a + pay(g.item), def.rewards.dollars ?? 0);
+    return { id: def.id, name: def.name, kind: def.kind, level: def.level, summary: def.summary, xp, dollars, items: items.filter((g) => !pay(g.item)).map((g) => ({ item: g.item, count: g.count ?? 1 })) };
   }
 
   private shopOpt(npc: NpcDef): [DialogOption[], Act[]] {
@@ -880,6 +943,7 @@ export class QuestSystem implements QuestApi {
       if (def.giver !== npcId || !this.available(def)) continue;
       this.show(npcId, def.text.offer ?? [def.summary], [{ text: "I'll do it", kind: 'accept' }, ...so, { text: 'Not now', kind: 'bye' }], [() => {
         this.start(def);
+        this.trackedId = def.id; // the one just taken on is the one to show; when it is done the story comes back
         this.evaluate();
         return def.text.accept ? this.show(npcId, def.text.accept, [{ text: 'On my way' }], [cont]) : cont();
       }, ...sa, () => null], undefined, so.length ? npc.shop : undefined);
@@ -956,9 +1020,13 @@ export class QuestSystem implements QuestApi {
       case 'bottle':
         this.toast('A message in a bottle!', 'loot');
         break;
-      case 'vista':
-        this.toast(`Vista: ${(def.data?.name as string) ?? 'a fine view'}`, 'good');
+      case 'vista': {
+        // a view is worth the climb: what lies about it goes on the map
+        this.used.add(id);
+        const n = this.spied().filter((s) => s.from === id).length;
+        this.toast(`${(def.data?.name as string) ?? 'A fine view'}. ${n > 1 ? `You spot ${n} things worth finding: they are on your map.` : n ? 'You spot something worth finding: it is on your map.' : 'You have found all there is to find round here.'}`, 'good');
         break;
+      }
       default: break;
     }
     if (def.toast) this.toast(def.toast, def.kind === 'chest' || def.kind === 'cache' ? 'loot' : 'info');
@@ -982,6 +1050,22 @@ export class QuestSystem implements QuestApi {
       this.grant(0, s.dollars, s.items);
       this.toast(s.toast, 'good');
     }
+  }
+
+  /** What the views taken in so far have shown and nobody has picked up yet: chests, caches, bottles, shells. */
+  spied(): { id: string; kind: InteractDef['kind']; pos: Vector3; from: string }[] {
+    if (!this.ensure()) return [];
+    const from = this.collectIds.vista.filter((v) => this.used.has(v)).map((v) => this.iaMap.get(v)).filter((v): v is IaRec => !!v);
+    const out: { id: string; kind: InteractDef['kind']; pos: Vector3; from: string }[] = [];
+    if (!from.length) return out;
+    for (const r of this.iaMap.values()) {
+      const k = r.def.kind, p = r.view.pos;
+      if (r.def.happening || r.view.used || !r.view.visible || !(k === 'chest' || k === 'cache' || k === 'bottle' || k === 'shell')) continue;
+      let best: IaRec | null = null, bd = SPY_R;
+      for (const v of from) { const q = v.view.pos, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && (q.y < CEIL) === (p.y < CEIL)) { bd = d; best = v; } }
+      if (best) out.push({ id: r.def.id, kind: k, pos: p, from: best.def.id });
+    }
+    return out;
   }
 
   collected(kind: CollectKind): { found: number; total: number } {

@@ -28,6 +28,8 @@
 .bar.breath { height: calc(var(--s) * 9px); }
 .bar.breath b { background: linear-gradient(#bff8ff, #4fc8f0); }
 .pf .money { display: flex; align-items: center; gap: calc(var(--s) * 3px); font-size: calc(var(--s) * 11px); color: var(--cream); }
+.pf .money .wish { font-style: normal; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.pf .money .wish.on { color: var(--gold); }
 .pf .money svg { width: calc(var(--s) * 13px); height: calc(var(--s) * 13px); color: var(--gold); }
 .pf.sl-wide .bar:not(.breath) { width: calc(var(--s) * 220px); }
 
@@ -52,11 +54,11 @@
 .mm { width: calc(var(--s) * 96px); pointer-events: auto; }
 .mm canvas { width: calc(var(--s) * 96px); height: calc(var(--s) * 96px); border-radius: 50%; border: calc(var(--s) * 2.5px) solid var(--cream); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(0, 0, 0, 0.3); display: block; background: #1a4a9a; }
 .mm .pn { text-align: center; font-size: calc(var(--s) * 10.5px); margin-top: calc(var(--s) * 3px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mm .tide { position: absolute; left: calc(var(--s) * -4px); top: calc(var(--s) * 66px); width: calc(var(--s) * 26px); height: calc(var(--s) * 26px); border-radius: 50%; background: var(--panel); border: calc(var(--s) * 1.5px) solid var(--cream); overflow: hidden; }
-.mm .tide b { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#7ff0e8, #2a8fd6); }
+.mm .tide { position: absolute; left: 50%; top: calc(var(--s) * 78px); transform: translateX(-50%); width: calc(var(--s) * 58px); height: calc(var(--s) * 21px); border-radius: 99px; background: rgba(14, 18, 42, 0.92); border: calc(var(--s) * 1.5px) solid var(--cream); overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+.mm .tide b { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#3fb6d6, #1f5fae); }
 .touch.land .mm { width: calc(var(--s) * 84px); }
 .touch.land .mm canvas { width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
-.touch.land .mm .tide { top: calc(var(--s) * 58px); }
+.touch.land .mm .tide { top: calc(var(--s) * 66px); }
 .mb { display: flex; gap: calc(var(--s) * 6px); pointer-events: auto; }
 .mb.sl-col { flex-direction: column; }
 .mb .rb { width: calc(var(--s) * 30px); height: calc(var(--s) * 30px); }
@@ -117,15 +119,14 @@
 .desk .ab { position: relative; left: auto !important; right: auto !important; bottom: auto !important; width: calc(var(--s) * 52px); height: calc(var(--s) * 52px); border-radius: calc(var(--s) * 10px); background: linear-gradient(rgba(54, 66, 120, 0.9), rgba(18, 24, 56, 0.92)); flex: none; }
 .desk .ab.big, .desk .ab.fire, .desk .b-boost { width: calc(var(--s) * 60px); height: calc(var(--s) * 60px); margin-top: calc(var(--s) * -8px); }
 .desk .ab.off { opacity: 0.38; filter: saturate(0.3); }
-/* what the hero has not got yet takes a narrow stub, not a full slot (playtest 2, #5) */
-.desk .ab.lock { width: calc(var(--s) * 10px) !important; margin-top: 0 !important; opacity: 0.32; background: rgba(54, 66, 120, 0.6); border-width: 1px; }
-.desk .ab.lock > * { display: none !important; }
+/* what the hero has not got yet takes no slot at all (an empty stub reads as a broken button) */
+.desk .ab.lock { display: none; }
 .desk .ab .cd { border-radius: inherit; }
 .desk .ab .key { display: grid; position: absolute; left: 50%; bottom: calc(var(--s) * -9px); transform: translateX(-50%); min-width: calc(var(--s) * 22px); height: calc(var(--s) * 15px); padding: 0 4px; place-items: center; font-size: calc(var(--s) * 11px); background: var(--ink); border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
 .desk .ab .bi { inset: 13%; }
 .wide .mm { width: calc(var(--s) * 150px); }
 .wide .mm canvas { width: calc(var(--s) * 150px); height: calc(var(--s) * 150px); border-radius: calc(var(--s) * 16px); }
-.wide .mm .tide { top: calc(var(--s) * 116px); left: calc(var(--s) * -8px); width: calc(var(--s) * 32px); height: calc(var(--s) * 32px); }
+.wide .mm .tide { top: calc(var(--s) * 121px); width: calc(var(--s) * 70px); height: calc(var(--s) * 24px); }
 .wide .mm .pn { font-size: calc(var(--s) * 13px); }
 .desk .mb { gap: calc(var(--s) * 8px); }
 .desk .mb .rb { width: calc(var(--s) * 40px); height: calc(var(--s) * 40px); border-radius: calc(var(--s) * 10px); }
@@ -272,8 +273,12 @@
 .touch .mb .rb > svg { left: 29%; top: 29%; width: 42%; height: 42%; }
 .touch .tr { min-height: 44px; }
 /* the tide gauge: the fill is the water, the glyph the way it is going; its words under the minimap when it turns (always on a desk) */
-.mm .tide i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: calc(var(--s) * 11px); line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(10, 14, 36, 0.9); }
-.mm[data-tide="low"] .tide, .mm[data-tide="ebbing"] .tide { border-color: #9ff5ea; }
+.mm .tide i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4px); font-style: normal; font-weight: 900; font-size: calc(var(--s) * 12.5px); line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(10, 14, 36, 0.95), 0 0 3px rgba(10, 14, 36, 0.8); }
+.mm .tide i em { font-style: normal; font-size: 0.8em; }
+.wide .mm .tide i { font-size: calc(var(--s) * 14px); }
+.mm[data-tide="low"] .tide { border-color: var(--gold); }
+.mm[data-tide="low"] .tide i { color: #ffe07a; }
+.mm[data-tide="ebbing"] .tide { border-color: #9ff5ea; }
 .mm .tw { text-align: center; font-size: calc(var(--s) * 10px); color: #9ff5ea; white-space: nowrap; transition: opacity 0.45s ease; }
 .mm .tw.qz { opacity: 0; }
 .slim .mm .tw { position: absolute; left: -30%; right: -30%; bottom: 0; }

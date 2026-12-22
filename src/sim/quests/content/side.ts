@@ -29,7 +29,7 @@ export const SIDE_QUESTS: QuestDef[] = [
       text: 'Stand in the 3 places Marin stood',
       objectives: [{ kind: 'use', ids: ['vista_lookout', 'vista_lighthouse', 'vista_portgate'], need: 3, past: true, text: 'Views taken in' }],
     }],
-    rewards: { dollars: 60, items: [{ item: 'gingerFizz' }] },
+    rewards: { dollars: 60, items: [{ item: 'charmGull' }] },
     text: script('sq_vistas'),
   },
   {
@@ -37,8 +37,8 @@ export const SIDE_QUESTS: QuestDef[] = [
     requires: { quests: ['mq02_boat'] },
     summary: "Gus's crab Gerald went for a walk three days ago. Gerald doesn't walk. Gerald contemplates. Follow his tiny, dignified footprints.",
     steps: [
-      { text: "Look for Gerald's tracks on Hermit's Islet", objectives: [{ kind: 'use', ids: ['clue_gerald_1'], text: 'Tracks found' }] },
-      { text: 'Follow the trail to the Stepping Sands', objectives: [{ kind: 'use', ids: ['clue_gerald_2'], text: 'Trail followed' }] },
+      { text: "Look for Gerald's tracks on Hermit's Islet", objectives: [{ kind: 'use', ids: ['clue_gerald_1'], text: "Find Gerald's tracks" }] },
+      { text: 'Follow the trail to the Stepping Sands', objectives: [{ kind: 'use', ids: ['clue_gerald_2'], text: 'Follow the trail' }] },
       {
         text: 'Ask around at Castaway Camp',
         objectives: [{
@@ -62,7 +62,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         limit: { tideHigh: true, failText: 'The tide is back! The oysters dug in. Wait for the next low tide and try again.' },
       },
     ],
-    rewards: { dollars: 50, items: [{ item: 'charmKelp' }, { item: 'bubbleweed', count: 2 }] },
+    rewards: { dollars: 50, items: [{ item: 'charmKelp' }, { item: 'grilledFish', count: 2 }] },
     text: script('sq_tide_race'),
   },
   {
@@ -70,7 +70,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     requires: { quests: ['mq05_lamp'] },
     summary: "Every night a cold light walks Lighthouse Rock's south beach. It is Fitch's drowned brother Amos, looking for the door. Bring his lantern home.",
     steps: [
-      { text: 'At night, find the cold lantern on the south beach', objectives: [{ kind: 'use', ids: ['amos_lantern'], night: true, text: "Amos's lantern" }] },
+      { text: 'At night, find the cold lantern on the south beach', objectives: [{ kind: 'use', ids: ['amos_lantern'], night: true, text: 'Find the cold lantern' }] },
       {
         text: 'Lay 4 Lost Sailors to rest on Lighthouse Rock',
         objectives: [{ kind: 'kill', enemies: ['lostSailor'], place: 'lighthouse', need: 4, night: true, text: 'Lost Sailors at rest' }],
@@ -84,8 +84,8 @@ export const SIDE_QUESTS: QuestDef[] = [
   {
     id: 'sq_emerald', name: 'Emerald Fever', kind: 'side', level: 8, giver: 'barnaby', area: 'mossback',
     requires: { quests: ['mq03_lighthouse'] },
-    summary: 'For twenty years Barnaby has bragged about an Emerald Skink he never had. Find him a real one on Mossback before somebody asks to see it. One in sixteen is green.',
-    steps: [{ text: 'Beat a rare Emerald Skink on Mossback Isle', objectives: [{ kind: 'kill', enemies: ['mossSkink'], rare: true, text: 'Emerald Skink' }], marker: { place: 'mossback' } }],
+    summary: 'For twenty years Barnaby has bragged about an Emerald Skink he never had. Find him a real one on Mossback before somebody asks to see it. Thin out the brown ones and a green one shows itself.',
+    steps: [{ text: 'Beat a rare Emerald Skink on Mossback Isle', objectives: [{ kind: 'kill', enemies: ['mossSkink'], rare: true, text: 'Find a green skink', shows: { after: 4, text: 'Something green slips out of the ferns.' } }], marker: { place: 'mossback' } }],
     rewards: { dollars: 160, items: [{ item: 'charmShark' }] },
     text: script('sq_emerald'),
   },
@@ -94,7 +94,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     requires: { quests: ['mq03_lighthouse'] },
     summary: "Quill was mapping Mossback's ruins until something with a great many teeth ate his easel. It's a plant. It walks. Sort it out.",
     steps: [{ text: 'Beat Greatmaw, the Vine That Walks', objectives: [{ kind: 'kill', enemies: ['mossKing'], text: 'Greatmaw', past: true }], marker: { place: 'mossback' } }],
-    rewards: { dollars: 150, items: [{ item: 'gingerFizz', count: 2 }] },
+    rewards: { dollars: 150, items: [{ item: 'charmMoon' }] },
     text: script('sq_greatmaw'),
   },
 
@@ -121,7 +121,7 @@ export const SIDE_QUESTS: QuestDef[] = [
       { text: 'Follow the trail to the Drowned Fleet', objectives: [{ kind: 'use', ids: ['clue_dim_2'], text: 'Follow the trail' }] },
       { text: 'Get the spark back from the Coral Golem', objectives: [{ kind: 'kill', enemies: ['coralGolem'], place: 'fleet', text: 'Coral Golem at the Drowned Fleet' }], marker: { place: 'fleet' } },
     ],
-    rewards: { dollars: 200, items: [{ item: 'gingerFizz', count: 2 }] },
+    rewards: { dollars: 200, items: [{ item: 'boatLantern' }] },
     text: script('sq_dim'),
   },
 

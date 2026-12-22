@@ -91,10 +91,11 @@ export interface SimEvents {
   // ---- quests
   'quest:start': { id: string };
   'quest:update': { id: string };
-  'quest:complete': { id: string };
+  'quest:complete': { id: string; /** what it paid */ xp?: number; dollars?: number; items?: readonly { item: ItemId; count?: number }[] };
   'bounty:claim': { enemyId: EnemyId; title: string };
   'happening:start': { id: string };
-  'happening:end': { id: string; success: boolean };
+  /** `joined`: the hero was there for it (a raid two islands off is nobody's loss) */
+  'happening:end': { id: string; success: boolean; joined?: boolean };
   'collect': { kind: CollectKind; id: string; found: number; total: number };
   'dialog:open': { npcId: string };
   'dialog:close': {};
@@ -202,6 +203,8 @@ export interface ProgressApi {
   count(id: ItemId): number;
   has(id: ItemId): boolean;
   give(id: ItemId, count?: number, silent?: boolean): void;
+  /** what a gift of `id` pays instead, when the hero has it already (0: it is simply given) */
+  giftPay?(id: ItemId): number;
   take(id: ItemId, count?: number): boolean;
   addDollars(n: number): void;
   spend(n: number): boolean;
@@ -236,7 +239,7 @@ export interface ProgressApi {
   deserialize(data: unknown): void;
 }
 
-export interface ShopEntry { id: ItemId; price: number; stock: number; owned: boolean; canAfford: boolean; requires?: string }
+export interface ShopEntry { id: ItemId; price: number; stock: number; owned: boolean; canAfford: boolean; requires?: string; /** of no use to this hero: the shop does not show it */ useless?: boolean }
 
 // =============================================================================
 // Combat (src/sim/combat)
@@ -457,6 +460,8 @@ export interface QuestView {
   objectives: ObjectiveView[];
   /** the objective the marker and the tracker are about (index into objectives) */
   now?: number;
+  /** what the step hangs on in the world's clock: the dark, or a race with the tide (the tracker says how long) */
+  clock?: 'night' | 'race';
   /**
    * Where the HUD marker should point, if anywhere. `area`: the work is anywhere within this many metres of
    * `at` (a hunt), and the maps ring it. `foe`: the marker is on this foe, one of those wanted, in reach now.
@@ -560,6 +565,8 @@ export interface QuestApi {
   bounties(): BountyView[];
   claimBounty(enemyId: EnemyId): boolean;
   readonly happening: HappeningView | null;
+  /** chests, caches, bottles and shells the views taken in so far have shown, not picked up yet */
+  spied(): { id: string; kind: string; pos: Vector3; from: string }[];
   collected(kind: CollectKind): { found: number; total: number };
   discovered(place: PlaceId): boolean;
   /** where the player respawns: last safe place visited */

@@ -60,6 +60,22 @@ describe('the zone channel', () => {
     for (let i = 1; i < said.length; i++) expect(said[i].who).not.toBe(said[i - 1].who);
   });
 
+  it('nobody welcomes the hero to a place already left, or hails them from behind', () => {
+    const at = (secs: number, hx: number, deep = false) => {
+      const d = new Director(5), w = world(), out: string[] = [];
+      run(d, 20, w); // somebody has just spoken, so the welcome waits its turn
+      d.heard({ topic: 'discover', vars: { place: 'Turtle Rock' }, here: { r: 19, x: -70, z: 103, deep: false } }, 20.1);
+      d.heard({ topic: 'greet', who: 'kaia', here: { r: 25 } }, 20.1);
+      w.hx = hx; w.deep = deep;
+      for (const l of run(d, secs, w, undefined, 20.1)) out.push(l.topic);
+      return out;
+    };
+    expect(at(40, -70)).toContain('discover');
+    expect(at(40, 60)).not.toContain('discover');
+    expect(at(40, 60)).not.toContain('greet');
+    expect(at(40, -70, true)).not.toContain('discover'); // the same spot on the chart, a sea below
+  });
+
   it('nobody says a line that names them', () => {
     const d = new Director(9);
     const said = run(d, 3600, world());

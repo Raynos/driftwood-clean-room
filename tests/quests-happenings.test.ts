@@ -18,7 +18,7 @@ function setup(level: number, x: number, y: number, z: number): Harness {
   return h;
 }
 
-const ended = (h: Harness) => h.of('happening:end');
+const ended = (h: Harness) => h.of('happening:end').map(({ id, success }) => ({ id, success }));
 
 /** kill everything the happening spawned until it ends */
 function killAll(h: Harness, id: string) {
@@ -52,6 +52,11 @@ describe('happenings', () => {
     const h = setup(10, 0, 0, 120);
     expect(h.q.startHappening('storm_front')).toBe(true);
     expect(h.ctx.world.env.storm.active).toBe(true);
+    // on a rock in the middle of it nothing is ridden out: it wants you on the water
+    h.player.pos.set(h.q.happening!.x, 0.5, h.q.happening!.z);
+    h.step(5);
+    expect(h.q.happening!.progress).toBe(0);
+    h.player.mode = 'sail';
     for (let t = 0; t < 120 && h.q.happening; t += 0.25) {
       h.player.pos.set(h.q.happening.x, 0.5, h.q.happening.z);
       h.q.step(0.25);

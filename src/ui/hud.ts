@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import type { Game } from '../game/game';
 import type { DialogView, EnemyState, QuestMarker, QuestView } from '../sim/api';
 import { itemById } from '../data/items';
+import { Chart, chartPicture, drawCross } from './chart';
+import { KEEPER, pickWish } from '../sim/progress/wish';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
 import { FINISH_REACH } from '../data/moves';
@@ -15,12 +17,12 @@ import { inTrenchMassif } from '../world/terrain';
 import { SKILLS } from '../game/actions';
 import { icon } from './icons';
 import { NoticeQueue, type Notice, type NoticeKind } from './notice-logic';
-import { chipLine, restShow, tideState, tideWords } from './quiet';
+import { chipLine, clockWords, paidWords, restShow, tidePill, tideState, tideWords } from './quiet';
 import { readTips, tipStep, tipText, TIPS_KEY, type TipId } from './tips';
 import { AFFIX_NAME, buffRow, castOf, dmgScale, killLine, kitFor, partyRows, xpLine, type PartyMember } from './frames';
 import { buildWays, WayTracker } from '../world/ways';
 import { KIT, type KitEntry } from '../game/combat/kit';
-import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf, onContour } from './mapLogic';
+import { drawBoat, DIVE_NEAR, drawArea, drawHeight, fromAbove, heightOf } from './mapLogic';
 import { inView } from './threat';
 import { offThumbs, type Box } from './layout';
 import { DESK_BAR, SLOTS, barGone, barPick, formFor, headroomLook, HEAD_TOP, hudScale, mirror, seatsFor, slotStyle, stanceFor, type BtnId, type Form, type SlotId, type Stance } from './layout';
@@ -55,6 +57,11 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c =
 
 interface Num { el: HTMLElement; x: number; y: number; z: number; t: number; life: number; jx: number; up: number; on: boolean; k: number }
 interface Btn { el: HTMLElement; ic: HTMLElement; cd: HTMLElement | null; n: HTMLElement | null; key: string }
+
+/** px a metre of the minimap's picture of the chart */
+const MINI_RES = 2.4;
+/** the roofs the chart draws where people live */
+const TOWN_ROOFS = PLACES.filter((p) => p.safe).flatMap((p) => [[0, 0], [-0.42, 0.24], [0.4, 0.3]].map(([a, b]) => ({ x: p.x + a * Math.max(24, p.r), z: p.z + b * Math.max(24, p.r), deep: p.layer === 'deep' })));
 
 export class Hud {
   readonly root: HTMLElement;
@@ -123,11 +130,12 @@ export class Hud {
     try { this.tipsDone = readTips(localStorage.getItem(TIPS_KEY)); } catch { /* storage blocked */ }
     g.player.onEvent.push((e) => { if (e.type === 'dodge' || e.type === 'airDash') this.dodged = true; if (e.type === 'dive' || e.type === 'swimDash') this.swum = true; });
     // ---- player frame
-    this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="who sh">Castaway</div><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span></div></div>`, ui);
+    this.pf = h('h pf', `<div class="lv sh"><i></i><span></span></div><div class="bars"><div class="who sh">Castaway</div><div class="bar"><u></u><b></b><span class="sh"></span></div><div class="bar breath hide"><b></b></div><div class="money sh">${icon('ui-dollar')}<span></span><i class="wish"></i></div></div>`, ui);
     this.lv = this.pf.querySelector('.lv') as HTMLElement;
     this.hpB = this.pf.querySelector('.bar b') as HTMLElement; this.hpU = this.pf.querySelector('.bar u') as HTMLElement; this.hpT = this.pf.querySelector('.bar span') as HTMLElement;
     this.brBar = this.pf.querySelector('.breath') as HTMLElement; this.brB = this.brBar.querySelector('b') as HTMLElement;
     this.money = this.pf.querySelector('.money span') as HTMLElement;
+    this.wishEl = this.pf.querySelector('.money .wish') as HTMLElement;
     // ---- buffs, the crew, experience (src/ui/frames.ts)
     this.buffs = h('h buffs', '', ui);
     this.party = h('h party', '', ui);
@@ -284,6 +292,7 @@ export class Hud {
   /** the last blow the hero took: the death screen names it */
   private lastHit: { foe: string | null; move: string | null; kind: string } | null = null;
   private locked = new Set<BtnId>();
+  private boostIc = 'ui-sail';
   private seat(avail: Set<BtnId>, promptUp: boolean): void {
     const sig = this.form + this.stance + [...avail].join() + promptUp + this.g.actions.skillId + this.g.progress.ranged + [...this.locked].join();
     if (sig === this.seatSig) return;
@@ -349,7 +358,7 @@ export class Hud {
       // quest step changes are already shown by the tracker; keep the centre of the screen clear
       const q = g.quests.tracked();
       if ((e.kind ?? 'info') === 'info' && q && e.text.startsWith(q.name + ':')) return;
-      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:')) return; // these get a banner
+      if (/^Level \d+!?$/.test(e.text) || e.text.startsWith('Discovered:') || e.text.startsWith('Title earned:')) return; // these get a banner
       // a fight's own title ("Ambush!", "The Golden Scuttler!", the Maelstrom): a headline that shows in the fight, queued with the rest
       if (e.kind === 'title') { this.lane.head('', esc(e.text), '', { fight: true, secs: 2.4 }); return; }
       this.toast(e.text, e.kind ?? 'info');
@@ -358,12 +367,11 @@ export class Hud {
     bus.on('player:levelup', (e) => { this.banner('lvl', 'Level Up', 'Level ' + e.level, 'Stronger, tougher, saltier.', 2.4); g.vfx.levelUp(g.player.pos as THREE.Vector3); g.cam.kick(-4); });
     bus.on('place:discover', (e) => { const p = PLACES.find((q) => q.id === e.id); if (p) this.banner('', 'Discovered', p.name, p.blurb, 3.2); });
     bus.on('quest:start', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', q.kind === 'main' ? 'Main Quest' : q.kind === 'happening' ? 'Happening' : 'New Quest', q.name, '', 2.2); });
-    bus.on('quest:complete', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', 'Quest Complete', q.name, '', 2.4); });
+    bus.on('quest:complete', (e) => { const q = g.quests.quests().find((x) => x.id === e.id); if (q && q.kind !== 'bounty') this.banner('', 'Quest Complete', q.name, paidWords(e), 3.2); });
     bus.on('quest:update', () => { this.tr.classList.remove('flash'); void this.tr.offsetWidth; this.tr.classList.add('flash'); });
-    bus.on('bounty:claim', (e) => this.banner('', 'Title Earned', e.title, '', 2.6));
+    bus.on('bounty:claim', (e) => { const b = g.quests.bounties().find((x) => x.enemyId === e.enemyId); this.banner('', 'Title Earned', e.title, b ? `${b.reward} sand dollars wait at the board in Castaway Camp` : '', 2.8); });
     bus.on('boss:end', (e) => { if (e.won) this.banner('lvl', 'Victory', 'Boss Defeated', '', 3); });
     bus.on('collect', (e) => this.toast(`${e.kind[0].toUpperCase() + e.kind.slice(1)} found · ${e.found}/${e.total}`, 'loot'));
-    bus.on('happening:end', (e) => { if (e.success) this.toast('Happening complete!', 'good'); });
   }
 
   private key(e: KeyboardEvent): void {
@@ -412,6 +420,24 @@ export class Hud {
   /** A headline in the one notice lane: small caps, a big line, a line under it. Small on repeat. */
   banner(cls: string, k: string, t: string, d: string, life = 2.6): void {
     this.lane.head(esc(k), esc(t), esc(d), { gold: cls === 'lvl', secs: Math.max(2.4, life) });
+  }
+
+  /** what the hero is saving for (src/sim/progress/wish.ts), beside the purse; a word when they can have it */
+  private pillSig = '';
+  private wishEl!: HTMLElement; private wishT = 0; private wishSig = ''; private wishReady = '';
+  private wish(dollars: number, dt: number): void {
+    if ((this.wishT -= dt) > 0) return;
+    this.wishT = 0.5;
+    const g = this.g, P = g.progress, w = pickWish((id) => P.has(id), P.sheet.level, (f) => g.quests.flag(f));
+    const name = w ? itemById(w.id)?.name ?? '' : '', can = !!w && dollars >= w.price;
+    const sig = w ? `${w.id}|${can}|${w.price}` : '';
+    if (sig !== this.wishSig) { this.wishSig = sig; this.wishEl.textContent = w ? `/ ${w.price} ${name}` : ''; this.wishEl.classList.toggle('on', can); }
+    // once a thing: the news that it can be had, and where
+    if (w && can && this.wishReady !== w.id && !g.quests.flag(`wishtold:${w.id}`)) {
+      const k = KEEPER[w.shop];
+      this.wishReady = w.id; g.quests.setFlag(`wishtold:${w.id}`);
+      if (k) this.toast(`You can afford the ${name}. ${k.name} sells it at ${k.at}.`, 'good');
+    }
   }
 
   /** Draw what the lane holds: a banner, a toast (with its count) or a tip, one at a time. */
@@ -493,7 +519,7 @@ export class Hud {
         return;
       }
       if (!this.dlg) {
-        this.dlg = h('h dlg', '<div class="in"><div class="who"></div><div class="tx"></div><div class="more">tap ▸</div><div class="ops"></div></div>', this.root); this.dlg.dataset.ui = '';
+        this.dlg = h('h dlg', '<div class="in"><div class="who"></div><div class="tx"></div><div class="more"></div><div class="ops"></div></div>', this.root); this.dlg.dataset.ui = '';
         this.dlgTx = this.dlg.querySelector('.tx'); this.dlgOps = this.dlg.querySelector('.ops'); this.dlgMore = this.dlg.querySelector('.more');
         onTap(this.dlgTx!.parentElement!, (e) => { if ((e.target as HTMLElement).closest('.op, .offer')) return; if (this.dlgView && this.dlgChars < this.dlgView.text.length) this.dlgChars = 1e9; else if (this.midOffer()) g.quests.choose(0); else if (this.dlgView && this.dlgView.options.length <= 1) this.choose(0); });
         g.input.releasePointer();
@@ -532,7 +558,7 @@ export class Hud {
       // an offer's choices are up from the first word: Talk, then Accept, is two taps
       this.dlgOps!.style.visibility = done || v.final ? 'visible' : 'hidden';
       this.dlgMore!.style.display = (done && !this.midOffer()) || (!done && v.final) ? 'none' : '';
-      if (v.final) this.dlgMore!.textContent = 'tap the words to read on ▸';
+      if (v.final) this.dlgMore!.textContent = this.touchy ? 'tap the words to read on ▸' : 'E to read on ▸';
     }
   }
 
@@ -542,7 +568,7 @@ export class Hud {
     inner.querySelector('.offer')?.remove();
     inner.classList.toggle('of', !!v.offer);
     const o = v.offer;
-    if (!o) { this.dlgMore!.textContent = 'tap ▸'; return; }
+    if (!o) { this.dlgMore!.textContent = this.touchy ? 'tap ▸' : 'E ▸'; return; }
     const con = CON_HEX[conColor(o.level, this.g.progress.sheet.level)];
     const items = o.items.map((r) => { const it = itemById(r.item); return it ? `<span class="r it">${icon(it.icon)}${esc(it.name)}${r.count > 1 ? ` ×${r.count}` : ''}</span>` : ''; }).join('');
     const card = h('offer', `<div class="oh"><span class="ok ${o.kind}">${o.kind === 'main' ? 'Main quest' : 'Side quest'}</span><span class="ol" style="color:${con}">Lv ${o.level}</span></div>`
@@ -552,40 +578,13 @@ export class Hud {
   }
 
   // ---- minimap -----------------------------------------------------------------------------
-  /** Top-down picture of one world layer, 1 px per terrain cell. */
+  /** The zone's chart (src/ui/chart.ts): the map draws it at any zoom, the minimap turns a picture of it. */
+  private chart_: Chart | null = null;
+  get chart(): Chart {
+    return (this.chart_ ??= new Chart(this.g.world.terrain, TOWN_ROOFS));
+  }
   mapImage(layer: 'upper' | 'lower'): HTMLCanvasElement {
-    let c = this.maps[layer];
-    if (c) return c;
-    const T = this.g.world.terrain, n = T.n;
-    c = document.createElement('canvas'); c.width = c.height = n;
-    const x = c.getContext('2d')!, im = x.createImageData(n, n), d = im.data;
-    const A = layer === 'upper' ? T.upper : T.lower;
-    const mix = (a: number[], b: number[], t: number) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const k = j * n + i, hh = A[k];
-      const hx = A[j * n + Math.min(n - 1, i + 1)] - A[j * n + Math.max(0, i - 1)], hz = A[Math.min(n - 1, j + 1) * n + i] - A[Math.max(0, j - 1) * n + i];
-      const shade = Math.max(-0.35, Math.min(0.35, (-hx - hz) * 0.06));
-      let col: number[];
-      if (layer === 'upper') {
-        if (hh > 34) col = mix([176, 140, 104], [232, 214, 190], (hh - 34) / 40);
-        else if (hh > 2.8) col = mix([118, 204, 84], [70, 150, 78], (hh - 2.8) / 30);
-        else if (hh > 0.2) col = [244, 224, 164];
-        else if (hh > -4) col = mix([120, 232, 214], [64, 196, 214], -hh / 4);
-        else col = mix([52, 150, 220], [30, 84, 180], (-hh - 4) / 30);
-        if (hh <= 0.2) col = mix(col, [255, 255, 255], hh > -0.6 ? 0.35 : 0);
-      } else {
-        const t = (hh + 250) / 170;
-        col = mix([22, 18, 60], [70, 110, 150], t);
-        if (hh > CEIL - 1) col = [14, 12, 34];
-      }
-      // height reads at a glance: slopes lit from the north-west, and a line every 8 m
-      const line = layer === 'upper' ? onContour(hh, A[j * n + Math.min(n - 1, i + 1)], A[Math.min(n - 1, j + 1) * n + i]) : false;
-      const s = (1 + (hh > 0.2 || layer === 'lower' ? shade : shade * 0.25)) * (line ? 0.72 : 1);
-      d[k * 4] = Math.min(255, col[0] * s); d[k * 4 + 1] = Math.min(255, col[1] * s); d[k * 4 + 2] = Math.min(255, col[2] * s); d[k * 4 + 3] = 255;
-    }
-    x.putImageData(im, 0, 0);
-    this.maps[layer] = c;
-    return c;
+    return (this.maps[layer] ??= chartPicture(this.chart, this.g.world.terrain, layer === 'upper' ? 'surface' : 'deep', MINI_RES));
   }
 
   private drawMini(): void {
@@ -593,7 +592,7 @@ export class Hud {
     const lower = p.y < CEIL - 2;
     const img = this.mapImage(lower ? 'lower' : 'upper');
     const R = g.player.mode === 'sail' ? 110 : 62; // metres from centre to edge
-    const px = (p.x - T.origin) / T.cell, pz = (p.z - T.origin) / T.cell, r = R / T.cell;
+    const px = (p.x - T.origin) * MINI_RES, pz = (p.z - T.origin) * MINI_RES, r = R * MINI_RES;
     x.imageSmoothingEnabled = true;
     x.fillStyle = lower ? '#0e0c22' : '#1e54b4'; x.fillRect(0, 0, W, W);
     x.drawImage(img, px - r, pz - r, r * 2, r * 2, 0, 0, W, W);
@@ -609,6 +608,7 @@ export class Hud {
       else x.arc(W / 2 + dx, W / 2 + dz, rad, 0, 6.283);
       x.stroke(); x.fill();
     };
+    for (const s of g.quests.spied()) { const a = W / 2 + (s.pos.x - p.x) * k, b = W / 2 + (s.pos.z - p.z) * k; if (Math.hypot(a - W / 2, b - W / 2) < W / 2 - 10 && (s.pos.y < CEIL) === lower) drawCross(x, a, b, 6); }
     for (const e of g.combat.enemies) if (e.alive && e.ai !== 'hidden' && Math.abs(e.pos.y - p.y) < 30) dot(e.pos.x, e.pos.z, e.aggro ? '#ff4a3a' : '#e88a6a', e.boss ? 8 : e.elite ? 5.5 : 3.6);
     // folk: a plain dot to talk to; a badge with a glyph for quests (! to take, ? to hand in; gold for the main quest) and shops (a coin)
     for (const n of g.quests.npcs) {
@@ -685,6 +685,7 @@ export class Hud {
     if (S.level !== this.lastLv) { (this.lv.lastElementChild as HTMLElement).textContent = String(S.level); this.lastLv = S.level; }
     this.lv.style.setProperty('--xp', String(S.xpNext === Infinity ? 1 : S.xp / S.xpNext));
     if (S.dollars !== this.lastMoney && this.lastMoney >= 0) this.tMoney = 0;
+    this.wish(S.dollars, dt);
     if (S.dollars !== this.lastMoney) { this.money.textContent = String(S.dollars); this.lastMoney = S.dollars; }
     const showBr = sys.breath < sys.breathMax - 0.05;
     this.brBar.classList.toggle('hide', !showBr);
@@ -716,16 +717,17 @@ export class Hud {
     const trMode = this.form === 'portrait' || this.form === 'compact' ? 'line' : rs.tracker;
     this.tr.classList.toggle('qz-tg', this.form !== 'desktop' && (!!g.combat.activeBoss || !!g.actors.focus));
     this.route(q, dt);
-    const way = this.wayLine(q);
-    const sig = qsig + '|' + trMode + '|' + way;
+    const way = this.wayLine(q), clock = clockWords(q?.clock, g.world.env);
+    const sig = qsig + '|' + trMode + '|' + way + '|' + clock;
     if (sig !== this.trSig) {
       this.trSig = sig;
       this.trMode = trMode;
       this.tr.classList.toggle('side', !!q && q.kind !== 'main');
+      const foot = (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '') + (clock ? `<div class="qw qk">${icon('ui-clock')}<span>${esc(clock)}</span></div>` : '');
       if (q && trMode === 'line') {
         const line = chipLine(q);
-        this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '') + (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '');
-      } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') + (way ? `<div class="qw">${icon('ui-compass')}<span>${esc(way)}</span></div>` : '') : '';
+        this.tr.innerHTML = `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (line ? `<div class="qs">${esc(line)}</div>` : '') + foot;
+      } else this.tr.innerHTML = q ? `<div class="qn">${icon(q.state === 'ready' ? 'ui-quest-done' : 'ui-quest')}<span>${esc(q.name)}</span></div>` + (q.step ? `<div class="qs">${esc(q.step)}</div>` : '') + q.objectives.map((o) => `<div class="qo${o.done ? ' done' : ''}">${o.done ? '✓' : '•'} ${esc(o.text)}${o.need > 1 ? ` ${Math.min(o.have, o.need)}/${o.need}` : ''}</div>`).join('') + foot : '';
     }
     this.marker(q);
     this.hurtDir(dt);
@@ -739,7 +741,9 @@ export class Hud {
       if (this.pn.textContent !== name) { this.pn.textContent = name; if (this.placeName) this.tPlace = 0; this.placeName = name; }
       this.tide.style.height = Math.round((1 - g.world.env.lowness) * 78 + 12) + '%';
       const env = g.world.env, ts = tideState(env.tidePhase), tw = tideWords(env.tidePhase, env.secondsToLow);
-      if (ts !== this.tideS) { if (this.tideS) this.tTide = 0; this.tideS = ts; this.tideI.textContent = tw.arrow; this.mm.dataset.tide = ts; }
+      if (ts !== this.tideS) { if (this.tideS) this.tTide = 0; this.tideS = ts; this.mm.dataset.tide = ts; }
+      const pill = tidePill(env.tidePhase, env.secondsToLow, env.lowRemaining), ps = pill.arrow + pill.clock;
+      if (ps !== this.pillSig) { this.pillSig = ps; this.tideI.innerHTML = `<em>${pill.arrow}</em>${pill.clock}`; }
       const twSig = tw.word + (tw.eta ? ' · ' + tw.eta : '');
       if (twSig !== this.twSig) { this.twSig = twSig; this.tw.textContent = twSig; }
     }
@@ -802,6 +806,9 @@ export class Hud {
     if (ric !== this.rangedIc) { this.rangedIc = ric; this.btn.ranged.ic.innerHTML = icon(ric); }
     // ---- the stance and what can be pressed in it: the slot tables seat the rest (src/ui/layout.ts)
     this.stance = stanceFor({ mode: pl.mode, aim: A.aimMode, fight: fightNow || this.fightT < 1.5 });
+    // (Shift rides the ray's surge with the ray's own mark, not a sail)
+    const surge = this.stance === 'ride' ? 'manta' : 'ui-sail';
+    if (surge !== this.boostIc) { this.boostIc = surge; this.btn.boost.ic.innerHTML = icon(surge); }
     const st = this.stance, onFoot = st === 'explore' || st === 'fight', av = new Set<BtnId>();
     if (st === 'aim') av.add('fire').add('fire2');
     else if (st === 'sail' || st === 'ride') av.add('boost');

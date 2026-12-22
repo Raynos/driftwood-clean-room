@@ -14,7 +14,7 @@ export interface LootTable {
   drops: readonly LootRoll[];
   /** guaranteed charm when the kill is a rare variant */
   rareCharm?: CharmId;
-  /** fixed drops the first time a boss or named elite dies */
+  /** fixed drops the first time a boss or named elite dies (never what a side quest gives for the same fight) */
   first?: { dollars: number; items: readonly { id: ItemId; count: number }[] };
 }
 
@@ -59,14 +59,14 @@ export const LOOT: Record<EnemyId, LootTable> = {
   hollowStalker: { dollars: 1.3, rareCharm: 'charmLure', drops: [['glowcap', 0.35], ['crabShell', 0.3], ['ghostRope', 0.1]] },
   stormWisp: { dollars: 0.9, rareCharm: 'charmStorm', drops: [['stormglass', 0.45, 1, 2]] },
   // ---- bosses and named elites (dollars multiplier applies on repeat kills)
-  oldPincer: { dollars: 1, drops: [['crabShell', 0.8, 1, 3], ['pearl', 0.3]], first: { dollars: 30, items: [{ id: 'charmGold', count: 1 }, { id: 'crabShell', count: 3 }] } },
+  oldPincer: { dollars: 1, drops: [['crabShell', 0.8, 1, 3], ['pearl', 0.3]], first: { dollars: 30, items: [{ id: 'pearl', count: 1 }, { id: 'crabShell', count: 3 }] } },
   rustjaw: { dollars: 1, drops: [['crabShell', 1, 2, 4], ['pearl', 0.5]], first: { dollars: 80, items: [{ id: 'anchor', count: 1 }, { id: 'pearl', count: 2 }] } },
   mossKing: { dollars: 1, drops: [['driftwood', 1, 2, 4], ['coconut', 0.5, 1, 2]], first: { dollars: 80, items: [{ id: 'gingerFizz', count: 2 }, { id: 'coral', count: 3 }] } },
   captainScuttle: { dollars: 1, drops: [['sailcloth', 1, 2, 3], ['pearl', 0.6, 1, 2]], first: { dollars: 150, items: [{ id: 'blunderbuss', count: 1 }, { id: 'pearl', count: 3 }] } },
   emberTyrant: { dollars: 1, drops: [['obsidian', 1, 2, 4]], first: { dollars: 120, items: [{ id: 'obsidian', count: 5 }, { id: 'gingerFizz', count: 2 }] } },
   admiralMaw: { dollars: 1, drops: [['stormglass', 1, 1, 3], ['ghostRope', 0.6, 1, 2]], first: { dollars: 200, items: [{ id: 'stormglass', count: 4 }, { id: 'ghostRope', count: 3 }] } },
   pearlWarden: { dollars: 1, drops: [['pearl', 1, 2, 4]], first: { dollars: 250, items: [{ id: 'charmPearl', count: 1 }, { id: 'pearl', count: 5 }] } },
-  hollowMother: { dollars: 1, drops: [['glowcap', 1, 2, 4], ['ghostRope', 0.5]], first: { dollars: 150, items: [{ id: 'charmLure', count: 1 }, { id: 'glowcap', count: 4 }] } },
+  hollowMother: { dollars: 1, drops: [['glowcap', 1, 2, 4], ['ghostRope', 0.5]], first: { dollars: 150, items: [{ id: 'pearl', count: 3 }, { id: 'glowcap', count: 4 }] } },
   galeRider: { dollars: 1, drops: [['stormglass', 1, 2, 4]], first: { dollars: 250, items: [{ id: 'stormglass', count: 6 }, { id: 'gingerFizz', count: 3 }] } },
   oldHunger: { dollars: 1, drops: [['pearl', 1, 3, 5]], first: { dollars: 400, items: [{ id: 'charmCrown', count: 1 }, { id: 'pearl', count: 6 }] } },
 };

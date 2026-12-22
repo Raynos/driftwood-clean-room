@@ -162,7 +162,7 @@ export function bindAudio(audio: AudioApi, bus: Bus, opts: BindOpts = {}): () =>
   on('quest:complete', () => auto('quest_done'));
   on('bounty:claim', () => { auto('quest_step'); auto('coin'); });
   on('happening:start', () => auto('quest_start'));
-  on('happening:end', (e) => auto(e.success ? 'quest_done' : 'ui_deny'));
+  on('happening:end', (e) => { if (e.success || e.joined) auto(e.success ? 'quest_done' : 'ui_deny'); });
   on('collect', () => auto('collect'));
   on('dialog:open', () => auto('ui_open'));
   on('dialog:close', () => auto('ui_close'));

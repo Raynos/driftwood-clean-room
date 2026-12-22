@@ -124,6 +124,8 @@
   // ------------------------------------------------------------------ reading the world
   const mainView = () => {
     const views = q.quests();
+    // a side quest instead of the story (tools/bots/sides.mjs): the same player, sent to one giver
+    if (window.__sideQuest) { const v = views.find((x) => x.id === window.__sideQuest); return v && v.state === 'done' ? null : { def: q.defMap.get(window.__sideQuest), v: v || null }; }
     for (const d of MAIN) { const v = views.find((x) => x.id === d.id); if (!v || v.state !== 'done') return { def: d, v: v || null }; }
     return null;
   };

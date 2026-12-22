@@ -62,7 +62,7 @@ export function mockPlayer(): PlayerApi & MockPlayer {
   return p as unknown as PlayerApi & MockPlayer;
 }
 
-export interface Spawned { id: number; defId: EnemyId; x: number; y: number; z: number; tag?: string; level?: number }
+export interface Spawned { id: number; defId: EnemyId; x: number; y: number; z: number; tag?: string; level?: number; rare?: boolean }
 
 export function mockCombat(): CombatApi & { spawned: Spawned[]; cleared: string[] } {
   let next = 1;
@@ -71,8 +71,8 @@ export function mockCombat(): CombatApi & { spawned: Spawned[]; cleared: string[
   const c = {
     enemies: [], projectiles: [], inCombat: false, activeBoss: null, spawned, cleared,
     step() {}, get: () => undefined,
-    spawn(defId: EnemyId, x: number, y: number, z: number, opts?: { tag?: string; level?: number }) {
-      const s = { id: next++, defId, x, y, z, tag: opts?.tag, level: opts?.level };
+    spawn(defId: EnemyId, x: number, y: number, z: number, opts?: { tag?: string; level?: number; rare?: boolean }) {
+      const s = { id: next++, defId, x, y, z, tag: opts?.tag, level: opts?.level, rare: opts?.rare };
       spawned.push(s);
       return { id: s.id, defId, pos: new Vector3(x, y, z) } as unknown as EnemyState;
     },

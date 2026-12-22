@@ -51,7 +51,7 @@ export function attachEnding(g: Game, hud: Hud, startOver: () => void): void {
     let sure = false;
     onTap(over, () => {
       if (sure) { startOver(); return; }
-      sure = true; over.classList.add('sure'); over.textContent = 'This erases your save. Tap again to start over';
+      sure = true; over.classList.add('sure'); over.textContent = `This erases your save. ${document.getElementById('ui')?.classList.contains('touch') ? 'Tap' : 'Click'} again to start over`;
     });
     onTap(fin.querySelector('.play') as HTMLElement, () => {
       live = false; g.director.hide('ending'); hud.cine = false; g.musicOverride = null;

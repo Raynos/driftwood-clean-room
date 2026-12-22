@@ -66,6 +66,8 @@ interface ObjBase { text: string; need?: number }
 
 export interface KillObj extends ObjBase {
   kind: 'kill'; enemies: readonly EnemyId[]; place?: PlaceId; rare?: boolean; night?: boolean;
+  /** a rare hunt never runs dry: after this many of the plain kind the rare one shows itself, with these words */
+  shows?: { after: number; text: string };
   /** a kill made before the quest began counts (named elites and bosses: there is only one) */
   past?: boolean;
 }

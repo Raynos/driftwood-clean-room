@@ -35,8 +35,8 @@ const SHELL_AT: At[] = [
 // ---- 10 vistas (data.name) -------------------------------------------------------------------
 
 const VISTA_AT: [string, At, string][] = [
-  ['vista_lookout', [-95, 78, 'land'], 'Driftwood Lookout'],
-  ['vista_lighthouse', [-125, -146, 'land'], 'The Lighthouse Brow'],
+  ['vista_lookout', [-93, 81.65, 'land'], 'Driftwood Lookout'], // on the deck itself: its corner is a railing
+  ['vista_lighthouse', [-130.6, -140, 'land'], 'The Lighthouse Brow'], // beside the tower: 5 m east is its roof
   ['vista_summit', [208, 0, 'land'], 'Rim of Emberpeak'],
   ['vista_mossback', [-29, 220, 'land'], 'Mossback Spire'],
   ['vista_skull', [101, -73, 'land'], "Skull Cove's Brow"],

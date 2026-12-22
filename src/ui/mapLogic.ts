@@ -135,7 +135,7 @@ export function placeLabel(p: PlaceFacts, level: number, con: (foe: number, hero
 }
 
 // ---------------------------------------------------------------- the legend
-export interface LegendRow { mark: 'you' | 'track' | 'quest' | 'give' | 'turnin' | 'shop' | 'boat' | 'safe' | 'band' | 'rumour' | 'fog' | 'area' | 'height'; text: string }
+export interface LegendRow { mark: 'you' | 'track' | 'quest' | 'give' | 'turnin' | 'shop' | 'boat' | 'safe' | 'band' | 'rumour' | 'fog' | 'area' | 'height' | 'bell' | 'zip' | 'reef' | 'cross'; text: string }
 export function legendFor(realm: Realm): LegendRow[] {
   const rows: LegendRow[] = [
     { mark: 'you', text: 'You' },
@@ -147,7 +147,9 @@ export function legendFor(realm: Realm): LegendRow[] {
     { mark: 'turnin', text: 'A quest to hand in' },
     { mark: 'shop', text: 'Trader' },
   ];
-  if (realm !== 'deep') rows.push({ mark: 'boat', text: 'Your boat' });
+  if (realm !== 'deep') rows.push({ mark: 'boat', text: 'Your boat' }, { mark: 'bell', text: 'Tide bell' }, { mark: 'reef', text: 'Bare at low tide' });
+  rows.push({ mark: 'cross', text: 'Worth finding (seen from a view)' });
+  if (realm === 'surface') rows.push({ mark: 'zip', text: 'Zipline' });
   rows.push({ mark: 'safe', text: 'Safe haven' }, { mark: 'band', text: 'Foes’ levels, by colour' }, { mark: 'rumour', text: 'A place you have heard of' }, { mark: 'fog', text: 'Not yet explored' });
   return rows;
 }
@@ -215,15 +217,6 @@ export function drawArea(x: CanvasRenderingContext2D, cx: number, cy: number, r:
   x.setLineDash([7, 5]); x.strokeStyle = '#ffc83a'; x.lineWidth = 2; x.stroke();
   x.restore();
 }
-/** metres between the height lines on the maps */
-export const CONTOUR = 8;
-/** Does a height line pass between a cell and either of its neighbours? Dry land only: the shore is drawn by its colour. */
-export function onContour(h: number, right: number, below: number): boolean {
-  if (h <= 2 || right <= 2 || below <= 2) return false;
-  const k = Math.floor(h / CONTOUR);
-  return Math.floor(right / CONTOUR) !== k || Math.floor(below / CONTOUR) !== k;
-}
-
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
 /** Which way a spot lies, as a sailor says it (the map's up is north, -z; east is +x). */
 export function compass(dx: number, dz: number): (typeof POINTS)[number] {

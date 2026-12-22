@@ -49,6 +49,7 @@ const WHALE_Y = -112;
 const WHALE_SWIM = 60;
 const WHALE_SING_AT = 0.45;
 export const WHALE_CACHE_ID = 'whale_cache';
+const AT_SEA: ReadonlySet<string> = new Set(['sail', 'swim', 'ride']);
 const TAG = (id: string) => `hap:${id}`;
 
 interface Run {
@@ -76,6 +77,8 @@ interface Run {
   // whale
   whale: WhaleState | null;
   found: boolean;
+  /** the hero came for it: only then is losing it news */
+  joined: boolean;
 }
 
 const lvlClamp = (l: number, band: [number, number]) => Math.max(band[0], Math.min(band[1], l));
@@ -194,7 +197,7 @@ export class HappeningRunner {
       def, site, t: 0, x: p.x, z: p.z, r: 40, progress: 0,
       ids: new Set(), wave: 0, killed: 0, total: (def.waves ?? 1) * (def.perWave ?? 0),
       vx: 0, vz: 0, inside: 0, riderId: null, riderDead: false,
-      rings: [], ring: 0, dig: new Set(), dug: 0, whale: null, found: false,
+      rings: [], ring: 0, dig: new Set(), dug: 0, whale: null, found: false, joined: false,
     };
     if (site.at) { run.x = site.at[0]; run.z = site.at[1]; }
     this.run = run;
@@ -242,7 +245,7 @@ export class HappeningRunner {
     this.refreshView();
     ctx.bus.emit('happening:start', { id: def.id });
     ctx.bus.emit('sfx', { name: def.type === 'storm' ? 'thunder' : 'quest_start' });
-    this.host.toast(`${def.name}! ${def.text.replace('{site}', site.name)}`, 'info');
+    this.host.toast(`${def.name.replace(/!$/, '')}! ${def.text.replace('{site}', site.name)}`, 'info');
     return true;
   }
 
@@ -341,6 +344,7 @@ export class HappeningRunner {
     }
     run.t += dt;
     const p = ctx.player.pos, env = ctx.world.env;
+    if (!run.joined && (run.progress > 0 || run.killed > 0 || (run.def.type !== 'storm' && run.def.type !== 'whale' && Math.hypot(p.x - run.x, p.z - run.z) < run.r + 15))) run.joined = true;
     switch (run.def.type) {
       case 'storm': {
         run.x = clampCube(run.x + run.vx * dt);
@@ -348,7 +352,7 @@ export class HappeningRunner {
         const s = env.storm, dur = run.def.duration;
         s.active = true; s.x = run.x; s.z = run.z; s.r = run.r;
         s.intensity = Math.min(1, run.t / 20, Math.max(0, (dur - run.t) / 15));
-        const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > CEIL;
+        const inside = Math.hypot(p.x - run.x, p.z - run.z) < run.r * 0.85 && p.y > CEIL && AT_SEA.has(ctx.player.mode); // ("ride it out at sea")
         if (inside) run.inside += dt;
         run.progress = run.riderId !== null ? (run.riderDead ? 1 : 0) : Math.min(1, run.inside / STORM_INSIDE_NEED);
         if (run.progress >= 1) { this.end(true); return; }
@@ -422,7 +426,7 @@ export class HappeningRunner {
       if (run.def.type === 'storm') { ctx.world.env.storm.active = false; ctx.world.env.storm.intensity = 0; this.stormFade = 0; }
       return;
     }
-    ctx.bus.emit('happening:end', { id: run.def.id, success });
+    ctx.bus.emit('happening:end', { id: run.def.id, success, joined: success || run.joined });
     if (success) {
       const lvl = this.level();
       const items: { item: ItemId; count?: number }[] = [];
@@ -431,13 +435,13 @@ export class HappeningRunner {
         case 'ghosts': items.push({ item: 'ghostRope' }); break;
         case 'raid': items.push({ item: 'gingerFizz' }); break;
         case 'swarm': items.push({ item: 'coconut', count: 2 }); break;
-        case 'race': items.push({ item: 'bubbleweed' }); break;
+        case 'race': items.push({ item: 'pearl', count: 2 }); break;
         default: break;
       }
       this.host.grant(Math.round(questXp(lvl) * 0.25), 25 + 10 * lvl, items);
       ctx.bus.emit('sfx', { name: 'quest_done' });
       this.host.toast(run.def.successText, 'good');
-    } else {
+    } else if (run.joined) {
       ctx.bus.emit('sfx', { name: 'ui_deny' });
       this.host.toast(run.def.failText, 'warn');
     }

@@ -9,7 +9,7 @@ import { parseSave, SAVE_VERSION, type ProgressSave } from './save';
 import { applySheet, emptyTotals, newSheet, sumFx, type Totals } from './sheet';
 import {
   BAG_CAP, BURN_SECONDS, CHARM_SELL, CHARM_TEXT, CONSUMABLE_SELL, CONSUMABLE_TEXT, CONSUMABLES, CONSUME_COOLDOWN, HEAL_COOLDOWN,
-  MATERIAL_PRICE, SHOPS, SWORD_TIER_BONUS, VALUE, WEAPON_POWER, XP_MULT, kindOf,
+  MATERIAL_PRICE, SHOPS, SWORD_TIER_BONUS, VALUE, WEAPON_POWER, XP_MULT, giftDollars, kindOf,
   type CharmId, type ConsumableId, type Fx,
 } from './tables';
 
@@ -42,6 +42,8 @@ export interface ProgressExtras {
   readonly totalXp: number;
   /** effect line for charms and consumables (bag / shop UI), '' otherwise */
   effectText(id: ItemId): string;
+  /** what a gift of `id` pays instead, when the hero has it already (0: it is simply given) */
+  giftPay(id: ItemId): number;
   /** true if this boss/elite already gave its first-kill drop */
   firstKilled(defId: string): boolean;
   /** XP a kill of this level/kind is worth to the player right now */
@@ -240,7 +242,12 @@ class ProgressImpl implements Progress {
     const unique = UNIQUE_KINDS.has(kind);
     const cap = unique ? 1 : kind === 'consumable' ? BAG_CAP : 9999;
     const next = Math.min(cap, had + count);
-    if (next === had) return;
+    if (next === had) {
+      // a gift the hero has already is paid for, never swallowed
+      const pay = kind === 'charm' || kind === 'boat' ? giftDollars(id) : 0;
+      if (pay > 0) { this.addDollars(pay); this.emit('toast', { text: `You have a ${nameOf(id)} already: ${pay} sand dollars for this one.`, kind: 'loot' }); }
+      return;
+    }
     this.items.set(id, next);
     this.emit('item:gain', { id, count: next - had, silent });
 
@@ -418,6 +425,8 @@ class ProgressImpl implements Progress {
       const stock = unique ? (owned ? 0 : 1) : Math.max(0, BAG_CAP - this.count(it.id));
       const e: ShopEntry = { id: it.id, price, stock, owned, canAfford: this.sheet.dollars >= price };
       if (it.requires && !this.has(it.requires)) e.requires = it.requires;
+      // breath is no use to somebody who never needs one
+      if (it.id === 'bubbleweed' && this.has('breather')) e.useless = true;
       return e;
     });
   }
@@ -433,6 +442,12 @@ class ProgressImpl implements Progress {
     this.give(it.id, 1);
     this.emit('sfx', { name: 'coin' });
     return true;
+  }
+
+  /** what a gift of `id` pays instead, when the hero has it already (0: it is simply given) */
+  giftPay(id: ItemId): number {
+    const k = kindOf(id);
+    return (k === 'charm' || k === 'boat') && this.has(id) ? giftDollars(id) : 0;
   }
 
   sellPrice(id: ItemId): number {

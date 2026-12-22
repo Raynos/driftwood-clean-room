@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipLine, inMiddle, tideState, tideWords, LINGER, NEWS, overlaps, PLACE_SHOW, QUEST_OPEN, restCount, restShow, type RestFacts } from '../src/ui/quiet';
+import { chipLine, inMiddle, tidePill, tideState, tideWords, LINGER, NEWS, overlaps, PLACE_SHOW, QUEST_OPEN, restCount, restShow, type RestFacts } from '../src/ui/quiet';
 import { readTips, tipStep, tipText, type TipFacts, type TipId } from '../src/ui/tips';
 
 const rest = (o: Partial<RestFacts> = {}): RestFacts => ({
@@ -99,6 +99,10 @@ describe('the tide gauge', () => {
   });
   it('gives a clock to low water at high tide', () => {
     expect(tideWords(0.1, 130)).toEqual({ word: 'High tide', arrow: '●', eta: 'low in 2:10' });
+    // the pill: high water falls in so long; low water comes back in so long
+    expect(tidePill(0.1, 130, 0)).toEqual({ arrow: '▼', clock: '2:10' });
+    expect(tidePill(0.5, 0, 48)).toEqual({ arrow: '▲', clock: '0:48' });
+    expect(tidePill(0.62, 300, 0)).toEqual({ arrow: '▲', clock: '' });
     expect(tideWords(0.3, 20).arrow).toBe('▼');
     expect(tideWords(0.3, 20).eta).toBe('');
   });

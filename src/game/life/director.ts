@@ -4,7 +4,7 @@
 // Rules (tests/life-director.test.ts pins each):
 // - the first line comes at FIRST seconds; idle chatter then comes every 30 to 90 s;
 // - something that happened is spoken of at the next chance (at least EVENT_GAP after the
-//   last line), or dropped when it is STALE;
+//   last line), or dropped when it is STALE, or when the hero has left the place it is about;
 // - no line's words come again within REPEAT seconds (ten minutes);
 // - nobody speaks twice in a row, and nobody says a line that names them;
 // - a quick reply is answered in 1.2 to 3.5 s by whoever the hero addressed (the last one who
@@ -52,6 +52,8 @@ export interface Heard {
   news?: string;
   /** a key that may be spoken of only once a session */
   once?: string;
+  /** only worth saying while the hero is still within r of here (a welcome, a hello): of (x, z), or of the one who says it */
+  here?: { r: number; x?: number; z?: number; deep?: boolean };
 }
 
 export interface ChatLine {
@@ -92,6 +94,14 @@ const PRIORITY: Partial<Record<Topic, number>> = { boss: 10, death: 9, ding: 9, 
 /** Fill a template. */
 export const fill = (t: string, v: Record<string, string> = {}): string => t.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m).replace(/^([a-z])/, (c) => c.toUpperCase());
 const dist = (s: Speaker, x: number, z: number): number => Math.hypot(s.x - x, s.z - z);
+/** is the hero still where this was going to be said? */
+function stillHere(h: Heard, w: DirWorld): boolean {
+  if (!h.here) return true;
+  if (h.here.deep !== undefined && h.here.deep !== w.deep) return false;
+  const s = h.here.x === undefined ? w.speakers.find((q) => q.id === h.who) : null;
+  const x = h.here.x ?? s?.x, z = h.here.z ?? s?.z;
+  return x === undefined || z === undefined || Math.hypot(x - w.hx, z - w.hz) <= h.here.r;
+}
 const firstName = (s: Speaker): string => s.name.replace(/^(Old|Captain|Granny|Keeper|Harbourmaster|Elder|Smith) /, '').split(' ')[0];
 
 export function mulberry32(seed: number): () => number {
@@ -162,7 +172,7 @@ export class Director {
     for (let i = 0; i < this.pending.length;) {
       if (this.pending[i].at <= now) { out.push(this.pending[i]); this.lastWho = this.pending[i].who; this.pending.splice(i, 1); } else i++;
     }
-    this.queue = this.queue.filter((h) => now - h.at <= STALE);
+    this.queue = this.queue.filter((h) => now - h.at <= STALE && stillHere(h, w));
     const since = now - this.last;
     let said: ChatLine | null = null;
     if (this.queue.length && since >= EVENT_GAP && now >= FIRST) said = this.speakOf(w);

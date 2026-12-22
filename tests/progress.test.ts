@@ -175,7 +175,9 @@ describe('kill rewards', () => {
   it('bosses give their fixed drops on the first kill only', () => {
     const r = rig();
     kill(r, 'oldPincer', 3, { elite: true });
-    expect(r.p.has('charmGold')).toBe(true);
+    // (the Gold charm is Pip's to give: src/sim/quests/content/side.ts)
+    expect(r.p.has('charmGold')).toBe(false);
+    expect(r.p.count('pearl')).toBeGreaterThan(0);
     kill(r, 'rustjaw', 6, { boss: true });
     expect(r.p.has('anchor')).toBe(true);
     expect(r.events('toast').some((t) => t.kind === 'loot' && t.text.includes('Anchor'))).toBe(true);
