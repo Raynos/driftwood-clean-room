@@ -109,6 +109,14 @@ export const SETPIECE_TUNING = {
     spoutLaunch: 15,
     lightningMin: 0.5,
     strikeWarn: 0.9,
+    /** a swimmer is slower than a runner, and the way out is down: this long to see it and go under */
+    strikeWarnSea: 2,
+    /** metres of water over the hero's head that a bolt does not reach through */
+    strikeDeep: 0.8,
+    /** a bolt that found the hero is the last aimed at them for this long, s */
+    strikeRest: 9,
+    /** lightning alone never takes the hero below this share of full health */
+    strikeSpare: 0.15,
     strikeR: 3,
     strikeDamage: 0.2,
   },
@@ -548,7 +556,7 @@ export class SetPieces {
   readonly onCannonWarn: ((shot: CannonShot) => void)[] = [];
   readonly onCannonFire: ((shot: CannonShot) => void)[] = [];
   readonly onSplash: ((e: { pos: Vector3; hit: boolean; kind: 'cannon' | 'spout' }) => void)[] = [];
-  readonly onStrikeWarn: ((pos: Vector3) => void)[] = [];
+  readonly onStrikeWarn: ((pos: Vector3, secs: number) => void)[] = [];
   readonly onStrike: ((pos: Vector3, hit: boolean) => void)[] = [];
   readonly onSpoutLaunch: ((e: { pos: Vector3; boat: boolean }) => void)[] = [];
   readonly onMaelstrom: ((e: MaelstromEvent) => void)[] = [];
@@ -1329,14 +1337,18 @@ export class SetPieces {
   // storms
   // ===========================================================================================
 
+  /** the hero swims: the bolt's warning is longer, and going under is an answer to it */
+  private get atSea(): boolean { return this.player.mode === 'swim'; }
+  private strikeRest = 0;
+
   /** Force a lightning strike at a point (telegraphed, then it hits). Debug / scripted use. */
   strikeAt(x: number, z: number): Strike {
     const s = this.strikePool.pop() ?? { x: 0, y: 0, z: 0, t: 0, warn: 0 };
     s.x = x; s.z = z;
     s.y = this.surfaceY(x, z);
-    s.t = 0; s.warn = ST_.strikeWarn;
+    s.t = 0; s.warn = this.atSea ? ST_.strikeWarnSea : ST_.strikeWarn;
     this.storm.strikes.push(s);
-    for (const fn of this.onStrikeWarn) fn(_v.set(s.x, s.y, s.z));
+    for (const fn of this.onStrikeWarn) fn(_v.set(s.x, s.y, s.z), s.warn);
     return s;
   }
 
@@ -1444,6 +1456,7 @@ export class SetPieces {
       s.t += dt;
       if (s.t >= s.warn) { this.resolveStrike(s); W.strikes.splice(i, 1); this.strikePool.push(s); }
     }
+    this.strikeRest = Math.max(0, this.strikeRest - dt);
     if (W.active && W.source !== 'local' && I >= ST_.lightningMin) {
       this.strikeT -= dt;
       if (this.strikeT <= 0) {
@@ -1451,9 +1464,9 @@ export class SetPieces {
         let x: number, z: number;
         // the storm never hunts a hero inside a settlement, and its bolts land outside the town
         const inside = Math.hypot(P.pos.x - W.x, P.pos.z - W.z) < W.r * 0.85 && P.pos.y > CEIL && P.alive && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z, ST_.strikeR);
-        if (inside && this.rand() < 0.45) {
-          const a = this.rand() * Math.PI * 2, rr = this.rand() * 2.5;
-          x = P.pos.x + P.vel.x * ST_.strikeWarn + Math.cos(a) * rr; z = P.pos.z + P.vel.z * ST_.strikeWarn + Math.sin(a) * rr;
+        if (inside && this.strikeRest <= 0 && !this.combat.activeBoss && this.rand() < 0.45) {
+          const a = this.rand() * Math.PI * 2, rr = this.rand() * 2.5, lead = this.atSea ? ST_.strikeWarnSea : ST_.strikeWarn;
+          x = P.pos.x + P.vel.x * lead + Math.cos(a) * rr; z = P.pos.z + P.vel.z * lead + Math.sin(a) * rr;
         } else {
           const a = this.rand() * Math.PI * 2, rr = Math.sqrt(this.rand()) * W.r * 0.8;
           x = W.x + Math.cos(a) * rr; z = W.z + Math.sin(a) * rr;
@@ -1484,8 +1497,12 @@ export class SetPieces {
     _v.set(s.x, s.y, s.z);
     let hit = false;
     const dh = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
-    if (P.alive && dh < ST_.strikeR && Math.abs(P.pos.y - s.y) < 4 && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z)) {
-      hit = P.takeDamage(this.progress.sheet.maxHp * ST_.strikeDamage, 'shock', { pos: _v.clone(), knockback: 7 }) > 0 || hit;
+    // (under water the bolt spends itself on the surface: the hero's head is 1.8 m over their feet)
+    const under = this.atSea && s.y - (P.pos.y + 1.8) > ST_.strikeDeep;
+    if (P.alive && !under && dh < ST_.strikeR && Math.abs(P.pos.y - s.y) < 4 && !safeZoneAt(P.pos.x, P.pos.y, P.pos.z)) {
+      const S = this.progress.sheet, amount = Math.min(S.maxHp * ST_.strikeDamage, S.hp - S.maxHp * ST_.strikeSpare);
+      if (amount > 0) P.takeDamage(amount, 'shock', { pos: _v.clone(), knockback: 7 });
+      this.strikeRest = ST_.strikeRest;
       hit = true;
     }
     if (b && Math.hypot(b.pos.x - s.x, b.pos.z - s.z) < ST_.strikeR + 0.6 && Math.abs(b.pos.y - s.y) < 3) {

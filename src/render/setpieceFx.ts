@@ -295,9 +295,23 @@ export class SetpieceFx {
       const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.4, 4), side: THREE.DoubleSide, transparent: true, depthWrite: false }));
       m.visible = false; m.frustumCulled = false; m.renderOrder = 15; scene.add(m); this.bolts.push({ mesh: m, t: 0 });
     }
-    S.onStrikeWarn.push((p) => vfx.telegraph({ kind: 'circle', r: 3 }, p as THREE.Vector3, 0, 0.9, null, 0xbfe0ff));
+    S.onStrikeWarn.push((p, secs) => {
+      const at = p as THREE.Vector3, me = g.player.pos as THREE.Vector3, swims = g.player.mode === 'swim';
+      vfx.telegraph({ kind: 'circle', r: 3 }, swims ? at.clone().setY(at.y + 0.25) : at, 0, secs, null, 0xbfe0ff);
+      if (!swims || Math.hypot(at.x - me.x, at.z - me.z) > 12 || this.t < this.divedAt) return;
+      this.divedAt = this.t + 45;
+      g.bus.emit('toast', { text: 'Lightning! Dive, and it breaks on the water', kind: 'warn' });
+    });
     S.onStrike.push((p, hit) => this.strike(p as THREE.Vector3, hit));
-    S.onSpoutLaunch.push((e) => { vfx.splash(e.pos.x, e.pos.y, e.pos.z, 3); if (e.boat && !g.systems.sailing) return; g.cam.shake(0.5); if (e.boat) g.bus.emit('toast', { text: 'The waterspout throws the Sandpiper!', kind: 'warn' }); });
+    S.onSpoutLaunch.push((e) => {
+      vfx.splash(e.pos.x, e.pos.y, e.pos.z, 3);
+      // (she is thrown about at her mooring too, a zone away: only who is at her tiller feels it, and is told once a minute)
+      if (e.boat && !g.systems.sailing) return;
+      g.cam.shake(0.5);
+      if (!e.boat || this.t < this.thrownAt) return;
+      this.thrownAt = this.t + 60;
+      g.bus.emit('toast', { text: 'The waterspout throws the Sandpiper!', kind: 'warn' });
+    });
 
     // ---- the Maelstrom
     S.onMaelstrom.push((e) => {
@@ -339,6 +353,8 @@ export class SetpieceFx {
     g.bus.emit('sfx', { name: 'thunder', pos: p.clone(), vol: d < 80 ? 1 : 0.5 });
   }
 
+  /** (the words about diving come once a storm) */
+  private divedAt = 0; private thrownAt = 0;
   update(dt: number): void {
     this.t += dt;
     const g = this.g, S = g.setPieces, vfx = g.vfx, cam = g.gfx.camera.position, fx = g.gfx.post.fx;
@@ -363,6 +379,16 @@ export class SetpieceFx {
       if (Math.random() < dt * 40) vfx.p(PT.puff, sh.pos.x, sh.pos.y, sh.pos.z, 0, 0.4, 0, 0.5, 0x8a8a98, 0.3, 0.05, 0, 1, false);
     }
     for (; bi < this.balls.length; bi++) this.balls[bi].visible = false;
+
+    // where a bolt is coming down the air is charged: sparks climb out of the ring, seen over the swell and from under it
+    for (const s of S.storm.strikes) {
+      if (Math.hypot(s.x - g.player.pos.x, s.z - g.player.pos.z) > 60) continue;
+      const k = sat(s.t / s.warn), n = dt * (30 + 90 * k);
+      for (let i = Math.floor(n + Math.random()); i > 0; i--) {
+        const a = Math.random() * 6.283, r = 3 * Math.sqrt(Math.random()) * (1 - k * 0.6);
+        vfx.p(PT.star, s.x + Math.sin(a) * r, s.y - 1.6 + Math.random() * 1.6, s.z + Math.cos(a) * r, 0, 5 + 9 * k, 0, 0.45, 0xbfe0ff, 0.16 + 0.12 * k, 0.03, 0, 0.2);
+      }
+    }
 
     // ---- weather
     const W = S.storm;

@@ -700,6 +700,27 @@ describe('storms', () => {
     expect(r.progress.sheet.hp).toBe(hp1);
   });
 
+  it('lightning at sea: two seconds to see it in, going under is an answer, and it never kills by itself (halfway review #7)', () => {
+    const r = rig({ frozen: true }), at = { x: -195, z: 60 };
+    const swim = (depth: number) => { const y = r.world.sea.surfaceAt(at.x, at.z); r.p.teleport(at.x, y - 1.5 - depth, at.z, 0); r.run(0.05); expect(r.p.mode).toBe('swim'); };
+    const S = r.progress.sheet;
+    swim(0);
+    const warned: number[] = []; r.sp.onStrikeWarn.push((_p, secs) => warned.push(secs));
+    r.sp.strikeAt(r.p.pos.x, r.p.pos.z);
+    expect(warned[0]).toBeGreaterThanOrEqual(2);
+    // seen, then half a second to think, then down
+    let t = 0;
+    r.run(2.2, () => { if ((t += DT) > 0.5) r.intent.vertical = -1; });
+    expect(S.hp, 'dived under it').toBe(S.maxHp);
+    // the reviewer's swim: across the storm, never dodging
+    r.p.teleport(-193, r.world.sea.surfaceAt(-193, 79) - 1.2, 79, 0);
+    r.sp.startFront(-195, 58, 0, 0, 1, 150, 60);
+    for (let k = 0; k < 8; k++) r.sp.strikeAt(r.p.pos.x, r.p.pos.z), r.run(2.2, () => { r.intent.moveZ = -1; r.intent.camYaw = Math.PI; });
+    r.run(60, () => { r.intent.moveZ = Math.sin(r.p.pos.z); });
+    expect(r.p.alive).toBe(true);
+    expect(S.hp).toBeGreaterThan(S.maxHp * 0.14);
+  });
+
   it('a storm never strikes inside a settlement, nor hurts a hero standing in one (review W1)', () => {
     const r = rig({ frozen: true });
     r.stand(-70, 103); // Castaway Camp
