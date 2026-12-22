@@ -515,6 +515,7 @@ What a 9 asks for in each row. Full detail is in `docs/v3/research/rubric.md`.
 | While waiting     | Keep building                                       |
 | Look              | Rich anime and simple, bold shapes together         |
 | Hero              | Same castaway, taller: a teenage boy, fully voiced  |
+| Hero design       | B, the sailor: windswept hair, never upright spikes |
 | Personality       | Cheeky and brave                                    |
 | Story tone        | Big adventure with heart                            |
 | Story length      | About 13 main quests, levels 1 to 20                |
