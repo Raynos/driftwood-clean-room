@@ -99,7 +99,8 @@ export class CombatMoments {
       else if (e.roster.archetype === 'flyer' && t.attackId === 'dive') this.tip('dive', 'A gull is diving: roll aside, or meet it with a heavy to knock it down');
     });
     bus.on('hit', (h) => {
-      if (!h.crit || h.blocked) return;
+      if (!h.crit || h.blocked || g.vfx.now === this.critAt) return; // (two pellets, or two foes in one swing, are one flash)
+      this.critAt = g.vfx.now;
       // a crit is gold and loud: a star that blooms, a gold ring, sparks thrown wide
       const p = h.pos as THREE.Vector3;
       g.vfx.p(PT.star, p.x, p.y, p.z, 0, 0, 0, 0.16, 0xffd84a, 0.9, 0.25);
@@ -141,7 +142,7 @@ export class CombatMoments {
         this.tip('open', 'It has thrown too much into that blow: hit it while it is open', true);
       } else if (t.what === 'ward_break') {
         // the ward's shell flies apart in pale blue shards
-        g.vfx.p(PT.ring, p.x, p.y + 0.8, p.z, 0, 0, 0, 0.4, 0x9fe8ff, 0.4, 3.2);
+        g.vfx.p(PT.ring, p.x, p.y + 0.8, p.z, 0, 0, 0, 0.4, 0x9fe8ff, 0.4, 1.7);
         g.vfx.burst({ x: p.x, y: p.y + 0.8, z: p.z }, { type: PT.diamond, n: 22, color: 0x9fe8ff, color2: 0xffffff, speed: [5, 12], up: 4, life: [0.4, 0.8], size: [0.12, 0.26], sizeEnd: 0, gravity: 16 });
         g.hitStop = Math.max(g.hitStop, 0.11);
         g.cam.shake(0.4); g.cam.kick(-2.5);
@@ -226,6 +227,7 @@ export class CombatMoments {
     });
   }
 
+  private critAt = -1;
   /** One of the three big moves begins (data/moves.ts): each has a look and a sound of its own from the first frame. */
   bigMove(m: { id: string }): void {
     const g = this.g, P = g.player.pos, y = g.player.yaw, sx = Math.sin(y), sz = Math.cos(y), k = m.id.split('.')[1];
@@ -233,7 +235,7 @@ export class CombatMoments {
       // cold light streams back past him as he flies in
       g.bus.emit('sfx', { name: 'counter' }); g.cam.kick(3);
       for (let i = 0; i < 12; i++) { const a = (Math.random() - 0.5) * 1.3, h = 0.3 + Math.random() * 1.3; g.vfx.p(PT.streak, P.x + sz * a, P.y + h, P.z - sx * a, -sx * (7 + Math.random() * 5), 0, -sz * (7 + Math.random() * 5), 0.24 + Math.random() * 0.12, i % 3 ? 0x9ff6ff : 0xffffff, 0.15, 0.02); }
-      g.vfx.p(PT.ring, P.x, P.y + 0.15, P.z, 0, 0, 0, 0.3, 0x9ff6ff, 0.3, 1.5);
+      g.vfx.p(PT.ring, P.x, P.y + 0.15, P.z, 0, 0, 0, 0.3, 0x9ff6ff, 0.3, 1.1);
     } else if (k === 'swap') {
       // the new weapon flashes out of its sheath in its own colour
       const c = SWAP_COLOR[m.id.split('.')[0]] ?? 0xffffff;

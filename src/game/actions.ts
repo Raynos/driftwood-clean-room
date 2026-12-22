@@ -74,13 +74,17 @@ export class Actions {
     g.bus.on('item:equip', () => { g.bus.emit('sfx', { name: 'equip' }); });
   }
 
+  private shotAt = -1; private shotAtId = -1;
   private onHit(h: { targetId: number; amount: number; crit: boolean; kind: DamageKind; pos: THREE.Vector3; dir: THREE.Vector3; killed: boolean; blocked: boolean; weak: boolean }): void {
     const g = this.g, melee = h.kind === 'slash' || h.kind === 'blunt' || h.kind === 'pierce';
     const m = this.fighter.move;
     const heavy = (!!m && m.heavy) || this.aim.gun.big;
     const big = h.crit || h.killed || heavy;
     if (h.blocked) { g.vfx.spark(h.pos, 0xcfd8e8, 6, 5); g.hitStop = Math.max(g.hitStop, 0.03); return; }
-    g.vfx.hit(h.pos as THREE.Vector3, h.dir as THREE.Vector3, HIT_COLOR[h.kind] ?? 0xfff0c0, big);
+    // a cloud of shot is one blow: the first pellet bursts, the rest only spark, and the foe stays in sight
+    const pellet = !melee && this.shotAt === g.vfx.now && this.shotAtId === h.targetId; this.shotAt = g.vfx.now; this.shotAtId = h.targetId;
+    if (pellet && !h.killed) g.vfx.spark(h.pos, HIT_COLOR[h.kind] ?? 0xfff0c0, 3, 5);
+    else g.vfx.hit(h.pos as THREE.Vector3, h.dir as THREE.Vector3, HIT_COLOR[h.kind] ?? 0xfff0c0, big);
     if (h.kind === 'fire' || h.kind === 'poison') return; // dots tick quietly
     // the hold and the shake follow what the blow did to its target, not only which swing it was
     const tg = g.combat.get(h.targetId);

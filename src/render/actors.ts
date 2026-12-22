@@ -419,7 +419,7 @@ export class Actors {
       if (this.discs && !v.water) this.discs.add(v, e.pos.x + ox, e.pos.y, e.pos.z + oz, e.radius, v.spawnT * (e.alive ? 1 : sat(1 - e.deadT * 1.5)) * discFar(d2));
       v.root.quaternion.multiply(this.qy.setFromAxisAngle(UP, yaw));
       // broken: out on its feet, it folds over and reels round until it is finished or finds itself (bosses have their own)
-      if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5), m = v.markT * 5.2; v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.2 + 0.13 * Math.sin(m)) * k, 0, 0.17 * Math.cos(m) * k))); tall *= 1 - 0.05 * k; }
+      if (v.markT > 0 && !e.boss) { const k = Math.min(1, v.markT * 5), m = v.markT * 4.4; v.root.quaternion.multiply(this.qy.setFromEuler(this.reel.set((0.36 + 0.09 * Math.sin(m * 2)) * k, 0, 0.24 * Math.cos(m) * k))); tall *= 1 - 0.06 * k; }
       v.root.scale.set(sc * wide, sc * tall, sc * wide);
       if (e.boss && this.place) this.place(e, v.root);
       v.shudder?.undo();

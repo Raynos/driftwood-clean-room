@@ -324,7 +324,11 @@ export class Hud {
     bus.on('hit', (e) => {
       if (e.kind === 'fire' || e.kind === 'poison') { if (e.amount >= 1) this.num(e.pos.x, e.pos.y + 0.3, e.pos.z, String(Math.round(e.amount)), 'weak', 0.6); return; }
       if (e.blocked) return this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, 'Blocked', 'block', 0.7);
-      this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(e.amount) + (e.crit ? '!' : ''), e.crit ? 'crit' : e.weak ? 'weak' : '', e.crit ? 1 : 0.8, dmgScale(e.amount, g.progress.sheet.attack));
+      // the pellets of one shot add up to one number
+      const L = this.lastNum, one = L.id === e.targetId && L.at === g.vfx.now && L.n !== null;
+      L.sum = e.amount + (one ? L.sum : 0); L.crit = e.crit || (one && L.crit); L.id = e.targetId; L.at = g.vfx.now;
+      if (one) L.n!.on = false;
+      L.n = this.num(e.pos.x, e.pos.y + 0.5, e.pos.z, Math.round(L.sum) + (L.crit ? '!' : ''), L.crit ? 'crit' : e.weak ? 'weak' : '', L.crit ? 1 : 0.8, dmgScale(L.sum, g.progress.sheet.attack));
     });
     // lane F2's moments: a perfect dodge says so over the hero; a boss's entrance gets its name card
     bus.on('player:perfect', () => { const p = g.player.pos; this.num(p.x, p.y + 2.4, p.z, 'Perfect!', 'perfect', 1.1, 1.15); });
@@ -374,14 +378,16 @@ export class Hud {
   // ---- feedback primitives ---------------------------------------------------------------
   /** Combat text over a spot; `k` sizes it (a big blow reads big). */
   private numSide = 1;
-  num(x: number, y: number, z: number, text: string, cls: string, life: number, k = 1): void {
+  num(x: number, y: number, z: number, text: string, cls: string, life: number, k = 1): Num {
     let n = this.nums.find((q) => !q.on);
     if (!n) n = this.nums.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
     n.on = true; n.x = x; n.y = y; n.z = z; n.t = 0; n.life = life; n.k = k;
     // damage springs off the blow to one side and the next to the other, clear of the bar and of each other; words rise
     const hit = /^\d/.test(text); n.jx = hit ? (this.numSide = -this.numSide) * (44 + Math.random() * 16) : (Math.random() - 0.5) * 30; n.up = hit ? 0 : 58;
     n.el.className = 'h dn sh ' + cls; n.el.textContent = text;
+    return n;
   }
+  private readonly lastNum: { id: number; at: number; sum: number; crit: boolean; n: Num | null } = { id: -1, at: -1, sum: 0, crit: false, n: null };
   /** A line in the one notice lane (2.5 s, repeats folded with a count). */
   toast(text: string, kind = 'info'): void {
     const k: NoticeKind = kind === 'good' || kind === 'warn' || kind === 'loot' || kind === 'quest' ? kind : kind === 'title' ? 'good' : 'info';

@@ -120,9 +120,9 @@ export const SKILL_MOVE = {
 
 /** How a move drives the pose: wound up at POSE_WOUND of the wind-up, then the strike (phase 1) starts, and is
  *  CONTACT of its way through when the blow lands and both bodies freeze: a flat cut meets the foe in the middle of
- *  its arc, an overhead or a thrust near its end. */
+ *  its arc, a thrust near its end, and an overhead is down. */
 export const POSE_WOUND = 0.5;
-export const CONTACT: Record<MoveAnim, number> = { slash1: 0.48, slash2: 0.48, slash3: 0.8, slam: 0.85, sweep: 0.48, thrust: 0.85, cast: 0.8, spin: 0.4, uppercut: 0.6 };
+export const CONTACT: Record<MoveAnim, number> = { slash1: 0.48, slash2: 0.48, slash3: 0.8, slam: 0.97, sweep: 0.48, thrust: 0.85, cast: 0.8, spin: 0.4, uppercut: 0.6 };
 
 /** seconds after a roll ends in which a light press becomes the roll strike */
 export const ROLL_STRIKE_WINDOW = 0.3;
