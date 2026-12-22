@@ -50,6 +50,7 @@ else Game.create(canvas, ui, bootStage).then(async (game) => {
   // debug handle for automated looks and tests
   const g = game.gfx;
   (window as any).__dw = {
+    Ray: THREE.Raycaster, // (tools/mend asks what is drawn at a point of the frame)
     game, hud, panels, front, life, story, gfx: g, world: game.world, defs: { main: MAIN_QUESTS, places: PLACES },
     day(p: number) { game.world.env.dayPhase = p; },
     tide(p: number) { game.world.env.tidePhase = p; },

@@ -245,7 +245,9 @@ export class SeaLife {
       this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e), this.s.set(1.6, 1.6 + flap * 0.0, 1.6));
       // cheap flap: squash the wings' span while raising the body
       this.m.elements[4] += 0; this.m.elements[5] *= 1;
-      this.s.set(1.6 * (0.82 + 0.18 * Math.cos(flap * 1.2)), 1.6, 1.6);
+      // (one that flies by the lens is a flat grey sheet across the picture: it is not drawn within a few metres)
+      const by = Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z), big = 1.6 * Math.min(1, Math.max(0, (by - 5) / 4));
+      this.s.set(big * (0.82 + 0.18 * Math.cos(flap * 1.2)), big, big);
       this.m.compose(this.p.set(x, y + flap * 0.12, z), this.q, this.s);
       this.gulls.setMatrixAt(i, this.m);
     }

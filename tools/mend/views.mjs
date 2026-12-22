@@ -34,6 +34,33 @@ SETS.sky = { 'sky-up-camp': UP(-70, 106), 'sky-up-ember': UP(150, 22) };
 
 const W8 = (x, z, y) => ({ turn: [x, z, y], swim: true });
 SETS.sea = { 'sea-shelf': W8(119, 166, -18), 'sea-trench': W8(160, 165, -30), 'sea-stilt': W8(-197, -40, -7), 'sea-coral': W8(70, 80, -14) };
+SETS.stone = {
+  'stone-hand': { chase: [-60, -30, -69, -52] }, 'stone-hand-s': { eye: [-84, 9, -36], to: [-69, 6.5, -52], hero: [-76, -44] }, 'stone-palm': { chase: [-69, -49.5, -69, -58, 7.2] }, 'stone-hand-far': { eye: [-40, 14, -28], to: [-69, 5, -50], hero: [-69, -47] },
+  'stone-arch-side': { eye: [-48, 7, 34], to: [-66, 9, 31], hero: [-66, 31] }, 'stone-arch-under': { eye: [-76, 2.5, 26], to: [-66, 9, 31], hero: [-66, 31] }, 'stone-lastlight': { eye: [238, 9, 212], to: [224, 12, 224], hero: [222, 225] }, 'stone-teeth': { eye: [190, 10, -190], to: [212, 8, -214], hero: [208.5, -215] },
+};
+// (what is that? and what does it cost?)
+const SPOT = (x, z, yaw, picks, y = 'undefined') => ({ js: `A.place(${x}, ${z}, 0, ${y}); await PK.run(60); g.cam.snapBehind(${yaw}); await PK.run(16); return [${picks.map(([u, v]) => `PICK(${u}, ${v})`)}];` });
+SETS.ask = {
+  'ask-hole': SPOT(-58.5, 66, -Math.PI / 4, [[0.733, 0.284], [0.75, 0.3], [0.72, 0.3]]),
+  'ask-holew': SPOT(-58.5, 66, -Math.PI / 2, [[0.385, 0.33], [0.4, 0.34]]),
+  'ask-hole2': SPOT(-48, 91, -Math.PI / 2, [[0.5, 0.5]]),
+  'ask-slab': SPOT(99, 106, Math.PI / 2, [[0.46, 0.6], [0.42, 0.6], [0.95, 0.6], [0.99, 0.55]]),
+  'ask-slab2': SPOT(165, 46, -Math.PI / 4, [[0.2, 0.62], [0.25, 0.65]]),
+  'ask-goblet': { eye: [190, 10, -190], to: [212, 8, -214], hero: [208.5, -215], js: `return [PICK(0.52, 0.22), PICK(0.525, 0.3)];` },
+  'ask-lip': { js: `const at = new V(160, -12, 165); window.__pin = PK.each(() => { P.pos.copy(at); g.cur.copy(at); g.prev.copy(at); g.bus.emit('trigger', { id: 'breath:refill' }); }); A.place(160, 165, 0, -12); g.cam.shot = { pos: new V(160, -8, 176), look: new V(160, -60, 162), fov: innerHeight > innerWidth ? 72 : 60 }; g.cam.shotK = 1; await PK.run(90); return DEAR();` },
+};
+// the ruled slabs in the sea: which drawing makes them? each view turns one thing off
+const OFF = (what) => ({ js: `A.place(99, 106, 0); await PK.run(60); g.cam.snapBehind(Math.PI / 2); ${what}; await PK.run(10); return g.gfx.scene.children.filter((o) => o.visible).map((o) => o.name + ':' + o.type + o.children.length).join(' ');` });
+SETS.off2 = {
+  'off-pick': { js: `A.place(99, 106, 0); await PK.run(60); g.cam.snapBehind(Math.PI / 2); await PK.run(10); return [0.3, 0.42, 0.46, 0.5, 0.6, 0.75, 0.88, 0.95].map((u) => u + ' ' + PICK(u, 0.62).slice(0, 4).join(' | '));` },
+  ...Object.fromEntries(['grass|fern|kelp|coral|weed', 'cliffRocks', 'scatter', 'site', 'chunks'].map((k, i) => ['off-u' + i, OFF(`window.__pin?.(); const U = g.gfx.terrain.upper; U.position.y = 0; for (const c of U.children) c.position.y = 0; for (const c of U.children) { const k = c === g.gfx.scatter.upper ? 'scatter' : c.name === 'cliffRocks' ? 'cliffRocks' : g.gfx.sites.some((q) => q.mesh === c) ? 'site' : 'chunks'; if (k === ${JSON.stringify(k)}) { c.position.y = -4000; c.matrixAutoUpdate = true; } } window.__pin = PK.each(() => {})`)])),
+};
+SETS.off = {
+  'off-none': OFF(''), 'off-shadow': OFF('window.__pin?.(); window.__pin = PK.each(() => { g.gfx.sky.sunLight.castShadow = false; })'), 'off-sea': OFF('window.__pin?.(); window.__pin = PK.each(() => { g.gfx.water.sea.visible = false; })'),
+  'off-lower': OFF('window.__pin?.(); g.gfx.terrain.lower.position.y = -4000; window.__pin = PK.each(() => {})'), 'off-upper': OFF('window.__pin?.(); g.gfx.terrain.lower.position.y = 0; g.gfx.terrain.upper.position.y = -4000; window.__pin = PK.each(() => {})'),
+  'off-mael': OFF('window.__pin?.(); g.gfx.terrain.upper.position.y = 0; window.__pin = PK.each(() => { g.gfx.water.maelWall.visible = g.gfx.water.ceiling.visible = false; })'),
+  'off-rest': OFF('window.__pin?.(); window.__pin = PK.each(() => { for (const o of g.gfx.scene.children) if (![g.gfx.water.group, g.gfx.terrain.upper, g.gfx.terrain.lower].includes(o) && !o.isLight && o.type !== "Object3D") o.position.y = -5000; })'),
+};
 SETS.rock = {
   'rock-gullwing': { turn: [-69, -47, 3] }, 'rock-ember': { turn: [165, 46, 10] }, 'rock-lastlight': { turn: [222, 225, 7] }, 'rock-teeth': { turn: [211, -213, 8] },
   'rock-meadow': { turn: [-78, 76, 11] }, 'rock-slope': { turn: [-80, 97, 5] }, 'rock-halo': { turn: [99, 106, 2] }, 'rock-ravine': { turn: [-48, 91] }, 'rock-lagoon': { turn: [-58.5, 66] }, 'rock-arch': { turn: [-66, 31] },

@@ -458,6 +458,8 @@ export function siteTileOf(r: number, g: number, b: number, ny: number, deep: bo
   // straw and wood: warm hues; but the port's warm sandstone (STONE.warm: castle, towers, stairs) holds its own
   // linear channel ratios, which no WOOD shade shares, so it is stone
   if (hd >= 18 && hd <= 50 && r > 0 && g / r > 0.655 && g / r < 0.73 && b / r > 0.36 && b / r < 0.45) return 1 + (ny > 0.7 ? TILE.paving : TILE.rock);
+  // the isles' white stone (STONE.white) by its own channel ratios too: dressed blocks, not lime plaster
+  if (!deep && r > 0 && Math.abs(g / r - 0.945) < 0.006 && Math.abs(b / r - 0.832) < 0.01) return 1 + (ny > 0.7 ? TILE.paving : TILE.rock);
   if (hd >= 18 && hd <= 50) {
     if (slope && s > 0.55 && s < 0.72 && l > 0.45) return 1 + TILE.thatch;
     if (l > 0.85) return 0; // lime plaster and whitewash stay smooth

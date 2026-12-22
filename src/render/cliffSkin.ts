@@ -252,10 +252,13 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
     }
     return low < y1 ? low : 1e9;
   };
-  let y0 = floor;
-  for (let bed = 0; y0 < peak - 2; bed++) {
-    const tall = beds[bed % beds.length], y1 = y0 + tall, under = bed ? beds[(bed - 1) % beds.length] * 0.62 : 0.7;
-    for (const raw of contours(H, w, y0)) {
+  let foot0 = floor;
+  // (the lowest tier starts where its face does: where the green runs up the hill past the first line it is looked for again a little higher)
+  const begun: [number, number, number][] = [];
+  for (let bed = 0; foot0 < peak - 2; bed++) {
+    const tall = beds[bed % beds.length], y1 = foot0 + tall, under = bed ? beds[(bed - 1) % beds.length] * 0.62 : 0.7;
+    for (const up of bed || stone !== STONE.basalt ? [0] : [0, 3.6]) for (const raw of contours(H, w, foot0 + up)) {
+      const y0 = foot0 + up;
       let L = raw.map(([i, j]): [number, number] => [isle.x + i - n, isle.z + j - n]);
       for (let k = 0; k < 3; k++) L = L.map((p, i) => (i === 0 || i === L.length - 1 ? p : [(L[i - 1][0] + 2 * p[0] + L[i + 1][0]) / 4, (L[i - 1][1] + 2 * p[1] + L[i + 1][1]) / 4]));
       const S = [0];
@@ -292,6 +295,7 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
         const hind = (a: Post, b: Post, ux: number, uz: number): number => { let d = Math.max(a.run, b.run) + 2.4; while (d > 0.6 && !(isle.open(a.x - ux * d, a.z - uz * d) && isle.open(b.x - ux * d, b.z - uz * d))) d -= 0.4; return d; };
         const nx = (A.ux + B.ux) / nl, nz = (A.uz + B.uz) / nl, id = A.id, brow = under50(A, B, nx, nz, y1), run = Math.min(A.run, B.run), deep = hind(A, B, nx, nz), high = Math.min(A.top, B.top, brow), near = A.near || B.near, tc = tint[(id + bed * 2) % tint.length];
         if (high - y0 < 1.3) continue;
+        if (!bed) { const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2; if (up && begun.some(([x, z, r]) => Math.hypot(x - mx, z - mz) < r + wd * 0.5 + 0.6)) continue; if (!up) begun.push([mx, mz, wd * 0.5]); }
         // out over whatever of the land bellies past the line from the foot to the top
         let need = 0;
         const lean = near ? Math.min(0.95 * run, (high - y0) * 0.8) : Math.min(0.55 * run, (high - y0) * 0.42);
@@ -341,7 +345,7 @@ function shaped(b: Builder, g: G, isle: SkinIsle, tint: P3[]): void {
         }
       }
     }
-    y0 = y1;
+    foot0 = y1;
   }
 }
 

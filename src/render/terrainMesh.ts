@@ -16,10 +16,10 @@ const P = {
   sand: c(0xf7e2a0), sandWet: c(0xd8b676), sandWhite: c(0xfff3d2), sandBlack: c(0x55484b), sandPink: c(0xf6cdb0),
   grass: c(0x93d94a), grass2: c(0x62c24f), grassDry: c(0xc4d657), jungle: c(0x2fa35a), jungle2: c(0x1f8a5c), moss: c(0x6fae52),
   rock: c(0xd9a878), rock2: c(0xb07a5c), rockWarm: c(0xc2a184), chalk: c(0xf3ede0), chalk2: c(0xd9d0c4),
-  slate: c(0x6c6878), slate2: c(0x514d60), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
+  slate: c(0x6c6878), slate2: c(0x514d60), /** the reefs' slate, as their cliffs have it (cliffRocks.ts) */ reef: c(0x9698ac), reef2: c(0x8286a0), basalt: c(0x3a3038), ash: c(0x6b5148), rust: c(0x9a4f3a), lavaRock: c(0x7a2e22),
   cobble: c(0xc9b79a), dirt: c(0xa9825a),
   // Port Barnacle under the cel look: warm grey paving, and a cliff that is clearly another, redder stone
-  pave: c(0xd2c0a8), pave2: c(0xc4ae98), karst: c(0xb4b6a4), karst2: c(0x9ea290), basaltWarm: c(0x74585c), basaltWarm2: c(0x5e4a54), terra: c(0xecaa7e), terra2: c(0xd8946e),
+  pave: c(0xd2c0a8), pave2: c(0xc4ae98), karst: c(0xb4b6a4), karst2: c(0x9ea290), basaltWarm: c(0x8a6d70), basaltWarm2: c(0x745e68), terra: c(0xecaa7e), terra2: c(0xd8946e),
   cliffWarm: c(0xdcb48e), cliffWarm2: c(0xc89c78),
   bedSand: c(0xefe6b4), bedGreen: c(0xa9c79b), bedRock: c(0x5f7d8f), bedDeep: c(0x3d5a7a),
   coralPink: c(0xff8fa8), coralOrange: c(0xff9a55), coralPurple: c(0xa77bea), coralYellow: c(0xffd65a), coralTeal: c(0x45d6c2),
@@ -71,6 +71,7 @@ function upperRock(x: number, z: number, h: number, isle: number, out: THREE.Col
   else if (LOOK_NEW && isle === IS.mossback) { rockA = P.karst; rockB = P.karst2; }
   else if (LOOK_NEW && isle === IS.driftwood) { rockA = P.terra; rockB = P.terra2; }
   else if (isle === IS.ember) { rockA = h > 150 ? P.basalt : P.ash; rockB = h > 90 ? P.lavaRock : P.rust; }
+  else if (LOOK_NEW && (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch)) { rockA = P.reef; rockB = P.reef2; }
   else if (isle === IS.skull || isle === IS.wreck || isle === IS.teeth || isle === IS.stormwatch) { rockA = P.slate; rockB = P.slate2; }
   else if (isle === IS.port) { rockA = LOOK_NEW ? P.cliffWarm : P.rockWarm; rockB = LOOK_NEW ? P.cliffWarm2 : P.rock; }
   else if (isle === IS.mossback) { rockA = P.rock2; rockB = P.moss; }
@@ -546,7 +547,7 @@ export function buildTerrainMeshes(T: Terrain, drawn: Float32Array = T.upper): T
 // row of triangles (bible §4.1's harlequin trap), and beds the stone in two values (§4.2).
 const GROUND_VERT_PARS = /* glsl */ `attribute vec4 aRock; varying vec4 vRock; varying float vStone;`;
 /** the kind of stone an island is (cliffPaint.ts), by where a corner of the land lies; sandstone if it is none of these */
-const STONE_AT = ([['lighthouse', STONE.chalk], ['ember', STONE.basalt], ['mossback', STONE.karst], ['wreck', STONE.slate], ['skull', STONE.slate], ['teeth', STONE.slate], ['stormwatch', STONE.slate]] as const)
+const STONE_AT = ([['lighthouse', STONE.chalk], ['shoals', STONE.chalk], ['ember', STONE.basalt], ['mossback', STONE.karst], ['wreck', STONE.slate], ['skull', STONE.slate], ['teeth', STONE.slate], ['stormwatch', STONE.slate]] as const)
   .map(([id, k]) => `if (distance(position.xz, vec2(${ISLES[id].x.toFixed(1)}, ${ISLES[id].z.toFixed(1)})) < ${(Math.max(ISLES[id].r, 30) + 26).toFixed(1)}) vStone = ${k.toFixed(1)};`).join(' ');
 const GROUND_VERT = /* glsl */ `vRock = aRock; vStone = 0.0; ${STONE_AT}`;
 /** The ground's height as a curve (lane T2's reading of Halo Atoll: the edge of the dry sand ran in straight
@@ -603,8 +604,11 @@ const GROUND_PAINT = /* glsl */ `
       // (along whichever of four compass lines lies nearest the face)
       vec2 gpA = abs(gpNw.xz), gpT = gpA.y > gpA.x * 2.414 ? vec2(1.0, 0.0) : gpA.x > gpA.y * 2.414 ? vec2(0.0, 1.0) : gpNw.x * gpNw.z > 0.0 ? vec2(0.7071, -0.7071) : vec2(0.7071, 0.7071);
       vec2 gpM = vec2(dot(vWPos.xz, gpT), vWPos.y * 1.2);
+      vec2 gpMx = vec2(dot(gpWx.xz, gpT), gpWx.y * 1.2), gpMy = vec2(dot(gpWy.xz, gpT), gpWy.y * 1.2);
+      // (a rock's top has no up to be measured by: read by its height the drawing was drawn out into blank stripes)
+      if (gpNw.y > 0.74 + 0.1 * (gpF - 0.5)) { gpM = vWPos.xz + 3.7; gpMx = gpWx.xz; gpMy = gpWy.xz; }
       float gpSd = dot(normalize(gpNw.xz + 1e-4), vec2(-0.8, 0.6));
-      gpStone = cliffStone(vRock.rgb * (gpSd < -0.3 ? 0.84 : gpSd < 0.4 ? 0.95 : 1.05), gpM, vStone, vec2(dot(gpWx.xz, gpT), gpWx.y * 1.2), vec2(dot(gpWy.xz, gpT), gpWy.y * 1.2));
+      gpStone = cliffStone(vRock.rgb * (gpNw.y > 0.8 ? 1.0 : gpSd < -0.3 ? 0.84 : gpSd < 0.4 ? 0.95 : 1.05), gpM, vStone, gpMx, gpMy);
       gpStone = cliffTide(gpStone, vWPos.y - uSeaLevel, gpF, gpM.x, 1.0 - smoothstep(0.55, 0.7, gpNw.y));
     }
     gpStone *= 1.0 - 0.45 * gpLip;

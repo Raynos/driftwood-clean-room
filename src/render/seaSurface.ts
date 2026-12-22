@@ -1121,6 +1121,7 @@ const WALL_FRAG_CEL = /* glsl */ `
   varying vec3 vCd;
   varying float vOver;
   ${TOON_PARS}
+  ${WAVE_GLSL}
   float wh1(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
   /** strokes on \`lanes\` helices: \`pitch\` turns of winding down the wall, \`len\` strokes along it, half-width \`w\` of a lane */
   float strokes(vec2 uv, float lanes, float pitch, float len, float w, float speed, float tear) {
@@ -1140,6 +1141,18 @@ const WALL_FRAG_CEL = /* glsl */ `
     // or under the ceiling the column is seen from outside as it stands
     float outside = gl_FrontFacing ? 0.0 : 1.0;
     if (outside > 0.5 && uCamUnder < 0.5 && cameraPosition.y > ${CEIL.toFixed(1)}) discard;
+    // the sea writes no depth, so what of the throat stands behind its water is worked out here: from the wall back toward
+    // the lens over the near side of the bowl, any point of the line that is under the water hides it (from an isle away
+    // the throat hung under the horizon like icicles)
+    if (vOver > 0.5) {
+      vec2 mc = vec2(${MX}, ${MZ}), d = cameraPosition.xz - vWPos.xz, f = vWPos.xz - mc;
+      float A = dot(d, d), B = dot(f, d), s0 = max(0.0, -B / max(A, 1e-3));
+      for (int i = 0; i < 6; i++) {
+        float R = mix(${(MAELSTROM.rWall + 1).toFixed(1)}, ${(MAELSTROM.rOuter + 6).toFixed(1)}, float(i) / 5.0), q = B * B - A * (dot(f, f) - R * R);
+        float s = q > 0.0 ? (sqrt(q) - B) / max(A, 1e-3) : -1.0;
+        if (s > s0 && s < 1.0 && mix(vWPos.y, cameraPosition.y, s) < uSeaLevel - funnelDepth(mc + f + d * s) - 0.25) discard;
+      }
+    }
     float t = uSeaTime;
     float n = texture2D(uNoiseTex, vec2(vUv.x * 6.0 + vUv.y * 2.2 * uSpin, vUv.y * 9.0 - t * 0.2)).r;
     float depth = uSeaLevel - vWPos.y;

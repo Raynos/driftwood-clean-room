@@ -7,6 +7,7 @@ import { T } from './geo';
 import { glowc } from './models/flora';
 import { Site, WOOD, STONE } from './models/kit';
 import { house } from './sitesSurface';
+import { driftArch, handPlan, type StonePlan } from './cutStone';
 
 const glow = (c: number) => glowc(c, 1.1);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -27,19 +28,8 @@ function trunk(s: Site, pts: THREE.Vector3[], r0: number, r1: number, color: num
   }
 }
 
-/** A natural arch from `a` to `c` (its walked top): `w` wide, `mid` thick at the crown and `end` at the springs. */
-function rockArch(s: Site, a: THREE.Vector3, c: THREE.Vector3, w: number, hump: number, mid: number, end: number, color: number): void {
-  const n = 8, yaw = Math.atan2(c.x - a.x, c.z - a.z);
-  const top = (t: number) => a.clone().lerp(c, t).add(V(0, Math.sin(t * Math.PI) * hump, 0));
-  for (let i = 0; i < n; i++) {
-    const p = top(i / n), q = top((i + 1) / n), t = (i + 0.5) / n, thick = mid + (end - mid) * Math.pow(Math.abs(2 * t - 1), 1.7);
-    const run = Math.hypot(q.x - p.x, q.z - p.z), pitch = -Math.atan2(q.y - p.y, run), wide = w * (1 + 0.25 * Math.pow(Math.abs(2 * t - 1), 2));
-    const m = T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0, yaw, 0).multiply(T(0, 0, 0, pitch, 0, 0)).multiply(T(0, -thick / 2, 0));
-    s.box(wide, thick, p.distanceTo(q) + 0.12, color, m, 0.05);
-    // a rougher belly under the walked slab, narrower: no collider, nobody stands there
-    s.b.box(wide * 0.7, thick * 0.5, p.distanceTo(q) + 0.1, color, m.clone().multiply(T(0, -thick * 0.62, 0, 0, 0, 0.12 * (i % 2 ? 1 : -1))), { jitter: 0.12 });
-  }
-}
+/** Stones in the coast's own paint (render/cutStone.ts): the site lays their solids, the cliffs' group draws them. */
+function layStones(s: Site, plan: StonePlan): void { for (const b of plan.solids) s.solid(b.w, b.h, b.d, b.m); }
 
 /** A ring of flat stones to sit round, and a cold fire: somewhere somebody has been. */
 function coldFire(s: Site, x: number, y: number, z: number): void {
@@ -51,8 +41,7 @@ function coldFire(s: Site, x: number, y: number, z: number): void {
 export const NEST = { x: -62, z: 21, y: 12.6 };
 export function driftwoodNorth(g: G): Site {
   const s = new Site('driftwood-north', 191);
-  // the arch from the head's brow to the stack: walked over, sailed under
-  rockArch(s, V(-69.3, g(-69.3, 39.4) + 0.04, 39.4), V(-62.9, g(-62.9, 23) + 0.04, 23), 2.9, 0.5, 1.5, 4.2, STONE.a);
+  layStones(s, driftArch(g));
   // the gulls' nest on the stack: a ring of wreck timbers, open toward the arch, round a dead mast
   const N = NEST, gap = face(N.x, N.z, -68, 36);
   for (let i = 0; i < 15; i++) {
@@ -137,8 +126,6 @@ export function lighthouseLow(g: G): Site {
 }
 
 // ---------------------------------------------------------------- the Shoals: the Hand
-/** where the palm is: its middle, and the height of its walked floor */
-export const HAND = { x: -69, z: -52, y: 7 };
 /**
  * A stone hand as big as a house, held up out of the sand, palm to the sky. The forearm is a ramp out of the plain
  * (its elbow is under water at high tide), a broken slab leans up from the islet on the other side, and the palm is
@@ -146,55 +133,13 @@ export const HAND = { x: -69, z: -52, y: 7 };
  */
 export function shoalsHand(g: G): Site {
   const s = new Site('shoals-hand', 195);
-  const H = HAND, C = STONE.white, D = STONE.a;
-  // the forearm, elbow in the plain, wrist under the palm
-  const elbow = V(-60.5, -4.4, -33), wrist = V(-68.2, H.y - 1.4, -49.9), n = 4; // (its last edge runs in under the palm's)
-  for (let i = 0; i < n; i++) {
-    const p = elbow.clone().lerp(wrist, i / n), q = elbow.clone().lerp(wrist, (i + 1) / n), w = 4.4 - i * 0.35, L = p.distanceTo(q);
-    const m = T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0, Math.atan2(q.x - p.x, q.z - p.z), 0).multiply(T(0, 0, 0, -Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)), 0, 0));
-    s.box(w, 3.2, L + 0.15, i % 2 ? C : D, m, 0.05);
-    for (const k of [1, -1]) s.b.box(0.9, 2.2, L + 0.1, i % 2 ? D : C, m.clone().multiply(T(k * (w / 2 + 0.2), -0.2, 0, 0, 0, 0.35 * k)), { jitter: 0.08 }); // (rounds the arm off)
-    if (i === n - 1) s.b.box(w + 1.0, 3.5, 0.9, 0x3f9a9a, m.clone().multiply(T(0, 0.02, -0.4)), { jitter: 0.04 }); // a bracelet
-  }
-  // the palm and its heel
-  s.box(7.2, 1.7, 6.6, C, T(H.x, H.y - 0.85, H.z), 0.04);
-  s.b.box(6.2, 2.0, 5.4, D, T(H.x, H.y - 2.3, H.z + 0.4), { jitter: 0.1 }).box(4.4, 1.8, 3.8, D, T(H.x + 0.5, H.y - 3.9, H.z + 1.6), { jitter: 0.1 });
-  // four fingers stand up from the far edge and curl over; the thumb from the east side
-  for (const [dx, h, lean, w] of [[-2.75, 4.0, 0.16, 1.45], [-0.95, 5.0, 0.12, 1.55], [0.9, 4.7, 0.15, 1.5], [2.7, 3.6, 0.2, 1.3]] as const) {
-    let p = V(H.x + dx, H.y - 0.7, H.z - 3.0), a = -0.32;
-    for (let k = 0; k < 3; k++) {
-      const L = h * [0.42, 0.33, 0.25][k], q = p.clone().add(V(dx * 0.02, Math.cos(a) * L, Math.sin(a) * L));
-      s.box(w * (1 - k * 0.1), L + 0.25, w * (0.98 - k * 0.12), k % 2 ? D : C, T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, a, 0, -dx * 0.02), 0.06);
-      p = q; a += lean + 0.34;
-    }
-  }
-  {
-    let p = V(H.x + 3.5, H.y - 0.8, H.z + 0.9), a = -0.75;
-    for (const L of [2.6, 2.0]) {
-      const q = p.clone().add(V(-Math.sin(a) * L, Math.cos(a) * L, -0.25 * L));
-      s.box(1.5, L + 0.2, 1.4, L > 2.3 ? C : D, T((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0.1, 0, a), 0.06);
-      p = q; a += 0.62;
-    }
-  }
-  // the other way up: a slab off some older wall, leaning from the islet to the palm's west side
-  {
-    const a = V(-80.4, g(-80.4, -49.9) - 0.2, -49.9), c = V(H.x - 3.3, H.y + 0.02, H.z - 0.2), L = a.distanceTo(c), run = Math.hypot(c.x - a.x, c.z - a.z);
-    s.box(2.6, 0.7, L, D, T((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2, 0, Math.atan2(c.x - a.x, c.z - a.z), 0).multiply(T(0, 0, 0, -Math.atan2(c.y - a.y, run), 0, 0)).multiply(T(0, -0.35, 0)), 0.05);
-    s.b.box(1.6, 3.2, 1.4, C, T(-76, g(-76, -51.2) + 0.7, -51.2, 0.1, 0.4, 0.06), { jitter: 0.1 });
-  }
+  layStones(s, handPlan(g));
   // steps cut up the Gull Table, and a flag on it
   {
     const top = g(-88, -38);
     s.stairsDown(1.5, -85.4, top - 0.1, -38, -Math.PI / 2, 0.62, g, STONE.b);
     s.post(2.6, 0.1, T(-88.8, top - 0.2, -39), WOOD.drift, true);
     s.b.quad(V(-88.8, top + 2.3, -39), V(-88.8, top + 1.6, -39), V(-87.4, top + 1.8, -39.4), V(-87.4, top + 2.2, -39.4), 0xe8483a, true);
-  }
-  // smaller things of the same stone, out where only low tide shows them: a finger, a broken bowl
-  s.box(1.3, 1.2, 4.2, C, T(-76, g(-76, -33) + 0.35, -33, 0.12, 0.9, 0.1), 0.07);
-  s.box(1.2, 1.1, 1.6, D, T(-73.6, g(-73.6, -30.6) + 0.3, -30.6, 0.3, 1.5, 0.1), 0.07);
-  for (let i = 0; i < 7; i++) {
-    const a = 0.4 + i * 0.62, x = -56 + Math.sin(a) * 2.6, z = -50 + Math.cos(a) * 2.6;
-    s.box(1.7, 1.0 + 0.3 * (i % 3), 0.5, i % 2 ? C : D, T(x, g(x, z) + 0.3, z, 0.25, a, 0), 0.07);
   }
   return s;
 }

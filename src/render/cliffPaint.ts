@@ -177,6 +177,24 @@ vec3 cliffStone(vec3 base, vec2 m, float kind, vec2 dx, vec2 dy) {
     vec3 fine = mix(vec3(0.9, 0.89, 0.94), vec3(1.0), smoothstep(0.3, 0.38, d.g)) * mix(vec3(1.0), vec3(1.07, 1.06, 1.02), smoothstep(0.64, 0.72, d.g));
     float nick = 1.0 - smoothstep(0.03, 0.05 + px * 3.0, d.r * 0.5);
     col *= mix(vec3(1.0), fine * (1.0 - 0.3 * nick), close);
+    // and within a few strides once more, a ninth the size: the stone's own grain, so no plane beside a path is blank:
+    // chips a shade apart, pits with a lit lower lip, and lichen in small drawn patches
+    float touch_ = 1.0 - smoothstep(6.0, 15.0, px * 900.0);
+    if (touch_ > 0.01) {
+      vec4 e = textureGrad(uCliffTex, vec3(t * vec2(7.0, 8.0) + 0.61, k == 4.0 ? 3.0 : k == 2.0 ? 0.0 : k), gx * vec2(7.0, 8.0), gy * vec2(7.0, 8.0));
+      float chip = 1.0 - smoothstep(0.02, 0.05 + px * 7.0, e.r * 0.5), edge = 1.0 - smoothstep(0.06, 0.1 + px * 7.0, e.r * 0.5);
+      vec3 grain = mix(vec3(0.87, 0.85, 0.92), vec3(1.0), smoothstep(0.33, 0.4, e.g)) * mix(vec3(1.0), vec3(1.08, 1.06, 1.0), smoothstep(0.62, 0.7, e.g)) * (1.0 - 0.3 * chip + 0.08 * (edge - chip));
+      vec2 pq = m * vec2(3.1, 4.3), pc = floor(pq); float ph = fract(sin(dot(pc, vec2(127.1, 311.7)) + k * 9.0) * 43758.5453);
+      vec2 po = fract(pq) - 0.5 - (vec2(fract(ph * 17.3), fract(ph * 41.7)) - 0.5) * 0.5;
+      float pr = 0.05 + 0.13 * fract(ph * 7.7), pa = px * 4.0 + 0.01, pit = step(0.66, ph) * (1.0 - smoothstep(pr - pa, pr + pa, length(po * vec2(1.0, 1.7))));
+      float lipK = step(0.66, ph) * (1.0 - smoothstep(pr - pa, pr + pa, length((po + vec2(0.0, 0.05)) * vec2(1.0, 1.7)))) * (1.0 - pit);
+      grain *= mix(vec3(1.0), vec3(0.74, 0.7, 0.8), pit) * (1.0 + 0.13 * lipK);
+      vec2 ln = texture2D(uNoiseTex, m * 0.17 + k * 0.31).rg; float l0 = ln.r + 0.35 * (texture2D(uNoiseTex, m * 0.9).g - 0.5);
+      float la = 0.012 + px * 1.5, lich = smoothstep(0.63 - la, 0.63 + la, l0), heart = smoothstep(0.69 - la, 0.69 + la, l0);
+      vec3 lc = dot(base, vec3(0.33)) > 0.3 ? vec3(0.62, 0.66, 0.36) : vec3(0.4, 0.5, 0.4);
+      col *= mix(vec3(1.0), grain, touch_);
+      col = mix(col, mix(lc, col, 0.35) * mix(0.92, 1.12, heart), lich * 0.6 * touch_);
+    }
   }
   // a long crack is never under a pixel wide until it is far off; hairlines only near
   float far = smoothstep(90.0, 260.0, px * 900.0), near = 1.0 - smoothstep(22.0, 50.0, px * 900.0);
@@ -206,7 +224,8 @@ vec3 cliffTide(vec3 col, float y, float n, float along, float steep) {
   col = mix(col, col * vec3(0.7, 0.74, 0.82), wet);
   // white water climbing the stone from the sea up, in tongues, with holes in it as the sea's own foam has
   float hole = texture2D(uNoiseTex, vec2(along * 0.16, y * 0.2 - uTime * 0.03)).g;
-  float foam = (1.0 - smoothstep(wash - 0.12, wash - 0.07, y)) * step(hole, 0.6);
+  // (only at the water's own skin: a drowned face seen from below was white all over, with black holes)
+  float foam = (1.0 - smoothstep(wash - 0.12, wash - 0.07, y)) * step(hole, 0.6) * smoothstep(-1.1, -0.35, y);
   col = mix(col, vec3(0.93, 0.98, 1.0), foam * steep * 0.95);
   // a pale line of salt along the mark
   col = mix(col, col * 1.35, (1.0 - smoothstep(0.03, 0.08, abs(wy - mark - 0.05))) * 0.5);

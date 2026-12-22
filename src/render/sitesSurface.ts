@@ -406,7 +406,14 @@ export function corners(g: G): Site {
   }
   // Last Light: a bell tower with a brazier, the last bell before the dark water
   { const { x, z } = ISLES.lastlight, y = g(x, z);
-    for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) { s.box(1.1, 14, 1.1, STONE.white, T(x + dx, y + 6.5, z + dz), 0.06); }
+    // four piers of dressed blocks, wide and narrow courses by turns, on a footing, tied by round braces under the floor
+    for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) {
+      s.solid(1.1, 14, 1.1, T(x + dx, y + 6.5, z + dz));
+      const low = Math.min(g(x + dx - 0.6, z + dz), g(x + dx + 0.6, z + dz), g(x + dx, z + dz - 0.6), g(x + dx, z + dz + 0.6)) - 0.5, foot = Math.max(y, g(x + dx, z + dz)) + 0.55;
+      s.b.box(1.62, foot - low, 1.62, STONE.a, T(x + dx, (low + foot) / 2, z + dz), { jitter: 0.05 });
+      for (let i = 0; i < 12; i++) { const h = (y + 13.5 - foot) / 12, wide = i % 2 ? 1.02 : 1.16; s.b.box(wide, h - 0.05, wide, i % 3 ? STONE.white : STONE.a, T(x + dx, foot + h * (i + 0.5), z + dz, 0, ((i * 7) % 5 - 2) * 0.012, 0), { jitter: 0.07 }); }
+      for (const [ax, az] of [[-Math.sign(dx), 0], [0, -Math.sign(dz)]]) s.b.tube([V(x + dx + ax * 0.4, y + 10.6, z + dz + az * 0.4), V(x + dx + ax * 0.85, y + 12.2, z + dz + az * 0.85), V(x + dx + ax * 2.1, y + 13.3, z + dz + az * 2.1)], 0.22, 0.2, 5, WOOD.dark, { jitter: 0.07 });
+    }
     s.box(6.4, 0.7, 6.4, STONE.a, T(x, y + 13.8, z), 0.06); s.roofCone(4.9, 4.4, T(x, y + 14.1, z, 0, Math.PI / 4, 0), 0x4a7ad8, 4);
     s.b.cyl(1.0, 0.6, 0.6, 7, 0x3a3a48, T(x, y + 18.4, z)).octa(0.8, glowc(0xffc23a, 1.6), T(x, y + 19.6, z, 0, 0, 0, 1, 1.4, 1));
     s.light(x, y + 19.5, z, 0xffc23a, 28, true);

@@ -217,18 +217,36 @@ function interactProp(it: Interactable): { obj: THREE.Object3D; glint: boolean; 
   }
 }
 
+/** The mark over a giver's head: a drawn sign with a bright face and a dark edge, turned to the lens (`faceMark`). */
 function markerMesh(kind: string): THREE.Mesh {
   const g = propCache.get('mk:' + kind) ?? (() => {
-    const b = new Builder(12);
-    const main = kind.startsWith('main'), col = new THREE.Color(main ? 0xffb820 : kind === 'shop' ? 0x5fd8ff : kind === 'talk' ? 0xf0f0ff : 0xffd860);
-    if (kind === 'quest' || kind === 'main') b.box(0.16, 0.5, 0.16, col, T(0, 0.42, 0, 0, 0, 0)).box(0.16, 0.16, 0.16, col, T(0, 0, 0));
-    else if (kind === 'turnin' || kind === 'main_turnin') { b.box(0.14, 0.14, 0.14, col, T(0, 0, 0)).box(0.14, 0.2, 0.14, col, T(0, 0.25, 0)).box(0.14, 0.2, 0.14, col, T(0.12, 0.4, 0, 0, 0, -0.6)).box(0.14, 0.2, 0.14, col, T(0.1, 0.6, 0, 0, 0, 0.5)).box(0.26, 0.14, 0.14, col, T(-0.04, 0.72, 0)).box(0.14, 0.18, 0.14, col, T(-0.18, 0.62, 0, 0, 0, 0.4)); }
-    else if (kind === 'shop') b.cyl(0.2, 0.2, 0.06, 8, col, T(0, 0.3, 0, Math.PI / 2, 0, 0));
-    else b.ico(0.1, 0, col, T(0, 0.3, 0)).ico(0.07, 0, col, T(-0.22, 0.3, 0)).ico(0.07, 0, col, T(0.22, 0.3, 0));
+    const b = new Builder(12), main = kind.startsWith('main');
+    const [lit, edge] = main ? [0xffc23a, 0xb4591a] : kind === 'shop' ? [0xffe6b0, 0x9a5a34] : kind === 'talk' ? [0xfaf6ff, 0x7a6a9a] : [0xffe28a, 0xa8742c];
+    const cut = (shape: THREE.Shape, deep = 0.07): void => { const e = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 5 }); e.translate(0, 0, -deep / 2); b.add(e, (_p, n) => (Math.abs(n.z) > 0.85 ? lit : edge) as number, undefined, { jitter: 0 }); };
+    const dot = (x: number, y: number, r: number): void => cut(new THREE.Shape().absarc(x, y, r, 0, 6.283, false) as THREE.Shape);
+    if (kind === 'quest' || kind === 'main') { cut(new THREE.Shape([[-0.055, 0.2], [0.055, 0.2], [0.125, 0.6], [0.08, 0.68], [-0.08, 0.68], [-0.125, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)))); dot(0, 0.05, 0.065); }
+    else if (kind === 'turnin' || kind === 'main_turnin') {
+      // the hook of the question is a band round a ring, let down to a stem
+      const S = new THREE.Shape(), out: [number, number][] = [], inn: [number, number][] = [];
+      for (let k = 0; k <= 9; k++) { const a = 2.9 - (k / 9) * 4.05; out.push([Math.cos(a) * 0.2, 0.5 + Math.sin(a) * 0.19]); inn.push([Math.cos(a) * 0.085, 0.5 + Math.sin(a) * 0.08]); }
+      const P = [...out, [0.055, 0.28], [0.055, 0.2], [-0.055, 0.2], [-0.055, 0.32], ...inn.reverse()] as [number, number][];
+      P.forEach(([x, y], k) => (k ? S.lineTo(x, y) : S.moveTo(x, y))); S.closePath(); cut(S); dot(0, 0.05, 0.065);
+    } else if (kind === 'shop') {
+      // a purse, its neck tied, a coin on its side
+      cut(new THREE.Shape([[-0.13, 0.02], [0.13, 0.02], [0.23, 0.14], [0.2, 0.3], [0.08, 0.42], [0.17, 0.54], [0.05, 0.5], [-0.05, 0.54], [-0.17, 0.54], [-0.08, 0.42], [-0.2, 0.3], [-0.23, 0.14]].map(([x, y]) => new THREE.Vector2(x, y))), 0.1);
+      for (const q of [1, -1]) b.cyl(0.085, 0.085, 0.03, 10, 0xf6a82a, T(0, 0.2, q * 0.085, Math.PI / 2, 0, 0), { jitter: 0 });
+      b.box(0.2, 0.045, 0.17, 0xd8483a, T(0, 0.42, 0), { jitter: 0 });
+    } else for (const x of [-0.2, 0, 0.2]) dot(x, 0.3, x ? 0.055 : 0.07);
     const gg = b.build(); propCache.set('mk:' + kind, gg); return gg;
   })();
-  markMat ??= toonMaterial({ rim: 0.9, noFog: true, emissive: 0x4a3a18 });
+  markMat ??= toonMaterial({ rim: 0.5, noFog: true, emissive: 0x3a2a14 });
   return new THREE.Mesh(g, markMat);
+}
+/** Turned to the lens with a slow sway, never more of the frame than it is at five metres, and gone when the lens passes by it. */
+function faceMark(m: THREE.Mesh, eye: THREE.Vector3, t: number, size: number): void {
+  const dx = eye.x - m.position.x, dz = eye.z - m.position.z, d = Math.hypot(dx, dz, eye.y - m.position.y);
+  m.rotation.y = Math.atan2(dx, dz) + Math.sin(t * 1.7) * 0.35;
+  m.scale.setScalar(Math.max(0.001, size * Math.min(1, d / 5) * sat01((d - 1.5) / 0.8)));
 }
 let markMat: THREE.Material | null = null;
 
@@ -591,8 +609,7 @@ export class Actors {
       }
       if (n.marker && n.marker !== v.markerKind) { const nm = markerMesh(n.marker); this.group.remove(v.marker); this.group.add(nm); v.marker = nm; v.markerKind = n.marker; }
       v.marker.position.set(p.x, p.y + (v.f ? v.f.height + 0.32 : 2.25 * v.baseScale) + Math.sin(this.time * 2.4 + p.x) * 0.08, p.z);
-      v.marker.rotation.y = this.time * 1.6;
-      v.marker.scale.setScalar(n.marker === 'main' || n.marker === 'main_turnin' ? 1.25 : 1);
+      faceMark(v.marker, this.eye, this.time + p.x, n.marker === 'main' || n.marker === 'main_turnin' ? 1.2 : 0.95);
     }
   }
 

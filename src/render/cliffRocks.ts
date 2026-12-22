@@ -19,6 +19,7 @@ import { pageTier } from './tier';
 import { CELL, ISLES, moveOf, on, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
 import type { Site } from './models/kit';
+import { driftArch, handPlan, paintOf, stoneMesh, type StonePlan } from './cutStone';
 
 type G = (x: number, z: number) => number;
 const hash = (a: number, b: number, c: number): number => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -75,7 +76,7 @@ export const CLIFF_ISLES: IsleCliffs[] = ([
     bare: (x, z, y) => y < 12 || (Math.abs(x) < 34 && z > -236 && z < -196) },
   // Emberpeak: black basalt in organ pipes, tier over tier; the pilgrims' way up the west flank (its lanterns, the
   // vents' ledges, the molten seam) and the shrine are left bare
-  { id: 'ember', reach: 84, stone: STONE.basalt, green: 0x6fa64a, rock: [0x5e5462, 0x534a5a, 0x6a5a62, 0x574d60], spines: [[0, 0, 0, 0, 50]], wide: 5.4, tiers: [15, 19, 13, 17], floor: 11, avoid: EMBER_WAY },
+  { id: 'ember', reach: 84, stone: STONE.basalt, green: 0x6fa64a, rock: [0x7c707e, 0x6e6478, 0x8a767c, 0x74687c], spines: [[0, 0, 0, 0, 50]], wide: 5.4, tiers: [15, 19, 13, 17], floor: 11, avoid: EMBER_WAY },
   // Wrecker's Teeth: blades of dark slate, all of one lean; the Marigold's berth is left bare
   { id: 'wreck', reach: 40, stone: STONE.slate, green: 0x8cc24e, rock: [0x6f7288, 0x62667c, 0x7a7c90, 0x686c84], avoid: [[-172, 52, 16]], mesh: 'driftwood' },
   // Mossback Isle: grey bellies of karst that overhang their feet, under cushions of moss; the ruins' terrace and the landing are left bare
@@ -250,6 +251,11 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     group.add(mesh);
+  }
+  // the made and the weathered stones of its own kind (cutStone.ts), one mesh a place; these cast
+  for (const [id, plan] of [['shoals', handPlan], ['driftwood', driftArch]] as [IsleId, (g: G) => StonePlan][]) {
+    const [dx, dz] = moveOf(id);
+    group.add(stoneMesh(paintOf(plan((x, z) => terrain.upperAt(x + dx, z + dz))), dx, dz, mat));
   }
   return group;
 }
