@@ -22,6 +22,8 @@ export type SfxName =
   | 'step_sand' | 'step_grass' | 'step_wood' | 'step_stone' | 'step_water' | 'jump' | 'land' | 'roll'
   | 'swing_light' | 'swing_heavy' | 'swing_anchor' | 'thrust' | 'wave_cast' | 'lightning'
   | 'hit_flesh' | 'hit_shell' | 'hit_wood' | 'hit_ghost' | 'hit_crit' | 'kill' | 'block'
+  | 'kill_body' | 'kill_shell' | 'kill_feather' | 'kill_pop' | 'kill_ghost' | 'kill_stone' | 'kill_bone' | 'kill_leaf' | 'kill_glass'
+  | 'break' | 'counter' | 'swap_strike' | 'finisher'
   | 'hurt' | 'death' | 'heal' | 'levelup' | 'equip' | 'holster' | 'perfect_dodge' | 'ward_break'
   | 'harpoon_fire' | 'harpoon_hit' | 'harpoon_reel' | 'gun_fire' | 'bolt_fire' | 'blunderbuss_fire' | 'gun_dry' | 'bullet_hit'
   // water and travel

@@ -258,6 +258,7 @@ export const SFX: Record<SfxName, Recipe> = {
     play: (v) => Math.max(
       impact(v, { sub: 55, subG: 1, body: 1100, bodyG: 0.55, crack: 3200, crackG: 0.3 }),
       noise(v, { c: 'pink', type: 'lowpass', f: 700, a: 0.002, d: 0.08, g: 0.3 }),
+      noise(v, { type: 'bandpass', f: 2300, q: 0.8, a: 0.0005, d: 0.018, g: 0.6 }),
     ),
   },
   hit_shell: {
@@ -265,6 +266,7 @@ export const SFX: Record<SfxName, Recipe> = {
     play: (v) => Math.max(
       impact(v, { sub: 65, subG: 0.8, body: 1800, bodyG: 0.4, crack: 3400, crackG: 0.4 }),
       fm(v, { f: 850, ratio: 1.53, index: 2.5, d: 0.12, g: 0.22 }),
+      clicks(v, 3, 0.05, 2700, 0.5, 0, 1.2),
     ),
   },
   hit_wood: {
@@ -272,12 +274,13 @@ export const SFX: Record<SfxName, Recipe> = {
     play: (v) => Math.max(
       impact(v, { sub: 60, subG: 0.8, body: 900, bodyG: 0.4, crack: 2600, crackG: 0.25 }),
       tone(v, { type: 'triangle', f: 310, f1: 230, glide: 0.08, a: 0.001, d: 0.16, g: 0.35 }),
+      noise(v, { type: 'bandpass', f: 1900, q: 1.1, a: 0.0005, d: 0.016, g: 0.6 }),
     ),
   },
   hit_ghost: {
     vol: 0.95, cat: 'impact', verb: 0.4,
     play: (v) => Math.max(
-      thump(v, { f0: 140, f1: 60, d: 0.12, g: 0.6 }),
+      thump(v, { f0: 180, f1: 60, d: 0.12, g: 0.8 }),
       noise(v, { type: 'bandpass', f: 1800, f1: 500, glide: 0.25, q: 2, a: 0.003, d: 0.3, g: 0.4 }),
       tone(v, { f: 740, f1: 410, glide: 0.3, a: 0.005, d: 0.35, g: 0.12, vib: [7, 40] }),
       tone(v, { f: 1110, f1: 620, glide: 0.3, a: 0.005, d: 0.3, g: 0.06 }),
@@ -324,6 +327,59 @@ export const SFX: Record<SfxName, Recipe> = {
       thump(v, { f0: 70, f1: 40, d: 0.3, g: 0.35, at: 0.04 }),
     ),
   },
+  // ---- the fight's big moves: each has a shape of its own (a counter rises, a swap scrapes, a break bursts and is left
+  // ringing open, a finisher falls), all with a click of a millisecond in front and the weight under 90 Hz behind it
+  counter: {
+    vol: 0.62, cat: 'combat', verb: 0.2, jitter: 0.02,
+    play: (v) => Math.max(
+      noise(v, { type: 'bandpass', f: 900, f1: 5200, glide: 0.12, q: 2.2, a: 0.03, d: 0.13, g: 0.6 }),
+      fm(v, { f: N.D5, f1: N.A5, glide: 0.07, ratio: 2.76, index: 2.4, index1: 0.3, a: 0.002, d: 0.42, g: 0.3 }),
+      fm(v, { f: N.D6, ratio: 2.01, index: 1, a: 0.002, d: 0.5, g: 0.13, at: 0.07 }),
+      thump(v, { f0: 150, f1: 60, d: 0.12, g: 0.55 }),
+    ),
+  },
+  swap_strike: {
+    vol: 0.55, cat: 'combat', jitter: 0.04,
+    play: (v) => Math.max(
+      noise(v, { type: 'bandpass', f: 1900, f1: 4300, glide: 0.09, q: 5, a: 0.004, d: 0.1, g: 0.7, am: [70, 0.6] }),
+      fm(v, { f: 1180, ratio: 1.41, index: 2.6, index1: 0.3, a: 0.001, d: 0.22, g: 0.24, at: 0.06 }),
+      thump(v, { f0: 190, f1: 80, d: 0.09, g: 0.5, at: 0.05 }),
+      whoosh(v, 420, 1900, 0.2, 0.6, 1.2, 0.05),
+    ),
+  },
+  break: {
+    vol: 0.8, cat: 'impact', verb: 0.35, jitter: 0.02,
+    play: (v) => Math.max(
+      noise(v, { type: 'highpass', f: 3000, a: 0.0005, d: 0.035, g: 0.8 }),
+      noise(v, { type: 'bandpass', f: 2400, f1: 700, glide: 0.2, q: 0.9, a: 0.001, d: 0.22, g: 0.55 }),
+      thump(v, { f0: 190, f1: 42, d: 0.34, g: 1 }),
+      clicks(v, 7, 0.2, 2900, 0.35, 0.03, 1.25),
+      fm(v, { f: N.D5, ratio: 1.41, index: 3.4, index1: 0.2, a: 0.001, d: 0.5, g: 0.22 }),
+      // left open: a bright fourth that hangs, the ear's "now"
+      chime(v, N.D6, 0.14, 0.15, 0.9), chime(v, N.A6, 0.22, 0.11, 0.9),
+    ),
+  },
+  finisher: {
+    vol: 0.66, cat: 'impact', verb: 0.3, jitter: 0.02,
+    play: (v) => Math.max(
+      noise(v, { type: 'highpass', f: 2200, a: 0.0005, d: 0.03, g: 1.3 }),
+      noise(v, { c: 'pink', type: 'lowpass', f: 2600, f1: 260, glide: 0.16, a: 0.001, d: 0.2, g: 0.9 }),
+      thump(v, { f0: 230, f1: 42, d: 0.36, g: 1 }),
+      thump(v, { f0: 120, f1: 48, d: 0.2, g: 0.6, at: 0.03 }),
+      brass(v, N.D3, 0.03, 0.4, 0.2), brass(v, N.A3, 0.03, 0.4, 0.16),
+      fm(v, { f: 620, ratio: 1.73, index: 3, index1: 0.2, a: 0.001, d: 0.4, g: 0.16 }),
+    ),
+  },
+  // ---- how each kind goes, over the kill's own pop and quieter than it: played as the body lands or bursts (deaths.ts)
+  kill_body: { vol: 0.55, cat: 'foley', jitter: 0.08, play: (v) => Math.max(thump(v, { f0: 130, f1: 46, d: 0.16, g: 0.9 }), noise(v, { c: 'pink', type: 'bandpass', f: 700, q: 0.8, a: 0.002, d: 0.13, g: 0.5 }), thump(v, { f0: 110, f1: 55, d: 0.09, g: 0.4, at: 0.12 })) },
+  kill_shell: { vol: 0.5, cat: 'foley', jitter: 0.08, play: (v) => Math.max(clicks(v, 6, 0.16, 2100, 0.8, 0, 1.2), fm(v, { f: 640, ratio: 1.53, index: 2.2, d: 0.12, g: 0.3 }), thump(v, { f0: 170, f1: 70, d: 0.1, g: 0.7 })) },
+  kill_feather: { vol: 0.6, cat: 'foley', jitter: 0.08, play: (v) => Math.max(noise(v, { c: 'pink', type: 'bandpass', f: 1500, f1: 800, glide: 0.3, q: 0.9, a: 0.004, d: 0.34, g: 0.9, am: [24, 0.9] }), thump(v, { f0: 150, f1: 70, d: 0.09, g: 0.5 })) },
+  kill_pop: { vol: 0.55, cat: 'foley', jitter: 0.08, play: (v) => Math.max(tone(v, { f: 240, f1: 980, glide: 0.05, a: 0.001, d: 0.07, g: 0.7 }), noise(v, { type: 'bandpass', f: 1300, f1: 500, glide: 0.1, q: 1, a: 0.001, d: 0.12, g: 0.6 }), droplets(v, 7, 0.3, 0.05, 0.16)) },
+  kill_ghost: { vol: 0.5, cat: 'foley', verb: 0.5, jitter: 0.05, play: (v) => Math.max(tone(v, { f: 420, f1: 1050, glide: 0.7, a: 0.08, d: 0.7, g: 0.35, vib: [6, 45] }), noise(v, { type: 'bandpass', f: 700, f1: 2600, glide: 0.6, q: 3, a: 0.1, d: 0.6, g: 0.45 })) },
+  kill_stone: { vol: 0.55, cat: 'foley', jitter: 0.08, play: (v) => Math.max(clicks(v, 9, 0.42, 950, 0.9, 0, 1.12), thump(v, { f0: 120, f1: 40, d: 0.3, g: 0.8 }), noise(v, { c: 'brown', type: 'lowpass', f: 600, a: 0.02, d: 0.45, g: 0.7 })) },
+  kill_bone: { vol: 0.5, cat: 'foley', jitter: 0.1, play: (v) => { let end = v.t; for (let i = 0; i < 6; i++) end = Math.max(end, tone(v, { type: 'triangle', f: rr(v, 620, 1250), a: 0.001, d: 0.05, g: 0.45 - i * 0.05, at: i * 0.045 + v.rnd() * 0.02 })); return Math.max(end, thump(v, { f0: 140, f1: 60, d: 0.1, g: 0.5 })); } },
+  kill_leaf: { vol: 0.95, cat: 'foley', jitter: 0.08, play: (v) => Math.max(noise(v, { type: 'bandpass', f: 2600, f1: 1400, glide: 0.4, q: 0.8, a: 0.02, d: 0.45, g: 0.5, am: [17, 0.7] }), creak(v, 150, 0.35, 0.35)) },
+  kill_glass: { vol: 0.45, cat: 'foley', verb: 0.3, jitter: 0.06, play: (v) => Math.max(noise(v, { type: 'highpass', f: 3600, a: 0.0005, d: 0.08, g: 0.5 }), chime(v, N.A6, 0, 0.2, 0.4), chime(v, N.D7, 0.04, 0.16, 0.4), chime(v, N.Fs6, 0.09, 0.14, 0.4)) },
   ward_break: {
     // a shell of ward-light cracks open
     vol: 0.75, cat: 'impact', verb: 0.35, jitter: 0.03,

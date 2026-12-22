@@ -28,7 +28,7 @@ export const MASTER_LEVEL = 0.75;
 export const MUSIC_LEVEL = 0.5;
 /** recorded voices, over everything; the music and the sea step back while one is going */
 export const VOICE_LEVEL = 1.15;
-const DUCK = { music: 0.42, amb: 0.6, in: 0.12, out: 0.5 };
+const DUCK = { music: 0.42, amb: 0.6, sfx: 0.5, in: 0.12, out: 0.5 };
 const SFX_LEVEL = 1.0;
 const AMB_LEVEL = 0.55;
 
@@ -309,7 +309,7 @@ export class Engine {
     this.master.gain.setTargetAtTime(MASTER_LEVEL * this.vol.master, now, 0.05);
     this.voiceBus.gain.setTargetAtTime(VOICE_LEVEL, now, 0.05); // (its own slider: Speech.volume)
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (this.ducked ? DUCK.music : 1), now, 0.05);
-    this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
+    this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx * (this.ducked ? DUCK.sfx : 1), now, 0.05);
     this.uiBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
     this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (this.ducked ? DUCK.amb : 1), now, 0.05);
     this.sfxVerb.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx, now, 0.05);
@@ -317,13 +317,14 @@ export class Engine {
     this.ambVerb.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb, now, 0.05);
   }
 
-  /** somebody is speaking: the music and the ambience step back, and come up again after */
+  /** somebody is speaking: the music, the ambience and (less) the blows step back, and come up again after */
   duck(on: boolean) {
     if (on === this.ducked) return;
     this.ducked = on;
     const now = this.ctx.currentTime, tc = on ? DUCK.in : DUCK.out;
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * this.vol.music * (on ? DUCK.music : 1), now, tc);
     this.ambBus.gain.setTargetAtTime(AMB_LEVEL * this.vol.sfx * this.vol.amb * (on ? DUCK.amb : 1), now, tc);
+    this.sfxBus.gain.setTargetAtTime(SFX_LEVEL * this.vol.sfx * (on ? DUCK.sfx : 1), now, tc); // (a fight goes on under a line, and the line is heard)
   }
 
   /** schedule music and ambience events up to `until` (context time) */

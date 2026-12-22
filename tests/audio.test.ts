@@ -12,6 +12,8 @@ const ALL_SFX: Record<SfxName, true> = {
   step_sand: true, step_grass: true, step_wood: true, step_stone: true, step_water: true, jump: true, land: true, roll: true,
   swing_light: true, swing_heavy: true, swing_anchor: true, thrust: true, wave_cast: true, lightning: true,
   hit_flesh: true, hit_shell: true, hit_wood: true, hit_ghost: true, hit_crit: true, kill: true, block: true,
+  kill_body: true, kill_shell: true, kill_feather: true, kill_pop: true, kill_ghost: true, kill_stone: true, kill_bone: true, kill_leaf: true, kill_glass: true,
+  break: true, counter: true, swap_strike: true, finisher: true,
   hurt: true, death: true, heal: true, levelup: true, equip: true, holster: true, perfect_dodge: true, ward_break: true,
   harpoon_fire: true, harpoon_hit: true, harpoon_reel: true, gun_fire: true, bolt_fire: true, blunderbuss_fire: true, gun_dry: true, bullet_hit: true,
   splash_small: true, splash_big: true, dive: true, surface: true, bubbles: true, gasp: true, swim_stroke: true,
