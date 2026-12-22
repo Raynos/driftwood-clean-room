@@ -1186,6 +1186,9 @@ const WALL_FRAG_CEL = /* glsl */ `
     float alpha = mix(mix(0.86, mix(0.62, 0.96, smoothstep(12.0, 40.0, depth)), vOver), 0.97, max(max(white, churn) * spinK, lipK));
     alpha *= smoothstep(1.0, 0.985, vUv.y) * (1.0 - vOver * smoothstep(105.0, 180.0, depth));
     vec3 toP = vWPos - cameraPosition;
+    // (down in the Deep a lens can stand against the wall or go through it: there the near part clears, as a riser does, or
+    // half the frame was one flat blue sheet with a ruled edge)
+    alpha *= mix(1.0, 0.1 + 0.9 * smoothstep(3.0, 16.0, length(toP)), 1.0 - step(${CEIL.toFixed(1)}, cameraPosition.y));
     float hf = 1.0 - exp(-length(toP) * uFogDensity);
     col = mix(col, uFogColor, hf * 0.8);
     gl_FragColor = vec4(col, alpha);
