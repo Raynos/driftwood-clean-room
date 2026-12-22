@@ -410,6 +410,29 @@ describe('the Grinning Gull', () => {
     expect(r.quests.questState('mq09_gull').state).not.toBe('active');
   });
 
+  it('over the side in the captain\'s fight: she heaves to, and the net is climbed from the water (second review #7)', () => {
+    const r = rig({ frozen: true });
+    r.quests.deserialize({ quests: { mq09_gull: { s: 'active', step: 1 } } });
+    r.run(DT);
+    const G = r.sp.gull, deck = r.sp.gullToWorld([0, GULL.deckY + 0.1, 0], new Vector3()), well = () => { r.progress.sheet.hp = r.progress.sheet.maxHp; };
+    r.p.teleport(deck.x, deck.y, deck.z, 0);
+    r.run(1, well);
+    expect(G.aboard).toBe(true);
+    expect(G.speed).toBeGreaterThan(2);
+    const off = r.sp.gullToWorld([gullHalfBeam(0) + 9, 0, 0], new Vector3());
+    r.p.teleport(off.x, r.world.sea.surfaceAt(off.x, off.z) - 1, off.z, 0);
+    r.run(3, well);
+    expect(r.p.mode).toBe('swim');
+    expect(G.speed).toBe(0);
+    // swim back to her side
+    for (let i = 0; i < 40 && !r.sp.prompt; i++) r.run(0.5, () => { well(); const d = Math.hypot(G.pos.x - r.p.pos.x, G.pos.z - r.p.pos.z); r.intent.moveX = (G.pos.x - r.p.pos.x) / d; r.intent.moveZ = (G.pos.z - r.p.pos.z) / d; });
+    expect(r.sp.prompt).toMatchObject({ kind: 'board', id: 'gull' });
+    expect(r.sp.interact()).toBe(true);
+    r.run(4, well);
+    expect(G.aboard).toBe(true);
+    expect(G.speed).toBeGreaterThan(2);
+  });
+
   it('she slows for her corners: the deck never comes round faster than 0.3 rad/s, a lap is still under 100 s', () => {
     const a = { x: 0, z: 0, yaw: 0 }, b = { x: 0, z: 0, yaw: 0 };
     let worst = 0, lap = 0;

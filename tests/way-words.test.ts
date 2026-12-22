@@ -24,6 +24,13 @@ describe('the way line', () => {
     expect(at({ ...q, mode: 'ride', y: -78 })).toBe('Look down and ride, right through the floor');
     expect(at({ ...q, mode: 'air', gliding: true, y: -84 })).toBe('Glide down to the floor');
   });
+  it('after the Gull: alongside, or back up her net, and never to the isle she happens to pass (second review #7)', () => {
+    const q = { quest: 'mq09_gull', step: 1, leg: { kind: 'sail', to: 'Skull Cove' } };
+    expect(at({ ...q, mode: 'sail', near: 200 })).toBe('Sail after the Grinning Gull');
+    expect(at({ ...q, mode: 'sail', near: 40 })).toBe('Sail alongside her and board');
+    expect(at({ ...q, mode: 'swim', near: 20, leg: { kind: 'swim', to: 'Turtle Rock' } })).toBe('Swim to her side and climb the net');
+    expect(at({ ...q, near: 5, leg: null })).toBeNull();
+  });
   it('at the Marigold: the tide is spoken of while it is in, and nobody swims over dry sand', () => {
     const q = { quest: 'mq04_wreck', near: 10 };
     expect(at({ ...q, step: 1 })).toMatch(/sea is going out/);

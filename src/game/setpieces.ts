@@ -73,6 +73,8 @@ export const SETPIECE_TUNING = {
     netGap: 3.2,
     /** off the deck this long before another boarding counts */
     unboardT: 3,
+    /** gone over the side in the captain's fight, this near she heaves to for them (m) */
+    waitR: 130,
     broadside: { range: 45, minRange: 7, along: 15, volleyEvery: 5.5, gap: 0.45, warn: 0.7, flight: 1.2, hitR: 3.4, damage: 0.14, shove: 7, hop: 4 },
   },
   maelstrom: {
@@ -803,6 +805,19 @@ export class SetPieces {
     P.quat.setFromEuler(_e);
   }
 
+  private wayOn = 1; private fell = false;
+  /**
+   * The hero has gone over the side in the captain's fight: Scuttle heaves to and waits (he is enjoying it), and the net
+   * is there to climb. She sailed on at six metres a second, and the fight with her (second review #7).
+   */
+  private heaveTo(): boolean {
+    const P = this.player, G = this.gull, q = this.questState('mq09_gull');
+    if (!P.alive || q?.state !== 'active' || q.step !== 1 || G.friendly) return (this.fell = false);
+    if (G.aboard) this.fell = true;
+    else if (Math.hypot(P.pos.x - G.pos.x, P.pos.z - G.pos.z) > GT.waitR) this.fell = false;
+    return this.fell && !G.aboard;
+  }
+
   private advanceGull(dt: number): void {
     const G = this.gull;
     if (!this.sInit) { this.sInit = true; G.s = (this.world.env.time * GT.speed) % ROUTE.len; this.bobInit = false; this.prevYaw = gullRouteAt(G.s, _rt).yaw; }
@@ -813,7 +828,8 @@ export class SetPieces {
       const p = this.pend.pos;
       if (Math.hypot(p.x - THRONE.x, p.z - THRONE.z) < THRONE.rArena + 18) { G.s = ROUTE.parkS; this.bobInit = false; this.prevYaw = gullRouteAt(G.s, _rt).yaw; }
     } else if (!finale && G.parked) G.parked = false;
-    G.speed = G.parked ? 0 : Math.min(GT.speed, gullSpeedAt(G.s));
+    this.wayOn = clamp(this.wayOn + (this.heaveTo() ? -dt / 2 : dt / 3), 0, 1);
+    G.speed = G.parked ? 0 : Math.min(GT.speed, gullSpeedAt(G.s)) * this.wayOn;
     G.s = (G.s + G.speed * dt) % ROUTE.len;
     this.computeGullPose(G.s, dt);
     this.platform.setPose(this.pend.pos, this.pend.quat);

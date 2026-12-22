@@ -45,7 +45,12 @@ export function wayWords(f: WayFacts): string | null {
     if (f.leg?.kind === 'sail') return 'Sail out over deep water';
   }
   if (f.quest === 'mq05_lamp' && f.step === 2 && f.near < 22) return 'Hold the beach';
-  if (f.quest === 'mq09_gull' && f.step === 0 && f.mode === 'sail' && f.near < 60) return 'Sail alongside her and board';
+  if (f.quest === 'mq09_gull' && f.step <= 1) {
+    if (f.mode === 'sail' && f.near < 60) return 'Sail alongside her and board';
+    // (over the side in the fight: she has hove to. The route named whatever isle she was passing)
+    if (f.mode === 'swim' && f.near < 130) return 'Swim to her side and climb the net';
+    if (f.leg?.kind === 'sail') return 'Sail after the Grinning Gull';
+  }
   if (f.quest === 'mq10_maelstrom' && f.step === 0 && f.mode === 'sail' && f.near < 110) return 'Sail right into the hole';
   // the sea has left the reef: nobody swims there
   if (f.leg?.kind === 'swim' && f.mode === 'ground' && f.low > 0.6) return `Walk to ${f.leg.to}`;
