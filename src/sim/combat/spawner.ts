@@ -63,12 +63,11 @@ interface HandCamp { defId: EnemyId; place: string; at: readonly (readonly [numb
 /** (every hand-set camp is on an island) */
 const onLand = (c: HandCamp): HandCamp => ({ ...c, at: c.at.map((p) => pin(p)) });
 export const PINNED_CAMPS: HandCamp[] = ([
-  // The Last Bell asks for five anglers: the place's own share is two, and none come back while the hero stands by
-  { defId: 'trenchAngler', place: 'lastlight', at: [[216, 246], [218, 244]], why: 'sq_lastlight: the south shore' },
-  { defId: 'trenchAngler', place: 'lastlight', at: [[240, 236]], why: 'sq_lastlight: the south-east shore' },
   // Snapvines flank the head of the jungle steps on the Mossback terrace and spit at climbers: the only
   // other vines grow on the summit, where few go
   { defId: 'snapvine', place: 'mossback', at: [[12, 192], [14.5, 195]], why: 'the jungle steps' },
+  // The Last Bell asks for three anglers: the place's own share is two, and none come back while the hero stands by
+  { defId: 'trenchAngler', place: 'lastlight', at: [[218, 244]], why: 'sq_lastlight: the south shore' },
 ] satisfies HandCamp[]).map(onLand);
 
 /** Generated camps set down by hand where the generator's spot can't hold a fight (the rest keep theirs: only these

@@ -198,7 +198,7 @@ describe('a view taken in', () => {
 });
 
 describe('what a side quest asks for is there', () => {
-  it('Last Light keeps the five anglers The Last Bell wants (it had two, and none came back while you stood by)', () => {
+  it('Last Light keeps the three anglers The Last Bell wants (it asked for five and had two, and none came back while you stood by)', () => {
     const q = SIDE_QUESTS.find((d) => d.id === 'sq_lastlight')!, o = q.steps[1].objectives[0];
     expect(generateSlots(world).filter((s) => s.place === 'lastlight' && s.defId === 'trenchAngler').length).toBeGreaterThanOrEqual(o.need!);
   });

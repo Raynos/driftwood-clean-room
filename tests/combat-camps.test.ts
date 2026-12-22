@@ -38,7 +38,8 @@ describe('camps a player can walk to', () => {
   });
 
   it('a player walks up the jungle steps to the Snapvines beside them', () => {
-    for (const pc of PINNED_CAMPS) for (const [x, z] of pc.at) walkTo(pc.place, x, z);
+    // (the anglers off Last Light are swum to)
+    for (const pc of PINNED_CAMPS) if (pc.defId !== 'trenchAngler') for (const [x, z] of pc.at) walkTo(pc.place, x, z);
   }, 60_000);
 
   it('a player walks from the port to the Powder Monkeys on Cutthroat Point, well clear of the port\'s safe ground', () => {

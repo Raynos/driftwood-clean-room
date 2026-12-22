@@ -146,7 +146,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     summary: "Last Light's bell rang every night so ships knew where the dark water began. Nobody rings it now: the anglers moved in.",
     steps: [
       { text: 'Ring the Last Light bell at night', objectives: [{ kind: 'use', ids: ['bell_lastlight'], night: true, text: 'Ring the bell at night' }] },
-      { text: 'Beat 5 Trench Anglers', objectives: [{ kind: 'kill', enemies: ['trenchAngler'], need: 5, text: 'Beat Trench Anglers' }], marker: { place: 'lastlight' } },
+      { text: 'Beat 3 Trench Anglers', objectives: [{ kind: 'kill', enemies: ['trenchAngler'], need: 3, text: 'Beat Trench Anglers' }], marker: { place: 'lastlight' } },
     ],
     rewards: { dollars: 400, items: [{ item: 'gingerFizz', count: 3 }] },
     text: script('sq_lastlight'),
