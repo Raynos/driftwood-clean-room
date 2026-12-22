@@ -1,6 +1,8 @@
 import { safeZoneAt } from '../src/sim/combat/safe';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { CameraRig, type CamTarget } from '../src/game/camera';
+import { rand } from '../tools/bots/camwalk';
 import { initPhysics, Physics } from '../src/game/physics';
 import { emptyIntent, PlayerController } from '../src/game/player';
 import { Systems, type SaveStorage } from '../src/game/systems';
@@ -568,6 +570,22 @@ describe('the Maelstrom', () => {
     expect(r.triggers('maelstrom:descended')).toBe(0);
   });
 
+  it('swum into with the chart, the Sandpiper comes up under the hero and takes the ride', () => {
+    const r = rig({ frozen: true });
+    const b = inbound(r, 60, 2.4);
+    r.p.dismount();
+    const x = M.x + Math.sin(1) * 36, z = M.z + Math.cos(1) * 36;
+    const swim = () => { r.p.teleport(x, r.world.sea.surfaceAt(x, z) - 1, z, 0); r.run(0.1); };
+    swim();
+    expect(r.sp.maelstrom.phase).toBe('idle'); // (no chart)
+    r.progress.give('maelstromChart');
+    swim();
+    expect(r.sp.maelstrom.phase).toBe('captured');
+    expect(r.p.mounted).toBe(b);
+    r.run(20, () => r.sp.maelstrom.docked);
+    expect(r.triggers('maelstrom:descended')).toBe(1);
+  });
+
   it('with the chart: captured, spirals down the wall in 12-14 s, lands at the Keep, trigger, player steps out; riser fling', () => {
     const r = rig({ frozen: true });
     r.progress.give('maelstromChart');
@@ -861,5 +879,41 @@ describe('the finale', () => {
     r.world.sea.throneMode = 'none';
     r.run(0.5);
     expect(G.parked).toBe(false);
+  });
+});
+
+describe('the lens on the Gull', () => {
+  // the polish run's last 18 frames with a surface inside the near plane were all here; and as she sailed on, the cabin's wall swept over a hero in mid-jump and shut them in
+  for (const screen of ['portrait', 'desktop'] as const) it(`${screen}: nothing of the ship inside the near plane, and the hero never in the cabin`, () => {
+    const r = rig({ frozen: true }), R = rand(screen === 'portrait' ? 5 : 11), portrait = screen === 'portrait';
+    r.run(DT);
+    const G = r.sp.gull, side = r.sp.gullToWorld([gullHalfBeam(0) + 2.6, 0, 0], new Vector3());
+    sail(r, side.x, side.z, G.yaw);
+    r.sp.interact();
+    const cam = new PerspectiveCamera(60, portrait ? 402 / 874 : 1440 / 900, 0.3, 1000), lens = new CameraRig(cam, r.world);
+    lens.touch = portrait;
+    const tg: CamTarget = { pos: new Vector3(), eye: 1.6, speed: 0, moveYaw: 0, lift: 0, air: false };
+    lens.snapBehind(r.p.yaw);
+    let hold = 0, sx = 0, sy = 1, look = 0, lv = 0, lp = 0, idle = 5, aboard = 0, on = 0, cabin = 0; const bad: string[] = [];
+    r.run(120, () => {
+      const it = r.intent, mv = { x: 0, z: 0 };
+      if ((hold -= DT) <= 0) { hold = 0.4 + R() * 1.6; const a = R() < 0.5 ? (R() - 0.5) * 1.2 : R() * 6.28, m = R() < 0.12 ? 0 : 1; sx = Math.sin(a) * m; sy = Math.cos(a) * m; it.sprint = R() < 0.4; }
+      if (look > 0) { look -= DT; idle = 0; lens.look(lv * DT, lp * DT); } else { idle += DT; if (R() < DT / 1.5) { look = 0.15 + R() * 0.6; lv = (R() - 0.5) * 9; lp = (R() - 0.5) * 2.4; } }
+      lens.moveDir(sx, sy, mv);
+      it.moveX = mv.x; it.moveZ = mv.z; it.camYaw = lens.yaw; it.camPitch = lens.pitch; it.jumpPressed = R() < DT / 2.5; it.dodgePressed = R() < DT / 6;
+      if (G.aboard) aboard++;
+      else if (r.p.mode !== 'air') { const d = r.sp.gullToWorld([1.2, 3, 0.8 + R() * 1.6], new Vector3()); r.p.teleport(d.x, physics.groundAt(d.x, d.z, d.y + 1)! + 0.05, d.z, r.p.yaw); lens.snapBehind(r.p.yaw); }
+      tg.pos.copy(r.p.pos); tg.speed = r.p.anim.speed; tg.moveYaw = r.p.anim.moveYaw; tg.air = r.p.mode === 'air';
+      lens.riding = r.p.mode === 'swim' && !r.p.submerged; tg.lift = r.p.mode === 'swim' ? -0.5 : 0;
+      lens.update(DT, tg, idle, r.p.submerged);
+      on = G.aboard ? on + 1 : 0;
+      // the cabin under the quarterdeck is solid: jumping at it as she sails on never lets the hero in
+      const l = r.sp.gullToLocal(r.p.pos, new Vector3());
+      if (on && l.z < GULL.zQ - 0.3 && l.z > -9 && Math.abs(l.x) < 2 && l.y < GULL.quarterY - 0.4 && l.y > 1.5) cabin++;
+      if (on > 30 && lens.solid.now && bad.push(`${lens.solid.now} lens ${r.sp.gullToLocal(cam.position, new Vector3()).toArray().map((v) => v.toFixed(2))} hero ${l.toArray().map((v) => v.toFixed(2))}`) > 20) return true;
+    });
+    expect(aboard).toBeGreaterThan(5000);
+    expect(cabin).toBe(0);
+    expect(bad, bad.join('\n')).toEqual([]);
   });
 });

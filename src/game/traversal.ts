@@ -54,11 +54,17 @@ export const TRAVERSAL_TUNING = {
     decel: 8,
     turn: 2.6,
     pitchRate: 2.2,
+    /** rad/s round, going straight up or down */
+    spiral: 1,
     /** keep this far under the surface and above the floor */
     surfaceGap: 0.6,
     floorGap: 1.2,
     /** water shallower than this throws you off (beached) */
     minDepth: 1.8,
+    /** the headings (off her own) tried along a face or the edge of the hole */
+    /** s pressed down on the floor of the open sea before she lets the hero through */
+    through: 0.7,
+    slide: [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 2, -2],
     breachMin: 8,
     gravity: 24,
     /** seat height above the manta's centre */
@@ -503,7 +509,7 @@ export class Traversal {
     this.mantaVel.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)).multiplyScalar(2);
     const st = this.manta;
     st.active = true; st.speed = 2; st.pitch = 0; st.roll = 0; st.yaw = m.yaw; st.airborne = false; st.boosting = false;
-    this.mantaBeachT = 0;
+    this.mantaBeachT = this.mantaFloorT = 0;
     this.mantaEver = true;
     P.mount(m);
     this.bus.emit('sfx', { name: 'manta_call', pos: P.pos.clone() });
@@ -545,7 +551,8 @@ export class Traversal {
       } else if (m.pos.y < floor + 0.3) { this.beach(); return; }
     } else {
       // heading and pitch toward the stick (camera relative) and the camera's pitch
-      let wantPitch = vert * 0.8, wantSpeed = Math.abs(vert) * 5;
+      // (up or down with no heading held: steeply, near the spot)
+      let wantPitch = vert * 1.2, wantSpeed = Math.abs(vert) * 12;
       if (mag > 0.1) {
         const want = Math.atan2(mx, mz);
         m.yaw = wrapPi(m.yaw + clamp(wrapPi(want - m.yaw), -M.turn * dt, M.turn * dt));
@@ -553,6 +560,8 @@ export class Traversal {
         wantPitch = clamp((I?.camPitch ?? 0) * Math.max(0, fwd) + vert * 0.8, -1.2, 1.2);
         wantSpeed = mag * (st.boosting ? M.boost : M.cruise);
       }
+      // (straight down or up is a spiral: she is a swimmer, not a lift, and would leave the spot behind)
+      else if (vert) m.yaw = wrapPi(m.yaw + M.spiral * Math.abs(Math.sin(m.pitch)) * dt);
       const prevYaw = st.yaw;
       m.pitch = approach(m.pitch, wantPitch, M.pitchRate * dt);
       const acc = wantSpeed > st.speed ? (st.boosting ? M.boostAccel : M.accel) : M.decel;
@@ -562,8 +571,16 @@ export class Traversal {
       st.roll += (clamp(-wrapPi(m.yaw - prevYaw) / Math.max(dt, 1e-4) * 0.35, -0.8, 0.8) - st.roll) * Math.min(1, 6 * dt);
 
       // move with the water's shape: no rock, no air (except a breach), no shallows
-      const nx = m.pos.x + v.x * dt, nz = m.pos.z + v.z * dt;
-      let ny = m.pos.y + v.y * dt;
+      let nx = m.pos.x + v.x * dt, nz = m.pos.z + v.z * dt, ny = m.pos.y + v.y * dt;
+      const wet = (x: number, z: number): boolean => S.surfaceAt(x, z) - S.floorAt(x, z) >= M.minDepth;
+      // a rock face or the edge of the hole ahead: she turns along it, not into it
+      // (a beach is another matter: straight up it, and off)
+      if (!wet(nx, nz) && (S.inHole(nx, nz) || S.floorAt(nx + Math.sin(m.yaw) * 3, nz + Math.cos(m.yaw) * 3) > S.surfaceAt(nx, nz) + 3)) for (const off of M.slide) {
+        const s = Math.max(4, Math.hypot(v.x, v.z)) * dt * Math.cos(off * 0.8), x = m.pos.x + Math.sin(m.yaw + off) * s, z = m.pos.z + Math.cos(m.yaw + off) * s;
+        if (!wet(x, z) || !wet(x + Math.sin(m.yaw + off) * 2, z + Math.cos(m.yaw + off) * 2)) continue;
+        nx = x; nz = z; m.yaw = wrapPi(m.yaw + clamp(off, -M.turn * dt, M.turn * dt));
+        break;
+      }
       const surfN = S.surfaceAt(nx, nz), floorN = S.floorAt(nx, nz);
       const depthN = surfN - floorN;
       if (!(depthN >= M.minDepth)) {
@@ -583,12 +600,27 @@ export class Traversal {
             this.bus.emit('sfx', { name: 'splash_big', pos: m.pos.clone() });
           } else { ny = top; if (m.pitch > 0) m.pitch = approach(m.pitch, 0, 3 * dt); }
         }
+        // down at the floor of the open sea, which is only water's end: she lets the hero through it, to glide on into the Dry Deep
+        // (once held there: a dive that only touches it swims on)
+        if (ny < bottom && floorN === CEIL && this.world.terrain.lowerAt(nx, nz) < CEIL - 8 && (vert < -0.3 || wantPitch < -0.3)) { if ((this.mantaFloorT += dt) > M.through) { this.through(nx, nz); return; } }
+        else this.mantaFloorT = Math.max(0, this.mantaFloorT - dt);
         if (ny < bottom) { ny = bottom; if (m.pitch < 0) m.pitch = approach(m.pitch, 0, 3 * dt); }
         m.pos.set(nx, ny, nz);
       }
     }
     st.yaw = m.yaw; st.pitch = m.pitch;
     if (!st.airborne) st.speed = Math.max(0, st.speed);
+  }
+
+  private mantaFloorT = 0;
+  private through(x: number, z: number): void {
+    const P = this.player, st = this.manta;
+    st.active = false; st.airborne = false;
+    if (P.mounted !== this.mantaMount) return;
+    P.dismount(this.tmp.set(x, CEIL - 2.2, z));
+    P.push(this.mantaVel.x * 0.5, -4, this.mantaVel.z * 0.5);
+    P.glide();
+    this.bus.emit('sfx', { name: 'splash_small', pos: P.pos.clone() });
   }
 
   /** thrown off on the shallows / land */

@@ -458,6 +458,47 @@ describe('Skimmer the manta', () => {
     expect(r.p.mode).toBe('ride');
   });
 
+  it('ridden at the hole of the Maelstrom she turns along its edge, and never stops dead (the polish run: 300 s)', () => {
+    const r = rig();
+    r.progress.give('mantaWhistle'); r.progress.give('breather');
+    for (const [dx, dz] of [[-60, 0], [-46, 40], [0, 60]]) {
+      inSea(r, MAELSTROM.x + dx, MAELSTROM.z + dz);
+      r.tr.whistle();
+      const was = new Vector3().copy(r.p.pos);
+      let still = 0, worst = 0;
+      r.run(12, () => {
+        const x = MAELSTROM.x - r.p.pos.x, z = MAELSTROM.z - r.p.pos.z, d = Math.hypot(x, z);
+        r.intent.moveX = x / d; r.intent.moveZ = z / d; r.intent.camYaw = Math.atan2(x, z);
+        still = was.distanceTo(r.p.pos) < 0.02 ? still + DT : 0; worst = Math.max(worst, still); was.copy(r.p.pos);
+      });
+      expect(r.tr.manta.active).toBe(true);
+      expect(worst).toBeLessThan(0.7);
+      r.tr.interact();
+    }
+  });
+  it('told only to go down, she goes down: 100 m in under 12 s, near the spot', () => {
+    const r = rig();
+    r.progress.give('mantaWhistle'); r.progress.give('breather');
+    inSea(r, 158, 160);
+    r.tr.whistle();
+    const a = r.p.pos.clone();
+    const t = r.run(20, () => { r.intent.vertical = -1; return r.p.pos.y < a.y - 100; });
+    expect(t).toBeLessThan(12);
+    expect(Math.hypot(r.p.pos.x - a.x, r.p.pos.z - a.z)).toBeLessThan(15);
+  });
+
+  it('ridden down to the floor of the sea she lets the hero through, gliding, into the Dry Deep (mq07 asks for just that)', () => {
+    const r = rig();
+    r.progress.give('mantaWhistle'); r.progress.give('breather');
+    inSea(r, -11, 74);
+    r.tr.whistle();
+    const t = r.run(30, () => { if (r.p.mode === 'ride') r.intent.vertical = -1; return r.p.grounded; });
+    expect(t).toBeLessThan(30);
+    expect(r.tr.manta.active).toBe(false);
+    expect(r.p.pos.y).toBeLessThan(CEIL - 60);
+    expect(r.sys.layer).toBe('deep');
+  });
+
   it('interact dismounts; running into the shallows throws you off', () => {
     const r = rig();
     r.progress.give('mantaWhistle'); r.progress.give('breather');

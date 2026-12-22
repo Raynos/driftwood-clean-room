@@ -1130,7 +1130,17 @@ export class SetPieces {
       const dx = P.pos.x - M.x, dz = P.pos.z - M.z, r = Math.hypot(dx, dz);
       if (r < 52 && r > 0.1) P.push((dx / r) * 26 * dt, 0, (dz / r) * 26 * dt);
     }
-    if (!b || P.mounted !== b || !P.alive || D.docked) return;
+    if (!b || !P.alive || D.docked) return;
+    // swimming, or on Skimmer, with the chart: she will not go down it; the Sandpiper comes up under the hero, and does
+    if ((P.mode === 'swim' || P.mode === 'ride') && this.hasChart() && this.exitCool <= 0 && P.pos.y > CEIL && !b.held && Math.hypot(P.pos.x - M.x, P.pos.z - M.z) < MT.captureR) {
+      const at = _v.copy(P.pos), yaw = P.yaw;
+      if (P.mounted) P.dismount(at);
+      b.place(at.x, at.z, yaw);
+      P.mount(b);
+      this.startDescent(b);
+      return;
+    }
+    if (P.mounted !== b) return;
     const dx = b.pos.x - M.x, dz = b.pos.z - M.z, r = Math.hypot(dx, dz);
     if (r > MT.pullR || r < 0.1) return;
     const nx = dx / r, nz = dz / r;
