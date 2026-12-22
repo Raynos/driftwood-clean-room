@@ -8,25 +8,27 @@ it is built that way, before reading any code.
 
 Driftwood Isle is a single-player game that plays like one zone of an
 MMO: a sunny archipelago in a cube about 500 m on a side, under a huge
-ringed planet. The hero washes up on Driftwood Isle with a driftwood
-sword. The twist is that the sea is held up: under a ceiling of water
-80 m down lies the Dry Deep, a dry, glowing world as big as the one
-above, with island roots hanging through the water overhead. The zone
-has three layers (the islands; the sea with its reefs, kelp and the
-Trench; the Dry Deep), a planet-driven tide that bares and floods the
-reefs, a 15-minute day with a short blue night, and storm fronts. The
-hero sails her own boat (the Sandpiper, which becomes a diving bell),
-swims and dives, rides Skimmer the manta, takes ziplines, root lifts,
-risers and vents, and fights with a sword, an anchor, a trident, a
-harpoon, a two-barrelled flintlock and a blunderbuss, on land and
-under water. Levels 1 to 20 come through thirteen main quests (The
-Tide Crown) and side quests, bounties and happenings, with three mini
-dungeons (the Marigold, the Maelstrom, the Sunken Palace) and Old
-Hunger at the end. It is phone first (portrait and landscape touch
-HUDs) with a desktop HUD, third person with first person for ranged
-weapons, built in TypeScript with three.js and Rapier, no server. The
-brief is `README.md`, the zone spec `ZONE-DESCRIPTION.md` and the
-design `docs/DESIGN.md`.
+ringed planet. Kit, a boy in a very small boat, shouts at a storm and
+washes up on Driftwood Isle with a driftwood sword; his sister Marin
+sailed this way a year ago and never came home for supper. The twist is
+that the sea is held up: under a ceiling of water 80 m down lies the Dry
+Deep, a dry, glowing world as big as the one above, with island roots
+hanging through the water overhead. The zone has three layers (the
+islands; the sea with its reefs and the Trench; the Dry Deep), a
+planet-driven tide that bares and floods the reefs, a 15-minute day with
+a short blue night, and storm fronts. Kit sails his own boat (the
+Sandpiper, which becomes a diving bell), swims and dives, rides Skimmer
+the manta, takes ziplines, root lifts, risers and vents, and fights with
+a sword, an anchor, a trident, a harpoon, a two-barrelled flintlock and
+a blunderbuss, on land and under water. Levels 1 to 20 come through
+thirteen main quests, told in voiced lines and short cutscenes, and side
+quests, bounties and happenings, with three mini dungeons (the Marigold,
+the Maelstrom, the Sunken Palace) and Old Hunger at the end. It is phone
+first (portrait and landscape touch HUDs) with a desktop HUD, third
+person with first person for ranged weapons, built in TypeScript with
+three.js and Rapier, no server. The brief is `README.md`, the zone spec
+`ZONE-DESCRIPTION.md`, the story `docs/v3/story/STORY.md` and the design
+`docs/DESIGN.md`.
 
 ## How it is organised
 
@@ -46,41 +48,36 @@ caption says so and starts "Weak:".
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
 | [trailer/](trailer/README.md)   | The 30 s trailer, with sound          |
 
-In all: 155 stills (zone 56, golden 20, HUD 25, combat 32, features
-22), each shot in portrait, landscape and desktop (465 takes), 19
+In all: 194 stills (zone 66, golden 20, HUD 25, combat 39, features
+44), each shot in portrait, landscape and desktop (582 takes), 24
 clips with their posters, and one trailer in three files (the master, a
-web copy and a silent loop); about 154 MB.
+web copy and a silent loop); about 145 MB.
+
+**Spoilers.** Three stills in features/ (they open with "Spoiler")
+and the clip `story-somebody` show who is on the Throne of Tides, and
+how the story ends.
+
+**Reading a caption.** It describes the widest frame, the desktop one.
+Portrait and landscape show the same moment through their own lens, so
+something at the edge may be out of the picture there.
 
 ## What is not here yet
 
-- The Emberpeak caldera: every lens on it (the game's camera, a lens
-  from above, one from the rim) showed the cone as a red rock wall or
-  the inside of the crater with nothing to read, so zone/ has the
-  volcano from the sea and the landing instead. A lens tuned to the
-  summit shrine would fill the gap.
-- Some stills tried and dropped, each because the frame did not show
-  what the caption would claim: the dodge roll (the hero stood beside
-  the deckhand, no roll), the Ghost Tide (a bush filled the lens, no
-  ghosts), the lighthouse beam from the sea (murky water, no beam),
-  low-tide treasure (no dig spot showed), a pirate raid (no raiders
-  arrived in time), the Driftwood Root Lift (the hero a speck in the
-  root column) and Whale Song (no whale in frame). A riser clip was
-  dropped too: the hero never reached the column in the stepped run;
-  features/ has the riser as a still.
-- Several bosses and elites read small or hidden in their stills
-  (Greatmaw, Cindermaw, the Mother of Lures, Bosun Rustjaw, the Hollow
-  Stalker); their
-  captions start "Weak:". Lenses framed on each lair
-  would do better than the game's follow camera.
+- Whale Song, one of the happenings: three lenses on its place in the
+  sea showed no whale. The event moves a point through the water
+  (`quests.whale()`) that no renderer draws.
 - Stills staged on the Stepping Sands: most weapon and roster stills
   are on that flat bar of sand at low water, not where each enemy
   lives, because it is the one wide, flat, open arena; the captions
   say where each band lives in play.
+- A few stills are weak and say so ("Weak:" opens the caption): the
+  frame is true, but its subject is small, dark or partly hidden.
 - The play-test bots (`tools/bots`, `tools/playbot.js`) run on
   wall-clock timers and would race in stepped clips, so nothing here
   uses them.
-- Sound in the clips: clips are silent by spec. The trailer carries the
-  game's own score and effects, rendered offline.
+- Sound in the clips: clips are silent by spec, the talking ones too;
+  their subtitles carry the words. The trailer has the game's own
+  voices, theme and effects.
 
 ## Below the floor
 
@@ -90,9 +87,20 @@ None. Every section is at or above its floor.
 
 None. Everything is driven from the page through the game's own
 handle (`window.__dw`) and a flag that already existed: `?nt` skips
-the title card and intro. The three things the game had no switch for
-are done page-side in `tools/media/adapter.js`, and none changes play:
+the title card and intro. What the game has no switch for
+is done page-side in `tools/media/adapter.js`, and none changes play:
 
+- The story keeps quiet: stepping the quests by script would start every
+  cutscene, boss entrance and spoken line on the way, over the shot. The
+  adapter wraps `director.play` and the `said:` flags so they stay off
+  unless an item asks (`scenes: true`, `cues: true`, or `A.scene()`,
+  which runs one of the game's cutscenes to a chosen second).
+- Render tier: the pages all look like a phone to the game, so the
+  adapter names the tier, `?tier=phone` for portrait and landscape and
+  `?tier=desktop` for desktop and the trailer.
+- The map (`A.charted`): the hero is teleported from quest to quest, so
+  the map would know only where he stood; the adapter lifts the fog
+  along the way a player would have come and marks those places found.
 - Storm: the adapter calls the game's own storm-front starter
   (`setPieces.startFront`) to put a front over the shot and holds it;
   natural fronts are pushed out of the way.
@@ -101,7 +109,7 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
   adapter sets that setting from the page; no `?q` flag is needed.
 - God mode: the adapter keeps the hero's health at or above 85% each
   frame and wraps damage mitigation; the hero cannot die (except the
-  death-screen still, which kills her on purpose).
+  death-screen still, which kills him on purpose).
 - The fixed clock drives the sim: the game runs a fixed-step
   accumulator off the frame time, so the adapter snaps that
   accumulator each frame to exactly one 1/60 s step; with the page's
@@ -132,9 +140,15 @@ are done page-side in `tools/media/adapter.js`, and none changes play:
 
 ## How it was shot
 
-The stills and clips were all shot from the production build of commit
-`1151cc4`, the V2 remaster, served locally, on 2026-12-08. The trailer
-was shot the same way from commit `3e8cef4` on 2026-12-18.
+Everything was shot from a production build of the game, served locally,
+on 2026-12-22:
+
+| What                                  | Commit         |
+|---------------------------------------|----------------|
+| Desktop stills (`-d`) and scene clips | `a7e9b133`     |
+| Portrait and landscape stills         | `a7e9b133`     |
+| Phone clips                           | `a7e9b133`     |
+| The trailer                           | `a7e9b133`     |
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
@@ -147,14 +161,13 @@ was shot the same way from commit `3e8cef4` on 2026-12-18.
 - **Clips** are frame-stepped: the page runs on a fixed 60 Hz clock
   (`tools/media/init.js`), the shooter freezes the game every two
   simulation frames, takes a screenshot and thaws it, and ffmpeg
-  assembles the frames at 30 fps (libx264, CRF 32, `+faststart`, no
+  assembles the frames at 30 fps (libx264, CRF 38, `+faststart`, no
   audio). CSS animations are paused with the game between frames,
   the game's fixed-step sim takes one step per frame, and the HUD's
   timers run on the same clock.
 - **The trailer** is recorded the same way at 1920x1080 with the HUD
-  off, cut on a 120 bpm grid, scored offline from the game's own audio
-  code (`tools/media/trailer/audio.ts`), and mastered over a layer of
-  booms, risers and hits (`tools/media/trailer/design-30.json`).
+  off and cut to the game's own theme, with its recorded voice lines,
+  then mastered over a layer of booms, risers and hits (`tools/media/trailer/design-30.json`).
 - Every shot starts from a fresh save with `?media&nt` (the title card
   with `?media` alone), full graphics detail, a seeded RNG, natural
   spawns and natural storm fronts off, and the tide held high unless
@@ -189,7 +202,7 @@ node tools/media/shoot.mjs all             # everything
 # 3. captions: edit shots.js / clips.js after looking, then
 node tools/media/readme.mjs
 
-# 4. the trailer, all of it: records its 16 shots and the card, then the
+# 4. the trailer, all of it: records its 13 shots and the card, then the
 #    score, the cut, the sound design, the review, the web copy and loop
 AUDIO_PORT=5232 node tools/media/shoot.mjs --url http://127.0.0.1:5211 \
   --workers 2 trailer
@@ -201,9 +214,9 @@ node tools/media/check.mjs
 kill %1; rm -rf "$TMPDIR/media-build" "$TMPDIR/media-frames"
 ```
 
-Shoot at most about 40 takes in one run (about 13 stills in three
-views): past that the browser has stalled on this machine; split a
-long section into several runs.
+A run of 70 takes with two workers is fine: each worker's browser is
+closed and opened again every 40. Shoot one view of a section at a time
+(`--view d zone/`), so a bad lens is found before it is shot three times.
 
 The trailer's files change only when its review passes; its strips are
 in `tmp/trailer-make/review`. Add `--out tmp/try` to step 4 to try it
@@ -216,7 +229,7 @@ frame, a clipped hero, debug overlays, or a frame that does not show
 what its caption says.
 
 Sizes: this folder is in git, so keep stills at phone resolution (JPEG
-q80), clips under about 3 MB each, and the whole folder under 160 MB.
+q80), clips under about 3 MB each, and the whole folder under 150 MB.
 The trailer runs at about 10 Mbps so water, foam and particles never
 block. `tools/media/floors.json` (`trailers.files`) caps the master at
 45 MB, the web copy at 24 MB and the loop at 8 MB.
