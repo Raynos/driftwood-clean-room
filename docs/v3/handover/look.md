@@ -5,7 +5,7 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
 
 ## Done
 
-### 1. Clean violet shade (dapple comes with item 3)
+### 1. Clean violet shade (`f8d1135`)
 
 - Wrong before: soot round every post and rock, trunks and jungle floor crushed
   to black, stippled shadow edges that crawled, mustard sand.
@@ -16,7 +16,7 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   map stands still while the sun creeps and steps 0.4 degrees at a time.
 - Cost: no new pass, draw or texture; the filter takes the place of three's.
 
-### 2. Ink follows objects; hits keep their colours
+### 2. Ink follows objects; hits keep their colours (`cf56d5c`)
 
 - Wrong before: black contours ran across dunes, far ropes broke into dashes,
   a slam was a white dome and struck foes were white cut-outs.
@@ -27,7 +27,7 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   laid over the frame, premultiplied, not summed (`vfx.ts`); rings are thinner.
 - Cost: no draw, pass or texture read added.
 
-### 3. Leafy crowns and bushes, turf painted to match
+### 3. Leafy crowns and bushes, turf painted to match (`39758d2`)
 
 - Wrong before: crowns were smooth balls, palms flat paddles, turf a blur.
 - Now: `src/render/leafCards.ts` draws one 512 px atlas at boot (about 0.2 s)
@@ -40,7 +40,7 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   up (cut-out leaves) and is not measured on an iPhone.
 - Pairs: `docs/v3/art/look/3-leaves/`.
 
-### 4. Painted foam, calmer near water
+### 4. Painted foam, calmer near water (`da4d21a`)
 
 - Wrong before: shore foam was a stipple of single pixels, shallows were milk,
   a dark stain lay beside the camp dock, near swells were blue polygons.
@@ -54,7 +54,7 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   the 3.5 ms target is not shown to be met.
 - Pairs: `docs/v3/art/look/4-water/`.
 
-### 5. The cliff at Port Barnacle, and horizon islands
+### 5. The cliff at Port Barnacle, and horizon islands (`da4d21a`)
 
 - Wrong before: loose slabs leaned on a heap of brown noise; the far isles were
   grey cones.
@@ -71,9 +71,14 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   (`cliffRocks.ts`), a call to `layBedSolids` in its site, then look at it.
 - What it cost to make: about 200 lines, no Blender work and no download; about
   0.2 s to build at boot for Port.
-- Pairs: `docs/v3/art/look/5-cliff/`.
+- Port and Driftwood wear them. Driftwood was switched on by the three steps
+  above plus one `avoid` disc: its reach took in Wrecker's Teeth, whose slate
+  had been wearing orange slabs. Budget before and
+  after, with a rebase in between: no view gained more than 3 draws, and views
+  of Driftwood changed by under 10k triangles.
+- Pairs: `docs/v3/art/look/5-cliff/`, `docs/v3/art/look/5b-driftwood/`.
 
-### 6. The colour script
+### 6. The colour script (`d976d64`)
 
 - Wrong before: the whole Deep was one navy under a web of light lines, and
   every noon on the surface had the same sky.
@@ -110,6 +115,41 @@ fades to. Let what glows be the one accent a place has: gold in Lanternroot,
 orange at the Forge, magenta in the Hollow. The painted Shell Dunes in
 `docs/v3/art/places/` is the measure.
 
+## Cost now
+
+`tools/look/budget.mjs`, all draws / triangles. Phone caps: 300 and 1.0M. The
+two columns also hold what `land` and others added in between.
+
+| view          | phone V2   | phone now  | desktop now |
+|---------------|------------|------------|-------------|
+| camp          | 212 / 578k | 214 / 644k | 288 / 967k  |
+| camp-chase    | 247 / 629k | 249 / 695k | 300 / 1.12M |
+| camp-night    | 230 / 594k | 234 / 661k | 312 / 989k  |
+| port-barnacle | 182 / 469k | 181 / 498k | 219 / 803k  |
+| port-chase    | 160 / 426k | 159 / 438k | 184 / 804k  |
+| lanternroot   | 126 / 604k | 127 / 607k | 148 / 1.19M |
+| throne        | 103 / 489k | 108 / 507k | 130 / 1.05M |
+| shell-dunes   | 142 / 707k | 140 / 705k | 186 / 1.44M |
+| sunset-sea    | 144 / 476k | 178 / 634k | 235 / 964k  |
+| whole-zone    | 189 / 668k | 190 / 689k | 264 / 943k  |
+
+## Motion
+
+Looked at as frames taken from five phone clips (sailing, zipline, sword fight,
+the tide coming in, a day passing), not watched at speed. Foam, shade edges and
+palettes held from frame to frame. The walk from one Deep place to the next, and
+leaves close to the lens, have not been looked at in motion.
+
+## Open, weakest first
+
+- No iPhone reading. Leaf overdraw and the sea shader are the two to measure.
+- Lighthouse, Emberpeak, Mossback and Wrecker's Teeth still wear leaning slabs.
+- Port's town-side bluff and Driftwood's camp bluff are soft paint, not beds.
+- The Deep's pillars and props are dark; the Forge is still close to one hue.
+- The void under Anglers' Hollow is flat navy; the fleet's hulls are bright cyan.
+- The boat's wake is a tiled lace with straight seams, and its spray is dots.
+- A leaf fills the lens at `zone/mossback-ruins` on desktop.
+
 ## Traps
 
 - Scene alpha now has four meanings: 0 glow, 1 plain, 1.25 ground, 2 veiled.
@@ -128,5 +168,7 @@ orange at the Forge, magenta in the Hollow. The painted Shell Dunes in
 - `combat`: `src/render/rig.ts` flash colour and `src/render/vfx.ts` blend, ring
   width and hit star changed here. Rings still face the lens; a slam's ring
   should lie on the ground.
+- `land`: this lane touched `sites.ts` and `sitesSurface.ts` (one
+  `layBedSolids` call each), and `models/kit.ts` (`solidSlab`, new).
 - `ground`: at `zone/mossback-ruins` the lens now sits inside a fern.
 - Shade colour by place or hour: `U.uShadeFloor` (`src/render/toon.ts`).

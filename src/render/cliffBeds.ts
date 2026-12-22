@@ -122,11 +122,11 @@ export function bedPlan(g: G, isle: BedIsle): BedMesh {
         if (!a.ok || !b.ok) continue;
         const rise = Math.min(a.top, b.top) - y0, back = backOf(a, b, rise), ux = (a.ux + b.ux) / 2, uz = (a.uz + b.uz) / 2;
         let out = 0;
-        for (const u of [0.15, 0.32, 0.5, 0.68, 0.85]) for (const v of [0.1, 0.45, 0.8]) {
+        for (const u of [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) for (const v of [0, 0.22, 0.45, 0.8]) {
           const x = a.x + (b.x - a.x) * u - ux * back * v, z = a.z + (b.z - a.z) * u - uz * back * v, y = y0 + rise * v;
-          while (out < 1.3 && g(x + ux * out, z + uz * out) > y - 0.1) out += 0.1;
+          while (out < 1.9 && g(x + ux * out, z + uz * out) > y - 0.18) out += 0.1;
         }
-        const cap = lie(a) || lie(b) ? 0.4 : 1.3;
+        const cap = lie(a) || lie(b) ? 0.4 : 1.9;
         for (const c of [k, k + 1]) need[c] = Math.max(need[c], Math.min(out, cap));
       }
       for (let k = 0; k < C.length; k++) P[k] += need[k];
