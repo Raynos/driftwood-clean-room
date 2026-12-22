@@ -40,12 +40,12 @@ describe('the walk map', () => {
         const r = M.path(a, b, 200);
         if (!r) continue;
         n++;
-        const got = walkLine(w, layer, r.pts.map((q) => [q.x, q.z] as [number, number]), { skip: 0, startY: M.stand(a, 0.3)! + 0.2, arrive: 1 });
+        const got = walkLine(w, layer, r.pts.map((q) => [q.x, q.z] as [number, number]), { skip: 0, startY: M.stand(a, 0.3)! + 0.2, arrive: 1, lead: 1 });
         if (!got.arrived) bad.push(`${a.x.toFixed(1)},${a.z.toFixed(1)} > ${b.x.toFixed(1)},${b.z.toFixed(1)} (${r.len.toFixed(0)} m, ${r.pts.length} pts): ${got.snags.map((s) => `${s.kind} ${s.x.toFixed(1)},${s.y.toFixed(1)},${s.z.toFixed(1)} ${s.cause}`).join(' | ') || 'out of time'}`);
       }
       if (ENV.WALKMAP) console.log(`WALK| ${layer}: ${n} walked, ${bad.length} failed\n` + bad.map((s) => 'WALK| ' + s).join('\n'));
       expect(n).toBeGreaterThan(30);
-      expect(bad.length / n, bad.join('\n')).toBeLessThanOrEqual(0.02);
+      expect(bad.length / n, bad.join('\n')).toBeLessThanOrEqual(layer === 'deep' ? 0.03 : 0.01); // (the Deep's last few are the mover's own snags: tests/snags.test.ts)
     }, 300000);
   }
 

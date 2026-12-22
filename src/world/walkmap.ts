@@ -12,7 +12,7 @@
 //   map.path(from, to)   -> { pts, cost, len } | null      the way round, pulled tight
 //   map.joined(from, to) -> on one piece of ground (after done)
 import { CEIL, HALF, TIDE_HIGH } from './layout';
-import type { Terrain } from './terrain';
+import { inTrenchMassif, type Terrain } from './terrain';
 
 export interface P3 { x: number; y: number; z: number }
 /** What the map asks of the solids (game/physics.ts walkProbe). */
@@ -49,8 +49,9 @@ class Sheet {
   cell: number[] = [];
   readonly flag = new Uint8Array(CELLS);
   readonly more = new Map<number, number[]>();
-  readonly lo = new Float32Array(TILES * TILES).fill(Infinity);
-  readonly hi = new Float32Array(TILES * TILES).fill(-Infinity);
+  /** the foot and top of the solids over a cell (let go once baked) */
+  lo = new Float32Array(CELLS).fill(Infinity);
+  hi = new Float32Array(CELLS).fill(-Infinity);
   add(c: number, y: number): void {
     const id = CELLS + this.cell.length;
     if (id >= this.y.length) { const n = new Float32Array(this.y.length + 16384).fill(NaN); n.set(this.y); this.y = n; }
@@ -81,10 +82,10 @@ export class WalkMap {
         const i0 = Math.max(0, Math.floor((x0 - 0.5 + HALF) / CELL)), i1 = Math.min(N - 1, Math.ceil((x1 + 0.5 + HALF) / CELL));
         const j0 = Math.max(0, Math.floor((z0 - 0.5 + HALF) / CELL)), j1 = Math.min(N - 1, Math.ceil((z1 + 0.5 + HALF) / CELL));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-          S.flag[j * N + i] |= BUILT;
-          const t = ((j / TILE) | 0) * TILES + ((i / TILE) | 0);
-          if (y1 > S.hi[t]) S.hi[t] = y1;
-          if (y0 < S.lo[t]) S.lo[t] = y0;
+          const c = j * N + i;
+          S.flag[c] |= BUILT;
+          if (y1 > S.hi[c]) S.hi[c] = y1;
+          if (y0 < S.lo[c]) S.lo[c] = y0;
         }
       }
     });
@@ -99,28 +100,33 @@ export class WalkMap {
       this.next++;
       if (performance.now() > end) return false;
     }
-    if (!this.done) { for (const S of this.sheets) { this.edges(S); this.number(S); } this.done = true; }
+    if (!this.done) { for (const S of this.sheets) { this.edges(S); this.number(S); S.lo = S.hi = new Float32Array(0); } this.done = true; }
     return true;
   }
   bakeAll(): this { this.bake(Infinity); return this; }
 
   private tile(S: Sheet, t: number): void {
     const deep = S === this.sheets[1], i0 = (t % TILES) * TILE, j0 = Math.floor(t / TILES) * TILE;
-    for (let j = j0; j < Math.min(N, j0 + TILE); j++) for (let i = i0; i < Math.min(N, i0 + TILE); i++) this.bakeCell(S, deep, i, j, t);
+    for (let j = j0; j < Math.min(N, j0 + TILE); j++) for (let i = i0; i < Math.min(N, i0 + TILE); i++) this.bakeCell(S, deep, i, j);
   }
-  private bakeCell(S: Sheet, deep: boolean, i: number, j: number, t: number): void {
+  private bakeCell(S: Sheet, deep: boolean, i: number, j: number): void {
     const c = j * N + i, x = -HALF + i * CELL, z = -HALF + j * CELL;
     const at = deep ? (X: number, Z: number) => this.T.lowerAt(X, Z) : (X: number, Z: number) => this.T.upperAt(X, Z);
     const land = at(x, z);
     let dry = land > -Infinity && (deep ? land < CEIL - 3 : land >= TIDE_HIGH - WADE);
     // the facet underfoot: on one steeper than MAX the feet slide, whichever way they face
     if (dry) { const e = 0.12, gx = (at(x + e, z) - at(x - e, z)) / (2 * e), gz = (at(x, z + e) - at(x, z - e)) / (2 * e); if (!(gx * gx + gz * gz <= MAX * MAX)) dry = false; }
+    if (deep && inTrenchMassif(x, z)) return; // (the Trench's floor is under the sea)
     if (!(S.flag[c] & BUILT)) { if (dry) S.y[c] = land; return; }
+    const lo = S.lo[c], hi = S.hi[c];
+    // all of it under a step's height, or over the head, or in the ground: only the land is there
+    if (dry && (hi < land + 0.05 || lo > land + 40)) { S.y[c] = land; return; }
     this.probed++;
     let first = true;
     const put = (y: number) => { if (first) { S.y[c] = y; first = false; } else S.add(c, y); };
-    if (dry && this.probe.stands(x, land, z)) put(land);
-    const f = this.probe.floors(x, z, Math.max(S.lo[t] - 0.1, land > -Infinity ? land + 0.02 : -Infinity), S.hi[t] + 0.1, this.tmp);
+    if (dry && (hi < land + 0.5 || lo > land + 1.8 || this.probe.stands(x, land, z))) put(land);
+    if (land > -Infinity && hi < land + 0.05) return;
+    const f = this.probe.floors(x, z, Math.max(lo - 0.1, land > -Infinity ? land + 0.02 : -Infinity), hi + 0.1, this.tmp);
     for (const y of f) if ((deep ? y < CEIL - 1 : y >= TIDE_HIGH - WADE) && !(dry && y - land < 0.05) && this.probe.stands(x, y, z)) put(y);
   }
 
@@ -281,7 +287,9 @@ export class WalkMap {
       i = lo;
       if (i < ids.length - 1) out.push(at(ids[i]));
     }
-    out.push({ x: b.x, y: b.y, z: b.z });
+    // (a goal nobody can stand on, a chest in a rock's lee, is walked up to)
+    const e = at(s1);
+    out.push(Math.hypot(e.x - b.x, e.z - b.z) <= CELL * 0.75 ? { x: b.x, y: b.y, z: b.z } : e);
     this.widen(S, out);
     let len = 0;
     for (let k = 1; k < out.length; k++) len += Math.hypot(out[k].x - out[k - 1].x, out[k].y - out[k - 1].y, out[k].z - out[k - 1].z);

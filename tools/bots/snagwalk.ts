@@ -118,9 +118,9 @@ export function standAt(w: SnagWorld, x: number, z: number, hint = 400): number 
 /**
  * Walk `pts` with the game's own movement (stick held toward a point 2 m ahead on the line, never
  * a jump) and say where the world fights back. `skip`: after a snag, put the walker this far on and
- * carry on (0: stop at the first). `startY` picks the layer to start on (default: the highest).
+ * carry on (0: stop at the first). `lead`: how far ahead on the line the stick points (m; 2). `startY` picks the layer to start on (default: the highest).
  */
-export function walkLine(w: SnagWorld, name: string, pts: readonly XZ[], o: { skip?: number; startY?: number; maxSeconds?: number; record?: boolean; arrive?: number; sprint?: boolean; swimOk?: boolean } = {}): Walk {
+export function walkLine(w: SnagWorld, name: string, pts: readonly XZ[], o: { skip?: number; startY?: number; maxSeconds?: number; record?: boolean; arrive?: number; lead?: number; sprint?: boolean; swimOk?: boolean } = {}): Walk {
   const line = new Line(pts);
   const P = w.player;
   const skip = o.skip ?? 3;
@@ -147,7 +147,7 @@ export function walkLine(w: SnagWorld, name: string, pts: readonly XZ[], o: { sk
     const p = P.pos;
     s = line.project(p.x, p.z, s);
     if (s >= line.len - (o.arrive ?? 1.2)) return { snags, arrived: true, seconds: t, path };
-    const [cx, cz] = line.at(s + 2);
+    const [cx, cz] = line.at(s + (o.lead ?? 2));
     let mx = cx - p.x, mz = cz - p.z;
     const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
     intent.moveX = mx; intent.moveZ = mz;
