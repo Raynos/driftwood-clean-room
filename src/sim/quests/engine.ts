@@ -40,6 +40,10 @@ interface NpcRec { def: NpcDef; view: NpcState; idle: number }
 type Act = () => DialogView | null;
 interface Beat { npcId: string; pages: Pages; i: number; options: DialogOption[]; actions: Act[]; onLast?: () => void; fired: boolean; shopId?: string; offer?: QuestOffer }
 
+/** a wanted foe this near (m) is what the marker is on; farther off it marks the hunting ground */
+const FOE_REACH = 45;
+type KillObj = Extract<ObjDef, { kind: 'kill' }>;
+
 const ONE_SHOT: Partial<Record<InteractKind, boolean>> = {
   chest: true, cache: true, bottle: true, shell: true, vista: true, pickup: true, questItem: true,
   lamp: true, net: true, lever: true, door: true, throne: true, forge: true,
@@ -581,7 +585,8 @@ export class QuestSystem implements QuestApi {
       objectives = sd.objectives.map((o, i) => { const have = this.have(o, st!, i), need = this.need(o); return { text: o.text, have, need, done: have >= need }; });
       step = state === 'ready' ? `Return to ${this.npcMap.get(this.turnInOf(def)!)?.def.name ?? 'the quest giver'}` : sd.text;
     }
-    return { id: def.id, name: def.name, kind: def.kind, summary: def.summary, step, objectives, marker: this.markerFor(def, st, state), level: def.level, state };
+    const now = state === 'active' ? this.liveObjective(def, st!) : -1;
+    return { id: def.id, name: def.name, kind: def.kind, summary: def.summary, step, objectives, now: now < 0 ? undefined : now, marker: this.markerFor(def, st, state, now), level: def.level, state };
   }
 
   private groundY(x: number, z: number): number {
@@ -626,24 +631,63 @@ export class QuestSystem implements QuestApi {
     return { x: v.x, y: v.y, z: v.z };
   }
 
-  private firstIa(ids: readonly string[]): QuestView['marker'] {
-    const pick = ids.find((id) => { const r = this.iaMap.get(id); return r && r.view.visible && !r.view.used; })
-      ?? ids.find((id) => this.iaMap.get(id)?.view.visible) ?? ids[0];
+  /** the last thing each marker pointed at: it keeps to it until something else is clearly nearer */
+  private readonly kept = new Map<string, string>();
+
+  /** The nearest of these to the hero, but not flitting between two as they walk: the last choice holds until another is a third nearer. */
+  private nearest<C extends { key: string; pos: { x: number; y: number; z: number } }>(slot: string, all: readonly C[]): C | null {
+    const p = this.ctx.player?.pos;
+    if (!p || all.length < 2) { if (all[0]) this.kept.set(slot, all[0].key); return all[0] ?? null; }
+    // the other side of the world's floor is a long way round
+    const far = (c: C) => Math.hypot(c.pos.x - p.x, c.pos.z - p.z) + Math.abs(c.pos.y - p.y) + ((c.pos.y < CEIL) !== (p.y < CEIL) ? 300 : 0);
+    let best = all[0], bd = far(best);
+    for (const c of all) { const d = far(c); if (d < bd) { bd = d; best = c; } }
+    const last = all.find((c) => c.key === this.kept.get(slot));
+    if (last && far(last) < bd * 1.5 + 3) best = last;
+    this.kept.set(slot, best.key);
+    return best;
+  }
+
+  /** of a set of things to use or pick up, the nearest one left */
+  private nextIa(slot: string, ids: readonly string[]): QuestView['marker'] {
+    const left = ids.map((id) => this.iaMap.get(id)).filter((r): r is IaRec => !!r && r.view.visible && !r.view.used).map((r) => ({ key: r.def.id, pos: r.view.pos }));
+    const pick = this.nearest(slot, left)?.key ?? ids.find((id) => this.iaMap.get(id)?.view.visible) ?? ids[0];
     return pick ? this.iaMarker(pick) : null;
   }
 
-  private objMarker(o: ObjDef): QuestView['marker'] {
+  /** a hunt's ground: the place its foes keep to, ringed on the maps, or a boss's lair (a point) */
+  private huntPlace(o: KillObj, def: QuestDef, step: StepDef): PlaceId | null {
+    if (o.place) return o.place;
+    if (step.marker && 'place' in step.marker) return step.marker.place;
+    const boss = bossById(o.enemies[0]);
+    if (boss) return boss.place as PlaceId;
+    const homes = (rosterById(o.enemies[0])?.places ?? []) as readonly PlaceId[];
+    return homes.find((id) => id === def.area) ?? homes[0] ?? null;
+  }
+
+  /** the wanted foe nearest the hero, when one is in reach */
+  private wantedFoe(slot: string, o: KillObj): { id: number; name: string; pos: Vector3 } | null {
+    const p = this.ctx.player?.pos;
+    if (!p) return null;
+    const all = (this.ctx.combat?.enemies ?? []).filter((e) => e.alive && o.enemies.includes(e.defId as never) && (!o.rare || e.rare) && (e.pos.y < CEIL) === (p.y < CEIL)
+      && Math.hypot(e.pos.x - p.x, e.pos.y - p.y, e.pos.z - p.z) < FOE_REACH && (!o.place || this.inPlace(e.pos, o.place)));
+    const c = this.nearest(slot, all.map((e) => ({ key: String(e.id), pos: e.pos, e })));
+    return c ? { id: c.e.id, name: c.e.name, pos: c.e.pos } : null;
+  }
+
+  private objMarker(o: ObjDef, def: QuestDef, step: StepDef, slot: string): QuestView['marker'] {
     switch (o.kind) {
       case 'talk': return this.npcPos(o.npc);
-      case 'use': return this.firstIa(o.ids);
-      case 'collect': return o.hint ? this.firstIa(o.hint) : null;
+      case 'use': return this.nextIa(slot, o.ids);
+      case 'collect': return o.hint ? this.nextIa(slot, o.hint) : null;
       case 'kill': {
-        if (o.place) return this.placeMarker(o.place);
-        const e = o.enemies[0];
-        const b = bossById(e);
-        if (b) return this.placeMarker(b.place as PlaceId);
-        const r = rosterById(e);
-        return r ? this.placeMarker(r.places[0] as PlaceId) : null;
+        const foe = this.wantedFoe(slot, o), hunt = this.need(o) > 1 || !!o.rare;
+        const id = this.huntPlace(o, def, step), pl = id ? placeById(id) : undefined;
+        // a lone boss: its own spot, when the step names one
+        const at = !hunt && step.marker ? this.resolve(step.marker) : id ? this.placeMarker(id) : null;
+        const area = hunt && pl && at ? { area: pl.r, at: { x: pl.x, z: pl.z } } : null;
+        if (foe) return { x: foe.pos.x, y: foe.pos.y, z: foe.pos.z, label: foe.name, foe: foe.id, ...area };
+        return at && { ...at, ...area };
       }
       case 'reach': return o.place ? this.placeMarker(o.place) : o.point ? this.resolve({ at: o.point.at }) : null;
       case 'trigger': return o.at ? this.resolve(o.at) : o.alt?.place ? this.placeMarker(o.alt.place) : null;
@@ -651,16 +695,26 @@ export class QuestSystem implements QuestApi {
     }
   }
 
-  private markerFor(def: QuestDef, st: QState | undefined, state: QuestView['state']): QuestView['marker'] {
+  /** the objective the tracker is about: the first not done, or the nearest of several foes that can be met in any order */
+  private liveObjective(def: QuestDef, st: QState): number {
+    const step = def.steps[st.step], left = step.objectives.map((o, i) => ({ o, i })).filter(({ o, i }) => this.have(o, st, i) < this.need(o));
+    if (left.length > 1 && left.every(({ o }) => o.kind === 'kill')) {
+      const slot = `${def.id}#${st.step}`;
+      const c = this.nearest(slot, left.map(({ o, i }) => ({ key: String(i), i, pos: this.objMarker(o, def, step, `${slot}.${i}`) ?? { x: 0, y: 0, z: 0 } })));
+      if (c) return c.i;
+    }
+    return left[0]?.i ?? -1;
+  }
+
+  private markerFor(def: QuestDef, st: QState | undefined, state: QuestView['state'], now: number): QuestView['marker'] {
     if (state === 'done') return null;
     if (state === 'available') return this.npcPos(def.giver);
     if (state === 'ready') return this.npcPos(this.turnInOf(def));
-    const step = def.steps[st!.step];
-    let m: QuestView['marker'] = null;
-    const next = step.objectives.findIndex((o, i) => this.have(o, st!, i) < this.need(o));
-    if (next >= 0) m = this.objMarker(step.objectives[next]);
-    if (!m && step.marker) m = this.resolve(step.marker);
-    return m ?? this.placeMarker(def.area) ?? this.npcPos(def.giver);
+    const step = def.steps[st!.step], o = step.objectives[now];
+    const m = (o ? this.objMarker(o, def, step, `${def.id}#${st!.step}.${now}`) : null) ?? (step.marker ? this.resolve(step.marker) : null) ?? this.placeMarker(def.area) ?? this.npcPos(def.giver);
+    // a bare point in the world is called what the objective calls it
+    if (m && !m.label && o) m.label = o.text;
+    return m;
   }
 
   tracked(): QuestView | null {

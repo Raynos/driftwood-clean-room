@@ -427,6 +427,8 @@ export type CollectKind = 'bottle' | 'shell' | 'vista' | 'cache';
 
 export interface ObjectiveView { text: string; have: number; need: number; done: boolean }
 
+export interface QuestMarker { x: number; y: number; z: number; label?: string; area?: number; at?: { x: number; z: number }; foe?: number }
+
 export interface QuestView {
   id: string;
   name: string;
@@ -436,8 +438,13 @@ export interface QuestView {
   /** current step text */
   step: string;
   objectives: ObjectiveView[];
-  /** where the HUD marker should point, if anywhere */
-  marker: { x: number; y: number; z: number; label?: string } | null;
+  /** the objective the marker and the tracker are about (index into objectives) */
+  now?: number;
+  /**
+   * Where the HUD marker should point, if anywhere. `area`: the work is anywhere within this many metres of
+   * `at` (a hunt), and the maps ring it. `foe`: the marker is on this foe, one of those wanted, in reach now.
+   */
+  marker: QuestMarker | null;
   /** recommended level */
   level: number;
   state: 'available' | 'active' | 'ready' | 'done';

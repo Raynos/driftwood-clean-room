@@ -5,7 +5,7 @@ import './theme.css';
 import './hud.css';
 import * as THREE from 'three';
 import type { Game } from '../game/game';
-import type { DialogView, EnemyState, QuestView } from '../sim/api';
+import type { DialogView, EnemyState, QuestMarker, QuestView } from '../sim/api';
 import { itemById } from '../data/items';
 import { RARITY_CSS, rarityOf } from '../sim/progress/rarity';
 import { CON_HEX, conColor } from '../data/balance';
@@ -927,8 +927,11 @@ export class Hud {
 }
 
 /** Where the tracked quest points: the quest's own marker, or a moving target a set piece knows better. */
-export function questMarker(g: Game, q: { id: string; marker?: { x: number; y: number; z: number; label?: string } | null } | null | undefined): { x: number; y: number; z: number; label?: string } | null {
+export function questMarker(g: Game, q: { id: string; marker?: QuestMarker | null } | null | undefined): QuestMarker | null {
   if (!q) return null;
   if (q.id === 'mq09_gull') { const m = g.setPieces.questMarker(); if (m) return m; }
-  return q.marker ?? null;
+  // a foe walks on between the engine's looks at it
+  const m = q.marker, foe = m?.foe === undefined ? null : g.combat.get(m.foe);
+  if (m && foe?.alive) { m.x = foe.pos.x; m.y = foe.pos.y; m.z = foe.pos.z; }
+  return m ?? null;
 }

@@ -70,9 +70,9 @@ const MAIN_OBJECTS: InteractDef[] = [
     take: [{ item: 'emberHeart' }], flags: ['forge_lit'],
     toast: 'The forge roars white!', data: { model: 'forge' },
   },
-  // mq13: the Throne of Tides
+  // mq13: the Throne of Tides (the reach is the whole seat, from any side: its middle is inside the stone)
   {
-    id: 'throne_tides', kind: 'throne', at: [0, 0, 'deep'], prompt: 'Set the shards', radius: 4,
+    id: 'throne_tides', kind: 'throne', at: [0, 0, 'deep'], prompt: 'Set the shards', radius: 7,
     enabledWhen: { step: ['mq13_crown', 1], items: SHARDS }, deny: 'The wall of water will not open. Only the whole crown opens it.',
     take: SHARDS.map((item) => ({ item })), flags: ['crown_set'], emit: 'crown:set',
     toast: 'The weight moves. Something underneath wakes up.', data: { model: 'throne' },

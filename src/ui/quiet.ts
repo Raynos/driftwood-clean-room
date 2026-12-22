@@ -70,9 +70,9 @@ export function restCount(s: RestShow, touch: boolean): number {
   return 3 + (touch ? 1 : 0) + (s.plate || s.money ? 1 : 0);
 }
 
-/** The one line the chip shows: the first objective not done, else the step, else nothing. */
-export function chipLine(q: { step: string; objectives: readonly { text: string; done: boolean; have: number; need: number }[] }): string {
-  const o = q.objectives.find((x) => !x.done);
+/** The one line the chip shows: the objective the marker is on (the engine's `now`), else the first not done, else the step. */
+export function chipLine(q: { step: string; now?: number; objectives: readonly { text: string; done: boolean; have: number; need: number }[] }): string {
+  const live = q.now === undefined ? undefined : q.objectives[q.now], o = live && !live.done ? live : q.objectives.find((x) => !x.done);
   if (o) return o.need > 1 ? `${o.text} ${Math.min(o.have, o.need)}/${o.need}` : o.text;
   return q.step;
 }

@@ -41,7 +41,7 @@ const BOTTLE_TEXT: [At, string][] = [
 
 const SHELL_AT: At[] = [
   // surface (18)
-  [-95, 120, 'land'], [-55, 85, 'land'], [-142, 67, 'tidal'], [-166, 28, 'land'], [-232, 3, 'land'], [-136, -104, 'land'],
+  [-95, 120, 'land'], [-55, 85, 'land'], [-142, 67, 'tidal'], [-154, 66.5, 'land'], [-232, 3, 'land'], [-136, -104, 'land'],
   [-79, -64, 'tidal'], [-24, -211, 'land'], [37, -201, 'land'], [89, -60, 'land'], [184, -16, 'land'], [244, 38, 'land'],
   [95, 105, 'land'], [20, 200, 'land'], [-41, 232, 'land'], [-209, -211, 'land'], [217, -218, 'land'], [-205, 208, 'land'],
   // the sea (10)
@@ -61,8 +61,8 @@ const VISTA_AT: [string, At, string][] = [
   ['vista_mossback', [-29, 220, 'land'], 'Mossback Spire'],
   ['vista_skull', [101, -73, 'land'], "Skull Cove's Brow"],
   ['vista_portgate', [1, -244, 'land'], 'Port Barnacle North Gate'],
-  ['vista_teeth', [212, -219, 'land'], "The Kraken's Jaw"],
-  ['vista_stormwatch', [-216, -212, 'land'], 'Stormwatch Point'],
+  ['vista_teeth', [208, -215.5, 'land'], "The Kraken's Jaw"],
+  ['vista_stormwatch', [-218, -211, 'land'], 'Stormwatch Point'],
   ['vista_keep', [163, -150, 'deep'], 'Under the Whirlpool'],
   ['vista_throne', [2, 75, 'deep'], 'Terraces of the Throne'],
 ];
