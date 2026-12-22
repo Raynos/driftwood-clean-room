@@ -130,6 +130,7 @@ export function lighthouseLow(g: G): Site {
   s.lanternPost(T(x + 2.2, y, z + 5.2, 0, 0.6, 0), 2.4);
   // a jetty on the lee side
   s.dock(11, 2.2, T(-126.2, 1.9, -165.5, 0, Math.PI / 2, 0), 6);
+  s.stairs(2.2, 2.55, 3.5, T(-121.7, 1.9, -165.5, 0, -Math.PI / 2, 0), WOOD.b); // up the bank it runs into
   s.lanternPost(T(-115.8, 1.9, -164.7), 2.1);
   s.anchor('oldLightDock', -115.6, 1.9, -165.5);
   return s;

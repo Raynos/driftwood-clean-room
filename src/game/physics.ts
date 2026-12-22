@@ -39,6 +39,12 @@ export type ColliderHandle = number;
 
 /** tallest step the feet climb without a jump: 0.5 m, with a little over for a capsule's offset */
 export const STEP_UP = 0.52;
+/** the gap (m) the controller keeps to everything */
+const SKIN = 0.02;
+/** cos of the steepest face (58 deg) that is a kink in a walkable hill (inHill) */
+const KINK = 0.53;
+/** and the most such a hill climbs over 2 m (55 deg, the snag audit's ledge) */
+const KINK_TAN = 1.43;
 /** two steep faces whose outward directions oppose by more than this cosine make a crease the feet stand in (CharacterMover.move) */
 export const CREASE_FACING = 0.3;
 /** the steepest a crease's own line may climb and still be stood in (degrees; the route graph's WALK_MAX) */
@@ -172,6 +178,8 @@ export class CharacterMover {
   /** tan of the steepest walkable slope */
   private readonly walkTan: number;
   private readonly probe: RAPIER.Ball;
+  /** the body with the controller's skin on */
+  private readonly fat: RAPIER.Capsule;
   private readonly probePos = { x: 0, y: 0, z: 0 };
   private readonly down = { x: 0, y: -1, z: 0 };
   private readonly ident = { x: 0, y: 0, z: 0, w: 1 };
@@ -185,7 +193,7 @@ export class CharacterMover {
     this.half = height / 2;
     const segHalf = Math.max(0.01, height / 2 - radius);
     this.collider = w.createCollider(RAPIER.ColliderDesc.capsule(segHalf, radius).setCollisionGroups(groups(G_CHAR, 0)).setSolverGroups(groups(G_CHAR, 0)));
-    const k = (this.kcc = w.createCharacterController(0.02));
+    const k = (this.kcc = w.createCharacterController(SKIN));
     k.setUp({ x: 0, y: 1, z: 0 });
     k.setSlideEnabled(true);
     const slope = ((opts.maxSlopeDeg ?? 50) * Math.PI) / 180;
@@ -201,6 +209,7 @@ export class CharacterMover {
     this.walkCos = Math.cos(slope) - 0.02;
     this.walkTan = Math.tan(slope);
     this.probe = new RAPIER.Ball(radius * 0.9);
+    this.fat = new RAPIER.Capsule(segHalf, radius + SKIN);
   }
 
   setFeet(p: { x: number; y: number; z: number }): void {
@@ -225,6 +234,15 @@ export class CharacterMover {
   private readonly steep = new Float32Array(3 * 6);
   private nSteep = 0;
 
+  /** keep a steep face, once: one wall met over and over filled the list, and the wall across the gully was never seen */
+  private addSteep(x: number, y: number, z: number): void {
+    const S = this.steep;
+    if (this.nSteep >= 6) return;
+    for (let i = 0; i < 3 * this.nSteep; i += 3) if (S[i] * x + S[i + 1] * y + S[i + 2] * z > 0.999) return;
+    const k = 3 * this.nSteep++;
+    S[k] = x; S[k + 1] = y; S[k + 2] = z;
+  }
+
   /** one controller sweep; accumulates into out and the support fields; returns the controller's grounded flag */
   private sweep(feet: Vector3, dx: number, dy: number, dz: number, out: MoveResult): boolean {
     const d = this.desired; d.x = dx; d.y = dy; d.z = dz;
@@ -243,7 +261,7 @@ export class CharacterMover {
       if (cy < -0.5 && dy > 0) out.ceiling = true;
       else if (cy < walk && cy > -0.5 && (dx !== 0 || dz !== 0)) out.wall = true;
       if (cy >= walk && cy < this.iNy) { this.iNx = c.normal1.x; this.iNy = cy; this.iNz = c.normal1.z; }
-      if (cy < walk && cy > 0.15 && this.nSteep < 6) { const k = 3 * this.nSteep++; this.steep[k] = c.normal1.x; this.steep[k + 1] = cy; this.steep[k + 2] = c.normal1.z; }
+      if (cy < walk && cy > 0.15) this.addSteep(c.normal1.x, cy, c.normal1.z);
       if (cy >= walk && cy > this.sNy) {
         this.supported = true; this.sNx = c.normal1.x; this.sNy = cy; this.sNz = c.normal1.z;
         if (c.collider) out.platform = this.phys.platformOf(c.collider.handle);
@@ -287,6 +305,46 @@ export class CharacterMover {
     this.nSteep = n0; this.restore(feet, s0, sx, sy, sz);
   }
 
+  /** Push the feet out of whatever is nearer than the controller's skin; true when there was something. */
+  private easeOff(feet: Vector3, out: MoveResult): boolean {
+    let eased = false;
+    const c = this.probePos, shape = this.collider.shape;
+    for (let k = 0; k < 3; k++) {
+      c.x = feet.x; c.y = feet.y + this.half; c.z = feet.z;
+      let gap = SKIN - 0.004, nx = 0, ny = 0, nz = 0;
+      this.phys.world.intersectionsWithShape(c, this.ident, this.fat, (q) => {
+        const t = q.contactShape(shape, c, this.ident, SKIN);
+        // (the normal on the body's own side points into what it touches)
+        if (t && t.distance < gap) { gap = t.distance; nx = -t.normal2.x; ny = -t.normal2.y; nz = -t.normal2.z; }
+        return true;
+      }, undefined, Q_SOLID);
+      if (!nx && !ny && !nz) break;
+      const d = Math.min(0.05, SKIN + 0.002 - gap);
+      feet.x += nx * d; feet.y += ny * d; feet.z += nz * d;
+      out.dx += nx * d; out.dy += ny * d; out.dz += nz * d;
+      eased = true;
+    }
+    if (eased) this.setFeet(feet);
+    return eased;
+  }
+
+  /**
+   * A face too steep to stand on, in a hill that is not: 45 degrees over 4 m, and hardly more than the feet
+   * climb over 2. (The height map's squares are 2 m, and one of them kinks past the limit here and there.)
+   */
+  private inHill(feet: Vector3): boolean {
+    const T = this.phys.terrain, S = this.steep;
+    let on = false;
+    for (let i = 0; i < 3 * this.nSteep; i += 3) {
+      const h = Math.hypot(S[i], S[i + 2]) || 1, ux = -S[i] / h, uz = -S[i + 2] / h;
+      if (S[i + 1] < KINK) continue; // a wall beside the feet, not what is under them
+      const rise = (d: number) => T.groundAt(feet.x + ux * d, feet.z + uz * d, feet.y + 2 * d) - T.groundAt(feet.x - ux * d, feet.z - uz * d, feet.y + 0.5);
+      if (!(rise(1) <= 2 * KINK_TAN) || !(rise(2) <= 4) || Math.abs(T.groundAt(feet.x, feet.z, feet.y + 0.5) - feet.y) > 0.42) return false;
+      on = true;
+    }
+    return on;
+  }
+
   private restore(feet: Vector3, s0: boolean, sx: number, sy: number, sz: number): void {
     this.setFeet(feet);
     this.supported = s0; this.sNx = sx; this.sNy = sy; this.sNz = sz;
@@ -320,7 +378,25 @@ export class CharacterMover {
       }
       this.iNy = 2;
       this.sweep(feet, dx, hy, dz, out);
-      if (this.snap) this.stepUp(feet, dx, dz, out);
+      if (this.snap) {
+        this.stepUp(feet, dx, dz, out);
+        // held fast: touching something closer than the controller's skin, it sweeps nowhere at all, whichever
+        // way it is asked. Eased off by a hair, it goes on.
+        const want = Math.hypot(dx, dz);
+        if (Math.hypot(out.dx, out.dz) < want * 0.3) {
+          const x0 = feet.x, y0 = feet.y, z0 = feet.z, ox = out.dx, oy = out.dy, oz = out.dz, wall = out.wall, n0 = this.nSteep;
+          const s0 = this.supported, sx = this.sNx, sy = this.sNy, sz = this.sNz;
+          if (this.easeOff(feet, out)) {
+            this.sweep(feet, dx - out.dx, 0, dz - out.dz, out);
+            this.stepUp(feet, dx, dz, out);
+            // (not when it lost ground: the walls of a gully hold the feet too)
+            if (out.dx * dx + out.dz * dz < ox * dx + oz * dz) {
+              feet.set(x0, y0, z0); out.dx = ox; out.dy = oy; out.dz = oz; out.wall = wall; this.nSteep = n0;
+              this.restore(feet, s0, sx, sy, sz);
+            }
+          }
+        }
+      }
       // The same pin hits a walkable incline met mid-sweep that is not the floor underfoot (the foot of a
       // ramp, a box edge the autostep left the capsule perched on): Rapier slides nowhere, toi 0 every
       // iteration. Redo the rest of the step along that incline's plane.
@@ -333,7 +409,18 @@ export class CharacterMover {
       // drops over this step: Rapier snaps only a sweep that starts grounded, so over a crest, or running
       // down a ramp, the rider would be left hovering and hop.
       const reach = lift && dy < 0 ? Math.max(0, out.dy) + Math.hypot(out.dx, out.dz) * this.walkTan : 0;
+      const x0 = feet.x, y0 = feet.y, z0 = feet.z;
       kccGrounded = this.sweep(feet, 0, dy - reach, 0, out);
+      // set down on a kink in a hill, the sweep slides the feet back off it: they come down where they were
+      if (this.snap && dy <= 0 && !this.supported && Math.hypot(feet.x - x0, feet.z - z0) > 1e-4 && this.inHill(feet)) {
+        out.dx += x0 - feet.x; out.dy += y0 - feet.y; out.dz += z0 - feet.z;
+        feet.set(x0, y0, z0);
+        const c = this.probePos; c.x = x0; c.y = y0 + this.half; c.z = z0;
+        const hit = P.world.castShape(c, this.ident, this.down, this.collider.shape, SKIN, reach - dy, true, undefined, Q_SOLID);
+        const drop = hit ? hit.time_of_impact : reach - dy;
+        feet.y -= drop; out.dy -= drop;
+        this.setFeet(feet);
+      }
     } else kccGrounded = this.sweep(feet, dx, dy, dz, out);
     const walk = this.walkCos;
     let supported = this.supported, nx = this.sNx, ny = this.sNy, nz = this.sNz;
@@ -377,7 +464,9 @@ export class CharacterMover {
         break;
       }
     }
-    out.grounded = (kccGrounded || crease) && supported;
+    let hill = false;
+    if (!supported && this.snap && dy <= 0 && this.inHill(feet)) { hill = supported = true; nx = this.steep[0]; ny = this.steep[1]; nz = this.steep[2]; }
+    out.grounded = (kccGrounded || crease || hill) && supported;
     out.crease = crease && out.grounded;
     if (!supported) { nx = 0; ny = 1; nz = 0; out.platform = null; }
     const l = Math.hypot(nx, ny, nz) || 1;

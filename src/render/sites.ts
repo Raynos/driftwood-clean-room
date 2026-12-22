@@ -76,7 +76,8 @@ function camp(g: G): Site {
   // dock into the cove
   const dx = -58.5, dz = 111.5, yaw = face(dx, dz, -49, 121);
   K('camp-dock', T(dx, 1.75, dz, 0, yaw, 0), (m) => s.dock(13, 2.2, m, 5));
-  K('dock-steps', T(dx, 1.75 - 0.75, dz, 0, yaw + Math.PI, 0), (m) => s.stairs(2.2, 0.75, 2.2, m, WOOD.b));
+  // and level back to the sand (steps down stood here, a taller step than a walk climbs back out over)
+  s.deck(2.2, 3.4, T(dx - Math.sin(yaw) * 1.7, 1.75, dz - Math.cos(yaw) * 1.7, 0, yaw, 0));
   K('lantern-post-dock', T(dx + Math.sin(yaw) * 12.2 + 0.9, 1.75, dz + Math.cos(yaw) * 12.2, 0, yaw, 0), (m) => s.lanternPost(m, 2.2));
   s.anchor('dockEnd', dx + Math.sin(yaw) * 12, 1.75, dz + Math.cos(yaw) * 12);
   s.anchor('boat', dx + Math.sin(yaw) * 10 + 3.2, 0, dz + Math.cos(yaw) * 10 - 2.2);

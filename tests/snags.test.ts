@@ -5,14 +5,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSnagWorld, fmt, gridAudit, standAt, walkLine, type SnagWorld, type XZ } from '../tools/bots/snagwalk';
 import { buildSites } from '../src/render/sites';
-import { TRAILS } from '../src/world/layout';
+import { DOCKS, TRAILS } from '../src/world/layout';
 import { WalkMap } from '../src/world/walkmap';
 import { buildWays, WayTracker } from '../src/world/ways';
 import { Vector3 } from 'three';
 import { NPCS } from '../src/sim/quests/content/npcs';
 
 /** Ceilings: lower them when the count drops, never raise them. */
-export const SNAG_CEILING = { upper: 6, lower: 9 } as const;
+export const SNAG_CEILING = { upper: 0, lower: 0 } as const;
+/** and on a second grid the feet were not tuned on (5 and 9 m, eight ways): what is left there */
+export const OFF_GRID_CEILING = { upper: 2, lower: 4 } as const;
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 
 let w: SnagWorld;
@@ -81,6 +83,30 @@ describe('the ways the quests send you', () => {
     expect(r.arrived).toBe(true);
   });
 
+  it('every dock is walked from its end to the land, and back, without a jump', () => {
+    const M = new WalkMap(w.T, w.physics.walkProbe()).bakeAll(), bad: string[] = [];
+    for (const { name, x, z, yaw, len } of DOCKS) {
+      const sx = Math.sin(yaw), sz = Math.cos(yaw), ex = x + sx * (len - 1), ez = z + sz * (len - 1);
+      const end = M.ground({ x: ex, y: 1.8, z: ez });
+      if (!end || Math.abs(end.y - 1.8) > 0.4) { bad.push(`${name}: no deck at its end`); continue; }
+      // the nearest bare land behind its root
+      let way: { pts: { x: number; y: number; z: number }[] } | null = null;
+      for (let r = 3; r <= 18 && !way; r += 1.5) for (const t of [0, 0.4, -0.4, 0.8, -0.8]) {
+        const lx = x - Math.sin(yaw + t) * r, lz = z - Math.cos(yaw + t) * r, g = w.T.upperAt(lx, lz);
+        const at = M.ground({ x: lx, y: g, z: lz });
+        if (g < 1.3 || !at || Math.abs(at.y - g) > 0.2) continue;
+        if ((way = M.path(end, at, 60))) break;
+      }
+      if (!way) { bad.push(`${name}: no way to the land`); continue; }
+      const pts = way.pts.map((p): XZ => [p.x, p.z]);
+      for (const [dir, line, y] of [['ashore', pts, end.y], ['out', [...pts].reverse(), way.pts[way.pts.length - 1].y]] as const) {
+        const r = walkLine(w, `${name} ${dir}`, line, { skip: 0, startY: y + 1, arrive: 1, lead: 1 });
+        if (!r.arrived) bad.push(`${name} ${dir}: ${r.snags.map(fmt).join()}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('every trail stays under 36 degrees and meets the land at its ends', () => {
     for (const t of TRAILS) {
       const line = w.T.trailLine(t);
@@ -137,4 +163,11 @@ describe('the whole walkable grid', () => {
     console.log(`SNAG| lower: ${a.legs} legs, ${a.judged} judged, ${a.spots.length} snags`);
     expect(a.spots.length, a.spots.map(fmt).join('\n')).toBeLessThanOrEqual(SNAG_CEILING.lower);
   }, 120_000);
+
+  it.skipIf(!ENV.SNAGS).each([['upper', 5, 243], ['lower', 9, 241]] as const)('off that grid, %s, no more than are known', (layer, step, from) => {
+    const a = gridAudit(w, { layer, step, dirs: 8, box: [-from, -from, 246, 246] });
+    for (const s of a.spots) console.log(`SNAG| off-grid ${fmt(s)}`);
+    console.log(`SNAG| off-grid ${layer}: ${a.judged} judged, ${a.spots.length} snags`);
+    expect(a.spots.length, a.spots.map(fmt).join('\n')).toBeLessThanOrEqual(OFF_GRID_CEILING[layer]);
+  }, 240_000);
 });

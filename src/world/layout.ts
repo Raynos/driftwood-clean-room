@@ -204,6 +204,24 @@ const CLEARINGS: readonly (readonly [IsleId, number, number, number])[] = [
   ['driftwood', -62, 21, 4.6], ['driftwood', -68.5, 38, 3.2], ['driftwood', -52.5, 91, 4.2], ['driftwood', -38.5, 67, 3],
 ];
 
+/** Every dock's deck (render/sites*.ts lay them): where it meets the shore, the bearing out to sea (rad), its length (m). */
+const seaward = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+export const DOCKS: readonly { name: string; x: number; z: number; yaw: number; len: number }[] = [
+  { name: 'camp', x: -58.5, z: 111.5, yaw: seaward(-58.5, 111.5, -49, 121), len: 13 },
+  { name: 'Lighthouse Rock', x: -126.2, z: -165.5, yaw: Math.PI / 2, len: 11 },
+  { name: 'Stiltwick', x: -214.5, z: -4, yaw: Math.PI / 2, len: 15 },
+  { name: 'Port Barnacle, west', x: -8, z: -184.5, yaw: 0, len: 15 },
+  { name: 'Port Barnacle, east', x: 9, z: -184.5, yaw: 0, len: 15 },
+  { name: 'Skull Cove', x: 88, z: -56.5, yaw: seaward(88, -56.5, 84, -44), len: 10 },
+  { name: 'Emberpeak', x: 143, z: 22, yaw: -Math.PI / 2, len: 14 },
+  { name: 'Mossback', x: -3, z: 163.5, yaw: Math.PI, len: 13 },
+  { name: 'the hermit', x: -203, z: 203, yaw: seaward(-203, 203, -196, 212), len: 8 },
+];
+/** Circles along every dock: no boulder comes up through a deck. */
+export function dockClear(): { x: number; z: number; r: number; layer: 'upper' }[] {
+  return DOCKS.flatMap((d) => Array.from({ length: Math.ceil(d.len / 1.5) + 1 }, (_, i) => ({ x: d.x + Math.sin(d.yaw) * i * 1.5, z: d.z + Math.cos(d.yaw) * i * 1.5, r: 3, layer: 'upper' as const })));
+}
+
 /** Circles along every trail, and the clearings, that nothing is planted in (src/render/scatter.ts keeps clear of them). */
 export function trailClear(): { x: number; z: number; r: number; layer: 'upper' }[] {
   const out: { x: number; z: number; r: number; layer: 'upper' }[] = CLEARINGS.map(([isle, x, z, r]) => ({ ...onIsle(isle, { x, z }), r, layer: 'upper' }));

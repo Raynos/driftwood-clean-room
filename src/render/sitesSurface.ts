@@ -164,7 +164,7 @@ export function stiltwick(g: G): Site {
   bunting(s, V(-229, y + 4.3, -1.5), V(-220.5, y + 2.6, 1.6), 0.8); bunting(s, V(-224, y + 2.6, -11.5), V(-231.5, y + 2.6, -7.6), 0.5);
   // fishing dock on the sea side
   K('port-dock', T(-214.5, 1.8, -4, 0, Math.PI / 2, 0, 2.2 / 2.6, 1, 1), () => s.dock(15, 2.2, T(-214.5, 1.8, -4, 0, Math.PI / 2, 0), 5), undefined, true);
-  s.stairs(2.2, y - 1.8, 2.6, T(-214.4, 1.8, -4, 0, -Math.PI / 2, 0), WOOD.b);
+  s.stairs(2.2, 3.8, 4.3, T(-205.5, 1.8, -4, 0, -Math.PI / 2, 0), WOOD.b); // (over the bank's brow, where it meets the deck)
   K('lantern-post-dock', T(-200.4, 1.8, -3.2, 0, 0, 0), (m) => s.lanternPost(m, 2.1));
   s.anchor('dockEnd', -200.5, 1.8, -4);
   return s;
@@ -288,7 +288,7 @@ export function emberpeak(g: G): Site {
   // landing: a charred dock, warning banners, the start of the pilgrim stair
   const y = 5;
   s.dock(14, 2.4, T(143, 1.8, 22, 0, -Math.PI / 2, 0), 6);
-  s.stairs(2.4, y - 1.8, 3.4, T(143.1, 1.8, 22, 0, Math.PI / 2, 0), STONE.dark);
+  s.stairs(2.4, y - 1.8, 4.5, T(136.5, 1.8, 22, 0, Math.PI / 2, 0), STONE.dark); // (out where the bank meets the deck)
   s.anchor('dockEnd', 129.5, 1.8, 22);
   for (const [x, z, r] of [[147, 17.5, 0], [147, 26.5, 2], [155.5, 19, 4]] as const) { s.post(4.2, 0.1, T(x, y, z), 0x3a3a48, true); s.b.quad(V(x, y + 4.1, z), V(x, y + 1.6, z), V(x + Math.cos(r) * 0.9, y + 1.3, z + Math.sin(r) * 0.9), V(x + Math.cos(r) * 0.9, y + 4.1, z + Math.sin(r) * 0.9), 0xe8483a, true); }
   s.tent(2.8, 3.2, 1.8, T(153, y, 27.5, 0, face(153, 27.5, 150, 22), 0), 0xe8dcc0, 0xe8483a);

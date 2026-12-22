@@ -23,6 +23,7 @@ import { getTerrain, type Terrain } from '../../src/world/terrain';
 import { GameWorld } from '../../src/world/world';
 import { buildSites } from '../../src/render/sites';
 import { Scatter } from '../../src/render/scatter';
+import { markShippedKit } from '../../tests/world-solids';
 
 export const DT = 1 / 60;
 /** the rule the audit holds the world to */
@@ -53,9 +54,11 @@ export async function buildSnagWorld(): Promise<SnagWorld> {
   const physics = new Physics(T);
   const label = new Map<number, string>();
   for (const h of physics.terrainHandles) label.set(h, 'terrain');
+  // the solids the browser builds, kit and all (src/game/solids.ts, in its order, each with a name)
+  markShippedKit();
   for (const s of buildSites(T)) {
-    if (!s.collision) continue;
-    label.set(physics.addMesh(s.collision.getAttribute('position').array as Float32Array, null), `site ${s.name}`);
+    for (const h of s.solids.hulls) { const id = physics.addHull(h); if (id !== null) label.set(id, `site ${s.name}`); }
+    if (s.solids.sheets) { const id = physics.addMesh(s.solids.sheets, null); label.set(id, `site ${s.name} (sheet)`); };
   }
   for (const c of new Scatter(T).colliders) label.set(physics.addScatter(c), `scatter r${c.r.toFixed(2)} at ${c.x.toFixed(1)},${c.z.toFixed(1)}`);
   physics.sync();
@@ -235,17 +238,20 @@ export function unfair(w: SnagWorld, layer: 'upper' | 'lower', x0: number, z0: n
   // a structure, a trunk or a rock at body height is a wall; one low enough to step on is a step
   const ph = w.physics;
   const y0 = h(x0, z0);
+  // (nor does a hero start inside a trunk)
+  if (ph.overlapSphere(x0, y0 + 0.9, z0, 0.42)) return 'built';
   for (const up of [0.6, 1.0, 1.5]) {
-    for (const side of [-0.3, 0, 0.3]) {
+    for (const side of [-0.44, -0.22, 0, 0.22, 0.44]) { // (the body is 0.4 m either side, and its skin)
       const ox = x0 - dz * side, oz = z0 + dx * side;
       const gy = Math.max(y0, h(ox, oz));
       if (ph.raycastEx(ox, gy + up, oz, dx, 0, dz, len + 0.6, G_STRUCT | G_PLATFORM)) return 'built';
     }
   }
-  // a structure overhead or underfoot (a deck, a hut) changes the floor: not plain land
-  for (let d = 0; d <= len + 0.5; d += 1) {
+  // a structure overhead or underfoot (a deck, a hut) changes the floor: not plain land; nor where the body does not fit
+  for (let d = 0; d <= len + 0.5; d += 0.25) {
     const x = x0 + dx * d, z = z0 + dz * d, g = h(x, z);
-    if (ph.raycastEx(x, g + 2.4, z, 0, -1, 0, 2.6, G_STRUCT | G_PLATFORM)) return 'built';
+    if (d % 1 === 0 && ph.raycastEx(x, g + 2.4, z, 0, -1, 0, 2.6, G_STRUCT | G_PLATFORM)) return 'built';
+    if (ph.overlapSphere(x, g + 1.0, z, 0.44) || ph.overlapSphere(x, g + 1.4, z, 0.44)) return 'built';
   }
   return null;
 }
