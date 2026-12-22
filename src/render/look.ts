@@ -134,7 +134,7 @@ export const HAZE_PICK = lk(/* glsl */ `float hf = (cameraPosition.y < CEIL_Y ||
   /* glsl */ `float hf = 1.0 - exp(-airDist * uFogDensity);`);
 /** the Deep's air: teal where the eye looks across and up at the sea standing round it, violet below the eye */
 export const DEEP_AIR = lk(/* glsl */ `
-  if (cameraPosition.y < CEIL_Y) fogC = mix(uFogColor * vec3(0.8, 0.42, 1.12), uFogColor, smoothstep(-45.0, 12.0, wpos.y - cameraPosition.y));`);
+  if (cameraPosition.y < CEIL_Y) fogC = mix(uFogColor * vec3(0.88, 0.58, 1.08), uFogColor, smoothstep(-45.0, 12.0, wpos.y - cameraPosition.y));`);
 /** the net of light on the Deep's floor is drawn, like the sea bed's (CAUSTIC_NET) */
 export const DEEP_NET = lk(/* glsl */ `
     // the banded net is gone from the floor: DEEP_CAUSTIC lays the baked one in its place
@@ -156,15 +156,16 @@ vec2 lightNet(vec2 p, float t) {
  *  others. Only on what faces up (gone past about 35 degrees of slope), not in cast shade (so a pillar's
  *  shadow is a shape on the floor, a step darker), and it gives way where lamps flood the ground. No draw. */
 const netAt = (id: string, k0 = 0.75, k1 = 1.25): string => { const q = PLACES.find((v) => v.id === id)!; return `smoothstep(${(q.r * k0).toFixed(1)}, ${(q.r * k1).toFixed(1)}, length(vWPos.xz - vec2(${q.x.toFixed(1)}, ${q.z.toFixed(1)})))`; };
-/** how much of the net a place takes (critic r6 F3; the targets): all of it on the Throne's arena, where the
- *  boss is fought under the open vault; none on the Shell Dunes, whose pale sand is read by its wind ridges
- *  (lane T2's tiles), nor on Lanternroot's hill, which is lit by its lanterns; a faint sparkle at Glasswater;
- *  a little over half elsewhere */
-const NET_PLACE = `float cPl = 0.6;
-    cPl = mix(0.36, cPl, ${netAt('falls')});
+/** how much of the net a place takes: half of it on the Throne's arena, where the boss is fought under the open vault;
+ *  none on the Shell Dunes, whose pale sand is read by its wind ridges (lane T2's tiles), on Lanternroot's hill, which
+ *  is lit by its lanterns, nor at the Forge, lit from below; a sparkle elsewhere. (V3: in each place's own warm light
+ *  the whole net read as webs laid on the ground) */
+const NET_PLACE = `float cPl = 0.26;
+    cPl = mix(0.3, cPl, ${netAt('falls')});
+    cPl = mix(0.0, cPl, ${netAt('forge')});
     cPl = mix(0.0, cPl, ${netAt('dunes')});
     cPl = mix(0.0, cPl, ${netAt('lanternroot', 1.0, 1.5)});
-    cPl = mix(1.0, cPl, ${netAt('throne')});`;
+    cPl = mix(0.5, cPl, ${netAt('throne')});`;
 export const DEEP_CAUSTIC = lk(/* glsl */ `
   #ifndef TOON_NO_WATER
   if (deepAir > 0.5 && tNw.y > 0.72) {
@@ -197,7 +198,7 @@ export const DEEP_CAUSTIC = lk(/* glsl */ `
     float cT = mod(vTile, 128.0);
     cK *= (cT > 7.5 && cT < 10.5) || (cT > 11.5 && cT < 15.5) ? 0.0 : 1.0;
     #endif
-    tCol += (diffuseColor.rgb * 0.6 + 0.4) * vec3(0.52, 0.95, 1.0) * cK;
+    tCol += (diffuseColor.rgb * 0.6 + 0.4) * mix(vec3(0.52, 0.95, 1.0), uSunColor * 1.25, 0.65) * cK;
     tCol *= 1.0 - 0.22 * (1.0 - cSh) * cUp;
   }
   #endif`);
@@ -242,9 +243,9 @@ export const SEA_NET = lk(/* glsl */ `
       float sA = smoothstep(0.14, 0.42, sn.x), sB = smoothstep(0.16, 0.46, sn.y);
       tC = sA * 0.65 + sB * 0.5 + sA * sB * 0.7 + smoothstep(0.5, 0.9, sn.x) * 0.5 + (sn.x + sn.y) * 0.3;
     }`);
-/** the cave fill on walls: teal from the side the sea's light comes, violet from the other */
+/** the cave fill on walls: the place's air from the side the sea's light comes, the light off its ground from the other */
 export const DEEP_SIDE = lk(/* glsl */ `float tSd = 0.5 + 0.5 * dot(tNw.xz / max(length(tNw.xz), 1e-3), vec2(0.8, 0.6));
-    tAmb += tSide * mix(vec3(0.3, 0.16, 0.5), vec3(0.1, 0.4, 0.48), smoothstep(0.25, 0.75, tSd)) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`,
+    tAmb += tSide * mix(uAmbGround * 0.9, mix(uFogColor, uAmbSky, 0.5) * 0.8, smoothstep(0.25, 0.75, tSd)) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`,
   /* glsl */ `tAmb += tSide * vec3(0.17, 0.32, 0.46) * (0.75 + 0.5 * caustic(vWPos.xz * 0.11 + vWPos.y * 0.21, uTime * 0.5)) * (1.0 - uNight * 0.45);`);
 
 /** §2.6c: figures in the dark take a warm fill that grows as the sky dims (uCharLift, set by sky.ts), a little

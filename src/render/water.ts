@@ -76,7 +76,7 @@ function makeShafts(): THREE.Mesh {
         float n = texture2D(uNoiseTex, vec2(vUv.x * 0.11 + vUv.z, uSeaTime * 0.006 + vUv.z * 0.37)).r;
         float beam = smoothstep(mix(0.5, 0.42, uDeep), mix(0.58, 0.62, uDeep), n) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
         float a = beam * smoothstep(0.0, 0.06, vUv.y) * pow(clamp(1.0 - vUv.y, 0.0, 1.0), mix(1.4, 1.0, uDeep)) * vFade * (1.0 - uNight);
-        gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.95), uSunColor, 0.5) * a * mix(0.34, 0.44, uDeep), 1.0);
+        gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.95), uSunColor * mix(1.0, 1.3, uDeep), mix(0.5, 0.85, uDeep)) * a * mix(0.34, 0.44, uDeep), 1.0);
         #include <colorspace_fragment>
       }`,
   }));

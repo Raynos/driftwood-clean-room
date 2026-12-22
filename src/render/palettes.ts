@@ -9,42 +9,43 @@ import { PLACES, type PlaceId } from '../world/layout';
 /** the Dry Deep's rig: key light, the fill from above, the fill from below, the air far off and how thick it is */
 export interface DeepPalette { sun: number; sunK: number; sky: number; skyK: number; ground: number; groundK: number; air: number; thick: number; rim: number }
 /** the Deep between its places: rose and pearl ground in gold light, violet in shade, the sea's teal far off */
-export const DEEP_BASE: DeepPalette = { sun: 0xffdcb4, sunK: 0.8, sky: 0x9a86e0, skyK: 0.5, ground: 0xa45ab4, groundK: 0.42, air: 0x2b9cb0, thick: 0.0046, rim: 0xffe6cc };
+export const DEEP_BASE: DeepPalette = { sun: 0xffdcb4, sunK: 0.86, sky: 0xa48ee6, skyK: 0.66, ground: 0xb06ab8, groundK: 0.5, air: 0x2b9cb0, thick: 0.0046, rim: 0xffe6cc };
 export const DEEP_PLACES: Partial<Record<PlaceId, Partial<DeepPalette>>> = {
   // rose sand, pearl shells, gold shafts
-  dunes: { sun: 0xffd8ae, sunK: 0.9, sky: 0xa48ae4, air: 0x38a4b8 },
+  dunes: { sun: 0xffd8ae, sunK: 0.98, sky: 0xac92e8, skyK: 0.7, air: 0x3cacbe },
   // the village: lantern gold on slate violet; the key steps back so the lanterns are the light
-  lanternroot: { sun: 0xc8b8ff, sunK: 0.42, sky: 0x6a62d8, skyK: 0.5, ground: 0x7a44b4, groundK: 0.5, air: 0x2278a8, rim: 0xffd8a0 },
+  lanternroot: { sun: 0xc8b8ff, sunK: 0.42, sky: 0x766ade, skyK: 0.56, ground: 0x7a44b4, groundK: 0.5, air: 0x2278a8, rim: 0xffd8a0 },
   // the seat of the sea: royal blue and white gold
-  throne: { sun: 0xd4ecff, sunK: 0.76, sky: 0x5a72e0, skyK: 0.52, ground: 0x5a46b8, groundK: 0.46, air: 0x1f7cc0, thick: 0.0042, rim: 0xfff0c0 },
+  throne: { sun: 0xd4ecff, sunK: 0.76, sky: 0x6a7ee6, skyK: 0.62, ground: 0x5a46b8, groundK: 0.46, air: 0x1f7cc0, thick: 0.0042, rim: 0xfff0c0 },
   // under the volcano: ember light from below, plum smoke
-  forge: { sun: 0xffb27a, sunK: 0.72, sky: 0x9a5a9c, skyK: 0.42, ground: 0xe0582c, groundK: 0.62, air: 0x7a3448, thick: 0.0056, rim: 0xffb060 },
+  forge: { sun: 0xffc08a, sunK: 1.05, sky: 0x9a80c0, skyK: 0.66, ground: 0xff7040, groundK: 0.7, air: 0xc87058, thick: 0.0042, rim: 0xffb060 },
   // the standing kelp: gold-green light in bottle-green air
-  kelpwood: { sun: 0xf2f2a0, sunK: 0.74, sky: 0x4aa898, skyK: 0.5, ground: 0x3a7a5a, groundK: 0.46, air: 0x1f8a74, thick: 0.0056, rim: 0xe8ffb0 },
+  kelpwood: { sun: 0xf2f2a0, sunK: 0.74, sky: 0x5cb8a4, skyK: 0.62, ground: 0x3a7a5a, groundK: 0.46, air: 0x1f8a74, thick: 0.0056, rim: 0xe8ffb0 },
   // Glasswater: aquamarine and white, the coolest and clearest air
-  falls: { sun: 0xe6fff6, sunK: 0.84, sky: 0x5aa8e8, skyK: 0.54, ground: 0x4a78c8, groundK: 0.44, air: 0x48b8cc, thick: 0.004, rim: 0xe0ffff },
+  falls: { sun: 0xe6fff6, sunK: 0.84, sky: 0x6cb0ec, skyK: 0.64, ground: 0x4a78c8, groundK: 0.44, air: 0x48b8cc, thick: 0.004, rim: 0xe0ffff },
   // the Bonefields: ivory under a dusty lavender dusk
-  bonefields: { sun: 0xffecc4, sunK: 0.86, sky: 0x9c90d0, skyK: 0.5, ground: 0x8a6ab0, groundK: 0.42, air: 0x7a88b8, thick: 0.0052, rim: 0xfff0d0 },
+  bonefields: { sun: 0xffeccc, sunK: 1.0, sky: 0xaea0dc, skyK: 0.72, ground: 0x9a78b8, groundK: 0.5, air: 0x9aa0c8, thick: 0.0046, rim: 0xfff0d0 },
   // Anglers' Hollow: magenta night lit by its own lures
   hollow: { sun: 0xd89cff, sunK: 0.46, sky: 0x6a44c8, skyK: 0.5, ground: 0xb03a9c, groundK: 0.46, air: 0x4a2a8a, thick: 0.0062, rim: 0xff9ce0 },
   // Stormglass: ice cyan, lightning white
   quarry: { sun: 0xdcf4ff, sunK: 0.86, sky: 0x6a9cf0, skyK: 0.52, ground: 0x6a6ad8, groundK: 0.44, air: 0x68b0dc, thick: 0.0048, rim: 0xe8ffff },
   // the Drowned Fleet: amber timber in sea green
-  fleet: { sun: 0xffcf94, sunK: 0.8, sky: 0x5a8ab8, skyK: 0.48, ground: 0x6a5a8c, groundK: 0.42, air: 0x1f7a80, thick: 0.0056, rim: 0xffd8a0 },
+  fleet: { sun: 0xffcf94, sunK: 0.8, sky: 0x6a9ac4, skyK: 0.62, ground: 0x6a5a8c, groundK: 0.42, air: 0x1f7a80, thick: 0.0056, rim: 0xffd8a0 },
   // Maelstrom Keep: iron and emerald under the spinning wall
-  keep: { sun: 0xc4ffe0, sunK: 0.72, sky: 0x4a84b8, skyK: 0.5, ground: 0x4a4a9c, groundK: 0.46, air: 0x1a8c84, thick: 0.0054, rim: 0xb8ffe0 },
+  keep: { sun: 0xc4ffe0, sunK: 0.72, sky: 0x5a94c0, skyK: 0.62, ground: 0x4a4a9c, groundK: 0.46, air: 0x1a8c84, thick: 0.0054, rim: 0xb8ffe0 },
   // the Sunken Palace: old gold on wine
-  palace: { sun: 0xffe09a, sunK: 0.84, sky: 0x8a6ac8, skyK: 0.48, ground: 0x9a3a78, groundK: 0.44, air: 0x3a6a9c, rim: 0xffe0a0 },
+  palace: { sun: 0xffe09a, sunK: 0.84, sky: 0x9a7ad0, skyK: 0.62, ground: 0x9a3a78, groundK: 0.44, air: 0x3a6a9c, rim: 0xffe0a0 },
 };
 
+/** (a horizon that leans yellow mixes with the day's blue into green: lean it to rose or white instead) */
 /** a surface place, as what it does to the hour's own colours: each is a colour and how far the day goes to it */
 export interface SkyPalette { zenith?: number; mid?: number; horizon?: number; sun?: number; shade?: number; k: number }
 export const SKY_PLACES: Partial<Record<PlaceId, SkyPalette>> = {
   // home: the plain bright day, a touch of butter in the light
   driftwood: { sun: 0xfff0b8, k: 0.35 },
   // the port: cream light, a milky morning horizon
-  port: { mid: 0x74c0f0, horizon: 0xf6ecdc, sun: 0xffecc0, shade: 0xb4a4e8, k: 0.55 },
-  cutthroat: { mid: 0x74c0f0, horizon: 0xf6ecdc, sun: 0xffecc0, shade: 0xb4a4e8, k: 0.55 },
+  port: { mid: 0x74c0f0, horizon: 0xfbe8e0, sun: 0xffecc0, shade: 0xb4a4e8, k: 0.55 },
+  cutthroat: { mid: 0x74c0f0, horizon: 0xfbe8e0, sun: 0xffecc0, shade: 0xb4a4e8, k: 0.55 },
   // Lighthouse Rock: hard clear northern blue
   lighthouse: { zenith: 0x0f5ad4, mid: 0x4aa2f4, horizon: 0xdceeff, sun: 0xfffaf0, shade: 0xa4b8fa, k: 0.6 },
   // the wreck: steel and mauve, a sky that has not finished with her
@@ -52,11 +53,11 @@ export const SKY_PLACES: Partial<Record<PlaceId, SkyPalette>> = {
   // Stiltwick: rose morning
   stiltwick: { zenith: 0x3c7ae0, mid: 0x9ab8f0, horizon: 0xffe0d8, sun: 0xffe6c0, shade: 0xc4a0ec, k: 0.6 },
   // the atoll: lagoon light, turquoise to the top
-  atoll: { zenith: 0x0f86e0, mid: 0x48c8ec, horizon: 0xdcfff2, sun: 0xfffbe0, shade: 0x9cc4f4, k: 0.65 },
+  atoll: { zenith: 0x0f86e0, mid: 0x48c4f0, horizon: 0xd8f8ff, sun: 0xfffbe0, shade: 0x9cc4f4, k: 0.65 },
   // Mossback: green-gold under jungle haze
-  mossback: { zenith: 0x2a86cc, mid: 0x70c4d4, horizon: 0xe0f4cc, sun: 0xfcf0a0, shade: 0x94b4e4, k: 0.65 },
+  mossback: { zenith: 0x2a86cc, mid: 0x6cc0dc, horizon: 0xd6f2e8, sun: 0xfcf0a0, shade: 0x94b4e4, k: 0.65 },
   // Skull Cove: brass and bad weather
-  skull: { zenith: 0x3a6cae, mid: 0x86b0c0, horizon: 0xf0e4b8, sun: 0xffe49c, shade: 0xa48cd8, k: 0.65 },
+  skull: { zenith: 0x3a6cae, mid: 0x9aaed0, horizon: 0xffdcc8, sun: 0xffe49c, shade: 0xa48cd8, k: 0.65 },
   // Emberpeak: rust smoke, copper light
   ember: { zenith: 0x5a58b4, mid: 0xbc8cac, horizon: 0xffc8a0, sun: 0xffcf98, shade: 0xb884cc, k: 0.65 },
   // the Maelstrom: bruised violet over emerald water

@@ -48,7 +48,10 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   shader already makes (screen derivatives of a half-float map made the dots).
   Foam is a net of threads that fades whole. The shoal is clear teal. Painted
   rock heads start at 2.6 m, not 1.2 m. The near facets are gone.
-- Cost: no texture read, pass or draw added.
+- Cost: no texture read, pass or draw added. `seabench.mjs` phone, least of
+  three runs in turn, V2 to now: shoal 4.19 to 4.00 ms, open 3.33 to 3.31, helm
+  2.97 to 2.24. The machine was loaded (V2 read 3.66 over shoals when idle), so
+  the 3.5 ms target is not shown to be met.
 - Pairs: `docs/v3/art/look/4-water/`.
 
 ### 5. The cliff at Port Barnacle, and horizon islands
@@ -70,27 +73,35 @@ Newest first. Frame pairs are in `docs/v3/art/look/<item>/`, `-before` and
   0.2 s to build at boot for Port.
 - Pairs: `docs/v3/art/look/5-cliff/`.
 
-### 6. Colour script (being wired and judged now)
+### 6. The colour script
 
-`src/render/palettes.ts` is the one table. The Deep's rows, for the `deep` lane:
-key light, fill from above, fill from below, far air, rim. Values may still move
-a little as I judge them.
+- Wrong before: the whole Deep was one navy under a web of light lines, and
+  every noon on the surface had the same sky.
+- Now: `src/render/palettes.ts` is the one table; `sky.ts` lays the place the
+  lens is in over the hour. The Deep's ground colours are in `terrainMesh.ts`.
+  The light net on its floor is a quarter to a half of what it was, and off at
+  the Forge. The Maelstrom is emerald. By night the surface palettes are out.
+- Cost: colours only; no draw, pass or read.
+- Pairs: `docs/v3/art/look/6-colour/`.
+- The `deep` lane owns how its places look: change a row here freely.
+
+The Deep's rows: key light, fill from above, fill from below, far air, rim.
 
 | place       | light   | above   | below   | air     | rim     |
 |-------------|---------|---------|---------|---------|---------|
-| (between)   | #ffdcb4 | #9a86e0 | #a45ab4 | #2b9cb0 | #ffe6cc |
-| dunes       | #ffd8ae | #a48ae4 | #a45ab4 | #38a4b8 | #ffe6cc |
-| lanternroot | #c8b8ff | #6a62d8 | #7a44b4 | #2278a8 | #ffd8a0 |
-| throne      | #d4ecff | #5a72e0 | #5a46b8 | #1f7cc0 | #fff0c0 |
-| forge       | #ffb27a | #9a5a9c | #e0582c | #7a3448 | #ffb060 |
-| kelpwood    | #f2f2a0 | #4aa898 | #3a7a5a | #1f8a74 | #e8ffb0 |
-| falls       | #e6fff6 | #5aa8e8 | #4a78c8 | #48b8cc | #e0ffff |
-| bonefields  | #ffecc4 | #9c90d0 | #8a6ab0 | #7a88b8 | #fff0d0 |
+| (between)   | #ffdcb4 | #a48ee6 | #b06ab8 | #2b9cb0 | #ffe6cc |
+| dunes       | #ffd8ae | #ac92e8 | #b06ab8 | #3cacbe | #ffe6cc |
+| lanternroot | #c8b8ff | #766ade | #7a44b4 | #2278a8 | #ffd8a0 |
+| throne      | #d4ecff | #6a7ee6 | #5a46b8 | #1f7cc0 | #fff0c0 |
+| forge       | #ffc08a | #9a80c0 | #ff7040 | #c87058 | #ffb060 |
+| kelpwood    | #f2f2a0 | #5cb8a4 | #3a7a5a | #1f8a74 | #e8ffb0 |
+| falls       | #e6fff6 | #6cb0ec | #4a78c8 | #48b8cc | #e0ffff |
+| bonefields  | #ffeccc | #aea0dc | #9a78b8 | #9aa0c8 | #fff0d0 |
 | hollow      | #d89cff | #6a44c8 | #b03a9c | #4a2a8a | #ff9ce0 |
 | quarry      | #dcf4ff | #6a9cf0 | #6a6ad8 | #68b0dc | #e8ffff |
-| fleet       | #ffcf94 | #5a8ab8 | #6a5a8c | #1f7a80 | #ffd8a0 |
-| keep        | #c4ffe0 | #4a84b8 | #4a4a9c | #1a8c84 | #b8ffe0 |
-| palace      | #ffe09a | #8a6ac8 | #9a3a78 | #3a6a9c | #ffe0a0 |
+| fleet       | #ffcf94 | #6a9ac4 | #6a5a8c | #1f7a80 | #ffd8a0 |
+| keep        | #c4ffe0 | #5a94c0 | #4a4a9c | #1a8c84 | #b8ffe0 |
+| palace      | #ffe09a | #9a7ad0 | #9a3a78 | #3a6a9c | #ffe0a0 |
 
 Ground: rose sand and violet rock between places, pearl on the Shell Dunes, ivory
 on the Bonefields, plum ash at the Forge, bottle green in the Standing Kelp.

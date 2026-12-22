@@ -849,7 +849,7 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
     // storm and maelstrom darken the water
     // the Maelstrom's bowl is one gradient that follows it down: deep blue at the rim, lit turquoise at the throat
     base = mix(base, vec3(0.012, 0.07, 0.24), stormK * 0.72);
-    base = mix(base, mix(vec3(0.01, 0.14, 0.5), vec3(0.06, 0.66, 0.78), pow(maelK, 4.0)), smoothstep(0.0, 0.3, maelK));
+    base = mix(base, mix(vec3(0.004, 0.15, 0.2), vec3(0.05, 0.7, 0.58), pow(maelK, 4.0)), smoothstep(0.0, 0.3, maelK));
     // its ridges: seven waves wound inward with the current, each breaking toward the mouth: a crisp white front,
     // feathers combed out behind it along the current, a dark trough ahead and lit water on its back. They are
     // tallest at the lip and thin to nothing out in the open sea; the lip itself is a pale sheet turning over
@@ -863,8 +863,8 @@ const SEA_FRAG_CEL = /* glsl */ `${SEA_FRAG_HEAD}
       float be = clamp(fwidth(lean) * 1.5, 0.006, 0.1);
       base = mix(base, base * vec3(0.5, 0.62, 0.86), (1.0 - smoothstep(-0.52 - be, -0.52 + be, lean)) * 0.75);
       base = mix(base, base * vec3(0.72, 0.82, 0.95), (1.0 - smoothstep(-0.4, -0.08, lean)) * 0.6);
-      base = mix(base, vec3(0.07, 0.62, 0.8), smoothstep(0.1, 0.5, lean) * 0.5);
-      base = mix(base, vec3(0.2, 0.84, 0.88), smoothstep(0.58 - be, 0.58 + be, lean) * 0.55);
+      base = mix(base, vec3(0.02, 0.5, 0.36), smoothstep(0.1, 0.5, lean) * 0.5);
+      base = mix(base, vec3(0.12, 0.8, 0.52), smoothstep(0.58 - be, 0.58 + be, lean) * 0.55);
       float sp = (7.0 * th - 14.0 * lr + uSeaTime * 0.9 + (n1 - 0.5) * 0.9 + (big.g - 0.5) * 2.4) * 0.15915494;
       float ridgeN = floor(sp + 0.5), c = sp - ridgeN;
       float hsh = fract(sin(mod(ridgeN, 7.0) * 12.9898 + 1.7) * 43758.5453);

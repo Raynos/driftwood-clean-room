@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { farIslesGeometry } from './farIsles';
+import { deepPalette, skyPalette } from './palettes';
 import type { Env } from '../world/env';
 import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
@@ -468,6 +469,8 @@ export class Sky {
     U.uShadeFloor.value.setRGB(0.026 * d + 0.03 * g + 0.008 * n, 0.016 * d + 0.014 * g + 0.012 * n, 0.042 * d + 0.05 * g + 0.05 * n);
     blend(U.uFogColor.value, DAY.fog, GOLD.fog, NIGHT.fog, d, g, n);
     blend(U.uFogSun.value, DAY.fogSun, GOLD.fogSun, NIGHT.fogSun, d, g, n);
+    // the colour script (palettes.ts): the place the lens is in, laid over the hour; at dusk half of it, by night none
+    if (LOOK_NEW && k < 1) skyPalette(camera.position.x, camera.position.z, (d + g * 0.4) * (1 - this.storm), { zenith: SKY_U.uZenith.value, mid: SKY_U.uMid.value, horizon: SKY_U.uHorizon.value, sun: U.uSunColor.value, shade: U.uAmbSky.value });
     // §3.2 law 8: the haze is the sky's own horizon, a step toward its blue, so far isles fade into the sky they stand against
     if (LOOK_NEW) U.uFogColor.value.copy(SKY_U.uHorizon.value).lerp(SKY_U.uMid.value, 0.3);
     blend(U.uRimColor.value, DAY.rim, GOLD.rim, NIGHT.rim, d, g, n);
@@ -493,6 +496,19 @@ export class Sky {
       U.uFogSun.value.lerp(ca, k);
       ca.set(DEEP.rim);
       U.uRimColor.value.lerp(ca, k);
+      let thick = 0.0052;
+      if (LOOK_NEW) {
+        // each place of the Deep has its own light, shade and air (palettes.ts)
+        const p = deepPalette(camera.position.x, camera.position.z);
+        U.uSunColor.value.lerp(ca.copy(p.sun).multiplyScalar(0.3 + 0.7 * dayAmt), k);
+        U.uAmbSky.value.lerp(ca.copy(p.sky).multiplyScalar(0.55 + 0.45 * dayAmt), k);
+        U.uAmbGround.value.lerp(p.ground, k);
+        U.uShadeFloor.value.lerp(ca.copy(p.sky).multiplyScalar(0.09), k);
+        U.uFogColor.value.lerp(ca.copy(p.air).multiplyScalar(0.45 + 0.55 * dayAmt), k);
+        U.uFogSun.value.lerp(ca, k);
+        U.uRimColor.value.lerp(p.rim, k);
+        thick = p.thick;
+      }
       // beyond the cube the Deep fades into dark water, with a faint band of light where sea meets floor
       const dk = 0.5 + 0.5 * dayAmt;
       SKY_U.uZenith.value.lerp(ca.set(0x0a1a52).multiplyScalar(dk), k);
@@ -501,16 +517,18 @@ export class Sky {
       SKY_U.uGlow.value.lerp(ca.set(0x123070).multiplyScalar(dk), k);
       if (LOOK_NEW) {
         // the standing sea round the Deep glows: the far wall is the lightest thing in the frame after the ceiling
-        SKY_U.uZenith.value.lerp(ca.set(0x1a6aa4).multiplyScalar(dk), k);
-        SKY_U.uMid.value.lerp(ca.set(0x2590b4).multiplyScalar(dk), k);
-        SKY_U.uHorizon.value.lerp(ca.set(0x1f88ae).multiplyScalar(dk), k);
-        SKY_U.uGlow.value.lerp(ca.set(0x2590b4).multiplyScalar(dk), k);
+        // (in the colour of the air of the place, so the ground fades into it)
+        const air = deepPalette(camera.position.x, camera.position.z).air;
+        SKY_U.uZenith.value.lerp(ca.set(0x1a6aa4).lerp(air, 0.6).multiplyScalar(dk), k);
+        SKY_U.uMid.value.lerp(ca.copy(air).multiplyScalar(1.12 * dk), k);
+        SKY_U.uHorizon.value.lerp(ca.copy(air).multiplyScalar(dk), k);
+        SKY_U.uGlow.value.lerp(ca, k);
       }
       SKY_U.uSunDisc.value.multiplyScalar(1 - k);
       // the Deep's light falls at a slant (cel look), so a pillar throws a shadow as long as half its height across the floor
       if (LOOK_NEW) this.tmp.set(-0.5, 1, -0.34).normalize(); else this.tmp.set(0.18, 1, 0.12).normalize();
       U.uSunDir.value.lerp(this.tmp, k).normalize();
-      U.uFogDensity.value = THREE.MathUtils.lerp(0.0015, 0.0052, k);
+      U.uFogDensity.value = THREE.MathUtils.lerp(0.0015, thick, k);
       U.uNight.value = n * (1 - k * 0.5);
       U.uShadowK.value = 1 - k * 0.35;
     }

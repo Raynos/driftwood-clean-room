@@ -31,6 +31,12 @@ const P = {
 
 // Glasswater Falls: a deep clear blue, so the falls and every lamp's pool are the light things there (it was the palest ground of the Deep)
 if (LOOK_NEW) P.dFalls = c(0x4672c4);
+// the colour script (palettes.ts; the painted Shell Dunes): the Deep's ground is rose sand and violet rock, where it was
+// one lilac-blue with the water, and each place's own ground is of its palette
+if (LOOK_NEW) Object.assign(P, {
+  dSand: c(0xd2a2b0), dSand2: c(0xb486a4), dRock: c(0x9a76ac), dRock2: c(0x775a96), dTrench: c(0x3c2c64), dPearl: c(0xf2d2c8), dPearl2: c(0xe0b4b8),
+  dBone: c(0xe2d2bc), dAsh: c(0x565266), dEmber: c(0xc05030), dHollow: c(0x44265e), dHollow2: c(0x6c3a86), dGlass: c(0xa4d8ee), dFalls: c(0x5a9cc0), dKelp: c(0x4a7c54), dKelp2: c(0x346450), dWood: c(0x8a6654), dKeep: c(0x4c6476),
+});
 
 const tmp = new THREE.Color();
 const tmp2 = new THREE.Color();
