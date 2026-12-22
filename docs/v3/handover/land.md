@@ -195,6 +195,14 @@ no new coral, rock or current in it.
   and fails on a busy machine: 2 runs of 3 on main and 2 of 3 on my branch, run
   in turn at a load of 26. I left it alone; counting work would hold.
 
+## Not done
+
+- All new land is in grey: `look` has the finish.
+- Nobody lives in Tarpot Lane, the Careenage, the net loft or the fish market.
+- The Trench's shaft is bare between the lip and the palace.
+- `tests/combat-balance.test.ts` (elites, 120 s limit) timed out in my last full
+  run at a load of 70. Its fights had all passed; only the clock failed.
+
 ## Pictures
 
 `docs/v3/art/land/zone-map.jpg` (V2's shore in red) and a folder of eye-level
