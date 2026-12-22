@@ -34,13 +34,20 @@ def features(m, sr):
     return C, on
 
 def best_loop(x, sr):
+    # (a tune that never quite comes back is asked again, less strictly, and with more of it to choose from)
+    for least, late in ((0.8, 0.3), (0.72, 0.45), (0.64, 0.45)):
+        lp = loop_at(x, sr, least, late)
+        if lp: return lp
+    return None
+
+def loop_at(x, sr, least, late):
     m = x.mean(1); C, on = features(m, sr); fps = sr / HOP; W = int(4 * fps); n = len(C); dur = len(m) / sr
     # the last seconds of a generated track are often its ending: never loop from inside them
     best = (-9, 0, 0)
-    for s in range(int((FADE + 0.2) * fps), int(min(14, dur * 0.3) * fps), 3):
-        for L in range(int(max(28, dur * 0.45) * fps), n - W - s - int(2 * fps)):
+    for s in range(int((FADE + 0.2) * fps), int(min(14 if late < 0.4 else 30, dur * late) * fps), 3):
+        for L in range(int((max(28, dur * 0.45) if late < 0.4 else 28) * fps), n - W - s - int(2 * fps)):
             c = float((C[s:s + W] * C[s + L:s + L + W]).sum(1).mean())
-            if c < 0.8: continue
+            if c < least: continue
             o = float((on[s:s + W] * on[s + L:s + L + W]).mean())
             q = c + 0.35 * o + 0.12 * (L / fps) / dur
             if q > best[0]: best = (q, s, L)
