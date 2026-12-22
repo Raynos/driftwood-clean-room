@@ -89,7 +89,7 @@ describe('the island cliffs', () => {
         expect(v.y - g(v.x, v.z), id + ' ' + p.name + ' at ' + p.x.toFixed(0) + ', ' + p.z.toFixed(0)).toBeLessThan(1.8);
       }
     }
-    expect(n).toBeGreaterThan(4);
+    expect(n).toBeGreaterThan(2); // (Port Barnacle's plates went when its cliffs became beds, cliffBeds.ts)
   });
   it('no rock within 2.5 m of a trail, no turf rim within 2 m', () => {
     for (const { id, places } of plans) for (const p of places) expect(offTrail(p.x, p.z), id + ' ' + p.name).toBeGreaterThan(2.5);

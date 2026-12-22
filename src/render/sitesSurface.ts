@@ -8,7 +8,7 @@ import { Site, WOOD, STONE } from './models/kit';
 import { glowc } from './models/flora';
 import { ship } from './models/ship';
 import { reefPlan } from './deepRocks';
-import { layShoreRocks } from './cliffRocks';
+import { layBedSolids, layShoreRocks } from './cliffRocks';
 import { ISLES, moveOf } from '../world/layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -239,6 +239,7 @@ export function port(g: G): Site {
   }
   for (let z = -249; z > -279; z -= 3) { const yy = g(0, z); if (yy > 0.5) s.b.box(3.6, 0.16, 2.9, mixc(STONE.warm, 0x000000, (Math.abs(z) % 2) * 0.06), T((z % 2) * 0.1, yy + 0.03, z, 0, (z % 5) * 0.03, 0), { jitter: 0.07 }); }
   s.sign(T(2.8, gy, -250.5, 0, 0.3, 0));
+  layBedSolids(s, g, 'port');
   layShoreRocks(s, g, 'port'); // loose blocks at the headland's foot and on the west beach (lane K3, render/cliffRocks.ts)
   return s;
 }

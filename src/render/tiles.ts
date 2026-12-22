@@ -352,7 +352,9 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       if (tlQuay) diffuseColor.rgb = vec3(${f(QUAY.stone.r)}, ${f(QUAY.stone.g)}, ${f(QUAY.stone.b)});
       // (turf is painted in drawn leaves, terrainMesh.ts GROUND_PAINT: no tile over it near the lens)
       bool tlTurfT = tl == ${TILE.grass} || tl == ${TILE.meadow};
-      float tlNear = tlBuilt ? tlS : tlTurfT ? 0.0 : tlF;
+      // (nor over the islands' bedded stone: the cliff tile's strata, a hand apart, broke its big shapes into stripes)
+      bool tlBed = tlStone && !tlDeep && !tlBuilt;
+      float tlNear = tlBuilt ? tlS : tlTurfT || tlBed ? 0.0 : tlF;
       if (tlNear > 0.004) {
         vec3 tlP = tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl]);
         diffuseColor.rgb *= tileMix(tlStone ? tileStone(tlP) : tlP, (tlBuilt && tlStone ? 0.6 : TILE_K[tl]) * tlNear);
@@ -373,7 +375,7 @@ export const TILES_FRAG = (mode: 'terrain' | 'site'): string => mode === 'terrai
       else if (tlSand) diffuseColor.rgb *= mix(vec3(1.0), tileSand(vWPos, tlN, tlSea, tlPx, tlDeep), uTilesK * (1.0 - smoothstep(280.0, 440.0, tlD)));
       // far off the ground keeps the painting's large shapes (strata, turf strokes), with a slow mottle of light and
       // dark so a wide shot's ground is never one flat colour; sand has its ridges and patches, laid stone its blocks
-      else if (!tlBuilt && tlM > 0.004) {
+      else if (!tlBuilt && !tlBed && tlM > 0.004) {
         vec3 tlP = tilePaint(vWPos, tlN, tl, false, TILE_SPAN[tl] * TILE_MACRO_SPAN);
         diffuseColor.rgb *= tileMix(tlStone || tlTurfT ? tileStone(tlP) : tlP, TILE_K[tl] * TILE_MACRO_K * (tlTurfT ? 0.75 : tlStone ? 0.6 : 1.0) * tlM);
         diffuseColor.rgb *= 1.0 + (tileVN(vWPos.xz * 0.045) + 0.5 * tileVN(vWPos.xz * 0.13) - 0.75) * 0.22 * tlM;

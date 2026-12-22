@@ -62,6 +62,14 @@ export class Site {
     this.hullRanges.push([a, this.col.pos.length]);
     return this;
   }
+  /** Collider only, a slab by its corners (x, y, z), in pairs: the foot, the top's front, the top's back, the foot's back. */
+  solidSlab(p: readonly (readonly [number, number, number])[]): this {
+    const a = this.col.pos.length, v = p.map(([x, y, z]) => V(x, y, z));
+    for (const [i, j, k, l] of [[0, 1, 3, 2], [2, 3, 5, 4], [4, 5, 7, 6], [6, 7, 1, 0], [0, 2, 4, 6], [1, 7, 5, 3]]) this.col.quad(v[i], v[j], v[k], v[l], 0xffffff);
+    this.hasCol = true;
+    this.hullRanges.push([a, this.col.pos.length]);
+    return this;
+  }
   light(x: number, y: number, z: number, color = 0xffc878, r = 9, flicker = true): this {
     this.lights.push({ x, y, z, color, r, flicker });
     return this;

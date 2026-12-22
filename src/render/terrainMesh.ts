@@ -8,6 +8,7 @@ import type { Terrain } from '../world/terrain';
 import { toonMaterial } from './toon';
 import { LOOK_NEW } from './look';
 import { LEAF_U } from './leafCards';
+import { BEDS, LOW } from './cliffBeds';
 import { SHADE_FRAG, SHADE_PARS, SHADE_U } from './groundShade';
 
 const c = (hex: number) => new THREE.Color(hex);
@@ -549,6 +550,8 @@ float groundHSmooth(vec2 xz) {
        + g1.y * (g0.x * texture2D(uGroundH, vec2(p0.x, p1.y)).r + g1.x * texture2D(uGroundH, vec2(p1.x, p1.y)).r);
 }
 ${SHADE_PARS}`;
+/** GLSL: which bed (cliffBeds.ts) a height falls in: leaves the height over its foot in gpY, its thickness in gpTh */
+const BED_PICK = BEDS.slice(1).map((t, i) => `if (gpY > gpTh) { gpY -= gpTh; gpTh = ${t.toFixed(1)}; gpB = ${(i + 1).toFixed(1)}; }`).join(' ');
 const GROUND_PAINT = /* glsl */ `
   float gpRockW = 0.0; // the stone's share, read by the painted tiles (toon.ts TILES)
   {
@@ -575,19 +578,23 @@ const GROUND_PAINT = /* glsl */ `
     vec3 gpJ = abs(fract(gpQ) - 0.5);
     float gpTone = 0.76 + 0.2 * smoothstep(0.3, 0.36, gpL) + 0.1 * smoothstep(0.62, 0.68, gpL) + 0.06 * step(0.55, gpH);
     gpTone *= 1.0 - 0.2 * smoothstep(0.455, 0.485, max(gpJ.x, max(gpJ.y, gpJ.z)));
-    // the islands' stone breaks in oblique fracture planes (gap lists r3, the camp's bank: "cut the orange bank into
-    // oblique planes"): a lattice sheared on every axis, each cell split on its diagonal, so a face meets the cells
-    // in slanting triangles some 3 m across; each plane takes its own tilt and is lit or in shade by whether it turns toward the sun more than the face does,
-    // hard: about half of them catch the light whichever way the face looks
+    // the islands' stone lies in beds (V3 plan 5.1 item 5; the same beds cliffBeds.ts stands up as walls, so paint and
+    // rock are one): each has a lit lip along its top and shade at its foot, and is cut upright into broad planes,
+    // three tones by the way each looks. Level lines and a few big shapes, on any slope the land takes
     if (vWPos.y > -60.0) {
-      vec3 gpO = vec3(vWPos.x * 0.3 + vWPos.y * 0.2, vWPos.y * 0.33 + vWPos.z * 0.12 - vWPos.x * 0.1, vWPos.z * 0.3 - vWPos.y * 0.18) + vec3(gpN.r, gpF, gpN.g) * 0.8;
-      vec3 gpOf = fract(gpO);
-      float gpOs = gpOf.x + gpOf.y + gpOf.z - 1.5;
-      float gpOh = fract(sin(dot(floor(gpO) + step(0.0, gpOs) * vec3(0.31, 0.53, 0.17), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-      float gpOl = dot(normalize(gpNw + (vec3(gpOh, fract(gpOh * 7.13), fract(gpOh * 13.7)) - 0.5) * 1.3), uSunDir);
-      vec3 gpOj = abs(gpOf - 0.5);
-      gpTone = 0.62 + 0.56 * smoothstep(-0.03, 0.03, gpOl - dot(gpNw, uSunDir)) + 0.08 * step(0.6, gpOh);
-      gpTone *= 1.0 - 0.22 * max(smoothstep(0.46, 0.49, max(gpOj.x, max(gpOj.y, gpOj.z))), smoothstep(0.05, 0.02, abs(gpOs)));
+      float gpY = mod(vWPos.y + ${(-LOW).toFixed(1)} + (gpN.g - 0.5) * 0.25, ${BEDS.reduce((a, b) => a + b, 0).toFixed(1)}), gpTw = max(fwidth(vWPos.y) * 0.8, 0.02);
+      float gpB = 0.0, gpTh = ${BEDS[0].toFixed(1)};
+      ${BED_PICK}
+      vec2 gpFw = normalize(gpNw.xz + 1e-4);
+      // planes 4 to 7 m across, off their neighbours above and below
+      float gpU = dot(vWPos.xz, vec2(0.8, 0.6)) * 0.17 + gpB * 0.37 + (gpN.r - 0.5) * 0.9, gpUi = floor(gpU), gpUf = gpU - gpUi;
+      float gpOh = fract(sin(dot(vec2(gpUi, gpB + floor((vWPos.y + 1.6) * 0.0613) * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
+      float gpSd = dot(gpFw, vec2(-0.8, 0.6)) + (gpOh - 0.5) * 1.1;
+      gpTone = gpSd < -0.35 ? 0.76 : gpSd < 0.4 ? 0.9 : 1.06;
+      gpTone *= 1.0 - 0.16 * (1.0 - smoothstep(0.5, 0.5 + gpTw, gpY));
+      gpTone *= 1.0 + 0.2 * smoothstep(gpTh - 0.42 - gpTw, gpTh - 0.42, gpY);
+      // (a joint between two planes: a thin dark line, in the body of the bed, on some of them)
+      gpTone *= 1.0 - 0.16 * step(0.45, gpOh) * (1.0 - smoothstep(0.012, 0.03, gpUf)) * (1.0 - smoothstep(gpTh - 0.5, gpTh - 0.42, gpY));
     }
     vec3 gpStone = vRock.rgb * gpTone * (1.0 - 0.45 * gpLip);
     // turf and sand in broad soft patches, light and dark

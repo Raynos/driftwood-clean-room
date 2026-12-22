@@ -14,6 +14,7 @@ import { T } from './geo';
 import { kitGeometry } from './kit/pieces';
 import { toonMaterial } from './toon';
 import { upperColor } from './terrainMesh';
+import { bedPlan, type BedMesh } from './cliffBeds';
 import { pageTier } from './tier';
 import { ISLES, moveOf, on, TRAILS, type IsleId } from '../world/layout';
 import type { Terrain } from '../world/terrain';
@@ -33,6 +34,8 @@ interface IsleCliffs {
   rock: number[];
   /** the island whose mesh this one's rock is drawn in (its own, if none) */
   mesh?: IsleId;
+  /** its cliffs are one skin of stone in beds, traced along the land's contours (cliffBeds.ts), and carry no kit runs or plates */
+  beds?: boolean;
   /** tall sheer faces stand in columns */
   columns?: boolean;
   /** every face stands in columns, in short runs: a reef's teeth are blades */
@@ -76,7 +79,7 @@ export const CLIFF_ISLES: IsleCliffs[] = ([
   { id: 'lighthouse', reach: 64, rock: [0xf6f0e2, 0xece4d4, 0xe2dac8, 0xf2ecdc], columns: true, scarps: 0.65 },
   // Port Barnacle: tan sandstone on the headland and under the town; the quay's own dressed wall is left alone,
   // and a brow inside the town is paved
-  { id: 'port', reach: 78, rock: [0xe6c09a, 0xdcb48e, 0xd0a680, 0xe0b890], scarps: 0.8,
+  { id: 'port', reach: 78, rock: [0xe6c09a, 0xdcb48e, 0xd0a680, 0xe0b890], scarps: 0.8, beds: true,
     keep: (x, z) => !(Math.abs(x) < 30 && z > -192) && !(Math.abs(x) < 7 && z > -220 && z < -200),
     bare: (x, z, y) => y < 12 || (Math.abs(x) < 34 && z > -236 && z < -196) },
   // Emberpeak: dark basalt in great fins, three times the kit's size, standing over the brows as a broken crown;
@@ -113,6 +116,7 @@ interface Column { short?: boolean; fy: number; fx: number; fz: number; bx: numb
  * stands on and shifted along the face so no joint runs from foot to brow.
  */
 export function cliffPlan(g: G, isle: IsleCliffs): CliffPlace[] {
+  if (isle.beds) return [];
   const I = ISLES[isle.id], step = 1.6, S = isle.scale ?? 1;
   const avoided = (x: number, z: number): boolean => !!isle.avoid && isle.avoid.some(([ax, az, r]) => (ax - x) * (ax - x) + (az - z) * (az - z) < r * r);
   const grad = (x: number, z: number): [number, number, number] => { const dx = (g(x + 1, z) - g(x - 1, z)) / 2, dz = (g(x, z + 1) - g(x, z - 1)) / 2; return [Math.hypot(dx, dz), dx, dz]; };
@@ -330,6 +334,14 @@ export function rimPlan(g: G, isle: IsleCliffs, turf: (x: number, z: number, y: 
   return rim;
 }
 
+/** an island's cliffs in beds (cliffBeds.ts), clear of its ways and of what is built into it; null where it wears the kit's rock */
+export function cliffBedsOf(g: G, isle: IsleCliffs): BedMesh | null {
+  if (!isle.beds) return null;
+  const I = ISLES[isle.id];
+  const open = (x: number, z: number): boolean => Math.hypot(x - I.x, z - I.z) < isle.reach && (!isle.keep || isle.keep(x, z)) && !nearTrail(x, z, 3.4) && !isle.avoid?.some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r);
+  return bedPlan(g, { x: I.x, z: I.z, reach: isle.reach, rock: isle.rock, open });
+}
+
 /** every island's cliff plan, by island (the tests count and check them) */
 export function cliffPlans(terrain: Terrain): { id: IsleId; places: CliffPlace[]; rim: CliffRim }[] {
   let plans = planned.get(terrain);
@@ -396,12 +408,17 @@ export function buildCliffRocks(terrain: Terrain): THREE.Group {
     merge(list, pos, nor, col, tile, cache);
     const nRock = pos.length / 3;
     for (const { rim } of mine) for (let i = 0; i < rim.pos.length; i++) { pos.push(rim.pos[i]); nor.push(rim.nor[i]); col.push(rim.col[i]); }
+    // (the beds are plain planes, few enough to be drawn at any range)
+    for (const { id } of mine) {
+      const beds = cliffBedsOf((x, z) => terrain.upperAt(x, z), CLIFF_ISLES.find((c) => c.id === id)!);
+      if (beds) for (let i = 0; i < beds.pos.length; i++) { pos.push(beds.pos[i]); nor.push(beds.nor[i]); col.push(beds.col[i]); }
+    }
     const nRim = pos.length / 3 - nRock;
     for (let i = 0; i < nRim; i++) tile.push(0);
     const nNear = nRock + nRim;
     merge(list.map((p) => ({ name: p.far, m: p.m, tint: p.tint, cap: p.cap })), pos, nor, col, tile, cache);
     const nFar = pos.length / 3 - nRock;
-    if (!nRock) continue;
+    if (!pos.length) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
@@ -486,6 +503,12 @@ export function cliffTops(g: G, id: IsleId): CliffTop[] {
 }
 
 /** an island site's boulders, laid into it: kit rock with a collider each, casting from a plain cylinder */
+/** the solid rock of an island's bedded cliffs (`g` and the site are in chart coordinates; the plan is made where the island stands) */
+export function layBedSolids(s: Site, g: G, id: IsleId): void {
+  const isle = CLIFF_ISLES.find((c) => c.id === id)!, [dx, dz] = moveOf(id);
+  for (const f of cliffBedsOf((x, z) => g(x - dx, z - dz), isle)?.faces ?? []) if (f.solid) s.solidSlab(f.solid.map(([x, y, z]) => [x - dx, y, z - dz] as const));
+}
+
 export function layShoreRocks(s: Site, g: G, isle: IsleId): void {
   for (const p of shoreRocks(g, isle)) s.piece(p.name, p.m, () => { s.b.cyl(p.r * 0.8, p.r, p.h, 6, 0x808080, T(p.x, p.y, p.z)); s.solidCyl(p.r, p.h, T(p.x, p.y, p.z)); }, p.tint, true);
 }

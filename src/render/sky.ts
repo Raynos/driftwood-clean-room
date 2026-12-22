@@ -2,6 +2,7 @@
 // and the lighting rig that drives every material's shared uniforms.
 
 import * as THREE from 'three';
+import { farIslesGeometry } from './farIsles';
 import type { Env } from '../world/env';
 import { CEIL } from '../world/layout';
 import { rng } from '../world/noise';
@@ -419,7 +420,7 @@ export class Sky {
         fb.cone(w * (0.5 + fr() * 0.4), hh, 7, (p) => (p.y > hh * 0.55 ? 0x9a8f86 : p.y > 8 ? 0x4fae5c : 0xf2dfa0), T(x + ox, -3, z + oz, 0, fr() * 6, 0), { jitter: 0.08, wobble: w * 0.12 });
       }
     }
-    const farIsles = this.farIsles = new THREE.Mesh(fb.build(), toonMaterial({ rim: 0.2, noWater: true, far: true }));
+    const farIsles = this.farIsles = new THREE.Mesh(LOOK_NEW ? farIslesGeometry() : fb.build(), toonMaterial({ rim: 0.2, noWater: true, far: true }));
     farIsles.name = 'far-isles';
     this.group.add(farIsles);
 
