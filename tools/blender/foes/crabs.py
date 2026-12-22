@@ -117,7 +117,7 @@ def paint(w, ao, size=1024):
     b = c.on('stalk'); b.fill(K.legc); b.lay(K.legc2, (np.abs(((b.v * 2.5) % 1) - 0.5) < 0.14) * 0.8); b.done()
     b = c.on('eye'); Lp = np.where(b.P[:, :1] > 0, look(1), look(-1)); ec = np.where(b.P[:, :1] > 0, p['eyeL'], p['eyeR']); d = unit(b.P - ec); sx = unit(np.cross(np.tile(A(0, 1, 0), (len(d), 1)), Lp)); u_ = np.cross(Lp, sx); x, y, fr = (d * sx).sum(1), (d * u_).sum(1), (d * Lp).sum(1) > 0; x = x * np.where(b.P[:, 0] > 0, 1, -1) + 0.10
     b.fill(0xFFFDF8); b.lay(0xC9BCE0, ss(-0.35, -0.8, y) * 0.8); b.lay(K.legc, ss(-0.55, -0.75, (d * Lp).sum(1))); r = np.hypot(x / 0.88, y); b.lay(INKC, ss(0.66, 0.61, r) * fr); b.lay(K.iris, ss(0.56, 0.51, r) * fr); b.lay(0xFFC26A, ss(0.55, 0.2, np.hypot(x, y + 0.34) / 0.8) * (r < 0.52) * fr * 0.8); b.lay(0x12060F, ss(0.34, 0.29, r) * fr); b.lay(0xFFFFFF, ss(0.20, 0.15, np.hypot(x + 0.20, y - 0.24)) * fr); b.lay(0xFFFFFF, ss(0.09, 0.05, np.hypot(x - 0.18, y + 0.24)) * fr); b.done()
-    b = c.on('lid'); b.fill(K.shell); b.lay(K.shell2, ss(0.4, 0.9, b.v)); b.lay(INKC, ss(0.13, 0.08, b.v)); b.done()
+    b = c.on('lid'); b.fill(K.shell); b.lay(K.shell2, ss(0.55, 1.0, b.v) * 0.5); c.glow(b, 0.35); b.lay(INKC, ss(0.13, 0.08, b.v)); b.done()
     if K.dress: K.dress(c, w)
     if ao is not None: g = np.repeat(np.repeat(ao, size // ao.shape[0], 0), size // ao.shape[1], 1); k = 0.35 + 0.65 * ss(0.10, 0.75, g)[..., None]; c.C = np.where((c.part >= 0)[..., None], c.C * (np.array([0.52, 0.36, 0.58]) * (1 - k) + k), c.C)
     return c

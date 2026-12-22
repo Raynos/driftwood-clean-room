@@ -19,6 +19,8 @@ export interface FoeLook {
   swims?: boolean;
   /** it runs sideways (a crab): it has a `side` clip */
   sides?: boolean;
+  /** its origin over the root (a flyer's root hangs 0.3 m under it, actors.ts `yOff`) */
+  lift?: number;
   wound?: THREE.ColorRepresentation;
   /** attacks its lamp flares for */
   flare?: readonly string[];
@@ -33,11 +35,11 @@ export class FoeView implements Creature {
   readonly height: number;
   /** how long it lies dead before it is taken away */
   readonly deathT: number;
-  protected t = Math.random() * 3; private wait = 4 + Math.random() * 6; private hitT = 1e6; private bank = 0; private tilt = 0; private flare = 0; private hurt = 0;
+  protected t = Math.random() * 3; private wait = 4 + Math.random() * 6; private hitT = 1e6; private bank = 0; private tilt = 0; private flare = 0; private hurt = 0; private small?: boolean = false; private age = 0;
 
   constructor(kit: FoeKit, readonly look: FoeLook) {
     this.body = new FoeBody(kit, { reach: look.reach, inkTo: look.inkTo, ink: look.ink, wound: look.wound ?? 0xff5a86 });
-    this.rig = this.body as unknown as Rig; this.root.add(this.body.root); this.play = new ClipPlayer(kit.bank).init(); this.height = look.height;
+    this.rig = this.body as unknown as Rig; this.root.add(this.body.root); this.body.root.position.y = look.lift ?? 0; this.play = new ClipPlayer(kit.bank).init(); this.height = look.height;
     this.deathT = Math.min(DEATH_SHOW, kit.bank.clips.get('death')?.dur ?? 0.75); this.body.root.rotation.order = 'YXZ';
   }
 
@@ -61,6 +63,12 @@ export class FoeView implements Creature {
     }
     this.hitT = e.hitT;
     P.show(w.clip, this.t, w.blend, dt); this.body.setPose(P.out);
+    // a soft body: the turn of `sq` about x, over 90 degrees, is how far it is stretched (+) or squashed (-)
+    const sq = this.body.bone.sq;
+    if (sq) { const k = Math.max(0.1, 1 + (Math.asin(Math.max(-1, Math.min(1, sq.quaternion.x))) * 4) / Math.PI), r = Math.min(1.7, 1 / Math.sqrt(k)); this.body.root.scale.set(r, k, r); }
+    // a droplet of a split jelly has no umbrella, and shivers before it runs back to its twin (3.5 s, the sim's)
+    if (s.small !== this.small) { this.small = s.small; this.age = 0; this.body.bone.umb?.scale.setScalar(s.small ? 0.001 : 1); }
+    if (s.small && (this.age += dt) > 2.8) this.body.root.scale.x *= 1 + 0.06 * Math.sin(this.age * 26);
     if (L.swims) {
       const k = Math.min(1, dt * 5), up = e.alive && this.afloat(e) ? 1 : 0; this.tilt += (-e.pitch * up - this.tilt) * k; this.bank += (Math.max(-0.45, Math.min(0.45, -s.turn * 0.22)) * up - this.bank) * k; this.body.root.rotation.set(this.tilt, 0, this.bank);
     }

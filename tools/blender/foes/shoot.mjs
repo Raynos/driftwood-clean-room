@@ -4,7 +4,8 @@
 //   tools/slot.sh node tools/blender/foes/shoot.mjs --id pearlWarden --out tmp/foes/shots/a.jpg \
 //        --cells "idle@1,atk:tailSweep@0.7,stagger@1,dead@1.4" [--tier phone] [--old] [--dist 9] [--yaw -35] [--up 1] [--hp 0.4]
 //        [--cell 480x360] [--cols 4] [--at x,z[,y]] [--hero 4] [--day 0.25]
-// A cell is state[:attack][@seconds]: idle, guard, move, atk, open, stagger, dead, enter, tuck, hitF|hitB|hitL|hitR, flip.
+// A cell is state[:attack][@seconds]: idle, guard, move, atk, open, stagger, dead, enter, tuck, hitF|hitB|hitL|hitR, flip, kill (by a real blow, thrown).
+// `;small=1`: a droplet of a split jelly.
 // `;k=v` on a cell changes yaw, dist, up or hp for that one. The sim's own step is held: only the view runs.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -39,13 +40,13 @@ const PAGE = `(async () => {
   const place = (c) => { if (H) return stage(c); const a = ((c.yaw ?? O.yaw) * Math.PI) / 180, D = c.dist ?? O.dist, m = e.pos.y + O.look + (e.habitat === 'land' ? e.height * 0.5 : 0);
     const h = O.hero; if (h) { g.player.pos.set(e.pos.x + Math.sin(a) * h + Math.cos(a) * 0.9, e.habitat === 'land' ? g.world.groundAt(e.pos.x + Math.sin(a) * h, e.pos.z + Math.cos(a) * h, e.pos.y + 3) : e.pos.y - 0.6, e.pos.z + Math.cos(a) * h - Math.sin(a) * 0.9); g.player.yaw = a + Math.PI; } else g.player.pos.set(e.pos.x, e.pos.y, e.pos.z - 6);
     g.cur.copy(g.player.pos); g.prev.copy(g.player.pos); g.cam.shot = { pos: new V(e.pos.x + Math.sin(a) * D, m + (c.up ?? O.up), e.pos.z + Math.cos(a) * D), look: new V(e.pos.x, m, e.pos.z), fov: O.fov }; g.cam.shotK = 1; };
-  const reset = (c) => { e.pos.copy(home); Object.assign(e, { yaw: 0, pitch: 0, ai: 'idle', aiT: 0, atk: null, cur: null, atkT: 0, aggro: true, alive: true, deadT: 0, hitT: 1e6, sp: '', spT: 0, hp: e.maxHp * (c.hp ?? O.hp) }); e.vel.set(0, 0, 0); for (const k of ['intro', 'broken', 'open', 'tuck', 'flip', 'wind']) delete e.vars[k]; };
+  const reset = (c) => { e.pos.copy(home); Object.assign(e, { yaw: 0, pitch: 0, ai: 'idle', aiT: 0, atk: null, cur: null, atkT: 0, aggro: true, alive: true, deadT: 0, hitT: 1e6, sp: '', spT: 0, hp: e.maxHp * (c.hp ?? O.hp) }); e.vel.set(0, 0, 0); if (c.small) { e.vars.small = 1; e.scale = 0.62; } else delete e.vars.small; for (const k of ['intro', 'broken', 'open', 'tuck', 'flip', 'wind', 'shell']) delete e.vars[k]; };
   const drive = (c, t) => { const s = c.st; g.world.env.dayPhase = O.day; e.hitT += DT;
     if (s === 'idle') e.aggro = false;
     else if (s === 'move') { e.vel.set(0, 0, 5); e.pos.z += 5 * DT; e.ai = 'chase'; }
     else if (s === 'atk') { const a = DEFS[O.id].attacks.find((q) => q.id === c.atk); e.atk = e.cur = a; e.atkT = t; e.ai = t < a.windup ? 'windup' : t < a.windup + a.active ? 'attack' : 'recover'; if (t > a.windup + a.active + a.recover) { e.atk = e.cur = null; e.ai = 'chase'; } }
-    else if (s === 'stagger') { e.ai = 'stagger'; e.vars.broken = 1; } else if (s === 'open') e.vars.open = 1; else if (s === 'phase') { e.sp = 'phase'; e.spT = t; e.ai = 'special'; } else if (s === 'tuck') e.vars.tuck = 1; else if (s === 'flip') { e.vars.flip = 1; e.ai = 'stagger'; }
-    else if (s === 'enter') e.vars.intro = Math.max(0, 1 - t / 2); else if (s === 'dead') { e.alive = false; e.ai = 'dead'; e.hp = 0; e.deadT = t; }
+    else if (s === 'stagger') { e.ai = 'stagger'; e.vars.broken = 1; } else if (s === 'open') e.vars.open = 1; else if (s === 'ground') { e.ai = 'stagger'; e.sp = 'grounded'; } else if (s === 'shell') { e.ai = 'hidden'; e.vars.shell = 1; } else if (s === 'phase') { e.sp = 'phase'; e.spT = t; e.ai = 'special'; } else if (s === 'tuck') e.vars.tuck = 1; else if (s === 'flip') { e.vars.flip = 1; e.ai = 'stagger'; }
+    else if (s === 'enter') e.vars.intro = Math.max(0, 1 - t / 2); else if (s === 'dead' || s === 'kill') { if (s === 'kill' && t < DT * 1.5) { const A = 0.6; C.ctx.bus.emit('hit', { targetId: e.id, amount: 20, crit: false, killed: true, blocked: false, weak: false, kind: 'slash', pos: e.pos.clone(), dir: new V(Math.sin(A), 0, Math.cos(A)) }); } e.alive = false; e.ai = 'dead'; e.hp = 0; e.deadT = t; }
     else if (s.startsWith('hit') && t < DT * 1.5) { e.hitT = 0; const k = s[3]; e.hitDir.set(k === 'L' ? -1 : k === 'R' ? 1 : 0, 0, k === 'F' ? -1 : k === 'B' ? 1 : 0); } };
   const frame = () => { now += DT * 1000; g.hitStop = 0; g.frame(now); };
   if (H) { C.enemies.filter((q) => q !== e).forEach((q) => C.despawn(q, 1e9)); }

@@ -21,10 +21,12 @@ export interface PickOpts { /** the speed (m/s) its moving clip was keyed at, an
 
 export function pick(e: EnemyState, speed: number, has: (n: string) => boolean, get: (n: string) => Clip | undefined, o: PickOpts): Shown {
   const v = e.vars, sore = (e.boss || e.elite) && e.hp < e.maxHp * 0.5, or = (n: string, m: string): string => (has(n) ? n : m), run = (clip: string, blend = 0.22, rate = 1): Shown => ({ clip, t: -1, blend, rate });
-  if (!e.alive) { const c = get('death'); return { clip: 'death', t: Math.min(c?.dur ?? 1, e.deadT * ((c?.dur ?? 1) / (e.boss ? DEATH_SHOW : Math.min(DEATH_SHOW, c?.dur ?? 1)))), blend: 0.10, rate: 1 }; }
+  // (the rest are thrown by the blow and gone within a second: fx/deaths.ts; what the body does on the way is ours)
+  if (!e.alive) { const c = get('death'); return { clip: 'death', t: Math.min(c?.dur ?? 1, e.deadT * (e.boss ? (c?.dur ?? 1) / DEATH_SHOW : 1.6)), blend: 0.10, rate: 1 }; }
   if (v.shell && has('tuck')) return run('tuck', 0.2);
   if ((v.intro ?? 0) > 0) { const c = get('enter'); if (c) return v.intro >= 0.995 ? run(or('mourn', 'idle')) : { clip: 'enter', t: (1 - v.intro) * c.dur, blend: 0.12, rate: 1 }; }
   if (v.flip && has('flipped')) return run('flipped', 0.12);
+  if (e.ai === 'stagger' && e.sp && has('sp_' + e.sp)) return run('sp_' + e.sp, 0.14);
   if ((v.broken ?? 0) > 0 || e.ai === 'stagger' || e.sp === 'dazed') return run(e.boss || e.elite || (v.broken ?? 0) > 0 || !has('reel') ? 'stagger' : 'reel', 0.16);
   if (v.open && has('stagger')) return run(or('open', 'stagger'), 0.34);
   if (e.atk && (e.ai === 'windup' || e.ai === 'attack' || e.ai === 'recover')) {
