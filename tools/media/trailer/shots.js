@@ -126,7 +126,7 @@
    * plate over his face.
    */
   const late = (A, u = 0.6) => {
-    const act = A.g.actions, st = act.strike.bind(act);
+    const act = A.g.actions.fighter, st = act.strike.bind(act);
     act.strike = (m) => { if (act.t >= m.windup + m.active * u) st(m); };
     Object.defineProperty(A.g.hero.trail.mesh, 'visible', { get: () => false, set() {} });
   };
@@ -186,9 +186,12 @@
    * scene's own lens. `start` sets the stage; `scene` is the director's name for it, `id` the one __dw.scene takes
    * (none: it starts by itself, as a boss's entrance does when its lair is entered).
    */
+  /** a story skip can start a scene of its own: let it be over before the next one is set up */
+  const over = async (M, A) => { await M.secs(0.5); while (A.g.director.scene) { A.g.director.stop(); await M.secs(0.5); } };
   const scene = async (M, A, { id = null, scene: name, from, start }) => {
     const D = A.g.director;
     if (start) await start();
+    const P = A.g.player.pos; T.note(`${name}: hero at ${P.x.toFixed(0)}, ${P.y.toFixed(0)}, ${P.z.toFixed(0)}`);
     if (id && !window.__dw.scene(id)) throw new Error(id + ' would not play');
     if (!(await M.until(() => D.scene === name, 1800))) throw new Error(name + ' never began');
     await M.until(() => D.time >= from || D.scene !== name, 3600);
@@ -201,14 +204,21 @@
     S({ name: 'v3-launch', dur: 2.6, async setup(M, A) {
       await scene(M, A, { id: 'mq02.scene', scene: 'launch', from: 1.6, async start() { A.story('mq02_boat', 9); A.clear(); await M.secs(1); } });
     } }),
-    S({ name: 'v3-tide', dur: 3.8, async setup(M, A) {
-      await scene(M, A, { id: 'mq04.scene', scene: 'sea_leaves', from: 0.4, async start() { A.story('mq04_wreck'); A.clear(); A.place(-128, 84, 3.6); await M.secs(1); } });
+    S({ name: 'v3-drain', dur: 2.6, async setup(M, A) {
+      // the planet pulls the sea off the Stepping Sands: from deep water to a bare road to the wreck of the Marigold
+      A.story('mq04_wreck'); A.clear(); A.place(-60, 100, 0);
+      A.tide(0.2); await M.frames(30);
+      move(M, [-115, 13, 86], [-127, 10.5, 78], [-158, 1.5, 57], [-162, 1.5, 54.5], 2.6, 52);
+      await M.secs(0.1);
+    }, async action(M, A) { for (let i = 0; i < 150; i++) { A.tide(Math.min(0.5, A._tide + 0.45 / 100)); await M.frames(1); } } }),
+    S({ name: 'v3-tide', tide: 0.5, dur: 2.4, async setup(M, A) {
+      await scene(M, A, { id: 'mq04.scene', scene: 'sea_leaves', from: 0.4, async start() { A.story('mq04_wreck'); A.clear(); A.tide(0.5); await M.secs(0.5); const w = A.g.quests.interactables.find((i) => i.id === 'chest_marigold').pos; A.place(w.x + 34, w.z + 6, -1.6); await M.secs(1); } });
     } }),
     S({ name: 'v3-sky', dur: 3.8, async setup(M, A) {
-      await scene(M, A, { id: 'mq07.scene', scene: 'another_sky', from: 6.2, async start() { A.story('mq07_below'); A.clear(); A.place(-79, 97, 0.3, null, DEEP); await M.secs(1); } });
+      await scene(M, A, { id: 'mq07.scene', scene: 'another_sky', from: 5, async start() { A.story('mq07_below'); await over(M, A); A.clear(); A.place(-79, 97, 0.3, null, DEEP); await M.secs(1); } });
     } }),
-    S({ name: 'v3-freed', dur: 1.8, async setup(M, A) {
-      await scene(M, A, { id: 'mq06.scene', scene: 'freed', from: 5.2, async start() { A.story('mq06_skimmer'); A.clear(); A.god(true); A.place(68, 48, 0, -8); await M.secs(1); } });
+    S({ name: 'v3-freed', dur: 3.6, async setup(M, A) {
+      await scene(M, A, { id: 'mq06.scene', scene: 'freed', from: 3.2, async start() { A.story('mq06_skimmer'); A.clear(); A.god(true); A.place(68, 48, 0, -8); await M.secs(1); } });
     } }),
     S({ name: 'v3-gull', dur: 4.4, async setup(M, A) {
       await scene(M, A, { id: 'mq09.scene', scene: 'broadside', from: 1.6, async start() {
@@ -227,7 +237,7 @@
       await M.secs(0.3); await hits(M, A, 1, 14);
     }, async action(M, A) { await hits(M, A, 8, 14); } }),
     S({ name: 'v3-rustjaw', dur: 1.6, async setup(M, A) {
-      await scene(M, A, { scene: 'boss_rustjaw', from: 2.2, start() { A.story('mq04_wreck'); A.tide(0.5); A.god(true); A.place(-172, 59, 3.14, -2); } });
+      await scene(M, A, { scene: 'boss_rustjaw', from: 2.2, async start() { A.tide(0.5); await M.secs(0.5); A.g.quests.setFlag('scene_sea_leaves'); A.god(true); A.g.combat.naturalSpawns = true; A.place(-172, 59, 3.14, -2); } });
     } }),
     S({ name: 'v3-maelstrom', dur: 2.4, async setup(M, A) {
       // the Sandpiper on the rim of the Maelstrom, the funnel open beside her and the Gull and the port far off; she
@@ -237,7 +247,7 @@
       await M.secs(0.2);
     }, async after(M, A) { A.stick(null); } }),
     S({ name: 'v3-warden', dur: 3, async setup(M, A) {
-      await scene(M, A, { scene: 'boss_pearlWarden', from: 7.6, start() { A.story('mq12_palace'); A.give(['breather']); A.god(true); A.place(157, 153, 0.7, null, -200); } });
+      await scene(M, A, { scene: 'boss_pearlWarden', from: 7, start() { A.g.quests.setFlag('breather'); A.give(['breather']); A.god(true); A.g.combat.naturalSpawns = true; A.place(157, 153, 3.14, A.g.world.terrain.lowerAt(165, 165) + 3); } });
     } }),
     S({ name: 'v3-somebody', dur: 2.8, async setup(M, A) {
       await scene(M, A, { id: 'mq08.scene', scene: 'somebody', from: 6.6, async start() { A.story('mq08_beacons'); A.clear(); A.place(2, 15, 3.14, null, DEEP); await M.secs(1); } });
