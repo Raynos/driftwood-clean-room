@@ -571,6 +571,7 @@ export class Physics implements SolidQuery {
       [under, true, hasRock, noRockTri],
       [(k) => L[k], false, () => true, () => false],
     ];
+    // (in this order: the feet settle a touch of two of them by which came first. The biggest first would take 14 MB less, and a walk at Stiltwick stops)
     for (const [height, down, inc, skip] of layers) {
       const m = gridMesh(T, height, down, inc, skip);
       if (!m) continue;
@@ -599,6 +600,9 @@ export class Physics implements SolidQuery {
     this.dirty = this.shifted = false;
     this.steps++;
   }
+
+  /** The page's own copies of the solids' corners go: the physics has them, and gives a new one to whoever asks for a `shape`. */
+  dropCopies(): void { this.world.colliders.forEach((c) => { (c as unknown as { _shape: unknown })._shape = undefined; }); }
 
   // ---- static colliders ------------------------------------------------------------
 

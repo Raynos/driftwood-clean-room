@@ -18,6 +18,7 @@ one is at the end.
 | `boot.mjs`    | what the start costs the processor, and whose work      |
 | `load.mjs`    | bytes and times on a 4 Mbit/s line; `--fail`: each file |
 | `phone.mjs`   | tab hidden, phone turned, picture lost, notch, thumbs   |
+| `again.mjs`   | every way the page starts itself again; never a ring    |
 | `monkey.mjs`  | plays at random and stops at any error or stuck state   |
 
 All queue for a slot by themselves. `DW_NAMES=1` keeps function names.
@@ -187,8 +188,33 @@ The start's own work on the processor went from 11.8 s to 7.9 s.
 | A scene, no thumbs   | the screen is kept lit (not in a menu)          |
 | Turned over          | thumbs let go, page put back, picture refitted  |
 | Picture taken away   | "One moment…", world stands; built again        |
-| It never comes back  | after 6 s the page starts again from the save   |
+| It never comes back  | after 6 s the page starts again, once; then asks |
 | 30 frames a second   | the same distances walked, jumped and sailed    |
+
+## The page that kept loading itself (2026-12-22)
+
+A phone closes a page that holds too much; Safari loads it again in the same
+process, unchanged, and it dies at the same place. What was done in the page:
+
+- `src/render/slim.ts`: on a phone each part of the still land is welded, and
+  its directions put in 8 bits and its paint in 16, as soon as it is made. The
+  loose corners of the land, the sites and the cliffs are never all held.
+- The land's colliders keep their order. The biggest first would take 14 MB less
+  of the physics' 70, but the feet then stop on a walk at Stiltwick.
+- The cliffs' plans, the kit and the page's copies of the solids go before the
+  shaders are made. The built script is all plain letters, one byte each.
+- `src/front/again.ts`: a page closed under the player, or a picture taken away
+  in front of them, is noted for a day. Each makes the picture lighter: 2, then
+  1.5, then 1.15 points a point. A page starts itself again once in ten minutes
+  at most, then asks for a tap. One that goes gives its graphics back first.
+
+| Phone, MB                 | Before | Now     |
+|---------------------------|-------:|--------:|
+| At the start, all counted |    420 |     370 |
+| After a lap of the zone   |    646 |     588 |
+
+`tools/smooth/again.mjs` plays every way the page starts itself again.
+**No iPhone has run this**, nor is Safari's own closing of a page played.
 
 ## Four faults of the Codex review
 

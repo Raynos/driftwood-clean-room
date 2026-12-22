@@ -29,6 +29,15 @@ function physicsApart(): Plugin {
   };
 }
 
+/**
+ * The script in plain letters: one curly quote anywhere makes the browser hold all 3 MB of it at two bytes a letter, for as
+ * long as the page lives. In code such a letter stands only in strings, templates and patterns, where its number says the same.
+ */
+function plainLetters(): Plugin {
+  const plain = (s: string): string => s.replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return { name: 'dw-plain-letters', apply: 'build', enforce: 'post', generateBundle: { order: 'post', handler(_o, bundle) { for (const f of Object.values(bundle)) if (f.type === 'chunk') f.code = plain(f.code); } } };
+}
+
 /** Every model in the build is packed under its own name (src/render/fetchPacked.ts opens it): few hosts pack a GLB, and it takes a third off. */
 function modelsPacked(): Plugin {
   let dir = '';
@@ -43,7 +52,7 @@ function modelsPacked(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [physicsApart(), modelsPacked()],
+  plugins: [physicsApart(), plainLetters(), modelsPacked()],
   server: { port, strictPort: true },
   preview: { port: port + 1, strictPort: true },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000 },

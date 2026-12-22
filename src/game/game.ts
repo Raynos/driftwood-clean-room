@@ -17,6 +17,8 @@ import { loadKit } from '../render/kit/pieces';
 import { cliffsAside } from '../render/cliffPaint';
 import { placeSolids } from './solids';
 import { WalkMap } from '../world/walkmap';
+import { tighten } from '../render/slim';
+import { pageTier } from '../render/tier';
 import { Scatter } from '../render/scatter';
 import type { LoadStage } from '../front/front-logic';
 import { Vfx } from '../render/vfx';
@@ -183,12 +185,17 @@ export class Game {
     const drawn = drawnLand(world.terrain), terrain = buildTerrainMeshes(world.terrain, drawn);
     await stage('villages');
     await files;
+    // (a phone: each part in fewer bytes as soon as it is made, so the loose corners of all of them are never held at once)
+    const phone = pageTier().name === 'phone';
+    if (phone) await tighten([terrain.upper, terrain.lower, terrain.roots]);
     const sites = buildSites(world.terrain);
+    if (phone) await tighten(sites.map((s) => s.mesh));
     await stage('growth');
     const scatter = new Scatter(world.terrain);
     await stage('reefs');
     const physics = new Physics(world.terrain);
     placeSolids(physics, sites, scatter);
+    physics.dropCopies();
     await stage('folk');
     await stone;
     return new Game(canvas, ui, world, physics, { terrain, drawn, sites, scatter });

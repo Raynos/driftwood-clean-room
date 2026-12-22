@@ -15,7 +15,7 @@ import { drowned, hideDrowned } from './seaSight';
 import { U } from './toon';
 import { Water, SEA_U } from './water';
 import { pageTier, type Tier } from './tier';
-import { weld } from './weld';
+import { tighten } from './slim';
 import { worn } from './worn';
 import { forgetLost, type Held } from './lostContext';
 import { shadowSpecimens, specimens } from './specimens';
@@ -112,14 +112,6 @@ export class Gfx {
     this.scene.add(this.water.group);
     this.scene.matrixWorldAutoUpdate = true;
     this.resize();
-  }
-
-  /** The still land as corners said once (weld.ts), before it goes to the graphics side: 160 MB there and as much here, on a phone that closes the page near 1.2 GB. A few at a time: the loading screen moves on between them. */
-  private async tighten(): Promise<void> {
-    const all: THREE.BufferGeometry[] = [];
-    for (const layer of ['upper', 'lower', 'roots'] as const) this.terrain[layer].traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isMesh && !m.isInstancedMesh) all.push(m.geometry); });
-    let t = performance.now();
-    for (const g of all) { weld(g); if (performance.now() - t > 30) { await new Promise((f) => setTimeout(f)); t = performance.now(); } }
   }
 
   /** Land chunks, sites, shore and cliffs: each left out of a frame that cannot see it (the plants: scatter.ts) */
@@ -227,7 +219,7 @@ export class Gfx {
    *  drawing makes. Resolves with the ms it took. */
   async warm(): Promise<number> {
     const t0 = performance.now(), t = this.terrain;
-    if (this.tier.name === 'phone') await this.tighten();
+    if (this.tier.name === 'phone') await tighten([t.upper, t.lower, t.roots]); // (the land and the sites were as they were made, Game.create: this is the shore and the cliffs)
     const vis = [t.upper.visible, t.lower.visible, t.roots.visible];
     t.upper.visible = t.lower.visible = t.roots.visible = true;
     const prev = this.renderer.getRenderTarget();
