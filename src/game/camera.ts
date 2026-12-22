@@ -279,8 +279,10 @@ export class CameraRig {
     this.yaw = yaw; this.pitch = -0.2; this.first = true; this.aim = NaN;
     // a new heading: no wall swing is held or under way (one kept across a teleport swung the view round)
     this.heldY = this.heldP = 0; this.going = false; this.from = this.hunt = null;
-    this.eyes.cut();
+    this.eyes.cut(); this.snapped = true;
   }
+  /** put behind the hero this frame (a teleport, a scene's end): the first frame drawn is already a clear one */
+  private snapped = false;
   /** off the ground last frame (a swing under way at take-off is dropped) */
   private wasAir = false;
 
@@ -358,13 +360,15 @@ export class CameraRig {
     // once the way back is clear, ease back (combat strip p1, Mossback's cliffs)
     if (this.clearView && f < 0.5 && !this.scripted && !this.keepUnder && !this.keepAbove) {
       const fightBoom0 = 1 + this.fightK * (foe ? Math.min(0.35, Math.max(0, foe.distanceTo(tg.pos) - 3) / 30) : 0);
-      this.steerClear(dt, lookIdle, air, tg, { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect });
+      const k = { boom: boom0 * this.zoom * this.boomK * fightBoom0, fight: fightBoom0, feet: feet0, shoulder, fov: 54 + portrait * 22, aspect };
+      if (this.snapped) this.snapClear(tg, k); else this.steerClear(dt, lookIdle, air, tg, k);
     }
 
     // a hillside or wall close behind: rather than jam the lens into the hero's hair, swing the boom up and look down over them
     {
       const wantTilt = f < 0.5 ? this.tiltAt(this.yaw, this.pitch, boom0 * this.zoom * this.boomK) : 0;
       this.tiltGoal = wantTilt;
+      if (this.snapped) this.tilt = wantTilt;
       const next = damp(this.tilt, wantTilt, wantTilt > this.tilt ? 5 : 2, dt);
       this.tilt += Math.max(-TILT_SWING * dt, Math.min(TILT_SWING * dt, next - this.tilt));
     }
@@ -575,7 +579,8 @@ export class CameraRig {
         d = Math.min(d, this.sweep(this.tmp3, this.tmp2, want, BOOM_R) + BOOM.inn * t);
       }
     }
-    if (jump) this.curDist = Math.min(this.curDist, d);
+    if (this.snapped) this.curDist = d; else if (jump) this.curDist = Math.min(this.curDist, d);
+    this.snapped = false;
     this.curDist = d < this.curDist ? Math.max(d, this.curDist - BOOM.inn * dt) : damp(this.curDist, d, BOOM.out, dt);
     void tg;
   }
@@ -631,6 +636,24 @@ export class CameraRig {
   }
   private tmp2 = new THREE.Vector3();
 
+  /**
+   * A cut to behind the hero with a wall at his back: the nearest bearing whose frame is clear, found before it is drawn.
+   * (steerClear swings off it too, but it takes a second or more, and until then the frame was the inside of his hair.)
+   */
+  private snapClear(tg: CamTarget, k: PoseK): void {
+    const over = (s: { near: number; boom: number }, m: number): boolean => s.near > VIEW_NEAR.idle * m || s.boom < CRUSHED.idle;
+    const now = this.shareFor(this.yaw, this.pitch, tg, k);
+    if (!over(now, 1)) return;
+    const Y = this.yaw, P = this.pitch, bad = (s: { near: number; boom: number }): number => s.near + Math.max(0, 0.75 - s.boom) * 2;
+    let best = { yaw: Y, pitch: P, bad: bad(now) - 0.05 };
+    search: for (const dp of RISE_TRIES) for (const dy of YAW_TRIES) {
+      const p = Math.max(-1.2, P + dp), s = this.shareFor(Y + dy, p, tg, k);
+      if (!over(s, 0.75) && s.boom >= 0.75) { best = { yaw: Y + dy, pitch: p, bad: 0 }; break search; }
+      if (bad(s) < best.bad) best = { yaw: Y + dy, pitch: p, bad: bad(s) };
+    }
+    // (held as a swing is: once the wall is behind him the view eases back to the one asked for)
+    this.yaw = best.yaw; this.pitch = best.pitch; this.heldY = angDiff(Y, best.yaw); this.heldP = best.pitch - P;
+  }
   /** a better view being looked for, a few tries a frame */
   private hunt: { yaw: number; pitch: number; at: number; idle: boolean; limit: number; share: number; open: (yaw: number) => number; best: { dy: number; dp: number; cost: number; share: number } | null } | null = null;
 
