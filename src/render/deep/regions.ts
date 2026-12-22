@@ -211,6 +211,7 @@ const FIND: Record<FindKind, (s: Site, M: THREE.Matrix4, k: number, c: number) =
     const sh = [0xe8a0c0, 0xb8a0f0, 0xf0c0a0][Math.floor(k * 3) % 3];
     for (const [rx, y] of [[0.12, 0.35], [-0.95, 1.35]] as const) for (let i = -3; i <= 3; i++) { const a = i * 0.33; s.b.ico(1.1, 1, (p) => mixc(sh, 0xfff2f6, Math.max(0, Math.min(1, p.distanceTo(P(M, 0, 0.5, 0)) / 3.6))), M.clone().multiply(T(0, y, -0.9, rx, 0, 0)).multiply(T(Math.sin(a) * 1.7, 0, Math.cos(a) * 1.7, 0, a, 0, 0.62, 0.36, 1.25)), { jitter: 0.02 }); }
     s.b.ico(0.72, 2, glowc(c, 1), M.clone().multiply(T(0, 0.95, 0.5)), { jitter: 0 }); s.solidCyl(2.3, 1.6, M, 8);
+    s.solid(4, 2.6, 0.7, M.clone().multiply(T(0, 2.3, -1.6, -0.95 + Math.PI / 2, 0, 0))); // (and the valve that stands open over it)
   },
   cairn(s, M, k, c) {
     let y = 0; for (let i = 0; i < 5; i++) { const r = 1.3 - i * 0.2; s.b.ico(r, 1, i % 2 ? 0x7a6cb8 : 0x9a88d0, M.clone().multiply(T(Math.sin(i * 2.4 + k * 6) * 0.16, y + r * 0.45, Math.cos(i * 1.9) * 0.16, 0, i, 0.06, 1, 0.52, 0.92)), { jitter: 0.03 }); y += r * 0.86; }
@@ -219,7 +220,7 @@ const FIND: Record<FindKind, (s: Site, M: THREE.Matrix4, k: number, c: number) =
   arch(s, M, k) { // a rib of rock with a hole worn through
     const r = 4.6 + k * 2; s.b.tube([P(M, -r, -1.2, 0), P(M, -r * 0.86, r * 0.62, 0.4), P(M, -r * 0.1, r * 1.08, 0), P(M, r * 0.8, r * 0.74, -0.4), P(M, r, -1.2, 0)], 1.5, 1.05, 8, (p) => mixc(0x5c4a98, 0x9c86d6, Math.max(0, Math.min(1, (p.y - P(M, 0, 0, 0).y) / r))), { jitter: 0.03 });
     for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45, q = P(M, Math.sin(a) * r, Math.cos(a) * r * 0.98 - 1.5, 0); s.b.tube([q, V(q.x + 0.1, q.y - 0.9 - (i % 2) * 0.7, q.z)], 0.05, 0.03, 3, 0x4f9a78).ico(0.2, 1, glowc(i % 2 ? 0xff9ae0 : 0x8af0e0, 0.95), T(q.x + 0.1, q.y - 1.05 - (i % 2) * 0.7, q.z)); }
-    for (const x of [1, -1]) s.solidCyl(1.3, 4.4, M.clone().multiply(T(x * r * 0.97, -1, 0)), 8);
+    for (const x of [1, -1]) s.solidCyl(1.3, r * 0.9 + 1, M.clone().multiply(T(x * r * 0.94, -1, 0)), 8);
   },
   bell(s, M, _k, c) { // a ship's bell in what is left of its frame
     for (const x of [1, -1]) { s.b.box(0.45, 4.6, 0.45, 0x8a5640, M.clone().multiply(T(x * 1.7, 2.1, 0, 0, 0, x * 0.1)), { jitter: 0.04 }); s.solidCyl(0.4, 4, M.clone().multiply(T(x * 1.75, 0, 0)), 6); }
@@ -240,7 +241,7 @@ const FIND: Record<FindKind, (s: Site, M: THREE.Matrix4, k: number, c: number) =
   },
   vent(s, M, _k, c) { // chimneys that breathe light
     for (const [x, z, h, r] of [[0, 0, 4.6, 1.1], [1.7, 0.5, 2.9, 0.8], [-1.3, 0.9, 2.2, 0.75]]) { const m = M.clone().multiply(T(x, -0.4, z)); s.b.lathe([[r * 1.5, 0], [r * 1.05, h * 0.3], [r * 0.95, h * 0.7], [r * 1.12, h], [r * 0.7, h * 1.02], [r * 0.6, h * 0.9]], 10, (p) => mixc(0x54408e, 0xa07ad0, Math.max(0, Math.min(1, (p.y - P(M, 0, 0, 0).y) / h))), m, { jitter: 0.03 }).cyl(r * 0.68, r * 0.62, 0.1, 10, glowc(c, 1.05), m.clone().multiply(T(0, h * 0.92, 0))); }
-    s.solidCyl(1.3, 4.4, M, 8); s.solidCyl(0.9, 2.6, M.clone().multiply(T(1.7, 0, 0.5)), 6);
+    s.solidCyl(1.3, 4.4, M, 8); s.solidCyl(0.9, 2.6, M.clone().multiply(T(1.7, 0, 0.5)), 6); s.solidCyl(0.85, 1.9, M.clone().multiply(T(-1.3, 0, 0.9)), 6);
   },
 };
 

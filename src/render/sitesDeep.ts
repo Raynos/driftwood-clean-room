@@ -249,6 +249,7 @@ function solidRock(s: Site, name: string, m: THREE.Matrix4): void {
 function throneTiers(s: Site, g: G, y0: number): Set<number> {
   const laid = new Set<number>();
   if (!hasKit('throne-tier-1a')) return laid;
+  const ramps = rampClear();
   const FACE = 2.15, LIFT = 0.38, N = 18, half = Math.PI / N;
   const P = (r: number, a: number, y: number) => V(Math.sin(a) * r, y, Math.cos(a) * r);
   for (let k = 1; k <= 4; k++) {
@@ -267,6 +268,8 @@ function throneTiers(s: Site, g: G, y0: number): Set<number> {
         if (Math.abs(mid(rk - 3) - lo) < 1.2 && Math.abs(mid(rk + 3.4) - hi) < 1.2) for (let j = 0; j < 1 + ((i + k) & 1); j++) {
           const h = Math.sin(i * 12.9898 + k * 78.233 + j * 37.719) * 43758.5453, u = h - Math.floor(h), aa = a + (j - 0.5) * half * 1.1 + (u - 0.5) * 0.05, r = rk - 1.6 + u * 2.2, x = Math.sin(aa) * r, z = Math.cos(aa) * r;
           const what = ['boulder-c', 'slab-a', 'boulder-a', 'boulder-c'][(i + j * 3 + k) % 4], M = T(x, g(x, z) - 0.3, z, 0, aa + u * 5, 0, 0.9 + u * 0.6);
+          if (ramps.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 2.5)) continue; // (never on a ramp: those are the ways out of the bowl)
+          const tip = V(-1.75, 1.75, 0).applyMatrix4(M); if (what === 'slab-a' && g(tip.x, tip.z) > tip.y - 0.3) continue; // (the bank has it whole)
           solidRock(s, what, M);
           s.piece(what, M, () => {}, [0x6c6cb4, 0x7a74bc, 0x5e5c9c][(i + j) % 3], true);
         }
@@ -386,8 +389,10 @@ export function bonefields(g: G): Site {
   });
   for (const sx of [1, -1]) s.b.octa(0.45, glowc(0x9fe8ff, 1.2), SM.clone().multiply(hasKit('deep-skull') ? T(sx * 2.85, 4.1, 4.5) : T(sx * 3.5, 4.6, 3.5)));
   const eye = V(0, 4.6, 3.6).applyMatrix4(SM); s.light(eye.x, eye.y, eye.z, 0x9fe8ff, 16, true);
+  // (a long bone lies along the slope it fell on, not into it)
+  const lie = (p: THREE.Vector3, a: number) => Math.atan2(g(p.x + Math.cos(a) * 2.5, p.z - Math.sin(a) * 2.5) - g(p.x - Math.cos(a) * 2.5, p.z + Math.sin(a) * 2.5), 5);
   // scattered vertebrae and lesser bones, with glow-moss lamps between them
-  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) K('bone-long', T(p.x, p.y - 0.08, p.z, 0, i * 1.3, 0.04, 1 + (i % 4) * 0.12), () => s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 })); else K('bone-vertebra', T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1), () => s.solid(1.7, 1.8, 1.8, T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1)).b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 })); }
+  for (let i = 0; i < 14; i++) { const t = -30 + i * 6.2, sd = (i % 2 ? 1 : -1) * (14 + (i % 5) * 3.4), p = at(t, sd, 0); if (i % 3 === 0) K('bone-long', T(p.x, Math.min(p.y, (g(p.x + Math.cos(i * 1.3) * 2.5, p.z - Math.sin(i * 1.3) * 2.5) + g(p.x - Math.cos(i * 1.3) * 2.5, p.z + Math.sin(i * 1.3) * 2.5)) / 2) - 0.2, p.z, 0, i * 1.3, 0.04 + lie(p, i * 1.3), 1 + (i % 4) * 0.12), () => s.b.tube([V(p.x - 2.4, p.y + 0.3, p.z), V(p.x, p.y + 1.6, p.z + 0.6), V(p.x + 2.6, p.y + 0.2, p.z - 0.5)], 0.4, 0.25, 5, BONE, { jitter: 0.06 })); else K('bone-vertebra', T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1), () => s.solid(1.7, 1.8, 1.8, T(p.x, p.y + 0.5, p.z, 0.4 * (i % 3), i, 0.3, 0.62 + (i % 3) * 0.1)).b.cyl(0.9, 1.1, 0.8, 6, i % 2 ? BONE : BONE2, T(p.x, p.y + 0.3, p.z, 0.4 * (i % 3), i, 0.3), { jitter: 0.07 })); }
   for (let i = 0; i < 7; i++) {
     const p = at(-14 + i * 8.5, (i % 2 ? 1 : -1) * 4.5, 0);
     // under the ribs the Glimmerfolk keep candles: warm flames on bone-pale posts, each with its pool (warm against the sea's cyan)
@@ -591,7 +596,7 @@ export function shellDunes(g: G): Site {
       for (let i = 0; i < 13; i++) { const rr = r * 0.34; s.b.ico(rr, 1, i & 1 ? 0xfff4e4 : 0xe88a5a, M.clone().multiply(T(Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, 0, 0, 0, 1, 0.62, 1)), { jitter: 0.05 }); a += 0.62; r *= 0.86; }
       s.b.ico(0.7, 1, glowc(0xffd88a, 1.2), M.clone().multiply(T(0, 0, 0)));
     }, 0xe4d8ff);
-    s.piece('shell-fan', T(x + 1.5, gy - 0.3, z - 1.0, -0.15, 1.2, -0.22, 4.0), () => {}, 0xffbe84);
+    s.piece('shell-fan', T(x + 0.7, g(x + 0.7, z + 1.4) - 1.9, z + 1.4, -0.15, 1.2, -0.22, 4.0), () => {}, 0xffbe84);
     s.solidCyl(2.4, 4.4, T(x, gy - 0.5, z), 8); s.light(x, gy + 3, z, 0xffd88a, 14, true);
   }
   // smaller shells scattered like boulders
