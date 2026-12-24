@@ -20,13 +20,13 @@
     "sizes": ["540x1174", "1174x540", "960x600"]
   },
   "trailers": {
-    "about": "Every video the trailer folder may hold: the 30 s trailer in three files, and the web copy of the 45 s one (trailer/cut45.py), which is 60 fps. The names follow the edit's `file` in trailer/cuts.json; trailer/make.mjs reads the caps. The loop stops where the title card starts, so its secs is the card's start.",
+    "about": "Every video the trailer folder may hold: the 30 s trailer in three files, and the web copy of the 45 s one (trailer/cut45.py), which is 60 fps. A -web or -loop copy stays under 25 MiB (26.2 MB), the showcase site's cap a file. The names follow the edit's `file` in trailer/cuts.json; trailer/make.mjs reads the caps. The loop stops where the title card starts, so its secs is the card's start.",
     "codec": "h264", "profile": "High", "pixFmt": "yuv420p", "fps": 30, "tolerance": 0.25, "poster": "-poster",
     "files": {
       "driftwood-trailer-30s.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 45, "poster": true },
       "driftwood-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 24 },
       "driftwood-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 27, "audio": false, "maxMB": 8 },
-      "driftwood-trailer-45s-web.mp4": { "size": "1920x1080", "secs": 44.63, "fps": 60, "audio": true, "maxMB": 28, "poster": true }
+      "driftwood-trailer-45s-web.mp4": { "size": "1920x1080", "secs": 44.63, "fps": 60, "audio": true, "maxMB": 24, "poster": true }
     }
   },
   "readme": {

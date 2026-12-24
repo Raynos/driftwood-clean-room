@@ -318,6 +318,7 @@ for (const f of mediaFiles.filter(isImg)) {
 }
 
 // ---------------------------------------------------------------- the trailer's files
+const SITE_FILE_BYTES = 25 * 1024 * 1024; // the showcase site's cap a file (its Worker's static assets)
 const tsec = Object.keys(F.sections || {}).find((s) => F.sections[s].kind === 'trailers');
 if (tsec) {
   const posterOf = (f) => f.replace(/\.[^.]+$/, '') + (TR.poster ?? '-poster') + '.jpg';
@@ -332,6 +333,8 @@ if (tsec) {
     if (!existsSync(f)) { if (!(tsec in below)) fail('trailers', `${rel(f)} is missing`); continue; }
     const mb = statSync(f).size / 1e6;
     if (w.maxMB && mb > w.maxMB) fail('trailers', `${rel(f)}: ${mb.toFixed(1)} MB, over ${w.maxMB} MB`);
+    // the showcase site plays the -web and -loop copies from a Worker, which takes 25 MiB a file
+    if (/-(?:web|loop)\.mp4$/.test(n) && statSync(f).size > SITE_FILE_BYTES) fail('trailers', `${rel(f)}: ${mb.toFixed(1)} MB, over the showcase site's ${(SITE_FILE_BYTES / 1e6).toFixed(1)} MB a file (25 MiB)`);
     if (w.poster) {
       const p = join(trailerDir, posterOf(n));
       if (!existsSync(p)) fail('trailers', `${rel(f)}: no poster ${basename(p)}`);
